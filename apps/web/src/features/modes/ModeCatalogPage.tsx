@@ -11,6 +11,7 @@ import { useCompletionMap } from '../progress/useCompletionMap'
 import { ChallengeWorkspace } from '../workspace/ChallengeWorkspace'
 import type { PublicChallenge } from '../workspace/workspace.types'
 import { modeCompletePath, modeItemWorkspacePath } from '../completion/resolveModuleContinue'
+import { resolveModeTopic } from './resolveModeTopic'
 
 type Mode = 'project' | 'interview' | 'knowledge'
 
@@ -20,6 +21,8 @@ interface ModeItem {
   summary: string
   challengeId?: string
   topic?: string
+  pattern?: string
+  skills?: string[]
   completed?: boolean
 }
 
@@ -49,12 +52,19 @@ export function ModeCatalogPage({ mode }: { mode: Mode }) {
     },
   })
 
-  const topicIds = useMemo(() => {
+  const itemsWithTopics = useMemo(() => {
     if (!catalog.data) return []
-    return Array.from(new Set(
-      catalog.data.items.map((item) => item.topic).filter((topic): topic is string => Boolean(topic)),
-    )).sort((a, b) => topicDisplayName(a).localeCompare(topicDisplayName(b)))
-  }, [catalog.data])
+    return catalog.data.items.map((item) => ({
+      ...item,
+      topic: resolveModeTopic(mode, item),
+    }))
+  }, [catalog.data, mode])
+
+  const topicIds = useMemo(() => {
+    return Array.from(new Set(itemsWithTopics.map((item) => item.topic))).sort((a, b) =>
+      topicDisplayName(a).localeCompare(topicDisplayName(b)),
+    )
+  }, [itemsWithTopics])
 
   const rawTopic = searchParams.get('topic') ?? ''
   const activeTopic = topicIds.includes(rawTopic) ? rawTopic : (topicIds[0] ?? '')
@@ -69,10 +79,9 @@ export function ModeCatalogPage({ mode }: { mode: Mode }) {
   }, [topicIds, rawTopic, activeTopic, setSearchParams])
 
   const filteredItems = useMemo(() => {
-    if (!catalog.data) return []
-    if (!activeTopic) return catalog.data.items
-    return catalog.data.items.filter((item) => item.topic === activeTopic)
-  }, [catalog.data, activeTopic])
+    if (!activeTopic) return itemsWithTopics
+    return itemsWithTopics.filter((item) => item.topic === activeTopic)
+  }, [itemsWithTopics, activeTopic])
 
   const topicProgress = useMemo(() => aggregateProgress(filteredItems.map((item) => {
     const key = itemProgressKey(mode, item)
@@ -80,22 +89,19 @@ export function ModeCatalogPage({ mode }: { mode: Mode }) {
     return getProgress(key)
   })), [filteredItems, getProgress, mode])
 
-  const topics = useMemo(() => {
-    if (!catalog.data) return []
-    return topicIds.map((topicId) => {
-      const items = catalog.data.items.filter((item) => item.topic === topicId)
-      return {
-        id: topicId,
-        title: topicDisplayName(topicId),
-        to: `/${routeBase}?topic=${encodeURIComponent(topicId)}`,
-        progress: aggregateProgress(items.map((item) => {
-          const key = itemProgressKey(mode, item)
-          if (item.completed) return { stage: 'completed' as const, completedAt: getProgress(key).completedAt }
-          return getProgress(key)
-        })),
-      }
-    })
-  }, [catalog.data, topicIds, mode, routeBase, getProgress])
+  const topics = useMemo(() => topicIds.map((topicId) => {
+    const items = itemsWithTopics.filter((item) => item.topic === topicId)
+    return {
+      id: topicId,
+      title: topicDisplayName(topicId),
+      to: `/${routeBase}?topic=${encodeURIComponent(topicId)}`,
+      progress: aggregateProgress(items.map((item) => {
+        const key = itemProgressKey(mode, item)
+        if (item.completed) return { stage: 'completed' as const, completedAt: getProgress(key).completedAt }
+        return getProgress(key)
+      })),
+    }
+  }), [itemsWithTopics, topicIds, mode, routeBase, getProgress])
 
   if (catalog.isLoading) return <AppShell><div className="catalog-page"><LoadingState label={`Loading ${mode}…`} /></div></AppShell>
   if (!catalog.data) return <AppShell><div className="catalog-page"><ErrorState message={`The ${mode} catalog could not be loaded.`} retry={() => void catalog.refetch()} /></div></AppShell>

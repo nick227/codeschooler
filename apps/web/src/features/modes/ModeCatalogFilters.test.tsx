@@ -51,13 +51,22 @@ describe('ModeCatalogPage topics', () => {
     expect(screen.queryByText('Trapping Rain Water')).not.toBeInTheDocument()
   })
 
-  it('defaults unknown topic to the first topic', async () => {
-    renderWithQuery('/interview?topic=invalid-pattern-slug')
+  it('derives interview topics from pattern when topic is omitted', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        data: {
+          ...mockCatalogData,
+          items: mockCatalogData.items.map(({ topic: _topic, ...item }) => item),
+        },
+      }),
+    }))
+    renderWithQuery('/interview?topic=two-pointers')
 
     expect(await screen.findByRole('navigation', { name: 'Topics' })).toBeInTheDocument()
-    // First alphabetical topic is hash-maps → Two Sum only
-    expect(await screen.findByText('Two Sum')).toBeInTheDocument()
-    expect(screen.queryByText('3Sum')).not.toBeInTheDocument()
+    expect(screen.getByText('3Sum')).toBeInTheDocument()
+    expect(screen.getByText('Trapping Rain Water')).toBeInTheDocument()
+    expect(screen.queryByText('Two Sum')).not.toBeInTheDocument()
   })
 
   it('lists items for a selected multi-item topic', async () => {
