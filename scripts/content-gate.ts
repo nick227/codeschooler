@@ -12,7 +12,12 @@ import {
 const ROOT = resolve(__dirname, '..')
 const json = process.argv.includes('--json')
 const skipBehavioral = process.argv.includes('--skip-behavioral')
+const skipCoverage = process.argv.includes('--skip-coverage')
 const strictCoverage = process.argv.includes('--strict-coverage')
+const only = (() => {
+  const index = process.argv.indexOf('--only')
+  return index === -1 ? undefined : process.argv[index + 1]
+})() as 'structural' | 'behavioral' | 'pedagogical' | 'coverage' | undefined
 
 function printFindings(findings: GateFinding[]) {
   if (json) {
@@ -28,21 +33,28 @@ function printFindings(findings: GateFinding[]) {
 function main() {
   const findings: GateFinding[] = []
 
+  const runStructural = !only || only === 'structural'
+  const runPedagogical = !only || only === 'pedagogical'
+  const runCoverage = (!only || only === 'coverage') && !skipCoverage
+  const runBehavioral = (!only || only === 'behavioral') && !skipBehavioral
+
   const { catalog, errors } = loadAndValidateCatalog()
-  for (const error of errors) {
-    findings.push({
-      concern: 'structural',
-      severity: 'error',
-      requirement: 'Catalog must pass cross-document validation',
-      action: 'Fix the reported structural issue in YAML',
-      detail: error,
-    })
+  if (runStructural) {
+    for (const error of errors) {
+      findings.push({
+        concern: 'structural',
+        severity: 'error',
+        requirement: 'Catalog must pass cross-document validation',
+        action: 'Fix the reported structural issue in YAML',
+        detail: error,
+      })
+    }
   }
 
-  findings.push(...runPedagogicalGate(catalog))
-  findings.push(...runCoverageGate(catalog))
+  if (runPedagogical) findings.push(...runPedagogicalGate(catalog))
+  if (runCoverage) findings.push(...runCoverageGate(catalog))
 
-  if (!skipBehavioral) {
+  if (runBehavioral) {
     const result = spawnSync(
       'pnpm',
       ['--filter', '@code-trainer/evaluators', 'exec', 'vitest', 'run', 'src/__tests__/curriculum-fixtures.test.ts'],
