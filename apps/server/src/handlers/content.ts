@@ -1,6 +1,9 @@
 import { ContentService } from '../services/ContentService'
+import { KnowledgeService } from '../services/KnowledgeService'
+import { optionalUser } from '../plugins/security'
 
 const contentService = new ContentService()
+const knowledgeService = new KnowledgeService()
 
 export async function listTracks(_request: any, reply: any) {
   return reply.send({ data: contentService.listTracks() })
@@ -19,7 +22,20 @@ export async function getChallenge(request: any, reply: any) {
 }
 
 export async function getMode(request: any, reply: any) {
-  return reply.send({ data: contentService.getMode(request.params.mode) })
+  const catalog = contentService.getMode(request.params.mode)
+  if (request.params.mode === 'knowledge') {
+    const user = await optionalUser(request)
+    if (user) {
+      const completedIds = new Set(await knowledgeService.listCompletedQuizSetIds(user.id))
+      return reply.send({
+        data: {
+          ...catalog,
+          items: catalog.items.map((item) => ({ ...item, completed: completedIds.has(item.id) })),
+        },
+      })
+    }
+  }
+  return reply.send({ data: catalog })
 }
 
 export async function getQuizSet(request: any, reply: any) {

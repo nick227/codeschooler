@@ -1,12 +1,15 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { AppShell } from '../../components/AppShell'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
+import { CatalogItemRow } from '../../components/CatalogItemRow'
 import { FilterBar } from '../../components/FilterBar'
 import { patternDisplayName, skillDisplayName } from '../../utils/skills'
+import { useCompletionMap } from '../progress/useCompletionMap'
 import { ChallengeWorkspace } from '../workspace/ChallengeWorkspace'
 import type { PublicChallenge } from '../workspace/workspace.types'
+import { modeCompletePath, modeItemWorkspacePath } from '../completion/resolveModuleContinue'
 
 type Mode = 'project' | 'interview' | 'knowledge'
 
@@ -20,6 +23,7 @@ interface ModeItem {
   skills?: string[]
   mode?: 'practice' | 'checkpoint' | 'interview-review'
   purpose?: 'knowledge' | 'concept-check'
+  completed?: boolean
 }
 
 interface ModeProjection {
@@ -49,11 +53,12 @@ function SkillChips({ skills, max = 3 }: { skills: string[]; max?: number }) {
 
 export function ModeCatalogPage({ mode }: { mode: Mode }) {
   const [searchParams, setSearchParams] = useSearchParams()
+  const { isCompleted } = useCompletionMap()
 
   const catalog = useQuery({
     queryKey: ['mode', mode],
     queryFn: async () => {
-      const response = await fetch(`${API_URL}/modes/${mode === 'project' ? 'projects' : mode}`)
+      const response = await fetch(`${API_URL}/modes/${mode === 'project' ? 'projects' : mode}`, { credentials: 'include' })
       if (!response.ok) throw new Error('Mode catalog unavailable')
       return (await response.json() as { data: ModeProjection }).data
     },
@@ -104,7 +109,6 @@ export function ModeCatalogPage({ mode }: { mode: Mode }) {
   if (catalog.isLoading) return <AppShell><div className="catalog-page"><LoadingState label={`Loading ${mode}…`} /></div></AppShell>
   if (!catalog.data) return <AppShell><div className="catalog-page"><ErrorState message={`The ${mode} catalog could not be loaded.`} retry={() => void catalog.refetch()} /></div></AppShell>
 
-  const routeBase = mode === 'project' ? 'projects' : mode
   const isFiltered = filteredItems.length < catalog.data.items.length
   const introLabel = mode === 'project' ? 'Projects' : mode === 'interview' ? 'Interview' : 'Knowledge'
 
@@ -171,36 +175,33 @@ export function ModeCatalogPage({ mode }: { mode: Mode }) {
 
             <ol className="mode-item-list">
               {filteredItems.map((item, index) => {
-                const target = mode === 'knowledge'
-                  ? `/${routeBase}/quiz/${item.id}`
-                  : `/${routeBase}/${item.challengeId ?? item.id}`
+                const completionKey = mode === 'knowledge' ? item.id : (item.challengeId ?? item.id)
+                const completed = Boolean(item.completed) || isCompleted(completionKey)
+                const meta = mode === 'interview' && (item.difficulty || item.pattern) ? (
+                  <span className="item-meta-row">
+                    {item.difficulty ? (
+                      <span className={`difficulty-chip difficulty-${item.difficulty}`}>
+                        {item.difficulty.charAt(0).toUpperCase() + item.difficulty.slice(1)}
+                      </span>
+                    ) : null}
+                    {item.pattern ? (
+                      <span className="pattern-chip">{patternDisplayName(item.pattern)}</span>
+                    ) : null}
+                  </span>
+                ) : mode === 'project' && item.skills && item.skills.length > 0 ? (
+                  <SkillChips skills={item.skills} max={3} />
+                ) : null
 
                 return (
-                  <li key={item.id}>
-                    <Link to={target}>
-                      <span className="lesson-number">{String(index + 1).padStart(2, '0')}</span>
-                      <span className="lesson-copy">
-                        <strong>{item.title}</strong>
-                        <small>{item.summary}</small>
-                        {mode === 'interview' && (item.difficulty || item.pattern) ? (
-                          <span className="item-meta-row">
-                            {item.difficulty ? (
-                              <span className={`difficulty-chip difficulty-${item.difficulty}`}>
-                                {item.difficulty.charAt(0).toUpperCase() + item.difficulty.slice(1)}
-                              </span>
-                            ) : null}
-                            {item.pattern ? (
-                              <span className="pattern-chip">{patternDisplayName(item.pattern)}</span>
-                            ) : null}
-                          </span>
-                        ) : null}
-                        {mode === 'project' && item.skills && item.skills.length > 0 ? (
-                          <SkillChips skills={item.skills} max={3} />
-                        ) : null}
-                      </span>
-                      <span className="lesson-arrow">→</span>
-                    </Link>
-                  </li>
+                  <CatalogItemRow
+                    key={item.id}
+                    to={modeItemWorkspacePath(mode, item)}
+                    index={index}
+                    title={item.title}
+                    summary={item.summary}
+                    completed={completed}
+                    meta={meta}
+                  />
                 )
               })}
             </ol>
@@ -226,7 +227,29 @@ export function ModeChallengePage({ mode }: { mode: Exclude<Mode, 'knowledge'> }
       return (await response.json() as { data: PublicChallenge }).data
     },
   })
+
+  const catalog = useQuery({
+    queryKey: ['mode', mode],
+    queryFn: async () => {
+      const response = await fetch(`${API_URL}/modes/${mode === 'project' ? 'projects' : mode}`, { credentials: 'include' })
+      if (!response.ok) throw new Error('Mode catalog unavailable')
+      return (await response.json() as { data: ModeProjection }).data
+    },
+  })
+
+  const catalogItem = catalog.data?.items.find((item) => item.challengeId === challengeId || item.id === challengeId)
+
   if (challenge.isLoading) return <div className="workspace-loading"><LoadingState label="Preparing your editor…" /></div>
-  if (!challenge.data) return <div className="workspace-loading"><ErrorState message="This challenge could not be loaded." retry={() => void challenge.refetch()} /></div>
-  return <ChallengeWorkspace challenge={challenge.data} trackId={mode} sectionId="" sectionTitle={mode === 'project' ? 'Return to Projects' : 'Return to Interview'} returnToOverride={`/${routeBase}`} />
+  if (!challenge.data || !challengeId) return <div className="workspace-loading"><ErrorState message="This challenge could not be loaded." retry={() => void challenge.refetch()} /></div>
+
+  return (
+    <ChallengeWorkspace
+      challenge={challenge.data}
+      trackId={mode}
+      sectionId=""
+      sectionTitle={mode === 'project' ? 'Return to Projects' : 'Return to Interview'}
+      returnToOverride={`/${routeBase}`}
+      continueTo={modeCompletePath(mode, catalogItem?.id ?? challengeId)}
+    />
+  )
 }

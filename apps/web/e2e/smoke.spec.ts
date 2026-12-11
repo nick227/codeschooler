@@ -147,3 +147,36 @@ test('Knowledge renders answer-free quiz content and checks answers authoritativ
   expect(submitted?.selectedOptionIds).toEqual(['eight'])
   expect(submitted).not.toHaveProperty('correct')
 })
+
+test('completion shows a toast while preserving editor focus and undo history', async ({ page }) => {
+  await page.route('**/challenges/js-create-variable-004', async (route) => route.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({ data: {
+      id: 'js-create-variable-004', revision: 1, language: 'javascript', title: 'Create a Score',
+      instruction: 'Create a variable named score and give it the value 10.', starterCode: '',
+      skills: ['javascript.variables'], guidance: 'guided', requiresRun: false,
+      checks: [{ type: 'variableExists', name: 'score' }, { type: 'variableEquals', name: 'score', value: 10 }],
+      reward: { xp: 20 },
+    } }),
+  }))
+  await page.route('**/sections/getting-started', async (route) => route.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({ data: { id: 'getting-started', title: 'Getting Started', description: 'Start here.', lessons: [{ id: 'variables', title: 'Variables', summary: 'Store a value.', challenges: [{ id: 'js-create-variable-004', title: 'Create a Score' }] }] } }),
+  }))
+
+  await page.route('**/attempts', (route) => route.fulfill({ status: 401, contentType: 'application/json', body: '{}' }))
+  await page.goto('/learn/javascript-fundamentals/getting-started/js-create-variable-004')
+  const editor = page.getByRole('textbox', { name: 'JavaScript code editor' })
+  await editor.fill('const score = 10')
+  await expect(page.getByLabel('Progress: 2 of 2 complete')).toBeVisible()
+  await editor.press('ControlOrMeta+Shift+Enter')
+  await expect(page.locator('.completion-toast')).toContainText('+20 XP earned')
+  await expect(editor).toBeFocused()
+  await expect(editor).toHaveText('const score = 10')
+  await expect(page.getByRole('link', { name: 'Continue to next lesson' })).toBeVisible()
+  await expect(page.locator('.hud-meta-xp')).toHaveText('✓ Completed')
+  await expect(page.locator('.completion-toast')).toBeHidden({ timeout: 6000 })
+  await expect(editor).toBeFocused()
+  await editor.press('ControlOrMeta+z')
+  await expect(editor).toHaveText('')
+})

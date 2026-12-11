@@ -35,12 +35,18 @@ export class ContentService {
     const track = engineGetTrack(trackId)
     if (!track) throw { statusCode: 404, message: 'Track not found' }
 
-    const sections = listSectionsForTrack(trackId).map((s) => ({
-      id: s.id,
-      title: s.title,
-      description: s.description,
-      lessonCount: s.lessons.length,
-    }))
+    const byId = new Map(listSectionsForTrack(trackId).map((section) => [section.id, section]))
+    const sections = track.sectionIds.flatMap((sectionId) => {
+      const section = byId.get(sectionId)
+      if (!section) return []
+      return [{
+        id: section.id,
+        title: section.title,
+        description: section.description,
+        lessonCount: section.lessons.length,
+        challengeIds: section.lessons.flatMap((lesson) => lesson.challenges.map((challenge) => challenge.id)),
+      }]
+    })
 
     return { id: track.id, title: track.title, description: track.description, sections }
   }

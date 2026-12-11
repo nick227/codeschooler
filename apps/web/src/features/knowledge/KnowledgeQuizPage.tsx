@@ -1,8 +1,10 @@
-import { FormEvent, useRef, useState } from 'react'
+import { FormEvent, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { AppShell } from '../../components/AppShell'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
+import { ModuleCompleteScreen } from '../completion/ModuleCompleteScreen'
+import { modeItemWorkspacePath, nextModeItemId } from '../completion/resolveModuleContinue'
 import { localDraftRepository } from '../workspace/persistence/LocalDraftRepository'
 import { localTelemetryRepository } from '../workspace/persistence/LocalTelemetryRepository'
 
@@ -24,6 +26,11 @@ interface QuizResult {
   answers: CheckedAnswer[]
 }
 
+interface ModeItem {
+  id: string
+  title: string
+}
+
 export function KnowledgeQuizPage() {
   const { quizId } = useParams()
   const startedAt = useRef(Date.now())
@@ -40,6 +47,22 @@ export function KnowledgeQuizPage() {
       return (await response.json() as { data: Quiz }).data
     },
   })
+
+  const catalog = useQuery({
+    queryKey: ['mode', 'knowledge'],
+    queryFn: async () => {
+      const response = await fetch(`${API_URL}/modes/knowledge`, { credentials: 'include' })
+      if (!response.ok) throw new Error('Knowledge catalog unavailable')
+      return (await response.json() as { data: { items: ModeItem[] } }).data
+    },
+  })
+
+  const nextQuiz = useMemo(() => {
+    if (!quiz.data || !catalog.data) return undefined
+    const ids = catalog.data.items.map((item) => item.id)
+    const nextId = nextModeItemId(ids, quiz.data.id)
+    return nextId ? catalog.data.items.find((item) => item.id === nextId) : undefined
+  }, [catalog.data, quiz.data])
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -85,6 +108,11 @@ export function KnowledgeQuizPage() {
       result: finalResult.passed ? 'INDEPENDENT_SUCCESS' : 'FAILED', hintsUsed: 0, attempts: 1,
     })
 
+    if (finalResult.passed) {
+      localDraftRepository.markCompleted(quiz.data.id, 0)
+      void catalog.refetch()
+    }
+
     if (quiz.data.purpose === 'concept-check' && quiz.data.evidenceSequenceId) {
       localTelemetryRepository.record(
         { attemptId: quizAttemptId.current, challengeId: quiz.data.id, challengeRevision: quiz.data.revision },
@@ -105,24 +133,46 @@ export function KnowledgeQuizPage() {
           <p>{quiz.data.description}</p>
         </header>
 
-        {result && (
-          <section className="quiz-result" aria-live="polite">
-            <span className="completion-seal">{result.passed ? '✓' : '!'}</span>
+        {result?.passed ? (
+          <ModuleCompleteScreen
+            pillarLabel="Knowledge"
+            title={`${quiz.data.title} complete`}
+            message={`${result.correct} of ${result.total} correct — excellent work. Your answers add fresh evidence to these skills.`}
+            continueTo={nextQuiz ? modeItemWorkspacePath('knowledge', nextQuiz) : undefined}
+            continueLabel={nextQuiz ? `Continue to ${nextQuiz.title}` : 'Continue to next'}
+            retryLabel="Try it again"
+            onRetry={() => {
+              setResult(undefined)
+              setSelectedAnswers({})
+              quizAttemptId.current = `knowledge-${crypto.randomUUID()}`
+              startedAt.current = Date.now()
+            }}
+            returnTo="/knowledge"
+            returnLabel="Return to Knowledge"
+          />
+        ) : null}
+
+        {result && !result.passed ? (
+          <section className="module-complete" aria-live="polite">
+            <span className="completion-seal" aria-hidden="true">!</span>
             <h2>{result.correct} of {result.total} Correct</h2>
-            <p>{result.passed ? 'Excellent work! Your answers add fresh evidence to these skills.' : 'Review the feedback below and try a fresh attempt when ready.'}</p>
+            <p>Review the feedback below and try a fresh attempt when ready.</p>
             <div className="completion-actions">
-              <Link className="primary-button" to="/knowledge">Return to Knowledge</Link>
-              {!result.passed && (
-                <button type="button" className="secondary-button" onClick={() => setResult(undefined)}>
-                  Retake quiz
-                </button>
-              )}
+              <button type="button" className="primary-button" onClick={() => {
+                setResult(undefined)
+                setSelectedAnswers({})
+                quizAttemptId.current = `knowledge-${crypto.randomUUID()}`
+                startedAt.current = Date.now()
+              }}>
+                Retake quiz
+              </button>
+              <Link className="text-button" to="/knowledge">Return to Knowledge</Link>
             </div>
           </section>
-        )}
+        ) : null}
 
         <form className="quiz-form" onSubmit={(event) => void submit(event)}>
-          {quiz.data.questions.map((question, index) => {
+          {quiz.data.questions.map((question) => {
             const checkedAns = result?.answers.find((a) => a.questionId === question.id)
             const isChecked = Boolean(checkedAns)
             const options = question.options ?? [{ id: 'true', label: 'True' }, { id: 'false', label: 'False' }]

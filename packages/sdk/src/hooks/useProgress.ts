@@ -4,10 +4,11 @@ import type { components } from '../generated/types'
 
 type AttemptInput = components['schemas']['AttemptInput']
 
-export function useProgressList() {
+export function useProgressList(enabled = true) {
   return useQuery({
     queryKey: ['progress', 'list'],
     queryFn: async () => unwrap(await getApiClient().GET('/progress')).data,
+    enabled,
   })
 }
 

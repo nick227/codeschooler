@@ -28,7 +28,7 @@ export function ChallengeContext({ challenge, state, returnTo, sectionTitle, pos
         <div className="hud-challenge-meta">
           <span className="hud-meta-tag">{challenge.language === 'javascript' ? 'JavaScript' : challenge.language}</span>
           <span className="hud-meta-tag">{guidanceLabel}</span>
-          <span className="hud-meta-tag hud-meta-xp">{challenge.reward.xp} XP</span>
+          <span className="hud-meta-tag hud-meta-xp">{state.phase === 'complete' ? '✓ Completed' : `${challenge.reward.xp} XP`}</span>
           {position && <span className="hud-meta-position">{position}</span>}
         </div>
       </section>

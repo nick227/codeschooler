@@ -6,6 +6,8 @@ import { AppShell } from '../components/AppShell'
 const HomePage = lazy(() => import('../features/home/HomePage').then((module) => ({ default: module.HomePage })))
 const LearnCatalogPage = lazy(() => import('../features/learn/LearnCatalogPage').then((module) => ({ default: module.LearnCatalogPage })))
 const ChallengeWorkspacePage = lazy(() => import('../features/workspace/ChallengeWorkspacePage').then((module) => ({ default: module.ChallengeWorkspacePage })))
+const LearnModuleCompletePage = lazy(() => import('../features/completion/LearnModuleCompletePage').then((module) => ({ default: module.LearnModuleCompletePage })))
+const ModeModuleCompletePage = lazy(() => import('../features/completion/ModeModuleCompletePage').then((module) => ({ default: module.ModeModuleCompletePage })))
 const ProfilePage = lazy(() => import('../features/profile/ProfilePage').then((module) => ({ default: module.ProfilePage })))
 const ModeCatalogPage = lazy(() => import('../features/modes/ModeCatalogPage').then((module) => ({ default: module.ModeCatalogPage })))
 const ModeChallengePage = lazy(() => import('../features/modes/ModeCatalogPage').then((module) => ({ default: module.ModeChallengePage })))
@@ -26,7 +28,7 @@ export function App() {
         <Route path="/admin/taxonomy" element={<AdminContentListPage />} />
 
         <Route path="/learn" element={<LearnCatalogPage />} />
-
+        <Route path="/learn/:trackId/:sectionId/complete" element={<LearnModuleCompletePage />} />
         <Route path="/learn/:trackId/:sectionId" element={<LearnCatalogPage />} />
         <Route path="/learn/:trackId/:sectionId/:challengeId" element={
           <AppShell>
@@ -36,18 +38,21 @@ export function App() {
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/progress" element={<Navigate to="/profile" replace />} />
         <Route path="/projects" element={<ModeCatalogPage mode="project" />} />
+        <Route path="/projects/:itemId/complete" element={<ModeModuleCompletePage mode="project" />} />
         <Route path="/projects/:challengeId" element={
           <AppShell>
             <ModeChallengePage mode="project" />
           </AppShell>
         } />
         <Route path="/interview" element={<ModeCatalogPage mode="interview" />} />
+        <Route path="/interview/:itemId/complete" element={<ModeModuleCompletePage mode="interview" />} />
         <Route path="/interview/:challengeId" element={
           <AppShell>
             <ModeChallengePage mode="interview" />
           </AppShell>
         } />
         <Route path="/knowledge" element={<ModeCatalogPage mode="knowledge" />} />
+        <Route path="/knowledge/:itemId/complete" element={<ModeModuleCompletePage mode="knowledge" />} />
         <Route path="/knowledge/quiz/:quizId" element={<KnowledgeQuizPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

@@ -1,5 +1,5 @@
 import { db, Prisma } from '@code-trainer/db'
-import { getQuestionPrivate } from '@code-trainer/learning-engine'
+import { getQuestionPrivate, listQuizSets } from '@code-trainer/learning-engine'
 import type { Question } from '@code-trainer/content-schema'
 
 export interface AnswerInput {
@@ -15,6 +15,17 @@ export class KnowledgeService {
     const found = getQuestionPrivate(input.questionId)
     if (!found) throw { statusCode: 404, message: 'Question not found' }
     return { correct: answerMatches(found.question, input.selectedOptionIds), explanation: found.question.answer.explanation, duplicate: false }
+  }
+
+  async listCompletedQuizSetIds(userId: string): Promise<string[]> {
+    const attempts = await db.questionAttempt.findMany({
+      where: { userId, correct: true },
+      select: { questionId: true, quizSetId: true },
+    })
+    const correctQuestions = new Set(attempts.map((attempt) => attempt.questionId))
+    return listQuizSets()
+      .filter((quiz) => quiz.questions.length > 0 && quiz.questions.every((question) => correctQuestions.has(question.id)))
+      .map((quiz) => quiz.id)
   }
 
   async submit(userId: string, input: AnswerInput) {
