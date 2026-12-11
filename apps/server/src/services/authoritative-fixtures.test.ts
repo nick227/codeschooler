@@ -1,26 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AuthoritativeEvaluationService } from './AuthoritativeEvaluationService'
 import { listInterviewProblems, listProjects, listSectionsForTrack } from '@code-trainer/learning-engine'
-import type { Challenge } from '@code-trainer/content-schema'
-
-async function runChallengeEvaluation(challenge: Challenge) {
-  const service = new AuthoritativeEvaluationService()
-  // reference solution
-  const ref = await service.check(challenge.authoring.referenceSolution, challenge)
-  if (!ref.complete) return { challengeId: challenge.id, ok: false, reason: 'reference' }
-  // accepted alternates
-  for (const fixture of challenge.authoring.acceptedSolutions) {
-    const r = await service.check(fixture.source, challenge)
-    if (!r.complete) return { challengeId: challenge.id, ok: false, reason: `accepted:${fixture.name}` }
-  }
-  // rejected fixtures must fail
-  for (const fixture of challenge.authoring.rejectedSolutions) {
-    const r = await service.check(fixture.source, challenge)
-    if (r.complete) return { challengeId: challenge.id, ok: false, reason: `rejected:${fixture.name}` }
-  }
-  return { challengeId: challenge.id, ok: true }
-}
-
 describe('authoritative server-side evaluation for authored fixtures', () => {
   const challenges = [
     ...listSectionsForTrack('javascript-fundamentals').flatMap((s) => s.lessons.flatMap((l) => l.challenges)),

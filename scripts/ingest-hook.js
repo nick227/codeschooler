@@ -24,7 +24,7 @@ if(!dir || !metaRaw){
   process.exit(2)
 }
 let meta
-try{ meta = JSON.parse(metaRaw) }catch(e){ console.error('meta must be JSON'); process.exit(2) }
+try{ meta = JSON.parse(metaRaw) }catch { console.error('meta must be JSON'); process.exit(2) }
 
 // run validator
 const validatorCmd = `node scripts/ingest-validator.js --dir=${dir} --meta='${JSON.stringify(meta)}' --out=${outReport}`
@@ -57,7 +57,7 @@ function loadExistingContent() {
       const src = fs.readFileSync(f,'utf8')
       const m = src.match(/^\s*id:\s*(\S+)/m)
       if(m){ map.set(m[1].trim(), { path: f, src }) }
-    }catch(e){ }
+    }catch { /* Ignore unreadable files when indexing existing content. */ }
   }
   return map
 }

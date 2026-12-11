@@ -1,4 +1,4 @@
-import type { Category, Challenge, InterviewProblem, Project, Question, QuizSet, Section, Skill, Track } from '@code-trainer/content-schema'
+import type { CurriculumCategory, Challenge, InterviewProblem, Project, Question, QuizSet, Section, Skill, Track } from '@code-trainer/content-schema'
 import {
   loadAllInterviewProblems,
   loadAllProjects,
@@ -11,7 +11,7 @@ import {
 
 export interface ContentCatalog {
   skills: Skill[]
-  categories: Category[]
+  categories: CurriculumCategory[]
   tracks: Track[]
   sections: Section[]
   projects: Project[]

@@ -25,7 +25,7 @@ const metaRaw = args.meta
 const out = args.out || '/tmp/ingest_report.json'
 if(!dir || !metaRaw) usage()
 let meta
-try{ meta = JSON.parse(metaRaw) }catch(e){ console.error('meta must be JSON'); usage() }
+try{ meta = JSON.parse(metaRaw) }catch { console.error('meta must be JSON'); usage() }
 
 function walkYaml(d){
   const out = []
@@ -44,7 +44,7 @@ function loadCanonicalTags(){
   const inside = m[1]
   const tags = []
   inside.split(/[,\n]/).forEach(s=>{
-    const t = s.replace(/['\"\s]/g,'').trim()
+    const t = s.replace(/['"\s]/g,'').trim()
     if(t) tags.push(t.toLowerCase())
   })
   return new Set(tags)
@@ -54,7 +54,7 @@ function loadSynonyms(){
   const p = path.join(__dirname,'..','packages','content-schema','src','tag-synonyms.ts')
   const src = fs.readFileSync(p,'utf8')
   const out = {}
-  const re = /['\"]([^'\"]+)['\"]\s*:\s*['\"]([^'\"]+)['\"]/g
+  const re = /['"]([^'"]+)['"]\s*:\s*['"]([^'"]+)['"]/g
   let m
   while((m=re.exec(src))){ out[m[1].toLowerCase()] = m[2].toLowerCase() }
   return out
@@ -74,7 +74,7 @@ function loadTagToSkill(){
   const p = path.join(__dirname,'..','packages','content-schema','src','tag-to-skill.ts')
   const src = fs.readFileSync(p,'utf8')
   const out = {}
-  const re = /['\"]([^'\"]+)['\"]\s*:\s*['\"]([^'\"]+)['\"]/g
+  const re = /['"]([^'"]+)['"]\s*:\s*['"]([^'"]+)['"]/g
   let m
   while((m=re.exec(src))){ out[m[1].toLowerCase()] = m[2] }
   return out
@@ -83,14 +83,14 @@ function loadTagToSkill(){
 function parseTagsFromYaml(src){
   const m = src.match(/^\s*tags:\s*\[(.*)\]/m)
   if(!m) return []
-  const items = m[1].split(',').map(s=>s.replace(/['\"]/g,'').trim()).filter(Boolean)
+  const items = m[1].split(',').map(s=>s.replace(/['"]/g,'').trim()).filter(Boolean)
   return items
 }
 
 function parseSkillsFromYaml(src){
   const m = src.match(/^\s*skills:\s*\[(.*)\]/m)
   if(!m) return []
-  return m[1].split(',').map(s=>s.replace(/['\"]/g,'').trim()).filter(Boolean)
+  return m[1].split(',').map(s=>s.replace(/['"]/g,'').trim()).filter(Boolean)
 }
 
 const canonical = loadCanonicalTags()

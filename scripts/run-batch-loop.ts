@@ -1,5 +1,5 @@
-import { readFileSync, readdirSync, existsSync } from 'fs'
-import { join, resolve } from 'path'
+import { readFileSync, existsSync } from 'fs'
+import { resolve } from 'path'
 import { load as parseYaml } from 'js-yaml'
 import {
   loadAndValidateCatalog,
@@ -10,8 +10,6 @@ import type { InterviewProblem } from '@code-trainer/content-schema'
 import { selectNextBatch } from './select-next-batch'
 import { getBatchStatus } from './batch-status'
 import { reconcileBatch } from './reconcile-batch'
-
-const root = resolve(__dirname, '..')
 
 export function runBatchLoop(candidateFilePath?: string) {
   console.log(`\n==================================================`)

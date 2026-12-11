@@ -1,7 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import { isCanonicalTag } from './tags'
-import { canonicalFor, isSynonym } from './tag-synonyms'
+import { canonicalFor } from './tag-synonyms'
 // lightweight recursive file walker to avoid extra deps
 
 

@@ -1,11 +1,10 @@
 import { readFileSync, readdirSync } from 'fs'
 import { join, resolve } from 'path'
 import { load as parseYaml } from 'js-yaml'
-import { skillDisplayName, patternDisplayName } from '../apps/web/src/utils/skills'
+import { patternDisplayName } from '../apps/web/src/utils/skills'
 
 const root = resolve(__dirname, '..')
 const interviewDir = join(root, 'content/javascript/interview')
-const knowledgeDir = join(root, 'content/knowledge/javascript')
 const targetsPath = join(root, 'content/coverage-targets.yaml')
 
 interface InterviewFile {
@@ -35,7 +34,6 @@ interface CoverageTargetsFile {
 
 export function generateReport() {
   const interviewFiles = readdirSync(interviewDir).filter((f) => f.endsWith('.yaml'))
-  const knowledgeFiles = readdirSync(knowledgeDir).filter((f) => f.endsWith('.yaml'))
   const targets = (parseYaml(readFileSync(targetsPath, 'utf-8')) as CoverageTargetsFile).patterns
 
   const patternStats: Record<string, {

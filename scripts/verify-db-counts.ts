@@ -37,10 +37,7 @@ export async function verifyDbCounts() {
 
   const dbSkills = await db.skill.count()
   const dbCategories = await db.category.count()
-  const dbCodingChallenges = await db.contentItem.count({ where: { type: 'coding_challenge' } })
-  const dbProjectSteps = await db.contentItem.count({ where: { type: 'project_step' } })
   const dbInterviewProblems = await db.contentItem.count({ where: { type: 'interview_problem' } })
-  const dbKnowledgeQuestions = await db.contentItem.count({ where: { type: 'knowledge_question' } })
 
   console.log(`| Entity | Canonical Source Count | DB Item Count | Status |`)
   console.log(`|---|---|---|---|`)

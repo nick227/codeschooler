@@ -1,4 +1,10 @@
+import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
+
+test.beforeEach(async ({ context }) => {
+  await context.route('**/auth/me', route => route.fulfill({ status: 401, json: { error: 'Unauthorized' } }))
+  await context.route('**/modes/{projects,interview,knowledge}', route => route.fulfill({ json: { data: { items: [] } } }))
+})
 
 test('visitor reaches the variables editor without signing in', async ({ page }) => {
   await page.route('**/challenges/js-create-variable-004', async (route) => route.fulfill({
@@ -17,10 +23,11 @@ test('visitor reaches the variables editor without signing in', async ({ page })
   }))
 
   await page.goto('/learn/javascript-fundamentals/getting-started/js-create-variable-004')
-  await expect(page.getByRole('heading', { name: /create a variable named score/i })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Create a Score' })).toBeVisible()
+  await expect(page.getByRole('complementary', { name: 'Activity guide' })).toContainText('Create a variable named score and give it the value 10.')
   await expect(page.getByRole('textbox', { name: 'JavaScript code editor' })).toBeVisible()
   await expect(page.getByRole('button', { name: /^run$/i })).toBeVisible()
-  await expect(page.getByRole('button', { name: /^check$/i })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^submit$/i })).toBeVisible()
 })
 
 test('mobile keeps the goal, editor, symbols, and actions in document flow', async ({ browser }) => {
@@ -42,33 +49,33 @@ test('mobile keeps the goal, editor, symbols, and actions in document flow', asy
   }))
 
   await page.goto('/learn/javascript-fundamentals/getting-started/js-create-variable-004')
-  const goal = page.locator('.mobile-goal')
+  const goal = page.getByRole('complementary', { name: 'Activity guide' })
   await expect(goal).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'JavaScript code editor' })).toBeVisible()
   await expect(page.locator('.coding-row')).toBeVisible()
-  await page.getByRole('button', { name: /^check$/i }).scrollIntoViewIfNeeded()
+  await page.getByRole('button', { name: /^submit$/i }).scrollIntoViewIfNeeded()
   await expect(page.getByRole('button', { name: /^run$/i })).toBeVisible()
-  await expect(page.getByRole('button', { name: /^check$/i })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^submit$/i })).toBeVisible()
   await context.close()
 })
 
 test('beginner runtime denies network, storage, timers, and nested workers', async ({ page }) => {
   await page.goto('/')
-  const capabilities = await page.evaluate(async () => {
-    const workerUrl = new URL('/src/../../packages/language-javascript/src/worker.ts', window.location.origin)
+  const runnerUrl = `/@fs${fileURLToPath(new URL('../../../packages/language-javascript/src/runner.ts', import.meta.url))}`
+  const capabilities = await page.evaluate(async (url) => {
     // Exercise the actual bundled worker through the public runner instead of
     // relying on generated-function tests.
-    const { execute } = await import('/@fs/home/administrator/web/codeschooled/packages/language-javascript/src/runner.ts')
-    void workerUrl
+    const { execute } = await import(url)
     return execute('console.log(typeof fetch, typeof XMLHttpRequest, typeof WebSocket, typeof indexedDB, typeof setTimeout, typeof Worker)')
-  })
+  }, runnerUrl)
   expect(capabilities.success).toBe(true)
   expect(capabilities.logs).toEqual(['undefined undefined undefined undefined undefined undefined'])
 })
 
 test('DOM runtime uses an opaque sandbox, CSP, caps, and tears down', async ({ page }) => {
   await page.goto('/')
-  const result = await page.evaluate(async () => {
+  const runnerUrl = `/@fs${fileURLToPath(new URL('../../../packages/language-javascript/src/domRunner.ts', import.meta.url))}`
+  const result = await page.evaluate(async (url) => {
     const frames: Array<{ sandbox: string | null; srcdoc: string }> = []
     const observer = new MutationObserver(() => {
       for (const frame of document.querySelectorAll('iframe[title="Isolated code preview runtime"]')) {
@@ -76,12 +83,12 @@ test('DOM runtime uses an opaque sandbox, CSP, caps, and tears down', async ({ p
       }
     })
     observer.observe(document.body, { childList: true })
-    const { executeDom } = await import('/@fs/home/administrator/web/codeschooled/packages/language-javascript/src/domRunner.ts')
+    const { executeDom } = await import(url)
     const execution = await executeDom('console.log(document.querySelector("#preview-root") !== null, typeof setTimeout, typeof fetch, typeof XMLHttpRequest); try { localStorage.getItem("x") } catch (error) { console.log(error.name) }', { timeoutMs: 1000, maxOutputBytes: 512, capabilities: { dom: true } })
     await new Promise((resolve) => setTimeout(resolve, 0))
     observer.disconnect()
     return { execution, frames, remaining: document.querySelectorAll('iframe[title="Isolated code preview runtime"]').length }
-  })
+  }, runnerUrl)
   expect(result.execution.success, JSON.stringify(result)).toBe(true)
   expect(result.execution.logs).toEqual(['true undefined undefined undefined', 'TypeError'])
   expect(result.frames.some((frame) => frame.sandbox === 'allow-scripts')).toBe(true)
@@ -125,8 +132,9 @@ test('Interview and Projects reuse the same challenge workspace contract', async
   for (const route of ['/interview/mode-challenge', '/projects/mode-challenge']) {
     await page.goto(route)
     await expect(page.getByRole('textbox', { name: 'JavaScript code editor' })).toBeVisible()
-    await expect(page.getByText('Independent')).toBeVisible()
-    await expect(page.getByRole('button', { name: /^check$/i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Reusable challenge' })).toBeVisible()
+    await expect(page.getByText('JavaScript · Independent')).toBeVisible()
+    await expect(page.getByRole('button', { name: /^submit$/i })).toBeVisible()
   }
 })
 
@@ -143,7 +151,9 @@ test('Knowledge renders answer-free quiz content and checks answers authoritativ
   await page.goto('/knowledge/quiz/variables-concept-check')
   await page.getByLabel('8').check()
   await page.getByRole('button', { name: 'Check answers' }).click()
-  await expect(page.getByRole('heading', { name: '1 of 1' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Variables Concept Check complete' })).toBeVisible()
+  await expect(page.getByText(/1 of 1 correct/)).toBeVisible()
+  await expect(page.getByText('A computed value.')).toBeVisible()
   expect(submitted?.selectedOptionIds).toEqual(['eight'])
   expect(submitted).not.toHaveProperty('correct')
 })
@@ -168,13 +178,13 @@ test('completion shows a toast while preserving editor focus and undo history', 
   await page.goto('/learn/javascript-fundamentals/getting-started/js-create-variable-004')
   const editor = page.getByRole('textbox', { name: 'JavaScript code editor' })
   await editor.fill('const score = 10')
-  await expect(page.getByLabel('Progress: 2 of 2 complete')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Program diagnostics' })).toContainText('2 of 2 passing')
   await editor.press('ControlOrMeta+Shift+Enter')
   await expect(page.locator('.completion-toast')).toContainText('+20 XP earned')
   await expect(editor).toBeFocused()
   await expect(editor).toHaveText('const score = 10')
   await expect(page.getByRole('link', { name: 'Continue to next lesson' })).toBeVisible()
-  await expect(page.locator('.hud-meta-xp')).toHaveText('✓ Completed')
+  await expect(page.getByRole('button', { name: 'Submitted' })).toBeDisabled()
   await expect(page.locator('.completion-toast')).toBeHidden({ timeout: 6000 })
   await expect(editor).toBeFocused()
   await editor.press('ControlOrMeta+z')

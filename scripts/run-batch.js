@@ -28,7 +28,6 @@ if(!batchRequest.nextBatchRequest && batchRequest.status === 'ALL_TARGETS_SATISF
   console.log('No next batch to generate.'); process.exit(0)
 }
 
-const target = batchRequest.nextBatchRequest || batchRequest.target || batchRequest
 batchMeta.batchId = batchMeta.batchId || `batch-${Date.now()}`
 
 // 2) run generator if provided

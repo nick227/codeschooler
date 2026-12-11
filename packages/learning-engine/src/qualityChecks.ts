@@ -74,7 +74,7 @@ export function runSharedQualityChecks(catalog: ContentCatalog): GateFinding[] {
   for (const challenge of challenges) {
     const reference = challenge.authoring.referenceSolution.trim()
     const hardcoded =
-      /return\s+[\[{'\"]/.test(reference) &&
+      /return\s+[[{'"]/.test(reference) &&
       challenge.checks.every((check) => check.type === 'functionReturns') &&
       challenge.checks.length === 1
 

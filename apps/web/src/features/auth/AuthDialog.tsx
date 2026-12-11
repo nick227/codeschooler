@@ -39,9 +39,7 @@ export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => vo
     <div className="auth-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
       <section className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         <button className="auth-close" aria-label="Close" onClick={onClose}>×</button>
-        <p className="eyebrow">Identity continuity</p>
-        <h2 id="auth-title">{mode === 'register' ? 'Keep what you’ve learned' : 'Welcome back'}</h2>
-        <p>Your local drafts and strongest evidence merge safely. Rewards are never counted twice.</p>
+        <h2 id="auth-title">{mode === 'register' ? 'Save your progress' : 'Welcome back'}</h2>
         <form onSubmit={(event) => void submit(event)}>
           {mode === 'register' && <label>Display name<input name="displayName" autoComplete="name" required maxLength={50} /></label>}
           <label>Email<input name="email" type="email" autoComplete="email" required /></label>

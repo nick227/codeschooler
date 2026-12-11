@@ -11,7 +11,7 @@ import {
   InterviewProblemSchema,
   QuizSetSchema,
   type Skill,
-  type Category,
+  type CurriculumCategory,
   type Track,
   type Section,
   type Project,
@@ -39,7 +39,7 @@ export function loadSkills(): Skill[] {
   return z.array(SkillSchema).parse(doc.skills)
 }
 
-export function loadCategories(): Category[] {
+export function loadCategories(): CurriculumCategory[] {
   return CategoriesDocumentSchema.parse(readYaml('categories.yaml')).categories
 }
 

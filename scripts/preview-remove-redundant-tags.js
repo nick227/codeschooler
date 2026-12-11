@@ -17,7 +17,7 @@ function walk(dir){
 }
 
 function normalizeToken(tok){
-  return tok.replace(/^['\"]|['\"]$/g,'').trim()
+  return tok.replace(/^['"]|['"]$/g,'').trim()
 }
 
 function preview(){
