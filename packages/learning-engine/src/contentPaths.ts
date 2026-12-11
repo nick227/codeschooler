@@ -1,0 +1,20 @@
+import { resolve } from 'path'
+
+/** Absolute path to the repo `content/` directory. */
+export const CONTENT_ROOT = resolve(__dirname, '../../../content')
+
+/**
+ * Relative directories under `content/` that the runtime curriculum loaders may read.
+ * Anything else (especially `drafts/`) is non-runtime.
+ */
+export const RUNTIME_CONTENT_GLOBS = [
+  'skills.yaml',
+  'categories.yaml',
+  'javascript/learn/tracks',
+  'javascript/learn/sections',
+  'javascript/projects',
+  'javascript/interview',
+  'knowledge/javascript',
+] as const
+
+export const NON_RUNTIME_CONTENT_TOP_LEVEL = ['drafts', '_templates'] as const

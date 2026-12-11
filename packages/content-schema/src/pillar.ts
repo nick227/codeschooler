@@ -30,6 +30,7 @@ export type ProjectMilestone = z.infer<typeof ProjectMilestoneSchema>
 export const ProjectSchema = z.object({
   id: z.string().min(1),
   revision: z.number().int().positive(),
+  category: z.string().min(1),
   title: z.string().min(1),
   description: z.string().min(1),
   skills: z.array(z.string().min(1)).min(1),

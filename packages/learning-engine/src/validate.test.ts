@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { loadAllInterviewProblems, loadAllProjects, loadAllQuizSets, loadAllSections, loadAllTracks, loadSkills } from './loader'
+import { loadAllInterviewProblems, loadAllProjects, loadAllQuizSets, loadAllSections, loadAllTracks, loadCategories, loadSkills } from './loader'
 import { validateCatalog } from './validate'
 import { getQuestionPrivate, getQuizSetPublic, listModeItems, resetContentCache } from './queries'
 
 function catalog() {
   return structuredClone({
     skills: loadSkills(),
+    categories: loadCategories(),
     tracks: loadAllTracks(),
     sections: loadAllSections(),
     projects: loadAllProjects(),
@@ -30,6 +31,17 @@ test('publishes all four modes without leaking quiz answers', () => {
   const privateQuestion = getQuestionPrivate('variables-concept-value-001')
   assert(privateQuestion)
   assert.equal('answer' in privateQuestion.question, true)
+})
+
+test('projects and knowledge catalog topics use authored category', () => {
+  resetContentCache()
+  const tip = listModeItems('projects').items.find((item) => item.id === 'js-project-tip-calculator')
+  assert.equal(tip?.topic, 'javascript.fundamentals')
+  const variablesCheck = listModeItems('knowledge').items.find((item) => item.id === 'variables-concept-check')
+  assert.equal(variablesCheck?.topic, 'javascript.fundamentals')
+  const matrix = listModeItems('interview').items.find((item) => item.id === 'js-interview-01-matrix')
+  assert.equal(matrix?.topic, 'bfs')
+  assert.equal(matrix?.pattern, 'bfs')
 })
 
 test('reports duplicate ids and unresolved skill references', () => {

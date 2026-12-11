@@ -63,6 +63,7 @@ export type Question = z.infer<typeof QuestionSchema>
 export const QuizSetSchema = z.object({
   id: z.string().min(1),
   revision: z.number().int().positive(),
+  category: z.string().min(1),
   title: z.string().min(1),
   description: z.string().min(1),
   mode: z.enum(['practice', 'checkpoint', 'interview-review']),

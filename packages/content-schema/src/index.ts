@@ -1,4 +1,5 @@
 export * from './skill'
+export * from './category'
 export * from './check'
 export * from './challenge'
 export * from './lesson'

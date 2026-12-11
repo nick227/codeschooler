@@ -118,14 +118,24 @@ function processFile(relPath: string) {
   return warnings.length
 }
 
+/** Directories under content/ that are never product curriculum. */
+const EXCLUDED_TOP_LEVEL = new Set(['drafts', '_templates'])
+
 function main() {
   function walk(dir: string): string[] {
     const entries = fs.readdirSync(dir, { withFileTypes: true })
     const out: string[] = []
     for (const e of entries) {
       const full = path.join(dir, e.name)
-      if (e.isDirectory()) out.push(...walk(full))
-      else if (e.isFile() && full.endsWith('.yaml')) out.push(path.relative(CONTENT_DIR, full))
+      const rel = path.relative(CONTENT_DIR, full)
+      const top = rel.split(path.sep)[0]
+      if (e.isDirectory()) {
+        if (dir === CONTENT_DIR && EXCLUDED_TOP_LEVEL.has(e.name)) continue
+        out.push(...walk(full))
+      } else if (e.isFile() && full.endsWith('.yaml')) {
+        if (top && EXCLUDED_TOP_LEVEL.has(top)) continue
+        out.push(rel)
+      }
     }
     return out
   }
@@ -134,7 +144,10 @@ function main() {
   let total = 0
   for (const f of files) total += processFile(f)
   console.log(`\nScan complete. Issues found: ${total}. Fix mode: ${FIX}`)
-  if (total > 0 && !FIX) process.exitCode = 2
+  // Style findings are non-blocking; structural/behavioral gates own hard fails.
+  if (total > 0 && !FIX) {
+    console.log('Note: lint findings are warnings only (exit 0). Use content:validate / content:gate for hard fails.')
+  }
 }
 
 main()

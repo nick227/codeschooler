@@ -1,26 +1,29 @@
 import { readFileSync, readdirSync } from 'fs'
-import { join, resolve } from 'path'
+import { join } from 'path'
 import { load as parseYaml } from 'js-yaml'
 import { z } from 'zod'
 import {
   SkillSchema,
+  CategoriesDocumentSchema,
   TrackSchema,
   SectionSchema,
   ProjectSchema,
   InterviewProblemSchema,
   QuizSetSchema,
   type Skill,
+  type Category,
   type Track,
   type Section,
   type Project,
   type InterviewProblem,
   type QuizSet,
 } from '@code-trainer/content-schema'
+import { CONTENT_ROOT } from './contentPaths'
 
 // Curriculum ships as versioned YAML in this repo for V1 (docs/03's content
 // portability note: the schema is designed so the same objects can later
 // come from a database or CMS without changing callers of this module).
-const CONTENT_ROOT = resolve(__dirname, '../../../content')
+// Runtime loaders only read paths listed in contentPaths.RUNTIME_CONTENT_GLOBS.
 
 function readYaml(relativePath: string): unknown {
   const raw = readFileSync(join(CONTENT_ROOT, relativePath), 'utf-8')
@@ -34,6 +37,10 @@ function listYamlFiles(relativeDir: string): string[] {
 export function loadSkills(): Skill[] {
   const doc = readYaml('skills.yaml') as { skills: unknown[] }
   return z.array(SkillSchema).parse(doc.skills)
+}
+
+export function loadCategories(): Category[] {
+  return CategoriesDocumentSchema.parse(readYaml('categories.yaml')).categories
 }
 
 export function loadAllTracks(): Track[] {

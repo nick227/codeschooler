@@ -1,15 +1,17 @@
-import type { Challenge, InterviewProblem, Project, Question, QuizSet, Section, Skill, Track } from '@code-trainer/content-schema'
+import type { Category, Challenge, InterviewProblem, Project, Question, QuizSet, Section, Skill, Track } from '@code-trainer/content-schema'
 import {
   loadAllInterviewProblems,
   loadAllProjects,
   loadAllQuizSets,
   loadAllSections,
   loadAllTracks,
+  loadCategories,
   loadSkills,
 } from './loader'
 
 export interface ContentCatalog {
   skills: Skill[]
+  categories: Category[]
   tracks: Track[]
   sections: Section[]
   projects: Project[]
@@ -87,16 +89,24 @@ function validateSkillGraph(skills: Skill[], errors: string[]) {
 
 export function validateCatalog(catalog: ContentCatalog): string[] {
   const errors: string[] = []
-  const { skills, tracks, sections, projects, interviewProblems, quizSets } = catalog
+  const { skills, categories, tracks, sections, projects, interviewProblems, quizSets } = catalog
   const skillIds = new Set(skills.map((skill) => skill.id))
+  const categoryIds = new Set(categories.map((category) => category.id))
   const sectionIds = new Set(sections.map((section) => section.id))
 
   reportDuplicates('skill', skills.map((skill) => skill.id), errors)
+  reportDuplicates('category', categories.map((category) => category.id), errors)
   reportDuplicates('track', tracks.map((track) => track.id), errors)
   reportDuplicates('section', sections.map((section) => section.id), errors)
   reportDuplicates('project', projects.map((project) => project.id), errors)
   reportDuplicates('interview problem', interviewProblems.map((problem) => problem.id), errors)
   reportDuplicates('quiz set', quizSets.map((quiz) => quiz.id), errors)
+
+  for (const skill of skills) {
+    if (!categoryIds.has(skill.category)) {
+      errors.push(`Skill "${skill.id}" references missing category "${skill.category}"`)
+    }
+  }
   reportDuplicates('lesson', sections.flatMap((section) => section.lessons.map((lesson) => lesson.id)), errors)
   const challenges = [
     ...sections.flatMap((section) => section.lessons.flatMap((lesson) => lesson.challenges)),
@@ -170,6 +180,9 @@ export function validateCatalog(catalog: ContentCatalog): string[] {
   for (const challenge of challenges) validateChallenge(challenge)
 
   for (const project of projects) {
+    if (!categoryIds.has(project.category)) {
+      errors.push(`Project "${project.id}" references missing category "${project.category}"`)
+    }
     for (const skillId of project.skills) {
       if (!skillIds.has(skillId)) errors.push(`Project "${project.id}" references missing skill "${skillId}"`)
     }
@@ -219,7 +232,12 @@ export function validateCatalog(catalog: ContentCatalog): string[] {
       errors.push(`Concept check "${quiz.id}" requires an evidence sequence`)
     }
   }
-  for (const quiz of quizSets) for (const question of quiz.questions) validateQuestion(question, quiz)
+  for (const quiz of quizSets) {
+    if (!categoryIds.has(quiz.category)) {
+      errors.push(`Quiz set "${quiz.id}" references missing category "${quiz.category}"`)
+    }
+    for (const question of quiz.questions) validateQuestion(question, quiz)
+  }
 
   const transfers = challenges.filter((challenge) => challenge.evidence?.role === 'transfer')
   for (const transfer of transfers) {
@@ -247,6 +265,7 @@ export function validateCatalog(catalog: ContentCatalog): string[] {
 export function loadAndValidateCatalog(): { catalog: ContentCatalog; errors: string[] } {
   const catalog = {
     skills: loadSkills(),
+    categories: loadCategories(),
     tracks: loadAllTracks(),
     sections: loadAllSections(),
     projects: loadAllProjects(),

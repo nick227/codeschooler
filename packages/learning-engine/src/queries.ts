@@ -26,7 +26,7 @@ export interface PublicModeItem {
   title: string
   summary: string
   challengeId?: string
-  /** Left-rail topic id — pattern for interview, skill category for projects/knowledge. */
+  /** Left-rail topic id — section for learn, pattern for interview, authored category for projects/knowledge. */
   topic?: string
   // Filter metadata — present only on modes that carry these fields
   difficulty?: 'beginner' | 'easy' | 'medium' | 'hard'
@@ -181,14 +181,6 @@ export function getQuizSetPublic(id: string): PublicQuizSet | undefined {
   return { ...quiz, questions: quiz.questions.map(toPublicQuestion) }
 }
 
-function topicFromSkills(skillIds: string[]): string {
-  for (const skillId of skillIds) {
-    const skill = getCache().skills.find((entry) => entry.id === skillId)
-    if (skill?.category) return skill.category
-  }
-  return 'general'
-}
-
 export function listModeItems(mode: ContentMode): PublicModeCatalog {
   if (mode === 'learn') {
     return {
@@ -210,7 +202,7 @@ export function listModeItems(mode: ContentMode): PublicModeCatalog {
         summary: project.description,
         challengeId: project.milestones[0]?.challenge.id,
         skills: project.skills,
-        topic: topicFromSkills(project.skills),
+        topic: project.category,
       })),
     }
   }
@@ -245,7 +237,7 @@ export function listModeItems(mode: ContentMode): PublicModeCatalog {
         mode: quiz.mode,
         purpose: quiz.purpose,
         skills,
-        topic: topicFromSkills(skills),
+        topic: quiz.category,
       }
     }),
   }
