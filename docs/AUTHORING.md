@@ -33,7 +33,7 @@ Templates live in `content/_templates/` (not loaded at runtime).
 3. Projects/Knowledge require an allowlisted `category`.
 4. Interview requires an authored `pattern`.
 5. Challenges need accepted + rejected authoring fixtures and a working reference solution.
-6. Run `pnpm content:validate` (and later `pnpm content:gate` when available).
+6. Run `pnpm content:validate` locally; run `pnpm content:gate` before merge (`--json` for agents, `--skip-behavioral` only while iterating on copy).
 7. For Learn sections, add the section id to the track’s `sectionIds` if you created a new section.
 
 ## Do not
