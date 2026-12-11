@@ -459,6 +459,7 @@ export interface components {
             title: string;
             description: string;
             lessonCount: number;
+            challengeIds?: string[];
         };
         TrackDetail: {
             id: string;
@@ -1139,14 +1140,20 @@ export interface operations {
                                 title: string;
                                 summary: string;
                                 challengeId?: string;
+                                /** @description Left-rail topic id (interview pattern */
+                                topic?: string;
+                                guidance?: string;
                                 /** @enum {string} */
                                 difficulty?: "beginner" | "easy" | "medium" | "hard";
                                 pattern?: string;
+                                /** @enum {string} */
+                                progression?: "intro" | "standard" | "transfer" | "advanced";
                                 skills?: string[];
                                 /** @enum {string} */
                                 mode?: "practice" | "checkpoint" | "interview-review";
                                 /** @enum {string} */
                                 purpose?: "knowledge" | "concept-check";
+                                completed?: boolean;
                             }[];
                         };
                     };
