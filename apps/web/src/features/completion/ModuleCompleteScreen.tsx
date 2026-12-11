@@ -46,8 +46,8 @@ export function ModuleCompleteScreen({
         ) : retryTo ? (
           <Link className="secondary-button" to={retryTo}>{retryLabel}</Link>
         ) : null}
-        <Link className="text-button" to={returnTo}>{returnLabel}</Link>
       </div>
+      <Link className="text-button" to={returnTo}>{returnLabel}</Link>
 
       {isGuest ? (
         <div className="module-complete-save">

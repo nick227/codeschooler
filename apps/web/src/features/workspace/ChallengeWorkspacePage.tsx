@@ -20,6 +20,7 @@ export function ChallengeWorkspacePage() {
     challenge={challenge.data as PublicChallenge}
     trackId={trackId}
     sectionId={sectionId}
+    backLabel="Learn"
     sectionTitle={section.data?.title}
     position={index >= 0 ? `${index + 1} of ${challengeIds.length}` : undefined}
     continueTo={resolveLearnContinue({ trackId, sectionId, challengeIds, challengeId })}

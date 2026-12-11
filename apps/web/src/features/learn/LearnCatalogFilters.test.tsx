@@ -99,7 +99,7 @@ describe('LearnCatalogPage', () => {
     await waitFor(() => {
       expect(screen.getByText('Declare a Variable')).toBeInTheDocument()
     })
-    const topicNav = screen.getByRole('navigation', { name: 'Topics' })
+    const topicNav = screen.getByRole('navigation', { name: 'Modules' })
     expect(topicNav).toBeInTheDocument()
     expect(within(topicNav).getByRole('link', { name: /Getting Started/i })).toBeInTheDocument()
     expect(screen.queryByText('Say Hello')).not.toBeInTheDocument()

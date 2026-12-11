@@ -127,10 +127,12 @@ export function KnowledgeQuizPage() {
   return (
     <AppShell>
       <main className="quiz-page">
-        <Link className="text-button" to="/knowledge">← Return to Knowledge</Link>
-        <header>
-          <h1>{quiz.data.title}</h1>
-          <p>{quiz.data.description}</p>
+        <header className="workspace-header-bar quiz-header">
+          <div className="workspace-header-top">
+            <Link className="workspace-back" to="/knowledge">← Knowledge</Link>
+          </div>
+          <h1 className="workspace-activity-title">{quiz.data.title}</h1>
+          {quiz.data.description ? <p className="workspace-header-meta">{quiz.data.description}</p> : null}
         </header>
 
         {result?.passed ? (
@@ -166,7 +168,7 @@ export function KnowledgeQuizPage() {
               }}>
                 Retake quiz
               </button>
-              <Link className="text-button" to="/knowledge">Return to Knowledge</Link>
+              <Link className="text-button" to="/knowledge">← Knowledge</Link>
             </div>
           </section>
         ) : null}
@@ -188,7 +190,7 @@ export function KnowledgeQuizPage() {
                   )}
                 </legend>
 
-                <div className="quiz-options">
+                <div className="quiz-options ui-stack">
                   {options.map((option) => {
                     const isSelected = selectedAnswers[question.id] === option.id || checkedAns?.selectedOptionId === option.id
 

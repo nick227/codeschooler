@@ -53,7 +53,7 @@ export const EditorSurface = forwardRef<EditorHandle, Props>(function EditorSurf
           }),
           EditorView.contentAttributes.of({
             'aria-label': 'JavaScript code editor',
-            'aria-description': 'Press Control or Command Enter to run. Add Shift to check your work.',
+            'aria-description': 'Press Control or Command Enter to run. Add Shift to submit your work.',
           }),
           EditorView.theme({
             '&': { height: '100%', fontSize: '16px', backgroundColor: '#fbfcf9' },

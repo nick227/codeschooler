@@ -3,9 +3,9 @@ import { aggregateProgress, formatCompletedAt } from './progressStatus'
 
 describe('aggregateProgress', () => {
   it('reports not started for empty and untouched groups', () => {
-    expect(aggregateProgress([])).toEqual({ stage: 'not_started', completed: 0, total: 0 })
+    expect(aggregateProgress([])).toEqual({ stage: 'not_started', completed: 0, inProgress: 0, total: 0 })
     expect(aggregateProgress([{ stage: 'not_started' }, { stage: 'not_started' }])).toEqual({
-      stage: 'not_started', completed: 0, total: 2,
+      stage: 'not_started', completed: 0, inProgress: 0, total: 2,
     })
   })
 
@@ -13,7 +13,13 @@ describe('aggregateProgress', () => {
     expect(aggregateProgress([
       { stage: 'completed', completedAt: '2026-03-01T00:00:00.000Z' },
       { stage: 'not_started' },
-    ])).toEqual({ stage: 'in_progress', completed: 1, total: 2 })
+    ])).toEqual({ stage: 'in_progress', completed: 1, inProgress: 0, total: 2 })
+  })
+
+  it('counts active work separately from completion', () => {
+    expect(aggregateProgress([{ stage: 'completed' }, { stage: 'in_progress' }, { stage: 'not_started' }])).toEqual({
+      stage: 'in_progress', completed: 1, inProgress: 1, total: 3,
+    })
   })
 
   it('reports completed with the latest completion date', () => {
@@ -23,6 +29,7 @@ describe('aggregateProgress', () => {
     ])).toEqual({
       stage: 'completed',
       completed: 2,
+      inProgress: 0,
       total: 2,
       completedAt: '2026-03-11T12:00:00.000Z',
     })

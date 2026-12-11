@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { CheckOutcome } from '@code-trainer/evaluators'
 import type { PublicChallenge, WorkspaceViewState } from './workspace.types'
 
-type DockTab = 'console' | 'checks' | 'trace'
+type DockTab = 'console' | 'tests' | 'trace'
 
 function fallbackCheckLabel(check: PublicChallenge['checks'][number]): string {
   switch (check.type) {
@@ -15,17 +15,27 @@ function fallbackCheckLabel(check: PublicChallenge['checks'][number]): string {
   }
 }
 
-export function DiagnosticsDock({ challenge, state, confirmed }: {
+export function DiagnosticsDock({
+  challenge,
+  state,
+  confirmed,
+  height = 190,
+  collapsed = false,
+  onToggleCollapse,
+}: {
   challenge: PublicChallenge
   state: WorkspaceViewState
   confirmed: boolean
+  height?: number
+  collapsed?: boolean
+  onToggleCollapse?: () => void
 }) {
   const nameCheck = challenge.checks.find((check) => check.type === 'variableExists')
   const valueCheck = challenge.checks.find((check) => check.type === 'variableEquals')
   const traceAvailable = Boolean(nameCheck && valueCheck)
-  const tabs: DockTab[] = traceAvailable ? ['console', 'checks', 'trace'] : ['console', 'checks']
+  const tabs: DockTab[] = traceAvailable ? ['console', 'tests', 'trace'] : ['console', 'tests']
 
-  const [activeTab, setActiveTab] = useState<DockTab>('checks')
+  const [activeTab, setActiveTab] = useState<DockTab>('tests')
   const prevPhase = useRef(state.phase)
   const prevRuntimeStatus = useRef(state.runtime.status)
 
@@ -33,17 +43,21 @@ export function DiagnosticsDock({ challenge, state, confirmed }: {
     if (prevRuntimeStatus.current !== state.runtime.status && (state.runtime.status === 'success' || state.runtime.status === 'error')) {
       setActiveTab('console')
     } else if (prevPhase.current === 'checking' && state.phase !== 'checking') {
-      setActiveTab('checks')
+      setActiveTab('tests')
     }
     prevPhase.current = state.phase
     prevRuntimeStatus.current = state.runtime.status
   }, [state.phase, state.runtime.status])
 
-  const tabLabel: Record<DockTab, string> = { console: 'Console', checks: 'Checks', trace: 'Trace' }
+  const tabLabel: Record<DockTab, string> = { console: 'Console', tests: 'Tests', trace: 'Trace' }
   const currentTab = tabs.includes(activeTab) ? activeTab : 'console'
 
   return (
-    <section className="diagnostics-dock" aria-label="Program diagnostics">
+    <section
+      className={`diagnostics-dock ${collapsed ? 'is-collapsed' : ''}`}
+      aria-label="Program diagnostics"
+      style={{ '--dock-height': `${height}px` } as CSSProperties}
+    >
       <div className="dock-tabs" role="tablist" aria-label="Diagnostics view">
         {tabs.map((tab) => (
           <button
@@ -66,15 +80,28 @@ export function DiagnosticsDock({ challenge, state, confirmed }: {
                 ? 'Error'
                 : ''}
         </span>
-      </div>
-
-      <div className="dock-panel" role="tabpanel">
-        {currentTab === 'console' && <ConsolePanel runtime={state.runtime} />}
-        {currentTab === 'checks' && <ChecksPanel challenge={challenge} outcomes={state.outcomes} />}
-        {currentTab === 'trace' && traceAvailable && (
-          <TracePanel nameCheck={nameCheck!} valueCheck={valueCheck!} outcomes={state.outcomes} confirmed={confirmed} />
+        {onToggleCollapse && (
+          <button
+            type="button"
+            className="dock-collapse"
+            onClick={onToggleCollapse}
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? 'Expand output panel' : 'Collapse output panel'}
+          >
+            {collapsed ? 'Expand' : 'Collapse'}
+          </button>
         )}
       </div>
+
+      {!collapsed && (
+        <div className="dock-panel" role="tabpanel">
+          {currentTab === 'console' && <ConsolePanel runtime={state.runtime} />}
+          {currentTab === 'tests' && <TestsPanel challenge={challenge} outcomes={state.outcomes} />}
+          {currentTab === 'trace' && traceAvailable && (
+            <TracePanel nameCheck={nameCheck!} valueCheck={valueCheck!} outcomes={state.outcomes} confirmed={confirmed} />
+          )}
+        </div>
+      )}
     </section>
   )
 }
@@ -86,7 +113,7 @@ function ConsolePanel({ runtime }: { runtime: WorkspaceViewState['runtime'] }) {
   if (runtime.status === 'running') return <div className="dock-empty" role="status">Running your code safely…</div>
   if (runtime.status === 'error') {
     return (
-      <div className="dock-error" role="alert">
+      <div className="dock-error ui-stack" role="alert">
         <strong>This program couldn’t finish.</strong>
         <span>{runtime.result?.error?.message}</span>
       </div>
@@ -96,21 +123,27 @@ function ConsolePanel({ runtime }: { runtime: WorkspaceViewState['runtime'] }) {
   return <div className="dock-empty">The program ran successfully without printing output.</div>
 }
 
-function ChecksPanel({ challenge, outcomes }: { challenge: PublicChallenge; outcomes: CheckOutcome[] }) {
-  if (challenge.checks.length === 0) return <div className="dock-empty">This challenge has no automated checks.</div>
+function TestsPanel({ challenge, outcomes }: { challenge: PublicChallenge; outcomes: CheckOutcome[] }) {
+  if (challenge.checks.length === 0) return <div className="dock-empty">This challenge has no automated tests.</div>
+  const passedCount = outcomes.filter((outcome) => outcome.passed).length
   return (
-    <ul className="dock-check-list">
-      {challenge.checks.map((check, index) => {
-        const outcome = outcomes[index]
-        const passed = outcome?.passed ?? false
-        return (
-          <li key={`${check.type}-${index}`} className={passed ? 'is-passed' : ''}>
-            <span aria-hidden="true">{passed ? '✓' : '○'}</span>
-            {outcome?.label ?? fallbackCheckLabel(check)}
-          </li>
-        )
-      })}
-    </ul>
+    <div className="dock-tests">
+      <p className="dock-tests-summary" aria-live="polite">
+        {outcomes.length === 0 ? 'Not evaluated yet' : `${passedCount} of ${challenge.checks.length} passing`}
+      </p>
+      <ul className="dock-check-list">
+        {challenge.checks.map((check, index) => {
+          const outcome = outcomes[index]
+          const passed = outcome?.passed ?? false
+          return (
+            <li key={`${check.type}-${index}`} className={passed ? 'is-passed' : ''}>
+              <span aria-hidden="true">{passed ? '✓' : '○'}</span>
+              {outcome?.label ?? fallbackCheckLabel(check)}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
   )
 }
 
@@ -126,7 +159,7 @@ function TracePanel({ nameCheck, valueCheck, outcomes, confirmed }: {
   }
   return (
     <div
-      className={`program-trace ${confirmed ? 'is-confirmed' : ''}`}
+      className={`program-trace ui-trace ${confirmed ? 'is-confirmed' : ''}`}
       aria-label={`${nameCheck.name} holds the value ${String(valueCheck.value)}${confirmed ? ', confirmed by running the program' : ''}`}
     >
       <code>{nameCheck.name}</code><i /><small>holds</small><i /><strong>{String(valueCheck.value)}</strong>

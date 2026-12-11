@@ -43,12 +43,12 @@ export function ModeModuleCompletePage({ mode }: { mode: CatalogMode }) {
   })
 
   if (catalog.isLoading) {
-    return <AppShell><div className="catalog-page"><LoadingState label="Loading…" /></div></AppShell>
+    return <AppShell><div className="page-frame"><LoadingState label="Loading…" /></div></AppShell>
   }
   if (!catalog.data) {
     return (
       <AppShell>
-        <div className="catalog-page">
+        <div className="page-frame">
           <ErrorState message="This module could not be loaded." retry={() => void catalog.refetch()} />
         </div>
       </AppShell>
@@ -60,7 +60,7 @@ export function ModeModuleCompletePage({ mode }: { mode: CatalogMode }) {
   if (!item) {
     return (
       <AppShell>
-        <div className="catalog-page">
+        <div className="page-frame">
           <ErrorState message="This module could not be found." retry={() => void catalog.refetch()} />
         </div>
       </AppShell>
@@ -73,7 +73,7 @@ export function ModeModuleCompletePage({ mode }: { mode: CatalogMode }) {
 
   return (
     <AppShell>
-      <div className="catalog-page module-complete-page">
+      <div className="page-frame module-complete-page">
         <Link className="text-button" to={`/${routeBase}`}>← {PILLAR_LABEL[mode]}</Link>
         <ModuleCompleteScreen
           pillarLabel={PILLAR_LABEL[mode]}

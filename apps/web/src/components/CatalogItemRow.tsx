@@ -1,51 +1,27 @@
-import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { formatCompletedAt, type ProgressStage } from '../features/progress/progressStatus'
+import type { ProgressStage } from '../features/progress/progressStatus'
 
 const STAGE_WORD: Record<ProgressStage, string> = {
   not_started: 'Start',
-  in_progress: 'Active',
-  completed: 'Done',
+  in_progress: 'Continue',
+  completed: 'Completed',
 }
 
-export function CatalogItemRow({
-  to,
-  index,
-  title,
-  summary,
-  stage = 'not_started',
-  completedAt,
-  meta,
-}: {
+export function CatalogItemRow({ to, title, stage = 'not_started' }: {
   to: string
-  index: number
   title: string
-  summary: string
   stage?: ProgressStage
-  completedAt?: string
-  meta?: ReactNode
 }) {
-  const dateLabel = completedAt ? formatCompletedAt(completedAt) : ''
-  const word = STAGE_WORD[stage]
-  const statusLabel = stage === 'completed' && dateLabel ? `Done ${dateLabel}` : word
-
   return (
     <li>
-      <Link
-        to={to}
-        className={`catalog-item-link is-${stage}`}
-        aria-label={`${title}, ${statusLabel}`}
-      >
-        <span className="lesson-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-        <span className="lesson-copy">
-          <strong>{title}</strong>
-          <small>{summary}</small>
-          {meta}
-          {stage === 'completed' && dateLabel ? (
-            <span className="catalog-item-date">{dateLabel}</span>
-          ) : null}
-        </span>
-        <span className="lesson-status">{word}</span>
+      <Link to={to} className={`catalog-item-link is-${stage}`} aria-label={`${title}, ${STAGE_WORD[stage]}`}>
+        <svg className="catalog-status-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          {stage === 'in_progress' ? <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" /> : null}
+          {stage === 'completed' ? <path d="m8 12 3 3 5-6" strokeLinecap="round" strokeLinejoin="round" /> : null}
+        </svg>
+        <span className="item-copy ui-stack"><strong>{title}</strong></span>
+        <span className="item-status">{STAGE_WORD[stage]}</span>
       </Link>
     </li>
   )

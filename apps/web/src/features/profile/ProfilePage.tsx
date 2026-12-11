@@ -96,7 +96,7 @@ export function ProfilePage() {
             <span className="profile-level-badge">Lvl {level}</span>
           </div>
           <div className="profile-hero-meta">
-            <div className="profile-name-row">
+            <div className="profile-name-row ui-cluster">
               <h1>{displayName}</h1>
               <span className={`status-badge ${isRegistered ? 'status-registered' : 'status-guest'}`}>
                 {isRegistered ? 'Verified Account' : 'Guest Learner'}
@@ -116,25 +116,25 @@ export function ProfilePage() {
         </header>
 
         {/* Progress & XP Overview */}
-        <section className="profile-section" aria-label="Progress summary">
+        <section className="profile-section ui-stack" aria-label="Progress summary">
           <h2 className="section-title">Learning Stats</h2>
           <div className="profile-stats-grid">
-            <div className="profile-stat-card">
+            <div className="profile-stat-card ui-stack">
               <span className="stat-label">Level</span>
               <span className="stat-value">{level}</span>
               <span className="stat-detail">{xpToNextLevel} XP to Level {level + 1}</span>
             </div>
-            <div className="profile-stat-card">
+            <div className="profile-stat-card ui-stack">
               <span className="stat-label">Total XP</span>
               <span className="stat-value">{progress.totalXp}</span>
               <span className="stat-detail">Earned from completions</span>
             </div>
-            <div className="profile-stat-card">
+            <div className="profile-stat-card ui-stack">
               <span className="stat-label">Challenges Completed</span>
               <span className="stat-value">{progress.completedChallengeCount}</span>
               <span className="stat-detail">{isRegistered ? 'Server verified' : 'Saved locally'}</span>
             </div>
-            <div className="profile-stat-card">
+            <div className="profile-stat-card ui-stack">
               <span className="stat-label">Awards Unlocked</span>
               <span className="stat-value">{unlockedCount} / {awards.length}</span>
               <span className="stat-detail">Milestones achieved</span>
@@ -142,7 +142,7 @@ export function ProfilePage() {
           </div>
 
           {/* Level Progress Bar */}
-          <div className="xp-progress-wrapper">
+          <div className="xp-progress-wrapper ui-stack">
             <div className="xp-progress-header">
               <span>Level {level} Progress</span>
               <span>{currentLevelXp} / 100 XP</span>
@@ -154,7 +154,7 @@ export function ProfilePage() {
         </section>
 
         {/* Awards & Achievements Section */}
-        <section className="profile-section" aria-label="Awards and achievements">
+        <section className="profile-section ui-stack" aria-label="Awards and achievements">
           <div className="section-header">
             <div>
               <h2 className="section-title">Awards & Milestones</h2>
@@ -167,8 +167,8 @@ export function ProfilePage() {
             {awards.map((award) => (
               <div key={award.id} className={`award-card ${award.unlocked ? 'is-unlocked' : 'is-locked'}`}>
                 <div className="award-icon">{award.icon}</div>
-                <div className="award-info">
-                  <div className="award-title-row">
+                <div className="award-info ui-stack">
+                  <div className="award-title-row ui-cluster">
                     <h3>{award.title}</h3>
                     <span className="award-xp">+{award.xpBonus} XP</span>
                   </div>
@@ -183,7 +183,7 @@ export function ProfilePage() {
         </section>
 
         {/* Skills Overview */}
-        <section className="profile-section" aria-label="Skills breakdown">
+        <section className="profile-section ui-stack" aria-label="Skills breakdown">
           <h2 className="section-title">JavaScript Skills</h2>
           <div className="skills-pill-grid">
             <span className={`skill-tag ${progress.completedChallengeCount >= 1 ? 'active' : ''}`}>Variables & Declarations</span>

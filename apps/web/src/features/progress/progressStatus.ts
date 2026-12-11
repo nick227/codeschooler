@@ -8,6 +8,7 @@ export interface ItemProgress {
 export interface GroupProgress {
   stage: ProgressStage
   completed: number
+  inProgress: number
   total: number
   completedAt?: string
 }
@@ -21,10 +22,11 @@ export function formatCompletedAt(iso: string): string {
 
 export function aggregateProgress(items: ItemProgress[]): GroupProgress {
   const total = items.length
-  if (total === 0) return { stage: 'not_started', completed: 0, total: 0 }
+  if (total === 0) return { stage: 'not_started', completed: 0, inProgress: 0, total: 0 }
 
   const completedItems = items.filter((item) => item.stage === 'completed')
   const completed = completedItems.length
+  const inProgress = items.filter((item) => item.stage === 'in_progress').length
   const anyStarted = items.some((item) => item.stage !== 'not_started')
 
   if (completed === total) {
@@ -33,12 +35,12 @@ export function aggregateProgress(items: ItemProgress[]): GroupProgress {
       .filter((value): value is string => Boolean(value))
       .sort()
       .at(-1)
-    return { stage: 'completed', completed, total, completedAt: latest }
+    return { stage: 'completed', completed, inProgress, total, completedAt: latest }
   }
 
   if (anyStarted || completed > 0) {
-    return { stage: 'in_progress', completed, total }
+    return { stage: 'in_progress', completed, inProgress, total }
   }
 
-  return { stage: 'not_started', completed: 0, total }
+  return { stage: 'not_started', completed: 0, inProgress: 0, total }
 }

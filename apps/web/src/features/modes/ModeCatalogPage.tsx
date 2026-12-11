@@ -4,7 +4,7 @@ import { useParams, useSearchParams } from 'react-router-dom'
 import { AppShell } from '../../components/AppShell'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { CatalogItemRow } from '../../components/CatalogItemRow'
-import { CatalogTopicNav } from '../../components/CatalogTopicNav'
+import { CatalogLayout } from '../../components/CatalogLayout'
 import { topicDisplayName } from '../../utils/topicLabels'
 import { aggregateProgress } from '../progress/progressStatus'
 import { useCompletionMap } from '../progress/useCompletionMap'
@@ -83,12 +83,6 @@ export function ModeCatalogPage({ mode }: { mode: Mode }) {
     return itemsWithTopics.filter((item) => item.topic === activeTopic)
   }, [itemsWithTopics, activeTopic])
 
-  const topicProgress = useMemo(() => aggregateProgress(filteredItems.map((item) => {
-    const key = itemProgressKey(mode, item)
-    if (item.completed) return { stage: 'completed' as const, completedAt: getProgress(key).completedAt }
-    return getProgress(key)
-  })), [filteredItems, getProgress, mode])
-
   const topics = useMemo(() => topicIds.map((topicId) => {
     const items = itemsWithTopics.filter((item) => item.topic === topicId)
     return {
@@ -103,63 +97,35 @@ export function ModeCatalogPage({ mode }: { mode: Mode }) {
     }
   }), [itemsWithTopics, topicIds, mode, routeBase, getProgress])
 
-  if (catalog.isLoading) return <AppShell><div className="catalog-page"><LoadingState label={`Loading ${mode}…`} /></div></AppShell>
-  if (!catalog.data) return <AppShell><div className="catalog-page"><ErrorState message={`The ${mode} catalog could not be loaded.`} retry={() => void catalog.refetch()} /></div></AppShell>
+  if (catalog.isLoading) return <AppShell><div className="page-frame"><LoadingState label={`Loading ${mode}…`} /></div></AppShell>
+  if (!catalog.data) return <AppShell><div className="page-frame"><ErrorState message={`The ${mode} catalog could not be loaded.`} retry={() => void catalog.refetch()} /></div></AppShell>
 
-  const activeTitle = activeTopic ? topicDisplayName(activeTopic) : catalog.data.title
-  const topicIndex = Math.max(0, topicIds.indexOf(activeTopic)) + 1
 
   return (
     <AppShell>
-      <div className="catalog-page mode-catalog">
-        <header className="catalog-heading">
-          <p className="eyebrow">Learn · Code</p>
-          <h1>{catalog.data.title}</h1>
-        </header>
+      <CatalogLayout title={mode === 'project' ? 'Projects' : mode === 'interview' ? 'Interview' : 'Knowledge'} navigationTitle={mode === 'project' ? 'Categories' : 'Subjects'} contentTitle={mode === 'project' ? 'Projects' : mode === 'interview' ? 'Questions' : 'Articles'} progressTitle={mode === 'project' ? 'Project progress' : mode === 'interview' ? 'Interview practice' : 'Knowledge progress'} topics={topics} activeId={activeTopic}>
+        <ol className="catalog-items">
+          {filteredItems.map((item) => {
+            const completionKey = itemProgressKey(mode, item)
+            const progress = item.completed
+              ? { stage: 'completed' as const, completedAt: getProgress(completionKey).completedAt }
+              : getProgress(completionKey)
 
-        <section className="lesson-map" aria-labelledby="section-title">
-          <div className="section-intro">
-            <span className="section-index">Topic {topicIndex}</span>
-            <h2 id="section-title" className={`module-title is-${topicProgress.stage}`}>{activeTitle}</h2>
-            <p className={`module-progress-line is-${topicProgress.stage}`}>
-              {topicProgress.stage === 'completed'
-                ? `Done · ${topicProgress.completed}/${topicProgress.total}`
-                : topicProgress.stage === 'in_progress'
-                  ? `Active · ${topicProgress.completed}/${topicProgress.total}`
-                  : `Start · ${topicProgress.total}`}
-            </p>
+            return (
+              <CatalogItemRow
+                key={item.id}
+                to={modeItemWorkspacePath(mode, item)}
+                title={item.title}
+                stage={progress.stage}
+              />
+            )
+          })}
+        </ol>
 
-            <CatalogTopicNav topics={topics} activeId={activeTopic} />
-          </div>
-
-          <div className="catalog-main">
-            <ol className="mode-item-list">
-              {filteredItems.map((item, index) => {
-                const completionKey = itemProgressKey(mode, item)
-                const progress = item.completed
-                  ? { stage: 'completed' as const, completedAt: getProgress(completionKey).completedAt }
-                  : getProgress(completionKey)
-
-                return (
-                  <CatalogItemRow
-                    key={item.id}
-                    to={modeItemWorkspacePath(mode, item)}
-                    index={index}
-                    title={item.title}
-                    summary={item.summary}
-                    stage={progress.stage}
-                    completedAt={progress.completedAt}
-                  />
-                )
-              })}
-            </ol>
-
-            {filteredItems.length === 0 ? (
-              <p className="filter-empty">No items in this topic yet.</p>
-            ) : null}
-          </div>
-        </section>
-      </div>
+        {filteredItems.length === 0 ? (
+          <p className="filter-empty">No items in this topic yet.</p>
+        ) : null}
+      </CatalogLayout>
     </AppShell>
   )
 }
@@ -195,7 +161,7 @@ export function ModeChallengePage({ mode }: { mode: Exclude<Mode, 'knowledge'> }
       challenge={challenge.data}
       trackId={mode}
       sectionId=""
-      sectionTitle={mode === 'project' ? 'Return to Projects' : 'Return to Interview'}
+      backLabel={mode === 'project' ? 'Projects' : 'Interview'}
       returnToOverride={`/${routeBase}`}
       continueTo={modeCompletePath(mode, catalogItem?.id ?? challengeId)}
     />

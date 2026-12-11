@@ -188,8 +188,8 @@ export function AdminContentListPage() {
 
   return (
     <AppShell>
-      <div className="catalog-page admin-studio">
-        <header className="catalog-heading">
+      <div className="page-frame admin-studio">
+        <header className="studio-heading">
           <p className="eyebrow">Admin · Curriculum</p>
           <h1>Content Studio</h1>
           <p className="admin-studio-intro">
@@ -207,25 +207,25 @@ export function AdminContentListPage() {
           </div>
         </header>
 
-        <section className="lesson-map admin-studio-layout" aria-labelledby="studio-workspace-title">
-          <div className="section-intro">
-            <span className="section-index">Studio</span>
+        <section className="studio-columns admin-studio-layout" aria-labelledby="studio-workspace-title">
+          <div className="studio-context">
+            <span className="studio-eyebrow">Studio</span>
             <h2 id="studio-workspace-title">{activeWorkspace.label}</h2>
             <p>{activeWorkspace.blurb}.</p>
 
-            <nav className="catalog-section-nav admin-studio-nav" aria-label="Content Studio workspaces">
-              <p className="catalog-filter-label">Workspaces</p>
+            <nav className="studio-navigation admin-studio-nav" aria-label="Content Studio workspaces">
+              <p className="studio-nav-label">Workspaces</p>
               <ul>
                 {WORKSPACES.map((w) => (
                   <li key={w.id}>
                     <button
                       type="button"
                       onClick={() => goToWorkspace(w.id, w.path)}
-                      className={`catalog-section-link${workspace === w.id ? ' is-active' : ''}`}
+                      className={`studio-section-link${workspace === w.id ? ' is-active' : ''}`}
                       aria-current={workspace === w.id ? 'page' : undefined}
                     >
-                      <span className="section-num" aria-hidden="true">{w.icon}</span>
-                      <span className="section-name">
+                      <span className="studio-nav-icon" aria-hidden="true">{w.icon}</span>
+                      <span className="item-title">
                         <strong>{w.label}</strong>
                         <small>{w.blurb}</small>
                       </span>
@@ -241,21 +241,21 @@ export function AdminContentListPage() {
             </div>
           </div>
 
-          <div className="catalog-main">
+          <div className="studio-content">
             {/* Workspace: Content Library */}
             {workspace === 'library' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                <div className="admin-toolbar">
+                <div className="admin-toolbar ui-cluster">
                   <input
                     type="search"
-                    className="admin-input"
+                    className="ui-field"
                     placeholder="Search content by title, slug, or ID..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     style={{ flex: '1 1 280px' }}
                   />
 
-                  <select className="admin-select" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
+                  <select className="ui-field" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
                     <option value="">All Content Types</option>
                     <option value="coding_challenge">Coding Challenge</option>
                     <option value="project_step">Project Milestone</option>
@@ -263,7 +263,7 @@ export function AdminContentListPage() {
                     <option value="knowledge_question">Knowledge Question</option>
                   </select>
 
-                  <select className="admin-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                  <select className="ui-field" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
                     <option value="">All Statuses</option>
                     <option value="DRAFT">Draft</option>
                     <option value="VALIDATED">Validated</option>
@@ -272,7 +272,7 @@ export function AdminContentListPage() {
                     <option value="ARCHIVED">Archived</option>
                   </select>
 
-                  <select className="admin-select" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+                  <select className="ui-field" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
                     <option value="">All Categories</option>
                     {categories.map((c: any) => (
                       <option key={c.id} value={c.slug}>
@@ -373,7 +373,7 @@ export function AdminContentListPage() {
             {workspace === 'generator' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                 <div className="admin-card">
-                  <div className="admin-card-header">
+                  <div className="admin-card-header ui-cluster">
                     <div>
                       <h2 className="admin-card-title">Generate draft challenges</h2>
                       <p style={{ margin: '4px 0 0', color: 'var(--slate)', fontSize: '14px' }}>
@@ -385,9 +385,9 @@ export function AdminContentListPage() {
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
-                    <div className="admin-form-group">
+                    <div className="admin-form-group ui-stack">
                       <label className="admin-form-label">Focus Category</label>
-                      <select className="admin-select" value={genCategorySlug} onChange={(e) => setGenCategorySlug(e.target.value)}>
+                      <select className="ui-field" value={genCategorySlug} onChange={(e) => setGenCategorySlug(e.target.value)}>
                         <option value="">-- Any category --</option>
                         {categories.map((c: any) => (
                           <option key={c.id} value={c.slug}>
@@ -398,9 +398,9 @@ export function AdminContentListPage() {
                       <p className="admin-form-help">Leave blank to let the AI draw from the whole curriculum.</p>
                     </div>
 
-                    <div className="admin-form-group">
+                    <div className="admin-form-group ui-stack">
                       <label className="admin-form-label">Focus Skill</label>
-                      <select className="admin-select" value={genSkillId} onChange={(e) => setGenSkillId(e.target.value)}>
+                      <select className="ui-field" value={genSkillId} onChange={(e) => setGenSkillId(e.target.value)}>
                         <option value="">-- Any skill --</option>
                         {skills.map((s: any) => (
                           <option key={s.id} value={s.id}>
@@ -413,22 +413,22 @@ export function AdminContentListPage() {
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
-                    <div className="admin-form-group">
+                    <div className="admin-form-group ui-stack">
                       <label className="admin-form-label">Difficulty</label>
-                      <select className="admin-select" value={genDifficulty} onChange={(e) => setGenDifficulty(e.target.value)}>
+                      <select className="ui-field" value={genDifficulty} onChange={(e) => setGenDifficulty(e.target.value)}>
                         <option value="beginner">Beginner</option>
                         <option value="intermediate">Intermediate</option>
                         <option value="advanced">Advanced</option>
                       </select>
                     </div>
 
-                    <div className="admin-form-group">
+                    <div className="admin-form-group ui-stack">
                       <label className="admin-form-label">How many items</label>
                       <input
                         type="number"
                         min={1}
                         max={10}
-                        className="admin-input"
+                        className="ui-field"
                         value={genCount}
                         onChange={(e) => setGenCount(Number(e.target.value))}
                       />
@@ -436,11 +436,11 @@ export function AdminContentListPage() {
                     </div>
                   </div>
 
-                  <div className="admin-form-group" style={{ marginBottom: '20px' }}>
+                  <div className="admin-form-group ui-stack" style={{ marginBottom: '20px' }}>
                     <label className="admin-form-label">Extra guidance (optional)</label>
                     <textarea
                       rows={3}
-                      className="admin-textarea"
+                      className="ui-field"
                       placeholder="e.g. Focus on ES6 template literals and string concatenation examples..."
                       value={genCustomPrompt}
                       onChange={(e) => setGenCustomPrompt(e.target.value)}
@@ -509,7 +509,7 @@ export function AdminContentListPage() {
             {workspace === 'taxonomy' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                 <div className="admin-card">
-                  <div className="admin-card-header">
+                  <div className="admin-card-header ui-cluster">
                     <div>
                       <h2 className="admin-card-title">Taxonomy & Skills</h2>
                       <p style={{ margin: '4px 0 0', color: 'var(--slate)', fontSize: '14px' }}>
@@ -563,17 +563,17 @@ export function AdminContentListPage() {
                   {taxonomyTab === 'categories' && (
                     <>
                       <form className="admin-inline-form" onSubmit={handleCreateCategory}>
-                        <div className="admin-form-group">
+                        <div className="admin-form-group ui-stack">
                           <label className="admin-form-label">Slug</label>
-                          <input className="admin-input" placeholder="e.g. arrays-basics" value={newCategorySlug} onChange={(e) => setNewCategorySlug(e.target.value)} required />
+                          <input className="ui-field" placeholder="e.g. arrays-basics" value={newCategorySlug} onChange={(e) => setNewCategorySlug(e.target.value)} required />
                         </div>
-                        <div className="admin-form-group">
+                        <div className="admin-form-group ui-stack">
                           <label className="admin-form-label">Name</label>
-                          <input className="admin-input" placeholder="e.g. Arrays Basics" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} required />
+                          <input className="ui-field" placeholder="e.g. Arrays Basics" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} required />
                         </div>
-                        <div className="admin-form-group">
+                        <div className="admin-form-group ui-stack">
                           <label className="admin-form-label">Kind</label>
-                          <select className="admin-select" value={newCategoryKind} onChange={(e) => setNewCategoryKind(e.target.value)}>
+                          <select className="ui-field" value={newCategoryKind} onChange={(e) => setNewCategoryKind(e.target.value)}>
                             <option value="pillar">Pillar</option>
                             <option value="track">Track</option>
                             <option value="section">Section</option>
@@ -581,9 +581,9 @@ export function AdminContentListPage() {
                             <option value="collection">Collection</option>
                           </select>
                         </div>
-                        <div className="admin-form-group">
+                        <div className="admin-form-group ui-stack">
                           <label className="admin-form-label">Sort Order</label>
-                          <input type="number" className="admin-input" value={newCategorySortOrder} onChange={(e) => setNewCategorySortOrder(e.target.value)} />
+                          <input type="number" className="ui-field" value={newCategorySortOrder} onChange={(e) => setNewCategorySortOrder(e.target.value)} />
                         </div>
                         <button type="submit" className="primary-button" disabled={createCategoryMutation.isPending}>
                           + Add Category
@@ -625,17 +625,17 @@ export function AdminContentListPage() {
                   {taxonomyTab === 'tags' && (
                     <>
                       <form className="admin-inline-form" onSubmit={handleCreateTag}>
-                        <div className="admin-form-group">
+                        <div className="admin-form-group ui-stack">
                           <label className="admin-form-label">Slug</label>
-                          <input className="admin-input" placeholder="e.g. es6" value={newTagSlug} onChange={(e) => setNewTagSlug(e.target.value)} required />
+                          <input className="ui-field" placeholder="e.g. es6" value={newTagSlug} onChange={(e) => setNewTagSlug(e.target.value)} required />
                         </div>
-                        <div className="admin-form-group">
+                        <div className="admin-form-group ui-stack">
                           <label className="admin-form-label">Name</label>
-                          <input className="admin-input" placeholder="e.g. ES6" value={newTagName} onChange={(e) => setNewTagName(e.target.value)} required />
+                          <input className="ui-field" placeholder="e.g. ES6" value={newTagName} onChange={(e) => setNewTagName(e.target.value)} required />
                         </div>
-                        <div className="admin-form-group">
+                        <div className="admin-form-group ui-stack">
                           <label className="admin-form-label">Description (optional)</label>
-                          <input className="admin-input" placeholder="Short description" value={newTagDescription} onChange={(e) => setNewTagDescription(e.target.value)} />
+                          <input className="ui-field" placeholder="Short description" value={newTagDescription} onChange={(e) => setNewTagDescription(e.target.value)} />
                         </div>
                         <button type="submit" className="primary-button" disabled={createTagMutation.isPending}>
                           + Add Tag
@@ -675,17 +675,17 @@ export function AdminContentListPage() {
                   {taxonomyTab === 'skills' && (
                     <>
                       <form className="admin-inline-form" onSubmit={handleCreateSkill}>
-                        <div className="admin-form-group">
+                        <div className="admin-form-group ui-stack">
                           <label className="admin-form-label">Skill ID</label>
-                          <input className="admin-input" placeholder="e.g. arrays.push" value={newSkillId} onChange={(e) => setNewSkillId(e.target.value)} required />
+                          <input className="ui-field" placeholder="e.g. arrays.push" value={newSkillId} onChange={(e) => setNewSkillId(e.target.value)} required />
                         </div>
-                        <div className="admin-form-group">
+                        <div className="admin-form-group ui-stack">
                           <label className="admin-form-label">Name</label>
-                          <input className="admin-input" placeholder="e.g. Array.push()" value={newSkillName} onChange={(e) => setNewSkillName(e.target.value)} required />
+                          <input className="ui-field" placeholder="e.g. Array.push()" value={newSkillName} onChange={(e) => setNewSkillName(e.target.value)} required />
                         </div>
-                        <div className="admin-form-group">
+                        <div className="admin-form-group ui-stack">
                           <label className="admin-form-label">Description</label>
-                          <input className="admin-input" placeholder="What mastering this skill means" value={newSkillDescription} onChange={(e) => setNewSkillDescription(e.target.value)} required />
+                          <input className="ui-field" placeholder="What mastering this skill means" value={newSkillDescription} onChange={(e) => setNewSkillDescription(e.target.value)} required />
                         </div>
                         <button type="submit" className="primary-button" disabled={createSkillMutation.isPending}>
                           + Add Skill

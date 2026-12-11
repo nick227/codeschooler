@@ -277,7 +277,7 @@ export function AdminContentEditorPage() {
       <div className="admin-page" style={{ minHeight: 'auto', background: 'transparent' }}>
         <main className="admin-container" style={{ padding: '24px 32px 60px', maxWidth: '1600px' }}>
           {/* Header Action Bar inside Stage */}
-          <div className="admin-title-row">
+          <div className="admin-title-row ui-cluster">
             <div>
               <Link to="/admin/content" style={{ fontSize: '13px', fontWeight: 700, color: 'var(--blueprint)' }}>
                 ← Back to Content Studio
@@ -368,7 +368,7 @@ export function AdminContentEditorPage() {
           {/* Split-Screen Editor Stage */}
           <div className="admin-editor-layout">
             {/* Form Left Panel */}
-            <div className="admin-editor-form">
+            <div className="admin-editor-form ui-stack">
               <div>
                 <span className="eyebrow">Item Configuration</span>
                 <h2 style={{ font: "650 20px 'Recursive', sans-serif", margin: '4px 0 0' }}>
@@ -384,11 +384,11 @@ export function AdminContentEditorPage() {
                 <h3 className="admin-form-section-title">Basics</h3>
                 <p className="admin-form-section-help">What the item is and where it lives in the curriculum.</p>
 
-                <div className="admin-form-group" style={{ marginBottom: '12px' }}>
+                <div className="admin-form-group ui-stack" style={{ marginBottom: '12px' }}>
                   <label className="admin-form-label">Title</label>
                   <input
                     type="text"
-                    className="admin-input"
+                    className="ui-field"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Declare a Variable in JavaScript"
@@ -396,9 +396,9 @@ export function AdminContentEditorPage() {
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '12px' }}>
-                  <div className="admin-form-group">
+                  <div className="admin-form-group ui-stack">
                     <label className="admin-form-label">Content Type</label>
-                    <select className="admin-select" value={type} onChange={(e) => setType(e.target.value)}>
+                    <select className="ui-field" value={type} onChange={(e) => setType(e.target.value)}>
                       <option value="coding_challenge">Coding Challenge</option>
                       <option value="project_step">Project Milestone</option>
                       <option value="interview_problem">Interview Problem</option>
@@ -406,9 +406,9 @@ export function AdminContentEditorPage() {
                     </select>
                   </div>
 
-                  <div className="admin-form-group">
+                  <div className="admin-form-group ui-stack">
                     <label className="admin-form-label">Difficulty</label>
-                    <select className="admin-select" value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
+                    <select className="ui-field" value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
                       <option value="beginner">Beginner</option>
                       <option value="intermediate">Intermediate</option>
                       <option value="advanced">Advanced</option>
@@ -416,9 +416,9 @@ export function AdminContentEditorPage() {
                   </div>
                 </div>
 
-                <div className="admin-form-group">
+                <div className="admin-form-group ui-stack">
                   <label className="admin-form-label">Primary Category</label>
-                  <select className="admin-select" value={primaryCategory} onChange={(e) => setPrimaryCategory(e.target.value)}>
+                  <select className="ui-field" value={primaryCategory} onChange={(e) => setPrimaryCategory(e.target.value)}>
                     <option value="">-- Select Primary Category --</option>
                     {categories.map((c: any) => (
                       <option key={c.id} value={c.slug}>
@@ -438,33 +438,33 @@ export function AdminContentEditorPage() {
                 <h3 className="admin-form-section-title">Challenge Content</h3>
                 <p className="admin-form-section-help">What the learner sees and what a correct solution looks like.</p>
 
-                <div className="admin-form-group" style={{ marginBottom: '12px' }}>
+                <div className="admin-form-group ui-stack" style={{ marginBottom: '12px' }}>
                   <label className="admin-form-label">Instruction / Learner Goal</label>
                   <textarea
                     rows={3}
-                    className="admin-textarea"
+                    className="ui-field"
                     value={instruction}
                     onChange={(e) => setInstruction(e.target.value)}
                     placeholder="Describe what the learner needs to write or fix..."
                   />
                 </div>
 
-                <div className="admin-form-group" style={{ marginBottom: '12px' }}>
+                <div className="admin-form-group ui-stack" style={{ marginBottom: '12px' }}>
                   <label className="admin-form-label">Starter Code</label>
                   <textarea
                     rows={4}
-                    className="admin-textarea code-font"
+                    className="ui-field code-font"
                     value={starterCode}
                     onChange={(e) => setStarterCode(e.target.value)}
                     placeholder="// Starter code presented in the editor"
                   />
                 </div>
 
-                <div className="admin-form-group">
+                <div className="admin-form-group ui-stack">
                   <label className="admin-form-label">Reference Solution</label>
                   <textarea
                     rows={4}
-                    className="admin-textarea code-font"
+                    className="ui-field code-font"
                     value={solution}
                     onChange={(e) => setSolution(e.target.value)}
                     placeholder="// Complete working solution"
@@ -517,27 +517,27 @@ export function AdminContentEditorPage() {
                   <span className="hud-label">Advanced</span>
                   <span className="concept-topic">Evaluation Logic</span>
                 </summary>
-                <div className="concept-box" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <div className="concept-box ui-stack" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                   <p className="admin-form-section-help" style={{ margin: 0 }}>
                     Raw JSON consumed by the evaluator and hint-ladder engine. Only edit this if you know the check
                     syntax — the live preview will reflect changes immediately.
                   </p>
 
-                  <div className="admin-form-group">
+                  <div className="admin-form-group ui-stack">
                     <label className="admin-form-label">Evaluator Checks (JSON)</label>
                     <textarea
                       rows={5}
-                      className="admin-textarea code-font"
+                      className="ui-field code-font"
                       value={checksJson}
                       onChange={(e) => setChecksJson(e.target.value)}
                     />
                   </div>
 
-                  <div className="admin-form-group">
+                  <div className="admin-form-group ui-stack">
                     <label className="admin-form-label">Authored Hints Ladder (JSON)</label>
                     <textarea
                       rows={4}
-                      className="admin-textarea code-font"
+                      className="ui-field code-font"
                       value={hintsJson}
                       onChange={(e) => setHintsJson(e.target.value)}
                     />
@@ -570,7 +570,7 @@ export function AdminContentEditorPage() {
             </div>
 
             {/* Real ChallengeWorkspace Right Preview */}
-            <div className="admin-editor-preview">
+            <div className="admin-editor-preview ui-stack">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '8px', borderBottom: '1px solid var(--rule)' }}>
                 <div>
                   <span className="eyebrow">Real-Time Simulation</span>

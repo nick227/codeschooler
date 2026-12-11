@@ -13,12 +13,12 @@ export function LearnModuleCompletePage() {
   const section = useSection(sectionId)
 
   if (track.isLoading || section.isLoading) {
-    return <AppShell><div className="catalog-page"><LoadingState label="Loading…" /></div></AppShell>
+    return <AppShell><div className="page-frame"><LoadingState label="Loading…" /></div></AppShell>
   }
   if (!track.data || !section.data) {
     return (
       <AppShell>
-        <div className="catalog-page">
+        <div className="page-frame">
           <ErrorState message="This module could not be loaded." retry={() => { void track.refetch(); void section.refetch() }} />
         </div>
       </AppShell>
@@ -32,14 +32,17 @@ export function LearnModuleCompletePage() {
     ? (track.data.sections as TrackSection[]).find((item) => item.id === nextSectionId)
     : undefined
 
+  const successMessages = ['Great job!', 'Very nice!', 'You rock!', 'You\'re on fire!', 'You\'re a coding genius!', 'Very well done!'];
+  const successMessage = successMessages[Math.floor(Math.random() * successMessages.length)]
+
   return (
     <AppShell>
-      <div className="catalog-page module-complete-page">
+      <div className="page-frame module-complete-page">
         <Link className="text-button" to={learnSectionPath(trackId, sectionId)}>← {section.data.title}</Link>
         <ModuleCompleteScreen
           pillarLabel="Learn"
-          title={`${section.data.title} complete`}
-          message="You finished every lesson in this module. Keep the streak going, or revisit anything that still feels fuzzy."
+          title={`${section.data.title}`}
+          message={"Module complete. " + successMessage}
           continueTo={nextSectionId ? learnSectionPath(trackId, nextSectionId) : undefined}
           continueLabel={nextSection ? `Continue to ${nextSection.title}` : 'Continue to next'}
           retryTo={firstChallengeId ? learnChallengePath(trackId, sectionId, firstChallengeId) : learnSectionPath(trackId, sectionId)}

@@ -17,7 +17,7 @@ export function HomePage() {
         <div className="hero-demo" aria-label="Example showing a JavaScript variable holding a value">
           <span className="demo-label">A program, translated</span>
           <pre><span className="tok-keyword">const</span> <span className="tok-name">score</span> <span className="tok-operator">=</span> <span className="tok-number">10</span></pre>
-          <div className="demo-trace">
+          <div className="demo-trace ui-trace">
             <span>score</span><i /><small>holds</small><i /><strong>10</strong>
           </div>
         </div>
