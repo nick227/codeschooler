@@ -26,6 +26,8 @@ export interface PublicModeItem {
   title: string
   summary: string
   challengeId?: string
+  /** Left-rail topic id — pattern for interview, skill category for projects/knowledge. */
+  topic?: string
   // Filter metadata — present only on modes that carry these fields
   difficulty?: 'beginner' | 'easy' | 'medium' | 'hard'
   pattern?: string
@@ -179,6 +181,14 @@ export function getQuizSetPublic(id: string): PublicQuizSet | undefined {
   return { ...quiz, questions: quiz.questions.map(toPublicQuestion) }
 }
 
+function topicFromSkills(skillIds: string[]): string {
+  for (const skillId of skillIds) {
+    const skill = getCache().skills.find((entry) => entry.id === skillId)
+    if (skill?.category) return skill.category
+  }
+  return 'general'
+}
+
 export function listModeItems(mode: ContentMode): PublicModeCatalog {
   if (mode === 'learn') {
     return {
@@ -200,6 +210,7 @@ export function listModeItems(mode: ContentMode): PublicModeCatalog {
         summary: project.description,
         challengeId: project.milestones[0]?.challenge.id,
         skills: project.skills,
+        topic: topicFromSkills(project.skills),
       })),
     }
   }
@@ -217,6 +228,7 @@ export function listModeItems(mode: ContentMode): PublicModeCatalog {
         pattern: problem.pattern,
         progression: problem.progression,
         skills: problem.challenge.skills,
+        topic: problem.pattern,
       })),
     }
   }
@@ -224,13 +236,18 @@ export function listModeItems(mode: ContentMode): PublicModeCatalog {
     mode,
     title: 'Knowledge',
     description: 'Test and reinforce core software concepts with targeted practice sets.',
-    items: getCache().quizSets.map((quiz) => ({
-      id: quiz.id,
-      title: quiz.title,
-      summary: quiz.description,
-      mode: quiz.mode,
-      purpose: quiz.purpose,
-    })),
+    items: getCache().quizSets.map((quiz) => {
+      const skills = [...new Set(quiz.questions.flatMap((question) => question.skills))]
+      return {
+        id: quiz.id,
+        title: quiz.title,
+        summary: quiz.description,
+        mode: quiz.mode,
+        purpose: quiz.purpose,
+        skills,
+        topic: topicFromSkills(skills),
+      }
+    }),
   }
 }
 

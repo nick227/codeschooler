@@ -1,11 +1,11 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { AppShell } from '../../components/AppShell'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { CatalogItemRow } from '../../components/CatalogItemRow'
-import { FilterBar } from '../../components/FilterBar'
-import { patternDisplayName, skillDisplayName } from '../../utils/skills'
+import { CatalogTopicNav } from '../../components/CatalogTopicNav'
+import { topicDisplayName } from '../../utils/topicLabels'
 import { aggregateProgress } from '../progress/progressStatus'
 import { useCompletionMap } from '../progress/useCompletionMap'
 import { ChallengeWorkspace } from '../workspace/ChallengeWorkspace'
@@ -19,11 +19,7 @@ interface ModeItem {
   title: string
   summary: string
   challengeId?: string
-  difficulty?: 'beginner' | 'easy' | 'medium' | 'hard'
-  pattern?: string
-  skills?: string[]
-  mode?: 'practice' | 'checkpoint' | 'interview-review'
-  purpose?: 'knowledge' | 'concept-check'
+  topic?: string
   completed?: boolean
 }
 
@@ -35,26 +31,14 @@ interface ModeProjection {
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3001'
 
-const ALLOWED_DIFFICULTIES = ['all', 'easy', 'medium', 'hard'] as const
-
-/** Renders up to `max` skill chips; appends "+N more" when there are extras */
-function SkillChips({ skills, max = 3 }: { skills: string[]; max?: number }) {
-  if (!skills.length) return null
-  const shown = skills.slice(0, max)
-  const extra = skills.length - max
-  return (
-    <span className="item-meta-row">
-      {shown.map((s) => (
-        <span key={s} className="skill-chip">{skillDisplayName(s)}</span>
-      ))}
-      {extra > 0 && <span className="skill-chip skill-chip-more">+{extra}</span>}
-    </span>
-  )
+function itemProgressKey(mode: Mode, item: ModeItem) {
+  return mode === 'knowledge' ? item.id : (item.challengeId ?? item.id)
 }
 
 export function ModeCatalogPage({ mode }: { mode: Mode }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const { getProgress } = useCompletionMap()
+  const routeBase = mode === 'project' ? 'projects' : mode
 
   const catalog = useQuery({
     queryKey: ['mode', mode],
@@ -65,63 +49,59 @@ export function ModeCatalogPage({ mode }: { mode: Mode }) {
     },
   })
 
-  const patterns = useMemo(() => {
-    if (!catalog.data || mode !== 'interview') return []
+  const topicIds = useMemo(() => {
+    if (!catalog.data) return []
     return Array.from(new Set(
-      catalog.data.items.map((i) => i.pattern).filter(Boolean) as string[]
-    )).sort()
-  }, [catalog.data, mode])
+      catalog.data.items.map((item) => item.topic).filter((topic): topic is string => Boolean(topic)),
+    )).sort((a, b) => topicDisplayName(a).localeCompare(topicDisplayName(b)))
+  }, [catalog.data])
 
-  const rawDifficulty = searchParams.get('difficulty') ?? 'all'
-  const difficultyFilter = ALLOWED_DIFFICULTIES.includes(rawDifficulty as typeof ALLOWED_DIFFICULTIES[number])
-    ? rawDifficulty
-    : 'all'
+  const rawTopic = searchParams.get('topic') ?? ''
+  const activeTopic = topicIds.includes(rawTopic) ? rawTopic : (topicIds[0] ?? '')
 
-  const rawPattern = searchParams.get('pattern') ?? 'all'
-  const patternFilter = useMemo(() => {
-    if (rawPattern === 'all') return 'all'
-    if (patterns.length > 0 && !patterns.includes(rawPattern)) return 'all'
-    return rawPattern
-  }, [rawPattern, patterns])
-
-  function setFilter(key: string, value: string) {
+  useEffect(() => {
+    if (topicIds.length === 0 || rawTopic === activeTopic) return
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev)
-      if (value === 'all' || value === '') {
-        next.delete(key)
-      } else {
-        next.set(key, value)
-      }
+      next.set('topic', activeTopic)
       return next
     }, { replace: true })
-  }
+  }, [topicIds, rawTopic, activeTopic, setSearchParams])
 
   const filteredItems = useMemo(() => {
     if (!catalog.data) return []
-    return catalog.data.items.filter((item) => {
-      if (mode === 'interview') {
-        if (difficultyFilter !== 'all' && item.difficulty !== difficultyFilter) return false
-        if (patternFilter !== 'all' && item.pattern !== patternFilter) return false
-      }
-      return true
-    })
-  }, [catalog.data, mode, difficultyFilter, patternFilter])
+    if (!activeTopic) return catalog.data.items
+    return catalog.data.items.filter((item) => item.topic === activeTopic)
+  }, [catalog.data, activeTopic])
 
-  const catalogProgress = useMemo(() => {
-    if (!catalog.data) return { stage: 'not_started' as const, completed: 0, total: 0 }
-    return aggregateProgress(catalog.data.items.map((item) => {
-      const key = mode === 'knowledge' ? item.id : (item.challengeId ?? item.id)
-      if (item.completed) return { stage: 'completed' as const, completedAt: getProgress(key).completedAt }
-      return getProgress(key)
-    }))
-  }, [catalog.data, getProgress, mode])
+  const topicProgress = useMemo(() => aggregateProgress(filteredItems.map((item) => {
+    const key = itemProgressKey(mode, item)
+    if (item.completed) return { stage: 'completed' as const, completedAt: getProgress(key).completedAt }
+    return getProgress(key)
+  })), [filteredItems, getProgress, mode])
+
+  const topics = useMemo(() => {
+    if (!catalog.data) return []
+    return topicIds.map((topicId) => {
+      const items = catalog.data.items.filter((item) => item.topic === topicId)
+      return {
+        id: topicId,
+        title: topicDisplayName(topicId),
+        to: `/${routeBase}?topic=${encodeURIComponent(topicId)}`,
+        progress: aggregateProgress(items.map((item) => {
+          const key = itemProgressKey(mode, item)
+          if (item.completed) return { stage: 'completed' as const, completedAt: getProgress(key).completedAt }
+          return getProgress(key)
+        })),
+      }
+    })
+  }, [catalog.data, topicIds, mode, routeBase, getProgress])
 
   if (catalog.isLoading) return <AppShell><div className="catalog-page"><LoadingState label={`Loading ${mode}…`} /></div></AppShell>
   if (!catalog.data) return <AppShell><div className="catalog-page"><ErrorState message={`The ${mode} catalog could not be loaded.`} retry={() => void catalog.refetch()} /></div></AppShell>
 
-  const isFiltered = filteredItems.length < catalog.data.items.length
-  const introLabel = mode === 'project' ? 'Projects' : mode === 'interview' ? 'Interview' : 'Knowledge'
-  const unitLabel = mode === 'knowledge' ? 'quizzes' : mode === 'project' ? 'projects' : 'problems'
+  const activeTitle = activeTopic ? topicDisplayName(activeTopic) : catalog.data.title
+  const topicIndex = Math.max(0, topicIds.indexOf(activeTopic)) + 1
 
   return (
     <AppShell>
@@ -133,84 +113,26 @@ export function ModeCatalogPage({ mode }: { mode: Mode }) {
 
         <section className="lesson-map" aria-labelledby="section-title">
           <div className="section-intro">
-            <span className="section-index">{introLabel}</span>
-            <h2 id="section-title" className={`module-title is-${catalogProgress.stage}`}>{catalog.data.title}</h2>
-            <p className={`module-progress-line is-${catalogProgress.stage}`}>
-              {catalogProgress.stage === 'completed'
-                ? `Done · ${catalogProgress.completed}/${catalogProgress.total}`
-                : catalogProgress.stage === 'in_progress'
-                  ? `Active · ${catalogProgress.completed}/${catalogProgress.total}`
-                  : `Start · ${catalogProgress.total} ${unitLabel}`}
+            <span className="section-index">Topic {topicIndex}</span>
+            <h2 id="section-title" className={`module-title is-${topicProgress.stage}`}>{activeTitle}</h2>
+            <p className={`module-progress-line is-${topicProgress.stage}`}>
+              {topicProgress.stage === 'completed'
+                ? `Done · ${topicProgress.completed}/${topicProgress.total}`
+                : topicProgress.stage === 'in_progress'
+                  ? `Active · ${topicProgress.completed}/${topicProgress.total}`
+                  : `Start · ${topicProgress.total}`}
             </p>
 
-            {mode === 'interview' ? (
-              <div className="mode-filters">
-                <FilterBar
-                  label="Filter by difficulty"
-                  value={difficultyFilter}
-                  onChange={(v) => setFilter('difficulty', v === difficultyFilter ? 'all' : v)}
-                  options={[
-                    { label: 'Easy', value: 'easy' },
-                    { label: 'Medium', value: 'medium' },
-                    { label: 'Hard', value: 'hard' },
-                  ]}
-                />
-                <div className="pattern-select-row">
-                  <label className="pattern-select-label" htmlFor="pattern-select">Pattern</label>
-                  <select
-                    id="pattern-select"
-                    className="pattern-select"
-                    value={patternFilter}
-                    onChange={(e) => setFilter('pattern', e.target.value)}
-                  >
-                    <option value="all">All patterns</option>
-                    {patterns.map((p) => (
-                      <option key={p} value={p}>{patternDisplayName(p)}</option>
-                    ))}
-                  </select>
-                  {patternFilter !== 'all' ? (
-                    <span className="pattern-chip selected-pattern-chip">
-                      {patternDisplayName(patternFilter)}
-                      <button
-                        type="button"
-                        className="pattern-chip-clear"
-                        aria-label="Clear pattern filter"
-                        onClick={() => setFilter('pattern', 'all')}
-                      >×</button>
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-            ) : null}
+            <CatalogTopicNav topics={topics} activeId={activeTopic} />
           </div>
 
           <div className="catalog-main">
-            {isFiltered ? (
-              <p className="filter-result-count">
-                Showing {filteredItems.length} of {catalog.data.items.length}
-              </p>
-            ) : null}
-
             <ol className="mode-item-list">
               {filteredItems.map((item, index) => {
-                const completionKey = mode === 'knowledge' ? item.id : (item.challengeId ?? item.id)
+                const completionKey = itemProgressKey(mode, item)
                 const progress = item.completed
                   ? { stage: 'completed' as const, completedAt: getProgress(completionKey).completedAt }
                   : getProgress(completionKey)
-                const meta = mode === 'interview' && (item.difficulty || item.pattern) ? (
-                  <span className="item-meta-row">
-                    {item.difficulty ? (
-                      <span className={`difficulty-chip difficulty-${item.difficulty}`}>
-                        {item.difficulty.charAt(0).toUpperCase() + item.difficulty.slice(1)}
-                      </span>
-                    ) : null}
-                    {item.pattern ? (
-                      <span className="pattern-chip">{patternDisplayName(item.pattern)}</span>
-                    ) : null}
-                  </span>
-                ) : mode === 'project' && item.skills && item.skills.length > 0 ? (
-                  <SkillChips skills={item.skills} max={3} />
-                ) : null
 
                 return (
                   <CatalogItemRow
@@ -221,14 +143,13 @@ export function ModeCatalogPage({ mode }: { mode: Mode }) {
                     summary={item.summary}
                     stage={progress.stage}
                     completedAt={progress.completedAt}
-                    meta={meta}
                   />
                 )
               })}
             </ol>
 
             {filteredItems.length === 0 ? (
-              <p className="filter-empty">No items match the current filters.</p>
+              <p className="filter-empty">No items in this topic yet.</p>
             ) : null}
           </div>
         </section>

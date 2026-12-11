@@ -1,9 +1,10 @@
 import { useMemo } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { useSection, useTrack } from '@code-trainer/sdk'
 import { AppShell } from '../../components/AppShell'
 import { EmptyState, ErrorState, LoadingState } from '../../components/AsyncState'
 import { CatalogItemRow } from '../../components/CatalogItemRow'
+import { CatalogTopicNav } from '../../components/CatalogTopicNav'
 import { formatCompletedAt } from '../progress/progressStatus'
 import { useCompletionMap } from '../progress/useCompletionMap'
 
@@ -32,6 +33,18 @@ export function LearnCatalogPage() {
   const activeChallengeIds = lessons.flatMap((lesson) => lesson.challenges.map((challenge) => challenge.id))
   const sectionProgress = getGroupProgress(activeChallengeIds)
   const sectionDate = sectionProgress.completedAt ? formatCompletedAt(sectionProgress.completedAt) : ''
+
+  const topics = useMemo(() => sections.map((sec) => {
+    const challengeIds = sec.id === sectionId
+      ? activeChallengeIds
+      : (sec.challengeIds ?? [])
+    return {
+      id: sec.id,
+      title: sec.title,
+      to: `/learn/${trackId}/${sec.id}`,
+      progress: getGroupProgress(challengeIds),
+    }
+  }), [sections, sectionId, activeChallengeIds, trackId, getGroupProgress])
 
   return (
     <AppShell>
@@ -63,42 +76,8 @@ export function LearnCatalogPage() {
                     ? `Active · ${sectionProgress.completed}/${sectionProgress.total}`
                     : `Start · ${sectionProgress.total}`}
               </p>
-              <p>{section.data.description}</p>
 
-              {sections.length > 1 ? (
-                <nav className="catalog-section-nav" aria-label="Learn topics">
-                  <p className="catalog-filter-label">Topics</p>
-                  <ul>
-                    {sections.map((sec, idx) => {
-                      const isActive = sec.id === sectionId
-                      const challengeIds = isActive
-                        ? activeChallengeIds
-                        : (sec.challengeIds ?? [])
-                      const progress = getGroupProgress(challengeIds)
-                      return (
-                        <li key={sec.id}>
-                          <Link
-                            to={`/learn/${trackId}/${sec.id}`}
-                            className={`catalog-section-link is-${progress.stage}${isActive ? ' is-active' : ''}`}
-                            aria-current={isActive ? 'page' : undefined}
-                            aria-label={`${sec.title}, ${progress.completed} of ${progress.total} complete`}
-                          >
-                            <span className="section-num">{String(idx + 1).padStart(2, '0')}</span>
-                            <span className="section-name">{sec.title}</span>
-                            <span className="section-count">
-                              {progress.stage === 'completed'
-                                ? 'Done'
-                                : progress.stage === 'in_progress'
-                                  ? `${progress.completed}/${progress.total}`
-                                  : progress.total > 0 ? `0/${progress.total}` : '—'}
-                            </span>
-                          </Link>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                </nav>
-              ) : null}
+              <CatalogTopicNav topics={topics} activeId={sectionId} />
             </div>
 
             <div className="catalog-main">

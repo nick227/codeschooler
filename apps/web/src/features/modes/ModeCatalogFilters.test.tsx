@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
+import { render, screen, cleanup } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { ModeCatalogPage } from './ModeCatalogPage'
@@ -9,13 +9,13 @@ const mockCatalogData = {
   title: 'Interview',
   description: 'Master canonical interview patterns.',
   items: [
-    { id: 'prob-1', title: 'Two Sum', summary: 'Hash map approach', difficulty: 'easy', pattern: 'hash-maps', challengeId: 'c1' },
-    { id: 'prob-2', title: '3Sum', summary: 'Two pointers approach', difficulty: 'medium', pattern: 'two-pointers', challengeId: 'c2' },
-    { id: 'prob-3', title: 'Trapping Rain Water', summary: 'Hard two pointers', difficulty: 'hard', pattern: 'two-pointers', challengeId: 'c3' },
+    { id: 'prob-1', title: 'Two Sum', summary: 'Hash map approach', difficulty: 'easy', pattern: 'hash-maps', topic: 'hash-maps', challengeId: 'c1' },
+    { id: 'prob-2', title: '3Sum', summary: 'Two pointers approach', difficulty: 'medium', pattern: 'two-pointers', topic: 'two-pointers', challengeId: 'c2' },
+    { id: 'prob-3', title: 'Trapping Rain Water', summary: 'Hard two pointers', difficulty: 'hard', pattern: 'two-pointers', topic: 'two-pointers', challengeId: 'c3' },
   ],
 }
 
-describe('ModeCatalogPage filters', () => {
+describe('ModeCatalogPage topics', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
       ok: true,
@@ -42,35 +42,29 @@ describe('ModeCatalogPage filters', () => {
     )
   }
 
-  it('filters by ?difficulty=hard correctly', async () => {
-    renderWithQuery('/interview?difficulty=hard')
+  it('shows topic nav and filters the main list by ?topic=', async () => {
+    renderWithQuery('/interview?topic=hash-maps')
 
-    expect(await screen.findByText('Trapping Rain Water')).toBeInTheDocument()
-    expect(screen.queryByText('Two Sum')).not.toBeInTheDocument()
+    expect(await screen.findByRole('navigation', { name: 'Topics' })).toBeInTheDocument()
+    expect(screen.getByText('Two Sum')).toBeInTheDocument()
     expect(screen.queryByText('3Sum')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^all$/i })).not.toBeInTheDocument()
+    expect(screen.queryByText('Trapping Rain Water')).not.toBeInTheDocument()
   })
 
-  it('degrades cleanly on unknown ?pattern=invalid', async () => {
-    renderWithQuery('/interview?pattern=invalid-pattern-slug')
+  it('defaults unknown topic to the first topic', async () => {
+    renderWithQuery('/interview?topic=invalid-pattern-slug')
 
+    expect(await screen.findByRole('navigation', { name: 'Topics' })).toBeInTheDocument()
+    // First alphabetical topic is hash-maps → Two Sum only
     expect(await screen.findByText('Two Sum')).toBeInTheDocument()
-    expect(screen.getByText('3Sum')).toBeInTheDocument()
+    expect(screen.queryByText('3Sum')).not.toBeInTheDocument()
+  })
+
+  it('lists items for a selected multi-item topic', async () => {
+    renderWithQuery('/interview?topic=two-pointers')
+
+    expect(await screen.findByText('3Sum')).toBeInTheDocument()
     expect(screen.getByText('Trapping Rain Water')).toBeInTheDocument()
-  })
-
-  it('allows selecting pattern filter', async () => {
-    renderWithQuery('/interview?pattern=hash-maps')
-
-    expect(await screen.findByText('Two Sum')).toBeInTheDocument()
-    expect(screen.queryByText('3Sum')).not.toBeInTheDocument()
-
-    // Click the clear '×' button on active pattern chip
-    const clearBtn = screen.getByRole('button', { name: /clear pattern filter/i })
-    fireEvent.click(clearBtn)
-
-    await waitFor(() => {
-      expect(screen.getByText('3Sum')).toBeInTheDocument()
-    })
+    expect(screen.queryByText('Two Sum')).not.toBeInTheDocument()
   })
 })
