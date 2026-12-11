@@ -16,6 +16,7 @@ Loaders in `packages/learning-engine` read **only**:
 | `javascript/interview/` | Interview problems |
 | `knowledge/javascript/` | Knowledge quiz sets |
 | `coverage-targets.yaml` | Coverage audit targets (tools, not learner API) |
+| `coverage-baseline.yaml` | Allowed coverage gaps; regressions beyond this fail `content:gate` |
 
 Do **not** put publishable curriculum under other directories.
 

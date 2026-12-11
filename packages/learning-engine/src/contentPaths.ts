@@ -17,4 +17,7 @@ export const RUNTIME_CONTENT_GLOBS = [
   'knowledge/javascript',
 ] as const
 
+/** Tooling-only files under content/ (not learner-facing loaders). */
+export const TOOLING_CONTENT_FILES = ['coverage-targets.yaml', 'coverage-baseline.yaml'] as const
+
 export const NON_RUNTIME_CONTENT_TOP_LEVEL = ['drafts', '_templates'] as const

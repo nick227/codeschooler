@@ -13,7 +13,6 @@ const ROOT = resolve(__dirname, '..')
 const json = process.argv.includes('--json')
 const skipBehavioral = process.argv.includes('--skip-behavioral')
 const skipCoverage = process.argv.includes('--skip-coverage')
-const strictCoverage = process.argv.includes('--strict-coverage')
 const only = (() => {
   const index = process.argv.indexOf('--only')
   return index === -1 ? undefined : process.argv[index + 1]
@@ -72,11 +71,8 @@ function main() {
     }
   }
 
-  const errorsOnly = findings.filter((finding) => {
-    if (finding.severity !== 'error') return false
-    if (finding.concern === 'coverage' && !strictCoverage) return false
-    return true
-  })
+  // Coverage errors are baseline regressions only; known gaps are severity "finding".
+  const errorsOnly = findings.filter((finding) => finding.severity === 'error')
 
   printFindings(findings)
 
