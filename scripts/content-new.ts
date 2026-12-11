@@ -1,0 +1,106 @@
+#!/usr/bin/env tsx
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
+import { dirname, join, relative, resolve } from 'path'
+
+type Pillar = 'learn' | 'projects' | 'interview' | 'knowledge'
+
+const ROOT = resolve(__dirname, '..')
+const TEMPLATES = join(ROOT, 'content/_templates')
+
+const ARCHETYPES: Record<Pillar, Record<string, string>> = {
+  learn: {
+    implementation: 'implementation.yaml',
+    debugging: 'debugging.yaml',
+    refactoring: 'debugging.yaml',
+    'output-prediction': 'output-prediction.yaml',
+    'code-completion': 'implementation.yaml',
+  },
+  projects: {
+    greenfield: 'greenfield.yaml',
+    'feature-addition': 'greenfield.yaml',
+    'bug-fixing': 'greenfield.yaml',
+    architecture: 'greenfield.yaml',
+  },
+  interview: {
+    'coding-problem': 'coding-problem.yaml',
+    'technical-explanation': 'coding-problem.yaml',
+    'system-design': 'coding-problem.yaml',
+    'code-review': 'coding-problem.yaml',
+  },
+  knowledge: {
+    'concept-assessment': 'concept-assessment.yaml',
+    'code-interpretation': 'concept-assessment.yaml',
+    comparison: 'concept-assessment.yaml',
+    'scenario-analysis': 'concept-assessment.yaml',
+  },
+}
+
+const DEST: Record<Pillar, (id: string) => string> = {
+  learn: (id) => join(ROOT, 'content/javascript/learn/sections', `${id}.yaml`),
+  projects: (id) => join(ROOT, 'content/javascript/projects', `${id}.yaml`),
+  interview: (id) => join(ROOT, 'content/javascript/interview', `${id}.yaml`),
+  knowledge: (id) => join(ROOT, 'content/knowledge/javascript', `${id}.yaml`),
+}
+
+function usage(message?: string): never {
+  if (message) console.error(`Error: ${message}\n`)
+  console.error(`Usage:
+  pnpm content:new <pillar> --archetype <name> --id <id> --module <module-id> [--title <title>] [--force]
+
+Pillars: learn | projects | interview | knowledge
+Module meaning: learn=section id, projects/knowledge=category id, interview=pattern id
+
+Archetypes:
+${Object.entries(ARCHETYPES)
+    .map(([pillar, map]) => `  ${pillar}: ${Object.keys(map).join(', ')}`)
+    .join('\n')}
+`)
+  process.exit(1)
+}
+
+function argValue(argv: string[], name: string): string | undefined {
+  const index = argv.indexOf(name)
+  if (index === -1) return undefined
+  return argv[index + 1]
+}
+
+function main() {
+  const argv = process.argv.slice(2)
+  const pillar = argv[0] as Pillar | undefined
+  if (!pillar || !(pillar in ARCHETYPES)) usage('pillar is required')
+
+  const archetype = argValue(argv, '--archetype')
+  const id = argValue(argv, '--id')
+  const moduleId = argValue(argv, '--module')
+  const title = argValue(argv, '--title') ?? id
+  const force = argv.includes('--force')
+
+  if (!archetype) usage('--archetype is required')
+  if (!id) usage('--id is required')
+  if (!moduleId) usage('--module is required')
+
+  const templateName = ARCHETYPES[pillar][archetype]
+  if (!templateName) usage(`unknown archetype "${archetype}" for ${pillar}`)
+
+  const templatePath = join(TEMPLATES, pillar, templateName)
+  if (!existsSync(templatePath)) usage(`missing template ${relative(ROOT, templatePath)}`)
+
+  const outPath = DEST[pillar](pillar === 'learn' ? moduleId : id)
+  if (existsSync(outPath) && !force) {
+    console.error(`Refusing to overwrite ${relative(ROOT, outPath)} (pass --force)`)
+    process.exit(1)
+  }
+
+  const rendered = readFileSync(templatePath, 'utf8')
+    .replaceAll('__ID__', id)
+    .replaceAll('__MODULE__', moduleId)
+    .replaceAll('__TITLE__', title)
+    .replace(/^# archetype: .*$/m, `# archetype: ${archetype}`)
+
+  mkdirSync(dirname(outPath), { recursive: true })
+  writeFileSync(outPath, rendered)
+  console.log(`✓ Scaffolded ${pillar}/${archetype} → ${relative(ROOT, outPath)}`)
+  console.log('Next: replace TODO markers, wire skills/checks, then run pnpm content:validate')
+}
+
+main()

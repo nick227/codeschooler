@@ -24,7 +24,7 @@ Do **not** put publishable curriculum under other directories.
 | Path | Role |
 |------|------|
 | `drafts/` | **Archive only** — never loaded by the app. Do not edit for product changes. |
-| `_templates/` | Scaffold templates for `pnpm content:new` (when available). Not loaded at runtime. |
+| `_templates/` | Scaffold templates for `pnpm content:new`. Not loaded at runtime. |
 
 ## Authoring rule
 

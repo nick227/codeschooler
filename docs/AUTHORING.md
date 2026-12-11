@@ -1,0 +1,43 @@
+# Content authoring
+
+YAML under [`content/`](../content/README.md) is the curriculum source of truth for this phase.
+
+## Quick start
+
+```bash
+pnpm content:new <pillar> --archetype <name> --id <id> --module <module-id> [--title "Title"]
+```
+
+| Pillar | `--module` means | Output path |
+|--------|------------------|-------------|
+| `learn` | section id | `content/javascript/learn/sections/<module>.yaml` |
+| `projects` | category id (see `content/categories.yaml`) | `content/javascript/projects/<id>.yaml` |
+| `interview` | pattern id | `content/javascript/interview/<id>.yaml` |
+| `knowledge` | category id | `content/knowledge/javascript/<id>.yaml` |
+
+Templates live in `content/_templates/` (not loaded at runtime).
+
+## Archetypes
+
+| Pillar | Archetypes |
+|--------|------------|
+| Learn | `implementation`, `debugging`, `refactoring`, `output-prediction`, `code-completion` |
+| Projects | `greenfield`, `feature-addition`, `bug-fixing`, `architecture` |
+| Interview | `coding-problem`, `technical-explanation`, `system-design`, `code-review` |
+| Knowledge | `concept-assessment`, `code-interpretation`, `comparison`, `scenario-analysis` |
+
+## Checklist before merge
+
+1. Replace every `TODO` in the scaffolded file.
+2. Use stable IDs; never rename published activity IDs.
+3. Projects/Knowledge require an allowlisted `category`.
+4. Interview requires an authored `pattern`.
+5. Challenges need accepted + rejected authoring fixtures and a working reference solution.
+6. Run `pnpm content:validate` (and later `pnpm content:gate` when available).
+7. For Learn sections, add the section id to the track’s `sectionIds` if you created a new section.
+
+## Do not
+
+- Edit `content/drafts/` for product changes (archive only).
+- Invent a second runtime content source.
+- Ship schema/API changes that silently drop catalog fields such as `topic`.
