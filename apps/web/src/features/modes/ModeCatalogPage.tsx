@@ -137,10 +137,10 @@ export function ModeCatalogPage({ mode }: { mode: Mode }) {
             <h2 id="section-title" className={`module-title is-${catalogProgress.stage}`}>{catalog.data.title}</h2>
             <p className={`module-progress-line is-${catalogProgress.stage}`}>
               {catalogProgress.stage === 'completed'
-                ? `Complete · ${catalogProgress.completed}/${catalogProgress.total}`
+                ? `Done · ${catalogProgress.completed}/${catalogProgress.total}`
                 : catalogProgress.stage === 'in_progress'
-                  ? `${catalogProgress.completed}/${catalogProgress.total} complete`
-                  : `${catalogProgress.total} ${unitLabel}`}
+                  ? `Active · ${catalogProgress.completed}/${catalogProgress.total}`
+                  : `Start · ${catalogProgress.total} ${unitLabel}`}
             </p>
 
             {mode === 'interview' ? (

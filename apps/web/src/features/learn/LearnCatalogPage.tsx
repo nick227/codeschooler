@@ -58,10 +58,10 @@ export function LearnCatalogPage() {
               </h2>
               <p className={`module-progress-line is-${sectionProgress.stage}`}>
                 {sectionProgress.stage === 'completed'
-                  ? `Complete · ${sectionProgress.completed}/${sectionProgress.total}${sectionDate ? ` · ${sectionDate}` : ''}`
+                  ? `Done · ${sectionProgress.completed}/${sectionProgress.total}${sectionDate ? ` · ${sectionDate}` : ''}`
                   : sectionProgress.stage === 'in_progress'
-                    ? `${sectionProgress.completed}/${sectionProgress.total} complete`
-                    : `${sectionProgress.total} lessons`}
+                    ? `Active · ${sectionProgress.completed}/${sectionProgress.total}`
+                    : `Start · ${sectionProgress.total}`}
               </p>
               <p>{section.data.description}</p>
 
@@ -86,7 +86,11 @@ export function LearnCatalogPage() {
                             <span className="section-num">{String(idx + 1).padStart(2, '0')}</span>
                             <span className="section-name">{sec.title}</span>
                             <span className="section-count">
-                              {progress.total > 0 ? `${progress.completed}/${progress.total}` : '—'}
+                              {progress.stage === 'completed'
+                                ? 'Done'
+                                : progress.stage === 'in_progress'
+                                  ? `${progress.completed}/${progress.total}`
+                                  : progress.total > 0 ? `0/${progress.total}` : '—'}
                             </span>
                           </Link>
                         </li>

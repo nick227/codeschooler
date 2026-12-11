@@ -2,6 +2,12 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { formatCompletedAt, type ProgressStage } from '../features/progress/progressStatus'
 
+const STAGE_WORD: Record<ProgressStage, string> = {
+  not_started: 'Start',
+  in_progress: 'Active',
+  completed: 'Done',
+}
+
 export function CatalogItemRow({
   to,
   index,
@@ -20,11 +26,8 @@ export function CatalogItemRow({
   meta?: ReactNode
 }) {
   const dateLabel = completedAt ? formatCompletedAt(completedAt) : ''
-  const statusLabel = stage === 'completed'
-    ? (dateLabel ? `Completed ${dateLabel}` : 'Completed')
-    : stage === 'in_progress'
-      ? 'In progress'
-      : 'Not started'
+  const word = STAGE_WORD[stage]
+  const statusLabel = stage === 'completed' && dateLabel ? `Done ${dateLabel}` : word
 
   return (
     <li>
@@ -39,15 +42,10 @@ export function CatalogItemRow({
           <small>{summary}</small>
           {meta}
           {stage === 'completed' && dateLabel ? (
-            <span className="catalog-item-date">Completed {dateLabel}</span>
-          ) : null}
-          {stage === 'in_progress' ? (
-            <span className="catalog-item-date catalog-item-date-progress">In progress</span>
+            <span className="catalog-item-date">{dateLabel}</span>
           ) : null}
         </span>
-        <span className="lesson-status" aria-hidden="true">
-          {stage === 'completed' ? '✓' : stage === 'in_progress' ? '◐' : '→'}
-        </span>
+        <span className="lesson-status">{word}</span>
       </Link>
     </li>
   )
