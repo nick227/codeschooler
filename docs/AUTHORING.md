@@ -37,8 +37,15 @@ Templates live in `content/_templates/` (not loaded at runtime).
 7. Before merge: `pnpm content:gate` (`--json`, `--only structural|behavioral|pedagogical|coverage`, `--skip-behavioral` while iterating).
 8. For Learn sections, add the section id to the track’s `sectionIds` if you created a new section.
 
+## CI / agent contract
+
+- `pnpm check` runs `pnpm content:gate` (not validate alone).
+- Prefer `content:validate:target` while editing one item; never skip the full gate on merge.
+- Coverage gaps listed in `content/coverage-baseline.yaml` are allowed; new gaps fail the gate until the baseline is deliberately updated.
+
 ## Do not
 
 - Edit `content/drafts/` for product changes (archive only).
 - Invent a second runtime content source.
 - Ship schema/API changes that silently drop catalog fields such as `topic`.
+- Expand curriculum by changing the learning engine / API / frontend unless the gate proves a real contract gap.

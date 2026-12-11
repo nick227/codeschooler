@@ -31,6 +31,12 @@
 - Curriculum content (Track/Section/Lesson/Challenge/Check/Skill) is declarative YAML in `/content`, not database rows — matches docs/03's explicit "content portability" requirement and enables a git-reviewable, non-engineer-editable-later authoring flow.
 - Browser evaluation is immediate UX feedback only. Authenticated completion is re-evaluated in a fresh, capped QuickJS WASM isolate; clients never submit pass counts or XP amounts. Reward ledger writes and anonymous merges are idempotent.
 
+## Content authoring (agents)
+
+- YAML under `content/` is the only runtime curriculum source for this phase. Do not edit `content/drafts/` for product changes. Do not introduce a parallel content source.
+- Entry doc: [`docs/AUTHORING.md`](docs/AUTHORING.md). Scaffold with `pnpm content:new`, then `pnpm content:validate:target --id …`, then `pnpm content:gate` before merge.
+- `pnpm check` runs `content:gate` (structural + pedagogical + coverage baseline + fixture behavioral). Preserve catalog metadata such as `topic` in OpenAPI when changing public projections.
+
 ## Architecture Deviations from Factory Defaults
 
 This is a learning-content platform, not a social CRUD app, so several defaults from `references/core-architecture.md` and `references/domain-defaults.md` don't apply as-is:
@@ -64,4 +70,4 @@ Phase 2 — Learning validation and architecture stress slice: guided-to-transfe
 
 ## Last Session Summary
 
-Completed and adversarially reviewed the learning-validation and reuse slice. Variables practice now leads to an independent transfer challenge and aligned concept check. Projects and Interview reuse `ChallengeWorkspace`; Knowledge uses answer-free public projections and server-side grading. Authenticated rewards require a capped QuickJS recheck, anonymous state merges idempotently, runtime capabilities are explicit, DOM code runs in a disposable opaque-origin iframe, and requested telemetry contains no learner source. `pnpm check` is the complete local gate. Next work should be evidence-led iteration on these slices rather than expanding Learn depth by default.
+Hardened YAML-first content production (SOT, authored categories, `content:new` archetypes, `content:gate` with baseline coverage, API topic contract tests). `pnpm check` now runs `content:gate`. Author via [`docs/AUTHORING.md`](docs/AUTHORING.md); expand curriculum through the content pipeline rather than engine/API/frontend changes by default.
