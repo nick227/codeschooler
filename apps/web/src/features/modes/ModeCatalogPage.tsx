@@ -6,6 +6,7 @@ import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { CatalogItemRow } from '../../components/CatalogItemRow'
 import { FilterBar } from '../../components/FilterBar'
 import { patternDisplayName, skillDisplayName } from '../../utils/skills'
+import { aggregateProgress } from '../progress/progressStatus'
 import { useCompletionMap } from '../progress/useCompletionMap'
 import { ChallengeWorkspace } from '../workspace/ChallengeWorkspace'
 import type { PublicChallenge } from '../workspace/workspace.types'
@@ -53,7 +54,7 @@ function SkillChips({ skills, max = 3 }: { skills: string[]; max?: number }) {
 
 export function ModeCatalogPage({ mode }: { mode: Mode }) {
   const [searchParams, setSearchParams] = useSearchParams()
-  const { isCompleted } = useCompletionMap()
+  const { getProgress } = useCompletionMap()
 
   const catalog = useQuery({
     queryKey: ['mode', mode],
@@ -106,11 +107,21 @@ export function ModeCatalogPage({ mode }: { mode: Mode }) {
     })
   }, [catalog.data, mode, difficultyFilter, patternFilter])
 
+  const catalogProgress = useMemo(() => {
+    if (!catalog.data) return { stage: 'not_started' as const, completed: 0, total: 0 }
+    return aggregateProgress(catalog.data.items.map((item) => {
+      const key = mode === 'knowledge' ? item.id : (item.challengeId ?? item.id)
+      if (item.completed) return { stage: 'completed' as const, completedAt: getProgress(key).completedAt }
+      return getProgress(key)
+    }))
+  }, [catalog.data, getProgress, mode])
+
   if (catalog.isLoading) return <AppShell><div className="catalog-page"><LoadingState label={`Loading ${mode}…`} /></div></AppShell>
   if (!catalog.data) return <AppShell><div className="catalog-page"><ErrorState message={`The ${mode} catalog could not be loaded.`} retry={() => void catalog.refetch()} /></div></AppShell>
 
   const isFiltered = filteredItems.length < catalog.data.items.length
   const introLabel = mode === 'project' ? 'Projects' : mode === 'interview' ? 'Interview' : 'Knowledge'
+  const unitLabel = mode === 'knowledge' ? 'quizzes' : mode === 'project' ? 'projects' : 'problems'
 
   return (
     <AppShell>
@@ -123,7 +134,14 @@ export function ModeCatalogPage({ mode }: { mode: Mode }) {
         <section className="lesson-map" aria-labelledby="section-title">
           <div className="section-intro">
             <span className="section-index">{introLabel}</span>
-            <h2 id="section-title">{catalog.data.title}</h2>
+            <h2 id="section-title" className={`module-title is-${catalogProgress.stage}`}>{catalog.data.title}</h2>
+            <p className={`module-progress-line is-${catalogProgress.stage}`}>
+              {catalogProgress.stage === 'completed'
+                ? `Complete · ${catalogProgress.completed}/${catalogProgress.total}`
+                : catalogProgress.stage === 'in_progress'
+                  ? `${catalogProgress.completed}/${catalogProgress.total} complete`
+                  : `${catalogProgress.total} ${unitLabel}`}
+            </p>
 
             {mode === 'interview' ? (
               <div className="mode-filters">
@@ -176,7 +194,9 @@ export function ModeCatalogPage({ mode }: { mode: Mode }) {
             <ol className="mode-item-list">
               {filteredItems.map((item, index) => {
                 const completionKey = mode === 'knowledge' ? item.id : (item.challengeId ?? item.id)
-                const completed = Boolean(item.completed) || isCompleted(completionKey)
+                const progress = item.completed
+                  ? { stage: 'completed' as const, completedAt: getProgress(completionKey).completedAt }
+                  : getProgress(completionKey)
                 const meta = mode === 'interview' && (item.difficulty || item.pattern) ? (
                   <span className="item-meta-row">
                     {item.difficulty ? (
@@ -199,7 +219,8 @@ export function ModeCatalogPage({ mode }: { mode: Mode }) {
                     index={index}
                     title={item.title}
                     summary={item.summary}
-                    completed={completed}
+                    stage={progress.stage}
+                    completedAt={progress.completedAt}
                     meta={meta}
                   />
                 )

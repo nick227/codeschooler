@@ -131,6 +131,28 @@ export const localDraftRepository = {
     }
     return ids
   },
+  getCompletion(challengeId: string): { completedAt: string; xpAwarded: number } | null {
+    try {
+      const raw = localStorage.getItem(`${COMPLETION_PREFIX}${challengeId}`)
+      if (!raw) return null
+      const value = JSON.parse(raw) as { completedAt?: string; xpAwarded?: number }
+      return {
+        completedAt: value.completedAt ?? new Date(0).toISOString(),
+        xpAwarded: Math.max(0, Number(value.xpAwarded) || 0),
+      }
+    } catch {
+      return null
+    }
+  },
+  listDraftIds(): string[] {
+    const ids: string[] = []
+    for (let index = 0; index < localStorage.length; index++) {
+      const key = localStorage.key(index)
+      if (!key?.startsWith(PREFIX)) continue
+      ids.push(key.slice(PREFIX.length))
+    }
+    return ids
+  },
   getProgressSummary(): LocalProgressSummary {
     let completedChallengeCount = 0
     let totalXp = 0

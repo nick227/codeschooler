@@ -4,6 +4,7 @@ import { useSection, useTrack } from '@code-trainer/sdk'
 import { AppShell } from '../../components/AppShell'
 import { EmptyState, ErrorState, LoadingState } from '../../components/AsyncState'
 import { CatalogItemRow } from '../../components/CatalogItemRow'
+import { formatCompletedAt } from '../progress/progressStatus'
 import { useCompletionMap } from '../progress/useCompletionMap'
 
 type TrackSection = {
@@ -18,7 +19,7 @@ export function LearnCatalogPage() {
   const { trackId = 'javascript-fundamentals', sectionId = 'getting-started' } = useParams()
   const track = useTrack(trackId)
   const section = useSection(sectionId)
-  const { areAllCompleted } = useCompletionMap()
+  const { getGroupProgress } = useCompletionMap()
 
   const sections = (track.data?.sections ?? []) as TrackSection[]
 
@@ -28,9 +29,9 @@ export function LearnCatalogPage() {
   }, [sections, sectionId])
 
   const lessons = section.data?.lessons ?? []
-  const sectionComplete = areAllCompleted(
-    lessons.flatMap((lesson) => lesson.challenges.map((challenge) => challenge.id)),
-  )
+  const activeChallengeIds = lessons.flatMap((lesson) => lesson.challenges.map((challenge) => challenge.id))
+  const sectionProgress = getGroupProgress(activeChallengeIds)
+  const sectionDate = sectionProgress.completedAt ? formatCompletedAt(sectionProgress.completedAt) : ''
 
   return (
     <AppShell>
@@ -52,10 +53,16 @@ export function LearnCatalogPage() {
           <section className="lesson-map" aria-labelledby="section-title">
             <div className="section-intro">
               <span className="section-index">Section {sectionIndex}</span>
-              <h2 id="section-title">
+              <h2 id="section-title" className={`module-title is-${sectionProgress.stage}`}>
                 {section.data.title}
-                {sectionComplete ? <span className="module-complete-badge" aria-label="Completed">✓</span> : null}
               </h2>
+              <p className={`module-progress-line is-${sectionProgress.stage}`}>
+                {sectionProgress.stage === 'completed'
+                  ? `Complete · ${sectionProgress.completed}/${sectionProgress.total}${sectionDate ? ` · ${sectionDate}` : ''}`
+                  : sectionProgress.stage === 'in_progress'
+                    ? `${sectionProgress.completed}/${sectionProgress.total} complete`
+                    : `${sectionProgress.total} lessons`}
+              </p>
               <p>{section.data.description}</p>
 
               {sections.length > 1 ? (
@@ -65,19 +72,22 @@ export function LearnCatalogPage() {
                     {sections.map((sec, idx) => {
                       const isActive = sec.id === sectionId
                       const challengeIds = isActive
-                        ? lessons.flatMap((lesson) => lesson.challenges.map((challenge) => challenge.id))
+                        ? activeChallengeIds
                         : (sec.challengeIds ?? [])
-                      const completed = areAllCompleted(challengeIds)
+                      const progress = getGroupProgress(challengeIds)
                       return (
                         <li key={sec.id}>
                           <Link
                             to={`/learn/${trackId}/${sec.id}`}
-                            className={`catalog-section-link${isActive ? ' is-active' : ''}${completed ? ' is-completed' : ''}`}
+                            className={`catalog-section-link is-${progress.stage}${isActive ? ' is-active' : ''}`}
                             aria-current={isActive ? 'page' : undefined}
+                            aria-label={`${sec.title}, ${progress.completed} of ${progress.total} complete`}
                           >
                             <span className="section-num">{String(idx + 1).padStart(2, '0')}</span>
                             <span className="section-name">{sec.title}</span>
-                            {completed ? <span className="section-done" aria-label="Completed">✓</span> : null}
+                            <span className="section-count">
+                              {progress.total > 0 ? `${progress.completed}/${progress.total}` : '—'}
+                            </span>
                           </Link>
                         </li>
                       )
@@ -89,16 +99,20 @@ export function LearnCatalogPage() {
 
             <div className="catalog-main">
               <ol className="lesson-list">
-                {lessons.map((lesson, index) => (
-                  <CatalogItemRow
-                    key={lesson.id}
-                    to={`/learn/${trackId}/${sectionId}/${lesson.challenges[0]?.id}`}
-                    index={index}
-                    title={lesson.title}
-                    summary={lesson.summary}
-                    completed={areAllCompleted(lesson.challenges.map((challenge) => challenge.id))}
-                  />
-                ))}
+                {lessons.map((lesson, index) => {
+                  const progress = getGroupProgress(lesson.challenges.map((challenge) => challenge.id))
+                  return (
+                    <CatalogItemRow
+                      key={lesson.id}
+                      to={`/learn/${trackId}/${sectionId}/${lesson.challenges[0]?.id}`}
+                      index={index}
+                      title={lesson.title}
+                      summary={lesson.summary}
+                      stage={progress.stage}
+                      completedAt={progress.completedAt}
+                    />
+                  )
+                })}
               </ol>
 
               {lessons.length === 0 ? (
