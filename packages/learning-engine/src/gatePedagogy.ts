@@ -1,6 +1,7 @@
 import type { Challenge } from '@code-trainer/content-schema'
 import type { ContentCatalog } from './validate'
 import type { GateFinding } from './gateFindings'
+import { runSharedQualityChecks } from './qualityChecks'
 
 function challengeFileHint(challengeId: string): string | undefined {
   if (challengeId.startsWith('js-project-')) return `content/javascript/projects/`
@@ -56,5 +57,5 @@ export function runPedagogicalGate(catalog: ContentCatalog): GateFinding[] {
     ...catalog.projects.flatMap((project) => project.milestones.map((milestone) => milestone.challenge)),
     ...catalog.interviewProblems.map((problem) => problem.challenge),
   ]
-  return challenges.flatMap(checkChallenge)
+  return [...challenges.flatMap(checkChallenge), ...runSharedQualityChecks(catalog)]
 }
