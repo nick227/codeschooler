@@ -7,7 +7,9 @@ export type PublicCheck =
   | { type: 'outputEquals'; value: string }
   | { type: 'outputContains'; value: string }
   | { type: 'functionExists'; name: string }
-  | { type: 'functionReturns'; name: string; args: unknown[]; value: unknown }
+  | { type: 'functionReturns'; name: string; args?: unknown[]; value: unknown }
+  | { type: 'arrayEquals'; name: string; value: unknown[] }
+  | { type: 'objectEquals'; name: string; value: Record<string, unknown> }
 
 export interface PublicChallenge {
   id: string
@@ -17,6 +19,9 @@ export interface PublicChallenge {
   instruction: string
   starterCode: string
   skills: string[]
+  level?: number
+  difficultyScore?: number
+  tags?: string[]
   guidance: 'guided' | 'supported' | 'independent'
   checks: PublicCheck[]
   reward: { xp: number; firstPassBonusXp?: number; lowHintBonusXp?: number }

@@ -150,12 +150,21 @@ components:
         Declarative evaluator reference (docs/12). The client's evaluator
         registry interprets `type` to build probe expressions and judge the
         learner's code — checks are data, never learner-visible source code.
+        Keep this enum aligned with packages/content-schema ChallengeCheckSchema.
       type: object
       required: [type]
       properties:
         type:
           type: string
-          enum: [variableExists, variableEquals, outputEquals, outputContains, functionExists, functionReturns]
+          enum:
+            - variableExists
+            - variableEquals
+            - outputEquals
+            - outputContains
+            - functionExists
+            - functionReturns
+            - arrayEquals
+            - objectEquals
         name: { type: string }
         value: {}
         args:
@@ -223,6 +232,11 @@ components:
         skills:
           type: array
           items: { type: string }
+        level: { type: integer, minimum: 1, maximum: 12 }
+        difficultyScore: { type: integer, minimum: 1, maximum: 100 }
+        tags:
+          type: array
+          items: { type: string }
         guidance:
           type: string
           enum: [guided, supported, independent, assessment]
@@ -239,6 +253,84 @@ components:
         requiresRun: { type: boolean }
         runtime: { $ref: '#/components/schemas/RuntimeManifest' }
         evidence: { $ref: '#/components/schemas/LearningEvidence' }
+
+    PublicQuestion:
+      description: >-
+        Learner-safe question projection. Answers and explanations stay
+        server-side; declaring this schema also lets noAdditional strip them
+        if a handler ever forgets to omit them.
+      type: object
+      required: [id, revision, prompt, skills, type]
+      properties:
+        id: { type: string }
+        revision: { type: integer, minimum: 1 }
+        prompt: { type: string }
+        skills:
+          type: array
+          items: { type: string }
+        type:
+          type: string
+          enum:
+            - multiple-choice
+            - multiple-select
+            - predict-output
+            - identify-bug
+            - choose-better-implementation
+            - true-false
+            - ordering
+            - matching
+        options:
+          type: array
+          items:
+            type: object
+            required: [id, label]
+            properties:
+              id: { type: string }
+              label: { type: string }
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, label]
+            properties:
+              id: { type: string }
+              label: { type: string }
+        left:
+          type: array
+          items:
+            type: object
+            required: [id, label]
+            properties:
+              id: { type: string }
+              label: { type: string }
+        right:
+          type: array
+          items:
+            type: object
+            required: [id, label]
+            properties:
+              id: { type: string }
+              label: { type: string }
+
+    PublicQuizSet:
+      type: object
+      required: [id, revision, category, title, description, mode, purpose, questions]
+      properties:
+        id: { type: string }
+        revision: { type: integer, minimum: 1 }
+        category: { type: string }
+        title: { type: string }
+        description: { type: string }
+        mode:
+          type: string
+          enum: [practice, checkpoint, interview-review]
+        purpose:
+          type: string
+          enum: [knowledge, concept-check]
+        evidenceSequenceId: { type: string }
+        questions:
+          type: array
+          items: { $ref: '#/components/schemas/PublicQuestion' }
 
     # --- Attempts / progress (DB-backed user state) ---
 
@@ -863,7 +955,7 @@ paths:
                 type: object
                 required: [data]
                 properties:
-                  data: { type: object, additionalProperties: true }
+                  data: { $ref: '#/components/schemas/PublicQuizSet' }
 
   /knowledge/answers:
     post:

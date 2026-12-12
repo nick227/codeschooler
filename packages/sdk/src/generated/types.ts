@@ -484,10 +484,10 @@ export interface components {
             description: string;
             lessons: components["schemas"]["LessonSummary"][];
         };
-        /** @description Declarative evaluator reference (docs/12). The client's evaluator registry interprets `type` to build probe expressions and judge the learner's code — checks are data, never learner-visible source code. */
+        /** @description Declarative evaluator reference (docs/12). The client's evaluator registry interprets `type` to build probe expressions and judge the learner's code — checks are data, never learner-visible source code. Keep this enum aligned with packages/content-schema ChallengeCheckSchema. */
         ChallengeCheck: {
             /** @enum {string} */
-            type: "variableExists" | "variableEquals" | "outputEquals" | "outputContains" | "functionExists" | "functionReturns";
+            type: "variableExists" | "variableEquals" | "outputEquals" | "outputContains" | "functionExists" | "functionReturns" | "arrayEquals" | "objectEquals";
             name?: string;
             value?: unknown;
             args?: unknown[];
@@ -520,6 +520,9 @@ export interface components {
             instruction: string;
             starterCode: string;
             skills: string[];
+            level?: number;
+            difficultyScore?: number;
+            tags?: string[];
             /** @enum {string} */
             guidance: "guided" | "supported" | "independent" | "assessment";
             checks: components["schemas"]["ChallengeCheck"][];
@@ -531,6 +534,44 @@ export interface components {
             requiresRun: boolean;
             runtime: components["schemas"]["RuntimeManifest"];
             evidence?: components["schemas"]["LearningEvidence"];
+        };
+        /** @description Learner-safe question projection. Answers and explanations stay server-side; declaring this schema also lets noAdditional strip them if a handler ever forgets to omit them. */
+        PublicQuestion: {
+            id: string;
+            revision: number;
+            prompt: string;
+            skills: string[];
+            /** @enum {string} */
+            type: "multiple-choice" | "multiple-select" | "predict-output" | "identify-bug" | "choose-better-implementation" | "true-false" | "ordering" | "matching";
+            options?: {
+                id: string;
+                label: string;
+            }[];
+            items?: {
+                id: string;
+                label: string;
+            }[];
+            left?: {
+                id: string;
+                label: string;
+            }[];
+            right?: {
+                id: string;
+                label: string;
+            }[];
+        };
+        PublicQuizSet: {
+            id: string;
+            revision: number;
+            category: string;
+            title: string;
+            description: string;
+            /** @enum {string} */
+            mode: "practice" | "checkpoint" | "interview-review";
+            /** @enum {string} */
+            purpose: "knowledge" | "concept-check";
+            evidenceSequenceId?: string;
+            questions: components["schemas"]["PublicQuestion"][];
         };
         AttemptInput: {
             clientAttemptId: string;
@@ -1200,9 +1241,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["PublicQuizSet"];
                     };
                 };
             };

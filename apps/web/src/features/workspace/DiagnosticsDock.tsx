@@ -12,6 +12,8 @@ function fallbackCheckLabel(check: PublicChallenge['checks'][number]): string {
     case 'outputContains': return `Include "${check.value}" in the output`
     case 'functionExists': return `Create ${check.name}`
     case 'functionReturns': return 'Return the expected value'
+    case 'arrayEquals': return `Give ${check.name} the expected array`
+    case 'objectEquals': return `Give ${check.name} the expected object`
   }
 }
 
