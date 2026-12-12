@@ -35,7 +35,7 @@ describe('quiz set API contract', () => {
       expect.arrayContaining(['id', 'revision', 'category', 'purpose', 'evidenceSequenceId', 'questions']),
     )
     expect(props).not.toContain('answer')
-    expect(spec.components.schemas.PublicQuizSet.required).toEqual(
+    expect(spec.components.schemas.PublicQuizSet?.required).toEqual(
       expect.arrayContaining(['id', 'revision', 'category', 'purpose', 'questions']),
     )
   })

@@ -9,17 +9,18 @@ describe('MR03 shared minimal-DOM', () => {
   })
 
   it('host install and prelude factory produce equivalent #preview-root documents', () => {
+    type MinimalNode = {
+      id: string
+      textContent: string
+      className: string
+      setAttribute: (name: string, value: string) => void
+      appendChild: (child: unknown) => unknown
+      addEventListener: (type: string, handler: () => void) => void
+      click: () => void
+    }
     const fromFactory = new Function(`return ${MINIMAL_DOM_FACTORY}()`)() as {
-      getElementById: (id: string) => { id: string; textContent: string; className: string } | null
-      createElement: (tag: string) => {
-        id: string
-        textContent: string
-        className: string
-        setAttribute: (name: string, value: string) => void
-        appendChild: (child: unknown) => unknown
-        addEventListener: (type: string, handler: () => void) => void
-        click: () => void
-      }
+      getElementById: (id: string) => MinimalNode | null
+      createElement: (tag: string) => MinimalNode
     }
     const restore = installMinimalDom()
     try {

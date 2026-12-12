@@ -17,7 +17,7 @@ describe('MR05 OpenAPI alignment', () => {
     for (const field of LEARNER_SAFE_CHALLENGE_ALLOWLIST) {
       expect(schemaPropertyNames(spec, 'Challenge')).toContain(field)
     }
-    expect(spec.components.schemas.Challenge.required).toContain('runtime')
+    expect(spec.components.schemas.Challenge?.required).toContain('runtime')
   })
 
   it('keeps ChallengeCheck.type enum aligned with content-schema', () => {
@@ -50,7 +50,7 @@ describe('MR05 OpenAPI alignment', () => {
     expect(types).toContain('difficultyScore?: number')
     expect(types).toContain('evidenceSequenceId?: string')
     // Challenge.guidance matches content-schema (assessment may remain on LessonSummary only).
-    const guidance = spec.components.schemas.Challenge.properties?.guidance as { enum?: string[] }
-    expect(guidance.enum).toEqual(['guided', 'supported', 'independent'])
+    const guidance = spec.components.schemas.Challenge?.properties?.guidance as { enum?: string[] } | undefined
+    expect(guidance?.enum).toEqual(['guided', 'supported', 'independent'])
   })
 })

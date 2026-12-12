@@ -19,7 +19,7 @@ const challenge: PublicChallenge = {
   starterCode: '',
   skills: ['javascript.variables'],
   guidance: 'guided',
-  checks: [{ type: 'variableExists', name: 'score' }],
+  checks: [{ type: 'variableExists' as const, name: 'score' }],
   reward: { xp: 20 },
   requiresRun: true,
   runtime: {
@@ -29,6 +29,8 @@ const challenge: PublicChallenge = {
     capabilities: { network: false, storage: false, timers: false, dom: false },
   },
 }
+
+const scoreCheck = { type: 'variableExists' as const, name: 'score' }
 
 describe('attempt lifecycle', () => {
   it('treats success runtime matching sourceVersion as a fresh run', () => {
@@ -46,8 +48,8 @@ describe('attempt lifecycle', () => {
 
   it('requires a non-empty all-passed outcome list', () => {
     expect(allChecksPassed([])).toBe(false)
-    expect(allChecksPassed([{ check: challenge.checks[0]!, passed: true, label: 'ok' }])).toBe(true)
-    expect(allChecksPassed([{ check: challenge.checks[0]!, passed: false, label: 'no' }])).toBe(false)
+    expect(allChecksPassed([{ check: scoreCheck, passed: true, label: 'ok' }])).toBe(true)
+    expect(allChecksPassed([{ check: scoreCheck, passed: false, label: 'no' }])).toBe(false)
   })
 
   it('asks for Run before Check when the incomplete path still needs a run', () => {
