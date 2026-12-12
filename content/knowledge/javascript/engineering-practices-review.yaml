@@ -1,0 +1,65 @@
+id: engineering-practices-review
+revision: 1
+category: engineering.practices
+title: Engineering Practices Review
+description: >-
+  Guard clauses, defensive checks, and error-handling choices that keep small
+  programs trustworthy.
+mode: practice
+purpose: knowledge
+questions:
+  - id: practices-guard-clause-001
+    revision: 1
+    type: multiple-choice
+    prompt: >-
+      Why prefer an early `if (!input) return;` guard at the top of a function?
+    skills: [javascript.defensive_coding, javascript.functions]
+    options:
+      - {id: flatten, label: It keeps the happy path less nested and fails fast on bad input}
+      - {id: faster-cpu, label: It makes every loop run in O(1) time}
+      - {id: hide-errors, label: It prevents callers from ever seeing return values}
+    answer:
+      correctOptionIds: [flatten]
+      explanation: Guard clauses exit early so the main logic can assume valid input.
+
+  - id: practices-try-catch-002
+    revision: 1
+    type: true-false
+    prompt: >-
+      A `try` / `catch` around a call is a good place to translate a low-level
+      failure into a clearer error for the caller.
+    skills: [javascript.error_handling]
+    answer:
+      value: true
+      explanation: Catching lets you log, recover, or rethrow with a more useful message.
+
+  - id: practices-validate-003
+    revision: 1
+    type: choose-better-implementation
+    prompt: >-
+      Which approach better validates a tip rate before calculating a total?
+    skills: [javascript.defensive_coding, javascript.error_handling]
+    options:
+      - id: check-first
+        label: >-
+          Return an ok/error result when the rate is outside 0–1, else compute
+      - id: compute-anyway
+        label: Always compute bill * tipRate and hope the UI never sends bad numbers
+    answer:
+      correctOptionIds: [check-first]
+      explanation: Explicit validation surfaces bad input instead of producing nonsense totals.
+
+  - id: practices-scenario-004
+    revision: 1
+    type: multiple-choice
+    prompt: >-
+      A form submit handler receives `{ name: "  ", email: "ada@x.com" }`. What
+      should a defensive validator report?
+    skills: [javascript.defensive_coding, javascript.error_handling]
+    options:
+      - {id: name-required, label: A name field error (blank after trim) while still checking email}
+      - {id: success, label: Success, because email looks fine}
+      - {id: crash, label: Throw immediately without collecting field errors}
+    answer:
+      correctOptionIds: [name-required]
+      explanation: Collect field errors so the UI can show every problem at once.

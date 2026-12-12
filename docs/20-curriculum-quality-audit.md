@@ -395,7 +395,7 @@ Target deliverables (multi-stage): Tip Calculator (form/validation), Task Manage
 | 08 | Expand practical Projects | **Done** (see §16) |
 | 09 | Interview categorization + difficulty + LeetCode subsection | **Done** (see §17) |
 | 10 | Priority Interview coverage gaps | **Done** (see §18) |
-| 11 | Rebalance Knowledge toward engineering subjects | Planned |
+| 11 | Rebalance Knowledge toward engineering subjects | **Done** (see §19) |
 | 12 | Strengthen pedagogical quality gates | Planned |
 | 13 | Full curriculum acceptance audit | Planned |
 
@@ -420,9 +420,9 @@ Target deliverables (multi-stage): Tip Calculator (form/validation), Task Manage
 
 ---
 
-## 11. Next action after MR10
+## 11. Next action after MR11
 
-MR11 rebalance Knowledge toward engineering subjects. Then MR12 pedagogical gate hardening and MR13 full acceptance audit.
+MR12 strengthen pedagogical quality gates. Then MR13 full curriculum acceptance audit.
 
 ---
 
@@ -566,3 +566,15 @@ Explanation / system-design tracks remain empty shelves by design.
 | `sorting` | Medium: `sort-colors`, `kth-smallest-sort`, `can-attend-meetings`; Hard: `largest-number` |
 
 Baseline `allowedInterviewGaps` entries for arrays-and-strings and sorting removed after targets met. Teaching-first hint ladders on all new items. Gate findings dropped (arrays/sorting P0 cleared).
+
+---
+
+## 19. MR11 execution report — Knowledge engineering rebalance
+
+| Quiz | Category | Forms |
+|------|----------|-------|
+| `engineering-practices-review` | `engineering.practices` | MC, T/F, choose-better, scenario |
+| `modern-es6-scenarios` | `javascript.modern_es6` | predict-output, MC, T/F, choose-better |
+| `http-status-comparison` | `engineering.http` | matching, MC, choose-better, T/F |
+
+Empty-category findings for `engineering.practices` and `javascript.modern_es6` cleared. Interview-recipe Knowledge sets left in place (IDs/progress preserved); new engineering sets dilute the algo-only mix instead of deleting shelves.
