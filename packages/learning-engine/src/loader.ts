@@ -76,9 +76,13 @@ export function loadAllProjects(): Project[] {
 }
 
 export function loadAllInterviewProblems(): InterviewProblem[] {
-  return listYamlFiles('javascript/interview').map((file) =>
-    InterviewProblemSchema.parse(readYaml(`javascript/interview/${file}`)),
-  )
+  const dir = 'javascript/interview'
+  try {
+    return listYamlFiles(dir).map((file) => InterviewProblemSchema.parse(readYaml(`${dir}/${file}`)))
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
+    throw error
+  }
 }
 
 export function loadAllQuizSets(): QuizSet[] {
