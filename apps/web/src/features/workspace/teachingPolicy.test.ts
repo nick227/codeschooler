@@ -16,6 +16,12 @@ const challenge: PublicChallenge = {
   checks: [{ type: 'variableExists', name: 'score' }, { type: 'variableEquals', name: 'score', value: 10 }],
   reward: { xp: 20 },
   requiresRun: true,
+  runtime: {
+    environment: 'worker',
+    timeoutMs: 2000,
+    maxOutputBytes: 16384,
+    capabilities: { network: false, storage: false, timers: false, dom: false },
+  },
 }
 
 function outcomes(exists: boolean, equals: boolean): CheckOutcome[] {

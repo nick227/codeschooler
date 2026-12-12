@@ -524,7 +524,7 @@ export interface components {
             difficultyScore?: number;
             tags?: string[];
             /** @enum {string} */
-            guidance: "guided" | "supported" | "independent" | "assessment";
+            guidance: "guided" | "supported" | "independent";
             checks: components["schemas"]["ChallengeCheck"][];
             reward: {
                 xp: number;
@@ -534,6 +534,27 @@ export interface components {
             requiresRun: boolean;
             runtime: components["schemas"]["RuntimeManifest"];
             evidence?: components["schemas"]["LearningEvidence"];
+        };
+        /** @description One row in a mode catalog. Named so noAdditional cannot strip topic and related filter metadata. */
+        ModeCatalogItem: {
+            id: string;
+            title: string;
+            summary: string;
+            challengeId?: string;
+            /** @description Left-rail topic id (interview pattern */
+            topic?: string;
+            guidance?: string;
+            /** @enum {string} */
+            difficulty?: "beginner" | "easy" | "medium" | "hard";
+            pattern?: string;
+            /** @enum {string} */
+            progression?: "intro" | "standard" | "transfer" | "advanced";
+            skills?: string[];
+            /** @enum {string} */
+            mode?: "practice" | "checkpoint" | "interview-review";
+            /** @enum {string} */
+            purpose?: "knowledge" | "concept-check";
+            completed?: boolean;
         };
         /** @description Learner-safe question projection. Answers and explanations stay server-side; declaring this schema also lets noAdditional strip them if a handler ever forgets to omit them. */
         PublicQuestion: {
@@ -1197,26 +1218,7 @@ export interface operations {
                             mode: "learn" | "projects" | "interview" | "knowledge";
                             title: string;
                             description: string;
-                            items: {
-                                id: string;
-                                title: string;
-                                summary: string;
-                                challengeId?: string;
-                                /** @description Left-rail topic id (interview pattern */
-                                topic?: string;
-                                guidance?: string;
-                                /** @enum {string} */
-                                difficulty?: "beginner" | "easy" | "medium" | "hard";
-                                pattern?: string;
-                                /** @enum {string} */
-                                progression?: "intro" | "standard" | "transfer" | "advanced";
-                                skills?: string[];
-                                /** @enum {string} */
-                                mode?: "practice" | "checkpoint" | "interview-review";
-                                /** @enum {string} */
-                                purpose?: "knowledge" | "concept-check";
-                                completed?: boolean;
-                            }[];
+                            items: components["schemas"]["ModeCatalogItem"][];
                         };
                     };
                 };

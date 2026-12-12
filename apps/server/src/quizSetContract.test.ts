@@ -1,10 +1,8 @@
-import { readFileSync } from 'fs'
-import { resolve } from 'path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { load } from 'js-yaml'
 import { getQuizSetPublic, loadAndValidateCatalog, resetContentCache } from '@code-trainer/learning-engine'
 import { ContentService } from './services/ContentService'
-import { buildApp, SPEC_PATH } from './app'
+import { buildApp } from './app'
+import { loadSpec, schemaPropertyNames, sdkTypesSource } from './openapiAlignment'
 
 type QuizResponse = {
   data: {
@@ -31,40 +29,21 @@ describe('quiz set API contract', () => {
   })
 
   it('declares PublicQuizSet in OpenAPI so noAdditional cannot strip learner fields', () => {
-    const spec = load(readFileSync(SPEC_PATH, 'utf-8')) as {
-      components: { schemas: { PublicQuizSet: { properties: Record<string, unknown>; required: string[] } } }
-      paths: {
-        '/quiz-sets/{quizSetId}': {
-          get: {
-            responses: {
-              '200': {
-                content: {
-                  'application/json': {
-                    schema: { properties: { data: { $ref?: string } } }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-    const quiz = spec.components.schemas.PublicQuizSet
-    expect(quiz.required).toEqual(
+    const spec = loadSpec()
+    const props = schemaPropertyNames(spec, 'PublicQuizSet')
+    expect(props).toEqual(
+      expect.arrayContaining(['id', 'revision', 'category', 'purpose', 'evidenceSequenceId', 'questions']),
+    )
+    expect(props).not.toContain('answer')
+    expect(spec.components.schemas.PublicQuizSet.required).toEqual(
       expect.arrayContaining(['id', 'revision', 'category', 'purpose', 'questions']),
     )
-    expect(quiz.properties).toHaveProperty('evidenceSequenceId')
-    expect(quiz.properties).not.toHaveProperty('answer')
-    expect(
-      spec.paths['/quiz-sets/{quizSetId}'].get.responses['200'].content['application/json'].schema.properties.data.$ref,
-    ).toContain('PublicQuizSet')
   })
 
   it('keeps PublicQuizSet in generated SDK types', () => {
-    const typesPath = resolve(__dirname, '../../../packages/sdk/src/generated/types.ts')
-    const typesSource = readFileSync(typesPath, 'utf-8')
-    expect(typesSource).toContain('PublicQuizSet')
-    expect(typesSource).toContain('evidenceSequenceId?: string')
+    const types = sdkTypesSource()
+    expect(types).toContain('PublicQuizSet')
+    expect(types).toContain('evidenceSequenceId?: string')
   })
 
   it('preserves concept-check metadata and omits answers through HTTP', async () => {

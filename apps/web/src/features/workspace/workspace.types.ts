@@ -1,36 +1,10 @@
-import type { Diagnostic, ExecutionResult, ParseResult, RuntimeManifest, SourceObservation } from '@code-trainer/language-javascript'
+import type { Diagnostic, ExecutionResult, ParseResult, SourceObservation } from '@code-trainer/language-javascript'
 import type { CheckOutcome } from '@code-trainer/evaluators'
+import type { components } from '@code-trainer/sdk'
 
-export type PublicCheck =
-  | { type: 'variableExists'; name: string }
-  | { type: 'variableEquals'; name: string; value: unknown }
-  | { type: 'outputEquals'; value: string }
-  | { type: 'outputContains'; value: string }
-  | { type: 'functionExists'; name: string }
-  | { type: 'functionReturns'; name: string; args?: unknown[]; value: unknown }
-  | { type: 'arrayEquals'; name: string; value: unknown[] }
-  | { type: 'objectEquals'; name: string; value: Record<string, unknown> }
-
-export interface PublicChallenge {
-  id: string
-  revision?: number
-  language: 'javascript'
-  title: string
-  instruction: string
-  starterCode: string
-  skills: string[]
-  level?: number
-  difficultyScore?: number
-  tags?: string[]
-  guidance: 'guided' | 'supported' | 'independent'
-  checks: PublicCheck[]
-  reward: { xp: number; firstPassBonusXp?: number; lowHintBonusXp?: number }
-  requiresRun?: boolean
-  runtime?: RuntimeManifest
-  mode?: 'learn' | 'interview' | 'project' | 'knowledge'
-  evidenceKind?: 'PRACTICE' | 'TRANSFER' | 'CONCEPT_CHECK'
-  evidence?: { sequenceId: string; role: 'guided-practice' | 'transfer' }
-}
+/** Wire Challenge shape from OpenAPI — keep in sync via sdk:generate. */
+export type PublicChallenge = components['schemas']['Challenge']
+export type PublicCheck = components['schemas']['ChallengeCheck']
 
 export type WorkspacePhase = 'editing' | 'observing' | 'running' | 'checking' | 'feedback' | 'complete'
 

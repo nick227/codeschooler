@@ -146,6 +146,12 @@ export function AdminContentEditorPage() {
     checks: Array.isArray(parsedChecks) ? parsedChecks : [],
     reward: { xp: 15 },
     requiresRun: true,
+    runtime: {
+      environment: 'worker',
+      timeoutMs: 2000,
+      maxOutputBytes: 16384,
+      capabilities: { network: false, storage: false, timers: false, dom: false },
+    },
   }
 
   const handleSave = async () => {

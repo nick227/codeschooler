@@ -19,6 +19,20 @@ const ArgsSchema = z.array(ValueSchema)
 // Evaluator registry: curriculum declares checks, software implements them.
 // docs/12-evaluation-language-platform.md. Only the check types actually
 // implemented by packages/evaluators are modeled here — extend both together.
+/** Keep OpenAPI ChallengeCheck.type enum in lockstep with this list. */
+export const CHALLENGE_CHECK_TYPES = [
+  'variableExists',
+  'variableEquals',
+  'outputEquals',
+  'outputContains',
+  'functionExists',
+  'functionReturns',
+  'arrayEquals',
+  'objectEquals',
+] as const
+
+export type ChallengeCheckType = (typeof CHALLENGE_CHECK_TYPES)[number]
+
 export const ChallengeCheckSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('variableExists'), name: JavaScriptIdentifierSchema }).strict(),
   // variableEquals: only primitives (string/number/boolean/null)

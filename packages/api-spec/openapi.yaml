@@ -239,7 +239,7 @@ components:
           items: { type: string }
         guidance:
           type: string
-          enum: [guided, supported, independent, assessment]
+          enum: [guided, supported, independent]
         checks:
           type: array
           items: { $ref: '#/components/schemas/ChallengeCheck' }
@@ -253,6 +253,37 @@ components:
         requiresRun: { type: boolean }
         runtime: { $ref: '#/components/schemas/RuntimeManifest' }
         evidence: { $ref: '#/components/schemas/LearningEvidence' }
+
+    ModeCatalogItem:
+      description: >-
+        One row in a mode catalog. Named so noAdditional cannot strip topic
+        and related filter metadata.
+      type: object
+      required: [id, title, summary]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        summary: { type: string }
+        challengeId: { type: string }
+        topic: { type: string, description: Left-rail topic id (interview pattern, or authored project/quiz category) }
+        guidance: { type: string }
+        difficulty:
+          type: string
+          enum: [beginner, easy, medium, hard]
+        pattern: { type: string }
+        progression:
+          type: string
+          enum: [intro, standard, transfer, advanced]
+        skills:
+          type: array
+          items: { type: string }
+        mode:
+          type: string
+          enum: [practice, checkpoint, interview-review]
+        purpose:
+          type: string
+          enum: [knowledge, concept-check]
+        completed: { type: boolean }
 
     PublicQuestion:
       description: >-
@@ -911,33 +942,7 @@ paths:
                       description: { type: string }
                       items:
                         type: array
-                        items:
-                          type: object
-                          required: [id, title, summary]
-                          properties:
-                            id: { type: string }
-                            title: { type: string }
-                            summary: { type: string }
-                            challengeId: { type: string }
-                            topic: { type: string, description: Left-rail topic id (interview pattern, or authored project/quiz category) }
-                            guidance: { type: string }
-                            difficulty:
-                              type: string
-                              enum: [beginner, easy, medium, hard]
-                            pattern: { type: string }
-                            progression:
-                              type: string
-                              enum: [intro, standard, transfer, advanced]
-                            skills:
-                              type: array
-                              items: { type: string }
-                            mode:
-                              type: string
-                              enum: [practice, checkpoint, interview-review]
-                            purpose:
-                              type: string
-                              enum: [knowledge, concept-check]
-                            completed: { type: boolean }
+                        items: { $ref: '#/components/schemas/ModeCatalogItem' }
 
   /quiz-sets/{quizSetId}:
     get:

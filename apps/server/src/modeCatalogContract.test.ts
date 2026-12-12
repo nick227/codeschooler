@@ -1,10 +1,8 @@
-import { readFileSync } from 'fs'
-import { resolve } from 'path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { load } from 'js-yaml'
 import { listModeItems, loadAndValidateCatalog, resetContentCache } from '@code-trainer/learning-engine'
 import { ContentService } from './services/ContentService'
-import { buildApp, SPEC_PATH } from './app'
+import { buildApp } from './app'
+import { loadSpec, modeCatalogItemRef, schemaPropertyNames, sdkTypesSource } from './openapiAlignment'
 
 type ModeCatalogItem = {
   id: string
@@ -40,48 +38,14 @@ describe('mode catalog API contract', () => {
     expect(errors).toEqual([])
   })
 
-  it('declares topic in OpenAPI so noAdditional cannot strip it', () => {
-    const spec = load(readFileSync(SPEC_PATH, 'utf-8')) as {
-      paths: {
-        '/modes/{mode}': {
-          get: {
-            responses: {
-              '200': {
-                content: {
-                  'application/json': {
-                    schema: {
-                      properties: {
-                        data: {
-                          properties: {
-                            items: {
-                              items: {
-                                properties: Record<string, unknown>
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-    const itemProps =
-      spec.paths['/modes/{mode}'].get.responses['200'].content['application/json'].schema.properties.data
-        .properties.items.items.properties
-    expect(itemProps).toHaveProperty('topic')
-    expect(itemProps).toHaveProperty('skills')
-    expect(itemProps).toHaveProperty('pattern')
-    expect(itemProps).toHaveProperty('difficulty')
-  })
-
-  it('keeps topic in generated SDK types', () => {
-    const typesPath = resolve(__dirname, '../../../packages/sdk/src/generated/types.ts')
-    const typesSource = readFileSync(typesPath, 'utf-8')
+  it('declares ModeCatalogItem so noAdditional cannot strip topic metadata', () => {
+    const spec = loadSpec()
+    expect(modeCatalogItemRef(spec)).toBe('#/components/schemas/ModeCatalogItem')
+    expect(schemaPropertyNames(spec, 'ModeCatalogItem')).toEqual(
+      expect.arrayContaining(['topic', 'skills', 'pattern', 'difficulty']),
+    )
+    const typesSource = sdkTypesSource()
+    expect(typesSource).toContain('ModeCatalogItem')
     expect(typesSource).toContain('topic?: string')
     expect(typesSource).toContain('pattern?: string')
   })
