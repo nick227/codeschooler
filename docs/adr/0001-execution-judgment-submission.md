@@ -1,0 +1,15 @@
+# Split assessment into Execution, Judgment, and Submission
+
+Browser feedback and server authority must share one meaning of “did the learner satisfy the Checks,” without merging isolated runtimes or changing the Submit request lifecycle.
+
+We deepen `packages/evaluators` as the single **Judgment** module. **Execution** stays host-specific (Worker, opaque DOM iframe, QuickJS with optional DOM prelude). **Submission** stays server Progress accounting behind the existing attempt endpoint. Workspace UI keeps the three existing actions (Run / Submit / Next); internal names do not add buttons.
+
+## Considered Options
+
+- **New package for Judgment** — rejected; evaluators already own check evaluation and browser Check.
+- **Move browser Execution onto the server for parity** — rejected; violates local-run and no-extra-request constraints.
+- **Trust client Judgment for XP** — rejected; Submission remains server-authoritative.
+
+## Consequences
+
+MR01 characterizes current browser/server Judgment drift (including known defects). MR02 unifies Judgment without changing Submission accounting or public API shapes. MR03 shares minimal-DOM only after Judgment is unified. Sandbox wrap consolidation (later) stays cautious: host differences are real adapters, not accidental forks.
