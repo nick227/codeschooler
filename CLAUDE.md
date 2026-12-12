@@ -45,10 +45,13 @@ This is a learning-content platform, not a social CRUD app, so several defaults 
 2. **Prisma owns only user-generated state**: identity/session, attempts, drafts, progress, evidence, telemetry, rewards, mastery, merge receipts, and question attempts. No curriculum tables are introduced.
 3. **Editor, runner, and evaluators are reusable software primitives.** The browser imports them directly for responsive feedback. Authenticated `Check` also sends source and evidence metadata to the server, where an independent QuickJS evaluator decides correctness and rewards without exposing Node, network, storage, filesystem, or application credentials.
 4. **Assistant correctness is deterministic.** `POST /assistant/hint` exposes the next reviewed hint without sending the complete answer ladder to the browser. Future AI conversation, if added, remains downstream of authoritative parser/runtime/evaluator state.
+5. **Assessment path is Execution → Judgment → Submission.** Hosts differ (Worker, DOM iframe, QuickJS); Judgment is shared in `packages/evaluators`; Submission is server Progress accounting. Client **Attempt lifecycle** orchestrates eligibility only. Vocabulary: [`GLOSSARY.md`](GLOSSARY.md); decisions: [`docs/adr/0001-execution-judgment-submission.md`](docs/adr/0001-execution-judgment-submission.md), [`docs/adr/0002-learner-safe-challenge-projection.md`](docs/adr/0002-learner-safe-challenge-projection.md). Regression: `pnpm test:architecture`.
 
 ## Phase Completed
 
 Phase 2 — Learning validation and architecture stress slice: guided-to-transfer-to-concept evidence loop, privacy-minimal telemetry, authoritative rewards, identity continuity, hostile DOM isolation, and all four product modes using shared contracts.
+
+Architecture consolidation (MR01–10) — shared Judgment, learner-safe Challenge projection, minimal-DOM factory, pedagogical findings, Attempt lifecycle extract, sandbox wrap policy, and architecture regression harness.
 
 ## Modules Built
 
@@ -67,7 +70,9 @@ Phase 2 — Learning validation and architecture stress slice: guided-to-transfe
 - [x] Projects, Interview, and Knowledge reuse slices
 - [x] Source-free learning telemetry and independent/hinted/failed transfer evidence
 - [x] Opaque-origin DOM sandbox and server QuickJS authority
+- [x] Shared Judgment (`packages/evaluators`) + learner-safe Challenge projection
+- [x] Pedagogical findings (gate + batch), Attempt lifecycle, sandbox wrap, `test:architecture`
 
 ## Last Session Summary
 
-Hardened YAML-first content production (SOT, authored categories, `content:new` archetypes, `content:gate` with baseline coverage, API topic contract tests). `pnpm check` now runs `content:gate`. Author via [`docs/AUTHORING.md`](docs/AUTHORING.md); expand curriculum through the content pipeline rather than engine/API/frontend changes by default.
+Finished architecture consolidation MR06–10: unified pedagogical findings; extracted client Attempt lifecycle; shared Worker/QuickJS sandbox wrap (DOM iframe remains host adapter); added `pnpm test:architecture`; documented Execution/Judgment/Submission in GLOSSARY + ADRs + CLAUDE. Curriculum expansion resumes on the content pipeline (`docs/AUTHORING.md`) without reopening these seams.

@@ -12,4 +12,14 @@ We deepen `packages/evaluators` as the single **Judgment** module. **Execution**
 
 ## Consequences
 
-MR01 characterized browser/server Judgment drift. MR02 deepens `packages/evaluators` as shared Judgment and removes the QuickJS private probe/evaluate fork; Submission accounting and public API shapes stay unchanged. MR03 shares one minimal-DOM factory in `packages/language-javascript` for QuickJS prelude and Vitest host install; the opaque iframe remains the real-DOM Run adapter. MR08 consolidates Worker/QuickJS wrap policy in `sandboxWrap.ts` (async vs sync + nonce locals); the opaque DOM iframe remains a separate capability/CSP adapter.
+Consolidation follow-through:
+
+- **MR01–02** — characterize then unify Judgment in `packages/evaluators`; Submission accounting and public API shapes stay unchanged.
+- **MR03** — one minimal-DOM factory for QuickJS prelude and Vitest host install; opaque iframe remains the real-DOM Run adapter.
+- **MR04–05** — learner-safe Challenge projection in learning-engine; OpenAPI/SDK alignment (see ADR 0002).
+- **MR06** — one pedagogical findings evaluator for `content:gate` and batch scoring.
+- **MR07** — client **Attempt lifecycle** module owns Submit eligibility and completion orchestration; server ProgressService keeps the ledger.
+- **MR08** — Worker/QuickJS wrap policy in `sandboxWrap.ts` (async vs sync + nonce locals); DOM iframe stays a capability/CSP adapter.
+- **MR09** — `pnpm test:architecture` runs the consolidation regression harness.
+
+Domain vocabulary: [`GLOSSARY.md`](../../GLOSSARY.md).
