@@ -612,6 +612,11 @@ export interface components {
             lastSuccessfulRunSource?: string;
             hintsUsed: number;
             durationMs: number;
+            projectId?: string;
+            projectFiles?: {
+                path: string;
+                content: string;
+            }[];
         };
         Attempt: {
             id: string;

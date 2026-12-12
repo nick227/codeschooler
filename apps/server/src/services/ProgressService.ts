@@ -1,6 +1,11 @@
 import { createHash } from 'node:crypto'
 import { db, Prisma, type Attempt, type MasteryRecord, type Progress, type XPEvent } from '@code-trainer/db'
 import { getChallenge } from '@code-trainer/learning-engine'
+import {
+  resolveProjectEvaluationSource,
+  validateProjectFiles,
+  type ProjectFileEntry,
+} from '@code-trainer/project-runtime'
 import { AuthoritativeEvaluationService } from './AuthoritativeEvaluationService'
 
 const XP_PER_LEVEL = 100
@@ -14,6 +19,8 @@ export interface AttemptInput {
   hintsUsed: number
   durationMs: number
   lastSuccessfulRunSource?: string
+  projectId?: string
+  projectFiles?: ProjectFileEntry[]
 }
 
 export type EvidenceKind = 'PRACTICE' | 'TRANSFER' | 'CONCEPT_CHECK'
@@ -33,11 +40,21 @@ export class ProgressService {
 
     // Client results are deliberately absent from AttemptInput. Only this
     // server-side isolate can decide passed/check counts and unlock rewards.
-    const authoritative = await this.evaluator.check(input.source, challenge, input.lastSuccessfulRunSource)
+    // Projects V2: when projectFiles are present, re-link on the server and
+    // evaluate that graph — never trust the client-linked source string alone.
+    let evaluationSource = input.source
+    let lastSuccessfulRunSource = input.lastSuccessfulRunSource
+    if (input.projectFiles && input.projectId) {
+      validateProjectFiles(input.projectFiles)
+      const linked = resolveProjectEvaluationSource(input.projectId, input.challengeId, input.projectFiles)
+      evaluationSource = linked.source
+      if (lastSuccessfulRunSource) lastSuccessfulRunSource = linked.source
+    }
+    const authoritative = await this.evaluator.check(evaluationSource, challenge, lastSuccessfulRunSource)
     const checksTotal = challenge.checks.length
     const checksPassed = authoritative.outcomes.filter((outcome) => outcome.passed).length
     const passed = authoritative.complete
-    const sourceHash = createHash('sha256').update(input.source).digest('hex')
+    const sourceHash = createHash('sha256').update(evaluationSource).digest('hex')
 
     return db.$transaction(async (tx: Prisma.TransactionClient) => {
       const attempt = await tx.attempt.create({

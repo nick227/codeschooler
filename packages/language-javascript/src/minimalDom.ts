@@ -60,7 +60,9 @@ export const MINIMAL_DOM_FACTORY = `(() => {
 
 /** Prelude prepended inside the QuickJS sandbox before learner source. */
 export function minimalDomPrelude(): string {
-  return `"use strict";\nconst document = ${MINIMAL_DOM_FACTORY}();\n`
+  // Assign globalThis.document so linked multi-file factories (and probes) share
+  // the same minimal document as classic single-buffer DOM challenges.
+  return `"use strict";\nconst document = ${MINIMAL_DOM_FACTORY}();\nglobalThis.document = document;\n`
 }
 
 /** Install the same minimal document on the current host (Vitest/Node). */

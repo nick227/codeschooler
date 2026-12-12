@@ -74,7 +74,18 @@ QuickJS is **not** a full browser. The pilot proves parity only for:
 
 - Linked multi-file JS modules (relative imports → single evaluation graph)
 - `functionExists` / `functionReturns` against module exports
-- Preview DOM probes for the Tip Calculator receipt UI
+- Tip Calculator receipt checks via QuickJS **minimal DOM** (`document.getElementById` / `createElement` / `appendChild` / `textContent` / `id`)
+
+### Proven limitations (needs approval to expand)
+
+| Limitation | Pilot behavior |
+|------------|----------------|
+| No full CSSOM / layout / events beyond minimal listeners | Interactive preview uses opaque iframe; Judgment uses minimal DOM only |
+| No bare npm / network imports | Linker rejects non-relative specifiers |
+| No `export *` / re-export from path | Rejected with a clear ModuleResolutionError |
+| Linked modules bind `document` from `globalThis.document` | Prelude sets `globalThis.document` for QuickJS parity with factories |
+| Authenticated Submit may send `projectFiles` | Server re-links; client `source` is ignored for Judgment when files are present |
+| Project drafts are local JSON only | Server draft merge for multi-file snapshots is deferred |
 
 Any Check or preview behavior outside that subset requires an explicit follow-up approval before expanding.
 

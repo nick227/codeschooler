@@ -81,6 +81,7 @@ export function linkProjectModules(vfs: VirtualFileSystem, entryPath: string): L
     const module = parsed.get(path)
     if (!module) throw new ModuleResolutionError(`Internal linker miss for ${path}`)
     chunks.push(`__ct_register(${JSON.stringify(path)}, function(exports, require, module) {`)
+    chunks.push('  var document = globalThis.document;')
     for (const item of module.imports) {
       if (item.namespace) {
         chunks.push(`  var ${item.namespace} = require(${JSON.stringify(item.from)});`)

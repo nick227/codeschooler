@@ -1,5 +1,9 @@
 import { execute, executeDom, type ExecutionOptions, type ExecutionResult } from '@code-trainer/language-javascript'
 import type { Challenge } from '@code-trainer/content-schema'
+import {
+  resolveProjectEvaluationSource,
+  type ProjectFileEntry,
+} from '@code-trainer/project-runtime'
 import { probesForChecks } from './probes'
 import { evaluateChecks, isComplete, type CheckOutcome } from './evaluate'
 
@@ -43,6 +47,17 @@ export async function checkChallenge(
   const runRequired = requiresRun && context.lastSuccessfulRunSource !== source
 
   return { execution, outcomes, checksPassed, complete: checksPassed && !runRequired, runRequired }
+}
+
+/** Projects V2: link the submitted file tree, then reuse single-buffer Judgment. */
+export async function checkProject(
+  projectId: string,
+  files: ProjectFileEntry[],
+  challenge: Challenge,
+  context: CheckContext = {},
+): Promise<ChallengeCheckResult> {
+  const linked = resolveProjectEvaluationSource(projectId, challenge.id, files)
+  return checkChallenge(linked.source, challenge, context)
 }
 
 /** @deprecated Use checkChallenge for grading or runProgram for experimentation. */
