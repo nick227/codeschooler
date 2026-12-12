@@ -1,0 +1,318 @@
+import type { Challenge, InterviewProblem } from '@code-trainer/content-schema'
+import type { ContentCatalog } from './validate'
+import type { GateFinding } from './gateFindings'
+
+export type PedagogicalCode =
+  | 'duplicate_similarity'
+  | 'hint_quality'
+  | 'fixture_strength'
+  | 'progression_mismatch'
+  | 'title_uniqueness'
+  | 'fixture_reuse'
+  | 'hardcoded_reference'
+  | 'hint_leak'
+
+/** Structured pedagogical finding — gate and batch both consume this shape. */
+export interface PedagogicalFinding {
+  concern: 'pedagogical'
+  severity: 'error' | 'warning' | 'finding'
+  code: PedagogicalCode
+  file?: string
+  itemId?: string
+  requirement: string
+  action: string
+  detail?: string
+}
+
+function challengeFileHint(challengeId: string): string | undefined {
+  if (challengeId.startsWith('js-project-')) return `content/javascript/projects/`
+  if (challengeId.startsWith('js-interview-')) return `content/javascript/interview/`
+  return `content/javascript/learn/sections/`
+}
+
+function pillarOf(challengeId: string): 'learn' | 'projects' | 'interview' {
+  if (challengeId.startsWith('js-project-')) return 'projects'
+  if (challengeId.startsWith('js-interview-')) return 'interview'
+  return 'learn'
+}
+
+function normalizeTitle(title: string): string {
+  return title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+}
+
+function requiresFullHintLadder(challenge: Challenge, interview?: unknown): boolean {
+  return challenge.guidance === 'guided' || Boolean(interview) || challenge.id.startsWith('js-interview-')
+}
+
+function hasSolutionSyntax(message: string): boolean {
+  return /function|return|const|let/.test(message)
+}
+
+function tokenSet(text: string): Set<string> {
+  const words = text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((word) => word.length > 2)
+  return new Set(words)
+}
+
+function jaccardSimilarity(left: Set<string>, right: Set<string>): number {
+  if (left.size === 0 && right.size === 0) return 1
+  let intersection = 0
+  for (const item of left) {
+    if (right.has(item)) intersection++
+  }
+  const union = left.size + right.size - intersection
+  return union === 0 ? 0 : intersection / union
+}
+
+function allChallenges(catalog: ContentCatalog): Challenge[] {
+  return [
+    ...catalog.sections.flatMap((section) => section.lessons.flatMap((lesson) => lesson.challenges)),
+    ...catalog.projects.flatMap((project) => project.milestones.map((milestone) => milestone.challenge)),
+    ...catalog.interviewProblems.map((problem) => problem.challenge),
+  ]
+}
+
+/** Per-challenge pedagogical rules shared by gate and batch. */
+export function findingsForChallenge(
+  challenge: Challenge,
+  interview?: Pick<InterviewProblem, 'id' | 'difficulty' | 'progression'>,
+): PedagogicalFinding[] {
+  const findings: PedagogicalFinding[] = []
+  const file = challengeFileHint(challenge.id)
+  const itemId = interview?.id ?? challenge.id
+  const reference = challenge.authoring.referenceSolution.trim()
+  const level1 = challenge.hints.find((hint) => hint.level === 1)
+
+  if (level1 && level1.message.trim() === reference) {
+    findings.push({
+      concern: 'pedagogical',
+      severity: 'error',
+      code: 'hint_leak',
+      file,
+      itemId: challenge.id,
+      requirement: 'Level-1 hint must not reveal the full reference solution',
+      action: 'Rewrite the level-1 hint as a nudge; keep the full answer at level 4 only',
+    })
+  }
+
+  if (requiresFullHintLadder(challenge, interview)) {
+    const levels = new Set(challenge.hints.map((hint) => hint.level))
+    const missing = ([1, 2, 3, 4] as const).filter((level) => !levels.has(level))
+    if (missing.length > 0) {
+      findings.push({
+        concern: 'pedagogical',
+        severity: 'error',
+        code: 'hint_quality',
+        file,
+        itemId: challenge.id,
+        requirement: 'Guided and interview challenges require a complete hint ladder at levels 1–4',
+        action: 'Add ascending hints for every missing level',
+        detail: `missing levels: ${missing.join(', ')} (have ${challenge.hints.length})`,
+      })
+    } else if (interview) {
+      const level4 = challenge.hints.find((hint) => hint.level === 4)
+      if (level4 && !hasSolutionSyntax(level4.message)) {
+        findings.push({
+          concern: 'pedagogical',
+          severity: 'warning',
+          code: 'hint_quality',
+          file,
+          itemId: challenge.id,
+          requirement: 'Level 4 hint should contain reference code syntax or a return statement',
+          action: 'Include actionable solution syntax in the level-4 hint',
+        })
+      }
+    }
+  }
+
+  if (challenge.authoring.acceptedSolutions.length === 0 || challenge.authoring.rejectedSolutions.length === 0) {
+    findings.push({
+      concern: 'pedagogical',
+      severity: 'error',
+      code: 'fixture_strength',
+      file,
+      itemId: challenge.id,
+      requirement: 'Challenges need accepted and rejected authoring fixtures',
+      action: 'Add at least one accepted and one rejected solution fixture',
+    })
+  }
+
+  if (interview?.progression === 'intro' && interview.difficulty === 'hard') {
+    findings.push({
+      concern: 'pedagogical',
+      severity: 'error',
+      code: 'progression_mismatch',
+      file,
+      itemId,
+      requirement: 'Intro progression cannot use hard difficulty',
+      action: 'Lower difficulty or change progression role',
+    })
+  }
+  if (
+    interview?.progression === 'advanced' &&
+    (interview.difficulty === 'easy' || interview.difficulty === 'beginner')
+  ) {
+    findings.push({
+      concern: 'pedagogical',
+      severity: 'error',
+      code: 'progression_mismatch',
+      file,
+      itemId,
+      requirement: 'Advanced progression cannot use easy difficulty',
+      action: 'Raise difficulty or change progression role',
+    })
+  }
+  if (
+    interview?.progression === 'intro' &&
+    challenge.difficultyScore !== undefined &&
+    challenge.difficultyScore > 40
+  ) {
+    findings.push({
+      concern: 'pedagogical',
+      severity: 'warning',
+      code: 'progression_mismatch',
+      file,
+      itemId,
+      requirement: 'Intro problems should keep difficultyScore at or below 40',
+      action: 'Lower difficultyScore or change progression role',
+      detail: `difficultyScore ${challenge.difficultyScore}`,
+    })
+  }
+
+  const hardcoded =
+    /return\s+[[{'"]/.test(reference) &&
+    challenge.checks.every((check) => check.type === 'functionReturns') &&
+    challenge.checks.length === 1
+  if (hardcoded && reference.split('\n').filter((line) => line.trim()).length <= 3) {
+    findings.push({
+      concern: 'pedagogical',
+      severity: 'finding',
+      code: 'hardcoded_reference',
+      file,
+      itemId: challenge.id,
+      requirement: 'Reference solutions should not look like a single hardcoded return for a lone functionReturns check',
+      action: 'Add richer checks or a non-trivial reference implementation before publish',
+    })
+  }
+
+  return findings
+}
+
+export function findingsForSimilarity(
+  problem: InterviewProblem,
+  existingProblems: InterviewProblem[],
+): PedagogicalFinding[] {
+  const findings: PedagogicalFinding[] = []
+  const titleTokens = tokenSet(problem.title)
+  const instructionTokens = tokenSet(problem.challenge.instruction)
+
+  for (const existing of existingProblems) {
+    if (existing.id === problem.id) continue
+    const titleSim = jaccardSimilarity(titleTokens, tokenSet(existing.title))
+    const instructionSim = jaccardSimilarity(instructionTokens, tokenSet(existing.challenge.instruction))
+
+    if (titleSim > 0.85 || instructionSim > 0.8) {
+      findings.push({
+        concern: 'pedagogical',
+        severity: 'error',
+        code: 'duplicate_similarity',
+        itemId: problem.id,
+        requirement: 'Interview problems must not duplicate existing titles or instructions',
+        action: 'Rewrite the candidate or reject the duplicate',
+        detail: `too similar to "${existing.title}" (${existing.id}); title ${(titleSim * 100).toFixed(0)}%, instruction ${(instructionSim * 100).toFixed(0)}%`,
+      })
+    } else if (titleSim > 0.6 || instructionSim > 0.6) {
+      findings.push({
+        concern: 'pedagogical',
+        severity: 'warning',
+        code: 'duplicate_similarity',
+        itemId: problem.id,
+        requirement: 'Interview problems should stay clearly distinct from existing catalog entries',
+        action: 'Differentiate title and instruction wording',
+        detail: `moderate similarity to "${existing.title}"`,
+      })
+    }
+  }
+
+  return findings
+}
+
+/** Cross-challenge catalog checks (titles, fixture reuse) plus per-item rules. */
+export function findingsForCatalog(catalog: ContentCatalog): PedagogicalFinding[] {
+  const findings: PedagogicalFinding[] = []
+  const challenges = allChallenges(catalog)
+
+  const titles = new Map<string, string[]>()
+  for (const challenge of challenges) {
+    const key = `${pillarOf(challenge.id)}:${normalizeTitle(challenge.title)}`
+    const owners = titles.get(key) ?? []
+    owners.push(challenge.id)
+    titles.set(key, owners)
+  }
+  for (const [keyedTitle, owners] of titles) {
+    if (owners.length < 2) continue
+    const title = keyedTitle.slice(keyedTitle.indexOf(':') + 1)
+    findings.push({
+      concern: 'pedagogical',
+      severity: 'error',
+      code: 'title_uniqueness',
+      itemId: owners.join(', '),
+      requirement: 'Activity titles must be unique within a pillar after normalization',
+      action: 'Rename duplicate titles so catalog entries stay distinguishable',
+      detail: `duplicate title "${title}"`,
+    })
+  }
+
+  const fixtureSources = new Map<string, string[]>()
+  for (const challenge of challenges) {
+    for (const fixture of [
+      ...challenge.authoring.acceptedSolutions,
+      ...challenge.authoring.rejectedSolutions,
+    ]) {
+      const key = fixture.source.trim()
+      if (!key) continue
+      const owners = fixtureSources.get(key) ?? []
+      owners.push(`${challenge.id}:${fixture.name}`)
+      fixtureSources.set(key, owners)
+    }
+  }
+  for (const [, owners] of fixtureSources) {
+    const distinctChallenges = new Set(owners.map((owner) => owner.split(':')[0]))
+    if (distinctChallenges.size < 2) continue
+    findings.push({
+      concern: 'pedagogical',
+      severity: 'error',
+      code: 'fixture_reuse',
+      itemId: [...distinctChallenges].join(', '),
+      requirement: 'Authoring fixtures must not reuse identical source across different challenges',
+      action: 'Give each challenge its own accepted/rejected fixture sources',
+      detail: owners.join('; '),
+    })
+  }
+
+  const interviewByChallengeId = new Map(
+    catalog.interviewProblems.map((problem) => [problem.challenge.id, problem] as const),
+  )
+  for (const challenge of challenges) {
+    findings.push(...findingsForChallenge(challenge, interviewByChallengeId.get(challenge.id)))
+  }
+
+  return findings
+}
+
+export function findingsForInterviewCandidate(
+  problem: InterviewProblem,
+  existingProblems: InterviewProblem[] = [],
+): PedagogicalFinding[] {
+  return [
+    ...findingsForChallenge(problem.challenge, problem),
+    ...findingsForSimilarity(problem, existingProblems),
+  ]
+}
+
+export function toGateFindings(findings: PedagogicalFinding[]): GateFinding[] {
+  return findings.map(({ code: _code, ...finding }) => finding)
+}
