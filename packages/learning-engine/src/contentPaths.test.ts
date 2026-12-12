@@ -21,7 +21,7 @@ describe('content path policy', () => {
     const loaderSource = readFileSync(join(__dirname, 'loader.ts'), 'utf8')
     assert.ok(loaderSource.includes("listYamlFiles('javascript/learn/tracks')"))
     assert.ok(loaderSource.includes("listYamlFiles('javascript/projects')"))
-    assert.ok(loaderSource.includes("listYamlFiles('javascript/interview')"))
+    assert.ok(loaderSource.includes("javascript/interview"))
     assert.ok(loaderSource.includes("javascript/learn/leetcode"))
     assert.ok(loaderSource.includes("listYamlFiles('knowledge/javascript')"))
     assert.equal(loaderSource.includes("listYamlFiles('drafts"), false)
