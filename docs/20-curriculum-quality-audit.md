@@ -1,25 +1,25 @@
-# 20 — Curriculum Quality Audit (2026-12-12)
+# 20 — Curriculum Quality Audit (2026-12-12; acceptance refresh MR13)
 
 Audit of live YAML under `content/` using `pnpm content:gate`, `pnpm content:lint`, shared pedagogical findings (`packages/learning-engine/src/pedagogicalFindings.ts`), coverage gate (`gateCoverage.ts` + `coverage-baseline.yaml`), catalog inventory, and qualitative review across Learn / Projects / Interview / Knowledge.
 
 **Product stance:** teaching platform first, practice second, assessment third. Success is what learners can demonstrably understand and build — not exercise count. Related subject matter across pillars is desirable; repeated educational *experiences* are not.
 
-**Remediation status:** MR01–MR02 content fixes landed (see §12). Later MRs are planned only.
+**Remediation status:** MR01–MR13 executed (see §§12–21). Remaining work is continuous authoring against known baseline gaps and warning cleanups.
 
 ---
 
 ## Executive verdict
 
-The catalog is **structurally and pedagogically gate-green** (0 structural/pedagogical errors; 31 coverage items are all known baseline findings). Educational quality is uneven:
+The catalog is **structurally and pedagogically gate-green** (0 blocking errors; **25** known coverage findings + **10** pedagogical warnings after MR12). Educational quality is **substantially improved** vs the opening audit:
 
-| Pillar | Educational purpose | Desired outcome | Scale | Main risk |
-|--------|---------------------|-----------------|------:|-----------|
-| Learn | Guided skill development | I can implement this. | 128 / 21 sections | Few transfer/assessment loops; drill monoculture |
-| Projects | Practical software engineering | I can build something useful. | **11** / **40** milestones (MR08) | Form Builder, Expense Tracker, API Dashboard view-state |
-| Interview | Independent technical problem-solving | I can solve and explain this. | 115 / 23 patterns | Thin shelves; Learn-level easies; hints that dump code without teaching |
-| Knowledge | Conceptual understanding | I understand why this works. | 46 sets / 190 Qs | Algorithm flashcards; weak engineering breadth |
+| Pillar | Educational purpose | Desired outcome | Scale (MR13) | Main remaining risk |
+|--------|---------------------|-----------------|-------------:|---------------------|
+| Learn | Guided skill development | I can implement this. | ~139 challenges / 21 sections | Early-hint dumps (warnings); more activity-form diversity |
+| Projects | Practical software engineering | I can build something useful. | **11** / **36** milestones | Component System / deeper multi-surface apps |
+| Interview | Independent technical problem-solving | I can solve and explain this. | **123** / patterns + LeetCode track | P1/P2 pattern gaps; explanation/design tracks empty |
+| Knowledge | Conceptual understanding | I understand why this works. | **55** sets / **217** Qs | Algo review still heavy; keep growing engineering forms |
 
-Automated pedagogy does **not** catch the highest-value educational defects (objective-bypassing accepted fixtures, observationally equivalent algorithm shortcuts, DOM log-only checks, teaching-thin hint ladders).
+Automated pedagogy now catches thin projects, missing Interview progression, and bare early hints. It still cannot catch all observational equivalence / AST-shape defects (documented in §12).
 
 ---
 
@@ -27,19 +27,18 @@ Automated pedagogy does **not** catch the highest-value educational defects (obj
 
 ### Totals (live catalog)
 
-| Asset | Count |
-|-------|------:|
-| Skills | 80 |
-| Categories | 14 |
-| Learn tracks | 1 (`javascript-fundamentals`) |
-| Learn sections | 21 |
-| Learn lessons | 104 |
-| Learn challenges | 128 |
-| Projects | 9 |
-| Project milestones / challenges | 23 |
-| Interview problems | 115 |
-| Knowledge quiz sets | 46 |
-| Knowledge questions | 190 |
+| Asset | Count (opening) | Count (MR13) |
+|-------|----------------:|-------------:|
+| Skills | 80 | 80 |
+| Categories | 14 | 14 |
+| Learn tracks | 1 | 1 (`javascript-fundamentals`) |
+| Learn sections | 21 | 21 |
+| Learn challenges | 128 | ~139 |
+| Projects | 9 | **11** |
+| Project milestones | 23 | **36** |
+| Interview problems | 115 | **123** (37 easy / 74 medium / 12 hard) |
+| Knowledge quiz sets | 46 | **55** |
+| Knowledge questions | 190 | **217** |
 
 ### Learn — track order, modules, activity types
 
@@ -397,7 +396,7 @@ Target deliverables (multi-stage): Tip Calculator (form/validation), Task Manage
 | 10 | Priority Interview coverage gaps | **Done** (see §18) |
 | 11 | Rebalance Knowledge toward engineering subjects | **Done** (see §19) |
 | 12 | Strengthen pedagogical quality gates | **Done** (see §20) |
-| 13 | Full curriculum acceptance audit | Planned |
+| 13 | Full curriculum acceptance audit | **Done** (see §21) |
 
 ### Implementation constraints (all MRs)
 
@@ -420,9 +419,9 @@ Target deliverables (multi-stage): Tip Calculator (form/validation), Task Manage
 
 ---
 
-## 11. Next action after MR12
+## 11. Next action after MR13
 
-MR13 full curriculum acceptance audit (refresh inventory vs this roadmap).
+Continuous authoring: clear remaining Interview coverage baseline gaps (graphs/linked-lists/hash-maps/…); rewrite `teaching_hint_shape` warnings; optional Component System Project; explanation/system-design Interview tracks when ready.
 
 ---
 
@@ -590,3 +589,34 @@ Empty-category findings for `engineering.practices` and `javascript.modern_es6` 
 | `teaching_hint_shape` | warning | Levels 1–2 must not be bare code dumps |
 
 Live catalog stays gate-green (no new errors). Warnings surface remaining early-hint dumps for follow-up rewrites. Tests cover missing progression, bare L1 dump, and thin project injection.
+
+---
+
+## 21. MR13 — curriculum acceptance audit
+
+### Acceptance checklist
+
+| Criterion | Status |
+|-----------|--------|
+| `pnpm content:gate` green (behavioral included) | Pass — 35 non-blocking (25 coverage + 10 pedagogical warnings) |
+| `pnpm test:architecture` | Pass |
+| Assessment integrity seed (MR01) + teaching hints (MR02) | Done |
+| Pillar standards + early Learn evidence sequences (MR03–04) | Done |
+| Array methods + activity diversity (MR05–06) | Done |
+| Projects redesign + expansion (MR07–08) | Done |
+| Interview track/progression + P0 shelves (MR09–10) | Done |
+| Knowledge engineering breadth (MR11) | Done |
+| Pedagogical gate hardening (MR12) | Done |
+| Content IDs preserved; no casual baseline inflation | Honored (`fetch_api` deliberate; arrays/sorting allowances removed when filled) |
+
+### Still open (non-blocking)
+
+- Interview pattern gaps still in `coverage-baseline.yaml` (graphs, linked-lists, hash-maps, sliding-window, …)
+- `javascript.fetch_api` uncovered until a networked exercise is approved
+- ~10 `teaching_hint_shape` warnings on legacy early hints
+- Explanation / system-design Interview tracks unused
+- Component System flagship Project not authored
+
+### Verdict
+
+**Accept the remediation roadmap as complete for this phase.** The catalog meets the teaching-first / Projects-elevated / LeetCode-subsection product stance with measurable inventory and gate improvements. Further work is ordinary curriculum expansion, not another integrity crisis.
