@@ -1,10 +1,11 @@
 id: js-project-http-toolkit
-revision: 1
+revision: 2
 category: engineering.http
-title: HTTP Toolkit
+title: API Dashboard
 description: >-
-  Shape request metadata without a network — classify methods, parse status
-  classes, and build a normalized request object.
+  Shape request metadata and dashboard view-state without a network — classify
+  methods, parse status classes, build requests, and map fetch outcomes to UI
+  status.
 skills:
   - javascript.http_methods
   - javascript.http_status
@@ -14,6 +15,7 @@ skills:
   - javascript.strings
   - javascript.numbers
   - javascript.conditionals
+  - javascript.error_handling
 milestones:
   - id: js-project-http-method
     revision: 1
@@ -271,4 +273,158 @@ milestones:
 
               function demoBuild() {
                 return buildRequest("POST", "/users", { name: "Ada" });
+              }
+
+  - id: js-project-http-dashboard
+    revision: 1
+    title: Dashboard View State
+    summary: Map loading / success / error outcomes for the API panel.
+    challenge:
+      id: js-project-http-dashboard-004
+      revision: 1
+      language: javascript
+      title: Dashboard View State
+      instruction: >-
+        Complete `dashboardState(outcome)` for objects shaped
+        `{ status: "loading"|"success"|"error", statusCode?, message? }`.
+        Return:
+        - loading → `{ phase: "loading", label: "Loading…" }`
+        - success → `{ phase: "success", label: "OK " + statusCode }`
+        - error → `{ phase: "error", label: message }` (default message `"Request failed"`)
+        Keep `demoDashboard()` as written.
+      starterCode: |
+        function dashboardState(outcome) {
+          // Map outcome → { phase, label }
+        }
+
+        function demoDashboard() {
+          return [
+            dashboardState({ status: "loading" }),
+            dashboardState({ status: "success", statusCode: 201 }),
+            dashboardState({ status: "error" }),
+            dashboardState({ status: "error", message: "Timeout" }),
+          ];
+        }
+      skills: [javascript.http_status, javascript.error_handling, javascript.objects, javascript.strings, javascript.functions, javascript.conditionals]
+      guidance: supported
+      checks:
+        - {type: functionExists, name: dashboardState}
+        - {type: functionExists, name: demoDashboard}
+        - type: functionReturns
+          name: demoDashboard
+          args: []
+          value:
+            - { phase: "loading", label: "Loading…" }
+            - { phase: "success", label: "OK 201" }
+            - { phase: "error", label: "Request failed" }
+            - { phase: "error", label: "Timeout" }
+      hints:
+        - level: 1
+          message: >-
+            Understand: dashboards do not show raw fetch objects. They show a
+            small view-model — phase plus a label a panel can render.
+        - level: 2
+          message: >-
+            Approach: branch on `outcome.status`. Success needs the status code
+            in the label; errors prefer an explicit message.
+        - level: 3
+          message: >-
+            Implement: error label = `outcome.message || "Request failed"`;
+            success = `"OK " + outcome.statusCode`.
+        - level: 4
+          message: |
+            Solution:
+
+            function dashboardState(outcome) {
+              if (outcome.status === "loading") {
+                return { phase: "loading", label: "Loading…" };
+              }
+              if (outcome.status === "success") {
+                return { phase: "success", label: "OK " + outcome.statusCode };
+              }
+              return {
+                phase: "error",
+                label: outcome.message || "Request failed",
+              };
+            }
+
+            function demoDashboard() {
+              return [
+                dashboardState({ status: "loading" }),
+                dashboardState({ status: "success", statusCode: 201 }),
+                dashboardState({ status: "error" }),
+                dashboardState({ status: "error", message: "Timeout" }),
+              ];
+            }
+      reward: {xp: 40}
+      requiresRun: false
+      runtime: *workerRuntime
+      authoring:
+        referenceSolution: |
+          function dashboardState(outcome) {
+            if (outcome.status === "loading") {
+              return { phase: "loading", label: "Loading…" };
+            }
+            if (outcome.status === "success") {
+              return { phase: "success", label: "OK " + outcome.statusCode };
+            }
+            return {
+              phase: "error",
+              label: outcome.message || "Request failed",
+            };
+          }
+
+          function demoDashboard() {
+            return [
+              dashboardState({ status: "loading" }),
+              dashboardState({ status: "success", statusCode: 201 }),
+              dashboardState({ status: "error" }),
+              dashboardState({ status: "error", message: "Timeout" }),
+            ];
+          }
+        acceptedSolutions:
+          - name: switch
+            source: |
+              function dashboardState(outcome) {
+                switch (outcome.status) {
+                  case "loading":
+                    return { phase: "loading", label: "Loading…" };
+                  case "success":
+                    return { phase: "success", label: "OK " + outcome.statusCode };
+                  default:
+                    return {
+                      phase: "error",
+                      label: outcome.message ? outcome.message : "Request failed",
+                    };
+                }
+              }
+
+              function demoDashboard() {
+                return [
+                  dashboardState({ status: "loading" }),
+                  dashboardState({ status: "success", statusCode: 201 }),
+                  dashboardState({ status: "error" }),
+                  dashboardState({ status: "error", message: "Timeout" }),
+                ];
+              }
+        rejectedSolutions:
+          - name: ignores default error message
+            source: |
+              function dashboardState(outcome) {
+                if (outcome.status === "loading") {
+                  return { phase: "loading", label: "Loading…" };
+                }
+                if (outcome.status === "success") {
+                  return { phase: "success", label: "OK " + outcome.statusCode };
+                }
+                return { phase: "error", label: outcome.message };
+              }
+
+              function demoDashboard() {
+                return [
+                  dashboardState({ status: "loading" }),
+                  dashboardState({ status: "success", statusCode: 201 }),
+                  dashboardState({ status: "error" }),
+                  dashboardState({ status: "error", message: "Timeout" }),
+                ];
               }

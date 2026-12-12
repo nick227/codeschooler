@@ -15,7 +15,7 @@ The catalog is **structurally and pedagogically gate-green** (0 structural/pedag
 | Pillar | Educational purpose | Desired outcome | Scale | Main risk |
 |--------|---------------------|-----------------|------:|-----------|
 | Learn | Guided skill development | I can implement this. | 128 / 21 sections | Few transfer/assessment loops; drill monoculture |
-| Projects | Practical software engineering | I can build something useful. | 9 / **30** milestones (MR07) | Tip/Search/Cache redesigned; more flagships in MR08 |
+| Projects | Practical software engineering | I can build something useful. | **11** / **40** milestones (MR08) | Form Builder, Expense Tracker, API Dashboard view-state |
 | Interview | Independent technical problem-solving | I can solve and explain this. | 115 / 23 patterns | Thin shelves; Learn-level easies; hints that dump code without teaching |
 | Knowledge | Conceptual understanding | I understand why this works. | 46 sets / 190 Qs | Algorithm flashcards; weak engineering breadth |
 
@@ -84,9 +84,11 @@ Track `javascript-fundamentals` section order:
 | `js-project-filtered-list` | **Search Interface** (MR07) | `javascript.collections` | **4** | active + query + labels + assemble |
 | `js-project-task-board` | Task Board | `engineering.architecture` | 3 | state_management, arrays, objects, closures, … |
 | `js-project-shopping-cart` | Shopping Cart | `engineering.architecture` | 3 | service_layers, dependency_direction, arrays, … |
-| `js-project-http-toolkit` | HTTP Toolkit | `engineering.http` | 3 | http_methods/status, rest_routing, … |
+| `js-project-http-toolkit` | **API Dashboard** (MR08) | `engineering.http` | **4** | methods/status/request + view-state |
 | `js-project-data-cache` | Data Cache | `engineering.data` | **4** (MR07 TTL) | KV + TTL + memo + select |
 | `js-project-test-harness` | Mini Test Harness | `engineering.testing` | 3 | assertions, mocks, test_seams, … |
+| `js-project-form-builder` | Form Builder (MR08) | `engineering.practices` | 3 | validate + errors + DOM feedback |
+| `js-project-expense-tracker` | Expense Tracker (MR08) | `engineering.data` | 3 | ledger add + totals + summary |
 
 **Guidance:** supported 17 · guided 6 · **all untagged** (no Project archetype tags)
 
@@ -390,7 +392,7 @@ Target deliverables (multi-stage): Tip Calculator (form/validation), Task Manage
 | 05 | Array methods coverage + sequencing corrections | **Done** (see §14) |
 | 06 | Debugging, refactoring, prediction exercises | **Done** (see §14) |
 | 07 | Redesign existing Projects into working applications | **Done** (see §15) |
-| 08 | Expand practical Projects | Planned |
+| 08 | Expand practical Projects | **Done** (see §16) |
 | 09 | Interview categorization + difficulty + LeetCode subsection | Planned |
 | 10 | Priority Interview coverage gaps | Planned |
 | 11 | Rebalance Knowledge toward engineering subjects | Planned |
@@ -418,9 +420,9 @@ Target deliverables (multi-stage): Tip Calculator (form/validation), Task Manage
 
 ---
 
-## 11. Next action after MR07
+## 11. Next action after MR08
 
-MR08 expand practical Projects (Form Builder, Expense Tracker, Component System, API Dashboard depth). Defer Interview volume (MR09–10) until more flagships land.
+MR09 Interview categorization + difficulty + LeetCode subsection metadata/UX. Then MR10 priority Interview coverage gaps. Component System / deeper DOM apps remain optional backlog.
 
 ---
 
@@ -525,6 +527,18 @@ Redesigned thin Projects into multi-stage product slices (IDs preserved; revisio
 
 YAML-only; behavioral fixtures green; no evaluator expansion. TTL uses injected `clock` (no real timers). DOM receipt uses demo harness re-read pattern from click-counter.
 
-### Still thin / deferred to MR08
+### Still thin / deferred
 
-`http-toolkit`, cart add/receipt depth, Form Builder / Expense Tracker / Component System as new modules. Task Board / Test Harness / Click Counter already closer to the product bar.
+Cart add/receipt depth, Component System as a new module. Task Board / Test Harness / Click Counter already closer to the product bar.
+
+---
+
+## 16. MR08 execution report — practical Projects expansion
+
+| Project | Change |
+|---------|--------|
+| `js-project-form-builder` | **New** (`engineering.practices`): email validate → multi-field errors → DOM feedback upsert |
+| `js-project-expense-tracker` | **New** (`engineering.data`): immutable add → category total → summary line |
+| `js-project-http-toolkit` | Retitled **API Dashboard**; added `js-project-http-dashboard-004` loading/success/error view-model |
+
+Baseline `categoryPillarCounts` updated for practices (1) and data (2). `engineering.practices` empty-category finding cleared; `javascript.modern_es6` remains. Gate: 30 non-blocking findings.

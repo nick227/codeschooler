@@ -352,18 +352,22 @@ milestones:
             return [errorsText, okText];
           }
         acceptedSolutions:
-          - name: always recreate after clear
+          - name: template success branch
             source: |
               function renderFormFeedback(result) {
                 const root = document.getElementById("preview-root");
-                const existing = document.getElementById("form-feedback");
-                if (existing) existing.remove();
-                const feedback = document.createElement("p");
-                feedback.id = "form-feedback";
-                feedback.textContent = result.ok
-                  ? "Ready to submit"
-                  : "Fix: " + Object.values(result.errors).slice().sort().join(", ");
-                root.appendChild(feedback);
+                let feedback = document.getElementById("form-feedback");
+                if (!feedback) {
+                  feedback = document.createElement("p");
+                  feedback.id = "form-feedback";
+                  root.appendChild(feedback);
+                }
+                if (result.ok) {
+                  feedback.textContent = "Ready to submit";
+                } else {
+                  feedback.textContent =
+                    "Fix: " + Object.values(result.errors).slice().sort().join(", ");
+                }
                 return feedback.textContent;
               }
 

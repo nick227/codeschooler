@@ -1,61 +1,328 @@
-# archetype: greenfield
 id: js-project-expense-tracker
 revision: 1
 category: engineering.data
 title: Expense Tracker
-description: TODO — what the learner builds from scratch.
-skills: [javascript.functions]
+description: >-
+  Track spending with a small ledger — add expenses, total by category, and
+  format a summary line.
+skills:
+  - javascript.arrays
+  - javascript.objects
+  - javascript.functions
+  - javascript.numbers
+  - javascript.arithmetic
+  - javascript.strings
+  - javascript.array_methods
 milestones:
-  - id: js-project-expense-tracker-m1
+  - id: js-project-expense-tracker-add
     revision: 1
-    title: First Milestone
-    summary: TODO — first working slice.
+    title: Add an Expense
+    summary: Append a ledger entry without mutating the original list.
     challenge:
-      id: js-project-expense-tracker-001
+      id: js-project-expense-add-001
       revision: 1
       language: javascript
-      title: First Milestone
-      instruction: TODO — implement the first vertical slice.
+      title: Add an Expense
+      instruction: >-
+        Complete `addExpense(ledger, entry)` so it returns a new array with
+        `entry` appended. Do not mutate `ledger`. Keep `demoAddExpense()` as written.
       starterCode: |
-        function solve() {
+        function addExpense(ledger, entry) {
+          // Return a new ledger including entry
         }
-      skills: [javascript.functions]
+
+        function demoAddExpense() {
+          const original = [{ id: 1, category: "food", amount: 12 }];
+          const next = addExpense(original, { id: 2, category: "transit", amount: 3 });
+          return [next.length, original.length, next[1].category];
+        }
+      skills: [javascript.arrays, javascript.objects, javascript.functions]
       guidance: supported
       checks:
-        - type: functionReturns
-          name: solve
-          args: []
-          value: true
+        - {type: functionExists, name: addExpense}
+        - {type: functionExists, name: demoAddExpense}
+        - {type: functionReturns, name: demoAddExpense, args: [], value: [2, 1, "transit"]}
       hints:
         - level: 1
-          message: TODO — high-level nudge.
+          message: >-
+            Understand: ledgers should stay immutable at the array level so undo
+            and history stay simple. Return a new array.
         - level: 2
-          message: TODO — name the approach.
+          message: >-
+            Approach: copy `ledger` and append `entry` with spread or `concat`.
         - level: 3
-          message: TODO — partial code.
+          message: 'Implement: `return ledger.concat([entry]);`'
         - level: 4
-          message: TODO — full solution.
-      reward:
-        xp: 40
+          message: |
+            Solution:
+
+            function addExpense(ledger, entry) {
+              return ledger.concat([entry]);
+            }
+
+            function demoAddExpense() {
+              const original = [{ id: 1, category: "food", amount: 12 }];
+              const next = addExpense(original, { id: 2, category: "transit", amount: 3 });
+              return [next.length, original.length, next[1].category];
+            }
+      reward: {xp: 30}
       requiresRun: false
-      runtime:
+      runtime: &workerRuntime
         environment: worker
         timeoutMs: 2000
         maxOutputBytes: 16384
         capabilities: {network: false, storage: false, timers: false, dom: false}
       authoring:
         referenceSolution: |
-          function solve() {
-            return true
+          function addExpense(ledger, entry) {
+            return ledger.concat([entry]);
+          }
+
+          function demoAddExpense() {
+            const original = [{ id: 1, category: "food", amount: 12 }];
+            const next = addExpense(original, { id: 2, category: "transit", amount: 3 });
+            return [next.length, original.length, next[1].category];
           }
         acceptedSolutions:
-          - name: reference
+          - name: spread
             source: |
-              function solve() {
-                return true
+              function addExpense(ledger, entry) {
+                return [...ledger, entry];
+              }
+
+              function demoAddExpense() {
+                const original = [{ id: 1, category: "food", amount: 12 }];
+                const next = addExpense(original, { id: 2, category: "transit", amount: 3 });
+                return [next.length, original.length, next[1].category];
               }
         rejectedSolutions:
-          - name: empty
+          - name: mutates with push
             source: |
-              function solve() {
+              function addExpense(ledger, entry) {
+                ledger.push(entry);
+                return ledger;
+              }
+
+              function demoAddExpense() {
+                const original = [{ id: 1, category: "food", amount: 12 }];
+                const next = addExpense(original, { id: 2, category: "transit", amount: 3 });
+                return [next.length, original.length, next[1].category];
+              }
+
+  - id: js-project-expense-tracker-total
+    revision: 1
+    title: Total by Category
+    summary: Sum amounts for one spending category.
+    challenge:
+      id: js-project-expense-total-002
+      revision: 1
+      language: javascript
+      title: Total by Category
+      instruction: >-
+        Complete `totalForCategory(ledger, category)` so it returns the sum of
+        `amount` for entries whose `category` matches. Empty matches return `0`.
+      starterCode: |
+        function totalForCategory(ledger, category) {
+          // Sum amounts for the category
+        }
+      skills: [javascript.arrays, javascript.objects, javascript.numbers, javascript.arithmetic, javascript.functions, javascript.array_methods]
+      guidance: supported
+      checks:
+        - {type: functionExists, name: totalForCategory}
+        - type: functionReturns
+          name: totalForCategory
+          args:
+            - [{ category: "food", amount: 12 }, { category: "transit", amount: 3 }, { category: "food", amount: 8 }]
+            - food
+          value: 20
+        - type: functionReturns
+          name: totalForCategory
+          args:
+            - [{ category: "food", amount: 12 }]
+            - travel
+          value: 0
+      hints:
+        - level: 1
+          message: >-
+            Understand: budgets ask “how much did I spend on food?” — filter then
+            sum, or fold once.
+        - level: 2
+          message: >-
+            Approach: keep a running total; add `entry.amount` when categories match.
+        - level: 3
+          message: >-
+            Implement: `return ledger.filter(...).reduce((sum, e) => sum + e.amount, 0)`.
+        - level: 4
+          message: |
+            Solution:
+
+            function totalForCategory(ledger, category) {
+              let total = 0;
+              for (const entry of ledger) {
+                if (entry.category === category) total += entry.amount;
+              }
+              return total;
+            }
+      reward: {xp: 35}
+      requiresRun: false
+      runtime: *workerRuntime
+      authoring:
+        referenceSolution: |
+          function totalForCategory(ledger, category) {
+            let total = 0;
+            for (const entry of ledger) {
+              if (entry.category === category) total += entry.amount;
+            }
+            return total;
+          }
+        acceptedSolutions:
+          - name: filter reduce
+            source: |
+              function totalForCategory(ledger, category) {
+                return ledger
+                  .filter((entry) => entry.category === category)
+                  .reduce((sum, entry) => sum + entry.amount, 0);
+              }
+        rejectedSolutions:
+          - name: counts entries
+            source: |
+              function totalForCategory(ledger, category) {
+                return ledger.filter((entry) => entry.category === category).length;
+              }
+
+  - id: js-project-expense-tracker-summary
+    revision: 1
+    title: Format Summary
+    summary: Turn category totals into a display line.
+    challenge:
+      id: js-project-expense-summary-003
+      revision: 1
+      language: javascript
+      title: Format Summary
+      instruction: >-
+        Complete `expenseSummary(ledger, category)` so it returns a string
+        `category: $total` using `totalForCategory`. Keep the helper and
+        `demoSummary()` as written.
+      starterCode: |
+        function totalForCategory(ledger, category) {
+          let total = 0;
+          for (const entry of ledger) {
+            if (entry.category === category) total += entry.amount;
+          }
+          return total;
+        }
+
+        function expenseSummary(ledger, category) {
+          // Return "category: $total"
+        }
+
+        function demoSummary() {
+          const ledger = [
+            { category: "food", amount: 12 },
+            { category: "food", amount: 8 },
+            { category: "transit", amount: 3 },
+          ];
+          return expenseSummary(ledger, "food");
+        }
+      skills: [javascript.strings, javascript.functions, javascript.arrays, javascript.objects, javascript.numbers]
+      guidance: supported
+      checks:
+        - {type: functionExists, name: expenseSummary}
+        - {type: functionExists, name: demoSummary}
+        - {type: functionReturns, name: demoSummary, args: [], value: "food: $20"}
+      hints:
+        - level: 1
+          message: >-
+            Understand: the tracker UI shows one category summary line built from
+            the total helper you already have.
+        - level: 2
+          message: >-
+            Approach: call `totalForCategory`, then concatenate category, `: $`,
+            and the total.
+        - level: 3
+          message: 'Implement: `return category + ": $" + totalForCategory(ledger, category);`'
+        - level: 4
+          message: |
+            Solution:
+
+            function expenseSummary(ledger, category) {
+              return category + ": $" + totalForCategory(ledger, category);
+            }
+
+            function demoSummary() {
+              const ledger = [
+                { category: "food", amount: 12 },
+                { category: "food", amount: 8 },
+                { category: "transit", amount: 3 },
+              ];
+              return expenseSummary(ledger, "food");
+            }
+      reward: {xp: 30}
+      requiresRun: false
+      runtime: *workerRuntime
+      authoring:
+        referenceSolution: |
+          function totalForCategory(ledger, category) {
+            let total = 0;
+            for (const entry of ledger) {
+              if (entry.category === category) total += entry.amount;
+            }
+            return total;
+          }
+
+          function expenseSummary(ledger, category) {
+            return category + ": $" + totalForCategory(ledger, category);
+          }
+
+          function demoSummary() {
+            const ledger = [
+              { category: "food", amount: 12 },
+              { category: "food", amount: 8 },
+              { category: "transit", amount: 3 },
+            ];
+            return expenseSummary(ledger, "food");
+          }
+        acceptedSolutions:
+          - name: template literal
+            source: |
+              function totalForCategory(ledger, category) {
+                return ledger
+                  .filter((entry) => entry.category === category)
+                  .reduce((sum, entry) => sum + entry.amount, 0);
+              }
+
+              function expenseSummary(ledger, category) {
+                return `${category}: $${totalForCategory(ledger, category)}`;
+              }
+
+              function demoSummary() {
+                const ledger = [
+                  { category: "food", amount: 12 },
+                  { category: "food", amount: 8 },
+                  { category: "transit", amount: 3 },
+                ];
+                return expenseSummary(ledger, "food");
+              }
+        rejectedSolutions:
+          - name: omits dollar sign
+            source: |
+              function totalForCategory(ledger, category) {
+                let total = 0;
+                for (const entry of ledger) {
+                  if (entry.category === category) total += entry.amount;
+                }
+                return total;
+              }
+
+              function expenseSummary(ledger, category) {
+                return category + ": " + totalForCategory(ledger, category);
+              }
+
+              function demoSummary() {
+                const ledger = [
+                  { category: "food", amount: 12 },
+                  { category: "food", amount: 8 },
+                  { category: "transit", amount: 3 },
+                ];
+                return expenseSummary(ledger, "food");
               }
