@@ -29,7 +29,7 @@ function readYaml(path: string): unknown {
 test('content:new scaffolds parse for all four pillars', () => {
   const learnPath = join(ROOT, 'content/javascript/learn/sections/zz-e2e-learn.yaml')
   const projectPath = join(ROOT, 'content/javascript/projects/zz-e2e-project.yaml')
-  const interviewPath = join(ROOT, 'content/javascript/interview/zz-e2e-interview.yaml')
+  const interviewPath = join(ROOT, 'content/javascript/learn/leetcode/zz-e2e-interview.yaml')
   const knowledgePath = join(ROOT, 'content/knowledge/javascript/zz-e2e-knowledge.yaml')
 
   try {
