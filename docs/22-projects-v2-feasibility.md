@@ -308,6 +308,7 @@ Preserve challenge IDs when moving to Learn (same consolidation rules as Intervi
 
 ## Sources
 
+- Primary runtime comparison (cited): [`docs/research/browser-multi-file-runtimes.md`](research/browser-multi-file-runtimes.md)
 - Internal: `docs/05`, `docs/12`, ADR 0001, `domRunner.ts`, `LocalDraftRepository.ts`, `ProjectSchema`, live YAML under `content/javascript/projects/`.
 - [WebContainers commercial usage](https://webcontainers.io/enterprise)
 - [WebContainers quickstart (COOP/COEP)](https://webcontainers.io/guides/quickstart)
