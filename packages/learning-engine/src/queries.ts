@@ -213,7 +213,7 @@ export function listModeItems(mode: ContentMode): PublicModeCatalog {
       mode,
       title: 'Interview',
       description:
-        'LeetCode-style pattern drills plus room for explanation and design. Scoring is incidental to teaching.',
+        'Coding drills moved to Learn → LeetCode Challenges. Mock interview sessions are coming next.',
       items: getCache().interviewProblems.map((problem) => ({
         id: problem.id,
         title: problem.title,

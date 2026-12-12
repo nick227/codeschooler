@@ -476,6 +476,12 @@ export interface components {
                 title: string;
                 /** @enum {string} */
                 guidance: "guided" | "supported" | "independent" | "assessment";
+                tags?: string[];
+                pattern?: string;
+                /** @enum {string} */
+                difficulty?: "beginner" | "easy" | "medium" | "hard";
+                /** @enum {string} */
+                progression?: "intro" | "standard" | "transfer" | "advanced";
             }[];
         };
         SectionDetail: {
@@ -547,6 +553,11 @@ export interface components {
             /** @enum {string} */
             difficulty?: "beginner" | "easy" | "medium" | "hard";
             pattern?: string;
+            /**
+             * @description Interview subsection — LeetCode pattern coding vs explanation/design
+             * @enum {string}
+             */
+            track?: "leetcode-patterns" | "explanation" | "system-design";
             /** @enum {string} */
             progression?: "intro" | "standard" | "transfer" | "advanced";
             skills?: string[];

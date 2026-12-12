@@ -1,6 +1,7 @@
 # 21 — Learn Consolidation Manifest
 
-**Status:** Approved — implementing MR0–MR5  
+**Status:** Implemented (MR0–MR5) — verify remote CI after push  
+
 **Date:** 2026-12-12  
 **Scope:** Phase 1 only (centralize coding challenges in Learn; clear Interview for V2).  
 **Out of scope:** Projects multi-file V2, Interview mock-interview V2.

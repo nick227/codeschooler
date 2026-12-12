@@ -12,6 +12,7 @@ export const RUNTIME_CONTENT_GLOBS = [
   'categories.yaml',
   'javascript/learn/tracks',
   'javascript/learn/sections',
+  'javascript/learn/leetcode',
   'javascript/projects',
   'javascript/interview',
   'knowledge/javascript',

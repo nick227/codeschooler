@@ -19,6 +19,7 @@ import {
   type QuizSet,
 } from '@code-trainer/content-schema'
 import { CONTENT_ROOT } from './contentPaths'
+import { buildLeetCodeSection } from './leetcodeCatalog'
 
 // Curriculum ships as versioned YAML in this repo for V1 (docs/03's content
 // portability note: the schema is designed so the same objects can later
@@ -49,10 +50,23 @@ export function loadAllTracks(): Track[] {
   )
 }
 
+export function loadAllLeetCodeProblems(): InterviewProblem[] {
+  const dir = 'javascript/learn/leetcode'
+  try {
+    return listYamlFiles(dir).map((file) => InterviewProblemSchema.parse(readYaml(`${dir}/${file}`)))
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
+    throw error
+  }
+}
+
 export function loadAllSections(): Section[] {
-  return listYamlFiles('javascript/learn/sections').map((file) =>
+  const sections = listYamlFiles('javascript/learn/sections').map((file) =>
     SectionSchema.parse(readYaml(`javascript/learn/sections/${file}`)),
   )
+  const leetcodeProblems = loadAllLeetCodeProblems()
+  if (leetcodeProblems.length === 0) return sections
+  return [...sections, buildLeetCodeSection(leetcodeProblems)]
 }
 
 export function loadAllProjects(): Project[] {

@@ -49,7 +49,7 @@ test('YamlContentRepository loads items, skills, and categories', async () => {
 test('PrismaContentRepository queries persisted content and filters by type', async () => {
   const fixtureId = `repository-test-${randomUUID()}`
   await db.$transaction([
-    db.skill.create({ data: { id: fixtureId, slug: fixtureId, name: 'Repository test skill' } }),
+    db.skill.create({ data: { id: fixtureId, slug: fixtureId, name: 'Repository test skill', description: 'Repository test skill' } }),
     db.contentItem.create({ data: { id: fixtureId, slug: fixtureId, type: 'coding_challenge' } }),
     db.contentItem.create({ data: { id: `${fixtureId}-question`, slug: `${fixtureId}-question`, type: 'knowledge_question' } }),
   ])

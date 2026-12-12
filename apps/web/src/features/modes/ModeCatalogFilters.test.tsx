@@ -45,7 +45,7 @@ describe('ModeCatalogPage topics', () => {
   it('shows topic nav and filters the main list by ?topic=', async () => {
     renderWithQuery('/interview?topic=hash-maps')
 
-    expect(await screen.findByRole('navigation', { name: 'Subjects' })).toBeInTheDocument()
+    expect(await screen.findByRole('navigation', { name: 'LeetCode patterns' })).toBeInTheDocument()
     expect(screen.getByText('Two Sum')).toBeInTheDocument()
     expect(screen.queryByText('3Sum')).not.toBeInTheDocument()
     expect(screen.queryByText('Trapping Rain Water')).not.toBeInTheDocument()
@@ -63,7 +63,7 @@ describe('ModeCatalogPage topics', () => {
     }))
     renderWithQuery('/interview?topic=two-pointers')
 
-    expect(await screen.findByRole('navigation', { name: 'Subjects' })).toBeInTheDocument()
+    expect(await screen.findByRole('navigation', { name: 'LeetCode patterns' })).toBeInTheDocument()
     expect(screen.getByText('3Sum')).toBeInTheDocument()
     expect(screen.getByText('Trapping Rain Water')).toBeInTheDocument()
     expect(screen.queryByText('Two Sum')).not.toBeInTheDocument()

@@ -10,7 +10,7 @@ test('ContentAdminService creates, validates, and publishes draft content', asyn
   const fixtureId = `test-admin-${randomUUID()}`
   const [category, skill] = await db.$transaction([
     db.category.create({ data: { id: fixtureId, slug: fixtureId, name: 'Test category' } }),
-    db.skill.create({ data: { id: fixtureId, slug: fixtureId, name: 'Test skill' } }),
+    db.skill.create({ data: { id: fixtureId, slug: fixtureId, name: 'Test skill', description: 'Test skill' } }),
   ])
 
   try {

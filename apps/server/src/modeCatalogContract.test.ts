@@ -63,20 +63,22 @@ describe('mode catalog API contract', () => {
     expect(check).toMatchObject({ topic: 'javascript.fundamentals' })
 
     const interview = content.getMode('interview')
-    const matrix = interview.items.find((item) => item.id === 'js-interview-01-matrix')
+    expect(interview.items).toEqual([])
+
+    const leetcode = content.getSection('leetcode-challenges')
+    const matrix = leetcode.lessons
+      .flatMap((lesson: { challenges: Array<{ id: string; pattern?: string; difficulty?: string }> }) => lesson.challenges)
+      .find((challenge: { id: string }) => challenge.id === 'js-interview-01-matrix-001')
     expect(matrix).toMatchObject({
-      topic: 'bfs',
       pattern: 'bfs',
       difficulty: 'medium',
-      track: 'leetcode-patterns',
-      progression: expect.any(String),
     })
   })
 
   it('preserves catalog metadata through the HTTP OpenAPI serializer', async () => {
     app = await buildApp({ docs: false })
 
-    for (const mode of ['projects', 'interview', 'knowledge'] as const) {
+    for (const mode of ['projects', 'knowledge'] as const) {
       const expected = listModeItems(mode)
       const response = await app.inject({ method: 'GET', url: `/modes/${mode}` })
       expect(response.statusCode).toBe(200)
@@ -94,5 +96,9 @@ describe('mode catalog API contract', () => {
       if (fromEngine.difficulty) expect(fromHttp.difficulty).toBe(fromEngine.difficulty)
       if (fromEngine.challengeId) expect(fromHttp.challengeId).toBe(fromEngine.challengeId)
     }
+
+    const interviewResponse = await app.inject({ method: 'GET', url: '/modes/interview' })
+    expect(interviewResponse.statusCode).toBe(200)
+    expect((interviewResponse.json() as ModeResponse).data.items).toEqual([])
   })
 })

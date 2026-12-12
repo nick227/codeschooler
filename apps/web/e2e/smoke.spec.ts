@@ -120,7 +120,7 @@ test('creating an account merges local progress once without sending XP', async 
   expect(await page.evaluate(() => localStorage.getItem('code-trainer:draft:v1:transfer'))).toBeNull()
 })
 
-test('Interview and Projects reuse the same challenge workspace contract', async ({ page }) => {
+test('Projects reuse the shared challenge workspace contract', async ({ page }) => {
   const challenge = {
     id: 'mode-challenge', revision: 1, language: 'javascript', title: 'Reusable challenge',
     instruction: 'Return the first matching index.', starterCode: 'function findTarget() {}',
@@ -129,13 +129,25 @@ test('Interview and Projects reuse the same challenge workspace contract', async
     runtime: { environment: 'worker', timeoutMs: 1000, maxOutputBytes: 4096, capabilities: { network: false, storage: false, timers: false, dom: false } },
   }
   await page.route('**/challenges/mode-challenge', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: challenge }) }))
-  for (const route of ['/interview/mode-challenge', '/projects/mode-challenge']) {
-    await page.goto(route)
-    await expect(page.getByRole('textbox', { name: 'JavaScript code editor' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Reusable challenge' })).toBeVisible()
-    await expect(page.getByText('JavaScript · Independent')).toBeVisible()
-    await expect(page.getByRole('button', { name: /^submit$/i })).toBeVisible()
-  }
+  await page.goto('/projects/mode-challenge')
+  await expect(page.getByRole('textbox', { name: 'JavaScript code editor' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Reusable challenge' })).toBeVisible()
+  await expect(page.getByText('JavaScript · Independent')).toBeVisible()
+  await expect(page.getByRole('button', { name: /^submit$/i })).toBeVisible()
+})
+
+test('Legacy Interview URLs redirect into Learn when the challenge exists there', async ({ page }) => {
+  await page.route('**/tracks/javascript-fundamentals', (route) => route.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({
+      data: {
+        id: 'javascript-fundamentals',
+        sections: [{ id: 'leetcode-challenges', challengeIds: ['js-interview-two-sum-hash-001'] }],
+      },
+    }),
+  }))
+  await page.goto('/interview/js-interview-two-sum-hash-001')
+  await expect(page).toHaveURL(/\/learn\/javascript-fundamentals\/leetcode-challenges\/js-interview-two-sum-hash-001/)
 })
 
 test('Knowledge renders answer-free quiz content and checks answers authoritatively', async ({ page }) => {

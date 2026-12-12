@@ -49,7 +49,7 @@ export function generateSkillsMap() {
   }
 
   // Scan interview files for any additional pattern slugs
-  const interviewDir = join(root, 'content/javascript/interview')
+  const interviewDir = join(root, 'content/javascript/learn/leetcode')
   const interviewFiles = readdirSync(interviewDir).filter((f) => f.endsWith('.yaml'))
   const foundPatterns = new Set<string>()
 

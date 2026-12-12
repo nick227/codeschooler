@@ -4,7 +4,7 @@ import { load as parseYaml } from 'js-yaml'
 import { patternDisplayName } from '../apps/web/src/utils/skills'
 
 const root = resolve(__dirname, '..')
-const interviewDir = join(root, 'content/javascript/interview')
+const interviewDir = join(root, 'content/javascript/learn/leetcode')
 const targetsPath = join(root, 'content/coverage-targets.yaml')
 
 interface InterviewFile {

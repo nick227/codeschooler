@@ -20,11 +20,13 @@ test('current authored curriculum satisfies cross-document validation', () => {
   assert.deepEqual(validateCatalog(catalog()), [])
 })
 
-test('publishes all four modes without leaking quiz answers', () => {
+test('publishes learn/projects/knowledge without leaking quiz answers', () => {
   resetContentCache()
-  for (const mode of ['learn', 'projects', 'interview', 'knowledge'] as const) {
+  for (const mode of ['learn', 'projects', 'knowledge'] as const) {
     assert(listModeItems(mode).items.length > 0)
   }
+  // Interview coding catalog cleared for mock-interview V2; mode still publishes.
+  assert.equal(listModeItems('interview').items.length, 0)
   const publicQuiz = getQuizSetPublic('variables-concept-check')
   assert(publicQuiz)
   assert.equal('answer' in publicQuiz.questions[0]!, false)
@@ -39,9 +41,10 @@ test('projects and knowledge catalog topics use authored category', () => {
   assert.equal(tip?.topic, 'javascript.fundamentals')
   const variablesCheck = listModeItems('knowledge').items.find((item) => item.id === 'variables-concept-check')
   assert.equal(variablesCheck?.topic, 'javascript.fundamentals')
-  const matrix = listModeItems('interview').items.find((item) => item.id === 'js-interview-01-matrix')
-  assert.equal(matrix?.topic, 'bfs')
-  assert.equal(matrix?.pattern, 'bfs')
+  const leetcode = loadAllSections().find((section) => section.id === 'leetcode-challenges')
+  const matrix = leetcode?.lessons.flatMap((lesson) => lesson.challenges).find((challenge) => challenge.id === 'js-interview-01-matrix-001')
+  assert(matrix)
+  assert.equal(matrix.tags?.includes('pattern:bfs'), true)
 })
 
 test('reports duplicate ids and unresolved skill references', () => {

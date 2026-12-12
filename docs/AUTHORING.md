@@ -48,7 +48,7 @@ pnpm content:new <pillar> --archetype <name> --id <id> --module <module-id> [--t
 |--------|------------------|-------------|
 | `learn` | section id | `content/javascript/learn/sections/<module>.yaml` |
 | `projects` | category id (see `content/categories.yaml`) | `content/javascript/projects/<id>.yaml` |
-| `interview` | pattern id | `content/javascript/interview/<id>.yaml` |
+| `interview` | pattern id | `content/javascript/learn/leetcode/<id>.yaml` (Learn LeetCode module; Interview schema retained) |
 | `knowledge` | category id | `content/knowledge/javascript/<id>.yaml` |
 
 Templates live in `content/_templates/` (not loaded at runtime).

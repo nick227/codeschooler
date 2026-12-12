@@ -6,6 +6,7 @@ import {
   getChallengePublic,
   getQuizSetPublic,
   listModeItems,
+  readChallengeMeta,
   type ContentMode,
 } from '@code-trainer/learning-engine'
 
@@ -61,7 +62,18 @@ export class ContentService {
         id: l.id,
         title: l.title,
         summary: l.summary,
-        challenges: l.challenges.map((c) => ({ id: c.id, title: c.title, guidance: c.guidance })),
+        challenges: l.challenges.map((c) => {
+          const meta = readChallengeMeta(c)
+          return {
+            id: c.id,
+            title: c.title,
+            guidance: c.guidance,
+            tags: c.tags,
+            pattern: meta.pattern,
+            difficulty: meta.difficulty,
+            progression: meta.progression,
+          }
+        }),
       })),
     }
   }

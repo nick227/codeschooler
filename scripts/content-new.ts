@@ -38,7 +38,7 @@ const ARCHETYPES: Record<Pillar, Record<string, string>> = {
 const DEST: Record<Pillar, (id: string) => string> = {
   learn: (id) => join(ROOT, 'content/javascript/learn/sections', `${id}.yaml`),
   projects: (id) => join(ROOT, 'content/javascript/projects', `${id}.yaml`),
-  interview: (id) => join(ROOT, 'content/javascript/interview', `${id}.yaml`),
+  interview: (id) => join(ROOT, 'content/javascript/learn/leetcode', `${id}.yaml`),
   knowledge: (id) => join(ROOT, 'content/knowledge/javascript', `${id}.yaml`),
 }
 

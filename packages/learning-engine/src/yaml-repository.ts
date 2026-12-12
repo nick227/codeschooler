@@ -12,6 +12,7 @@ import {
   loadAllSections,
   loadAllProjects,
   loadAllInterviewProblems,
+  loadAllLeetCodeProblems,
   loadAllQuizSets,
 } from './loader'
 
@@ -105,8 +106,8 @@ export class YamlContentRepository implements ContentRepository {
       }
     }
 
-    // Interview
-    const interviews = loadAllInterviewProblems()
+    // Former Interview coding problems now live under Learn/leetcode.
+    const interviews = [...loadAllInterviewProblems(), ...loadAllLeetCodeProblems()]
     for (const prob of interviews) {
       const c = prob.challenge
       const item: ContentItem = {

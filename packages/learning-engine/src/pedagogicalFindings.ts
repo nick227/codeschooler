@@ -1,4 +1,5 @@
 import type { Challenge, InterviewProblem } from '@code-trainer/content-schema'
+import { readChallengeMeta } from './leetcodeCatalog'
 import type { ContentCatalog } from './validate'
 import type { GateFinding } from './gateFindings'
 
@@ -29,13 +30,14 @@ export interface PedagogicalFinding {
 
 function challengeFileHint(challengeId: string): string | undefined {
   if (challengeId.startsWith('js-project-')) return `content/javascript/projects/`
-  if (challengeId.startsWith('js-interview-')) return `content/javascript/interview/`
+  if (challengeId.startsWith('js-interview-')) return `content/javascript/learn/leetcode/`
+  if (challengeId.startsWith('js-project-')) return `content/javascript/projects/`
   return `content/javascript/learn/sections/`
 }
 
 function pillarOf(challengeId: string): 'learn' | 'projects' | 'interview' {
   if (challengeId.startsWith('js-project-')) return 'projects'
-  if (challengeId.startsWith('js-interview-')) return 'interview'
+  // Former Interview coding challenges keep their IDs after Learn consolidation.
   return 'learn'
 }
 
@@ -298,6 +300,12 @@ export function findingsForCatalog(catalog: ContentCatalog): PedagogicalFinding[
   }
   for (const [keyedTitle, owners] of titles) {
     if (owners.length < 2) continue
+    // Allow one guided Learn title to coexist with one former Interview practice id.
+    const teaching = owners.filter((id) => !id.startsWith('js-interview-'))
+    const practice = owners.filter((id) => id.startsWith('js-interview-'))
+    if (teaching.length <= 1 && practice.length <= 1 && teaching.length + practice.length === owners.length) {
+      continue
+    }
     const title = keyedTitle.slice(keyedTitle.indexOf(':') + 1)
     findings.push({
       concern: 'pedagogical',
@@ -356,7 +364,17 @@ export function findingsForCatalog(catalog: ContentCatalog): PedagogicalFinding[
     catalog.interviewProblems.map((problem) => [problem.challenge.id, problem] as const),
   )
   for (const challenge of challenges) {
-    findings.push(...findingsForChallenge(challenge, interviewByChallengeId.get(challenge.id)))
+    const fromInterview = interviewByChallengeId.get(challenge.id)
+    const meta = readChallengeMeta(challenge)
+    const fromTags =
+      !fromInterview && meta.difficulty
+        ? {
+            id: challenge.id.replace(/-001$/, ''),
+            difficulty: meta.difficulty as InterviewProblem['difficulty'],
+            progression: meta.progression as InterviewProblem['progression'] | undefined,
+          }
+        : undefined
+    findings.push(...findingsForChallenge(challenge, fromInterview ?? fromTags))
   }
 
   return findings

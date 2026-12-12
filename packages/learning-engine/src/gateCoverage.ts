@@ -2,6 +2,7 @@ import { readFileSync } from 'fs'
 import { load as parseYaml } from 'js-yaml'
 import { join } from 'path'
 import { CONTENT_ROOT } from './contentPaths'
+import { readChallengeMeta } from './leetcodeCatalog'
 import type { ContentCatalog } from './validate'
 import type { GateFinding } from './gateFindings'
 
@@ -32,12 +33,27 @@ export function runCoverageGate(catalog: ContentCatalog): GateFinding[] {
   const patterns = doc.patterns ?? {}
   const byPattern = new Map<string, { easy: number; medium: number; hard: number }>()
 
+  const bumpDifficulty = (pattern: string, difficulty: string) => {
+    const bucket = byPattern.get(pattern) ?? { easy: 0, medium: 0, hard: 0 }
+    if (difficulty === 'easy' || difficulty === 'beginner') bucket.easy += 1
+    else if (difficulty === 'medium') bucket.medium += 1
+    else if (difficulty === 'hard') bucket.hard += 1
+    byPattern.set(pattern, bucket)
+  }
+
+  // Prefer Learn-owned pattern tags (incl. LeetCode module); keep Interview counts
+  // during transition so coverage never drops simply because files moved.
+  for (const section of catalog.sections) {
+    for (const lesson of section.lessons) {
+      for (const challenge of lesson.challenges) {
+        const meta = readChallengeMeta(challenge)
+        if (meta.pattern && meta.difficulty) bumpDifficulty(meta.pattern, meta.difficulty)
+      }
+    }
+  }
+
   for (const problem of catalog.interviewProblems) {
-    const bucket = byPattern.get(problem.pattern) ?? { easy: 0, medium: 0, hard: 0 }
-    if (problem.difficulty === 'easy' || problem.difficulty === 'beginner') bucket.easy += 1
-    else if (problem.difficulty === 'medium') bucket.medium += 1
-    else if (problem.difficulty === 'hard') bucket.hard += 1
-    byPattern.set(problem.pattern, bucket)
+    bumpDifficulty(problem.pattern, problem.difficulty)
   }
 
   for (const [pattern, spec] of Object.entries(patterns)) {

@@ -5,6 +5,7 @@ import {
   loadAllSections,
   loadAllProjects,
   loadAllInterviewProblems,
+  loadAllLeetCodeProblems,
   loadAllQuizSets,
 } from './loader'
 
@@ -134,7 +135,7 @@ export async function seedContentDatabase(options: SeedOptions = {}): Promise<Se
     }
   }
 
-  const interviewsForCat = loadAllInterviewProblems()
+  const interviewsForCat = [...loadAllInterviewProblems(), ...loadAllLeetCodeProblems()]
   for (const p of interviewsForCat) {
     const existing = await db.category.findUnique({ where: { slug: p.id } })
     if (!existing) {
@@ -272,8 +273,8 @@ export async function seedContentDatabase(options: SeedOptions = {}): Promise<Se
     }
   }
 
-  // Interview
-  const interviews = loadAllInterviewProblems()
+  // Former Interview coding problems now live under Learn/leetcode.
+  const interviews = [...loadAllInterviewProblems(), ...loadAllLeetCodeProblems()]
   for (const prob of interviews) {
     const c = prob.challenge
     if (options.fileFilter && !c.id.includes(options.fileFilter)) continue
