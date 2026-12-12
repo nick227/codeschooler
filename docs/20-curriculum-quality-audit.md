@@ -283,11 +283,11 @@ All 31 are severity **`finding`** (non-blocking). None are regressions beyond `c
 
 | Subject | Evidence |
 |---------|----------|
-| Array higher-order methods as taught skill | `javascript.array_methods` total 0 |
+| Array higher-order methods as taught skill | **Resolved MR05** — Learn + Knowledge sequence |
 | Modern ES6 Knowledge/Projects | category empty |
 | Engineering practices Knowledge/Projects | category empty |
 | Learn bridges for graphs / DP / BFS / heaps / UF / backtracking | Interview+Knowledge only |
-| True fetch / networked async | `fetch_api` hit count 1; mis-tagged JSON parse |
+| True fetch / networked async | `fetch_api` baseline-uncovered after mis-tag removal; needs networked exercise |
 | Transfer + concept-check sequences beyond Variables | 1 independent Learn challenge |
 | Interview medium/hard for arrays-and-strings & sorting | coverage findings |
 | Interview archetypes beyond coding-problem | 0 |
@@ -330,14 +330,14 @@ All 31 are severity **`finding`** (non-blocking). None are regressions beyond `c
 
 | ID | Why |
 |----|-----|
-| `js-array-first-elem-001` | End-of-track level-1 indexing |
-| `js-const-vs-let-014` | Accepted fixture bypasses lesson |
-| `js-binary-search-056` | Accepts `indexOf` |
-| `js-parse-api-json-050` | Wrong skill tag; no fetch |
+| `js-array-first-elem-001` | ~~End-of-track~~ **MR05:** moved to collections |
+| `js-const-vs-let-014` | ~~Accepted bypass~~ **MR01:** closed-form removed; AST limitation remains |
+| `js-binary-search-056` | ~~Accepts indexOf~~ **MR01:** endorsement removed; structure not enforceable |
+| `js-parse-api-json-050` | ~~Wrong fetch tag~~ **MR05:** detagged; still JSON-only |
 | `js-project-tip-total-001` | One-function “project” |
 | `js-project-filter-active-001` / `labels-002` | Indistinguishable from mid Learn |
 | `js-interview-count-evens` / `max-value` / `find-index` / `reverse-array` | Mis-shelved Learn drills |
-| `js-interview-find-median-stream` | Soft accepted (full sort); design not enforced |
+| `js-interview-find-median-stream` | ~~Full-sort accepted~~ **MR01:** removed; dual-half only; structure not enforceable |
 | `heaps-median-stream-review`, `union-find-*-review`, `interview-*-review` | Interview recipe quizzes |
 | `javascript-fundamentals-review` | Low mastery signal |
 
