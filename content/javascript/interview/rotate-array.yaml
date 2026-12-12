@@ -1,0 +1,94 @@
+id: js-interview-rotate-array
+revision: 1
+title: Rotate Array
+summary: Rotate an array to the right by k steps using a correct index map.
+difficulty: medium
+progression: standard
+pattern: arrays-and-strings
+track: leetcode-patterns
+challenge:
+  id: js-interview-rotate-array-001
+  revision: 1
+  language: javascript
+  title: Rotate Array
+  level: 12
+  difficultyScore: 55
+  instruction: >-
+    Complete `rotate(nums, k)` so it returns a new array that is `nums` rotated
+    right by `k` steps. `k` may be larger than `nums.length`. Do not mutate the
+    input array.
+  starterCode: |
+    function rotate(nums, k) {
+      // Return nums rotated right by k
+    }
+  skills: [javascript.arrays, javascript.functions, javascript.arithmetic]
+  guidance: independent
+  checks:
+    - {type: functionExists, name: rotate}
+    - {type: functionReturns, name: rotate, args: [[1, 2, 3, 4, 5, 6, 7], 3], value: [5, 6, 7, 1, 2, 3, 4]}
+    - {type: functionReturns, name: rotate, args: [[-1, -100, 3, 99], 2], value: [3, 99, -1, -100]}
+    - {type: functionReturns, name: rotate, args: [[1, 2], 5], value: [2, 1]}
+  hints:
+    - level: 1
+      message: >-
+        Understand: each value moves `k` slots right and wraps. Reduce `k` with
+        modulo so oversized rotates still work.
+    - level: 2
+      message: >-
+        Approach: `k = k % nums.length` (handle length 0). Place each
+        `nums[i]` into index `(i + k) % n` of a new array.
+    - level: 3
+      message: >-
+        Implement: allocate `out = new Array(n)`, assign in a loop, return `out`.
+    - level: 4
+      message: |
+        Solution:
+
+        function rotate(nums, k) {
+          const n = nums.length;
+          if (n === 0) return [];
+          const steps = k % n;
+          const out = new Array(n);
+          for (let i = 0; i < n; i += 1) {
+            out[(i + steps) % n] = nums[i];
+          }
+          return out;
+        }
+  reward: {xp: 55}
+  requiresRun: false
+  runtime: &workerRuntime
+    environment: worker
+    timeoutMs: 2000
+    maxOutputBytes: 16384
+    capabilities: {network: false, storage: false, timers: false, dom: false}
+  authoring:
+    referenceSolution: |
+      function rotate(nums, k) {
+        const n = nums.length;
+        if (n === 0) return [];
+        const steps = k % n;
+        const out = new Array(n);
+        for (let i = 0; i < n; i += 1) {
+          out[(i + steps) % n] = nums[i];
+        }
+        return out;
+      }
+    acceptedSolutions:
+      - name: slice concat
+        source: |
+          function rotate(nums, k) {
+            const n = nums.length;
+            if (n === 0) return [];
+            const steps = k % n;
+            if (steps === 0) return nums.slice();
+            return nums.slice(n - steps).concat(nums.slice(0, n - steps));
+          }
+    rejectedSolutions:
+      - name: rotates left
+        source: |
+          function rotate(nums, k) {
+            const n = nums.length;
+            if (n === 0) return [];
+            const steps = k % n;
+            return nums.slice(steps).concat(nums.slice(0, steps));
+          }

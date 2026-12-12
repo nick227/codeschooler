@@ -1,0 +1,100 @@
+id: js-interview-longest-common-prefix
+revision: 1
+title: Longest Common Prefix
+summary: Find the shared prefix across an array of strings.
+difficulty: medium
+progression: standard
+pattern: arrays-and-strings
+track: leetcode-patterns
+challenge:
+  id: js-interview-longest-common-prefix-001
+  revision: 1
+  language: javascript
+  title: Longest Common Prefix
+  level: 11
+  difficultyScore: 50
+  instruction: >-
+    Complete `longestCommonPrefix(strs)` so it returns the longest shared prefix
+    string among all entries. Return `""` when `strs` is empty or there is no
+    shared prefix.
+  starterCode: |
+    function longestCommonPrefix(strs) {
+      // Shared prefix across all strings
+    }
+  skills: [javascript.strings, javascript.arrays, javascript.functions]
+  guidance: independent
+  checks:
+    - {type: functionExists, name: longestCommonPrefix}
+    - {type: functionReturns, name: longestCommonPrefix, args: [["flower", "flow", "flight"]], value: "fl"}
+    - {type: functionReturns, name: longestCommonPrefix, args: [["dog", "racecar", "car"]], value: ""}
+    - {type: functionReturns, name: longestCommonPrefix, args: [[]], value: ""}
+    - {type: functionReturns, name: longestCommonPrefix, args: [["alone"]], value: "alone"}
+  hints:
+    - level: 1
+      message: >-
+        Understand: the answer can only be as long as the shortest string, and
+        every character must match in every word.
+    - level: 2
+      message: >-
+        Approach: start from `strs[0]` as a candidate and shrink it when another
+        string does not start with that candidate.
+    - level: 3
+      message: >-
+        Implement: while a string does not `startsWith(prefix)`, drop the last
+        character from `prefix`.
+    - level: 4
+      message: |
+        Solution:
+
+        function longestCommonPrefix(strs) {
+          if (strs.length === 0) return "";
+          let prefix = strs[0];
+          for (let i = 1; i < strs.length; i += 1) {
+            while (!strs[i].startsWith(prefix)) {
+              prefix = prefix.slice(0, -1);
+              if (prefix === "") return "";
+            }
+          }
+          return prefix;
+        }
+  reward: {xp: 50}
+  requiresRun: false
+  runtime: &workerRuntime
+    environment: worker
+    timeoutMs: 2000
+    maxOutputBytes: 16384
+    capabilities: {network: false, storage: false, timers: false, dom: false}
+  authoring:
+    referenceSolution: |
+      function longestCommonPrefix(strs) {
+        if (strs.length === 0) return "";
+        let prefix = strs[0];
+        for (let i = 1; i < strs.length; i += 1) {
+          while (!strs[i].startsWith(prefix)) {
+            prefix = prefix.slice(0, -1);
+            if (prefix === "") return "";
+          }
+        }
+        return prefix;
+      }
+    acceptedSolutions:
+      - name: column scan
+        source: |
+          function longestCommonPrefix(strs) {
+            if (strs.length === 0) return "";
+            for (let col = 0; col < strs[0].length; col += 1) {
+              const ch = strs[0][col];
+              for (let i = 1; i < strs.length; i += 1) {
+                if (col >= strs[i].length || strs[i][col] !== ch) {
+                  return strs[0].slice(0, col);
+                }
+              }
+            }
+            return strs[0];
+          }
+    rejectedSolutions:
+      - name: returns first string always
+        source: |
+          function longestCommonPrefix(strs) {
+            return strs[0] || "";
+          }

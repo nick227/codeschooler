@@ -1,0 +1,85 @@
+id: js-interview-largest-number
+revision: 1
+title: Largest Number
+summary: Arrange integers so their concatenation forms the largest number string.
+difficulty: hard
+progression: advanced
+pattern: sorting
+track: leetcode-patterns
+challenge:
+  id: js-interview-largest-number-001
+  revision: 1
+  language: javascript
+  title: Largest Number
+  level: 12
+  difficultyScore: 75
+  instruction: >-
+    Complete `largestNumber(nums)` so it returns the largest number that can be
+    formed by concatenating the integers in `nums`, as a string. If the result
+    would be all zeros, return `"0"`.
+  starterCode: |
+    function largestNumber(nums) {
+      // Largest concatenation as a string
+    }
+  skills: [javascript.arrays, javascript.strings, javascript.functions, javascript.algorithms_sorting_strategy]
+  guidance: independent
+  checks:
+    - {type: functionExists, name: largestNumber}
+    - {type: functionReturns, name: largestNumber, args: [[10, 2]], value: "210"}
+    - {type: functionReturns, name: largestNumber, args: [[3, 30, 34, 5, 9]], value: "9534330"}
+    - {type: functionReturns, name: largestNumber, args: [[0, 0]], value: "0"}
+  hints:
+    - level: 1
+      message: >-
+        Understand: numeric sort is wrong — `"30"` before `"3"` loses to `"3"`
+        before `"30"` because `"330" > "303"`.
+    - level: 2
+      message: >-
+        Approach: sort string forms with comparator `(a, b) => (b + a).localeCompare(a + b)`,
+        join, then strip a leading all-zero result to `"0"`.
+    - level: 3
+      message: >-
+        Implement: map to strings, custom sort, join; if the joined string starts
+        with `"0"`, return `"0"`.
+    - level: 4
+      message: |
+        Solution:
+
+        function largestNumber(nums) {
+          const parts = nums.map(String).sort((a, b) => (b + a).localeCompare(a + b));
+          const joined = parts.join("");
+          return joined[0] === "0" ? "0" : joined;
+        }
+  reward: {xp: 75}
+  requiresRun: false
+  runtime: &workerRuntime
+    environment: worker
+    timeoutMs: 2000
+    maxOutputBytes: 16384
+    capabilities: {network: false, storage: false, timers: false, dom: false}
+  authoring:
+    referenceSolution: |
+      function largestNumber(nums) {
+        const parts = nums.map(String).sort((a, b) => (b + a).localeCompare(a + b));
+        const joined = parts.join("");
+        return joined[0] === "0" ? "0" : joined;
+      }
+    acceptedSolutions:
+      - name: comparator with Number compare on concat
+        source: |
+          function largestNumber(nums) {
+            const parts = nums.map(String).sort((a, b) => {
+              const left = a + b;
+              const right = b + a;
+              if (left === right) return 0;
+              return left > right ? -1 : 1;
+            });
+            const joined = parts.join("");
+            return /^0+$/.test(joined) ? "0" : joined;
+          }
+    rejectedSolutions:
+      - name: numeric descending sort
+        source: |
+          function largestNumber(nums) {
+            return nums.slice().sort((a, b) => b - a).join("");
+          }

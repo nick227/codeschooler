@@ -1,0 +1,90 @@
+id: js-interview-can-attend-meetings
+revision: 1
+title: Can Attend Meetings
+summary: Decide whether intervals overlap after sorting by start time.
+difficulty: medium
+progression: standard
+pattern: sorting
+track: leetcode-patterns
+challenge:
+  id: js-interview-can-attend-meetings-001
+  revision: 1
+  language: javascript
+  title: Can Attend Meetings
+  level: 12
+  difficultyScore: 50
+  instruction: >-
+    Complete `canAttendMeetings(intervals)` so it returns `true` when no two
+    intervals overlap. Each interval is `[start, end)` (end-exclusive). Sort by
+    start, then ensure each meeting ends at or before the next starts.
+  starterCode: |
+    function canAttendMeetings(intervals) {
+      // true when no overlaps
+    }
+  skills: [javascript.arrays, javascript.functions, javascript.algorithms_sorting_strategy, javascript.algorithms_intervals]
+  guidance: independent
+  checks:
+    - {type: functionExists, name: canAttendMeetings}
+    - {type: functionReturns, name: canAttendMeetings, args: [[[0, 30], [5, 10], [15, 20]]], value: false}
+    - {type: functionReturns, name: canAttendMeetings, args: [[[7, 10], [2, 4]]], value: true}
+    - {type: functionReturns, name: canAttendMeetings, args: [[[1, 5], [5, 8]]], value: true}
+    - {type: functionReturns, name: canAttendMeetings, args: [[]], value: true}
+  hints:
+    - level: 1
+      message: >-
+        Understand: after sorting by start, only adjacent meetings can collide.
+        Touching at an endpoint (`[1,5]` then `[5,8]`) is allowed.
+    - level: 2
+      message: >-
+        Approach: sort a copy by start; if any `intervals[i][0] < intervals[i-1][1]`,
+        return false.
+    - level: 3
+      message: >-
+        Implement: `sorted.sort((a, b) => a[0] - b[0])` then walk adjacent pairs.
+    - level: 4
+      message: |
+        Solution:
+
+        function canAttendMeetings(intervals) {
+          const sorted = intervals.slice().sort((a, b) => a[0] - b[0]);
+          for (let i = 1; i < sorted.length; i += 1) {
+            if (sorted[i][0] < sorted[i - 1][1]) return false;
+          }
+          return true;
+        }
+  reward: {xp: 55}
+  requiresRun: false
+  runtime: &workerRuntime
+    environment: worker
+    timeoutMs: 2000
+    maxOutputBytes: 16384
+    capabilities: {network: false, storage: false, timers: false, dom: false}
+  authoring:
+    referenceSolution: |
+      function canAttendMeetings(intervals) {
+        const sorted = intervals.slice().sort((a, b) => a[0] - b[0]);
+        for (let i = 1; i < sorted.length; i += 1) {
+          if (sorted[i][0] < sorted[i - 1][1]) return false;
+        }
+        return true;
+      }
+    acceptedSolutions:
+      - name: end compare with >=
+        source: |
+          function canAttendMeetings(intervals) {
+            const sorted = intervals.slice().sort((a, b) => a[0] - b[0]);
+            for (let i = 1; i < sorted.length; i += 1) {
+              if (sorted[i - 1][1] > sorted[i][0]) return false;
+            }
+            return true;
+          }
+    rejectedSolutions:
+      - name: treats touching as overlap
+        source: |
+          function canAttendMeetings(intervals) {
+            const sorted = intervals.slice().sort((a, b) => a[0] - b[0]);
+            for (let i = 1; i < sorted.length; i += 1) {
+              if (sorted[i][0] <= sorted[i - 1][1]) return false;
+            }
+            return true;
+          }

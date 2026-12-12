@@ -394,7 +394,7 @@ Target deliverables (multi-stage): Tip Calculator (form/validation), Task Manage
 | 07 | Redesign existing Projects into working applications | **Done** (see §15) |
 | 08 | Expand practical Projects | **Done** (see §16) |
 | 09 | Interview categorization + difficulty + LeetCode subsection | **Done** (see §17) |
-| 10 | Priority Interview coverage gaps | Planned |
+| 10 | Priority Interview coverage gaps | **Done** (see §18) |
 | 11 | Rebalance Knowledge toward engineering subjects | Planned |
 | 12 | Strengthen pedagogical quality gates | Planned |
 | 13 | Full curriculum acceptance audit | Planned |
@@ -420,9 +420,9 @@ Target deliverables (multi-stage): Tip Calculator (form/validation), Task Manage
 
 ---
 
-## 11. Next action after MR09
+## 11. Next action after MR10
 
-MR10 priority Interview coverage gaps (arrays-and-strings mediums, sorting depth, pattern hards). Then MR11 Knowledge rebalance.
+MR11 rebalance Knowledge toward engineering subjects. Then MR12 pedagogical gate hardening and MR13 full acceptance audit.
 
 ---
 
@@ -555,3 +555,14 @@ Baseline `categoryPillarCounts` updated for practices (1) and data (2). `enginee
 | Authoring | AUTHORING Interview bar updated; arrays-and-strings coverage note flags Learn-level easies for MR10 |
 
 Explanation / system-design tracks remain empty shelves by design.
+
+---
+
+## 18. MR10 execution report — Interview P0 coverage
+
+| Pattern | Added |
+|---------|-------|
+| `arrays-and-strings` | Medium: `rotate-array`, `merge-sorted-arrays`, `longest-common-prefix`; Hard: `first-missing-positive` |
+| `sorting` | Medium: `sort-colors`, `kth-smallest-sort`, `can-attend-meetings`; Hard: `largest-number` |
+
+Baseline `allowedInterviewGaps` entries for arrays-and-strings and sorting removed after targets met. Teaching-first hint ladders on all new items. Gate findings dropped (arrays/sorting P0 cleared).

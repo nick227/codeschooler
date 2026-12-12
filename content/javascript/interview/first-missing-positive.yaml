@@ -1,0 +1,99 @@
+id: js-interview-first-missing-positive
+revision: 1
+title: First Missing Positive
+summary: Find the smallest missing positive integer in an unsorted array.
+difficulty: hard
+progression: advanced
+pattern: arrays-and-strings
+track: leetcode-patterns
+challenge:
+  id: js-interview-first-missing-positive-001
+  revision: 1
+  language: javascript
+  title: First Missing Positive
+  level: 12
+  difficultyScore: 80
+  instruction: >-
+    Complete `firstMissingPositive(nums)` so it returns the smallest positive
+    integer (≥ 1) that does not appear in `nums`. Values may be negative,
+    zero, or larger than the array length.
+  starterCode: |
+    function firstMissingPositive(nums) {
+      // Smallest missing positive integer
+    }
+  skills: [javascript.arrays, javascript.functions, javascript.algorithms_hash_maps]
+  guidance: independent
+  checks:
+    - {type: functionExists, name: firstMissingPositive}
+    - {type: functionReturns, name: firstMissingPositive, args: [[1, 2, 0]], value: 3}
+    - {type: functionReturns, name: firstMissingPositive, args: [[3, 4, -1, 1]], value: 2}
+    - {type: functionReturns, name: firstMissingPositive, args: [[7, 8, 9, 11, 12]], value: 1}
+    - {type: functionReturns, name: firstMissingPositive, args: [[1]], value: 2}
+  hints:
+    - level: 1
+      message: >-
+        Understand: the answer is always between 1 and `n + 1` inclusive for an
+        array of length `n`.
+    - level: 2
+      message: >-
+        Approach: put the positives you care about in a Set, then scan `1..n+1`
+        for the first missing value.
+    - level: 3
+      message: >-
+        Implement: `const seen = new Set(nums); for (let i = 1; i <= n + 1; i++)
+        if (!seen.has(i)) return i;`
+    - level: 4
+      message: |
+        Solution:
+
+        function firstMissingPositive(nums) {
+          const seen = new Set(nums);
+          const n = nums.length;
+          for (let i = 1; i <= n + 1; i += 1) {
+            if (!seen.has(i)) return i;
+          }
+          return n + 1;
+        }
+
+        An in-place index cycle is possible, but a Set is an accepted teaching path here.
+  reward: {xp: 75}
+  requiresRun: false
+  runtime: &workerRuntime
+    environment: worker
+    timeoutMs: 2000
+    maxOutputBytes: 16384
+    capabilities: {network: false, storage: false, timers: false, dom: false}
+  authoring:
+    referenceSolution: |
+      function firstMissingPositive(nums) {
+        const seen = new Set(nums);
+        const n = nums.length;
+        for (let i = 1; i <= n + 1; i += 1) {
+          if (!seen.has(i)) return i;
+        }
+        return n + 1;
+      }
+    acceptedSolutions:
+      - name: boolean presence array
+        source: |
+          function firstMissingPositive(nums) {
+            const n = nums.length;
+            const present = new Array(n + 2).fill(false);
+            for (const value of nums) {
+              if (value >= 1 && value <= n + 1) present[value] = true;
+            }
+            for (let i = 1; i <= n + 1; i += 1) {
+              if (!present[i]) return i;
+            }
+            return n + 1;
+          }
+    rejectedSolutions:
+      - name: returns max plus one
+        source: |
+          function firstMissingPositive(nums) {
+            let max = 0;
+            for (const value of nums) {
+              if (value > max) max = value;
+            }
+            return max + 1;
+          }
