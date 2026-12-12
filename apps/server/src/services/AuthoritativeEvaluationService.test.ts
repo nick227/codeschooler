@@ -10,6 +10,19 @@ const challenge = {
   authoring: { referenceSolution: 'const score=10', acceptedSolutions: [{ name: 'ok', source: 'const score=10' }], rejectedSolutions: [{ name: 'bad', source: 'const score=9' }] },
 } as Challenge
 
+const domChallenge = {
+  ...challenge,
+  id: 'dom-status',
+  checks: [{ type: 'outputEquals' as const, value: 'idle' }],
+  requiresRun: true,
+  runtime: {
+    environment: 'dom' as const,
+    timeoutMs: 2000,
+    maxOutputBytes: 16384,
+    capabilities: { network: false as const, storage: false as const, dom: true, timers: false },
+  },
+} as Challenge
+
 describe('authoritative QuickJS evaluation', () => {
   const service = new AuthoritativeEvaluationService()
 
@@ -51,5 +64,19 @@ describe('authoritative QuickJS evaluation', () => {
     } as Challenge
     const result = await service.check('const score = {}; score.b = 2; score.a = 1', objectChallenge)
     expect(result.complete).toBe(true)
+  })
+
+  it('evaluates DOM challenges with an in-isolate document prelude', async () => {
+    const source = `
+      const root = document.getElementById("preview-root");
+      const status = document.createElement("p");
+      status.id = "status";
+      status.textContent = "idle";
+      root.appendChild(status);
+      console.log(status.textContent);
+    `
+    const result = await service.check(source, domChallenge, source)
+    expect(result.complete).toBe(true)
+    expect(result.execution.logs).toEqual(['idle'])
   })
 })

@@ -11,7 +11,12 @@ describe('authoritative server-side evaluation for authored fixtures', () => {
   for (const ch of challenges) {
     const sourceSample = String(ch.authoring.referenceSolution || '')
     const containsAsync = /\bPromise\b|\.then\(|\basync\b|\bawait\b|setTimeout\(|setInterval\(/.test(sourceSample)
-    const supportsServer = ch.runtime.environment === 'worker' && !ch.runtime.capabilities.dom && !ch.runtime.capabilities.timers && !containsAsync
+    // DOM challenges run inside QuickJS with an in-isolate document prelude.
+    // Timer/async challenges still need a different server runtime.
+    const supportsServer =
+      (ch.runtime.environment === 'worker' || ch.runtime.environment === 'dom') &&
+      !ch.runtime.capabilities.timers &&
+      !containsAsync
     const testFn = supportsServer ? it : it.skip
     testFn(`${ch.id} passes authoritative evaluation fixtures`, async () => {
       // supply lastSuccessfulRunSource when challenge requiresRun so server marks complete

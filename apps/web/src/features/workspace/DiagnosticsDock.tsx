@@ -121,7 +121,14 @@ function ConsolePanel({ runtime }: { runtime: WorkspaceViewState['runtime'] }) {
       </div>
     )
   }
-  if (runtime.result?.logs.length) return <pre className="dock-console-output">{runtime.result.logs.join('\n')}</pre>
+  if (runtime.result?.logs.length) {
+    return (
+      <div className="dock-console">
+        <p className="dock-console-label">Your program printed:</p>
+        <pre className="dock-console-output">{runtime.result.logs.join('\n')}</pre>
+      </div>
+    )
+  }
   return <div className="dock-empty">The program ran successfully without printing output.</div>
 }
 

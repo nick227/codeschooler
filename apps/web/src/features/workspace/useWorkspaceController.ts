@@ -267,7 +267,16 @@ export function useWorkspaceController(challenge: PublicChallenge) {
       })
       if (result) {
         if (!result.authoritative.complete) {
-          setState((current) => ({ ...current, phase: 'feedback', teaching: { key: 'check.server-rejected', kind: 'diagnostic', message: 'Server verification did not pass yet. Your draft is safe; review the goal and check again.' } }))
+          setState((current) => ({
+            ...current,
+            phase: 'feedback',
+            outcomes: checked.outcomes,
+            teaching: {
+              key: 'check.server-rejected',
+              kind: 'diagnostic',
+              message: 'Your local checks passed, but server verification did not. Your draft is safe — try Submit again in a moment.',
+            },
+          }))
           return
         }
         completion = { newlyCompleted: result.newlyCompleted, xpAwarded: result.xpJustAwarded }

@@ -2,6 +2,7 @@ import { getQuickJS } from 'quickjs-emscripten'
 import type { Challenge } from '@code-trainer/content-schema'
 import { parse } from 'acorn'
 import { randomBytes } from 'node:crypto'
+import { DOM_PRELUDE } from './domPrelude'
 
 const SERVER_TIMEOUT_CAP_MS = 2_000
 const MEMORY_BYTES = 16 * 1024 * 1024
@@ -10,7 +11,8 @@ const OUTPUT_BYTES = 32 * 1024
 
 /**
  * Server correctness authority. A fresh QuickJS WASM isolate receives only
- * ECMAScript intrinsics: no Node process, filesystem, network, storage, or
+ * ECMAScript intrinsics (plus an optional in-isolate DOM prelude for
+ * environment: 'dom'): no Node process, filesystem, network, storage, or
  * application credentials are installed in its global object.
  */
 export class AuthoritativeEvaluationService {
@@ -37,7 +39,8 @@ export class AuthoritativeEvaluationService {
     const context = runtime.newContext()
 
     try {
-      const program = buildSandboxProgram(source, probesForChecks(challenge.checks), outputBytes, randomBytes(16).toString('hex'))
+      const learnerSource = challenge.runtime.environment === 'dom' ? `${DOM_PRELUDE}\n${source}` : source
+      const program = buildSandboxProgram(learnerSource, probesForChecks(challenge.checks), outputBytes, randomBytes(16).toString('hex'))
       const evaluated = context.evalCode(`(function () { ${program}\n})()`)
       if (evaluated.error) {
         const error = context.dump(evaluated.error) as { message?: string }
