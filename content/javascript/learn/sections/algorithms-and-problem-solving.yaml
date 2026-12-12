@@ -79,12 +79,15 @@ lessons:
     summary: Cut a sorted search space in half each step.
     challenges:
       - id: js-binary-search-056
-        revision: 1
+        revision: 2
         language: javascript
         title: Binary Search
         instruction: >-
-          Complete `binarySearch(sorted, target)` for a sorted ascending array.
-          Return the index of `target`, or `-1` if it is missing.
+          Complete `binarySearch(sorted, target)` for a sorted ascending array
+          using the binary-search process (halve the search range each step).
+          Return the index of `target`, or `-1` if it is missing. Prefer an
+          explicit left/right/mid loop or recursive halving — do not rely on
+          built-in linear search helpers for this drill.
         starterCode: |
           function binarySearch(sorted, target) {
             // Use left/right mid comparisons
@@ -99,15 +102,28 @@ lessons:
           - {type: functionReturns, name: binarySearch, args: [[1, 3, 5, 7, 9], 7], value: 3}
           - {type: functionReturns, name: binarySearch, args: [[1, 3, 5, 7, 9], 2], value: -1}
           - {type: functionReturns, name: binarySearch, args: [[2], 2], value: 0}
+          - {type: functionReturns, name: binarySearch, args: [[1, 3, 5, 7, 9], 1], value: 0}
+          - {type: functionReturns, name: binarySearch, args: [[1, 3, 5, 7, 9], 9], value: 4}
         hints:
           - level: 1
-            message: Keep left and right indexes and compute mid each step.
+            message: >-
+              Understand: the array is already sorted. Binary search asks whether the target
+              lies in the left half or the right half by comparing against the middle value,
+              then discards the half that cannot contain it.
           - level: 2
-            message: If sorted[mid] is too small, move left to mid + 1.
+            message: >-
+              Approach: keep `left` and `right` indexes. While the range is non-empty, compute
+              `mid`. If `sorted[mid]` equals the target, return `mid`. If it is too small, search
+              strictly right of mid; if too large, search strictly left.
           - level: 3
-            message: If sorted[mid] is too large, move right to mid - 1.
+            message: >-
+              Implement: `mid = Math.floor((left + right) / 2)`. On `sorted[mid] < target` set
+              `left = mid + 1`; on `sorted[mid] > target` set `right = mid - 1`. When the loop
+              ends without a hit, return `-1`.
           - level: 4
             message: |
+              Solution — iterative binary search:
+
               function binarySearch(sorted, target) {
                 let left = 0;
                 let right = sorted.length - 1;
@@ -136,15 +152,35 @@ lessons:
               return -1;
             }
           acceptedSolutions:
-            - name: linear fallback still correct
+            - name: recursive halving
               source: |
                 function binarySearch(sorted, target) {
-                  return sorted.indexOf(target);
+                  function search(left, right) {
+                    if (left > right) return -1;
+                    const mid = Math.floor((left + right) / 2);
+                    if (sorted[mid] === target) return mid;
+                    if (sorted[mid] < target) return search(mid + 1, right);
+                    return search(left, mid - 1);
+                  }
+                  return search(0, sorted.length - 1);
                 }
           rejectedSolutions:
             - name: always missing
               source: |
                 function binarySearch(sorted, target) {
+                  return -1;
+                }
+            - name: off-by-one mid exclusive
+              source: |
+                function binarySearch(sorted, target) {
+                  let left = 0;
+                  let right = sorted.length - 1;
+                  while (left < right) {
+                    const mid = Math.floor((left + right) / 2);
+                    if (sorted[mid] === target) return mid;
+                    if (sorted[mid] < target) left = mid + 1;
+                    else right = mid - 1;
+                  }
                   return -1;
                 }
 

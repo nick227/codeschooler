@@ -6,38 +6,67 @@ description: Build a tiny interactive counter in the browser preview.
 skills: [javascript.dom_selection, javascript.dom_events, javascript.functions, javascript.arithmetic]
 milestones:
   - id: js-project-click-counter-display
-    revision: 1
+    revision: 2
     title: Show the Count
     summary: Create a status element that starts at 0.
     challenge:
       id: js-project-click-display-001
-      revision: 1
+      revision: 2
       language: javascript
       title: Show the Count
       instruction: >-
-        Create a paragraph with id `count` inside `#preview-root`. Set its text
-        to `0`, then `console.log` that text.
+        Implement `renderCount()` so it creates a paragraph with id `count`
+        inside `#preview-root`, sets its text to `0`, and returns that text.
+        Keep `demoShowCount()` as written — it re-reads `#count` from the DOM
+        after you render, so logging a literal without creating the element will fail.
       starterCode: |
-        // Create #count with text 0 and log it
+        function renderCount() {
+          // Create #count with text "0" inside #preview-root and return its text
+        }
+
+        function demoShowCount() {
+          renderCount();
+          const el = document.getElementById("count");
+          return el ? el.textContent : null;
+        }
       skills: [javascript.dom_selection]
       guidance: supported
       checks:
-        - {type: outputEquals, value: "0"}
+        - {type: functionExists, name: renderCount}
+        - {type: functionExists, name: demoShowCount}
+        - {type: functionReturns, name: demoShowCount, args: [], value: "0"}
       hints:
         - level: 1
-          message: Create an element, set id and textContent, append to preview-root.
+          message: >-
+            Understand: the preview root is `#preview-root`. You create a child element,
+            give it id `count`, and set its visible text. The demo later asks the document
+            for that id — so the element must actually exist in the DOM.
         - level: 2
-          message: 'textContent should be "0".'
+          message: >-
+            Approach: `document.createElement("p")`, set `id` and `textContent`, then
+            `appendChild` onto `#preview-root`. Return the same text you assigned.
         - level: 3
-          message: console.log the count text after appending.
+          message: >-
+            Implement: get the root with `getElementById("preview-root")`, append the
+            paragraph, then `return count.textContent` (should be `"0"`).
         - level: 4
           message: |
-            const root = document.getElementById("preview-root");
-            const count = document.createElement("p");
-            count.id = "count";
-            count.textContent = "0";
-            root.appendChild(count);
-            console.log(count.textContent);
+            Solution:
+
+            function renderCount() {
+              const root = document.getElementById("preview-root");
+              const count = document.createElement("p");
+              count.id = "count";
+              count.textContent = "0";
+              root.appendChild(count);
+              return count.textContent;
+            }
+
+            function demoShowCount() {
+              renderCount();
+              const el = document.getElementById("count");
+              return el ? el.textContent : null;
+            }
       reward: {xp: 25}
       requiresRun: true
       runtime: &domRuntime
@@ -47,30 +76,65 @@ milestones:
         capabilities: {network: false, storage: false, timers: false, dom: true}
       authoring:
         referenceSolution: |
-          const root = document.getElementById("preview-root");
-          const count = document.createElement("p");
-          count.id = "count";
-          count.textContent = "0";
-          root.appendChild(count);
-          console.log(count.textContent);
+          function renderCount() {
+            const root = document.getElementById("preview-root");
+            const count = document.createElement("p");
+            count.id = "count";
+            count.textContent = "0";
+            root.appendChild(count);
+            return count.textContent;
+          }
+
+          function demoShowCount() {
+            renderCount();
+            const el = document.getElementById("count");
+            return el ? el.textContent : null;
+          }
         acceptedSolutions:
-          - name: log literal
+          - name: span element
             source: |
-              const root = document.getElementById("preview-root");
-              const count = document.createElement("p");
-              count.id = "count";
-              count.textContent = "0";
-              root.appendChild(count);
-              console.log("0");
+              function renderCount() {
+                const root = document.getElementById("preview-root");
+                const count = document.createElement("span");
+                count.id = "count";
+                count.textContent = "0";
+                root.appendChild(count);
+                return count.textContent;
+              }
+
+              function demoShowCount() {
+                renderCount();
+                const el = document.getElementById("count");
+                return el ? el.textContent : null;
+              }
         rejectedSolutions:
           - name: starts at one
             source: |
-              const root = document.getElementById("preview-root");
-              const count = document.createElement("p");
-              count.id = "count";
-              count.textContent = "1";
-              root.appendChild(count);
-              console.log(count.textContent);
+              function renderCount() {
+                const root = document.getElementById("preview-root");
+                const count = document.createElement("p");
+                count.id = "count";
+                count.textContent = "1";
+                root.appendChild(count);
+                return count.textContent;
+              }
+
+              function demoShowCount() {
+                renderCount();
+                const el = document.getElementById("count");
+                return el ? el.textContent : null;
+              }
+          - name: return literal without DOM node
+            source: |
+              function renderCount() {
+                return "0";
+              }
+
+              function demoShowCount() {
+                renderCount();
+                const el = document.getElementById("count");
+                return el ? el.textContent : null;
+              }
 
   - id: js-project-click-counter-increment
     revision: 1

@@ -11,12 +11,13 @@ lessons:
     summary: Choose between const and let when updating variable values over time.
     challenges:
       - id: js-const-vs-let-014
-        revision: 1
+        revision: 2
         language: javascript
         title: Fix Constant Reassignment Bug
         instruction: >-
           The function `countUp(limit)` throws `TypeError: Assignment to constant variable`.
           Change the variable declaration so `counter` can be incremented inside the loop.
+          Keep the loop structure — fix the binding, do not replace the body with a closed-form return.
         starterCode: |
           function countUp(limit) {
             // FIX BUG: counter needs to be reassigned
@@ -42,15 +43,27 @@ lessons:
             name: countUp
             args: [-1]
             value: 0
+          - type: functionReturns
+            name: countUp
+            args: [0]
+            value: 0
         hints:
           - level: 1
-            message: const variables cannot be reassigned after declaration.
+            message: >-
+              Understand: `const` creates a binding that cannot be reassigned. The loop tries to
+              update `counter` each iteration, which is why the runtime throws.
           - level: 2
-            message: Use let instead of const for variables whose value will change.
+            message: >-
+              Approach: keep the counting loop. Change only the declaration keyword so the binding
+              may be updated (`let`), then leave the increment and return as they are.
           - level: 3
-            message: Change const counter = 0; to let counter = 0;.
+            message: >-
+              Implement: replace `const counter = 0` with `let counter = 0`. Guard negative limits
+              by never entering the loop when `limit` is not positive (the existing `for` already does).
           - level: 4
             message: |
+              Solution — `let` allows reassignment; the loop still counts one step at a time:
+
               function countUp(limit) {
                 let counter = 0;
                 for (let i = 0; i < limit; i++) {
@@ -76,17 +89,26 @@ lessons:
               return counter;
             }
           acceptedSolutions:
-            - name: direct loop return
+            - name: while loop with let
               source: |
                 function countUp(limit) {
-                  return limit > 0 ? limit : 0;
+                  let counter = 0;
+                  let i = 0;
+                  while (i < limit) {
+                    counter += 1;
+                    i += 1;
+                  }
+                  return counter;
                 }
           rejectedSolutions:
             - name: unchanged const assignment
               source: |
                 function countUp(limit) {
                   const counter = 0;
-                  return limit;
+                  for (let i = 0; i < limit; i++) {
+                    counter += 1;
+                  }
+                  return counter;
                 }
 
   - id: define-and-return
@@ -497,13 +519,22 @@ lessons:
           - {type: functionReturns, name: demoTriple, args: [], value: [6, 15]}
         hints:
           - level: 1
-            message: Arrow functions can return an expression from the body.
+            message: >-
+              Understand: `triple` should map an input number to three times that number.
+              Arrow functions (`=>`) can use a block body with `return`, or a concise
+              expression body.
           - level: 2
-            message: "return n * 3;"
+            message: >-
+              Approach: inside the arrow parameter `n`, compute `n * 3` and make that the
+              function's result. Keep `demoTriple` untouched — it already calls `triple`.
           - level: 3
-            message: You may also write const triple = (n) => n * 3;
+            message: >-
+              Implement: in the block body, `return n * 3;`, or rewrite as
+              `const triple = (n) => n * 3;`.
           - level: 4
             message: |
+              Solution:
+
               const triple = (n) => n * 3;
 
               function demoTriple() {

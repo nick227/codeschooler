@@ -49,15 +49,22 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Create parent = Array.from({ length: n }, (_, i) => i).
+        Understand: two nodes are connected if they share the same connected component.
+        Union-Find tracks that by giving every node a parent pointer and merging edges.
     - level: 2
       message: >-
-        find(x) returns parent[x] after walking (and optionally compressing) to the root.
+        Approach: start each node as its own parent (`parent[i] = i`). `find(x)` walks to
+        the root (optionally compressing). For each edge `[a, b]`, union the roots. A path
+        exists when `find(source) === find(destination)`.
     - level: 3
       message: >-
-        For each [a,b], set parent[find(a)] = find(b). Then return find(source) === find(destination).
+        Implement: build `parent` with `Array.from({ length: n }, (_, i) => i)`. In
+        `find`, if `parent[x] !== x` recurse/compress. For each edge, set
+        `parent[find(a)] = find(b)`, then compare roots for source and destination.
     - level: 4
       message: |
+        Solution:
+
         function validPath(n, edges, source, destination) {
           const parent = Array.from({ length: n }, (_, i) => i);
           function find(x) {

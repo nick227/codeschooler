@@ -1,8 +1,10 @@
 # 20 — Curriculum Quality Audit (2026-12-12)
 
-Read-only audit of live YAML under `content/` using `pnpm content:gate`, `pnpm content:lint`, shared pedagogical findings (`packages/learning-engine/src/pedagogicalFindings.ts`), coverage gate (`gateCoverage.ts` + `coverage-baseline.yaml`), catalog inventory, and qualitative review of authored items across Learn / Projects / Interview / Knowledge.
+Audit of live YAML under `content/` using `pnpm content:gate`, `pnpm content:lint`, shared pedagogical findings (`packages/learning-engine/src/pedagogicalFindings.ts`), coverage gate (`gateCoverage.ts` + `coverage-baseline.yaml`), catalog inventory, and qualitative review across Learn / Projects / Interview / Knowledge.
 
-**No content, schemas, evaluators, services, or UI were modified.**
+**Product stance:** teaching platform first, practice second, assessment third. Success is what learners can demonstrably understand and build — not exercise count. Related subject matter across pillars is desirable; repeated educational *experiences* are not.
+
+**Remediation status:** MR01–MR02 content fixes landed (see §12). Later MRs are planned only.
 
 ---
 
@@ -10,14 +12,14 @@ Read-only audit of live YAML under `content/` using `pnpm content:gate`, `pnpm c
 
 The catalog is **structurally and pedagogically gate-green** (0 structural/pedagogical errors; 31 coverage items are all known baseline findings). Educational quality is uneven:
 
-| Pillar | Scale | Educational shape | Main risk |
-|--------|------:|-------------------|-----------|
-| Learn | 128 challenges / 21 sections | Strong beginner spine; mostly complete-the-function drills | Almost no transfer/assessment; late-track noise; thin fixtures |
-| Projects | 9 projects / 23 milestones | Mostly Learn-style helpers with milestone wrappers | Not product capstones; clones Learn topics |
-| Interview | 115 problems / 23 patterns | Solid LeetCode coding catalog; DP/trees dense | Thin shelves; Learn-level easies; early hint leaks |
-| Knowledge | 46 sets / 190 questions | Algorithm flashcards dominate | Underpowered fundamentals; Interview-mirror quizzes |
+| Pillar | Educational purpose | Desired outcome | Scale | Main risk |
+|--------|---------------------|-----------------|------:|-----------|
+| Learn | Guided skill development | I can implement this. | 128 / 21 sections | Few transfer/assessment loops; drill monoculture |
+| Projects | Practical software engineering | I can build something useful. | 9 / 23 milestones | Learn-style helpers, not product apps (**priority over Interview expansion**) |
+| Interview | Independent technical problem-solving | I can solve and explain this. | 115 / 23 patterns | Thin shelves; Learn-level easies; hints that dump code without teaching |
+| Knowledge | Conceptual understanding | I understand why this works. | 46 sets / 190 Qs | Algorithm flashcards; weak engineering breadth |
 
-Automated pedagogy does **not** catch the highest-value educational defects (early full-answer hints that are not byte-identical to `referenceSolution`, single weak rejected fixtures, objective-bypassing accepted fixtures, archetype monoculture).
+Automated pedagogy does **not** catch the highest-value educational defects (objective-bypassing accepted fixtures, observationally equivalent algorithm shortcuts, DOM log-only checks, teaching-thin hint ladders).
 
 ---
 
@@ -339,59 +341,67 @@ All 31 are severity **`finding`** (non-blocking). None are regressions beyond `c
 
 ---
 
-## 8. Prioritized remediation roadmap
+## 8. Pillar identities, Learn sequences, and Interview/LeetCode
 
-### Phase 0 — Signal integrity (1–2 weeks of authoring)
+### Pillar acceptance standards
 
-1. Fix dishonest fixtures/checks: `js-const-vs-let-014`, `js-binary-search-056`, `js-array-push-immutable-016`, DOM log-only Projects, `js-interview-find-median-stream`.
-2. Re-ladder early-answer hints for the named Learn/Interview IDs (move code to L3/L4; keep L1 conceptual).
-3. Add ≥1 rejected misconception fixture to the worst single-reject Interview easies (always-false / always-`-1` class).
+| Pillar | Quality bar |
+|--------|-------------|
+| Learn | Complete skill sequences (intro → guided → applied → independent → Knowledge check). Diverse activity forms over time (implementation, debugging, refactoring, prediction). |
+| Projects | Multi-stage deliverables that produce working software (forms, CRUD, state, loading/error). Distinct from Learn drills on the same topic. |
+| Interview | Independent problem-solving **and** explanation. Includes a dedicated **LeetCode / patterns** subsection (coding drills) plus room for explanation, design, and review forms later. |
+| Knowledge | Why it works — prediction, comparison, scenario, misconception ID — not Interview recipe recall. Breadth across JS, browser, async, practices, architecture, testing, HTTP, data. |
 
-*Gate impact:* still green; optional future pedagogy rules for “L2 contains function/return” and “accepted must exercise skill constraint.”
+### Teaching-first hint ladder (all coding pillars; especially LeetCode)
 
-### Phase 1 — Finish the Variables pattern everywhere (2–4 weeks)
+Hints are a core teaching feature. The failure mode is not “revealing the answer” — it is revealing code **without** the reasoning that produces it. Ladders are cumulative; a beginner should be able to follow 1→4 and succeed.
 
-4. For each early Learn section through `loops-and-iteration`, add one **independent transfer** + one Knowledge **concept-check** (mirror Variables evidence sequence).
-5. Author Learn `javascript.array_methods` lesson cluster; tag existing composition items that already use map/filter/reduce; clear baseline uncovered skill.
-6. Relocate or rewrite `js-array-first-elem-001`; repair `js-parse-api-json-050` skill tag; add a real fetch exercise.
+| Level | Purpose | Content |
+|------:|---------|---------|
+| 1 | Understand | Problem meaning, constraints, underlying concept |
+| 2 | Approach | Algorithm / strategy and relevant language features |
+| 3 | Implement | Pseudocode, partial structure, practical guidance |
+| 4 | Solution | Full working solution **with** brief explanation |
 
-### Phase 2 — Projects become products (3–5 weeks)
+### Learn module sequence (illustrative long-term target)
 
-7. Redesign tip / filtered-list / HTTP / cache Projects into multi-surface apps (UI + state + at least one non-`functionReturns` check type), per `docs/05`.
-8. Keep `click-counter` / `task-board` as templates; deepen DOM contracts beyond `console.log`.
-9. Add one Project each for `javascript.async` and `engineering.practices` (or deliberately retire empty categories from coverage expectations).
+Introduction → Guided practice → Applied practice → Independent challenge → Knowledge assessment. Variables (`js-create-variable-004` → `js-transfer-variables-008` → `variables-concept-check`) is the internal model to extend. Activity-type mix is a direction, not a hard quota.
 
-### Phase 3 — Interview shelf repair (ongoing batches)
+### Interview structure direction
 
-10. **Replace or promote** arrays-and-strings easies; add ≥3 medium + 1 hard (closes 2 baseline gaps).
-11. Add real sorting mediums/hard (merge intervals already exists elsewhere — add sort-strategy problems that are not hashing).
-12. Fill graphs medium/hard; then batch remaining hard gaps (greedy, design, intervals, …).
-13. Set `progression: intro|standard|advanced` on all Interview problems; keep hard out of intro (already enforced).
+Keep Interview as the problem-solving pillar, but **separate LeetCode/pattern coding** as an explicit subsection (catalog UX / metadata in a later MR) so the rest of Interview can grow explanation and design without pretending every item is a timed coding test. Scoring remains incidental to teaching.
 
-### Phase 4 — Rebalance Knowledge (parallel with Phase 3)
+### Flagship Projects (before speculative runtime expansion)
 
-14. Cap new `algorithms.patterns` sets; convert Interview-mirror quizzes into pattern-concept or distractor-rich items like `leetcode-core-patterns-review`.
-15. Grow fundamentals / modern_es6 / practices / async / DOM Knowledge; raise `predict-output` and add comparison/scenario archetypes.
-16. Prefer cross-links to Learn skills over Interview problem IDs in quiz stems.
-
-### Phase 5 — Tooling (optional, after content batches)
-
-17. Extend pedagogical findings: early hint-code detection; accepted-fixture skill constraints; minimum rejected diversity; archetype presence warnings.
-18. Quiet `content:lint` guidance/tags “normalized” spam so unknown-tag signal is visible.
-19. Do **not** inflate coverage baseline; close gaps with content.
+Target deliverables (multi-stage): Tip Calculator (form/validation), Task Manager, Shopping Cart, Form Builder, API Dashboard, Data Cache (TTL/invalidation), Test Harness, Expense Tracker, Search Interface, Component System. **Verify existing DOM/worker evaluators before authoring larger apps** — do not expand the runtime speculatively.
 
 ---
 
-## 9. Recommendations for depth and diversity
+## 9. Revised MR roadmap
 
-1. **Orthogonal pillars, not cloned catalogs** — Learn teaches the move; Interview stresses it under interview constraints; Knowledge checks the mental model; Projects compose skills into an artifact. Kill Learn↔Projects function clones.
-2. **Honor AUTHORING archetypes with quotas** — e.g. per Learn section ≥1 non-implementation form; Interview backlog for explanation/design/review; Knowledge ≥20% predict-output/comparison/scenario.
-3. **Bridge skills before Interview depth** — short Learn intros for DP/BFS/graphs/heaps before learners only meet them in timed problems.
-4. **Fixture policy** — ≥2 rejected misconception fixtures for guided/interview; accepted fixtures must fail if they bypass the taught method when the method is the objective.
-5. **Hint policy** — L1 concept, L2 strategy, L3 scaffold, L4 solution; ban solution-shaped L1/L2 even if not equal to reference.
-6. **Coverage strategy** — prioritize arrays-and-strings + sorting + graphs over more DP mediums (DP already deepen-only).
-7. **Evidence sequences** — treat Variables as the gold template; replicate for conditionals, arrays, functions, async.
-8. **Practical relevance** — DOM Projects should assert DOM state; async should touch fetch or a fake network seam; HTTP Project should not be only string classifiers if the skill is “web.”
+| MR | Scope | Status |
+|----|-------|--------|
+| 01 | Repair fixture / assessment integrity defects | **Done** (see §12) |
+| 02 | Repair premature solution disclosure → teaching hint ladders | **Done** (seed set; expand later) |
+| 03 | Establish pillar-specific educational acceptance standards | Planned |
+| 04 | Complete early Learn transfer + concept-check sequences | Planned |
+| 05 | Array methods coverage + sequencing corrections | Planned |
+| 06 | Debugging, refactoring, prediction exercises | Planned |
+| 07 | Redesign existing Projects into working applications | Planned (**elevate over Interview volume**) |
+| 08 | Expand practical Projects | Planned |
+| 09 | Interview categorization + difficulty + LeetCode subsection | Planned |
+| 10 | Priority Interview coverage gaps | Planned |
+| 11 | Rebalance Knowledge toward engineering subjects | Planned |
+| 12 | Strengthen pedagogical quality gates | Planned |
+| 13 | Full curriculum acceptance audit | Planned |
+
+### Implementation constraints (all MRs)
+
+- Preserve content IDs and recorded progress wherever possible; bump `revision` when objectives/checks change.
+- Prefer YAML-only changes on established schemas/evaluators.
+- Do not weaken tests; do not inflate coverage baselines; no new backend deps without approval.
+- Run **behavioral** curriculum fixtures, not only structural/pedagogical gates.
+- Where evaluators cannot enforce a learning objective, **document the limitation** — do not pretend it is solved.
 
 ---
 
@@ -399,17 +409,49 @@ All 31 are severity **`finding`** (non-blocking). None are regressions beyond `c
 
 | Source | Role |
 |--------|------|
-| `pnpm content:gate -- --json --skip-behavioral` | 31 coverage findings; 0 pedagogical/structural errors |
-| `pnpm content:lint` | 546 warnings classified |
-| `packages/learning-engine` catalog loader + `findingsForCatalog` / `runCoverageGate` | Inventory + skill matrix |
-| `content/coverage-targets.yaml`, `coverage-baseline.yaml`, `skills.yaml`, `categories.yaml` | Targets and allowlists |
-| `docs/AUTHORING.md`, `docs/04`–`07`, `docs/11`, `docs/18` | Intended educational bar |
-| Qualitative sampling of Learn sections, all 9 Projects, 12+ Interview, 10+ Knowledge | Strong/weak exemplars |
-
-**Artifact:** this document. Raw inventory dump used during the audit: `/tmp/curriculum-inventory.json` (ephemeral).
+| `pnpm content:gate` (+ behavioral fixtures) | Structural / pedagogical / coverage / fixture execution |
+| `pnpm content:lint` | Style warnings (mostly noise; see §3) |
+| Catalog loader + qualitative review | Inventory and exemplars |
+| Product direction (2026-12-12) | Pillar identities, teaching-first hints, Projects-before-Interview, MR table |
 
 ---
 
-## 11. Suggested next action (when leaving read-only)
+## 11. Next action after MR01–02
 
-Start **Phase 0** fixture/hint integrity on the named IDs — highest educational ROI, lowest schema risk, no baseline churn — then Phase 1 evidence sequences + `array_methods` so the coverage gate can drop its only uncovered-skill allowance deliberately.
+MR03 acceptance standards + MR04 Learn transfer/concept-check sequences. Do not expand Interview volume until Projects redesign (MR07) is underway. Close `javascript.array_methods` in MR05 without baseline inflation.
+
+---
+
+## 12. MR01–MR02 execution report (2026-12-12)
+
+### Corrected content IDs
+
+| ID | Change |
+|----|--------|
+| `js-const-vs-let-014` | Removed closed-form accepted fixture; accepted = `let` while-loop; teaching hints; **limitation** below |
+| `js-binary-search-056` | Removed `indexOf` accepted; accepted = recursive halving; added failing off-by-one reject; teaching hints; **limitation** below |
+| `js-array-push-immutable-016` | `demoImmutableAdd` returns `{ result, original }`; push mutation **rejected by checks** |
+| `js-project-click-display-001` | DOM harness `demoShowCount` re-reads `#count`; literal-without-node **rejected** |
+| `js-project-status-show-001` | Same pattern for `#status` / `demoShowStatus` |
+| `js-interview-find-median-stream-001` | Removed full-sort accepted; dual-half alternate kept; teaching hints; **limitation** below |
+| Hint ladders (MR02 seed) | `js-compound-or-101`, `js-arrow-triple-099`, `js-promise-resolve-048`, `js-strict-equal-096`, `js-test-assert-080`, `js-interview-reverse-array`, `js-interview-path-exists`, `js-interview-clone-graph`, plus integrity IDs above |
+
+### Newly rejected misconceptions (now fail checks)
+
+- `js-array-push-immutable-016` — `mutates with push`
+- `js-project-click-display-001` / `js-project-status-show-001` — `return literal without DOM node`
+- `js-binary-search-056` — `off-by-one mid exclusive`
+- `js-interview-find-median-stream-001` — `average of first and last only`
+
+### Unresolved evaluator limitations (do not claim solved)
+
+| Objective | Limitation |
+|-----------|------------|
+| Force `let`+loop on `js-const-vs-let-014` | Closed-form `return limit > 0 ? limit : 0` is **observationally equivalent** under `functionReturns`. Cannot list as rejected without failing the fixture gate. No AST/source-shape checks. |
+| Forbid `indexOf` / linear search on `js-binary-search-056` | Correct indexes still pass return-value checks. Endorsement removed; runtime cannot reject. |
+| Forbid single-buffer full sort on median stream | Same medians as dual-half design. Instruction + accepted fixtures no longer endorse it; checks cannot detect structure. |
+| Native DOM assertions | No `elementExists` / `textContentEquals` check types. Worked around with demo harnesses that `getElementById` after render — still YAML-only, not a new evaluator. |
+
+### Constraints honored
+
+YAML-only; IDs preserved; revisions bumped where checks/starters changed; no baseline inflation; no evaluator/schema expansion.

@@ -105,15 +105,23 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Create const map = new Map(). If !node return null. If map.has(node) return map.get(node).
+        Understand: you must deep-copy nodes and edges. Cycles mean the same original node
+        can be reached twice — you need a visited map from original → clone so you do not
+        recurse forever or duplicate nodes.
     - level: 2
       message: >-
-        Otherwise create clone = { val: node.val, neighbors: [] }, map.set(node, clone), then fill neighbors.
+        Approach: DFS/BFS with a `Map`. If the node is null, return null. If it is already
+        in the map, return the stored clone. Otherwise create `{ val, neighbors: [] }`,
+        register it in the map before walking neighbors, then fill `neighbors` with clones.
     - level: 3
       message: >-
-        For each neighbor of node, push cloneGraph(neighbor) — the Map prevents re-cloning and breaks cycles.
+        Implement: `const map = new Map()` (or pass it as a default arg). After
+        `map.set(node, clone)`, for each neighbor push `cloneGraph(neighbor, map)` into
+        `clone.neighbors`.
     - level: 4
       message: |
+        Solution:
+
         function cloneGraph(node, map = new Map()) {
           if (!node) return null;
           if (map.has(node)) return map.get(node);

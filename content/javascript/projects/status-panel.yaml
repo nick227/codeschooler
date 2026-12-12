@@ -12,38 +12,66 @@ skills:
   - javascript.strings
 milestones:
   - id: js-project-status-panel-show
-    revision: 1
+    revision: 2
     title: Show Status
     summary: Render a status paragraph with starter text.
     challenge:
       id: js-project-status-show-001
-      revision: 1
+      revision: 2
       language: javascript
       title: Show Status
       instruction: >-
-        Create a paragraph with id `status` inside `#preview-root`. Set its text
-        to `idle`, then `console.log` that text.
+        Implement `renderStatus()` so it creates a paragraph with id `status`
+        inside `#preview-root`, sets its text to `idle`, and returns that text.
+        Keep `demoShowStatus()` as written — it re-reads `#status` from the DOM
+        after you render, so returning a literal without creating the element will fail.
       starterCode: |
-        // Create #status with text idle and log it
+        function renderStatus() {
+          // Create #status with text "idle" inside #preview-root and return its text
+        }
+
+        function demoShowStatus() {
+          renderStatus();
+          const el = document.getElementById("status");
+          return el ? el.textContent : null;
+        }
       skills: [javascript.dom_selection]
       guidance: supported
       checks:
-        - {type: outputEquals, value: "idle"}
+        - {type: functionExists, name: renderStatus}
+        - {type: functionExists, name: demoShowStatus}
+        - {type: functionReturns, name: demoShowStatus, args: [], value: "idle"}
       hints:
         - level: 1
-          message: Create an element, set id and textContent, append to preview-root.
+          message: >-
+            Understand: the grader does not trust console output alone. After your render
+            function runs, it looks up `#status` in the document and reads `textContent`.
         - level: 2
-          message: 'textContent should be "idle".'
+          message: >-
+            Approach: create an element, set `id = "status"` and `textContent = "idle"`,
+            append it to `#preview-root`, and return the text you set.
         - level: 3
-          message: console.log the status text after appending.
+          message: >-
+            Implement: `const root = document.getElementById("preview-root")`, then
+            `createElement`, assign fields, `appendChild`, `return status.textContent`.
         - level: 4
           message: |
-            const root = document.getElementById("preview-root");
-            const status = document.createElement("p");
-            status.id = "status";
-            status.textContent = "idle";
-            root.appendChild(status);
-            console.log(status.textContent);
+            Solution:
+
+            function renderStatus() {
+              const root = document.getElementById("preview-root");
+              const status = document.createElement("p");
+              status.id = "status";
+              status.textContent = "idle";
+              root.appendChild(status);
+              return status.textContent;
+            }
+
+            function demoShowStatus() {
+              renderStatus();
+              const el = document.getElementById("status");
+              return el ? el.textContent : null;
+            }
       reward: {xp: 25}
       requiresRun: true
       runtime: &domRuntime
@@ -53,30 +81,65 @@ milestones:
         capabilities: {network: false, storage: false, timers: false, dom: true}
       authoring:
         referenceSolution: |
-          const root = document.getElementById("preview-root");
-          const status = document.createElement("p");
-          status.id = "status";
-          status.textContent = "idle";
-          root.appendChild(status);
-          console.log(status.textContent);
+          function renderStatus() {
+            const root = document.getElementById("preview-root");
+            const status = document.createElement("p");
+            status.id = "status";
+            status.textContent = "idle";
+            root.appendChild(status);
+            return status.textContent;
+          }
+
+          function demoShowStatus() {
+            renderStatus();
+            const el = document.getElementById("status");
+            return el ? el.textContent : null;
+          }
         acceptedSolutions:
-          - name: log literal
+          - name: div element
             source: |
-              const root = document.getElementById("preview-root");
-              const status = document.createElement("p");
-              status.id = "status";
-              status.textContent = "idle";
-              root.appendChild(status);
-              console.log("idle");
+              function renderStatus() {
+                const root = document.getElementById("preview-root");
+                const status = document.createElement("div");
+                status.id = "status";
+                status.textContent = "idle";
+                root.appendChild(status);
+                return status.textContent;
+              }
+
+              function demoShowStatus() {
+                renderStatus();
+                const el = document.getElementById("status");
+                return el ? el.textContent : null;
+              }
         rejectedSolutions:
           - name: wrong starter text
             source: |
-              const root = document.getElementById("preview-root");
-              const status = document.createElement("p");
-              status.id = "status";
-              status.textContent = "ready";
-              root.appendChild(status);
-              console.log(status.textContent);
+              function renderStatus() {
+                const root = document.getElementById("preview-root");
+                const status = document.createElement("p");
+                status.id = "status";
+                status.textContent = "ready";
+                root.appendChild(status);
+                return status.textContent;
+              }
+
+              function demoShowStatus() {
+                renderStatus();
+                const el = document.getElementById("status");
+                return el ? el.textContent : null;
+              }
+          - name: return literal without DOM node
+            source: |
+              function renderStatus() {
+                return "idle";
+              }
+
+              function demoShowStatus() {
+                renderStatus();
+                const el = document.getElementById("status");
+                return el ? el.textContent : null;
+              }
 
   - id: js-project-status-panel-update
     revision: 1

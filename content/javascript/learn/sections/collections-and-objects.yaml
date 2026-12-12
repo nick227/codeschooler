@@ -433,15 +433,23 @@ lessons:
     summary: Add items to arrays without mutating original state references.
     challenges:
       - id: js-array-push-immutable-016
-        revision: 1
+        revision: 2
         language: javascript
         title: Add Item Immutably
         instruction: >-
-          Complete `addItemUnmutated(list, item)` so it returns a NEW array containing all elements of `list` plus `item` at the end.
-          Do NOT use `list.push()` because `list` must not be mutated!
+          Complete `addItemUnmutated(list, item)` so it returns a NEW array containing
+          all elements of `list` plus `item` at the end. Do not mutate `list`
+          (no `push` / in-place edits). Keep `demoImmutableAdd()` as written — it
+          proves the original array is unchanged.
         starterCode: |
           function addItemUnmutated(list, item) {
             // Return a new array without mutating list
+          }
+
+          function demoImmutableAdd() {
+            const original = ["a", "b"];
+            const result = addItemUnmutated(original, "c");
+            return { result, original };
           }
         skills: [javascript.arrays, javascript.es6_destructuring, javascript.functions]
         level: 5
@@ -451,6 +459,8 @@ lessons:
         checks:
           - type: functionExists
             name: addItemUnmutated
+          - type: functionExists
+            name: demoImmutableAdd
           - type: functionReturns
             name: addItemUnmutated
             args: [["a", "b"], "c"]
@@ -459,17 +469,35 @@ lessons:
             name: addItemUnmutated
             args: [[10], 20]
             value: [10, 20]
+          - type: functionReturns
+            name: demoImmutableAdd
+            args: []
+            value: { result: ["a", "b", "c"], original: ["a", "b"] }
         hints:
           - level: 1
-            message: Array `.push()` mutates the existing array, which breaks reactive UI state tracking.
+            message: >-
+              Understand: callers often keep a reference to `list`. If you `push` onto it,
+              every other holder of that reference sees the change — that is mutation.
           - level: 2
-            message: Use the array spread operator `[...list, item]` or `list.concat(item)`.
+            message: >-
+              Approach: build a brand-new array that copies the old elements and appends
+              `item`. Spread (`[...list, item]`) or `list.concat(item)` both create a new array.
           - level: 3
-            message: "return [...list, item];"
+            message: >-
+              Implement: `return [...list, item];` — do not call `list.push(item)` before returning.
+              `demoImmutableAdd` will fail if `original` grows.
           - level: 4
             message: |
+              Solution — copy-on-write append:
+
               function addItemUnmutated(list, item) {
                 return [...list, item];
+              }
+
+              function demoImmutableAdd() {
+                const original = ["a", "b"];
+                const result = addItemUnmutated(original, "c");
+                return { result, original };
               }
         reward:
           xp: 45
@@ -480,17 +508,47 @@ lessons:
             function addItemUnmutated(list, item) {
               return [...list, item];
             }
+
+            function demoImmutableAdd() {
+              const original = ["a", "b"];
+              const result = addItemUnmutated(original, "c");
+              return { result, original };
+            }
           acceptedSolutions:
             - name: concat method
               source: |
                 function addItemUnmutated(list, item) {
                   return list.concat(item);
                 }
+
+                function demoImmutableAdd() {
+                  const original = ["a", "b"];
+                  const result = addItemUnmutated(original, "c");
+                  return { result, original };
+                }
           rejectedSolutions:
             - name: prepends item instead of appending
               source: |
                 function addItemUnmutated(list, item) {
                   return [item, ...list];
+                }
+
+                function demoImmutableAdd() {
+                  const original = ["a", "b"];
+                  const result = addItemUnmutated(original, "c");
+                  return { result, original };
+                }
+            - name: mutates with push
+              source: |
+                function addItemUnmutated(list, item) {
+                  list.push(item);
+                  return list;
+                }
+
+                function demoImmutableAdd() {
+                  const original = ["a", "b"];
+                  const result = addItemUnmutated(original, "c");
+                  return { result, original };
                 }
 
   - id: object-transformation
