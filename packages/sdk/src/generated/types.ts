@@ -492,6 +492,25 @@ export interface components {
             value?: unknown;
             args?: unknown[];
         };
+        RuntimeCapabilities: {
+            network: false | string[];
+            storage: false | "local";
+            timers: boolean;
+            dom: boolean;
+        };
+        /** @description Sandbox needs for client Run. Declared per challenge so DOM exercises use the opaque-origin iframe and language exercises use the Worker. Must stay on the public Challenge projection — noAdditional strips undeclared fields and the workspace falls back to a non-DOM Worker. */
+        RuntimeManifest: {
+            /** @enum {string} */
+            environment: "worker" | "dom";
+            timeoutMs: number;
+            maxOutputBytes: number;
+            capabilities: components["schemas"]["RuntimeCapabilities"];
+        };
+        LearningEvidence: {
+            sequenceId: string;
+            /** @enum {string} */
+            role: "guided-practice" | "transfer";
+        };
         Challenge: {
             id: string;
             revision: number;
@@ -510,6 +529,8 @@ export interface components {
                 lowHintBonusXp?: number;
             };
             requiresRun: boolean;
+            runtime: components["schemas"]["RuntimeManifest"];
+            evidence?: components["schemas"]["LearningEvidence"];
         };
         AttemptInput: {
             clientAttemptId: string;

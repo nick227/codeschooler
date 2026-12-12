@@ -12,7 +12,11 @@ describe('public curriculum projection', () => {
 
     expect(challenge).not.toHaveProperty('hints')
     expect(challenge).not.toHaveProperty('authoring')
-    expect(challenge).toMatchObject({ revision: 1, requiresRun: false })
+    expect(challenge).toMatchObject({
+      revision: 1,
+      requiresRun: false,
+      runtime: { environment: 'worker', capabilities: { dom: false } },
+    })
   })
 
   it('never exposes quiz answers or explanations', () => {

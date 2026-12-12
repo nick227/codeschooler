@@ -162,9 +162,57 @@ components:
           type: array
           items: {}
 
+    RuntimeCapabilities:
+      type: object
+      additionalProperties: false
+      required: [network, storage, timers, dom]
+      properties:
+        network:
+          oneOf:
+            - type: boolean
+              enum: [false]
+            - type: array
+              items: { type: string, format: uri }
+              minItems: 1
+        storage:
+          oneOf:
+            - type: boolean
+              enum: [false]
+            - type: string
+              enum: [local]
+        timers: { type: boolean }
+        dom: { type: boolean }
+
+    RuntimeManifest:
+      description: >-
+        Sandbox needs for client Run. Declared per challenge so DOM exercises
+        use the opaque-origin iframe and language exercises use the Worker.
+        Must stay on the public Challenge projection — noAdditional strips
+        undeclared fields and the workspace falls back to a non-DOM Worker.
+      type: object
+      additionalProperties: false
+      required: [environment, timeoutMs, maxOutputBytes, capabilities]
+      properties:
+        environment:
+          type: string
+          enum: [worker, dom]
+        timeoutMs: { type: integer, minimum: 100, maximum: 10000 }
+        maxOutputBytes: { type: integer, minimum: 256, maximum: 1048576 }
+        capabilities: { $ref: '#/components/schemas/RuntimeCapabilities' }
+
+    LearningEvidence:
+      type: object
+      additionalProperties: false
+      required: [sequenceId, role]
+      properties:
+        sequenceId: { type: string, minLength: 1 }
+        role:
+          type: string
+          enum: [guided-practice, transfer]
+
     Challenge:
       type: object
-      required: [id, revision, language, title, instruction, starterCode, skills, guidance, checks, reward, requiresRun]
+      required: [id, revision, language, title, instruction, starterCode, skills, guidance, checks, reward, requiresRun, runtime]
       properties:
         id: { type: string }
         revision: { type: integer, minimum: 1 }
@@ -189,6 +237,8 @@ components:
             firstPassBonusXp: { type: integer }
             lowHintBonusXp: { type: integer }
         requiresRun: { type: boolean }
+        runtime: { $ref: '#/components/schemas/RuntimeManifest' }
+        evidence: { $ref: '#/components/schemas/LearningEvidence' }
 
     # --- Attempts / progress (DB-backed user state) ---
 
