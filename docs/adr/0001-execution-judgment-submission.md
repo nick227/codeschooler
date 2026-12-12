@@ -12,4 +12,4 @@ We deepen `packages/evaluators` as the single **Judgment** module. **Execution**
 
 ## Consequences
 
-MR01 characterizes current browser/server Judgment drift (including known defects). MR02 unifies Judgment without changing Submission accounting or public API shapes. MR03 shares minimal-DOM only after Judgment is unified. Sandbox wrap consolidation (later) stays cautious: host differences are real adapters, not accidental forks.
+MR01 characterized browser/server Judgment drift. MR02 deepens `packages/evaluators` as shared Judgment and removes the QuickJS private probe/evaluate fork; Submission accounting and public API shapes stay unchanged. MR03 shares minimal-DOM next. Sandbox wrap consolidation (later) stays cautious: host differences are real adapters, not accidental forks.

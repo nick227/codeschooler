@@ -1,20 +1,18 @@
 /**
- * MR01 characterization — documents current Judgment behavior without changing it.
- *
- * KNOWN DRIFT cases are temporary baselines. MR02 supersedes them with parity
- * requirements against the unified Check-judgment module (see docs/adr/0001).
+ * MR02 Judgment parity — supersedes MR01 KNOWN DRIFT baselines.
+ * Browser probes + Judgment now match the shared Check-judgment module.
  */
 import type { ChallengeCheck } from '@code-trainer/content-schema'
 import type { ExecutionResult } from '@code-trainer/language-javascript'
 import { describe, expect, it } from 'vitest'
 import { evaluateChecks } from '../evaluate'
-import { probesForChecks } from '../probes'
+import { checkCallExpression, probesForChecks } from '../probes'
 
 function execution(overrides: Partial<ExecutionResult> = {}): ExecutionResult {
   return { success: true, logs: [], probes: {}, durationMs: 1, ...overrides }
 }
 
-describe('MR01 Judgment characterization (browser evaluators)', () => {
+describe('MR02 Judgment parity (browser evaluators)', () => {
   it('emits typeof + name probes for variableEquals', () => {
     expect(probesForChecks([{ type: 'variableEquals', name: 'score', value: 10 }])).toEqual([
       'typeof score',
@@ -30,38 +28,34 @@ describe('MR01 Judgment characterization (browser evaluators)', () => {
     expect(outcomes[0]?.passed).toBe(true)
   })
 
-  /**
-   * KNOWN DRIFT — MR02 SUPERSEDES.
-   * evaluateChecks supports arrayEquals/objectEquals, but probesForChecks does
-   * not request value probes, so browser Execution never supplies them.
-   */
-  it('KNOWN DRIFT (MR02 supersedes): probesForChecks omits arrayEquals and objectEquals', () => {
+  it('requests arrayEquals and objectEquals value probes', () => {
     const checks: ChallengeCheck[] = [
       { type: 'arrayEquals', name: 'items', value: [1, 2] },
       { type: 'objectEquals', name: 'bag', value: { a: 1 } },
     ]
-    expect(probesForChecks(checks)).toEqual([])
+    expect(probesForChecks(checks)).toEqual([
+      'typeof items',
+      'items',
+      'typeof bag',
+      'bag',
+    ])
   })
 
-  /**
-   * KNOWN DRIFT — MR02 SUPERSEDES.
-   * Browser probe keys serialize args with ", " (comma + space).
-   * Server AuthoritativeEvaluationService uses "," (comma only).
-   */
-  it('KNOWN DRIFT (MR02 supersedes): functionReturns probe keys use comma+space', () => {
+  it('uses a single canonical functionReturns probe key (comma+space)', () => {
     const checks: ChallengeCheck[] = [
       { type: 'functionReturns', name: 'add', args: [2, 3], value: 5 },
     ]
-    const probes = probesForChecks(checks)
-    expect(probes).toContain('add(2, 3)')
-    expect(probes).not.toContain('add(2,3)')
+    const key = checkCallExpression('add', [2, 3])
+    expect(key).toBe('add(2, 3)')
+    expect(probesForChecks(checks)).toContain(key)
+    expect(probesForChecks(checks)).not.toContain('add(2,3)')
   })
 
-  it('KNOWN DRIFT (MR02 supersedes): functionReturns judgment looks up comma+space keys only', () => {
+  it('judges functionReturns only with the canonical probe key', () => {
     const checks: ChallengeCheck[] = [
       { type: 'functionReturns', name: 'add', args: [2, 3], value: 5 },
     ]
-    const withBrowserKey = evaluateChecks(
+    const withCanonical = evaluateChecks(
       checks,
       execution({
         probes: {
@@ -70,7 +64,7 @@ describe('MR01 Judgment characterization (browser evaluators)', () => {
         },
       }),
     )
-    const withServerKey = evaluateChecks(
+    const withLegacyServerKey = evaluateChecks(
       checks,
       execution({
         probes: {
@@ -79,7 +73,7 @@ describe('MR01 Judgment characterization (browser evaluators)', () => {
         },
       }),
     )
-    expect(withBrowserKey[0]?.passed).toBe(true)
-    expect(withServerKey[0]?.passed).toBe(false)
+    expect(withCanonical[0]?.passed).toBe(true)
+    expect(withLegacyServerKey[0]?.passed).toBe(false)
   })
 })

@@ -1,5 +1,6 @@
 import type { ChallengeCheck } from '@code-trainer/content-schema'
 import type { ExecutionResult } from '@code-trainer/language-javascript'
+import { checkCallExpression } from './probes'
 
 export interface CheckOutcome {
   check: ChallengeCheck
@@ -9,10 +10,6 @@ export interface CheckOutcome {
 }
 
 type CheckEvaluator = (check: ChallengeCheck, result: ExecutionResult) => CheckOutcome
-
-function callExpression(name: string, args: unknown[]): string {
-  return `${name}(${args.map((argument) => JSON.stringify(argument)).join(', ')})`
-}
 
 const evaluatorRegistry = {
   variableExists: ((check, result) => {
@@ -52,7 +49,7 @@ const evaluatorRegistry = {
   functionReturns: ((check, result) => {
     if (check.type !== 'functionReturns') return incompatibleCheck(check)
     const typeProbe = result.probes[`typeof ${check.name}`]
-    const callProbe = result.probes[callExpression(check.name, check.args ?? [])]
+    const callProbe = result.probes[checkCallExpression(check.name, check.args ?? [])]
     const passed = Boolean(
       typeProbe?.ok && typeProbe.value === 'function' && callProbe?.ok && deepEqual(callProbe.value, check.value),
     )

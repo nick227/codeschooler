@@ -1,5 +1,7 @@
 import { getQuickJS } from 'quickjs-emscripten'
 import type { Challenge } from '@code-trainer/content-schema'
+import { evaluateChecks, isComplete, probesForChecks } from '@code-trainer/evaluators'
+import type { ExecutionResult } from '@code-trainer/language-javascript'
 import { parse } from 'acorn'
 import { randomBytes } from 'node:crypto'
 import { DOM_PRELUDE } from './domPrelude'
@@ -10,10 +12,9 @@ const STACK_BYTES = 512 * 1024
 const OUTPUT_BYTES = 32 * 1024
 
 /**
- * Server correctness authority. A fresh QuickJS WASM isolate receives only
- * ECMAScript intrinsics (plus an optional in-isolate DOM prelude for
- * environment: 'dom'): no Node process, filesystem, network, storage, or
- * application credentials are installed in its global object.
+ * Server Execution + Submission authority. A fresh QuickJS WASM isolate runs
+ * learner source (plus optional DOM prelude). Judgment is delegated to
+ * packages/evaluators — the same module the browser Check path uses.
  */
 export class AuthoritativeEvaluationService {
   async check(source: string, challenge: Challenge, lastSuccessfulRunSource?: string) {
@@ -51,12 +52,12 @@ export class AuthoritativeEvaluationService {
 
       const dumped = context.dump(evaluated.value) as {
         logs?: string[]
-        probes?: Record<string, { ok: boolean; value?: unknown; error?: string }>
+        probes?: ExecutionResult['probes']
         outputTruncated?: boolean
         runtimeError?: string
       }
       evaluated.value.dispose()
-      const execution = {
+      const execution: ExecutionResult = {
         success: dumped.runtimeError === undefined,
         logs: dumped.logs ?? [],
         probes: dumped.probes ?? {},
@@ -83,7 +84,7 @@ export class AuthoritativeEvaluationService {
         probes: {},
         durationMs: timeoutMs,
         ...(timedOut ? { timedOut: true } : {}),
-      },
+      } satisfies ExecutionResult,
       outcomes: [],
       checksPassed: false,
       complete: false,
@@ -92,45 +93,7 @@ export class AuthoritativeEvaluationService {
   }
 }
 
-function probesForChecks(checks: Challenge['checks']): string[] {
-  const probes = new Set<string>()
-  for (const check of checks) {
-    if (check.type === 'variableExists' || check.type === 'variableEquals' || check.type === 'functionExists' || check.type === 'arrayEquals' || check.type === 'objectEquals') {
-      probes.add(`typeof ${check.name}`)
-      // variable/array/object equality compares the variable's runtime value
-      if (check.type === 'variableEquals' || check.type === 'arrayEquals' || check.type === 'objectEquals') probes.add(check.name)
-    } else if (check.type === 'functionReturns') {
-      const args = check.args ?? []
-      probes.add(`typeof ${check.name}`)
-      probes.add(`${check.name}(${args.map((arg) => JSON.stringify(arg)).join(',')})`)
-    }
-  }
-  return [...probes]
-}
-
-function evaluateChecks(checks: Challenge['checks'], execution: { logs: string[]; probes: Record<string, { ok: boolean; value?: unknown }> }) {
-  return checks.map((check) => {
-    let passed = false
-    if (check.type === 'variableExists') passed = execution.probes[`typeof ${check.name}`]?.value !== 'undefined'
-    if (check.type === 'variableEquals') passed = deepEqual(execution.probes[check.name]?.value, check.value)
-    if (check.type === 'functionExists') passed = execution.probes[`typeof ${check.name}`]?.value === 'function'
-    if (check.type === 'functionReturns') {
-      const args = check.args ?? []
-      passed = deepEqual(execution.probes[`${check.name}(${args.map((arg) => JSON.stringify(arg)).join(',')})`]?.value, check.value)
-    }
-    if (check.type === 'arrayEquals') passed = Array.isArray(execution.probes[check.name]?.value) && deepEqual(execution.probes[check.name]?.value, check.value)
-    if (check.type === 'objectEquals') passed = typeof execution.probes[check.name]?.value === 'object' && execution.probes[check.name]?.value !== null && !Array.isArray(execution.probes[check.name]?.value) && deepEqual(execution.probes[check.name]?.value, check.value)
-    if (check.type === 'outputEquals') {
-      const expected = typeof check.value === 'string' ? check.value : String(check.value)
-      passed = execution.logs.join('\n').trim() === expected.trim()
-    }
-    if (check.type === 'outputContains') passed = execution.logs.join('\n').includes(check.value)
-    return { passed }
-  })
-}
-
-function isComplete(outcomes: Array<{ passed: boolean }>) { return outcomes.length > 0 && outcomes.every(({ passed }) => passed) }
-
+/** QuickJS-only Execution wrap — Judgment stays in packages/evaluators. */
 function buildSandboxProgram(source: string, probes: string[], maxOutputBytes: number, nonce: string): string {
   const prefix = `__ct_${nonce}_`
   const n = (name: string) => `${prefix}${name}`
@@ -142,16 +105,4 @@ function buildSandboxProgram(source: string, probes: string[], maxOutputBytes: n
     const console={log:(...a)=>{const s=a.map(v=>typeof v==='string'?v:JSON.stringify(v)).join(' ');const x=${n('size')}(s);if(${n('bytes')}+x<=${maxOutputBytes}){${n('logs')}.push(s);${n('bytes')}+=x}else{${n('truncated')}=true}},warn:(...a)=>console.log(...a),error:(...a)=>console.log(...a),info:(...a)=>console.log(...a)};
     try { ${source}\n const ${n('learnerLogs')}=${n('logs')}.slice(); const ${n('probes')}={}; ${statements}\n return {logs:${n('learnerLogs')},probes:${n('probes')},outputTruncated:${n('truncated')}}; }
     catch(${n('runtimeError')}){return {logs:${n('logs')},probes:{},outputTruncated:${n('truncated')},runtimeError:${n('runtimeError')}&&${n('runtimeError')}.message?String(${n('runtimeError')}.message):String(${n('runtimeError')})}}`
-}
-
-function deepEqual(a: unknown, b: unknown): boolean {
-  if (Object.is(a, b)) return true
-  if (typeof a !== 'object' || a === null || typeof b !== 'object' || b === null) return false
-  if (Array.isArray(a) || Array.isArray(b)) {
-    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((value, index) => deepEqual(value, b[index]))
-  }
-  const left = a as Record<string, unknown>
-  const right = b as Record<string, unknown>
-  const keys = Object.keys(left)
-  return keys.length === Object.keys(right).length && keys.every((key) => Object.prototype.hasOwnProperty.call(right, key) && deepEqual(left[key], right[key]))
 }

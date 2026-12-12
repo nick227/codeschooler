@@ -1,4 +1,4 @@
-export { probesForChecks } from './probes'
+export { probesForChecks, checkCallExpression } from './probes'
 export { evaluateChecks, isComplete } from './evaluate'
 export type { CheckOutcome } from './evaluate'
 export { checkChallenge, runChallenge, runProgram } from './run'
