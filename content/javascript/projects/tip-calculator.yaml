@@ -1,22 +1,36 @@
 id: js-project-tip-calculator
-revision: 1
+revision: 2
 category: javascript.fundamentals
 title: Tip Calculator
-description: Turn two numeric inputs into a useful result.
-skills: [javascript.variables, javascript.numbers, javascript.arithmetic, javascript.functions]
+description: >-
+  Build a tip calculator people can trust — validate inputs, compute tip and
+  total, then show a short receipt in the preview.
+skills:
+  - javascript.variables
+  - javascript.numbers
+  - javascript.arithmetic
+  - javascript.functions
+  - javascript.conditionals
+  - javascript.strings
+  - javascript.objects
+  - javascript.defensive_coding
+  - javascript.dom_selection
 milestones:
   - id: js-project-tip-calculator-total
-    revision: 1
+    revision: 2
     title: Calculate the Total
     summary: Return a bill total with its tip added.
     challenge:
       id: js-project-tip-total-001
-      revision: 1
+      revision: 2
       language: javascript
       title: Calculate the Total
-      instruction: Complete calculateTotal so it returns bill + bill * tipRate.
+      instruction: >-
+        Complete `calculateTotal(bill, tipRate)` so it returns the bill plus tip
+        (`bill + bill * tipRate`). Assume callers already validated the numbers.
       starterCode: |
         function calculateTotal(bill, tipRate) {
+          // Return bill with tip included
         }
       skills: [javascript.variables, javascript.numbers, javascript.arithmetic, javascript.functions]
       guidance: supported
@@ -25,13 +39,28 @@ milestones:
         - {type: functionReturns, name: calculateTotal, args: [20, 0.2], value: 24}
         - {type: functionReturns, name: calculateTotal, args: [50, 0.1], value: 55}
       hints:
-        - {level: 1, message: First calculate the tip from the bill and rate.}
-        - {level: 2, message: Add bill * tipRate to the original bill.}
-        - {level: 3, message: "return bill + ___"}
-        - {level: 4, message: "return bill + bill * tipRate"}
+        - level: 1
+          message: >-
+            Understand: tipRate is a fraction of the bill (0.2 means 20%). The
+            total people pay is the original bill plus that tip amount.
+        - level: 2
+          message: >-
+            Approach: compute tip as `bill * tipRate`, then add it back to `bill`.
+            One expression is fine.
+        - level: 3
+          message: 'Implement: `return bill + bill * tipRate;`'
+        - level: 4
+          message: |
+            Solution:
+
+            function calculateTotal(bill, tipRate) {
+              return bill + bill * tipRate;
+            }
+
+            Tip amount is bill * tipRate; total folds that tip into the bill.
       reward: {xp: 25}
       requiresRun: false
-      runtime:
+      runtime: &workerRuntime
         environment: worker
         timeoutMs: 2000
         maxOutputBytes: 16384
@@ -53,4 +82,301 @@ milestones:
             source: |
               function calculateTotal(bill, tipRate) {
                 return bill * tipRate;
+              }
+
+  - id: js-project-tip-calculator-validate
+    revision: 1
+    title: Validate the Inputs
+    summary: Reject bad bill or tip rate before calculating.
+    challenge:
+      id: js-project-tip-validate-002
+      revision: 1
+      language: javascript
+      title: Validate Tip Inputs
+      instruction: >-
+        Complete `validateTipInputs(bill, tipRate)` so it returns
+        `{ ok: true }` when `bill` is a finite number ≥ 0 and `tipRate` is a
+        finite number between 0 and 1 inclusive. Otherwise return
+        `{ ok: false, error: "invalid-bill" }` or `{ ok: false, error: "invalid-rate" }`
+        (prefer bill errors when both are wrong).
+      starterCode: |
+        function validateTipInputs(bill, tipRate) {
+          // Return { ok: true } or { ok: false, error: "invalid-bill"|"invalid-rate" }
+        }
+      skills: [javascript.numbers, javascript.conditionals, javascript.objects, javascript.functions, javascript.defensive_coding]
+      guidance: supported
+      checks:
+        - {type: functionExists, name: validateTipInputs}
+        - {type: functionReturns, name: validateTipInputs, args: [20, 0.2], value: {ok: true}}
+        - {type: functionReturns, name: validateTipInputs, args: [-1, 0.2], value: {ok: false, error: "invalid-bill"}}
+        - {type: functionReturns, name: validateTipInputs, args: [20, 1.5], value: {ok: false, error: "invalid-rate"}}
+        - {type: functionReturns, name: validateTipInputs, args: [0, 0], value: {ok: true}}
+      hints:
+        - level: 1
+          message: >-
+            Understand: a tip calculator should refuse nonsense inputs. Bill must
+            be a usable non-negative amount; tipRate is a fraction from 0 to 1.
+        - level: 2
+          message: >-
+            Approach: use `Number.isFinite` plus range checks. Check bill first,
+            then tipRate. Return a small result object the UI can branch on.
+        - level: 3
+          message: >-
+            Implement: if bill fails → `{ ok: false, error: "invalid-bill" }`;
+            if tipRate fails → `"invalid-rate"`; else `{ ok: true }`.
+        - level: 4
+          message: |
+            Solution:
+
+            function validateTipInputs(bill, tipRate) {
+              if (!Number.isFinite(bill) || bill < 0) {
+                return { ok: false, error: "invalid-bill" };
+              }
+              if (!Number.isFinite(tipRate) || tipRate < 0 || tipRate > 1) {
+                return { ok: false, error: "invalid-rate" };
+              }
+              return { ok: true };
+            }
+      reward: {xp: 35}
+      requiresRun: false
+      runtime: *workerRuntime
+      authoring:
+        referenceSolution: |
+          function validateTipInputs(bill, tipRate) {
+            if (!Number.isFinite(bill) || bill < 0) {
+              return { ok: false, error: "invalid-bill" };
+            }
+            if (!Number.isFinite(tipRate) || tipRate < 0 || tipRate > 1) {
+              return { ok: false, error: "invalid-rate" };
+            }
+            return { ok: true };
+          }
+        acceptedSolutions:
+          - name: typeof number checks
+            source: |
+              function validateTipInputs(bill, tipRate) {
+                if (typeof bill !== "number" || !Number.isFinite(bill) || bill < 0) {
+                  return { ok: false, error: "invalid-bill" };
+                }
+                if (typeof tipRate !== "number" || !Number.isFinite(tipRate) || tipRate < 0 || tipRate > 1) {
+                  return { ok: false, error: "invalid-rate" };
+                }
+                return { ok: true };
+              }
+        rejectedSolutions:
+          - name: allows negative bill
+            source: |
+              function validateTipInputs(bill, tipRate) {
+                if (!Number.isFinite(tipRate) || tipRate < 0 || tipRate > 1) {
+                  return { ok: false, error: "invalid-rate" };
+                }
+                return { ok: true };
+              }
+
+  - id: js-project-tip-calculator-breakdown
+    revision: 1
+    title: Tip Breakdown
+    summary: Compute tip amount and total as a structured result.
+    challenge:
+      id: js-project-tip-breakdown-003
+      revision: 1
+      language: javascript
+      title: Tip Breakdown
+      instruction: >-
+        Complete `tipBreakdown(bill, tipRate)` so it returns
+        `{ tip, total }` where `tip = bill * tipRate` and
+        `total = bill + tip`. Keep `demoBreakdown()` as written.
+      starterCode: |
+        function tipBreakdown(bill, tipRate) {
+          // Return { tip, total }
+        }
+
+        function demoBreakdown() {
+          return tipBreakdown(40, 0.25);
+        }
+      skills: [javascript.numbers, javascript.arithmetic, javascript.objects, javascript.functions]
+      guidance: supported
+      checks:
+        - {type: functionExists, name: tipBreakdown}
+        - {type: functionExists, name: demoBreakdown}
+        - {type: functionReturns, name: demoBreakdown, args: [], value: {tip: 10, total: 50}}
+        - {type: functionReturns, name: tipBreakdown, args: [20, 0.2], value: {tip: 4, total: 24}}
+      hints:
+        - level: 1
+          message: >-
+            Understand: UIs often need both the tip line and the grand total, not
+            only one number.
+        - level: 2
+          message: >-
+            Approach: compute `tip` first, then `total = bill + tip`, then return
+            both fields in one object.
+        - level: 3
+          message: 'Implement: `const tip = bill * tipRate; return { tip, total: bill + tip };`'
+        - level: 4
+          message: |
+            Solution:
+
+            function tipBreakdown(bill, tipRate) {
+              const tip = bill * tipRate;
+              return { tip, total: bill + tip };
+            }
+
+            function demoBreakdown() {
+              return tipBreakdown(40, 0.25);
+            }
+      reward: {xp: 30}
+      requiresRun: false
+      runtime: *workerRuntime
+      authoring:
+        referenceSolution: |
+          function tipBreakdown(bill, tipRate) {
+            const tip = bill * tipRate;
+            return { tip, total: bill + tip };
+          }
+
+          function demoBreakdown() {
+            return tipBreakdown(40, 0.25);
+          }
+        acceptedSolutions:
+          - name: inline total
+            source: |
+              function tipBreakdown(bill, tipRate) {
+                return { tip: bill * tipRate, total: bill + bill * tipRate };
+              }
+
+              function demoBreakdown() {
+                return tipBreakdown(40, 0.25);
+              }
+        rejectedSolutions:
+          - name: tip only as total
+            source: |
+              function tipBreakdown(bill, tipRate) {
+                const tip = bill * tipRate;
+                return { tip, total: tip };
+              }
+
+              function demoBreakdown() {
+                return tipBreakdown(40, 0.25);
+              }
+
+  - id: js-project-tip-calculator-receipt
+    revision: 1
+    title: Show the Receipt
+    summary: Render tip and total into the preview panel.
+    challenge:
+      id: js-project-tip-receipt-004
+      revision: 1
+      language: javascript
+      title: Show the Receipt
+      instruction: >-
+        Implement `renderTipReceipt(bill, tipRate)` so it creates a paragraph
+        with id `tip-receipt` inside `#preview-root`. Set its text to
+        `Tip: $<tip> / Total: $<total>` using whole-number tip and total from
+        `bill * tipRate` and `bill + tip` (same numbers as tipBreakdown). Return
+        that text. Keep `demoTipReceipt()` as written — it re-reads `#tip-receipt`
+        after you render.
+      starterCode: |
+        function renderTipReceipt(bill, tipRate) {
+          // Create #tip-receipt with "Tip: $… / Total: $…" and return its text
+        }
+
+        function demoTipReceipt() {
+          renderTipReceipt(20, 0.2);
+          const el = document.getElementById("tip-receipt");
+          return el ? el.textContent : null;
+        }
+      skills: [javascript.dom_selection, javascript.arithmetic, javascript.strings, javascript.functions]
+      guidance: supported
+      checks:
+        - {type: functionExists, name: renderTipReceipt}
+        - {type: functionExists, name: demoTipReceipt}
+        - {type: functionReturns, name: demoTipReceipt, args: [], value: "Tip: $4 / Total: $24"}
+      hints:
+        - level: 1
+          message: >-
+            Understand: the product surface is a DOM receipt. After you append
+            `#tip-receipt`, the demo looks it up again — returning a string alone
+            without creating the element fails.
+        - level: 2
+          message: >-
+            Approach: compute tip and total, build the label string, create a
+            paragraph, assign id and textContent, append to `#preview-root`.
+        - level: 3
+          message: >-
+            Implement: tip = bill * tipRate; text like `Tip: $` + tip + ` / Total: $` + (bill + tip).
+        - level: 4
+          message: |
+            Solution:
+
+            function renderTipReceipt(bill, tipRate) {
+              const tip = bill * tipRate;
+              const total = bill + tip;
+              const root = document.getElementById("preview-root");
+              const receipt = document.createElement("p");
+              receipt.id = "tip-receipt";
+              receipt.textContent = "Tip: $" + tip + " / Total: $" + total;
+              root.appendChild(receipt);
+              return receipt.textContent;
+            }
+
+            function demoTipReceipt() {
+              renderTipReceipt(20, 0.2);
+              const el = document.getElementById("tip-receipt");
+              return el ? el.textContent : null;
+            }
+      reward: {xp: 40}
+      requiresRun: true
+      runtime: &domRuntime
+        environment: dom
+        timeoutMs: 2000
+        maxOutputBytes: 16384
+        capabilities: {network: false, storage: false, timers: false, dom: true}
+      authoring:
+        referenceSolution: |
+          function renderTipReceipt(bill, tipRate) {
+            const tip = bill * tipRate;
+            const total = bill + tip;
+            const root = document.getElementById("preview-root");
+            const receipt = document.createElement("p");
+            receipt.id = "tip-receipt";
+            receipt.textContent = "Tip: $" + tip + " / Total: $" + total;
+            root.appendChild(receipt);
+            return receipt.textContent;
+          }
+
+          function demoTipReceipt() {
+            renderTipReceipt(20, 0.2);
+            const el = document.getElementById("tip-receipt");
+            return el ? el.textContent : null;
+          }
+        acceptedSolutions:
+          - name: template literal
+            source: |
+              function renderTipReceipt(bill, tipRate) {
+                const tip = bill * tipRate;
+                const total = bill + tip;
+                const root = document.getElementById("preview-root");
+                const receipt = document.createElement("p");
+                receipt.id = "tip-receipt";
+                receipt.textContent = `Tip: $${tip} / Total: $${total}`;
+                root.appendChild(receipt);
+                return receipt.textContent;
+              }
+
+              function demoTipReceipt() {
+                renderTipReceipt(20, 0.2);
+                const el = document.getElementById("tip-receipt");
+                return el ? el.textContent : null;
+              }
+        rejectedSolutions:
+          - name: return literal without DOM node
+            source: |
+              function renderTipReceipt(bill, tipRate) {
+                return "Tip: $4 / Total: $24";
+              }
+
+              function demoTipReceipt() {
+                renderTipReceipt(20, 0.2);
+                const el = document.getElementById("tip-receipt");
+                return el ? el.textContent : null;
               }

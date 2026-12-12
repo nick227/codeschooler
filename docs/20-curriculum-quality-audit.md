@@ -15,7 +15,7 @@ The catalog is **structurally and pedagogically gate-green** (0 structural/pedag
 | Pillar | Educational purpose | Desired outcome | Scale | Main risk |
 |--------|---------------------|-----------------|------:|-----------|
 | Learn | Guided skill development | I can implement this. | 128 / 21 sections | Few transfer/assessment loops; drill monoculture |
-| Projects | Practical software engineering | I can build something useful. | 9 / 23 milestones | Learn-style helpers, not product apps (**priority over Interview expansion**) |
+| Projects | Practical software engineering | I can build something useful. | 9 / **30** milestones (MR07) | Tip/Search/Cache redesigned; more flagships in MR08 |
 | Interview | Independent technical problem-solving | I can solve and explain this. | 115 / 23 patterns | Thin shelves; Learn-level easies; hints that dump code without teaching |
 | Knowledge | Conceptual understanding | I understand why this works. | 46 sets / 190 Qs | Algorithm flashcards; weak engineering breadth |
 
@@ -78,14 +78,14 @@ Track `javascript-fundamentals` section order:
 
 | Project ID | Title | Category | Milestones | Skills (project-level) |
 |------------|-------|----------|----------:|------------------------|
-| `js-project-tip-calculator` | Tip Calculator | `javascript.fundamentals` | 1 | variables, numbers, arithmetic, functions |
+| `js-project-tip-calculator` | Tip Calculator | `javascript.fundamentals` | **4** (MR07) | validate + arithmetic + DOM receipt |
 | `js-project-click-counter` | Click Counter | `dom.manipulation` | 3 | DOM selection/events, functions, arithmetic |
 | `js-project-status-panel` | Status Panel | `dom.manipulation` | 2 | DOM selection/events, functions, strings |
-| `js-project-filtered-list` | Filtered List | `javascript.collections` | 2 | arrays, objects, functions, strings, conditionals |
+| `js-project-filtered-list` | **Search Interface** (MR07) | `javascript.collections` | **4** | active + query + labels + assemble |
 | `js-project-task-board` | Task Board | `engineering.architecture` | 3 | state_management, arrays, objects, closures, … |
 | `js-project-shopping-cart` | Shopping Cart | `engineering.architecture` | 3 | service_layers, dependency_direction, arrays, … |
 | `js-project-http-toolkit` | HTTP Toolkit | `engineering.http` | 3 | http_methods/status, rest_routing, … |
-| `js-project-data-cache` | Data Cache | `engineering.data` | 3 | key_value_stores, memoization, sql_select_basics, … |
+| `js-project-data-cache` | Data Cache | `engineering.data` | **4** (MR07 TTL) | KV + TTL + memo + select |
 | `js-project-test-harness` | Mini Test Harness | `engineering.testing` | 3 | assertions, mocks, test_seams, … |
 
 **Guidance:** supported 17 · guided 6 · **all untagged** (no Project archetype tags)
@@ -334,8 +334,8 @@ All 31 are severity **`finding`** (non-blocking). None are regressions beyond `c
 | `js-const-vs-let-014` | ~~Accepted bypass~~ **MR01:** closed-form removed; AST limitation remains |
 | `js-binary-search-056` | ~~Accepts indexOf~~ **MR01:** endorsement removed; structure not enforceable |
 | `js-parse-api-json-050` | ~~Wrong fetch tag~~ **MR05:** detagged; still JSON-only |
-| `js-project-tip-total-001` | One-function “project” |
-| `js-project-filter-active-001` / `labels-002` | Indistinguishable from mid Learn |
+| `js-project-tip-total-001` | ~~One-function~~ **MR07:** tip calc now validate → breakdown → DOM receipt |
+| `js-project-filter-active-001` / `labels-002` | ~~Learn twins~~ **MR07:** Search Interface + query + assemble pipeline |
 | `js-interview-count-evens` / `max-value` / `find-index` / `reverse-array` | Mis-shelved Learn drills |
 | `js-interview-find-median-stream` | ~~Full-sort accepted~~ **MR01:** removed; dual-half only; structure not enforceable |
 | `heaps-median-stream-review`, `union-find-*-review`, `interview-*-review` | Interview recipe quizzes |
@@ -389,7 +389,7 @@ Target deliverables (multi-stage): Tip Calculator (form/validation), Task Manage
 | 04 | Complete early Learn transfer + concept-check sequences | **Done** (see §13) |
 | 05 | Array methods coverage + sequencing corrections | **Done** (see §14) |
 | 06 | Debugging, refactoring, prediction exercises | **Done** (see §14) |
-| 07 | Redesign existing Projects into working applications | Planned (**elevate over Interview volume**) |
+| 07 | Redesign existing Projects into working applications | **Done** (see §15) |
 | 08 | Expand practical Projects | Planned |
 | 09 | Interview categorization + difficulty + LeetCode subsection | Planned |
 | 10 | Priority Interview coverage gaps | Planned |
@@ -418,9 +418,9 @@ Target deliverables (multi-stage): Tip Calculator (form/validation), Task Manage
 
 ---
 
-## 11. Next action after MR05–06
+## 11. Next action after MR07
 
-MR07 Projects redesign into working applications (elevate over Interview volume), then MR08 practical Projects expansion. Defer Interview volume (MR09–10) until Projects bar is clearer.
+MR08 expand practical Projects (Form Builder, Expense Tracker, Component System, API Dashboard depth). Defer Interview volume (MR09–10) until more flagships land.
 
 ---
 
@@ -507,4 +507,24 @@ Teaching-first hint ladders on new items. YAML-only; IDs preserved for moved/ret
 ### Constraints / limitations
 
 - No real `fetch` exercise yet — sandbox network allowlist required; documented in baseline notes.
-- Activity-form diversity is a seed in early Learn only; broader catalog rebalance remains MR07+.
+- Activity-form diversity is a seed in early Learn only; broader catalog rebalance remains later MRs.
+
+---
+
+## 15. MR07 execution report — Projects redesign
+
+Redesigned thin Projects into multi-stage product slices (IDs preserved; revisions bumped).
+
+| Project | Before | After |
+|---------|--------|-------|
+| `js-project-tip-calculator` | 1 worker milestone (`calculateTotal`) | 4 stages: total → validate inputs → tip breakdown → DOM `#tip-receipt` |
+| `js-project-filtered-list` | 2 Learn-like filters | Retitled **Search Interface**; active → query → labels → assemble pipeline |
+| `js-project-data-cache` | KV + memo + select | Added injectable-clock **TTL cache** (`js-project-cache-ttl-004`) |
+
+### Constraints
+
+YAML-only; behavioral fixtures green; no evaluator expansion. TTL uses injected `clock` (no real timers). DOM receipt uses demo harness re-read pattern from click-counter.
+
+### Still thin / deferred to MR08
+
+`http-toolkit`, cart add/receipt depth, Form Builder / Expense Tracker / Component System as new modules. Task Board / Test Harness / Click Counter already closer to the product bar.
