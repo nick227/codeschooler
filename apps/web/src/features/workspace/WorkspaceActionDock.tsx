@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { submitEligible } from './attemptLifecycle'
 import type { WorkspaceViewState } from './workspace.types'
 
 export function WorkspaceActionDock({ state, freshRun, allPassed, runRequired, continueTo, onRun, onCheck }: {
@@ -13,7 +14,7 @@ export function WorkspaceActionDock({ state, freshRun, allPassed, runRequired, c
   const running = state.phase === 'running'
   const checking = state.phase === 'checking'
   const isComplete = state.phase === 'complete'
-  const submitPrimary = allPassed && (!runRequired || freshRun)
+  const submitPrimary = submitEligible({ allPassed, freshRun, runRequired })
 
   return (
     <div className="action-dock" aria-label="Workspace actions">

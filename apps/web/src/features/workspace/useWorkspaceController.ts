@@ -2,6 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { checkChallenge, runProgram } from '@code-trainer/evaluators'
 import { DEFAULT_RUNTIME_MANIFEST, executeDom, observeSource, parse } from '@code-trainer/language-javascript'
 import { useAssistantHint, useCurrentUser, useSubmitAttempt } from '@code-trainer/sdk'
+import {
+  allChecksPassed,
+  isFreshRun,
+  localRewardDecision,
+  resolveSubmissionOutcome,
+  teachingForIncompleteCheck,
+  transferFailedEvidence,
+  transferSuccessEvidence,
+} from './attemptLifecycle'
 import { localDraftRepository } from './persistence/LocalDraftRepository'
 import { localTelemetryRepository } from './persistence/LocalTelemetryRepository'
 import { requiresRun, responseForDiagnostic, responseForOutcomes } from './teachingPolicy'
@@ -40,9 +49,10 @@ export function useWorkspaceController(challenge: PublicChallenge) {
   const submitAttempt = useSubmitAttempt()
   const currentUser = useCurrentUser()
 
-  const freshRun = state.runtime.status === 'success' && state.runtime.sourceVersion === state.sourceVersion
-  const allPassed = state.outcomes.length > 0 && state.outcomes.every((outcome) => outcome.passed)
+  const freshRun = isFreshRun(state.runtime, state.sourceVersion)
+  const allPassed = allChecksPassed(state.outcomes)
   const runRequired = requiresRun(challenge)
+  const isTransfer = challenge.evidence?.role === 'transfer'
 
   useEffect(() => {
     localTelemetryRepository.record(telemetryContext.current, { name: 'challenge_started', data: { evidenceRole: challenge.evidence?.role } })
@@ -150,12 +160,11 @@ export function useWorkspaceController(challenge: PublicChallenge) {
       if (versionRef.current !== version) return
       setState((current) => {
         if (current.sourceVersion !== version) return current
-        const hasFreshRun = current.runtime.status === 'success' && current.runtime.sourceVersion === version
         return {
           ...current,
           phase: 'editing',
           outcomes: result.outcomes,
-          teaching: responseForOutcomes(source, challenge, result.outcomes, hasFreshRun),
+          teaching: responseForOutcomes(source, challenge, result.outcomes, isFreshRun(current.runtime, version)),
         }
       })
     }, 450)
@@ -217,45 +226,48 @@ export function useWorkspaceController(challenge: PublicChallenge) {
     })
     if (versionRef.current !== checkedVersion) return
     if (!checked.execution.success || !checked.complete) {
-      if (challenge.evidence?.role === 'transfer') {
-        localTelemetryRepository.record(telemetryContext.current, { name: 'transfer_result', data: { sequenceId: challenge.evidence.sequenceId, outcome: 'failed', hintLevelUsed: state.hintLevel, checkAttemptCount: checkAttempts.current } })
-        localDraftRepository.recordEvidence({
-          challengeId: challenge.id, contentRevision: challenge.revision ?? 1,
-          kind: 'TRANSFER', result: 'FAILED', hintsUsed: state.hintsUsed,
+      if (isTransfer) {
+        localTelemetryRepository.record(telemetryContext.current, { name: 'transfer_result', data: { sequenceId: challenge.evidence!.sequenceId, outcome: 'failed', hintLevelUsed: state.hintLevel, checkAttemptCount: checkAttempts.current } })
+        localDraftRepository.recordEvidence(transferFailedEvidence({
+          challengeId: challenge.id,
+          contentRevision: challenge.revision ?? 1,
+          hintsUsed: state.hintsUsed,
           attempts: checkAttempts.current,
-        })
+        }))
       }
-      const teaching = checked.runRequired
-        ? { key: 'check.needs-run', kind: 'ready' as const, message: 'Run this version first, then check your work.' }
-        : checked.execution.success
-          ? responseForOutcomes(checkedSource, challenge, checked.outcomes, freshRun) ?? { key: 'check.incomplete', kind: 'hint' as const, message: 'Not there yet. Compare your code with each part of the goal.' }
-          : { key: 'check.runtime-error', kind: 'diagnostic' as const, message: checked.execution.error?.message ?? 'This program could not be checked yet.' }
-      recordMisconception(teaching)
-      setState((current) => ({
-        ...current,
-        phase: 'feedback',
+      const teaching = teachingForIncompleteCheck({
+        challenge,
+        source: checkedSource,
         outcomes: checked.outcomes,
-        teaching,
-      }))
+        freshRun,
+        runRequired: Boolean(checked.runRequired),
+        executionSuccess: checked.execution.success,
+        executionErrorMessage: checked.execution.error?.message,
+      })
+      recordMisconception(teaching)
+      setState((current) => ({ ...current, phase: 'feedback', outcomes: checked.outcomes, teaching }))
       return
     }
-    // An authenticated browser never writes a provisional local reward. The
-    // server is the only authority that may complete and award that attempt.
-    const locallyNew = currentUser.data ? false : localDraftRepository.markCompleted(challenge.id, challenge.reward.xp)
-    if (challenge.evidence?.role === 'transfer' && !currentUser.data) {
-      localDraftRepository.recordEvidence({
+
+    const rewards = localRewardDecision({ authenticated: Boolean(currentUser.data), isTransfer: Boolean(isTransfer) })
+    const locallyNew = rewards.writeLocalReward
+      ? localDraftRepository.markCompleted(challenge.id, challenge.reward.xp)
+      : false
+    if (rewards.writeAnonymousTransferEvidence) {
+      localDraftRepository.recordEvidence(transferSuccessEvidence({
         challengeId: challenge.id,
         contentRevision: challenge.revision ?? 1,
-        kind: 'TRANSFER',
-        result: state.hintsUsed === 0 ? 'INDEPENDENT_SUCCESS' : 'HINTED_SUCCESS',
         hintsUsed: state.hintsUsed,
         attempts: checkAttempts.current,
-      })
+      }))
     }
-    const durationMs = Date.now() - startedAt.current
-    let completion = currentUser.data
-      ? { newlyCompleted: false, xpAwarded: 0 }
-      : { newlyCompleted: locallyNew, xpAwarded: locallyNew ? challenge.reward.xp : 0 }
+
+    let submitResult: {
+      authoritative: { complete: boolean }
+      newlyCompleted: boolean
+      xpJustAwarded: number
+    } | null = null
+    let submitFailed = false
     try {
       const result = await submitAttempt.mutateAsync({
         clientAttemptId: crypto.randomUUID(),
@@ -265,42 +277,52 @@ export function useWorkspaceController(challenge: PublicChallenge) {
         durationMs: Date.now() - startedAt.current,
         ...(freshRun ? { lastSuccessfulRunSource: checkedSource } : {}),
       })
-      if (result) {
-        if (!result.authoritative.complete) {
-          setState((current) => ({
-            ...current,
-            phase: 'feedback',
-            outcomes: checked.outcomes,
-            teaching: {
-              key: 'check.server-rejected',
-              kind: 'diagnostic',
-              message: 'Your local checks passed, but server verification did not. Your draft is safe — try Submit again in a moment.',
-            },
-          }))
-          return
-        }
-        completion = { newlyCompleted: result.newlyCompleted, xpAwarded: result.xpJustAwarded }
-      }
+      submitResult = result ?? null
     } catch {
-      if (currentUser.data) {
-        setState((current) => ({ ...current, phase: 'feedback', teaching: { key: 'check.verification-offline', kind: 'ready', message: 'Your code looks ready, but rewards need server verification. Check again when the connection returns.' } }))
-        return
-      }
-      // Anonymous learners keep local, mergeable evidence. Account merge
-      // rechecks its source before any authenticated reward is granted.
+      submitFailed = true
     }
-    if (challenge.evidence?.role === 'transfer') {
-      localTelemetryRepository.record(telemetryContext.current, { name: 'transfer_result', data: { sequenceId: challenge.evidence.sequenceId, outcome: state.hintLevel === 0 ? 'independent' : 'with-hints', hintLevelUsed: state.hintLevel, checkAttemptCount: checkAttempts.current } })
+
+    const outcome = resolveSubmissionOutcome({
+      authenticated: Boolean(currentUser.data),
+      isTransfer: Boolean(isTransfer),
+      locallyNew,
+      challengeXp: challenge.reward.xp,
+      submitResult,
+      submitFailed,
+    })
+    if (outcome.status === 'server-rejected' || outcome.status === 'verification-offline') {
+      setState((current) => ({
+        ...current,
+        phase: 'feedback',
+        ...(outcome.status === 'server-rejected' ? { outcomes: checked.outcomes } : {}),
+        teaching: outcome.teaching,
+      }))
+      return
+    }
+
+    const durationMs = Date.now() - startedAt.current
+    if (outcome.recordTransferTelemetry) {
+      localTelemetryRepository.record(telemetryContext.current, {
+        name: 'transfer_result',
+        data: {
+          sequenceId: challenge.evidence!.sequenceId,
+          outcome: state.hintLevel === 0 ? 'independent' : 'with-hints',
+          hintLevelUsed: state.hintLevel,
+          checkAttemptCount: checkAttempts.current,
+        },
+      })
     }
     localTelemetryRepository.record(telemetryContext.current, { name: 'completion', data: { checkAttemptCount: checkAttempts.current, hintLevelUsed: state.hintLevel, durationMs } })
-    if (completion.newlyCompleted) localTelemetryRepository.record(telemetryContext.current, { name: 'time_to_first_success', data: { durationMs } })
+    if (outcome.completion.newlyCompleted) {
+      localTelemetryRepository.record(telemetryContext.current, { name: 'time_to_first_success', data: { durationMs } })
+    }
     setState((current) => ({
       ...current,
       phase: 'complete',
-      completion,
+      completion: outcome.completion,
       teaching: { key: 'challenge.complete', kind: 'complete', message: `You completed ${challenge.title}.` },
     }))
-  }, [challenge, currentUser.data, freshRun, persistBeforeAction, recordMisconception, runtime, state.hintsUsed, state.parseResult.valid, state.source, state.sourceVersion, submitAttempt])
+  }, [challenge, currentUser.data, freshRun, isTransfer, persistBeforeAction, recordMisconception, runtime, state.hintLevel, state.hintsUsed, state.parseResult.valid, state.source, state.sourceVersion, submitAttempt])
 
   const requestHint = useCallback(async (reveal = false) => {
     const nextLevel = reveal ? 4 : Math.min(3, state.hintLevel + 1)
@@ -339,15 +361,27 @@ export function useWorkspaceController(challenge: PublicChallenge) {
   }, [challenge.starterCode, changeSource, persistBeforeAction])
 
   const endTransferAttempt = useCallback(() => {
-    if (challenge.evidence?.role !== 'transfer' || failedTransferRecorded.current) return
+    if (!isTransfer || failedTransferRecorded.current) return
     failedTransferRecorded.current = true
-    localDraftRepository.recordEvidence({
-      challengeId: challenge.id, contentRevision: challenge.revision ?? 1,
-      kind: 'TRANSFER', result: 'FAILED', hintsUsed: state.hintsUsed,
+    localDraftRepository.recordEvidence(transferFailedEvidence({
+      challengeId: challenge.id,
+      contentRevision: challenge.revision ?? 1,
+      hintsUsed: state.hintsUsed,
       attempts: Math.max(1, checkAttempts.current),
-    })
-    setState((current) => ({ ...current, phase: 'feedback', teaching: { key: 'transfer.ended', kind: 'acknowledgement', message: 'This transfer attempt is recorded. You can review the lesson or keep experimenting here.' } }))
-  }, [challenge.evidence?.role, challenge.id, challenge.revision, state.hintsUsed])
+    }))
+    setState((current) => ({
+      ...current,
+      phase: 'feedback',
+      teaching: {
+        key: 'transfer.ended',
+        kind: 'acknowledgement',
+        message: 'This transfer attempt is recorded. You can review the lesson or keep experimenting here.',
+      },
+    }))
+  }, [challenge.id, challenge.revision, isTransfer, state.hintsUsed])
 
-  return useMemo(() => ({ state, freshRun, allPassed, runRequired, changeSource, run, check, requestHint, reset, endTransferAttempt }), [state, freshRun, allPassed, runRequired, changeSource, run, check, requestHint, reset, endTransferAttempt])
+  return useMemo(
+    () => ({ state, freshRun, allPassed, runRequired, changeSource, run, check, requestHint, reset, endTransferAttempt }),
+    [state, freshRun, allPassed, runRequired, changeSource, run, check, requestHint, reset, endTransferAttempt],
+  )
 }
