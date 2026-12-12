@@ -1,10 +1,13 @@
 /**
- * Minimal document/#preview-root implementation injected into the QuickJS
- * isolate for environment: 'dom' challenges. Kept as a string so the sandbox
- * never receives Node host bindings — only this ECMAScript prelude.
+ * Minimal document/#preview-root for non-browser Execution adapters
+ * (QuickJS isolate string inject + Vitest host install). The opaque iframe
+ * in domRunner remains the real-DOM adapter for learner Run.
+ *
+ * One factory source — both adapters evaluate the same ECMAScript.
  */
-export const DOM_PRELUDE = `"use strict";
-const document = (() => {
+
+/** Factory expression that returns a document with #preview-root. */
+export const MINIMAL_DOM_FACTORY = `(() => {
   const createNode = (tagName) => {
     const node = {
       id: "",
@@ -53,5 +56,25 @@ const document = (() => {
       return null;
     },
   };
-})();
-`
+})`
+
+/** Prelude prepended inside the QuickJS sandbox before learner source. */
+export function minimalDomPrelude(): string {
+  return `"use strict";\nconst document = ${MINIMAL_DOM_FACTORY}();\n`
+}
+
+/** Install the same minimal document on the current host (Vitest/Node). */
+export function installMinimalDom(): () => void {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'document')
+  const createDocument = new Function(`return ${MINIMAL_DOM_FACTORY}()`) as () => unknown
+  Object.defineProperty(globalThis, 'document', {
+    value: createDocument(),
+    configurable: true,
+    writable: true,
+    enumerable: true,
+  })
+  return () => {
+    if (previous) Object.defineProperty(globalThis, 'document', previous)
+    else Reflect.deleteProperty(globalThis, 'document')
+  }
+}

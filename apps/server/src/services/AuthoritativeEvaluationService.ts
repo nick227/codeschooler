@@ -1,10 +1,9 @@
 import { getQuickJS } from 'quickjs-emscripten'
 import type { Challenge } from '@code-trainer/content-schema'
 import { evaluateChecks, isComplete, probesForChecks } from '@code-trainer/evaluators'
-import type { ExecutionResult } from '@code-trainer/language-javascript'
+import { minimalDomPrelude, type ExecutionResult } from '@code-trainer/language-javascript'
 import { parse } from 'acorn'
 import { randomBytes } from 'node:crypto'
-import { DOM_PRELUDE } from './domPrelude'
 
 const SERVER_TIMEOUT_CAP_MS = 2_000
 const MEMORY_BYTES = 16 * 1024 * 1024
@@ -40,7 +39,7 @@ export class AuthoritativeEvaluationService {
     const context = runtime.newContext()
 
     try {
-      const learnerSource = challenge.runtime.environment === 'dom' ? `${DOM_PRELUDE}\n${source}` : source
+      const learnerSource = challenge.runtime.environment === 'dom' ? `${minimalDomPrelude()}${source}` : source
       const program = buildSandboxProgram(learnerSource, probesForChecks(challenge.checks), outputBytes, randomBytes(16).toString('hex'))
       const evaluated = context.evalCode(`(function () { ${program}\n})()`)
       if (evaluated.error) {

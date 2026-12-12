@@ -1,84 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { listInterviewProblems, listProjects, listSectionsForTrack } from '@code-trainer/learning-engine'
-import { buildProgram, type ExecutionResult } from '@code-trainer/language-javascript'
+import { buildProgram, installMinimalDom, type ExecutionResult } from '@code-trainer/language-javascript'
 import { evaluateChecks, isComplete } from '../evaluate'
 import { probesForChecks } from '../probes'
 import type { Challenge } from '@code-trainer/content-schema'
 
-function installDomMock() {
-  type FakeNode = {
-    id: string
-    tagName: string
-    textContent: string
-    children: FakeNode[]
-    onclick: ((event: { type: string }) => void) | null
-    listeners: Record<string, Array<() => void>>
-    appendChild: (child: FakeNode) => FakeNode
-    setAttribute: (name: string, value: string) => void
-    addEventListener: (type: string, handler: () => void) => void
-    click: () => void
-  }
-
-  const createNode = (tagName: string): FakeNode => {
-    const node: FakeNode = {
-      id: '',
-      tagName,
-      textContent: '',
-      children: [],
-      onclick: null,
-      listeners: {},
-      appendChild(child) {
-        this.children.push(child)
-        return child
-      },
-      setAttribute(name, value) {
-        if (name === 'id') this.id = value
-      },
-      addEventListener(type, handler) {
-        this.listeners[type] = this.listeners[type] ?? []
-        this.listeners[type].push(handler)
-      },
-      click() {
-        for (const handler of this.listeners.click ?? []) handler()
-        this.onclick?.({ type: 'click' })
-      },
-    }
-    return node
-  }
-
-  const previewRoot = createNode('div')
-  previewRoot.id = 'preview-root'
-
-  const documentMock = {
-    getElementById(id: string) {
-      if (id === 'preview-root') return previewRoot
-      const stack = [...previewRoot.children]
-      while (stack.length > 0) {
-        const node = stack.pop()
-        if (!node) break
-        if (node.id === id) return node
-        stack.push(...node.children)
-      }
-      return null
-    },
-    createElement(tag: string) {
-      return createNode(tag)
-    },
-    querySelector(selector: string) {
-      if (selector.startsWith('#')) return this.getElementById(selector.slice(1))
-      return null
-    },
-  }
-
-  const previous = globalThis.document
-  Object.defineProperty(globalThis, 'document', { value: documentMock, configurable: true })
-  return () => {
-    Object.defineProperty(globalThis, 'document', { value: previous, configurable: true })
-  }
-}
-
 async function evaluate(source: string, challenge: Challenge) {
-  const restore = challenge.runtime.environment === 'dom' ? installDomMock() : undefined
+  const restore = challenge.runtime.environment === 'dom' ? installMinimalDom() : undefined
   try {
     const program = buildProgram(source, probesForChecks(challenge.checks))
     const run = new Function(program) as () => Promise<{

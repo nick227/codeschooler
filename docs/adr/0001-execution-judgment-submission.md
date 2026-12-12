@@ -12,4 +12,4 @@ We deepen `packages/evaluators` as the single **Judgment** module. **Execution**
 
 ## Consequences
 
-MR01 characterized browser/server Judgment drift. MR02 deepens `packages/evaluators` as shared Judgment and removes the QuickJS private probe/evaluate fork; Submission accounting and public API shapes stay unchanged. MR03 shares minimal-DOM next. Sandbox wrap consolidation (later) stays cautious: host differences are real adapters, not accidental forks.
+MR01 characterized browser/server Judgment drift. MR02 deepens `packages/evaluators` as shared Judgment and removes the QuickJS private probe/evaluate fork; Submission accounting and public API shapes stay unchanged. MR03 shares one minimal-DOM factory in `packages/language-javascript` for QuickJS prelude and Vitest host install; the opaque iframe remains the real-DOM Run adapter. Sandbox wrap consolidation (later) stays cautious: host differences are real adapters, not accidental forks.

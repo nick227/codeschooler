@@ -2,6 +2,7 @@ export { observeSource, parse } from './parse'
 export { execute, resetSandbox } from './runner'
 export { executeDom, resetDomSandbox, buildDomSandboxDocument } from './domRunner'
 export { buildProgram } from './program'
+export { MINIMAL_DOM_FACTORY, minimalDomPrelude, installMinimalDom } from './minimalDom'
 export type {
   Diagnostic,
   ExecutionOptions,
