@@ -146,9 +146,11 @@ Track `javascript-fundamentals` section order:
 
 ### Skill coverage highlights
 
-**Uncovered (0 hits):** `javascript.array_methods` (baseline-allowed)
+**Uncovered (0 hits):** `javascript.fetch_api` (baseline-allowed after MR05 mis-tag removal; real fetch deferred)
 
-**Single-hit (Learn only):** `fetch_api`, `repositories`, `data_flow`, `failure_design`, `refactoring`, `plugin_host`, `query_strings`, `batch_updates`
+**Formerly uncovered, now covered (MR05):** `javascript.array_methods`
+
+**Single-hit (Learn only):** `repositories`, `data_flow`, `failure_design`, `refactoring`, `plugin_host`, `query_strings`, `batch_updates`
 
 **Interview-heavy / Learn-thin (examples):** `graphs` (I17/L0), `algorithms_dp` (15/0), `algorithms_dfs` (14/0), `binary_trees` (14/1), `algorithms_two_pointers` (11/1), `algorithms_bfs` (9/0), `algorithms_heaps` (7/0), …
 
@@ -173,9 +175,9 @@ All 31 are severity **`finding`** (non-blocking). None are regressions beyond `c
 | P2 | `two-pointers` / `prefix-sums` / `stacks` / `topo` / `shortest-path` | medium shortfalls | Incremental fills |
 | P2 | Many patterns | ≥1 hard (have 0) | `backtracking`, `greedy`, `design`, `intervals`, `binary-search`, `matrices`, `dfs`, … |
 
-### B. Uncovered skill (1) — tagging / teaching debt
+### B. Uncovered skill (1) — deferred real coverage
 
-- `javascript.array_methods` — **never referenced**, yet map/filter/reduce appear in fixtures and composition solutions. Fix is author dedicated Learn (+ Knowledge) items and tag existing work; not invent a new skill.
+- `javascript.fetch_api` — was a false hit via `js-parse-api-json-050` (JSON.parse only). Mis-tag removed in MR05; baseline-allowed until a networked fetch exercise lands. `javascript.array_methods` cleared in MR05.
 
 ### C. Empty categories (2) — optional expansion signals
 
@@ -257,13 +259,13 @@ All 31 are severity **`finding`** (non-blocking). None are regressions beyond `c
 8. **Knowledge over-mirrors Interview**  
    `heaps-median-stream-review`, `union-find-*-review`, `interview-*-review` cluster; `algorithms.patterns` = 25/46 sets.
 
-9. **`javascript.array_methods` uncovered** despite heavy map/filter/reduce in composition fixtures; skill mastery cannot track the concept.
+9. **`javascript.array_methods` uncovered** — **resolved in MR05** (Learn map/filter/reduce + Knowledge concept-check + composition tags).
 
 ### P2 — Balance and polish
 
-10. **Late-track progression errors** — `js-array-first-elem-001` (level 1 array index) lives in final section `modern-js-situational`.
+10. **Late-track progression errors** — `js-array-first-elem-001` in `modern-js-situational` — **resolved in MR05** (moved to collections).
 
-11. **Skill mis-tags** — `js-parse-api-json-050` tagged `javascript.fetch_api` but only teaches `JSON.parse`.
+11. **Skill mis-tags** — `js-parse-api-json-050` / `fetch_api` — **resolved in MR05**; `fetch_api` now baseline-uncovered until a real networked exercise.
 
 12. **Cross-pillar clones** — `js-data-kv-089` ≈ `js-project-cache-kv-001`; `js-linear-search-055` ≈ `js-interview-find-index`; HTTP/test Learn ↔ Projects pairs.
 
@@ -385,8 +387,8 @@ Target deliverables (multi-stage): Tip Calculator (form/validation), Task Manage
 | 02 | Repair premature solution disclosure → teaching hint ladders | **Done** (seed set; expand later) |
 | 03 | Establish pillar-specific educational acceptance standards | **Done** ([`AUTHORING.md`](AUTHORING.md), docs/11) |
 | 04 | Complete early Learn transfer + concept-check sequences | **Done** (see §13) |
-| 05 | Array methods coverage + sequencing corrections | Planned |
-| 06 | Debugging, refactoring, prediction exercises | Planned |
+| 05 | Array methods coverage + sequencing corrections | **Done** (see §14) |
+| 06 | Debugging, refactoring, prediction exercises | **Done** (see §14) |
 | 07 | Redesign existing Projects into working applications | Planned (**elevate over Interview volume**) |
 | 08 | Expand practical Projects | Planned |
 | 09 | Interview categorization + difficulty + LeetCode subsection | Planned |
@@ -416,9 +418,9 @@ Target deliverables (multi-stage): Tip Calculator (form/validation), Task Manage
 
 ---
 
-## 11. Next action after MR03–04
+## 11. Next action after MR05–06
 
-MR05 array methods + sequencing corrections, then MR06 activity diversity. Prefer MR07 Projects redesign before Interview volume (MR09–10). Do not inflate coverage baselines.
+MR07 Projects redesign into working applications (elevate over Interview volume), then MR08 practical Projects expansion. Defer Interview volume (MR09–10) until Projects bar is clearer.
 
 ---
 
@@ -476,3 +478,33 @@ Documented in [`AUTHORING.md`](AUTHORING.md) and cross-linked from [`docs/11-cha
 | `loops-v1` | `js-for-sum-034` | `js-transfer-loops-114` | `loops-concept-check` |
 
 Independent transfers use teaching-first hint ladders. Skill sets match across guided / transfer / concept-check per `validate.ts`.
+
+---
+
+## 14. MR05–MR06 execution report
+
+### MR05 — array methods + sequencing
+
+| Change | Detail |
+|--------|--------|
+| Moved `js-array-first-elem-001` | Out of `modern-js-situational` into `collections-and-objects` (arrays intro) |
+| New Learn challenges | `js-array-map-double-120`, `js-array-filter-evens-121`, `js-array-reduce-sum-122` + transfer in collections |
+| Knowledge | `array-methods-concept-check` (`evidenceSequenceId: array-methods-v1`) |
+| Composition tags | Existing map/filter/reduce Learn items tagged `javascript.array_methods` where appropriate |
+| Mis-tag fix | `js-parse-api-json-050` no longer claims `javascript.fetch_api` |
+| Baseline | Cleared `javascript.array_methods` from `uncoveredSkills`; listed `javascript.fetch_api` as known gap (honest after false coverage removed — not inflated volume) |
+
+### MR06 — activity diversity (early Learn seed)
+
+| ID | Form | Placement |
+|----|------|-----------|
+| `js-predict-output-hello-124` | output-prediction | `getting-started` |
+| `js-debug-comparison-125` | debugging | `decisions` |
+| `js-guard-clause-015` | refactoring (starter → guard) | `variables-and-functions` |
+
+Teaching-first hint ladders on new items. YAML-only; IDs preserved for moved/retagged content; revisions bumped where objectives changed.
+
+### Constraints / limitations
+
+- No real `fetch` exercise yet — sandbox network allowlist required; documented in baseline notes.
+- Activity-form diversity is a seed in early Learn only; broader catalog rebalance remains MR07+.

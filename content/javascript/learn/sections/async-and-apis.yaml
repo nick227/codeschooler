@@ -262,7 +262,7 @@ lessons:
     summary: Pull fields out of a JSON API payload.
     challenges:
       - id: js-parse-api-json-050
-        revision: 1
+        revision: 2
         language: javascript
         title: Read the User Name
         instruction: >-
@@ -272,10 +272,10 @@ lessons:
           function userNameFromPayload(jsonText) {
             // Parse JSON and return payload.user.name
           }
-        skills: [javascript.fetch_api, javascript.error_handling, javascript.objects, javascript.functions]
+        skills: [javascript.error_handling, javascript.objects, javascript.functions, javascript.strings]
         level: 8
         difficultyScore: 40
-        tags: [api, json, fetch]
+        tags: [api, json]
         guidance: supported
         checks:
           - {type: functionExists, name: userNameFromPayload}
@@ -283,13 +283,20 @@ lessons:
           - {type: functionReturns, name: userNameFromPayload, args: ["nope"], value: null}
         hints:
           - level: 1
-            message: Use JSON.parse inside try / catch.
+            message: >-
+              Understand: the input is a JSON string, not an object. Parsing can throw;
+              callers need `null` instead of a crash when the text is invalid.
           - level: 2
-            message: After parsing, read payload.user.name.
+            message: >-
+              Approach: wrap `JSON.parse` in try/catch. On success, read
+              `payload.user.name`. On failure, return `null`.
           - level: 3
-            message: Return null when parsing throws.
+            message: >-
+              Implement: `try { const payload = JSON.parse(jsonText); return payload.user.name; } catch { return null; }`
           - level: 4
             message: |
+              Solution:
+
               function userNameFromPayload(jsonText) {
                 try {
                   const payload = JSON.parse(jsonText);

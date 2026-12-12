@@ -421,15 +421,25 @@ lessons:
     summary: Return early from functions to handle invalid input boundaries cleanly.
     challenges:
       - id: js-guard-clause-015
-        revision: 1
+        revision: 2
         language: javascript
         title: Refactor with Guard Clauses
         instruction: >-
-          Complete `calculateDiscount(user, price)` to return `0` if `user` is null or `price <= 0`.
-          Otherwise, return `price * 0.1` (10% discount).
+          Refactor `calculateDiscount(user, price)` so invalid cases return early.
+          Return `0` if `user` is null/undefined or `price <= 0`; otherwise return
+          `price * 0.1`. Keep the same results, but prefer guard clauses over deep nesting.
         starterCode: |
           function calculateDiscount(user, price) {
-            // Add early guard returns for invalid user or price
+            // REFACTOR: replace nested conditionals with early returns
+            if (user) {
+              if (price > 0) {
+                return price * 0.1;
+              } else {
+                return 0;
+              }
+            } else {
+              return 0;
+            }
           }
         skills: [javascript.conditionals, javascript.functions, javascript.defensive_coding]
         level: 4
@@ -453,13 +463,19 @@ lessons:
             value: 0
         hints:
           - level: 1
-            message: Return 0 immediately if user is null or price is less than or equal to 0.
+            message: >-
+              Understand: the nested version already works. Guard clauses flip the checks —
+              handle bad input first, then keep the happy path flat.
           - level: 2
-            message: Check if !user or price <= 0 and return 0.
+            message: >-
+              Approach: if `!user` or `price <= 0`, return `0` immediately. After those
+              guards, return `price * 0.1` with no further nesting.
           - level: 3
-            message: "return price * 0.1;"
+            message: 'Implement: `if (!user || price <= 0) return 0;` then `return price * 0.1;`'
           - level: 4
             message: |
+              Solution:
+
               function calculateDiscount(user, price) {
                 if (!user || price <= 0) return 0;
                 return price * 0.1;
