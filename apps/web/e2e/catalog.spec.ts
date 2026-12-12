@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test'
+import { readdirSync, readFileSync } from 'node:fs'
+import { load } from 'js-yaml'
 
-for (const mode of ['learn', 'projects', 'interview', 'knowledge']) {
+for (const mode of ['learn', 'projects', 'knowledge']) {
   test(`${mode} preserves catalog geometry and mobile navigation`, async ({ page }) => {
     const titles = ['Say Hello', 'Create a Score', 'A long activity title that remains readable when it wraps onto multiple lines on smaller screens']
     const items = titles.map((title, index) => ({ id: `c${index}`, challengeId: `c${index}`, title, summary: 'Description belongs inside the activity.', topic: 'getting-started' }))
@@ -32,7 +34,7 @@ for (const mode of ['learn', 'projects', 'interview', 'knowledge']) {
     expect(topic!.x).toBe(brand!.x)
     await expect(page.locator('.catalog-page-title')).toBeVisible()
     await expect(page.locator('.catalog-column-title')).toHaveCount(2)
-    const coverage = page.getByRole('region', { name: mode === 'learn' ? 'Learning progress' : mode === 'projects' ? 'Project progress' : mode === 'interview' ? 'Interview practice' : 'Knowledge progress' })
+    const coverage = page.getByRole('region', { name: mode === 'learn' ? 'Learning progress' : mode === 'projects' ? 'Project progress' : 'Knowledge progress' })
     await expect(coverage).toContainText('1 of 4')
     await expect(coverage.getByRole('img')).toHaveAccessibleName(/1 completed, 1 in progress, 2 not started/)
     await expect(coverage.getByRole('progressbar')).toHaveCount(0)
@@ -64,13 +66,49 @@ for (const mode of ['learn', 'projects', 'interview', 'knowledge']) {
   })
 }
 
+test('interview interim landing points learners to Learn LeetCode', async ({ page }) => {
+  await page.route('**/auth/me', route => route.fulfill({ status: 401, body: '{}' }))
+  await page.goto('/interview')
+  await expect(page.getByRole('heading', { name: 'Interview' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Open LeetCode Challenges/i })).toHaveAttribute(
+    'href',
+    '/learn/javascript-fundamentals/leetcode-challenges',
+  )
+})
+
 test('full Learn curriculum keeps independent progress stable across module selection and distinguishes completed modules', async ({ page }) => {
-  const { readFileSync } = await import('node:fs')
-  const { load } = await import('js-yaml')
   const root = new URL('../../../content/javascript/learn/', import.meta.url)
   const track = load(readFileSync(new URL('tracks/javascript-fundamentals.yaml', root), 'utf8')) as { sectionIds: string[] }
   type Section = { id: string; title: string; lessons: { id: string; title: string; challenges: { id: string }[] }[] }
-  const sections = track.sectionIds.map(id => load(readFileSync(new URL(`sections/${id}.yaml`, root), 'utf8')) as Section)
+  const sections = track.sectionIds.map((id) => {
+    if (id === 'leetcode-challenges') {
+      const leetcodeDir = new URL('leetcode/', root)
+      const files = readdirSync(leetcodeDir).filter((file) => file.endsWith('.yaml'))
+      const challenges = files.map((file) => {
+        const problem = load(readFileSync(new URL(file, leetcodeDir), 'utf8')) as {
+          pattern: string
+          challenge: { id: string; title: string }
+        }
+        return { id: problem.challenge.id, title: problem.challenge.title, pattern: problem.pattern }
+      })
+      const byPattern = new Map<string, { id: string; title: string }[]>()
+      for (const challenge of challenges) {
+        const list = byPattern.get(challenge.pattern) ?? []
+        list.push({ id: challenge.id, title: challenge.title })
+        byPattern.set(challenge.pattern, list)
+      }
+      return {
+        id,
+        title: 'LeetCode Challenges',
+        lessons: [...byPattern.entries()].map(([pattern, items]) => ({
+          id: `leetcode-${pattern}`,
+          title: pattern,
+          challenges: items,
+        })),
+      } satisfies Section
+    }
+    return load(readFileSync(new URL(`sections/${id}.yaml`, root), 'utf8')) as Section
+  })
   const navigation = sections.map(section => ({ ...section, challengeIds: section.lessons.flatMap(lesson => lesson.challenges.map(challenge => challenge.id)) }))
   const completedIds = navigation[1].challengeIds
   await page.route('**/auth/me', route => route.fulfill({ status: 401, body: '{}' }))
