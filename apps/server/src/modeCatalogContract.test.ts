@@ -64,7 +64,13 @@ describe('mode catalog API contract', () => {
 
     const interview = content.getMode('interview')
     const matrix = interview.items.find((item) => item.id === 'js-interview-01-matrix')
-    expect(matrix).toMatchObject({ topic: 'bfs', pattern: 'bfs', difficulty: 'medium' })
+    expect(matrix).toMatchObject({
+      topic: 'bfs',
+      pattern: 'bfs',
+      difficulty: 'medium',
+      track: 'leetcode-patterns',
+      progression: expect.any(String),
+    })
   })
 
   it('preserves catalog metadata through the HTTP OpenAPI serializer', async () => {

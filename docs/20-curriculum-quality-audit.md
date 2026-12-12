@@ -393,7 +393,7 @@ Target deliverables (multi-stage): Tip Calculator (form/validation), Task Manage
 | 06 | Debugging, refactoring, prediction exercises | **Done** (see §14) |
 | 07 | Redesign existing Projects into working applications | **Done** (see §15) |
 | 08 | Expand practical Projects | **Done** (see §16) |
-| 09 | Interview categorization + difficulty + LeetCode subsection | Planned |
+| 09 | Interview categorization + difficulty + LeetCode subsection | **Done** (see §17) |
 | 10 | Priority Interview coverage gaps | Planned |
 | 11 | Rebalance Knowledge toward engineering subjects | Planned |
 | 12 | Strengthen pedagogical quality gates | Planned |
@@ -420,9 +420,9 @@ Target deliverables (multi-stage): Tip Calculator (form/validation), Task Manage
 
 ---
 
-## 11. Next action after MR08
+## 11. Next action after MR09
 
-MR09 Interview categorization + difficulty + LeetCode subsection metadata/UX. Then MR10 priority Interview coverage gaps. Component System / deeper DOM apps remain optional backlog.
+MR10 priority Interview coverage gaps (arrays-and-strings mediums, sorting depth, pattern hards). Then MR11 Knowledge rebalance.
 
 ---
 
@@ -542,3 +542,16 @@ Cart add/receipt depth, Component System as a new module. Task Board / Test Harn
 | `js-project-http-toolkit` | Retitled **API Dashboard**; added `js-project-http-dashboard-004` loading/success/error view-model |
 
 Baseline `categoryPillarCounts` updated for practices (1) and data (2). `engineering.practices` empty-category finding cleared; `javascript.modern_es6` remains. Gate: 30 non-blocking findings.
+
+---
+
+## 17. MR09 execution report — Interview categorization
+
+| Change | Detail |
+|--------|--------|
+| Progression | Added `progression` to 103 Interview problems missing it (`easy`→`intro`, `medium`→`standard`, `hard`→`advanced`); bumped problem `revision` |
+| Track | Schema + OpenAPI + projection: optional `track`, default `leetcode-patterns` |
+| Catalog UX | Interview nav labeled **LeetCode patterns**; rows show `difficulty · progression`; subsection note for future explanation/design |
+| Authoring | AUTHORING Interview bar updated; arrays-and-strings coverage note flags Learn-level easies for MR10 |
+
+Explanation / system-design tracks remain empty shelves by design.

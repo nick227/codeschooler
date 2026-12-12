@@ -10,7 +10,7 @@ YAML under [`content/`](../content/README.md) is the curriculum source of truth 
 |--------|---------|-----------------|-------------|
 | **Learn** | Guided skill development | I can implement this. | Module sequences include intro → guided → applied → **independent transfer** → Knowledge **concept-check**. Skills on guided / transfer / concept-check match exactly (`validate.ts`). |
 | **Projects** | Practical software engineering | I can build something useful. | Multi-stage work that yields working software (UI/state/validation/errors). Not a Learn drill with milestone chrome. Prefer DOM/state contracts over `console.log`-only checks. |
-| **Interview** | Independent problem-solving | I can solve and explain this. | Teaching-first hint ladders; LeetCode/pattern coding is a **subsection**, not the whole pillar. Explanation/design/review forms are in-scope later. Scoring is incidental. |
+| **Interview** | Independent problem-solving | I can solve and explain this. | Teaching-first hint ladders; set `difficulty` + `progression` on every problem. Pattern coding lives in track `leetcode-patterns` (default when `track` omitted). Tracks `explanation` / `system-design` are reserved for later. Scoring is incidental. |
 | **Knowledge** | Conceptual understanding | I understand why this works. | Prefer predict-output, comparison, scenario, misconception checks. Do not mirror a single Interview problem’s recipe. Breadth across JS, browser, async, practices, architecture, testing, HTTP, data. |
 
 See also [`docs/20-curriculum-quality-audit.md`](20-curriculum-quality-audit.md).

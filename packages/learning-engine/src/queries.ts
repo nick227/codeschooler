@@ -31,6 +31,8 @@ export interface PublicModeItem {
   // Filter metadata — present only on modes that carry these fields
   difficulty?: 'beginner' | 'easy' | 'medium' | 'hard'
   pattern?: string
+  /** Interview subsection (LeetCode patterns vs explanation/design). */
+  track?: 'leetcode-patterns' | 'explanation' | 'system-design'
   progression?: 'intro' | 'standard' | 'transfer' | 'advanced'
   skills?: string[]
   mode?: 'practice' | 'checkpoint' | 'interview-review'
@@ -210,7 +212,8 @@ export function listModeItems(mode: ContentMode): PublicModeCatalog {
     return {
       mode,
       title: 'Interview',
-      description: 'Master canonical software engineering interview patterns with automated evaluation.',
+      description:
+        'LeetCode-style pattern drills plus room for explanation and design. Scoring is incidental to teaching.',
       items: getCache().interviewProblems.map((problem) => ({
         id: problem.id,
         title: problem.title,
@@ -218,6 +221,7 @@ export function listModeItems(mode: ContentMode): PublicModeCatalog {
         challengeId: problem.challenge.id,
         difficulty: problem.difficulty,
         pattern: problem.pattern,
+        track: problem.track ?? 'leetcode-patterns',
         progression: problem.progression,
         skills: problem.challenge.skills,
         topic: problem.pattern,

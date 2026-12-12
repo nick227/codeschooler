@@ -6,6 +6,9 @@ export const DifficultySchema = z.enum(['beginner', 'easy', 'medium', 'hard'])
 export const ProgressionRoleSchema = z.enum(['intro', 'standard', 'transfer', 'advanced'])
 export type ProgressionRole = z.infer<typeof ProgressionRoleSchema>
 
+export const InterviewTrackSchema = z.enum(['leetcode-patterns', 'explanation', 'system-design'])
+export type InterviewTrack = z.infer<typeof InterviewTrackSchema>
+
 export const InterviewProblemSchema = z.object({
   id: z.string().min(1),
   revision: z.number().int().positive(),
@@ -13,6 +16,8 @@ export const InterviewProblemSchema = z.object({
   summary: z.string().min(1),
   difficulty: DifficultySchema,
   pattern: z.string().min(1),
+  /** Catalog subsection — defaults to leetcode-patterns when omitted. */
+  track: InterviewTrackSchema.optional(),
   progression: ProgressionRoleSchema.optional(),
   challenge: ChallengeSchema,
 })

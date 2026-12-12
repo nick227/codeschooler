@@ -22,6 +22,9 @@ interface ModeItem {
   challengeId?: string
   topic?: string
   pattern?: string
+  track?: 'leetcode-patterns' | 'explanation' | 'system-design'
+  difficulty?: 'beginner' | 'easy' | 'medium' | 'hard'
+  progression?: 'intro' | 'standard' | 'transfer' | 'advanced'
   skills?: string[]
   completed?: boolean
 }
@@ -103,19 +106,35 @@ export function ModeCatalogPage({ mode }: { mode: Mode }) {
 
   return (
     <AppShell>
-      <CatalogLayout title={mode === 'project' ? 'Projects' : mode === 'interview' ? 'Interview' : 'Knowledge'} navigationTitle={mode === 'project' ? 'Categories' : 'Subjects'} contentTitle={mode === 'project' ? 'Projects' : mode === 'interview' ? 'Questions' : 'Articles'} progressTitle={mode === 'project' ? 'Project progress' : mode === 'interview' ? 'Interview practice' : 'Knowledge progress'} topics={topics} activeId={activeTopic}>
+      <CatalogLayout
+        title={mode === 'project' ? 'Projects' : mode === 'interview' ? 'Interview' : 'Knowledge'}
+        navigationTitle={mode === 'project' ? 'Categories' : mode === 'interview' ? 'LeetCode patterns' : 'Subjects'}
+        contentTitle={mode === 'project' ? 'Projects' : mode === 'interview' ? 'Problems' : 'Articles'}
+        progressTitle={mode === 'project' ? 'Project progress' : mode === 'interview' ? 'Interview practice' : 'Knowledge progress'}
+        topics={topics}
+        activeId={activeTopic}
+      >
+        {mode === 'interview' ? (
+          <p className="catalog-subsection-note">
+            Pattern coding drills. Explanation and system-design tracks can grow beside this shelf later.
+          </p>
+        ) : null}
         <ol className="catalog-items">
           {filteredItems.map((item) => {
             const completionKey = itemProgressKey(mode, item)
             const progress = item.completed
               ? { stage: 'completed' as const, completedAt: getProgress(completionKey).completedAt }
               : getProgress(completionKey)
+            const meta = mode === 'interview' && item.difficulty
+              ? [item.difficulty, item.progression].filter(Boolean).join(' · ')
+              : undefined
 
             return (
               <CatalogItemRow
                 key={item.id}
                 to={modeItemWorkspacePath(mode, item)}
                 title={item.title}
+                meta={meta}
                 stage={progress.stage}
               />
             )
