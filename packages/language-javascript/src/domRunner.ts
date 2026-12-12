@@ -19,6 +19,10 @@ function safeJson(value: unknown): string {
   return JSON.stringify(value).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026')
 }
 
+/**
+ * Opaque-origin DOM Execution adapter. Capability lockdown + CSP stay here;
+ * Worker/QuickJS share sandboxWrap.ts for log/probe/truncation policy.
+ */
 export function buildDomSandboxDocument(
   source: string,
   capabilities: RuntimeCapabilities,
