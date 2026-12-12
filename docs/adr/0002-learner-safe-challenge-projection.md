@@ -4,6 +4,8 @@
 
 The public **Learner-safe Challenge** allowlist is frozen to: `id`, `revision`, `language`, `title`, `instruction`, `starterCode`, `skills`, `level?`, `difficultyScore?`, `tags?`, `guidance`, `checks`, `reward`, `requiresRun`, `runtime`, `evidence?`. Hints and authoring fixtures never ship. New public fields require explicit approval; OpenAPI and the SDK must declare them before the frontend may depend on them.
 
+Ownership lives in `packages/learning-engine` (`toLearnerSafeChallenge` / `getChallengePublic`). ContentService is only an HTTP 404 adapter over that projection.
+
 ## Considered Options
 
 - **Keep omit-only projection in ContentService** — rejected; secrets and completeness had no single owner.

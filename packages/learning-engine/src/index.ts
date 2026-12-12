@@ -1,4 +1,5 @@
 export * from './queries'
+export * from './challengeProjection'
 export * from './loader'
 export * from './contentPaths'
 export * from './qualityScorer'

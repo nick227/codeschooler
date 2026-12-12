@@ -3,16 +3,14 @@ import {
   getTrack as engineGetTrack,
   listSectionsForTrack,
   getSection as engineGetSection,
-  getChallenge as engineGetChallenge,
+  getChallengePublic,
   getQuizSetPublic,
   listModeItems,
   type ContentMode,
 } from '@code-trainer/learning-engine'
 
-// Thin translation layer: learning-engine returns pure content objects (or
-// undefined); this service adds HTTP-shaped 404s and trims fields the
-// client doesn't need (e.g. hints, which the assistant looks up server-side
-// so they never ship to the browser as an answer key).
+// Thin HTTP adapter: learning-engine owns learner-safe projections; this
+// layer only maps missing content to 404s.
 
 export class ContentService {
   getMode(mode: string) {
@@ -69,13 +67,8 @@ export class ContentService {
   }
 
   getChallenge(challengeId: string) {
-    const challenge = engineGetChallenge(challengeId)
+    const challenge = getChallengePublic(challengeId)
     if (!challenge) throw { statusCode: 404, message: 'Challenge not found' }
-
-    // Hints are intentionally omitted — the assistant reads them
-    // server-side (AssistantService) so the client never receives the
-    // answer ladder up front.
-    const { hints: _hints, authoring: _authoring, ...publicChallenge } = challenge
-    return publicChallenge
+    return challenge
   }
 }
