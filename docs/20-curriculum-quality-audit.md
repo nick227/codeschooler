@@ -383,8 +383,8 @@ Target deliverables (multi-stage): Tip Calculator (form/validation), Task Manage
 |----|-------|--------|
 | 01 | Repair fixture / assessment integrity defects | **Done** (see §12) |
 | 02 | Repair premature solution disclosure → teaching hint ladders | **Done** (seed set; expand later) |
-| 03 | Establish pillar-specific educational acceptance standards | Planned |
-| 04 | Complete early Learn transfer + concept-check sequences | Planned |
+| 03 | Establish pillar-specific educational acceptance standards | **Done** ([`AUTHORING.md`](AUTHORING.md), docs/11) |
+| 04 | Complete early Learn transfer + concept-check sequences | **Done** (see §13) |
 | 05 | Array methods coverage + sequencing corrections | Planned |
 | 06 | Debugging, refactoring, prediction exercises | Planned |
 | 07 | Redesign existing Projects into working applications | Planned (**elevate over Interview volume**) |
@@ -416,9 +416,9 @@ Target deliverables (multi-stage): Tip Calculator (form/validation), Task Manage
 
 ---
 
-## 11. Next action after MR01–02
+## 11. Next action after MR03–04
 
-MR03 acceptance standards + MR04 Learn transfer/concept-check sequences. Do not expand Interview volume until Projects redesign (MR07) is underway. Close `javascript.array_methods` in MR05 without baseline inflation.
+MR05 array methods + sequencing corrections, then MR06 activity diversity. Prefer MR07 Projects redesign before Interview volume (MR09–10). Do not inflate coverage baselines.
 
 ---
 
@@ -455,3 +455,24 @@ MR03 acceptance standards + MR04 Learn transfer/concept-check sequences. Do not 
 ### Constraints honored
 
 YAML-only; IDs preserved; revisions bumped where checks/starters changed; no baseline inflation; no evaluator/schema expansion.
+
+---
+
+## 13. MR03–MR04 execution report
+
+### MR03 — acceptance standards
+
+Documented in [`AUTHORING.md`](AUTHORING.md) and cross-linked from [`docs/11-challenge-authoring-standard.md`](11-challenge-authoring-standard.md): pillar bars, teaching-first hint ladder, Learn evidence-sequence rules, merge checklist (behavioral gate, no baseline inflation).
+
+### MR04 — early evidence sequences
+
+| Sequence | Guided | Transfer | Concept check |
+|----------|--------|----------|---------------|
+| `variables-v1` | `js-create-variable-004` (existing) | `js-transfer-variables-008` (existing) | `variables-concept-check` (existing) |
+| `values-operators-v1` | `js-strict-equal-096` | `js-transfer-values-operators-110` | `values-operators-concept-check` |
+| `functions-v1` | `js-define-greet-023` | `js-transfer-functions-111` | `functions-concept-check` |
+| `conditionals-v1` | `js-else-branch-018` | `js-transfer-conditionals-112` | `conditionals-concept-check` |
+| `collections-v1` | `js-array-index-027` | `js-transfer-collections-113` | `collections-concept-check` |
+| `loops-v1` | `js-for-sum-034` | `js-transfer-loops-114` | `loops-concept-check` |
+
+Independent transfers use teaching-first hint ladders. Skill sets match across guided / transfer / concept-check per `validate.ts`.

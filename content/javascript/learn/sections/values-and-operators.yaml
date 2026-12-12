@@ -362,6 +362,9 @@ lessons:
         difficultyScore: 15
         tags: [operators, equality]
         guidance: guided
+        evidence:
+          sequenceId: values-operators-v1
+          role: guided-practice
         checks:
           - {type: functionExists, name: sameValue}
           - {type: functionReturns, name: sameValue, args: [5, 5], value: true}
@@ -514,4 +517,73 @@ lessons:
               source: |
                 function average(a, b) {
                   return a + b;
+                }
+
+  - id: values-operators-transfer
+    revision: 1
+    title: Transfer Your Comparison Skills
+    summary: Apply strict equality in a new ticket-matching scenario.
+    challenges:
+      - id: js-transfer-values-operators-110
+        revision: 1
+        language: javascript
+        title: Matching Ticket Codes
+        instruction: >-
+          Complete `ticketCodesMatch(scanned, reserved)` so it returns `true` only
+          when the scanned code is strictly equal to the reserved code. A number
+          and a look-alike string must not match.
+        starterCode: |
+          function ticketCodesMatch(scanned, reserved) {
+            // Strict equality only
+          }
+        skills: [javascript.comparisons, javascript.functions]
+        level: 2
+        difficultyScore: 20
+        tags: [transfer, comparisons]
+        guidance: independent
+        checks:
+          - {type: functionExists, name: ticketCodesMatch}
+          - {type: functionReturns, name: ticketCodesMatch, args: [42, 42], value: true}
+          - {type: functionReturns, name: ticketCodesMatch, args: [42, "42"], value: false}
+          - {type: functionReturns, name: ticketCodesMatch, args: ["A1", "A1"], value: true}
+        hints:
+          - level: 1
+            message: >-
+              Understand: the scanner cares about value and type. A number and a
+              string that look alike are still different under strict equality.
+          - level: 2
+            message: >-
+              Approach: compare the two parameters with `===` and return that boolean.
+              Avoid `==`, which coerces types.
+          - level: 3
+            message: "Implement: `return scanned === reserved;`"
+          - level: 4
+            message: |
+              Solution:
+
+              function ticketCodesMatch(scanned, reserved) {
+                return scanned === reserved;
+              }
+        reward: {xp: 20}
+        requiresRun: false
+        runtime: *workerRuntime
+        evidence:
+          sequenceId: values-operators-v1
+          role: transfer
+        authoring:
+          referenceSolution: |
+            function ticketCodesMatch(scanned, reserved) {
+              return scanned === reserved;
+            }
+          acceptedSolutions:
+            - name: Object.is for these cases
+              source: |
+                function ticketCodesMatch(scanned, reserved) {
+                  return Object.is(scanned, reserved);
+                }
+          rejectedSolutions:
+            - name: loose equality
+              source: |
+                function ticketCodesMatch(scanned, reserved) {
+                  return scanned == reserved;
                 }

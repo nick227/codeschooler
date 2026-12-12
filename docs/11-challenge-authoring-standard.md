@@ -22,13 +22,14 @@ interface Challenge {
 1. State one clear outcome.
 2. Test behavior or semantics rather than exact source whenever possible.
 3. Add checks that expose useful partial progress.
-4. Make hints progressively more revealing.
+4. Make hints a teaching path: L1 understand → L2 approach → L3 implement → L4 explained solution ([`AUTHORING.md`](AUTHORING.md)).
 5. Keep required syntax limited to what has already been taught unless the lesson introduces it.
 6. Include edge cases only when relevant to the skill being trained.
 7. Tag every challenge with canonical skills.
 8. Separate challenge intent from assistant prose where possible.
 9. Avoid hidden style requirements unless explicitly taught.
 10. Provide a reference solution for author validation, not as the evaluator's only accepted answer.
+11. Follow pillar acceptance standards in [`AUTHORING.md`](AUTHORING.md) (Learn evidence sequences, Projects as products, Interview teaching-first, Knowledge for “why”).
 
 ## Publishing gate
 Before publication, content must pass schema validation, resolve every skill ID, execute its reference solution successfully, reject known incorrect fixtures, accept reasonable alternate solutions, and receive hint-ladder, difficulty, and guidance review followed by human approval.
