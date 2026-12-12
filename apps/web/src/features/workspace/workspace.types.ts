@@ -25,6 +25,7 @@ export interface WorkspaceViewState {
     visible: boolean
     status: 'idle' | 'running' | 'success' | 'error'
     result?: ExecutionResult
+    logs?: string[]
     sourceVersion?: number
   }
   teaching?: TeachingResponse

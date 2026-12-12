@@ -1,15 +1,17 @@
 import { useMemo } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Navigate, useParams } from 'react-router-dom'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { allChecksPassed, isFreshRun } from '../workspace/attemptLifecycle'
-import { EditorSurface } from '../workspace/EditorSurface'
 import { InstructionRail } from '../workspace/InstructionRail'
 import { requiresRun } from '../workspace/teachingPolicy'
+import { usePaneResize } from '../workspace/usePaneResize'
 import { WorkspaceActionDock } from '../workspace/WorkspaceActionDock'
 import { WorkspaceHeader } from '../workspace/WorkspaceHeader'
 import { CompletionToast } from '../workspace/CompletionToast'
 import type { PublicChallenge } from '../workspace/workspace.types'
+import { ProjectConsole } from './ProjectConsole'
+import { ProjectEditorSurface } from './ProjectEditorSurface'
 import { ProjectEditorTabs } from './ProjectEditorTabs'
 import { ProjectFileExplorer } from './ProjectFileExplorer'
 import { ProjectPreviewPane } from './ProjectPreviewPane'
@@ -90,6 +92,11 @@ function ProjectWorkspace({
     TIP_CALCULATOR_MILESTONES[0]!.challengeId,
   )
   const { challenge, state } = controller
+  const instructions = usePaneResize(280, 200, 420, 'x')
+  const files = usePaneResize(200, 160, 320, 'x')
+  const preview = usePaneResize(340, 240, 520, 'x')
+  const consolePane = usePaneResize(140, 88, 280, 'y')
+
   if (!challenge) {
     return <div className="workspace-loading"><ErrorState message="Milestone challenge missing." /></div>
   }
@@ -112,7 +119,7 @@ function ProjectWorkspace({
         backLabel="Projects"
         sectionTitle={challenge.title}
         language="javascript"
-        guidance="Project"
+        guidance="Application"
       />
       <div className="project-milestone-bar" role="tablist" aria-label="Milestones">
         {controller.milestones.map((milestone, index) => (
@@ -128,18 +135,44 @@ function ProjectWorkspace({
             {milestone.title}
           </button>
         ))}
+        <button type="button" className="project-reset" onClick={controller.resetProject}>
+          Reset project
+        </button>
       </div>
-      <main className="project-workspace-layout">
+      <main
+        className="project-workspace-layout"
+        style={{
+          gridTemplateColumns: `${instructions.size}px 6px ${files.size}px 6px minmax(0, 1fr) 6px ${preview.size}px`,
+        }}
+      >
         <InstructionRail
           challenge={challenge}
           state={state}
           onHint={() => void controller.requestHint()}
           onReveal={() => void controller.requestHint(true)}
         />
+        <div
+          className="workspace-splitter"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize instructions"
+          onPointerDown={instructions.onPointerDown}
+        />
         <ProjectFileExplorer
           paths={controller.filePaths}
           activePath={controller.snapshot.activePath}
           onOpen={controller.openPath}
+          onCreateFile={controller.createFile}
+          onCreateFolder={controller.createFolder}
+          onRename={controller.renamePath}
+          onDelete={controller.deletePath}
+        />
+        <div
+          className="workspace-splitter"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize files"
+          onPointerDown={files.onPointerDown}
         />
         <section className="project-editor-column" aria-label="Project editor">
           <ProjectEditorTabs
@@ -149,7 +182,8 @@ function ProjectWorkspace({
             onClose={controller.closePath}
           />
           <div className="editor-frame">
-            <EditorSurface
+            <ProjectEditorSurface
+              path={controller.snapshot.activePath}
               source={state.source}
               diagnostic={state.observation.state === 'invalid' ? state.observation.diagnostic : undefined}
               onChange={controller.changeActiveFile}
@@ -157,6 +191,18 @@ function ProjectWorkspace({
               onCheck={() => void controller.check()}
             />
           </div>
+          <div
+            className="workspace-splitter is-horizontal"
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label="Resize console"
+            onPointerDown={consolePane.onPointerDown}
+          />
+          <ProjectConsole
+            logs={state.runtime.logs ?? []}
+            status={state.runtime.status}
+            height={consolePane.size}
+          />
           <WorkspaceActionDock
             state={state}
             freshRun={freshRun}
@@ -176,14 +222,18 @@ function ProjectWorkspace({
             </button>
           ) : null}
         </section>
+        <div
+          className="workspace-splitter"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize preview"
+          onPointerDown={preview.onPointerDown}
+        />
         <div className="project-preview-column">
           <div className="project-preview-actions">
             <button type="button" className="secondary-button" onClick={controller.refreshPreview}>
               Refresh preview
             </button>
-            <Link className="text-link" to={`/projects/${challenge.id}`}>
-              Legacy workspace
-            </Link>
           </div>
           <ProjectPreviewPane
             srcDoc={controller.previewDoc}

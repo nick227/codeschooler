@@ -8,6 +8,7 @@ import {
   tipCalculatorEntryForChallenge,
   TIP_CALCULATOR_STARTER_FILES,
   VirtualFileSystem,
+  type ProjectFileEntry,
   type ProjectSnapshot,
 } from '@code-trainer/project-runtime'
 import { useAssistantHint, useCurrentUser, useSubmitAttempt } from '@code-trainer/sdk'
@@ -19,32 +20,61 @@ import {
 import { localDraftRepository } from '../workspace/persistence/LocalDraftRepository'
 import { localTelemetryRepository } from '../workspace/persistence/LocalTelemetryRepository'
 import type { PublicChallenge, TeachingResponse, WorkspaceViewState } from '../workspace/workspace.types'
-import type { TipMilestone } from './tipPilotMeta'
 
 const draftStore = createLocalProjectDraftStore()
-const PROJECT_ID = 'js-project-tip-calculator'
 
-function loadSnapshot(contentRevision: number): ProjectSnapshot {
-  const existing = draftStore.load(PROJECT_ID)
-  if (existing) return existing
-  return new VirtualFileSystem(TIP_CALCULATOR_STARTER_FILES).toSnapshot({
-    projectId: PROJECT_ID,
+export interface ProjectMilestoneMeta {
+  id: string
+  challengeId: string
+  title: string
+}
+
+export interface ProjectWorkspaceConfig {
+  projectId: string
+  contentRevision: number
+  starterFiles: ProjectFileEntry[]
+  entryPathForChallenge: (challengeId: string) => { entryPath: string; htmlPath?: string }
+  defaultOpenPaths: string[]
+  defaultActivePath: string
+}
+
+function tipConfig(contentRevision: number): ProjectWorkspaceConfig {
+  return {
+    projectId: 'js-project-tip-calculator',
     contentRevision,
-    openPaths: ['/js/calc.js', '/js/main.js', '/index.html', '/styles.css'],
-    activePath: '/js/calc.js',
+    starterFiles: TIP_CALCULATOR_STARTER_FILES,
+    entryPathForChallenge: tipCalculatorEntryForChallenge,
+    defaultOpenPaths: ['/js/calc.js', '/js/main.js', '/index.html', '/styles.css'],
+    defaultActivePath: '/js/calc.js',
+  }
+}
+
+function loadSnapshot(config: ProjectWorkspaceConfig): ProjectSnapshot {
+  const existing = draftStore.load(config.projectId)
+  if (existing) return existing
+  return new VirtualFileSystem(config.starterFiles).toSnapshot({
+    projectId: config.projectId,
+    contentRevision: config.contentRevision,
+    openPaths: config.defaultOpenPaths,
+    activePath: config.defaultActivePath,
   })
 }
 
 export function useProjectWorkspaceController(
-  milestones: TipMilestone[],
+  milestones: ProjectMilestoneMeta[],
   challengesById: Record<string, PublicChallenge>,
   initialChallengeId: string,
+  configFactory: (revision: number) => ProjectWorkspaceConfig = tipConfig,
 ) {
   const [milestoneChallengeId, setMilestoneChallengeId] = useState(initialChallengeId)
   const challenge = challengesById[milestoneChallengeId]
   const runtime = challenge?.runtime ?? DEFAULT_RUNTIME_MANIFEST
+  const config = useMemo(
+    () => configFactory(challenge?.revision ?? 1),
+    [challenge?.revision, configFactory],
+  )
 
-  const snapshotRef = useRef(loadSnapshot(challenge?.revision ?? 1))
+  const snapshotRef = useRef(loadSnapshot(config))
   const vfsRef = useRef(VirtualFileSystem.fromSnapshot(snapshotRef.current))
   const [snapshot, setSnapshot] = useState(snapshotRef.current)
   const saveTimer = useRef(0)
@@ -58,9 +88,9 @@ export function useProjectWorkspaceController(
     challengeRevision: challenge?.revision ?? 1,
   })
 
-  const readActive = () => {
+  const readActive = (activePath = snapshot.activePath) => {
     try {
-      return vfsRef.current.readFile(snapshot.activePath)
+      return vfsRef.current.readFile(activePath)
     } catch {
       return ''
     }
@@ -124,32 +154,8 @@ export function useProjectWorkspaceController(
     else saveTimer.current = window.setTimeout(save, debounceMs)
   }, [])
 
-  const linkedSourceForChallenge = useCallback(() => {
-    if (!challenge) throw new Error('Challenge not loaded')
-    const entry = tipCalculatorEntryForChallenge(challenge.id)
-    return linkProjectModules(vfsRef.current, entry.entryPath)
-  }, [challenge])
-
-  const refreshPreview = useCallback(() => {
-    try {
-      setPreviewDoc(buildPreviewDocument(vfsRef.current))
-      setPreviewStatus('ready')
-      setPreviewMessage(undefined)
-    } catch (error) {
-      setPreviewStatus('error')
-      setPreviewMessage(error instanceof Error ? error.message : String(error))
-    }
-  }, [])
-
-  const openPath = useCallback((path: string) => {
+  const syncEditorToPath = useCallback((path: string) => {
     const content = vfsRef.current.readFile(path)
-    const openPaths = snapshot.openPaths.includes(path) ? snapshot.openPaths : [...snapshot.openPaths, path]
-    commitSnapshot(vfsRef.current.toSnapshot({
-      projectId: PROJECT_ID,
-      contentRevision: challenge?.revision ?? 1,
-      openPaths,
-      activePath: path,
-    }))
     const parseTarget = wrapForParse(content, path)
     setState((current) => ({
       ...current,
@@ -160,20 +166,54 @@ export function useProjectWorkspaceController(
       teaching: undefined,
       phase: 'editing',
     }))
-  }, [challenge?.revision, commitSnapshot, snapshot.openPaths])
+  }, [])
+
+  const linkedSourceForChallenge = useCallback(() => {
+    if (!challenge) throw new Error('Challenge not loaded')
+    const entry = config.entryPathForChallenge(challenge.id)
+    return linkProjectModules(vfsRef.current, entry.entryPath)
+  }, [challenge, config])
+
+  const refreshPreview = useCallback(() => {
+    try {
+      const entry = challenge ? config.entryPathForChallenge(challenge.id) : { entryPath: '/js/main.js' }
+      setPreviewDoc(buildPreviewDocument(vfsRef.current, {
+        jsEntryPath: entry.entryPath.includes('main') ? entry.entryPath : '/js/main.js',
+        htmlPath: entry.htmlPath ?? '/index.html',
+      }))
+      setPreviewStatus('ready')
+      setPreviewMessage(undefined)
+    } catch (error) {
+      setPreviewStatus('error')
+      setPreviewMessage(error instanceof Error ? error.message : String(error))
+    }
+  }, [challenge, config])
+
+  const openPath = useCallback((path: string) => {
+    const openPaths = snapshotRef.current.openPaths.includes(path)
+      ? snapshotRef.current.openPaths
+      : [...snapshotRef.current.openPaths, path]
+    commitSnapshot(vfsRef.current.toSnapshot({
+      projectId: config.projectId,
+      contentRevision: config.contentRevision,
+      openPaths,
+      activePath: path,
+    }))
+    syncEditorToPath(path)
+  }, [commitSnapshot, config.contentRevision, config.projectId, syncEditorToPath])
 
   const closePath = useCallback((path: string) => {
-    if (snapshot.openPaths.length <= 1) return
-    const openPaths = snapshot.openPaths.filter((item) => item !== path)
-    const activePath = snapshot.activePath === path ? openPaths[0]! : snapshot.activePath
+    if (snapshotRef.current.openPaths.length <= 1) return
+    const openPaths = snapshotRef.current.openPaths.filter((item) => item !== path)
+    const activePath = snapshotRef.current.activePath === path ? openPaths[0]! : snapshotRef.current.activePath
     commitSnapshot(vfsRef.current.toSnapshot({
-      projectId: PROJECT_ID,
-      contentRevision: challenge?.revision ?? 1,
+      projectId: config.projectId,
+      contentRevision: config.contentRevision,
       openPaths,
       activePath,
     }))
-    if (activePath !== snapshot.activePath) openPath(activePath)
-  }, [challenge?.revision, commitSnapshot, openPath, snapshot.activePath, snapshot.openPaths])
+    if (activePath !== snapshotRef.current.activePath) syncEditorToPath(activePath)
+  }, [commitSnapshot, config.contentRevision, config.projectId, syncEditorToPath])
 
   const changeActiveFile = useCallback((content: string) => {
     const path = snapshotRef.current.activePath
@@ -193,12 +233,104 @@ export function useProjectWorkspaceController(
       runtime: current.runtime.visible ? { ...current.runtime, status: 'idle' } : current.runtime,
     }))
     commitSnapshot(vfsRef.current.toSnapshot({
-      projectId: PROJECT_ID,
-      contentRevision: challenge?.revision ?? 1,
+      projectId: config.projectId,
+      contentRevision: config.contentRevision,
       openPaths: snapshotRef.current.openPaths,
       activePath: path,
     }), 250)
-  }, [challenge?.revision, commitSnapshot])
+  }, [commitSnapshot, config.contentRevision, config.projectId])
+
+  const createFile = useCallback(() => {
+    const suggested = window.prompt('New file path', '/js/new-file.js')
+    if (!suggested) return
+    try {
+      vfsRef.current.writeFile(suggested, '')
+      openPath(suggested.startsWith('/') ? suggested : `/${suggested}`)
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : String(error))
+    }
+  }, [openPath])
+
+  const createFolder = useCallback(() => {
+    const suggested = window.prompt('New folder path', '/js/lib')
+    if (!suggested) return
+    try {
+      vfsRef.current.mkdir(suggested)
+      vfsRef.current.writeFile(`${suggested.replace(/\/$/, '')}/.gitkeep`, '')
+      commitSnapshot(vfsRef.current.toSnapshot({
+        projectId: config.projectId,
+        contentRevision: config.contentRevision,
+        openPaths: snapshotRef.current.openPaths,
+        activePath: snapshotRef.current.activePath,
+      }))
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : String(error))
+    }
+  }, [commitSnapshot, config.contentRevision, config.projectId])
+
+  const renamePath = useCallback((path: string) => {
+    const suggested = window.prompt('Rename to', path)
+    if (!suggested || suggested === path) return
+    try {
+      vfsRef.current.rename(path, suggested)
+      const openPaths = snapshotRef.current.openPaths.map((item) => (item === path ? suggested : item))
+      const activePath = snapshotRef.current.activePath === path ? suggested : snapshotRef.current.activePath
+      commitSnapshot(vfsRef.current.toSnapshot({
+        projectId: config.projectId,
+        contentRevision: config.contentRevision,
+        openPaths,
+        activePath,
+      }))
+      if (activePath === suggested) syncEditorToPath(suggested)
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : String(error))
+    }
+  }, [commitSnapshot, config.contentRevision, config.projectId, syncEditorToPath])
+
+  const deletePath = useCallback((path: string) => {
+    if (vfsRef.current.listFiles().length <= 1) {
+      window.alert('A project needs at least one file.')
+      return
+    }
+    if (!window.confirm(`Delete ${path}?`)) return
+    try {
+      vfsRef.current.delete(path)
+      const remaining = vfsRef.current.listFiles().map((file) => file.path)
+      const openPaths = snapshotRef.current.openPaths.filter((item) => item !== path)
+      const nextOpen = openPaths.length > 0 ? openPaths : [remaining[0]!]
+      const activePath = nextOpen.includes(snapshotRef.current.activePath)
+        ? snapshotRef.current.activePath
+        : nextOpen[0]!
+      commitSnapshot(vfsRef.current.toSnapshot({
+        projectId: config.projectId,
+        contentRevision: config.contentRevision,
+        openPaths: nextOpen,
+        activePath,
+      }))
+      syncEditorToPath(activePath)
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : String(error))
+    }
+  }, [commitSnapshot, config.contentRevision, config.projectId, syncEditorToPath])
+
+  const resetProject = useCallback(() => {
+    if (!window.confirm('Reset this project to the starter files? Your local draft will be replaced.')) return
+    draftStore.clear(config.projectId)
+    const fresh = new VirtualFileSystem(config.starterFiles)
+    vfsRef.current = fresh
+    const next = fresh.toSnapshot({
+      projectId: config.projectId,
+      contentRevision: config.contentRevision,
+      openPaths: config.defaultOpenPaths,
+      activePath: config.defaultActivePath,
+    })
+    commitSnapshot(next)
+    syncEditorToPath(config.defaultActivePath)
+    setPreviewDoc(null)
+    setPreviewStatus('idle')
+    setPreviewMessage(undefined)
+    lastLinkedRun.current = undefined
+  }, [commitSnapshot, config, syncEditorToPath])
 
   const run = useCallback(async () => {
     if (!challenge) return
@@ -218,28 +350,32 @@ export function useProjectWorkspaceController(
             capabilities: runtime.capabilities,
           })
       refreshPreview()
+      const logs = [...execution.logs]
+      if (execution.error?.message) logs.push(execution.error.message)
+      if (logs.length === 0) logs.push('Preview updated.')
       setState((current) => ({
         ...current,
         phase: 'editing',
         runtime: {
           visible: true,
           status: execution.success ? 'success' : 'error',
-          logs: execution.logs.length > 0 ? execution.logs : ['Preview updated from project files.'],
+          logs,
           sourceVersion: current.sourceVersion,
           result: execution,
         },
       }))
     } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
       setPreviewStatus('error')
-      setPreviewMessage(error instanceof Error ? error.message : String(error))
+      setPreviewMessage(message)
       setState((current) => ({
         ...current,
         phase: 'feedback',
-        teaching: { key: 'runtime.error', kind: 'diagnostic', message: error instanceof Error ? error.message : String(error) },
+        teaching: { key: 'runtime.error', kind: 'diagnostic', message },
         runtime: {
           visible: true,
           status: 'error',
-          logs: [error instanceof Error ? error.message : String(error)],
+          logs: [message],
           sourceVersion: current.sourceVersion,
         },
       }))
@@ -250,7 +386,19 @@ export function useProjectWorkspaceController(
     if (!challenge) return
     checkAttempts.current += 1
     setState((current) => ({ ...current, phase: 'checking' }))
-    const linked = linkedSourceForChallenge()
+    let linked
+    try {
+      linked = linkedSourceForChallenge()
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      setState((current) => ({
+        ...current,
+        phase: 'feedback',
+        teaching: { key: 'link.error', kind: 'diagnostic', message },
+        runtime: { visible: true, status: 'error', logs: [message], sourceVersion: current.sourceVersion },
+      }))
+      return
+    }
     const freshRun = state.runtime.status === 'success' && state.runtime.sourceVersion === state.sourceVersion
     const checked = await checkChallenge(linked.source, challenge as never, {
       lastSuccessfulRunSource: freshRun ? lastLinkedRun.current : undefined,
@@ -305,7 +453,7 @@ export function useProjectWorkspaceController(
         hintsUsed: state.hintsUsed,
         durationMs: Date.now() - startedAt.current,
         ...(freshRun && lastLinkedRun.current ? { lastSuccessfulRunSource: lastLinkedRun.current } : {}),
-        projectId: PROJECT_ID,
+        projectId: config.projectId,
         projectFiles: vfsRef.current.listFiles(),
       })
       submitResult = result ?? null
@@ -339,7 +487,18 @@ export function useProjectWorkspaceController(
       completion: outcome.completion,
       teaching: { key: 'challenge.complete', kind: 'complete', message: `You completed ${challenge.title}.` },
     }))
-  }, [challenge, currentUser.data, linkedSourceForChallenge, runtime, state.hintsUsed, state.runtime.sourceVersion, state.runtime.status, state.sourceVersion, submitAttempt])
+  }, [
+    challenge,
+    config.projectId,
+    currentUser.data,
+    linkedSourceForChallenge,
+    runtime,
+    state.hintsUsed,
+    state.runtime.sourceVersion,
+    state.runtime.status,
+    state.sourceVersion,
+    submitAttempt,
+  ])
 
   const requestHint = useCallback(async (reveal = false) => {
     if (!challenge) return
@@ -364,7 +523,7 @@ export function useProjectWorkspaceController(
       const teaching: TeachingResponse = {
         key: 'hint.fallback',
         kind: 'hint',
-        message: 'Keep the shared project files connected — relative imports in /js should stay intact.',
+        message: 'Keep relative imports intact and implement the exported functions for this milestone.',
       }
       setState((current) => ({ ...current, teaching, phase: 'feedback' }))
     }
@@ -386,6 +545,11 @@ export function useProjectWorkspaceController(
     openPath,
     closePath,
     changeActiveFile,
+    createFile,
+    createFolder,
+    renamePath,
+    deletePath,
+    resetProject,
     run,
     check,
     requestHint,
