@@ -79,4 +79,50 @@ describe('MR06 shared pedagogical findings', () => {
     assert.ok(scored.issues.some((issue) => issue.code === 'hint_quality'))
     assert.ok(scored.issues.some((issue) => issue.code === 'progression_mismatch'))
   })
+
+  it('flags missing interview progression and bare early hint dumps', () => {
+    const missingProgression: InterviewProblem = {
+      ...mockProblem,
+      progression: undefined,
+    }
+    const bareHint: InterviewProblem = {
+      ...mockProblem,
+      challenge: {
+        ...mockProblem.challenge,
+        hints: [
+          { level: 1, message: 'return nums.filter(Boolean)' },
+          { level: 2, message: 'Approach: filter then map carefully.' },
+          { level: 3, message: 'Implement: build the result array.' },
+          { level: 4, message: 'return function solution()' },
+        ],
+      },
+    }
+    const missing = findingsForInterviewCandidate(missingProgression, [])
+    const bare = findingsForInterviewCandidate(bareHint, [])
+    assert.ok(missing.some((finding) => finding.code === 'missing_progression' && finding.severity === 'error'))
+    assert.ok(bare.some((finding) => finding.code === 'teaching_hint_shape' && finding.severity === 'warning'))
+  })
+
+  it('flags single-milestone projects as thin_project errors', () => {
+    resetContentCache()
+    const { catalog, errors } = loadAndValidateCatalog()
+    assert.deepEqual(errors, [])
+    const withThin = {
+      ...catalog,
+      projects: [
+        ...catalog.projects,
+        {
+          id: 'js-project-thin-test',
+          revision: 1,
+          category: 'javascript.fundamentals',
+          title: 'Thin Test Project',
+          description: 'Single milestone stub',
+          skills: ['javascript.functions'],
+          milestones: [catalog.projects[0]!.milestones[0]!],
+        },
+      ],
+    }
+    const findings = findingsForCatalog(withThin)
+    assert.ok(findings.some((finding) => finding.code === 'thin_project' && finding.itemId === 'js-project-thin-test'))
+  })
 })

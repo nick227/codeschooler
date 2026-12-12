@@ -11,6 +11,9 @@ export type PedagogicalCode =
   | 'fixture_reuse'
   | 'hardcoded_reference'
   | 'hint_leak'
+  | 'missing_progression'
+  | 'thin_project'
+  | 'teaching_hint_shape'
 
 /** Structured pedagogical finding — gate and batch both consume this shape. */
 export interface PedagogicalFinding {
@@ -46,6 +49,16 @@ function requiresFullHintLadder(challenge: Challenge, interview?: unknown): bool
 
 function hasSolutionSyntax(message: string): boolean {
   return /function|return|const|let/.test(message)
+}
+
+function looksLikeBareCodeDump(message: string): boolean {
+  const trimmed = message.trim()
+  if (trimmed.length > 120) return false
+  if (/understand:|approach:|implement:/i.test(trimmed)) return false
+  return /^(function|return|const|let)\b/.test(trimmed) || trimmed.split('\n').every((line) => {
+    const row = line.trim()
+    return row.length === 0 || /^(function|return|const|let|}|{|\)|\/\/)/.test(row)
+  })
 }
 
 function tokenSet(text: string): Set<string> {
@@ -85,6 +98,19 @@ export function findingsForChallenge(
   const itemId = interview?.id ?? challenge.id
   const reference = challenge.authoring.referenceSolution.trim()
   const level1 = challenge.hints.find((hint) => hint.level === 1)
+  const level2 = challenge.hints.find((hint) => hint.level === 2)
+
+  if (interview && !interview.progression) {
+    findings.push({
+      concern: 'pedagogical',
+      severity: 'error',
+      code: 'missing_progression',
+      file,
+      itemId,
+      requirement: 'Interview problems require an authored progression role',
+      action: 'Set progression to intro, standard, transfer, or advanced',
+    })
+  }
 
   if (level1 && level1.message.trim() === reference) {
     findings.push({
@@ -96,6 +122,24 @@ export function findingsForChallenge(
       requirement: 'Level-1 hint must not reveal the full reference solution',
       action: 'Rewrite the level-1 hint as a nudge; keep the full answer at level 4 only',
     })
+  }
+
+  if (requiresFullHintLadder(challenge, interview)) {
+    for (const hint of [level1, level2]) {
+      if (!hint) continue
+      if (looksLikeBareCodeDump(hint.message)) {
+        findings.push({
+          concern: 'pedagogical',
+          severity: 'warning',
+          code: 'teaching_hint_shape',
+          file,
+          itemId: challenge.id,
+          requirement: 'Levels 1–2 should teach understanding/approach, not dump bare solution code',
+          action: 'Rewrite early hints with Understand/Approach framing; keep full code for level 4',
+          detail: `level ${hint.level}`,
+        })
+      }
+    }
   }
 
   if (requiresFullHintLadder(challenge, interview)) {
@@ -291,6 +335,21 @@ export function findingsForCatalog(catalog: ContentCatalog): PedagogicalFinding[
       action: 'Give each challenge its own accepted/rejected fixture sources',
       detail: owners.join('; '),
     })
+  }
+
+  for (const project of catalog.projects) {
+    if (project.milestones.length < 2) {
+      findings.push({
+        concern: 'pedagogical',
+        severity: 'error',
+        code: 'thin_project',
+        file: 'content/javascript/projects/',
+        itemId: project.id,
+        requirement: 'Projects need at least two milestones (working multi-stage deliverable)',
+        action: 'Add validation, state, DOM, or composition milestones — not a single Learn drill',
+        detail: `milestones ${project.milestones.length}`,
+      })
+    }
   }
 
   const interviewByChallengeId = new Map(

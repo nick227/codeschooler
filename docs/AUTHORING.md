@@ -71,11 +71,12 @@ Use archetypes as activity diversity over time — illustrative targets, not har
 3. Projects/Knowledge require an allowlisted `category`.
 4. Interview requires an authored `pattern`.
 5. Challenges need accepted + rejected authoring fixtures and a working reference solution. Do not endorse objective-bypassing accepted fixtures; if the evaluator cannot reject a bypass, document the limitation.
-6. Hint ladders follow the teaching-first table above.
-7. While editing one item: `pnpm content:validate:target --id <id>`.
-8. Before merge: `pnpm content:gate` (includes **behavioral** fixtures unless explicitly skipped while iterating).
-9. For Learn sections, add the section id to the track’s `sectionIds` if you created a new section.
-10. Do not inflate `coverage-baseline.yaml` to hide new gaps.
+6. Hint ladders follow the teaching-first table above. Levels 1–2 must not be bare `return`/`function` dumps (gate warning `teaching_hint_shape`).
+7. Interview problems require `progression`. Projects require **≥2 milestones** (gate error `thin_project` / `missing_progression`).
+8. While editing one item: `pnpm content:validate:target --id <id>`.
+9. Before merge: `pnpm content:gate` (includes **behavioral** fixtures unless explicitly skipped while iterating).
+10. For Learn sections, add the section id to the track’s `sectionIds` if you created a new section.
+11. Do not inflate `coverage-baseline.yaml` to hide new gaps.
 
 ## CI / agent contract
 

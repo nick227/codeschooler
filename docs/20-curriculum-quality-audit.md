@@ -396,7 +396,7 @@ Target deliverables (multi-stage): Tip Calculator (form/validation), Task Manage
 | 09 | Interview categorization + difficulty + LeetCode subsection | **Done** (see §17) |
 | 10 | Priority Interview coverage gaps | **Done** (see §18) |
 | 11 | Rebalance Knowledge toward engineering subjects | **Done** (see §19) |
-| 12 | Strengthen pedagogical quality gates | Planned |
+| 12 | Strengthen pedagogical quality gates | **Done** (see §20) |
 | 13 | Full curriculum acceptance audit | Planned |
 
 ### Implementation constraints (all MRs)
@@ -420,9 +420,9 @@ Target deliverables (multi-stage): Tip Calculator (form/validation), Task Manage
 
 ---
 
-## 11. Next action after MR11
+## 11. Next action after MR12
 
-MR12 strengthen pedagogical quality gates. Then MR13 full curriculum acceptance audit.
+MR13 full curriculum acceptance audit (refresh inventory vs this roadmap).
 
 ---
 
@@ -578,3 +578,15 @@ Baseline `allowedInterviewGaps` entries for arrays-and-strings and sorting remov
 | `http-status-comparison` | `engineering.http` | matching, MC, choose-better, T/F |
 
 Empty-category findings for `engineering.practices` and `javascript.modern_es6` cleared. Interview-recipe Knowledge sets left in place (IDs/progress preserved); new engineering sets dilute the algo-only mix instead of deleting shelves.
+
+---
+
+## 20. MR12 execution report — pedagogical gate hardening
+
+| Rule | Severity | Effect |
+|------|----------|--------|
+| `missing_progression` | error | Interview problems must author `progression` |
+| `thin_project` | error | Projects must have ≥2 milestones |
+| `teaching_hint_shape` | warning | Levels 1–2 must not be bare code dumps |
+
+Live catalog stays gate-green (no new errors). Warnings surface remaining early-hint dumps for follow-up rewrites. Tests cover missing progression, bare L1 dump, and thin project injection.
