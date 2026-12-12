@@ -1,0 +1,392 @@
+id: js-project-form-builder
+revision: 1
+category: engineering.practices
+title: Form Builder
+description: >-
+  Build a small signup form core — validate fields, collect errors, and show
+  feedback in the preview.
+skills:
+  - javascript.defensive_coding
+  - javascript.error_handling
+  - javascript.objects
+  - javascript.arrays
+  - javascript.strings
+  - javascript.functions
+  - javascript.conditionals
+  - javascript.dom_selection
+milestones:
+  - id: js-project-form-builder-validate-email
+    revision: 1
+    title: Validate Email
+    summary: Accept a simple email shape or return an error code.
+    challenge:
+      id: js-project-form-email-001
+      revision: 1
+      language: javascript
+      title: Validate Email
+      instruction: >-
+        Complete `validateEmail(value)` so it returns `{ ok: true }` when `value`
+        is a string containing exactly one `@` with non-empty local and domain
+        parts (e.g. `a@b`). Otherwise return `{ ok: false, error: "invalid-email" }`.
+      starterCode: |
+        function validateEmail(value) {
+          // Return { ok: true } or { ok: false, error: "invalid-email" }
+        }
+      skills: [javascript.defensive_coding, javascript.strings, javascript.objects, javascript.functions, javascript.conditionals]
+      guidance: supported
+      checks:
+        - {type: functionExists, name: validateEmail}
+        - {type: functionReturns, name: validateEmail, args: ["ada@example.com"], value: {ok: true}}
+        - {type: functionReturns, name: validateEmail, args: ["nope"], value: {ok: false, error: "invalid-email"}}
+        - {type: functionReturns, name: validateEmail, args: ["@x"], value: {ok: false, error: "invalid-email"}}
+        - {type: functionReturns, name: validateEmail, args: ["a@"], value: {ok: false, error: "invalid-email"}}
+      hints:
+        - level: 1
+          message: >-
+            Understand: this is a teaching-sized check, not full RFC email. One `@`
+            with text on both sides is enough.
+        - level: 2
+          message: >-
+            Approach: require a string, split on `@`, insist on exactly two parts,
+            both non-empty.
+        - level: 3
+          message: >-
+            Implement: `const parts = String(value).split("@");` then check
+            `parts.length === 2 && parts[0] && parts[1]`.
+        - level: 4
+          message: |
+            Solution:
+
+            function validateEmail(value) {
+              if (typeof value !== "string") {
+                return { ok: false, error: "invalid-email" };
+              }
+              const parts = value.split("@");
+              if (parts.length !== 2 || !parts[0] || !parts[1]) {
+                return { ok: false, error: "invalid-email" };
+              }
+              return { ok: true };
+            }
+      reward: {xp: 30}
+      requiresRun: false
+      runtime: &workerRuntime
+        environment: worker
+        timeoutMs: 2000
+        maxOutputBytes: 16384
+        capabilities: {network: false, storage: false, timers: false, dom: false}
+      authoring:
+        referenceSolution: |
+          function validateEmail(value) {
+            if (typeof value !== "string") {
+              return { ok: false, error: "invalid-email" };
+            }
+            const parts = value.split("@");
+            if (parts.length !== 2 || !parts[0] || !parts[1]) {
+              return { ok: false, error: "invalid-email" };
+            }
+            return { ok: true };
+          }
+        acceptedSolutions:
+          - name: indexOf both sides
+            source: |
+              function validateEmail(value) {
+                if (typeof value !== "string") return { ok: false, error: "invalid-email" };
+                const at = value.indexOf("@");
+                if (at <= 0 || at !== value.lastIndexOf("@") || at === value.length - 1) {
+                  return { ok: false, error: "invalid-email" };
+                }
+                return { ok: true };
+              }
+        rejectedSolutions:
+          - name: any at-sign passes
+            source: |
+              function validateEmail(value) {
+                if (typeof value === "string" && value.includes("@")) return { ok: true };
+                return { ok: false, error: "invalid-email" };
+              }
+
+  - id: js-project-form-builder-validate-form
+    revision: 1
+    title: Validate the Form
+    summary: Collect field errors into one result object.
+    challenge:
+      id: js-project-form-validate-002
+      revision: 1
+      language: javascript
+      title: Validate Signup Form
+      instruction: >-
+        Complete `validateSignupForm(fields)` for `{ name, email }`. Name must be
+        a non-empty string after trim; email must pass the same rules as
+        `validateEmail`. Return `{ ok: true }` when both pass, otherwise
+        `{ ok: false, errors: { ... } }` including only failed fields with codes
+        `"required-name"` and/or `"invalid-email"`. Keep `validateEmail` as written.
+      starterCode: |
+        function validateEmail(value) {
+          if (typeof value !== "string") return { ok: false, error: "invalid-email" };
+          const parts = value.split("@");
+          if (parts.length !== 2 || !parts[0] || !parts[1]) {
+            return { ok: false, error: "invalid-email" };
+          }
+          return { ok: true };
+        }
+
+        function validateSignupForm(fields) {
+          // Return { ok: true } or { ok: false, errors: { name?, email? } }
+        }
+      skills: [javascript.defensive_coding, javascript.error_handling, javascript.objects, javascript.strings, javascript.functions, javascript.conditionals]
+      guidance: supported
+      checks:
+        - {type: functionExists, name: validateSignupForm}
+        - type: functionReturns
+          name: validateSignupForm
+          args:
+            - { name: "Ada", email: "ada@example.com" }
+          value: {ok: true}
+        - type: functionReturns
+          name: validateSignupForm
+          args:
+            - { name: "  ", email: "ada@example.com" }
+          value: {ok: false, errors: {name: "required-name"}}
+        - type: functionReturns
+          name: validateSignupForm
+          args:
+            - { name: "Ada", email: "bad" }
+          value: {ok: false, errors: {email: "invalid-email"}}
+        - type: functionReturns
+          name: validateSignupForm
+          args:
+            - { name: "", email: "bad" }
+          value: {ok: false, errors: {name: "required-name", email: "invalid-email"}}
+      hints:
+        - level: 1
+          message: >-
+            Understand: forms often show every problem at once. Build an `errors`
+            object and only set `ok: true` when it stays empty.
+        - level: 2
+          message: >-
+            Approach: trim `fields.name`; if empty set `errors.name`. Run
+            `validateEmail(fields.email)` and map failures to `errors.email`.
+        - level: 3
+          message: >-
+            Implement: start `const errors = {}`; fill keys; return
+            `Object.keys(errors).length === 0 ? { ok: true } : { ok: false, errors }`.
+        - level: 4
+          message: |
+            Solution:
+
+            function validateSignupForm(fields) {
+              const errors = {};
+              if (typeof fields.name !== "string" || fields.name.trim() === "") {
+                errors.name = "required-name";
+              }
+              const emailResult = validateEmail(fields.email);
+              if (!emailResult.ok) errors.email = "invalid-email";
+              if (Object.keys(errors).length === 0) return { ok: true };
+              return { ok: false, errors };
+            }
+      reward: {xp: 40}
+      requiresRun: false
+      runtime: *workerRuntime
+      authoring:
+        referenceSolution: |
+          function validateEmail(value) {
+            if (typeof value !== "string") return { ok: false, error: "invalid-email" };
+            const parts = value.split("@");
+            if (parts.length !== 2 || !parts[0] || !parts[1]) {
+              return { ok: false, error: "invalid-email" };
+            }
+            return { ok: true };
+          }
+
+          function validateSignupForm(fields) {
+            const errors = {};
+            if (typeof fields.name !== "string" || fields.name.trim() === "") {
+              errors.name = "required-name";
+            }
+            const emailResult = validateEmail(fields.email);
+            if (!emailResult.ok) errors.email = "invalid-email";
+            if (Object.keys(errors).length === 0) return { ok: true };
+            return { ok: false, errors };
+          }
+        acceptedSolutions:
+          - name: early ok path with count
+            source: |
+              function validateEmail(value) {
+                if (typeof value !== "string") return { ok: false, error: "invalid-email" };
+                const parts = value.split("@");
+                if (parts.length !== 2 || !parts[0] || !parts[1]) {
+                  return { ok: false, error: "invalid-email" };
+                }
+                return { ok: true };
+              }
+
+              function validateSignupForm(fields) {
+                const errors = {};
+                const name = typeof fields.name === "string" ? fields.name.trim() : "";
+                if (!name) errors.name = "required-name";
+                if (!validateEmail(fields.email).ok) errors.email = "invalid-email";
+                return Object.keys(errors).length ? { ok: false, errors } : { ok: true };
+              }
+        rejectedSolutions:
+          - name: first error only
+            source: |
+              function validateEmail(value) {
+                if (typeof value !== "string") return { ok: false, error: "invalid-email" };
+                const parts = value.split("@");
+                if (parts.length !== 2 || !parts[0] || !parts[1]) {
+                  return { ok: false, error: "invalid-email" };
+                }
+                return { ok: true };
+              }
+
+              function validateSignupForm(fields) {
+                if (typeof fields.name !== "string" || fields.name.trim() === "") {
+                  return { ok: false, errors: { name: "required-name" } };
+                }
+                if (!validateEmail(fields.email).ok) {
+                  return { ok: false, errors: { email: "invalid-email" } };
+                }
+                return { ok: true };
+              }
+
+  - id: js-project-form-builder-feedback
+    revision: 1
+    title: Show Form Feedback
+    summary: Render success or error text into the preview.
+    challenge:
+      id: js-project-form-feedback-003
+      revision: 1
+      language: javascript
+      title: Show Form Feedback
+      instruction: >-
+        Implement `renderFormFeedback(result)` so it creates or updates a paragraph
+        with id `form-feedback` inside `#preview-root` (reuse the node if it
+        already exists). If `result.ok` is true, set text to `Ready to submit`.
+        Otherwise set text to `Fix: ` followed by the sorted error codes joined
+        with `, ` (from `Object.values(result.errors)`). Return the text. Keep
+        `demoFormFeedback()` as written.
+      starterCode: |
+        function renderFormFeedback(result) {
+          // Upsert #form-feedback with success or "Fix: …" text
+        }
+
+        function demoFormFeedback() {
+          renderFormFeedback({ ok: false, errors: { email: "invalid-email", name: "required-name" } });
+          const errorsText = document.getElementById("form-feedback").textContent;
+          renderFormFeedback({ ok: true });
+          const okText = document.getElementById("form-feedback").textContent;
+          return [errorsText, okText];
+        }
+      skills: [javascript.dom_selection, javascript.objects, javascript.arrays, javascript.strings, javascript.functions]
+      guidance: supported
+      checks:
+        - {type: functionExists, name: renderFormFeedback}
+        - {type: functionExists, name: demoFormFeedback}
+        - {type: functionReturns, name: demoFormFeedback, args: [], value: ["Fix: invalid-email, required-name", "Ready to submit"]}
+      hints:
+        - level: 1
+          message: >-
+            Understand: feedback should update in place. Look up `#form-feedback`
+            first; create and append only when missing.
+        - level: 2
+          message: >-
+            Approach: upsert the paragraph, choose text from `result.ok`, sort
+            error codes for stable order, return `textContent`.
+        - level: 3
+          message: >-
+            Implement: `Object.values(result.errors).slice().sort().join(", ")`
+            for the Fix line.
+        - level: 4
+          message: |
+            Solution:
+
+            function renderFormFeedback(result) {
+              const root = document.getElementById("preview-root");
+              let feedback = document.getElementById("form-feedback");
+              if (!feedback) {
+                feedback = document.createElement("p");
+                feedback.id = "form-feedback";
+                root.appendChild(feedback);
+              }
+              feedback.textContent = result.ok
+                ? "Ready to submit"
+                : "Fix: " + Object.values(result.errors).slice().sort().join(", ");
+              return feedback.textContent;
+            }
+
+            function demoFormFeedback() {
+              renderFormFeedback({ ok: false, errors: { email: "invalid-email", name: "required-name" } });
+              const errorsText = document.getElementById("form-feedback").textContent;
+              renderFormFeedback({ ok: true });
+              const okText = document.getElementById("form-feedback").textContent;
+              return [errorsText, okText];
+            }
+      reward: {xp: 40}
+      requiresRun: true
+      runtime:
+        environment: dom
+        timeoutMs: 2000
+        maxOutputBytes: 16384
+        capabilities: {network: false, storage: false, timers: false, dom: true}
+      authoring:
+        referenceSolution: |
+          function renderFormFeedback(result) {
+            const root = document.getElementById("preview-root");
+            let feedback = document.getElementById("form-feedback");
+            if (!feedback) {
+              feedback = document.createElement("p");
+              feedback.id = "form-feedback";
+              root.appendChild(feedback);
+            }
+            feedback.textContent = result.ok
+              ? "Ready to submit"
+              : "Fix: " + Object.values(result.errors).slice().sort().join(", ");
+            return feedback.textContent;
+          }
+
+          function demoFormFeedback() {
+            renderFormFeedback({ ok: false, errors: { email: "invalid-email", name: "required-name" } });
+            const errorsText = document.getElementById("form-feedback").textContent;
+            renderFormFeedback({ ok: true });
+            const okText = document.getElementById("form-feedback").textContent;
+            return [errorsText, okText];
+          }
+        acceptedSolutions:
+          - name: always recreate after clear
+            source: |
+              function renderFormFeedback(result) {
+                const root = document.getElementById("preview-root");
+                const existing = document.getElementById("form-feedback");
+                if (existing) existing.remove();
+                const feedback = document.createElement("p");
+                feedback.id = "form-feedback";
+                feedback.textContent = result.ok
+                  ? "Ready to submit"
+                  : "Fix: " + Object.values(result.errors).slice().sort().join(", ");
+                root.appendChild(feedback);
+                return feedback.textContent;
+              }
+
+              function demoFormFeedback() {
+                renderFormFeedback({ ok: false, errors: { email: "invalid-email", name: "required-name" } });
+                const errorsText = document.getElementById("form-feedback").textContent;
+                renderFormFeedback({ ok: true });
+                const okText = document.getElementById("form-feedback").textContent;
+                return [errorsText, okText];
+              }
+        rejectedSolutions:
+          - name: return literal without DOM node
+            source: |
+              function renderFormFeedback(result) {
+                return result.ok ? "Ready to submit" : "Fix: invalid-email, required-name";
+              }
+
+              function demoFormFeedback() {
+                renderFormFeedback({ ok: false, errors: { email: "invalid-email", name: "required-name" } });
+                const el = document.getElementById("form-feedback");
+                const errorsText = el ? el.textContent : null;
+                renderFormFeedback({ ok: true });
+                const okEl = document.getElementById("form-feedback");
+                const okText = okEl ? okEl.textContent : null;
+                return [errorsText, okText];
+              }
