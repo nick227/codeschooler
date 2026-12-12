@@ -42,6 +42,18 @@ export function modeCompletePath(mode: CatalogMode, itemId: string) {
 
 export function modeItemWorkspacePath(mode: CatalogMode, item: { id: string; challengeId?: string }) {
   if (mode === 'knowledge') return `/knowledge/quiz/${item.id}`
+  if (mode === 'project') {
+    try {
+      const flagged =
+        import.meta.env.VITE_PROJECTS_V2 === 'true' ||
+        globalThis.localStorage?.getItem('code-trainer:projects-v2') === '1'
+      if (flagged && item.id === 'js-project-tip-calculator') {
+        return `/projects/v2/${item.id}`
+      }
+    } catch {
+      // Fall through to legacy project challenge route.
+    }
+  }
   return `/${modeRouteBase(mode)}/${item.challengeId ?? item.id}`
 }
 
