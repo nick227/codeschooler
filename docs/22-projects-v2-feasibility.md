@@ -297,12 +297,20 @@ Preserve challenge IDs when moving to Learn (same consolidation rules as Intervi
 
 ---
 
-## 9. Open questions for review
+## 9. Locked decisions (approved 2026-12-12)
 
-1. Confirm **Tip Calculator** as the Phase 1 pilot (vs Form Builder).
-2. Accept **DIY VFS** as default and park WebContainers until a Node-track budget exists?
-3. Prefer **OPFS** immediately or start with JSON-in-`localStorage` / server Text for drafts?
-4. Should migrated thin Projects keep `js-project-*` IDs in Learn (progress continuity) — recommended **yes**.
+| Question | Decision |
+|----------|----------|
+| Initial pilot | Tip Calculator |
+| Default runtime | Existing execution stack + virtual filesystem |
+| WebContainers / Nodebox | Defer until genuine Node.js projects require them |
+| Draft persistence | Versioned JSON initially, behind a storage abstraction |
+| OPFS | Introduce when project size warrants it |
+| Migrated challenge IDs | Preserve existing `js-project-*` IDs |
+| External dependencies | Disabled by default |
+| Learn execution | Unchanged |
+
+Normative pilot spec: [`docs/23-projects-v2-spec.md`](23-projects-v2-spec.md).
 
 ---
 
