@@ -42,11 +42,12 @@ describe('privileged account provisioning', () => {
   })
 
   it('creates no privileged account from the seed unless credentials are configured', async () => {
-    const before = await db.user.count({ where: { role: { in: ['ADMIN', 'CONTENT_EDITOR'] } } })
+    // Only this test's own addresses are checked: other suites create privileged accounts in parallel.
     expect(await seedPrivilegedAccounts({})).toEqual([])
-    await expect(seedPrivilegedAccounts({ SEED_ADMIN_EMAIL: email() })).rejects.toThrow(/SEED_ADMIN_PASSWORD/)
-    await expect(seedPrivilegedAccounts({ SEED_ADMIN_EMAIL: email(), SEED_ADMIN_PASSWORD: 'password123' })).rejects.toThrow(/at least 12/)
-    expect(await db.user.count({ where: { role: { in: ['ADMIN', 'CONTENT_EDITOR'] } } })).toBe(before)
+    const refused = [email(), email()]
+    await expect(seedPrivilegedAccounts({ SEED_ADMIN_EMAIL: refused[0] })).rejects.toThrow(/SEED_ADMIN_PASSWORD/)
+    await expect(seedPrivilegedAccounts({ SEED_ADMIN_EMAIL: refused[1], SEED_ADMIN_PASSWORD: 'password123' })).rejects.toThrow(/at least 12/)
+    expect(await db.user.count({ where: { email: { in: refused } } })).toBe(0)
 
     const configured = email()
     const lines = await seedPrivilegedAccounts({ SEED_EDITOR_EMAIL: configured, SEED_EDITOR_PASSWORD: STRONG })

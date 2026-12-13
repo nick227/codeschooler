@@ -104,8 +104,15 @@ deployed environment:
 5. **Record** the outcome (environment, date, accounts changed) in the
    operations log.
 
-The development database still contains both legacy accounts. They were
-deliberately left unchanged.
+**Development database, remediated 2026-12-13.** `pnpm admin:role list`
+showed only the two legacy seed accounts as privileged, with no active
+sessions. Both were set to LEARNER with `--revoke-sessions`; this deleted
+the admin account's 2 expired sessions. Two audit events record the change
+(`set-role+revoke-sessions`, succeeded). The development database now has
+**no privileged accounts**. To get administrator access: register in the
+app with your own email and password, then run
+`pnpm admin:role set <your email> ADMIN` and sign in again. No production or
+other deployed database was touched; none is defined in this repository.
 
 ### Administrative audit trail
 
@@ -145,8 +152,8 @@ The server still authorizes every request.
 ## Remaining concerns
 
 1. **Legacy seed accounts** must be remediated in every deployed
-   environment that was ever seeded (steps above). They remain in the
-   development database.
+   environment that was ever seeded (steps above). The development database
+   is done.
 2. **Changes before this release** cannot be attributed (no audit trail
    existed).
 3. **The audit trail is append-only by application design, not by database

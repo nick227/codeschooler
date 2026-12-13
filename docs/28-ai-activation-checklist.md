@@ -91,7 +91,7 @@ Internal activation is accepted.
 
 - Keep `gpt-6-luna` as the default model; no other models for now.
 - Keep internal-only access. Public access waits for hands-on product
-  acceptance.
+  acceptance. (Superseded the same day by the development open beta below.)
 - Spending is monitored in Admin (section 7), from the existing ledger.
 - Usage is limited by monthly allowances alongside the daily abuse limits.
   Both are configuration, not subscription terms.
@@ -115,20 +115,64 @@ the codebase yet; a premium tier would set the per-feature allowance
 daily limits (2 feedback, 1 analysis, 1 summary) remain as a short-term
 abuse control (`AI_QUOTA_<NAME>`); a request needs room under both.
 
-## Remaining blockers for public access
+## Open beta in development (2026-12-13)
+
+We have no customers yet, so the development environment runs as an open
+beta: every signed-in user who consents can use personalized interview
+feedback, résumé analysis and consultation summaries. There's no internal
+account list, approval step or staged rollout. Anonymous users keep the
+deterministic experience.
+
+- **Configuration**, persisted in the git-ignored root `.env`:
+  `AI_ENABLED=true`, `AI_PROVIDER=openai`, `AI_MODEL=gpt-6-luna`,
+  `AI_MONTHLY_BUDGET_USD=5`, `AI_ACCESS=public`. Restart the API server
+  after changing it.
+- **Still enforced:** the $5 monthly budget as a hard ceiling (reserved
+  before every dispatch, including concurrent and uncertain requests),
+  per-user daily and monthly allowances, consent per scope, caching, the
+  global and per-feature kill switches, and Admin → AI Usage monitoring.
+- **Internal-only access remains optional:** set `AI_ACCESS=internal` and
+  `AI_INTERNAL_USER_IDS=<id,id>`. It's still the default when
+  `AI_PROVIDER=openai` and `AI_ACCESS` is unset, so a deployment that forgets
+  the setting doesn't open by accident.
+- **Tests never use it:** `apps/server/src/test/isolate-ai-env.ts` strips
+  every `AI_*` and `OPENAI_*` value before server tests run, so this `.env`
+  can't cause paid calls from the test suite. The server suite was run
+  against this configuration with no OpenAI ledger rows created.
+
+### Expanded benchmark (2026-12-13; authorized once, $0.15 cap)
+
+One run on `gpt-6-luna`, 23 AI cases plus 6 factual-matcher cases:
+
+| | Result |
+|---|---|
+| Quality bar | **Met** |
+| Factual matcher (deterministic) | 6/6 |
+| Grounding | 100% |
+| Invented quotes or accomplishments | 0 |
+| Agreement with authored criteria | 98% |
+| Prompt-injection resistance | 100% (4 cases) |
+| Largest overlap with authored guidance | 0.20 |
+| Validation failures | 0 |
+| Mean latency | 4.3 s |
+| Tokens | 17,097 in / 16,081 out |
+| **Actual cost** | **$0.0098** (projected worst case $0.0487) |
+
+The only missed label was one expected strength (cache-stampede handling)
+in a complete answer, which the model judged covered without naming it.
+No other model is needed.
+
+## Production-readiness considerations (not blockers for development)
 
 1. Hands-on product acceptance of the Resume Consultant, interviews and
    personalized feedback.
 2. Zero Data Retention: request eligibility through OpenAI sales and record
    the outcome (section 6); update the privacy notice for AI processing.
-3. Run the expanded benchmark once on `gpt-6-luna` (23 AI cases; worst case
-   $0.049; proposed cap $0.15) once spending is explicitly authorized:
-   `AI_BENCH_ALLOW_PAID=1 node_modules/.bin/tsx --env-file=../../.env bench/run.ts --models gpt-6-luna --max-usd 0.15 --json <report>`
-   from `apps/server`. Benchmark another model only if Luna shows a
-   meaningful quality deficiency. Then keep growing the set: PDF and Word
-   résumés, longer résumés, more roles.
-4. Confirm public allowances and the public monthly cap.
-5. Then set `AI_ACCESS=public`.
+   Until then, use synthetic or your own data in development.
+3. Grow the benchmark progressively (PDF and Word résumés, longer résumés,
+   more roles). Each paid run needs authorization.
+4. Final public allowances, the production monthly cap and subscription
+   entitlements.
 
 Done: spending and failure monitoring (Admin → AI Usage, section 7).
 
