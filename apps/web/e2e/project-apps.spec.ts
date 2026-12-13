@@ -200,7 +200,11 @@ test.describe('solved applications in the real preview', () => {
     test(scenario.id, async ({ page }) => {
       const errors: string[] = []
       page.on('pageerror', (error) => errors.push(String(error)))
+      await page.setViewportSize({ width: 1440, height: 900 })
       const app = await openSolved(page, loadFixture(scenario.id))
+      // The app must fit the preview pane at the default desktop layout.
+      const overflow = await app.locator('html').evaluate((root) => root.scrollWidth - root.clientWidth)
+      expect(overflow, 'horizontal overflow in the preview (px)').toBeLessThanOrEqual(0)
       await scenario.run(app, page)
       await expect(page.locator('.project-console__line.is-error')).toHaveCount(0)
       expect(errors).toEqual([])

@@ -182,6 +182,9 @@ stable. No Projects work blocks it.
 - **Decisions recorded:** retired-challenge aliases approved. Read-only
   recovery for the five aliased legacy drafts and persistent virtual databases
   are deferred. No further runtime expansion.
-- **Follow-up (content):** the CRUD Application's starter layout uses two
-  columns that overflow in a narrow preview pane. A responsive rule in its
-  `styles.css` is a small curriculum edit for a later content pass.
+- **Preview fit (P21):** a new acceptance assertion found horizontal overflow in
+  five apps' starter layouts at the default preview width: Shopping Cart,
+  Expense Tracker, API Dashboard, Authentication and CRUD. The fix is
+  CSS-only: form controls may shrink, and grids stack below 640px. All ten
+  apps now fit in Chromium and Firefox. Checks and content revisions are
+  unchanged, and existing drafts keep their own files.
