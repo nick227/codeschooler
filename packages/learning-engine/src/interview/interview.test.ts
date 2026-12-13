@@ -19,6 +19,7 @@ import {
   toPublicInterviewItem,
   factualProblems,
   FACTUAL_MAX_WORDS,
+  coachingProblems,
 } from './index'
 
 const options = { blueprintId: 'interview-frontend-javascript', seniority: 'mid', length: 'standard', mode: 'mock', hints: true } as const
@@ -137,7 +138,7 @@ describe('learner-safe interview script (ADR 0002)', () => {
       for (const length of ['short', 'standard', 'long'] as const) {
         const script = buildInterviewScript(planInterview({ ...options, length, seed }))
         const keys = keysDeep(script.steps)
-        for (const forbidden of ['answer', 'correctOptionIds', 'explanation', 'keyPoints', 'modelAnswer', 'misconceptions', 'hints', 'authoring', 'factual', 'accepted', 'incorrect']) {
+        for (const forbidden of ['answer', 'correctOptionIds', 'explanation', 'keyPoints', 'modelAnswer', 'misconceptions', 'hints', 'authoring', 'factual', 'accepted', 'incorrect', 'coaching', 'purpose', 'recommendations']) {
           assert.ok(!keys.has(forbidden), `${forbidden} leaked into the script`)
         }
       }
@@ -296,5 +297,28 @@ describe('factual questions (docs/27 §3.2)', () => {
       }
     }
     assert.ok(seen.size > 0, 'no factual items were planned for a junior frontend interview')
+  })
+})
+
+describe('authored coaching (docs/27 §4)', () => {
+  it('every live discussion question has coaching and unique criterion ids', () => {
+    const discussion = [...getInterviewContent().items.values()].filter((item) => !item.retired && (item.format === 'short-response' || item.format === 'design'))
+    assert.ok(discussion.length >= 40)
+    for (const item of discussion) assert.deepEqual(coachingProblems(item), [], item.id)
+  })
+
+  it('reports missing coaching, missing ids and duplicate ids', () => {
+    const base = { format: 'short-response' as const, retired: false, keyPoints: [{ id: 'a', point: 'A', terms: [] }, { point: 'B', terms: [] }] }
+    assert.deepEqual(coachingProblems(base), ['no coaching', 'every key point needs an id'])
+    const coaching = { purpose: 'p', recommendations: ['r'], concepts: [], mistakes: [], followUpQuestions: [], examples: [] }
+    assert.deepEqual(coachingProblems({ ...base, coaching, keyPoints: [{ id: 'a', point: 'A', terms: [] }, { id: 'a', point: 'B', terms: [] }] }), ['duplicate key point id a'])
+    assert.deepEqual(coachingProblems({ ...base, retired: true }), [])
+  })
+
+  it('offers a behavioral collection that opens with an introduction', () => {
+    const plan = planInterview({ blueprintId: 'interview-behavioral-professional', seniority: 'junior', length: 'standard', mode: 'mock', hints: true, seed: 'beh' })
+    const first = getInterviewItem(plan.steps[0]!.itemId)!
+    assert.deepEqual(first.subjects, ['introductions'])
+    assert.ok(plan.steps.every((step) => getInterviewItem(step.itemId)!.format === 'short-response'))
   })
 })

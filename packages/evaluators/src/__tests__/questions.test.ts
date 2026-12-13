@@ -30,13 +30,14 @@ describe('keyPointCoverage', () => {
 })
 
 describe('authored interview answers', () => {
-  it('every model answer satisfies its own key-point checklist', async () => {
+  // Legacy keyword terms still explain older sessions, so keep them consistent. Items without terms (behavioral) are ungraded only.
+  it('every model answer satisfies its own key-point terms', async () => {
     const { getInterviewContent } = await import('@code-trainer/learning-engine')
     const uncovered: string[] = []
     for (const item of getInterviewContent().items.values()) {
       const pairs = item.format === 'short-response' ? [[item.keyPoints!, item.modelAnswer!] as const] : item.format === 'design' ? [[item.wrapUp!.keyPoints, item.wrapUp!.modelAnswer] as const] : []
       for (const [points, answer] of pairs) {
-        keyPointCoverage(answer, points).forEach((covered, index) => { if (!covered) uncovered.push(`${item.id}: ${points[index]!.point}`) })
+        keyPointCoverage(answer, points).forEach((covered, index) => { if (!covered && points[index]!.terms.length) uncovered.push(`${item.id}: ${points[index]!.point}`) })
       }
     }
     expect(uncovered).toEqual([])

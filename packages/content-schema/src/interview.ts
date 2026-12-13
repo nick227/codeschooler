@@ -30,12 +30,26 @@ export const CodeSnippetSchema = z.object({
   source: z.string().min(1),
 }).strict()
 
+/** An evaluation criterion of a discussion question (docs/27 §4). */
 export const KeyPointSchema = z.object({
+  /** Stable criterion id; AI findings refer to it. Required by the gate. */
+  id: id.optional(),
   point: line,
-  /** Lower-case words or phrases; any one counts as mentioning the point. */
-  terms: z.array(z.string().min(2)).min(1),
+  /** Legacy: lower-case terms that scored older sessions by keyword. */
+  terms: z.array(z.string().min(2)).default([]),
 }).strict()
 export type KeyPoint = z.infer<typeof KeyPointSchema>
+
+/** Reusable, authored coaching shown to every candidate in the review (docs/27 §4). */
+export const CoachingSchema = z.object({
+  purpose: line,
+  recommendations: z.array(line).min(1),
+  concepts: z.array(line).default([]),
+  mistakes: z.array(line).default([]),
+  followUpQuestions: z.array(line).default([]),
+  examples: z.array(z.object({ label: line, answer: line }).strict()).default([]),
+}).strict()
+export type Coaching = z.infer<typeof CoachingSchema>
 
 export const MisconceptionSchema = z.object({
   statement: line,
@@ -85,6 +99,7 @@ const ShortResponseShape = {
   keyPoints: z.array(KeyPointSchema).min(2),
   misconceptions: z.array(MisconceptionSchema).default([]),
   modelAnswer: line,
+  coaching: CoachingSchema.optional(),
 }
 
 /**
@@ -141,6 +156,7 @@ const DesignShape = {
     interviewer: line,
     keyPoints: z.array(KeyPointSchema).min(2),
     modelAnswer: line,
+    coaching: CoachingSchema.optional(),
   }).strict(),
 }
 

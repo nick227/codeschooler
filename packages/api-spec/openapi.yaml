@@ -1092,6 +1092,25 @@ components:
         response: { $ref: '#/components/schemas/InterviewResponseInput' }
         coach: { type: boolean }
 
+    InterviewGuidance:
+      type: object
+      description: Authored coaching for a discussion question, shown to every candidate in the review.
+      required: [purpose, recommendations, concepts, mistakes, followUpQuestions, examples]
+      properties:
+        purpose: { type: string }
+        recommendations: { type: array, items: { type: string } }
+        concepts: { type: array, items: { type: string } }
+        mistakes: { type: array, items: { type: string } }
+        followUpQuestions: { type: array, items: { type: string } }
+        examples:
+          type: array
+          items:
+            type: object
+            required: [label, answer]
+            properties:
+              label: { type: string }
+              answer: { type: string }
+
     InterviewCoaching:
       type: object
       properties:
@@ -1104,6 +1123,7 @@ components:
             type: object
             required: [point]
             properties:
+              id: { type: string, description: Stable criterion id. }
               point: { type: string }
               covered: { type: boolean, description: Present only on older answers scored by key terms. }
         misconceptions:
@@ -1115,6 +1135,7 @@ components:
               statement: { type: string }
               correction: { type: string }
         modelAnswer: { type: string }
+        guidance: { $ref: '#/components/schemas/InterviewGuidance' }
         stages:
           type: array
           items:

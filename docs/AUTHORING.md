@@ -212,7 +212,16 @@ Interviews live under `content/interview/` (spec: `docs/25-interview-v2-spec.md`
     (each with `terms`) and a `modelAnswer`. Answers are **not graded**:
     the review shows the key points as what interviewers look for, and
     follow-ups can only use `when: answered`. The `terms` remain for older
-    keyword-scored sessions.
+    keyword-scored sessions; new items can leave them out.
+    - Every key point needs a stable `id`: it is the criterion that AI
+      feedback refers to. Never reuse an id for a different point.
+    - Every live discussion question (and every design `wrapUp`) needs a
+      `coaching:` block: `purpose`, `recommendations` (at least one), and
+      optionally `concepts`, `mistakes`, `followUpQuestions` and
+      `examples: [{label, answer}]`. The review shows it to every candidate,
+      so AI feedback never has to regenerate general advice.
+    - Behavioral questions live in `banks/behavioral.yaml` (subjects
+      `introductions` and `behavioral`) and carry no language tags.
   - `design`: `stages` of choice questions plus a `wrapUp`. Only the
     stages are scored; the written wrap-up is ungraded.
 - **Teaching material.** Every choice answer needs an `explanation`. Add

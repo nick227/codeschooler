@@ -8,6 +8,7 @@ import {
   InterviewTaxonomySchema,
   type ChoiceKind,
   type FactualAnswer,
+  type Coaching,
   type Clarifications,
   type FollowUpCondition,
   type InterviewBank,
@@ -51,8 +52,9 @@ export interface ResolvedInterviewItem {
   keyPoints?: KeyPoint[]
   misconceptions?: Array<{ statement: string; correction: string }>
   modelAnswer?: string
+  coaching?: Coaching
   stages?: Array<{ interviewer: string; question: InterviewQuestion }>
-  wrapUp?: { interviewer: string; keyPoints: KeyPoint[]; modelAnswer: string }
+  wrapUp?: { interviewer: string; keyPoints: KeyPoint[]; modelAnswer: string; coaching?: Coaching }
   hints: string[]
   clarifications: Clarifications
   followUps: Array<{ when: FollowUpCondition; line?: string; itemId: string }>
@@ -161,7 +163,7 @@ export function resolveInterviewContent(): InterviewContent {
       return { ...base, interviewer: raw.interviewer, challengeId }
     }
     if (raw.format === 'short-response') {
-      return { ...base, interviewer: raw.interviewer, ...(raw.code ? { code: raw.code } : {}), keyPoints: raw.keyPoints, misconceptions: raw.misconceptions, modelAnswer: raw.modelAnswer }
+      return { ...base, interviewer: raw.interviewer, ...(raw.code ? { code: raw.code } : {}), keyPoints: raw.keyPoints, misconceptions: raw.misconceptions, modelAnswer: raw.modelAnswer, ...(raw.coaching ? { coaching: raw.coaching } : {}) }
     }
     return { ...base, interviewer: raw.interviewer, stages: raw.stages, wrapUp: raw.wrapUp }
   }

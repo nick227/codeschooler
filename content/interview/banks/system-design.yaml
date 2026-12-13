@@ -184,10 +184,24 @@ items:
             explanation: "Per-server counters let a client get 20× the limit. A shared store with atomic operations keeps one count per key."
     wrapUp:
       interviewer: "Summarise the design, including what the client sees when limited."
+      coaching:
+        purpose: "The summary checks that you can explain your design concisely, including the client's experience."
+        recommendations:
+          - "Name the algorithm and where counters live."
+          - "Describe the 429 response and its headers."
+        concepts:
+          - "Token bucket"
+          - "Sliding window"
+          - "Retry-After"
+        mistakes:
+          - "Keeping counters in each server's memory behind a load balancer."
+          - "Forgetting to tell the client when to retry."
+        followUpQuestions:
+          - "How would you handle a Redis outage?"
       keyPoints:
-        - {point: "Token bucket or sliding window per key", terms: [token bucket, sliding window, bucket, window]}
-        - {point: "Shared atomic counters (Redis)", terms: [redis, shared, atomic, central]}
-        - {point: "429 with Retry-After / rate-limit headers", terms: ["429", retry-after, too many requests, ratelimit, header]}
+        - {id: algorithm, point: "Token bucket or sliding window per key", terms: [token bucket, sliding window, bucket, window]}
+        - {id: shared-counters, point: "Shared atomic counters (Redis)", terms: [redis, shared, atomic, central]}
+        - {id: client-response, point: "429 with Retry-After / rate-limit headers", terms: ["429", retry-after, too many requests, ratelimit, header]}
       modelAnswer: >-
         Each API key gets a token bucket stored in Redis and updated
         atomically, so all servers share one limit. When the bucket is empty
@@ -228,10 +242,25 @@ items:
             explanation: "Queues deliver at least once, so consumers must be idempotent: a notification id plus a sent record turns redelivery into a no-op."
     wrapUp:
       interviewer: "Summarise the design and how you'd respect user preferences."
+      coaching:
+        purpose: "The summary checks that you can explain your design concisely and respect users."
+        recommendations:
+          - "Summarise the event flow end to end."
+          - "Explain how you avoid duplicate sends."
+          - "Cover preferences and quiet hours."
+        concepts:
+          - "Message queues"
+          - "Idempotency keys"
+          - "User preferences"
+        mistakes:
+          - "Sending directly from the request path."
+          - "Ignoring user preferences."
+        followUpQuestions:
+          - "How would you retry a failed email without sending it twice?"
       keyPoints:
-        - {point: "Events through a durable queue to notification workers", terms: [queue, kafka, sqs, log, worker, consumer]}
-        - {point: "Idempotent sends with notification ids", terms: [idempot, dedup, notification id, sent record, duplicate]}
-        - {point: "User preferences and channels (opt-out, quiet hours, batching)", terms: [preference, opt, quiet hours, digest, batch, channel]}
+        - {id: queue, point: "Events through a durable queue to notification workers", terms: [queue, kafka, sqs, log, worker, consumer]}
+        - {id: idempotency, point: "Idempotent sends with notification ids", terms: [idempot, dedup, notification id, sent record, duplicate]}
+        - {id: preferences, point: "User preferences and channels (opt-out, quiet hours, batching)", terms: [preference, opt, quiet hours, digest, batch, channel]}
       modelAnswer: >-
         Services publish events to a queue. Notification workers look up the
         user's preferences, render templates per channel and call providers,
@@ -272,10 +301,24 @@ items:
             explanation: "Long-running work belongs in background jobs, with a status the client can check."
     wrapUp:
       interviewer: "Summarise the flow and one security concern."
+      coaching:
+        purpose: "The summary checks that you can explain the flow concisely and think about abuse."
+        recommendations:
+          - "Summarise the upload and processing flow."
+          - "Name one specific security control."
+        concepts:
+          - "Pre-signed URLs"
+          - "Background jobs"
+          - "File validation"
+        mistakes:
+          - "Streaming large files through the API server."
+          - "Trusting the file extension."
+        followUpQuestions:
+          - "How would you tell the user when processing has finished?"
       keyPoints:
-        - {point: "Pre-signed, resumable uploads to object storage", terms: [pre-signed, presigned, signed url, object storage, s3, multipart, resum]}
-        - {point: "Asynchronous processing with a job queue and status", terms: [queue, job, worker, async, status, background]}
-        - {point: "A security concern (size/type limits, scanning, expiry, access control)", terms: [size limit, content type, scan, malware, expir, permission, access control, validate]}
+        - {id: direct-upload, point: "Pre-signed, resumable uploads to object storage", terms: [pre-signed, presigned, signed url, object storage, s3, multipart, resum]}
+        - {id: async-processing, point: "Asynchronous processing with a job queue and status", terms: [queue, job, worker, async, status, background]}
+        - {id: security, point: "A security concern (size/type limits, scanning, expiry, access control)", terms: [size limit, content type, scan, malware, expir, permission, access control, validate]}
       modelAnswer: >-
         The API authorises the upload and returns pre-signed multipart URLs, so
         the browser sends chunks straight to object storage and can resume.
@@ -293,10 +336,25 @@ items:
     seniority: [mid, senior, staff]
     estMinutes: 3
     interviewer: "When you're asked to design a system, what do you do before drawing any boxes?"
+    coaching:
+      purpose: "Interviewers check that you scope the problem before designing, as you would at work."
+      recommendations:
+        - "List the questions you'd ask."
+        - "Separate functional from non-functional requirements."
+        - "Do a quick estimate out loud."
+      concepts:
+        - "Functional requirements"
+        - "Non-functional requirements"
+        - "Back-of-the-envelope estimates"
+      mistakes:
+        - "Drawing architecture before agreeing on scope."
+        - "Asking questions but not using the answers."
+      followUpQuestions:
+        - "Which requirement would most change your design?"
     keyPoints:
-      - {point: "Clarify functional requirements and scope", terms: [requirement, scope, feature, use case, functional]}
-      - {point: "Non-functional requirements: scale, latency, availability, consistency", terms: [scale, latency, availability, consisten, non-functional, throughput, sla]}
-      - {point: "Rough estimates (users, requests per second, storage)", terms: [estimat, back of the envelope, requests per second, qps, rps, storage, users]}
+      - {id: functional, point: "Clarify functional requirements and scope", terms: [requirement, scope, feature, use case, functional]}
+      - {id: non-functional, point: "Non-functional requirements: scale, latency, availability, consistency", terms: [scale, latency, availability, consisten, non-functional, throughput, sla]}
+      - {id: estimates, point: "Rough estimates (users, requests per second, storage)", terms: [estimat, back of the envelope, requests per second, qps, rps, storage, users]}
     modelAnswer: >-
       I clarify what the system must do and what's out of scope, then the
       non-functional needs: expected scale, latency targets, availability and
@@ -312,10 +370,25 @@ items:
     seniority: [mid, senior, staff]
     estMinutes: 3
     interviewer: "Our checkout calls a tax service that sometimes takes 30 seconds to answer. How would you protect checkout?"
+    coaching:
+      purpose: "This checks that you can protect a critical path from a slow dependency."
+      recommendations:
+        - "Start with a timeout."
+        - "Explain retries with backoff and their limits."
+        - "Describe a fallback or circuit breaker."
+      concepts:
+        - "Timeouts"
+        - "Exponential backoff"
+        - "Circuit breakers"
+      mistakes:
+        - "Retrying without limits, which makes the outage worse."
+        - "Not deciding what checkout does while the service is down."
+      followUpQuestions:
+        - "What would you show the customer while tax is unavailable?"
     keyPoints:
-      - {point: "Timeouts on the call", terms: [timeout, deadline]}
-      - {point: "Limited retries with backoff", terms: [retr, backoff, jitter]}
-      - {point: "Circuit breaker or fallback behaviour", terms: [circuit breaker, fallback, degrade, default, cached]}
+      - {id: timeouts, point: "Timeouts on the call", terms: [timeout, deadline]}
+      - {id: retries, point: "Limited retries with backoff", terms: [retr, backoff, jitter]}
+      - {id: fallback, point: "Circuit breaker or fallback behaviour", terms: [circuit breaker, fallback, degrade, default, cached]}
     modelAnswer: >-
       Put a short timeout on the call, retry a limited number of times with
       exponential backoff and jitter, and wrap it in a circuit breaker so we
@@ -331,10 +404,24 @@ items:
     seniority: [senior, staff]
     estMinutes: 3
     interviewer: "Explain strong versus eventual consistency, with an example where each is the right choice."
+    coaching:
+      purpose: "This checks that you can match a consistency model to business needs."
+      recommendations:
+        - "Define each in one sentence."
+        - "Give a fitting example for each."
+      concepts:
+        - "Strong consistency"
+        - "Eventual consistency"
+        - "Replication lag"
+      mistakes:
+        - "Saying eventual consistency is just a bug."
+        - "Giving examples that don't fit the model."
+      followUpQuestions:
+        - "How would you show a user their own write immediately in an eventually consistent system?"
     keyPoints:
-      - {point: "Strong: every read sees the latest write", terms: [latest write, always see, immediately, linearizab, strong]}
-      - {point: "Eventual: replicas converge over time, reads may be stale", terms: [eventual, converge, stale, over time, lag]}
-      - {point: "Examples (balances or inventory vs likes, feeds or analytics)", terms: [balance, payment, inventory, stock, like, feed, view count, analytics]}
+      - {id: strong, point: "Strong: every read sees the latest write", terms: [latest write, always see, immediately, linearizab, strong]}
+      - {id: eventual, point: "Eventual: replicas converge over time, reads may be stale", terms: [eventual, converge, stale, over time, lag]}
+      - {id: examples, point: "Examples (balances or inventory vs likes, feeds or analytics)", terms: [balance, payment, inventory, stock, like, feed, view count, analytics]}
     modelAnswer: >-
       Strong consistency means a read always reflects the latest successful
       write; eventual consistency lets replicas lag but converge. Account
@@ -350,10 +437,24 @@ items:
     seniority: [mid, senior, staff]
     estMinutes: 3
     interviewer: "A new service is going to production next week. What would you put in place so you can tell if it's healthy?"
+    coaching:
+      purpose: "This checks that you plan how to know a service is healthy before it ships."
+      recommendations:
+        - "Cover metrics, logs and traces."
+        - "Say what you'd alert on and why symptoms beat causes."
+      concepts:
+        - "Golden signals"
+        - "Distributed tracing"
+        - "SLOs"
+      mistakes:
+        - "Alerting on everything."
+        - "Logging unstructured text only."
+      followUpQuestions:
+        - "What's the difference between an SLI and an SLO?"
     keyPoints:
-      - {point: "Metrics such as latency, error rate and traffic", terms: [metric, latency, error rate, throughput, traffic, saturation, p99]}
-      - {point: "Structured logs and distributed traces", terms: [log, trac, correlation id, request id]}
-      - {point: "Alerts on symptoms / SLOs and dashboards", terms: [alert, slo, sli, dashboard, on-call, page]}
+      - {id: metrics, point: "Metrics such as latency, error rate and traffic", terms: [metric, latency, error rate, throughput, traffic, saturation, p99]}
+      - {id: logs-traces, point: "Structured logs and distributed traces", terms: [log, trac, correlation id, request id]}
+      - {id: alerts, point: "Alerts on symptoms / SLOs and dashboards", terms: [alert, slo, sli, dashboard, on-call, page]}
     modelAnswer: >-
       Metrics for request rate, error rate and latency percentiles, structured
       logs with request ids, and traces across service calls. On top of that,

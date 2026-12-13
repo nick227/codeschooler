@@ -95,6 +95,8 @@ describe('interview judgment (I05/I07)', () => {
     expect(short.coach?.keyPoints?.length).toBeGreaterThan(0)
     expect(short.coach?.keyPoints?.every((point) => point.covered === undefined)).toBe(true)
     expect(short.coach?.modelAnswer).toMatch(/bubbling/)
+    expect(short.coach?.keyPoints?.map((point) => point.id)).toEqual(['ancestor', 'bubbling', 'benefits'])
+    expect(short.coach?.guidance).toMatchObject({ purpose: expect.any(String), recommendations: expect.arrayContaining([expect.any(String)]) })
   })
 
   it('keeps explaining older keyword-scored answers as they were scored', () => {

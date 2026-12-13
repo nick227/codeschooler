@@ -326,10 +326,25 @@ items:
     seniority: [junior, mid, senior]
     estMinutes: 3
     interviewer: "How would you design the REST endpoints for a to-do list, including marking an item done?"
+    coaching:
+      purpose: "This checks that you can design a clean, predictable HTTP API."
+      recommendations:
+        - "List the endpoints with method and path."
+        - "Say how 'mark as done' fits (usually PATCH)."
+        - "Mention status codes and validation errors."
+      concepts:
+        - "Resource-oriented URLs"
+        - "HTTP method semantics"
+        - "Status codes"
+      mistakes:
+        - "Putting verbs in URLs such as /markDone."
+        - "Returning 200 for every outcome."
+      followUpQuestions:
+        - "How would you add pagination to GET /todos?"
     keyPoints:
-      - {point: "Resource-based URLs such as /todos and /todos/:id", terms: ["/todos", resource, noun, ":id", "/{id}"]}
-      - {point: "HTTP methods map to actions (GET, POST, PATCH/PUT, DELETE)", terms: [get, post, patch, put, delete]}
-      - {point: "Meaningful status codes and validation errors", terms: ["201", "404", "400", status, validation, "422"]}
+      - {id: resources, point: "Resource-based URLs such as /todos and /todos/:id", terms: ["/todos", resource, noun, ":id", "/{id}"]}
+      - {id: methods, point: "HTTP methods map to actions (GET, POST, PATCH/PUT, DELETE)", terms: [get, post, patch, put, delete]}
+      - {id: status-codes, point: "Meaningful status codes and validation errors", terms: ["201", "404", "400", status, validation, "422"]}
     misconceptions:
       - {statement: "Use verbs in URLs like /markTodoDone", correction: "Prefer resources and methods: PATCH /todos/42 with {done: true}."}
     modelAnswer: >-
@@ -346,10 +361,25 @@ items:
     seniority: [mid, senior, staff]
     estMinutes: 3
     interviewer: "Compare server-side sessions with stateless tokens like JWTs for a web app's sign-in."
+    coaching:
+      purpose: "Interviewers check that you understand authentication trade-offs, not just one library."
+      recommendations:
+        - "Compare where state lives in each approach."
+        - "Cover revocation and scaling."
+        - "Say which you'd choose for a typical web app and why."
+      concepts:
+        - "Server-side sessions"
+        - "JWT claims and signatures"
+        - "Token expiry and refresh"
+      mistakes:
+        - "Saying JWTs are more secure by default."
+        - "Storing tokens in localStorage without discussing XSS."
+      followUpQuestions:
+        - "How would you sign a user out of every device?"
     keyPoints:
-      - {point: "Sessions keep state on the server and are easy to revoke", terms: [server, store, revoke, invalidate, session id]}
-      - {point: "Stateless tokens carry signed claims and scale without a lookup", terms: [signed, claims, stateless, no lookup, scale]}
-      - {point: "Tokens are hard to revoke early, so keep them short-lived", terms: [revoc, expire, short-lived, refresh, blocklist, denylist]}
+      - {id: sessions, point: "Sessions keep state on the server and are easy to revoke", terms: [server, store, revoke, invalidate, session id]}
+      - {id: tokens, point: "Stateless tokens carry signed claims and scale without a lookup", terms: [signed, claims, stateless, no lookup, scale]}
+      - {id: revocation, point: "Tokens are hard to revoke early, so keep them short-lived", terms: [revoc, expire, short-lived, refresh, blocklist, denylist]}
     misconceptions:
       - {statement: "JWTs are encrypted, so they can hold secrets", correction: "A typical JWT is only signed; anyone can read its payload."}
     modelAnswer: >-
@@ -368,10 +398,24 @@ items:
     seniority: [junior, mid, senior]
     estMinutes: 3
     interviewer: "What does it mean to normalise a database schema, and when might you denormalise?"
+    coaching:
+      purpose: "This checks that you can model data cleanly and know when to break the rules."
+      recommendations:
+        - "Explain the goal: each fact stored once."
+        - "Give one example of denormalising for reads."
+      concepts:
+        - "Normal forms"
+        - "Update anomalies"
+        - "Read-optimised copies"
+      mistakes:
+        - "Reciting normal forms without saying why they matter."
+        - "Treating denormalisation as always bad."
+      followUpQuestions:
+        - "How would you keep a denormalised count accurate?"
     keyPoints:
-      - {point: "Store each fact once to avoid duplication and update anomalies", terms: [once, duplicat, anomal, redundan, single place, one place]}
-      - {point: "Split data into related tables joined by keys", terms: [foreign key, join, related table, separate table, key]}
-      - {point: "Denormalise deliberately for read performance", terms: [read, performance, faster, reporting, denormal, cache]}
+      - {id: single-fact, point: "Store each fact once to avoid duplication and update anomalies", terms: [once, duplicat, anomal, redundan, single place, one place]}
+      - {id: related-tables, point: "Split data into related tables joined by keys", terms: [foreign key, join, related table, separate table, key]}
+      - {id: denormalise, point: "Denormalise deliberately for read performance", terms: [read, performance, faster, reporting, denormal, cache]}
     modelAnswer: >-
       Normalising means each fact lives in one place, with related data in
       separate tables linked by foreign keys, so updates can't leave copies
@@ -387,10 +431,25 @@ items:
     seniority: [mid, senior, staff]
     estMinutes: 3
     interviewer: "A product page is read thousands of times a second but changes a few times a day. How would you cache it, and what's the risk?"
+    coaching:
+      purpose: "This checks that you can apply caching to a real access pattern and name its risk."
+      recommendations:
+        - "Say where the cache sits and why."
+        - "Explain how entries expire or get invalidated."
+        - "Name the staleness risk and how long is acceptable."
+      concepts:
+        - "CDN and HTTP caching"
+        - "TTL and invalidation"
+        - "Stale data"
+      mistakes:
+        - "Adding a cache with no invalidation plan."
+        - "Ignoring personalised content that must not be shared."
+      followUpQuestions:
+        - "What happens when many requests miss the cache at the same moment?"
     keyPoints:
-      - {point: "Cache close to readers (CDN, HTTP cache headers or an application cache)", terms: [cdn, cache-control, redis, memcache, http cache, edge]}
-      - {point: "Expire or invalidate on change", terms: [ttl, expire, invalidat, purge, evict]}
-      - {point: "The risk is serving stale data", terms: [stale, out of date, outdated, consisten]}
+      - {id: placement, point: "Cache close to readers (CDN, HTTP cache headers or an application cache)", terms: [cdn, cache-control, redis, memcache, http cache, edge]}
+      - {id: invalidation, point: "Expire or invalidate on change", terms: [ttl, expire, invalidat, purge, evict]}
+      - {id: staleness, point: "The risk is serving stale data", terms: [stale, out of date, outdated, consisten]}
     modelAnswer: >-
       I'd cache the rendered page or API response at a CDN with Cache-Control
       headers, plus an application cache like Redis behind it. A TTL bounds
@@ -431,10 +490,24 @@ items:
             explanation: "Lookups by code are tiny and read-heavy, which suits a key-value cache with the database as the source of truth."
     wrapUp:
       interviewer: "Summarise the design and one trade-off."
+      coaching:
+        purpose: "The summary checks that you can explain your design concisely and own its trade-offs."
+        recommendations:
+          - "Summarise generation, storage and the redirect path."
+          - "Name one trade-off, such as 301 vs 302."
+        concepts:
+          - "Base62 encoding"
+          - "Read-heavy caching"
+          - "Redirect status codes"
+        mistakes:
+          - "Listing technologies without explaining the flow."
+          - "Skipping the trade-off."
+        followUpQuestions:
+          - "How would you stop people from guessing other users' links?"
       keyPoints:
-        - {point: "Unique id encoded in base62", terms: [base62, base 62, unique id, sequence, counter]}
-        - {point: "Read-heavy path served from a cache", terms: [cache, redis, memory, cdn]}
-        - {point: "A trade-off (301 vs 302 analytics, guessable codes, expiry)", terms: ["301", "302", analytics, guess, enumerat, expir, trade-off, tradeoff]}
+        - {id: encoding, point: "Unique id encoded in base62", terms: [base62, base 62, unique id, sequence, counter]}
+        - {id: read-cache, point: "Read-heavy path served from a cache", terms: [cache, redis, memory, cdn]}
+        - {id: tradeoff, point: "A trade-off (301 vs 302 analytics, guessable codes, expiry)", terms: ["301", "302", analytics, guess, enumerat, expir, trade-off, tradeoff]}
       modelAnswer: >-
         Store links with a unique id and encode it in base62 for the code.
         Redirects look up the code in a cache backed by the database. One

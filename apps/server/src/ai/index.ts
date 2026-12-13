@@ -28,3 +28,4 @@ export async function aiStatus(userId: string, gateway = aiGateway()) {
   })))
   return { enabled: gateway.config.enabled, features, consents }
 }
+export * from './assessment'

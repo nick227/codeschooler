@@ -1330,12 +1330,26 @@ export interface components {
             response: components["schemas"]["InterviewResponseInput"];
             coach: boolean;
         };
+        /** @description Authored coaching for a discussion question, shown to every candidate in the review. */
+        InterviewGuidance: {
+            purpose: string;
+            recommendations: string[];
+            concepts: string[];
+            mistakes: string[];
+            followUpQuestions: string[];
+            examples: {
+                label: string;
+                answer: string;
+            }[];
+        };
         InterviewCoaching: {
             explanation?: string;
             correctAnswer?: string[];
             /** @description Authored feedback for a known wrong factual answer. */
             feedback?: string;
             keyPoints?: {
+                /** @description Stable criterion id. */
+                id?: string;
                 point: string;
                 /** @description Present only on older answers scored by key terms. */
                 covered?: boolean;
@@ -1345,6 +1359,7 @@ export interface components {
                 correction: string;
             }[];
             modelAnswer?: string;
+            guidance?: components["schemas"]["InterviewGuidance"];
             stages?: {
                 correct: boolean;
                 correctAnswer: string[];

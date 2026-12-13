@@ -1,3 +1,4 @@
+import type { Coaching } from '@code-trainer/content-schema'
 import { randomBytes } from 'node:crypto'
 import { db, Prisma } from '@code-trainer/db'
 import { correctAnswerLabels, keyPointCoverage, matchFactualAnswer, matchQuestionAnswer } from '@code-trainer/evaluators'
@@ -52,7 +53,9 @@ export interface InterviewCoaching {
   correctAnswer?: string[]
   feedback?: string
   /** `covered` only for older answers that were scored by key terms. */
-  keyPoints?: Array<{ point: string; covered?: boolean }>
+  keyPoints?: Array<{ id?: string; point: string; covered?: boolean }>
+  /** Authored coaching for discussion questions (docs/27 §4). */
+  guidance?: Coaching
   misconceptions?: Array<{ statement: string; correction: string }>
   modelAnswer?: string
   stages?: Array<{ correct: boolean; correctAnswer: string[]; explanation: string }>
@@ -257,15 +260,17 @@ export class InterviewService {
     const text = input.answer.text ?? ''
     // Older answers were scored by key terms; keep showing what that score was based on.
     const legacy = evaluation.detail.keyPointsTotal !== undefined
-    const points = (keyPoints: Array<{ point: string; terms: string[] }>) => {
+    const points = (keyPoints: Array<{ id?: string; point: string; terms: string[] }>) => {
       const coverage = legacy ? keyPointCoverage(text, keyPoints) : []
-      return keyPoints.map((keyPoint, index) => (legacy ? { point: keyPoint.point, covered: coverage[index] ?? false } : { point: keyPoint.point }))
+      return keyPoints.map((keyPoint, index) => ({ ...(keyPoint.id ? { id: keyPoint.id } : {}), point: keyPoint.point, ...(legacy ? { covered: coverage[index] ?? false } : {}) }))
     }
+    const guidance = (coaching?: Coaching) => (coaching ? { guidance: coaching } : {})
     if (item.format === 'short-response') {
       return {
         keyPoints: points(item.keyPoints!),
         misconceptions: item.misconceptions ?? [],
         modelAnswer: item.modelAnswer!,
+        ...guidance(item.coaching),
       }
     }
     return {
@@ -276,6 +281,7 @@ export class InterviewService {
       })),
       keyPoints: points(item.wrapUp!.keyPoints),
       modelAnswer: item.wrapUp!.modelAnswer,
+      ...guidance(item.wrapUp!.coaching),
     }
   }
 

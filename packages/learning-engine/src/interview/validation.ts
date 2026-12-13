@@ -120,6 +120,20 @@ function conditionProblem(parent: ResolvedInterviewItem, when: string): string |
   return undefined
 }
 
+/** Discussion questions (and design wrap-ups) need coaching and unique criterion ids. Retired items are exempt. */
+export function coachingProblems(item: Pick<ResolvedInterviewItem, 'format' | 'retired' | 'keyPoints' | 'coaching' | 'wrapUp'>): string[] {
+  if (item.retired) return []
+  const target = item.format === 'short-response' ? { keyPoints: item.keyPoints ?? [], coaching: item.coaching } : item.format === 'design' && item.wrapUp ? item.wrapUp : undefined
+  if (!target) return []
+  const problems: string[] = []
+  if (!target.coaching) problems.push(item.format === 'design' ? 'wrapUp has no coaching' : 'no coaching')
+  const ids = target.keyPoints.map((point) => point.id)
+  if (ids.some((entry) => !entry)) problems.push('every key point needs an id')
+  const seen = new Set<string>()
+  for (const entry of ids) if (entry) { if (seen.has(entry)) problems.push(`duplicate key point id ${entry}`); seen.add(entry) }
+  return problems
+}
+
 export function runInterviewGate(): GateFinding[] {
   const findings: GateFinding[] = []
   let content
@@ -159,6 +173,7 @@ export function runInterviewGate(): GateFinding[] {
     for (const question of questions) for (const problem of questionKeyProblems(question)) findings.push(error(item.id, 'Question answer keys must be consistent', 'Fix the options or answer', problem))
     if (item.factual) for (const problem of factualProblems(item.factual)) findings.push(error(item.id, 'Factual answers must be bounded and unambiguous', 'Fix accepted:/incorrect: or make it a discussion question', problem))
     if (item.format === 'factual' && !item.explanation?.trim()) findings.push(error(item.id, 'Factual items explain their answer', 'Add explanation:'))
+    for (const problem of coachingProblems(item)) findings.push(error(item.id, 'Discussion questions carry authored coaching and stable criteria', 'Add coaching: and keyPoint ids (docs/27 §4)', problem))
     for (const followUp of item.followUps) {
       const problem = conditionProblem(item, followUp.when)
       if (problem) findings.push(error(item.id, 'Follow-up conditions must fit the item format', 'Fix the when: condition', problem))

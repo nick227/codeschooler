@@ -32,10 +32,11 @@ export function CoachFeedback({ evaluation, guided, compact = false }: { evaluat
           ))}
         </ol>
       ) : null}
+      {coach.guidance ? <p className="interview-feedback__purpose">{coach.guidance.purpose}</p> : null}
       {coach.keyPoints?.length && coach.keyPoints.every((point) => point.covered === undefined) ? (
         <div className="interview-feedback__criteria">
           <p><strong>What interviewers look for</strong></p>
-          <ul>{coach.keyPoints.map((point, index) => <li key={index}>{point.point}</li>)}</ul>
+          <ul>{coach.keyPoints.map((point, index) => <li key={point.id ?? index}>{point.point}</li>)}</ul>
         </div>
       ) : coach.keyPoints?.length ? (
         <ul className="interview-checks">
@@ -52,7 +53,24 @@ export function CoachFeedback({ evaluation, guided, compact = false }: { evaluat
           {coach.misconceptions.map((entry, index) => <p key={index}><strong>Common misconception:</strong> {entry.statement.replace(/[.!?]?$/, '.')} {entry.correction}</p>)}
         </div>
       ) : null}
-      {coach.modelAnswer ? <details className="interview-feedback__model" open={!compact}><summary>Stronger answer</summary><p>{coach.modelAnswer}</p></details> : null}
+      {coach.guidance ? (
+        <details className="interview-feedback__guidance">
+          <summary>How to answer well</summary>
+          <ul>{coach.guidance.recommendations.map((entry, index) => <li key={index}>{entry}</li>)}</ul>
+          {coach.guidance.mistakes.length ? (
+            <>
+              <p><strong>Common mistakes</strong></p>
+              <ul>{coach.guidance.mistakes.map((entry, index) => <li key={index}>{entry}</li>)}</ul>
+            </>
+          ) : null}
+        </details>
+      ) : null}
+      {coach.modelAnswer ? <details className="interview-feedback__model" open={!compact}><summary>Stronger answer</summary><p>{coach.modelAnswer}</p>
+        {coach.guidance?.examples.map((example, index) => <p key={index}><strong>{example.label}:</strong> {example.answer}</p>)}
+      </details> : null}
+      {coach.guidance?.followUpQuestions.length ? (
+        <p className="interview-feedback__followups"><strong>Practise next:</strong> {coach.guidance.followUpQuestions.join(' ')}</p>
+      ) : null}
       {coach.learnHref ? <p><Link to={coach.learnHref}>Practise this challenge in Learn</Link>, with the full hint ladder.</p> : null}
     </section>
   )
