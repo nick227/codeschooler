@@ -1,5 +1,5 @@
-import { readFileSync, readdirSync } from 'fs'
-import { join } from 'path'
+import { readFileSync, readdirSync, statSync } from 'fs'
+import { join, relative, sep } from 'path'
 import { load as parseYaml } from 'js-yaml'
 import { z } from 'zod'
 import {
@@ -70,9 +70,47 @@ export function loadAllSections(): Section[] {
 }
 
 export function loadAllProjects(): Project[] {
-  return listYamlFiles('javascript/projects').map((file) =>
-    ProjectSchema.parse(readYaml(`javascript/projects/${file}`)),
-  )
+  return listYamlFiles('javascript/projects').map((file) => {
+    const project = ProjectSchema.parse(readYaml(`javascript/projects/${file}`))
+    return resolveProjectApplicationTree(project)
+  })
+}
+
+/** Expand `application.tree` into concrete `application.files` from disk. */
+export function resolveProjectApplicationTree(project: Project): Project {
+  const application = project.application
+  if (!application?.tree) return project
+  if (application.files?.length) return project
+  const files = readProjectTreeFiles(application.tree)
+  return {
+    ...project,
+    application: { ...application, files },
+  }
+}
+
+function readProjectTreeFiles(treeName: string): Array<{ path: string; content: string }> {
+  const root = join(CONTENT_ROOT, 'javascript/projects/trees', treeName)
+  const files: Array<{ path: string; content: string }> = []
+
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir)) {
+      const absolute = join(dir, entry)
+      const stats = statSync(absolute)
+      if (stats.isDirectory()) {
+        walk(absolute)
+        continue
+      }
+      if (entry === '.gitkeep') continue
+      const rel = relative(root, absolute).split(sep).join('/')
+      files.push({ path: `/${rel}`, content: readFileSync(absolute, 'utf-8') })
+    }
+  }
+
+  walk(root)
+  if (files.length === 0) {
+    throw new Error(`Project tree "${treeName}" has no files under javascript/projects/trees/${treeName}`)
+  }
+  return files.sort((left, right) => left.path.localeCompare(right.path))
 }
 
 export function loadAllInterviewProblems(): InterviewProblem[] {

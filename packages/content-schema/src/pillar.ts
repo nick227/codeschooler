@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { ChallengeSchema } from './challenge'
+import { ProjectApplicationSchema } from './projectApplication'
 
 export const DifficultySchema = z.enum(['beginner', 'easy', 'medium', 'hard'])
 
@@ -28,6 +29,8 @@ export const ProjectMilestoneSchema = z.object({
   revision: z.number().int().positive(),
   title: z.string().min(1),
   summary: z.string().min(1),
+  /** Paths the learner should focus for this milestone (Projects V2). */
+  focusPaths: z.array(z.string().min(1)).optional(),
   challenge: ChallengeSchema,
 })
 export type ProjectMilestone = z.infer<typeof ProjectMilestoneSchema>
@@ -40,5 +43,7 @@ export const ProjectSchema = z.object({
   description: z.string().min(1),
   skills: z.array(z.string().min(1)).min(1),
   milestones: z.array(ProjectMilestoneSchema).min(1),
+  /** When present, Projects V2 treats this as a multi-file application. */
+  application: ProjectApplicationSchema.optional(),
 })
 export type Project = z.infer<typeof ProjectSchema>

@@ -37,6 +37,11 @@ export interface PublicModeItem {
   skills?: string[]
   mode?: 'practice' | 'checkpoint' | 'interview-review'
   purpose?: 'knowledge' | 'concept-check'
+  /** Projects V2 application catalog fields */
+  kind?: 'application' | 'legacy'
+  technologies?: string[]
+  milestoneCount?: number
+  buildSummary?: string
 }
 export interface PublicModeCatalog {
   mode: ContentMode
@@ -148,6 +153,39 @@ export function getProject(id: string): Project | undefined {
   return getCache().projects.find((project) => project.id === id)
 }
 
+/** Learner-safe project projection for Projects V2 workspace (no authoring secrets). */
+export function getProjectPublic(id: string) {
+  const project = getProject(id)
+  if (!project) return undefined
+  return {
+    id: project.id,
+    revision: project.revision,
+    title: project.title,
+    description: project.description,
+    category: project.category,
+    skills: project.skills,
+    kind: project.application ? 'application' as const : 'legacy' as const,
+    application: project.application
+      ? {
+          difficulty: project.application.difficulty,
+          technologies: project.application.technologies,
+          buildSummary: project.application.buildSummary,
+          files: project.application.files,
+          entry: project.application.entry,
+          runtime: project.application.runtime,
+        }
+      : undefined,
+    milestones: project.milestones.map((milestone) => ({
+      id: milestone.id,
+      revision: milestone.revision,
+      title: milestone.title,
+      summary: milestone.summary,
+      focusPaths: milestone.focusPaths,
+      challengeId: milestone.challenge.id,
+    })),
+  }
+}
+
 export function listInterviewProblems(): InterviewProblem[] {
   return getCache().interviewProblems
 }
@@ -197,14 +235,19 @@ export function listModeItems(mode: ContentMode): PublicModeCatalog {
     return {
       mode,
       title: 'Projects',
-      description: 'Build real-world browser and utility projects step by step.',
+      description: 'Build working applications with multiple files and live previews.',
       items: getCache().projects.map((project) => ({
         id: project.id,
         title: project.title,
-        summary: project.description,
+        summary: project.application?.buildSummary ?? project.description,
         challengeId: project.milestones[0]?.challenge.id,
         skills: project.skills,
         topic: project.category,
+        kind: project.application ? 'application' as const : 'legacy' as const,
+        difficulty: project.application?.difficulty,
+        technologies: project.application?.technologies,
+        milestoneCount: project.milestones.length,
+        buildSummary: project.application?.buildSummary ?? project.description,
       })),
     }
   }

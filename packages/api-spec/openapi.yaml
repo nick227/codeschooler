@@ -298,6 +298,99 @@ components:
           type: string
           enum: [knowledge, concept-check]
         completed: { type: boolean }
+        kind:
+          type: string
+          enum: [application, legacy]
+        technologies:
+          type: array
+          items: { type: string }
+        milestoneCount: { type: integer, minimum: 1 }
+        buildSummary: { type: string }
+
+    PublicProjectFile:
+      type: object
+      additionalProperties: false
+      required: [path, content]
+      properties:
+        path: { type: string }
+        content: { type: string }
+
+    PublicProject:
+      type: object
+      additionalProperties: false
+      required: [id, revision, title, description, category, skills, kind, milestones]
+      properties:
+        id: { type: string }
+        revision: { type: integer, minimum: 1 }
+        title: { type: string }
+        description: { type: string }
+        category: { type: string }
+        skills:
+          type: array
+          items: { type: string }
+        kind:
+          type: string
+          enum: [application, legacy]
+        application:
+          type: object
+          additionalProperties: false
+          required: [difficulty, technologies, buildSummary, files, entry, runtime]
+          properties:
+            difficulty:
+              type: string
+              enum: [beginner, easy, medium, hard]
+            technologies:
+              type: array
+              items: { type: string }
+            buildSummary: { type: string }
+            files:
+              type: array
+              items: { $ref: '#/components/schemas/PublicProjectFile' }
+            entry:
+              type: object
+              additionalProperties: false
+              required: [html, js, css]
+              properties:
+                html: { type: string }
+                js: { type: string }
+                css:
+                  type: array
+                  items: { type: string }
+                server: { type: string }
+            runtime:
+              type: object
+              additionalProperties: false
+              properties:
+                network:
+                  oneOf:
+                    - type: boolean
+                      enum: [false]
+                    - type: array
+                      items: { type: string }
+                storage:
+                  oneOf:
+                    - type: boolean
+                      enum: [false]
+                    - type: string
+                      enum: [local]
+                timers: { type: boolean }
+                dom: { type: boolean }
+                virtualApi: { type: boolean }
+        milestones:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, revision, title, summary, challengeId]
+            properties:
+              id: { type: string }
+              revision: { type: integer }
+              title: { type: string }
+              summary: { type: string }
+              focusPaths:
+                type: array
+                items: { type: string }
+              challengeId: { type: string }
 
     PublicQuestion:
       description: >-
@@ -1168,6 +1261,27 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: '#/components/schemas/Challenge' }
+
+  /projects/{projectId}:
+    get:
+      operationId: getProject
+      security: []
+      tags: [content]
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Learner-safe Projects V2 application projection
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/PublicProject' }
 
   /attempts:
     post:

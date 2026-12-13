@@ -4,6 +4,7 @@ import {
   listSectionsForTrack,
   getSection as engineGetSection,
   getChallengePublic,
+  getProjectPublic,
   getQuizSetPublic,
   listModeItems,
   readChallengeMeta,
@@ -82,5 +83,11 @@ export class ContentService {
     const challenge = getChallengePublic(challengeId)
     if (!challenge) throw { statusCode: 404, message: 'Challenge not found' }
     return challenge
+  }
+
+  getProject(projectId: string) {
+    const project = getProjectPublic(projectId)
+    if (!project) throw { statusCode: 404, message: 'Project not found' }
+    return project
   }
 }

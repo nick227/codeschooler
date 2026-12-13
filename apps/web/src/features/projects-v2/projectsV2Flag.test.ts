@@ -7,22 +7,21 @@ describe('Projects V2 flag', () => {
     localStorage.clear()
   })
 
-  it('defaults off and recognizes the tip calculator pilot id', () => {
-    expect(isProjectsV2Enabled()).toBe(false)
+  it('defaults on and recognizes project ids', () => {
+    expect(isProjectsV2Enabled()).toBe(true)
     expect(isProjectsV2Pilot('js-project-tip-calculator')).toBe(true)
-    expect(isProjectsV2Pilot('js-project-click-counter')).toBe(false)
+    expect(isProjectsV2Pilot('other')).toBe(false)
   })
 
-  it('routes tip calculator to v2 when the flag is set', () => {
-    localStorage.setItem('code-trainer:projects-v2', '1')
-    expect(isProjectsV2Enabled()).toBe(true)
+  it('can force legacy off via localStorage', () => {
+    localStorage.setItem('code-trainer:projects-v2', '0')
+    expect(isProjectsV2Enabled()).toBe(false)
+  })
+
+  it('routes tip calculator to v2 when enabled', () => {
     expect(modeItemWorkspacePath('project', {
       id: 'js-project-tip-calculator',
       challengeId: 'js-project-tip-total-001',
     })).toBe('/projects/v2/js-project-tip-calculator')
-    expect(modeItemWorkspacePath('project', {
-      id: 'js-project-click-counter',
-      challengeId: 'js-project-click-001',
-    })).toBe('/projects/js-project-click-001')
   })
 })

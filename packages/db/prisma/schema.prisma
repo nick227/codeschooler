@@ -41,6 +41,7 @@ model User {
   xpEvents       XPEvent[]
   masteryRecords MasteryRecord[]
   drafts         Draft[]
+  projectDrafts  ProjectDraft[]
   evidence       LearningEvidence[]
   telemetry      TelemetryEvent[]
   mergeReceipts  MergeReceipt[]
@@ -127,6 +128,23 @@ model Draft {
   user            User     @relation(fields: [userId], references: [id])
 
   @@unique([userId, challengeId])
+  @@index([userId])
+}
+
+// Projects V2 multi-file snapshots. Separate from single-buffer Learn drafts.
+model ProjectDraft {
+  id              String   @id @default(cuid())
+  userId          String
+  projectId       String
+  schemaVersion   Int      @default(1)
+  contentRevision Int
+  snapshot        Json
+  clientUpdatedAt DateTime
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id])
+
+  @@unique([userId, projectId])
   @@index([userId])
 }
 

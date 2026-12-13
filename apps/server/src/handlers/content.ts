@@ -21,6 +21,10 @@ export async function getChallenge(request: any, reply: any) {
   return reply.send({ data: contentService.getChallenge(request.params.challengeId) })
 }
 
+export async function getProject(request: any, reply: any) {
+  return reply.send({ data: contentService.getProject(request.params.projectId) })
+}
+
 export async function getMode(request: any, reply: any) {
   const catalog = contentService.getMode(request.params.mode)
   if (request.params.mode === 'knowledge') {
