@@ -4,6 +4,7 @@
  * route takes a résumé id, so one account can never address another's.
  * Résumé text is never logged, and uploading never calls AI.
  */
+import { redactSnapshot, type InterviewPlan } from '@code-trainer/learning-engine'
 import { createHash } from 'node:crypto'
 import { db, Prisma } from '@code-trainer/db'
 import { aiGateway } from '../ai'
@@ -88,9 +89,30 @@ export class ResumeService {
    * content and are kept.
    */
   async delete(userId: string): Promise<void> {
+    await redactInterviewSnapshots(userId)
     await db.resumeConsultation.deleteMany({ where: { userId } })
     await db.resume.deleteMany({ where: { userId } })
     await aiGateway().forget(userId, ['resume-analysis', 'consultation-summary'])
+  }
+}
+
+/**
+ * Deleting the résumé (docs/27 §7.4): résumé-informed interviews keep the
+ * candidate's own answers and scores, but the questions, opening line and
+ * quoted evidence built from the résumé are replaced, in the plan snapshot
+ * and in the transcript.
+ */
+async function redactInterviewSnapshots(userId: string) {
+  const sessions = await db.interviewSession.findMany({ where: { userId }, select: { id: true, plan: true, transcript: true } })
+  for (const session of sessions) {
+    const plan = session.plan as unknown as InterviewPlan
+    if (!plan.personal || plan.personal.removed) continue
+    const sensitive = [plan.personal.intro, ...plan.personal.questions.flatMap((question) => [question.text, question.evidence])].filter((text) => text.length > 0)
+    const removed = redactSnapshot(plan.personal)
+    const transcript = (session.transcript as Array<{ text?: string }> | null ?? []).map((entry) => (
+      typeof entry.text === 'string' && sensitive.some((text) => entry.text!.includes(text)) ? { ...entry, text: removed.intro } : entry
+    ))
+    await db.interviewSession.update({ where: { id: session.id }, data: { plan: { ...plan, personal: removed } as never, transcript: transcript as never } })
   }
 }
 

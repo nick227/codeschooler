@@ -6,6 +6,7 @@
  * authored guidance) is deterministic. Without an analysis the consultation
  * still runs on the authored general questions, with no AI at all.
  */
+import type { PersonalCandidate } from '@code-trainer/learning-engine'
 import { CONSULTATION_TOPICS, type ConsultationTopicId } from '@code-trainer/content-schema'
 import { getInterviewContent } from '@code-trainer/learning-engine'
 import { db, Prisma } from '@code-trainer/db'
@@ -140,6 +141,30 @@ export class ConsultationService {
   private async edits(userId: string): Promise<Edits> {
     const row = await db.resume.findUnique({ where: { userId }, select: { edits: true } })
     return (row?.edits as Edits | null) ?? {}
+  }
+
+  /**
+   * Inputs for a résumé-informed interview (docs/27 §8): the stored analysis's
+   * questions (minus dismissed facts) and a documented experience line for the
+   * opening. Reads the cache only; never makes a request.
+   */
+  async personalization(userId: string): Promise<{ resumeVersion: number; experience?: string; candidates: PersonalCandidate[] } | null> {
+    const prepared = await this.evidence(userId)
+    if (!prepared) return null
+    const cached = await this.analysis(userId, prepared.evidence)
+    if (!cached) return null
+    const edits = await this.edits(userId)
+    const factText = (id: string) => {
+      const fact = cached.value.facts.find((entry) => entry.id === id)
+      if (!fact || edits[id]?.dismissed) return undefined
+      return edits[id]?.correction ?? fact.quote
+    }
+    const experienceFact = cached.value.facts.find((fact) => fact.kind === 'experience' && !edits[fact.id]?.dismissed)
+    const candidates = cached.value.questions.flatMap((question) => {
+      const evidence = factText(question.factId)
+      return evidence ? [{ text: question.text, evidence, languages: question.languages, technologies: question.technologies, subjects: question.subjects }] : []
+    })
+    return { resumeVersion: prepared.evidence.version, ...(experienceFact ? { experience: factText(experienceFact.id) } : {}), candidates }
   }
 
   async overview(userId: string): Promise<ConsultationOverview> {

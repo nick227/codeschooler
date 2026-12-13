@@ -10,6 +10,12 @@ import {
   getInterviewItem,
   getQuizSet,
   hintsFor,
+  isPersonalItemId,
+  personalIntro,
+  personalizePlan,
+  PERSONAL_SECTION_ID,
+  resolvePlanItem,
+  selectPersonalQuestions,
   InterviewPlanError,
   listTracks,
   planInterview,
@@ -22,6 +28,7 @@ import {
   type ResolvedInterviewItem,
 } from '@code-trainer/learning-engine'
 import { AuthoritativeEvaluationService } from './AuthoritativeEvaluationService'
+import { consultations } from '../resume/ConsultationService'
 
 // Interview V2 Submission (docs/25 §4). Practice records only: nothing here
 // writes Progress, XPEvent, Attempt, Draft, ProjectDraft, QuestionAttempt,
@@ -95,8 +102,8 @@ function resultForScore(score: number): InterviewResult {
   return 'incorrect'
 }
 
-function requireItem(itemId: string): ResolvedInterviewItem {
-  const item = getInterviewItem(itemId)
+function requireItem(itemId: string, plan: Pick<InterviewPlan, 'personal'> = {}): ResolvedInterviewItem {
+  const item = resolvePlanItem(plan, itemId)
   if (!item) throw { statusCode: 404, message: `Unknown interview item ${itemId}` }
   return item
 }
@@ -172,7 +179,8 @@ export class InterviewService {
   }
 
   hint(itemId: string, level: number) {
-    const hints = hintsFor(requireItem(itemId))
+    // Résumé questions share one authored hint ladder, so no plan is needed.
+    const hints = isPersonalItemId(itemId) ? getInterviewContent().conversation.experience.hints : hintsFor(requireItem(itemId))
     if (hints.length === 0) return { hint: '', level: 0, remaining: 0 }
     const index = Math.min(level, hints.length) - 1
     return { hint: hints[index]!, level: index + 1, remaining: hints.length - index - 1 }
@@ -187,8 +195,8 @@ export class InterviewService {
    * browser's check results and never executes code on the server, so the
    * public endpoints carry no execution cost (docs/25 §10).
    */
-  async evaluate(input: InterviewResponseInput, coach: boolean, execution: 'authoritative' | 'browser'): Promise<InterviewEvaluation> {
-    const item = requireItem(input.itemId)
+  async evaluate(input: InterviewResponseInput, coach: boolean, execution: 'authoritative' | 'browser', plan: Pick<InterviewPlan, 'personal'> = {}): Promise<InterviewEvaluation> {
+    const item = requireItem(input.itemId, plan)
     const evaluation = await this.judge(item, input, execution)
     return coach ? { ...evaluation, coach: this.coachFor(item, input, evaluation) } : evaluation
   }
@@ -295,7 +303,7 @@ export class InterviewService {
     for (const { itemId, evaluation, hintsUsed: hints } of evaluations) {
       counts[evaluation.result === 'answered' ? 'discussed' : evaluation.result] += 1
       hintsUsed += hints
-      const item = getInterviewItem(itemId)
+      const item = resolvePlanItem(plan, itemId)
       // Subject scores use objective results only: no discussion or unmatched factual answers.
       if (!item || item.format === 'short-response' || evaluation.result === 'answered' || evaluation.result === 'unrecognized') continue
       const subjectId = item.subjects[0]
@@ -333,12 +341,12 @@ export class InterviewService {
 
   buildReview(plan: InterviewPlan, responses: InterviewResponseInput[], evaluations: Map<string, InterviewEvaluation>, transcript: ConversationEntry[]) {
     const blueprint = getInterviewBlueprint(plan.blueprintId)!
-    const sectionTitle = (id: string) => blueprint.sections.find((section) => section.id === id)?.title ?? id
+    const sectionTitle = (id: string) => id === PERSONAL_SECTION_ID ? getInterviewContent().conversation.experience.sectionTitle : blueprint.sections.find((section) => section.id === id)?.title ?? id
     const byItem = new Map(responses.map((response) => [response.itemId, response]))
     const steps = plan.steps.flatMap((step) => {
       const entries = [step.itemId, ...step.followUps.map((followUp) => followUp.itemId).filter((id) => byItem.has(id))]
       return entries.flatMap((itemId) => {
-        const item = getInterviewItem(itemId)
+        const item = resolvePlanItem(plan, itemId)
         if (!item) return []
         const response = byItem.get(itemId)
         const evaluation = evaluations.get(itemId)
@@ -361,6 +369,8 @@ export class InterviewService {
     if (!blueprint) throw badRequest(`Unknown interview ${plan.blueprintId}`)
     try { validateOptions(blueprint, plan.options) } catch (error) { throw badRequest((error as Error).message) }
     if (plan.options.blueprintId !== plan.blueprintId) throw badRequest('Plan options do not match the interview')
+    // Résumé questions exist only in signed-in sessions, built by the server.
+    if (plan.personal || plan.options.personalize) throw badRequest('Résumé-informed interviews are only available when signed in')
     const seen = new Set<string>()
     for (const step of plan.steps) {
       const item = getInterviewItem(step.itemId)
@@ -392,7 +402,15 @@ export class InterviewService {
   }
 
   async createSession(userId: string, options: InterviewOptions) {
-    const plan = this.plan(options, await this.recentItemIds(userId))
+    const { personalize, ...rest } = options
+    let plan = this.plan(rest, await this.recentItemIds(userId))
+    if (personalize) {
+      // docs/27 §8: reuse the stored analysis; never a new AI request.
+      const inputs = await consultations.personalization(userId)
+      if (!inputs) throw badRequest('Analyse your résumé before personalizing an interview')
+      const questions = selectPersonalQuestions(rest, inputs.candidates)
+      plan = personalizePlan(plan, { resumeVersion: inputs.resumeVersion, intro: personalIntro(inputs.experience), questions })
+    }
     const session = await db.interviewSession.create({
       data: { userId, blueprintId: plan.blueprintId, blueprintRevision: plan.blueprintRevision, options: plan.options as never, plan: plan as never, transcript: [] },
       include: { responses: true },
@@ -469,12 +487,12 @@ export class InterviewService {
     if (!planItemIds(plan).has(input.itemId)) throw badRequest(`Item ${input.itemId} is not part of this interview`)
     const existing = session.responses.find((response) => response.itemId === input.itemId)
     const options = session.options as unknown as InterviewOptions
-    const item = requireItem(input.itemId)
+    const item = requireItem(input.itemId, plan)
     if (existing) {
       const evaluation = this.recorded(existing).evaluation
       return { ...evaluation, ...(options.mode === 'guided' ? { coach: this.coachFor(item, this.recorded(existing), evaluation) } : {}), duplicate: true }
     }
-    const evaluation = await this.evaluate(input, false, 'authoritative')
+    const evaluation = await this.evaluate(input, false, 'authoritative', plan)
     try {
       await db.interviewResponse.create({
         data: {
@@ -518,7 +536,7 @@ export class InterviewService {
     const plan = session.plan as unknown as InterviewPlan
     const responses = session.responses.map((response) => this.recorded(response))
     const evaluations = new Map(responses.map((response) => {
-      const item = getInterviewItem(response.itemId)
+      const item = resolvePlanItem(plan, response.itemId)
       return [response.itemId, item ? { ...response.evaluation, coach: this.coachFor(item, response, response.evaluation) } : response.evaluation] as const
     }))
     return {

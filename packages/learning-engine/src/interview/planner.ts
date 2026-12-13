@@ -10,6 +10,8 @@ export interface InterviewOptions {
   hints: boolean
   /** Custom interviews only: the subjects the candidate chose. */
   subjects?: string[]
+  /** Résumé-informed (docs/27 §8): set by the server, never by a client-held plan. */
+  personalize?: boolean
 }
 
 export interface PlannedFollowUp { when: string; line?: string; itemId: string; itemRevision: number }
@@ -26,6 +28,8 @@ export interface InterviewPlan {
   seed: string
   options: InterviewOptions
   steps: PlannedStep[]
+  /** Résumé-informed questions and the opening built from the résumé (signed-in sessions only). */
+  personal?: import('./personal').PersonalSnapshot
 }
 
 export class InterviewPlanError extends Error {

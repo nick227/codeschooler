@@ -118,6 +118,26 @@ test.describe('Résumé consultation', () => {
     expect(calls).toMatchObject({ analyze: 1, summary: 1 })
   })
 
+  test('offers a résumé-informed interview once an analysis exists, without any AI request', async ({ page }) => {
+    const { catalog } = JSON.parse(execFileSync('pnpm', ['exec', 'tsx', 'scripts/e2e-interview-fixture.ts', 'fixture', 'interview-frontend-javascript', 'mid', 'short', 'mock'], { cwd: repoRoot, encoding: 'utf8', input: '' }))
+    const calls = await stub(page, { available: true })
+    await page.route('**/interview/catalog', (route) => route.fulfill({ json: { data: catalog } }))
+    let sent: Record<string, unknown> | undefined
+    await page.route('**/interview/sessions', (route) => { sent = route.request().postDataJSON(); return route.fulfill({ status: 503, json: { error: 'stop here' } }) })
+    await page.goto('/interview/setup/interview-frontend-javascript')
+    await expect(page.getByLabel('Personalize this interview using my résumé')).toHaveCount(0)
+
+    await page.goto('/interview/resume')
+    await page.getByLabel(/Send this text to our AI provider/).check()
+    await page.getByRole('button', { name: 'Analyse my résumé' }).click()
+    await expect(page.getByRole('heading', { name: 'Findings' })).toBeVisible()
+    await page.goto('/interview/setup/interview-frontend-javascript')
+    await page.getByLabel('Personalize this interview using my résumé').check()
+    await page.getByRole('button', { name: 'Start interview' }).click()
+    await expect.poll(() => sent).toMatchObject({ blueprintId: 'interview-frontend-javascript', personalize: true })
+    expect(calls.analyze).toBe(1)
+  })
+
   test('fits a phone screen without sideways scrolling', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await stub(page, { available: true })

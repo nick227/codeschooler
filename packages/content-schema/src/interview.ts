@@ -275,6 +275,22 @@ export const InterviewConversationSchema = z.object({
   }).strict(),
   repeatPrefix: line,
   noMoreHints: line,
+  /**
+   * Résumé-informed questions (docs/27 §8). The question text comes from the
+   * candidate's stored analysis; everything here is authored and shared.
+   */
+  experience: z.object({
+    sectionTitle: line,
+    /** Opening line; {experience} is replaced with a documented résumé fact. */
+    intro: line,
+    introGeneric: line,
+    keyPoints: z.array(KeyPointSchema).min(2),
+    coaching: CoachingSchema,
+    modelAnswer: line,
+    hints: z.array(line).min(1),
+    /** Shown in place of personalized text after the résumé is deleted. */
+    removed: line,
+  }).strict(),
   hintsOff: line,
   followUpDefault: line,
 }).strict()

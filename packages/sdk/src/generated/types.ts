@@ -1259,6 +1259,8 @@ export interface components {
             mode: "guided" | "mock";
             hints: boolean;
             subjects?: string[];
+            /** @description Signed-in sessions only. Adds questions from the stored résumé analysis; never makes an AI request. */
+            personalize?: boolean;
         };
         InterviewNamed: {
             id: string;
@@ -1345,6 +1347,17 @@ export interface components {
             blueprintRevision: number;
             seed: string;
             options: components["schemas"]["InterviewOptions"];
+            /** @description Résumé-informed questions, snapshotted when the interview was created. Replacing the résumé never changes it; deleting the résumé replaces the text. */
+            personal?: {
+                resumeVersion: number;
+                intro: string;
+                removed?: boolean;
+                questions: {
+                    id: string;
+                    text: string;
+                    evidence: string;
+                }[];
+            };
             steps: {
                 index: number;
                 sectionId: string;

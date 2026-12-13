@@ -1,8 +1,9 @@
 import type { InterviewQuestion } from '@code-trainer/content-schema'
 import { getChallenge } from '../queries'
 import { toLearnerSafeChallenge, type LearnerSafeChallenge } from '../challengeProjection'
-import { getInterviewBlueprint, getInterviewContent, getInterviewItem, type ResolvedInterviewItem } from './content'
+import { getInterviewBlueprint, getInterviewContent, type ResolvedInterviewItem } from './content'
 import { seededRandom, shuffle, type InterviewPlan } from './planner'
+import { PERSONAL_SECTION_ID, resolvePlanItem } from './personal'
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, Extract<keyof T, K>> : never
 export type PublicInterviewQuestion = DistributiveOmit<InterviewQuestion, 'answer'>
@@ -107,14 +108,17 @@ export function buildInterviewScript(plan: InterviewPlan): InterviewScript {
   if (!blueprint) throw new Error(`Unknown interview ${plan.blueprintId}`)
   const { conversation } = getInterviewContent()
   const item = (id: string) => {
-    const found = getInterviewItem(id)
+    const found = resolvePlanItem(plan, id)
     if (!found) throw new Error(`Unknown interview item ${id}`)
     return toPublicInterviewItem(found, plan.seed)
   }
   return {
     plan,
     blueprint: { id: blueprint.id, revision: blueprint.revision, title: blueprint.title, interviewer: blueprint.interviewer, intro: blueprint.intro, outro: blueprint.outro },
-    sections: blueprint.sections.map((section) => ({ id: section.id, title: section.title, ...(section.intro ? { intro: section.intro } : {}) })),
+    sections: [
+      ...(plan.personal ? [{ id: PERSONAL_SECTION_ID, title: conversation.experience.sectionTitle, intro: plan.personal.intro }] : []),
+      ...blueprint.sections.map((section) => ({ id: section.id, title: section.title, ...(section.intro ? { intro: section.intro } : {}) })),
+    ],
     conversation: {
       acknowledgements: conversation.acknowledgements,
       repeatPrefix: conversation.repeatPrefix,

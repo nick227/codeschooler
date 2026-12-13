@@ -222,6 +222,12 @@ Interviews live under `content/interview/` (spec: `docs/25-interview-v2-spec.md`
       so AI feedback never has to regenerate general advice.
     - Behavioral questions live in `banks/behavioral.yaml` (subjects
       `introductions` and `behavioral`) and carry no language tags.
+- **Résumé-informed questions.** The `experience` block in
+  `content/interview/conversation.yaml` holds everything shared by
+  personalized questions: section title, opening line (`{experience}` is a
+  documented résumé fact), criteria, coaching, model answer, hints and the
+  text shown after the résumé is deleted. The questions themselves come from
+  the candidate's stored analysis and never enter a bank.
 - **Résumé consultation.** `content/interview/consultation.yaml` holds the
   consultant, intro lines (personalized and general), acknowledgements and
   one entry per topic (experience, expertise, strengths, evidence, roles,

@@ -818,6 +818,9 @@ components:
           type: array
           maxItems: 20
           items: { type: string, maxLength: 64 }
+        personalize:
+          type: boolean
+          description: Signed-in sessions only. Adds questions from the stored résumé analysis; never makes an AI request.
 
     InterviewNamed:
       type: object
@@ -959,6 +962,26 @@ components:
         blueprintRevision: { type: integer }
         seed: { type: string, maxLength: 128 }
         options: { $ref: '#/components/schemas/InterviewOptions' }
+        personal:
+          type: object
+          additionalProperties: false
+          required: [resumeVersion, intro, questions]
+          description: Résumé-informed questions, snapshotted when the interview was created. Replacing the résumé never changes it; deleting the résumé replaces the text.
+          properties:
+            resumeVersion: { type: integer }
+            intro: { type: string, maxLength: 600 }
+            removed: { type: boolean }
+            questions:
+              type: array
+              maxItems: 3
+              items:
+                type: object
+                additionalProperties: false
+                required: [id, text, evidence]
+                properties:
+                  id: { type: string, maxLength: 20 }
+                  text: { type: string, maxLength: 400 }
+                  evidence: { type: string, maxLength: 600 }
         steps:
           type: array
           maxItems: 60
