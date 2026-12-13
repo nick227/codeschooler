@@ -10,11 +10,10 @@ const LearnModuleCompletePage = lazy(() => import('../features/completion/LearnM
 const ModeModuleCompletePage = lazy(() => import('../features/completion/ModeModuleCompletePage').then((module) => ({ default: module.ModeModuleCompletePage })))
 const ProfilePage = lazy(() => import('../features/profile/ProfilePage').then((module) => ({ default: module.ProfilePage })))
 const ModeCatalogPage = lazy(() => import('../features/modes/ModeCatalogPage').then((module) => ({ default: module.ModeCatalogPage })))
-const ModeChallengePage = lazy(() => import('../features/modes/ModeCatalogPage').then((module) => ({ default: module.ModeChallengePage })))
 const ProjectsCatalogPage = lazy(() => import('../features/projects/ProjectsCatalogPage').then((module) => ({ default: module.ProjectsCatalogPage })))
 const ProjectWorkspacePage = lazy(() => import('../features/projects-v2/ProjectWorkspacePage').then((module) => ({ default: module.ProjectWorkspacePage })))
 const InterviewInterimPage = lazy(() => import('../features/interview/InterviewInterimPage').then((module) => ({ default: module.InterviewInterimPage })))
-const InterviewRedirectPage = lazy(() => import('../features/interview/InterviewRedirectPage').then((module) => ({ default: module.InterviewRedirectPage })))
+const LegacyRedirectPage = lazy(() => import('../features/legacy/LegacyRedirectPage').then((module) => ({ default: module.LegacyRedirectPage })))
 const KnowledgeQuizPage = lazy(() => import('../features/knowledge/KnowledgeQuizPage').then((module) => ({ default: module.KnowledgeQuizPage })))
 const AdminContentListPage = lazy(() => import('../features/admin/AdminContentListPage').then((module) => ({ default: module.AdminContentListPage })))
 const AdminContentEditorPage = lazy(() => import('../features/admin/AdminContentEditorPage').then((module) => ({ default: module.AdminContentEditorPage })))
@@ -47,15 +46,11 @@ export function App() {
             <ProjectWorkspacePage />
           </AppShell>
         } />
-        <Route path="/projects/:itemId/complete" element={<ModeModuleCompletePage mode="project" />} />
-        <Route path="/projects/:challengeId" element={
-          <AppShell>
-            <ModeChallengePage mode="project" />
-          </AppShell>
-        } />
+        <Route path="/projects/:itemId/complete" element={<LegacyRedirectPage source="projects" fallback={<ModeModuleCompletePage mode="project" />} />} />
+        <Route path="/projects/:challengeId" element={<LegacyRedirectPage source="projects" />} />
         <Route path="/interview" element={<InterviewInterimPage />} />
-        <Route path="/interview/:itemId/complete" element={<InterviewRedirectPage />} />
-        <Route path="/interview/:challengeId" element={<InterviewRedirectPage />} />
+        <Route path="/interview/:itemId/complete" element={<LegacyRedirectPage source="interview" />} />
+        <Route path="/interview/:challengeId" element={<LegacyRedirectPage source="interview" />} />
         <Route path="/knowledge" element={<ModeCatalogPage mode="knowledge" />} />
         <Route path="/knowledge/:itemId/complete" element={<ModeModuleCompletePage mode="knowledge" />} />
         <Route path="/knowledge/quiz/:quizId" element={<KnowledgeQuizPage />} />

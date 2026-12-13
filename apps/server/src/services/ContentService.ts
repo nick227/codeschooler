@@ -8,6 +8,7 @@ import {
   getQuizSetPublic,
   listModeItems,
   readChallengeMeta,
+  resolveLearnLocation,
   type ContentMode,
 } from '@code-trainer/learning-engine'
 
@@ -89,5 +90,15 @@ export class ContentService {
     const project = getProjectPublic(projectId)
     if (!project) throw { statusCode: 404, message: 'Project not found' }
     return project
+  }
+
+  /** Old /interview/:id and /projects/:id links: ids are kept, some with a "-001" suffix. */
+  getLegacyLocation(legacyId: string) {
+    const candidates = legacyId.endsWith('-001') ? [legacyId] : [`${legacyId}-001`, legacyId]
+    for (const candidate of candidates) {
+      const location = resolveLearnLocation(candidate)
+      if (location) return location
+    }
+    throw { statusCode: 404, message: 'No Learn location for this id' }
   }
 }

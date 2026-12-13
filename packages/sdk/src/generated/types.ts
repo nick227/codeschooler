@@ -340,6 +340,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/legacy/locations/{legacyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resolve a retired Interview or Projects id to its home in Learn */
+        get: operations["getLegacyLocation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{projectId}": {
         parameters: {
             query?: never;
@@ -456,6 +473,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        LearnLocation: {
+            trackId: string;
+            sectionId: string;
+            challengeId?: string;
+        };
         ErrorResponse: {
             error: string;
             code?: string;
@@ -1672,6 +1694,39 @@ export interface operations {
                     "application/json": {
                         data: components["schemas"]["Challenge"];
                     };
+                };
+            };
+        };
+    };
+    getLegacyLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                legacyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The Learn location that now owns this id */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LearnLocation"];
+                    };
+                };
+            };
+            /** @description The id has no Learn home */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

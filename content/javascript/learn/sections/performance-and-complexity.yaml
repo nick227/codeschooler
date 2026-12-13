@@ -454,3 +454,185 @@ lessons:
                     [{ key: "b", value: 9 }, { key: "c", value: 3 }],
                   );
                 }
+
+  - id: ttl-cache
+    revision: 1
+    title: Expiring Cache
+    summary: Cache values for a time-to-live window with an injectable clock.
+    challenges:
+      - id: js-project-cache-ttl-004
+        revision: 1
+        language: javascript
+        title: TTL Cache
+        instruction: >-
+          Complete `createTtlCache(clock)` so it returns `{ set(key, value, ttlMs), get(key) }`.
+          `clock()` returns the current time in ms (injectable for tests). `set` stores value until
+          `clock() >= storedAt + ttlMs`. Expired or missing keys return `null`. Keep `demoTtl()` as
+          written.
+        starterCode: |
+          function createTtlCache(clock) {
+            // Map of key → { value, expiresAt }; get returns null when expired
+          }
+
+          function demoTtl() {
+            let t = 0;
+            const cache = createTtlCache(function () { return t; });
+            cache.set("x", 1, 10);
+            const fresh = cache.get("x");
+            t = 10;
+            const expired = cache.get("x");
+            return [fresh, expired];
+          }
+        skills:
+          - javascript.key_value_stores
+          - javascript.maps
+          - javascript.closures
+          - javascript.functions
+        guidance: supported
+        checks:
+          - type: functionExists
+            name: createTtlCache
+          - type: functionExists
+            name: demoTtl
+          - type: functionReturns
+            name: demoTtl
+            args: []
+            value:
+              - 1
+              - null
+        hints:
+          - level: 1
+            message: >-
+              Understand: real caches forget stale data. Here `clock` is injected so tests can advance
+              time without waiting.
+          - level: 2
+            message: >-
+              Approach: store `{ value, expiresAt: clock() + ttlMs }`. On get, if missing or `clock()
+              >= expiresAt`, return null (optionally delete).
+          - level: 3
+            message: >-
+              Implement: `expiresAt` on set; on get compare `clock()` to that field. At exactly
+              expiresAt the entry is expired.
+          - level: 4
+            message: |
+              Solution:
+
+              function createTtlCache(clock) {
+                const store = new Map();
+                return {
+                  set(key, value, ttlMs) {
+                    store.set(key, { value, expiresAt: clock() + ttlMs });
+                  },
+                  get(key) {
+                    const entry = store.get(key);
+                    if (!entry) return null;
+                    if (clock() >= entry.expiresAt) {
+                      store.delete(key);
+                      return null;
+                    }
+                    return entry.value;
+                  },
+                };
+              }
+
+              function demoTtl() {
+                let t = 0;
+                const cache = createTtlCache(function () { return t; });
+                cache.set("x", 1, 10);
+                const fresh = cache.get("x");
+                t = 10;
+                const expired = cache.get("x");
+                return [fresh, expired];
+              }
+        reward:
+          xp: 45
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities:
+            network: false
+            storage: false
+            timers: false
+            dom: false
+        authoring:
+          referenceSolution: |
+            function createTtlCache(clock) {
+              const store = new Map();
+              return {
+                set(key, value, ttlMs) {
+                  store.set(key, { value, expiresAt: clock() + ttlMs });
+                },
+                get(key) {
+                  const entry = store.get(key);
+                  if (!entry) return null;
+                  if (clock() >= entry.expiresAt) {
+                    store.delete(key);
+                    return null;
+                  }
+                  return entry.value;
+                },
+              };
+            }
+
+            function demoTtl() {
+              let t = 0;
+              const cache = createTtlCache(function () { return t; });
+              cache.set("x", 1, 10);
+              const fresh = cache.get("x");
+              t = 10;
+              const expired = cache.get("x");
+              return [fresh, expired];
+            }
+          acceptedSolutions:
+            - name: without delete on expire
+              source: |
+                function createTtlCache(clock) {
+                  const store = new Map();
+                  return {
+                    set(key, value, ttlMs) {
+                      store.set(key, { value, expiresAt: clock() + ttlMs });
+                    },
+                    get(key) {
+                      const entry = store.get(key);
+                      if (!entry) return null;
+                      if (clock() >= entry.expiresAt) return null;
+                      return entry.value;
+                    },
+                  };
+                }
+
+                function demoTtl() {
+                  let t = 0;
+                  const cache = createTtlCache(function () { return t; });
+                  cache.set("x", 1, 10);
+                  const fresh = cache.get("x");
+                  t = 10;
+                  const expired = cache.get("x");
+                  return [fresh, expired];
+                }
+          rejectedSolutions:
+            - name: never expires
+              source: |
+                function createTtlCache(clock) {
+                  const store = new Map();
+                  return {
+                    set(key, value) {
+                      store.set(key, value);
+                    },
+                    get(key) {
+                      return store.has(key) ? store.get(key) : null;
+                    },
+                  };
+                }
+
+                function demoTtl() {
+                  let t = 0;
+                  const cache = createTtlCache(function () { return t; });
+                  cache.set("x", 1, 10);
+                  const fresh = cache.get("x");
+                  t = 10;
+                  const expired = cache.get("x");
+                  return [fresh, expired];
+                }

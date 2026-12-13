@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto'
 import { db, Prisma, type Attempt, type MasteryRecord, type Progress, type XPEvent } from '@code-trainer/db'
 import {
   getChallenge,
+  LEGACY_CHALLENGE_ALIASES,
+  legacyAliasesFor,
   getProjectMilestoneByChallenge,
   milestoneEvaluatePath,
   projectRuntimeDefinition,
@@ -141,7 +143,11 @@ export class ProgressService {
       })
 
       let xpJustAwarded = 0
-      if (newlyCompleted) {
+      // A completed retired copy of this challenge was already rewarded.
+      const legacyIds = legacyAliasesFor(challenge.id)
+      const rewardedBefore = newlyCompleted && legacyIds.length > 0
+        && (await tx.progress.count({ where: { userId, challengeId: { in: legacyIds }, status: 'COMPLETED' } })) > 0
+      if (newlyCompleted && !rewardedBefore) {
         const grants = [
           ['CHALLENGE_COMPLETE', challenge.reward.xp] as const,
           ['FIRST_PASS_BONUS', attemptCount === 1 ? (challenge.reward.firstPassBonusXp ?? 0) : 0] as const,
@@ -201,7 +207,18 @@ export class ProgressService {
   }
 
   async listProgress(userId: string): Promise<Progress[]> {
-    return db.progress.findMany({ where: { userId } })
+    const rows = await db.progress.findMany({ where: { userId } })
+    // Retired legacy challenges keep their rows; their completion also counts
+    // for the Learn challenge they were aliased to (read-only projection).
+    const owned = new Set(rows.map((row: Progress) => row.challengeId))
+    const projected: Progress[] = []
+    for (const row of rows) {
+      const target = LEGACY_CHALLENGE_ALIASES[row.challengeId]
+      if (!target || row.status !== 'COMPLETED' || owned.has(target)) continue
+      owned.add(target)
+      projected.push({ ...row, id: `${row.id}:alias`, challengeId: target, xpAwarded: 0 })
+    }
+    return [...rows, ...projected]
   }
 
   async getSummary(userId: string) {

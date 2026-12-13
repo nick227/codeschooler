@@ -44,6 +44,13 @@ components:
       schema: { type: string }
 
   schemas:
+    LearnLocation:
+      type: object
+      required: [trackId, sectionId]
+      properties:
+        trackId: { type: string }
+        sectionId: { type: string }
+        challengeId: { type: string }
     ErrorResponse:
       type: object
       required: [error]
@@ -1385,6 +1392,33 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: '#/components/schemas/Challenge' }
+
+  /legacy/locations/{legacyId}:
+    get:
+      operationId: getLegacyLocation
+      summary: Resolve a retired Interview or Projects id to its home in Learn
+      security: []
+      tags: [content]
+      parameters:
+        - name: legacyId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 120 }
+      responses:
+        '200':
+          description: The Learn location that now owns this id
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/LearnLocation' }
+        '404':
+          description: The id has no Learn home
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
 
   /projects/{projectId}:
     get:

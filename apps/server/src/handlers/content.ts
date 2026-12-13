@@ -21,6 +21,10 @@ export async function getChallenge(request: any, reply: any) {
   return reply.send({ data: contentService.getChallenge(request.params.challengeId) })
 }
 
+export async function getLegacyLocation(request: any, reply: any) {
+  return reply.send({ data: contentService.getLegacyLocation(request.params.legacyId) })
+}
+
 export async function getProject(request: any, reply: any) {
   return reply.send({ data: contentService.getProject(request.params.projectId) })
 }

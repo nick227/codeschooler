@@ -494,3 +494,35 @@ Ship in **sub-batches** to keep reviews reviewable (suggested):
 ## Summary recommendation
 
 Move **14** mis-shelved / foundational drills into existing modules; place **109** recognizable algorithm problems into one new **LeetCode Challenges** module with **pattern-as-lesson** packing; add **no** other modules; clear Interview afterward. Fix CI fixture first, then execute MR1→MR5 without starting Projects or Interview V2.
+
+## P16 — Thin legacy projects retired into Learn (Projects V2)
+
+The three single-file "projects" that were not applications moved into Learn.
+Content is never duplicated: a legacy challenge that was a near-copy of an
+existing Learn challenge is **aliased** to it instead of copied.
+
+| Legacy challenge | Outcome | Learn home |
+|---|---|---|
+| `js-project-status-show-001` | moved (id, revision, hints, checks kept) | DOM & Browser → Status Panel |
+| `js-project-status-update-002` | moved | DOM & Browser → Status Panel |
+| `js-project-test-runner-003` | moved | Testing Fundamentals → Test Runner |
+| `js-project-cache-ttl-004` | moved | Performance & Complexity → Expiring Cache |
+| `js-project-test-assert-001` | aliased → `js-test-assert-080` | Testing Fundamentals |
+| `js-project-test-mock-002` | aliased → `js-test-mock-082` | Testing Fundamentals |
+| `js-project-cache-kv-001` | aliased → `js-data-kv-089` | Databases & Data |
+| `js-project-cache-select-003` | aliased → `js-data-select-090` | Databases & Data |
+| `js-project-cache-memo-002` | aliased → `js-perf-memo-094` | Performance & Complexity |
+
+- Aliases and retired project homes live in
+  `packages/learning-engine/src/legacyLocations.ts`.
+- `GET /legacy/locations/{legacyId}` resolves any retired Interview or Projects
+  id (challenge or project page) to its Learn location. The web app's
+  `LegacyRedirectPage` uses it for `/interview/:id` and `/projects/:id`; old
+  per-milestone links to application projects open `/projects/v2/:projectId`.
+- No database rows are rewritten. `listProgress` projects a completed aliased
+  row onto its Learn target (read-only, `xpAwarded: 0`), and completing the
+  target later grants no second reward. Drafts for moved challenges keep
+  working because their ids are unchanged; drafts of aliased copies remain
+  stored but are not offered for the (differently shaped) Learn challenge.
+- Migration script: `scripts/migrate-thin-projects-to-learn.ts` (idempotent).
+- Learn: 266 challenges. Projects: 10 application projects, no legacy projects.

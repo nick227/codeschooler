@@ -424,3 +424,138 @@ lessons:
                   const greeter = createGreeter({ now() { return "noon"; } });
                   return greeter.greet("Ada");
                 }
+
+  - id: test-runner
+    revision: 1
+    title: Test Runner
+    summary: Run a list of named test functions and tally passes and failures.
+    challenges:
+      - id: js-project-test-runner-003
+        revision: 1
+        language: javascript
+        title: Run Tests
+        instruction: >-
+          Complete `runTests(tests)` where each test is `{ name, fn }`. Call each `fn`; if it returns
+          `true`, count a pass, otherwise a fail. Return `{ passed, failed }`. Keep `demoRunner()` as
+          written.
+        starterCode: |
+          function runTests(tests) {
+            // Tally passed/failed from boolean fn results
+          }
+
+          function demoRunner() {
+            return runTests([
+              { name: "ok", fn: () => true },
+              { name: "bad", fn: () => false },
+              { name: "also", fn: () => true },
+            ]);
+          }
+        skills:
+          - javascript.assertions
+          - javascript.test_seams
+          - javascript.functions
+          - javascript.arrays
+        guidance: supported
+        checks:
+          - type: functionExists
+            name: runTests
+          - type: functionExists
+            name: demoRunner
+          - type: functionReturns
+            name: demoRunner
+            args: []
+            value:
+              passed: 2
+              failed: 1
+        hints:
+          - level: 1
+            message: Loop tests and call test.fn().
+          - level: 2
+            message: Increment passed when the result is true.
+          - level: 3
+            message: Otherwise increment failed.
+          - level: 4
+            message: |
+              function runTests(tests) {
+                let passed = 0;
+                let failed = 0;
+                for (const test of tests) {
+                  if (test.fn()) passed += 1;
+                  else failed += 1;
+                }
+                return { passed, failed };
+              }
+
+              function demoRunner() {
+                return runTests([
+                  { name: "ok", fn: () => true },
+                  { name: "bad", fn: () => false },
+                  { name: "also", fn: () => true },
+                ]);
+              }
+        reward:
+          xp: 40
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities:
+            network: false
+            storage: false
+            timers: false
+            dom: false
+        authoring:
+          referenceSolution: |
+            function runTests(tests) {
+              let passed = 0;
+              let failed = 0;
+              for (const test of tests) {
+                if (test.fn()) passed += 1;
+                else failed += 1;
+              }
+              return { passed, failed };
+            }
+
+            function demoRunner() {
+              return runTests([
+                { name: "ok", fn: () => true },
+                { name: "bad", fn: () => false },
+                { name: "also", fn: () => true },
+              ]);
+            }
+          acceptedSolutions:
+            - name: reduce
+              source: |
+                function runTests(tests) {
+                  return tests.reduce(
+                    (acc, test) => {
+                      if (test.fn()) acc.passed += 1;
+                      else acc.failed += 1;
+                      return acc;
+                    },
+                    { passed: 0, failed: 0 },
+                  );
+                }
+
+                function demoRunner() {
+                  return runTests([
+                    { name: "ok", fn: () => true },
+                    { name: "bad", fn: () => false },
+                    { name: "also", fn: () => true },
+                  ]);
+                }
+          rejectedSolutions:
+            - name: counts length only
+              source: |
+                function runTests(tests) {
+                  return { passed: tests.length, failed: 0 };
+                }
+
+                function demoRunner() {
+                  return runTests([
+                    { name: "ok", fn: () => true },
+                    { name: "bad", fn: () => false },
+                    { name: "also", fn: () => true },
+                  ]);
+                }
