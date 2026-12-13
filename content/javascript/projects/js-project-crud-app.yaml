@@ -1,0 +1,420 @@
+id: js-project-crud-app
+revision: 1
+category: engineering.http
+title: CRUD Application
+description: >-
+  Build a reading list with a complete create, read, update and delete loop:
+  shared validation, REST routes with search and filters, a persistent
+  in-memory table on a simulated server, and a page with forms, inline edit
+  and confirmed deletes. The server is a browser simulation, not Node.js.
+skills: [javascript.http_methods, javascript.http_status, javascript.rest_routing, javascript.fetch_api, javascript.async_await, javascript.promises, javascript.strings, javascript.numbers, javascript.objects, javascript.arrays, javascript.array_methods, javascript.conditionals, javascript.defensive_coding, javascript.dom_events, javascript.dom_selection, javascript.event_driven, javascript.state_management, javascript.modules_boundaries, javascript.service_layers]
+application:
+  kind: application
+  difficulty: hard
+  technologies: [html, css, javascript, modules, fetch, simulated REST API]
+  buildSummary: A searchable reading list where books are added, edited and deleted through a REST API.
+  outcomes:
+    - One validation function cleans and checks records for both client and server.
+    - GET routes support search, filtering, single records and 404s.
+    - POST, PATCH and DELETE use the right status codes and keep the table consistent.
+    - The page reflects every change by reloading from the API, with edit mode and delete confirmation.
+  tree: crud-app
+  entry:
+    html: /index.html
+    js: /client/main.js
+    css: [/styles.css]
+    server: /server/app.js
+  runtime:
+    network: false
+    storage: false
+    timers: false
+    dom: true
+    virtualApi: true
+  defaultOpen: [/shared/books.js, /server/app.js, /client/main.js]
+milestones:
+  - id: js-project-crud-validate
+    revision: 1
+    title: Validate Records
+    summary: Turn raw form input into clean book records.
+    focusPaths: [/shared/books.js]
+    evaluate: /__checks__/rules.js
+    requirements:
+      - Title and author are trimmed and required; titles longer than 100 characters are "too-long".
+      - Year is optional (blank becomes null) but otherwise a whole number from 1450 to 2100; numeric strings are converted.
+      - Status defaults to "to-read" and must be one of STATUSES.
+      - The result is { ok true, value } or { ok false, errors } with every problem listed.
+    solutionNotes: >-
+      Validation here also normalises: the server stores exactly the cleaned
+      `value`, so a title saved with stray spaces or a year typed as "1979"
+      comes out consistent. Forms send strings, so the year rule accepts
+      numeric strings and converts them, while rejecting fractions and
+      out-of-range values. Returning error codes rather than sentences keeps
+      the wording in one place on the client.
+    challenge:
+      id: js-project-crud-validate-001
+      revision: 1
+      language: javascript
+      title: Validate Records
+      instruction: >-
+        In `shared/books.js`, complete `validateBook(input)` following the
+        comments. Both the server and the page will use it.
+      skills: [javascript.strings, javascript.numbers, javascript.objects, javascript.defensive_coding]
+      guidance: supported
+      checks:
+        - {type: functionReturns, name: validateBook, args: [{title: " Dune ", author: Frank Herbert, year: "1965"}], value: {ok: true, value: {title: Dune, author: Frank Herbert, year: 1965, status: to-read}}, label: Input is trimmed and the year converted}
+        - {type: functionReturns, name: validateBook, args: [{title: Circe, author: Madeline Miller, year: "", status: done}], value: {ok: true, value: {title: Circe, author: Madeline Miller, year: null, status: done}}, label: A blank year becomes null}
+        - {type: functionReturns, name: validateBook, args: [{title: Old, author: Gutenberg, year: 1450}], value: {ok: true, value: {title: Old, author: Gutenberg, year: 1450, status: to-read}}, label: The earliest year is allowed}
+        - {type: functionReturns, name: validateBook, args: [{}], value: {ok: false, errors: {title: required, author: required}}, label: Missing title and author are both reported}
+        - {type: functionReturns, name: validateBook, args: [{title: Fine, author: Someone, year: 2.5, status: lost}], value: {ok: false, errors: {year: invalid-year, status: invalid-status}}, label: Fractional years and unknown statuses are rejected}
+        - {type: functionReturns, name: validateBook, args: [{title: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", author: Someone}], value: {ok: false, errors: {title: too-long}}, label: Titles over 100 characters are too long}
+      hints:
+        - level: 1
+          message: >-
+            Understand: validation produces the record the database will
+            store, not just a yes or no. Clean each field first, then judge it.
+        - level: 2
+          message: >-
+            Approach: handle each field in turn, adding to an `errors` object.
+            For the year, only check it when it is not undefined, null or
+            blank: `Number(value)` then `Number.isInteger`.
+        - level: 3
+          message: >-
+            Implement the status rule: `const status = source.status === undefined || source.status === '' ? 'to-read' : source.status; if (!STATUSES.includes(status)) errors.status = 'invalid-status';`
+      reward: {xp: 30}
+      runtime: &workerRuntime
+        environment: worker
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities: {network: false, storage: false, timers: false, dom: false}
+
+  - id: js-project-crud-read
+    revision: 1
+    title: Read and Search
+    summary: List, search, filter and fetch single records.
+    focusPaths: [/server/app.js]
+    evaluate: /__checks__/server.js
+    requirements:
+      - GET /api/books returns { books } sorted by title.
+      - "?q= keeps books whose title or author contains the text, ignoring case; ?status= filters by status; both can combine."
+      - An unknown status filter is 400 { error "Unknown status filter" }.
+      - GET /api/books/:id returns { book } or 404 { error "Book not found" }.
+    solutionNotes: >-
+      Query parameters narrow a collection; path parameters name one
+      resource. Filtering on the server means the page never downloads
+      records it will not show. An unknown filter value is the client's
+      mistake, so it is a 400 rather than an empty list that hides the bug,
+      while a missing record is a 404. The page already calls this route, so
+      the preview fills in as soon as it works.
+    challenge:
+      id: js-project-crud-read-002
+      revision: 1
+      language: javascript
+      title: Read and Search
+      instruction: >-
+        In `server/app.js`, add `GET /api/books` (using `req.query.q` and
+        `req.query.status`) and `GET /api/books/:id` (using `req.params.id`).
+        Read from the `books` table with `books.list()` and `books.get(id)`.
+      skills: [javascript.rest_routing, javascript.array_methods, javascript.strings, javascript.http_status]
+      guidance: supported
+      checks:
+        - {type: functionReturns, name: listBooks, args: [], value: {all: {status: 200, titles: [Beloved, Circe, Dune]}, search: [Beloved], byStatus: [Circe], both: [Dune], bad: {status: 400, body: {error: Unknown status filter}}}, label: The list supports search and status filters}
+        - {type: functionReturns, name: getOneBook, args: [], value: {found: {status: 200, body: {book: {id: b2, title: Beloved, author: Toni Morrison, year: 1987, status: reading}}}, missing: {status: 404, body: {error: Book not found}}}, label: Single books are found or 404}
+      hints:
+        - level: 1
+          message: >-
+            Understand: `/api/books?q=mor` and `/api/books/b2` are different
+            routes. The first narrows a list; the second names one record.
+        - level: 2
+          message: >-
+            Approach: lower-case both the query and each field before
+            `includes`. Chain `.filter` for q, `.filter` for status, then
+            `.sort((a, b) => a.title.localeCompare(b.title))`.
+        - level: 3
+          message: >-
+            Implement the single route: `const book = books.get(req.params.id); if (!book) { res.status(404).json({ error: 'Book not found' }); return; } res.json({ book });`
+      reward: {xp: 40}
+      runtime: *workerRuntime
+    fixtures:
+      rejected:
+        - name: searches with case sensitivity
+          files:
+            - path: /server/app.js
+              content: |
+                // The simulated REST API for the reading list. It runs in your browser via
+                // `virtual:server` — not Node.js; data lives in memory.
+                import { createServer } from 'virtual:server';
+                import { STATUSES, validateBook } from '../shared/books.js';
+                import { createBookTable, SEED_BOOKS } from './db.js';
+
+                export function createApp(books = createBookTable(SEED_BOOKS)) {
+                  const app = createServer();
+
+                  const notFound = (res) => res.status(404).json({ error: 'Book not found' });
+
+                  app.get('/api/books', (req, res) => {
+                    const q = (req.query.q ?? '').trim();
+                    const status = req.query.status ?? '';
+                    if (status !== '' && !STATUSES.includes(status)) {
+                      res.status(400).json({ error: 'Unknown status filter' });
+                      return;
+                    }
+                    const found = books.list()
+                      .filter((book) => q === '' || book.title.includes(q) || book.author.includes(q))
+                      .filter((book) => status === '' || book.status === status)
+                      .sort((a, b) => a.title.localeCompare(b.title));
+                    res.json({ books: found });
+                  });
+
+                  app.get('/api/books/:id', (req, res) => {
+                    const book = books.get(req.params.id);
+                    if (!book) {
+                      notFound(res);
+                      return;
+                    }
+                    res.json({ book });
+                  });
+
+                  // Milestone 3 (Create):
+                  //   POST /api/books → validate; 422 { error: "Invalid book", errors } or
+                  //   201 { book } with a Location header of /api/books/<id>
+
+                  // Milestone 4 (Update, Delete):
+                  //   PATCH /api/books/:id → merge title/author/year/status from the body into
+                  //   the stored book, validate the result, then 200 { book }; 404 / 422 as above
+                  //   DELETE /api/books/:id → 204, or 404 { error: "Book not found" }
+
+                  return app;
+                }
+
+                export const app = createApp();
+
+  - id: js-project-crud-create
+    revision: 1
+    title: Create Records
+    summary: Accept new books through POST with validation.
+    focusPaths: [/server/app.js]
+    evaluate: /__checks__/server.js
+    requirements:
+      - POST /api/books validates the body with validateBook and stores only the cleaned value.
+      - Invalid input is 422 { error "Invalid book", errors } and stores nothing.
+      - Success is 201 { book } with a Location header pointing at /api/books/<id>.
+    solutionNotes: >-
+      201 Created plus a Location header is how REST tells a client where the
+      new resource lives. Storing check.value rather than req.body means the
+      table only ever holds clean, validated records, whatever the client
+      sends. The page's add form starts working in the preview now — try it.
+    challenge:
+      id: js-project-crud-create-003
+      revision: 1
+      language: javascript
+      title: Create Records
+      instruction: >-
+        In `server/app.js`, add `POST /api/books`. Validate `req.body`, reply
+        422 with the errors, or insert `check.value` with `books.insert` and
+        reply `res.status(201).set('Location', ...).json({ book })`.
+      skills: [javascript.rest_routing, javascript.http_status, javascript.defensive_coding]
+      guidance: supported
+      checks:
+        - {type: functionReturns, name: createBook, args: [], value: {status: 201, location: /api/books/b4, body: {book: {id: b4, title: Kindred, author: Octavia E. Butler, year: 1979, status: to-read}}, stored: {id: b4, title: Kindred, author: Octavia E. Butler, year: 1979, status: to-read}}, label: A valid book is created with a Location header}
+        - {type: functionReturns, name: createInvalidBook, args: [], value: {status: 422, body: {error: Invalid book, errors: {title: required, year: invalid-year, status: invalid-status}}, count: 3}, label: Invalid books are rejected and not stored}
+        - {type: functionReturns, name: listBooks, args: [], value: {all: {status: 200, titles: [Beloved, Circe, Dune]}, search: [Beloved], byStatus: [Circe], both: [Dune], bad: {status: 400, body: {error: Unknown status filter}}}, label: Reading still works}
+      hints:
+        - level: 1
+          message: >-
+            Understand: never store the request body directly. Store what the
+            validator returns, so every row has the same clean shape.
+        - level: 2
+          message: >-
+            Approach: `const check = validateBook(req.body);` then branch on
+            `check.ok`. `res.set(name, value)` returns `res`, so calls chain.
+        - level: 3
+          message: >-
+            Implement: `const book = books.insert(check.value); res.status(201).set('Location', `/api/books/${book.id}`).json({ book });`
+      reward: {xp: 40}
+      runtime: *workerRuntime
+
+  - id: js-project-crud-update
+    revision: 1
+    title: Update and Delete
+    summary: Change and remove records with PATCH and DELETE.
+    focusPaths: [/server/app.js]
+    evaluate: /__checks__/server.js
+    requirements:
+      - PATCH /api/books/:id merges only the fields sent into the stored book, validates the merged record, and replies 200 { book }.
+      - PATCH answers 404 for a missing book and 422 for an invalid result, changing nothing.
+      - DELETE /api/books/:id replies 204, and 404 { error "Book not found" } when the book does not exist.
+    solutionNotes: >-
+      PATCH is a partial update: a client that only changes the status should
+      not have to resend the title. Merging onto the stored record and then
+      validating the whole result keeps the row valid. DELETE returns 204 No
+      Content; deleting again is a 404, which tells the client the record is
+      already gone.
+    challenge:
+      id: js-project-crud-update-004
+      revision: 1
+      language: javascript
+      title: Update and Delete
+      instruction: >-
+        In `server/app.js`, add `PATCH /api/books/:id` (merge title, author,
+        year and status from the body onto the stored book, validate, then
+        `books.update`) and `DELETE /api/books/:id` (with `books.remove`).
+      skills: [javascript.rest_routing, javascript.http_status, javascript.objects]
+      guidance: supported
+      checks:
+        - {type: functionReturns, name: updateBook, args: [], value: {updated: {status: 200, body: {book: {id: b3, title: Circe, author: Madeline Miller, year: 2018, status: reading}}}, invalid: {status: 422, body: {error: Invalid book, errors: {year: invalid-year}}}, missing: 404, stored: {id: b3, title: Circe, author: Madeline Miller, year: 2018, status: reading}}, label: PATCH changes only the fields sent}
+        - {type: functionReturns, name: deleteBook, args: [], value: {removed: 204, again: {status: 404, body: {error: Book not found}}, remaining: [Beloved, Circe], count: 2}, label: DELETE removes a book once}
+        - {type: functionReturns, name: createBook, args: [], value: {status: 201, location: /api/books/b4, body: {book: {id: b4, title: Kindred, author: Octavia E. Butler, year: 1979, status: to-read}}, stored: {id: b4, title: Kindred, author: Octavia E. Butler, year: 1979, status: to-read}}, label: Creating still works}
+      hints:
+        - level: 1
+          message: >-
+            Understand: PATCH means "change these fields". Anything the client
+            did not send keeps its stored value.
+        - level: 2
+          message: >-
+            Approach: start from the stored book's fields, copy across each of
+            title, author, year and status that appears in the body
+            (`field in changes`), then run validateBook on the result.
+        - level: 3
+          message: >-
+            Implement delete: `if (!books.remove(req.params.id)) { res.status(404).json({ error: 'Book not found' }); return; } res.status(204).end();`
+      reward: {xp: 45}
+      runtime: *workerRuntime
+    fixtures:
+      rejected:
+        - name: PATCH replaces the whole record
+          files:
+            - path: /server/app.js
+              content: |
+                // The simulated REST API for the reading list. It runs in your browser via
+                // `virtual:server` — not Node.js; data lives in memory.
+                import { createServer } from 'virtual:server';
+                import { STATUSES, validateBook } from '../shared/books.js';
+                import { createBookTable, SEED_BOOKS } from './db.js';
+
+                export function createApp(books = createBookTable(SEED_BOOKS)) {
+                  const app = createServer();
+
+                  const notFound = (res) => res.status(404).json({ error: 'Book not found' });
+
+                  app.get('/api/books', (req, res) => {
+                    const q = (req.query.q ?? '').trim().toLowerCase();
+                    const status = req.query.status ?? '';
+                    if (status !== '' && !STATUSES.includes(status)) {
+                      res.status(400).json({ error: 'Unknown status filter' });
+                      return;
+                    }
+                    const found = books.list()
+                      .filter((book) => q === '' || book.title.toLowerCase().includes(q) || book.author.toLowerCase().includes(q))
+                      .filter((book) => status === '' || book.status === status)
+                      .sort((a, b) => a.title.localeCompare(b.title));
+                    res.json({ books: found });
+                  });
+
+                  app.get('/api/books/:id', (req, res) => {
+                    const book = books.get(req.params.id);
+                    if (!book) {
+                      notFound(res);
+                      return;
+                    }
+                    res.json({ book });
+                  });
+
+                  app.post('/api/books', (req, res) => {
+                    const check = validateBook(req.body);
+                    if (!check.ok) {
+                      res.status(422).json({ error: 'Invalid book', errors: check.errors });
+                      return;
+                    }
+                    const book = books.insert(check.value);
+                    res.status(201).set('Location', `/api/books/${book.id}`).json({ book });
+                  });
+
+                  app.patch('/api/books/:id', (req, res) => {
+                    const existing = books.get(req.params.id);
+                    if (!existing) {
+                      notFound(res);
+                      return;
+                    }
+                    const changes = req.body ?? {};
+                    const merged = changes;
+                    const check = validateBook(merged);
+                    if (!check.ok) {
+                      res.status(422).json({ error: 'Invalid book', errors: check.errors });
+                      return;
+                    }
+                    res.json({ book: books.update(existing.id, check.value) });
+                  });
+
+                  app.delete('/api/books/:id', (req, res) => {
+                    if (!books.remove(req.params.id)) {
+                      notFound(res);
+                      return;
+                    }
+                    res.status(204).end();
+                  });
+
+                  return app;
+                }
+
+                export const app = createApp();
+
+  - id: js-project-crud-client
+    revision: 1
+    title: Interactive Reading List
+    summary: Wire search, add, edit and delete on the page.
+    focusPaths: [/client/main.js]
+    evaluate: /__checks__/app.js
+    requirements:
+      - Typing in search and changing the status filter reload the list from the API.
+      - The form adds books with POST, or saves with PATCH while editing, then confirms and returns to add mode.
+      - A 422 shows the FIELD_MESSAGES for each failing field as an error.
+      - Edit loads the book into the form; Cancel returns to add mode.
+      - Delete asks once ("Confirm delete") and only deletes on the second click.
+    solutionNotes: >-
+      After every change the page reloads from the API instead of patching
+      its own copy, so the screen always shows what the server stored —
+      including the server's sorting and filters. One click listener on the
+      list (event delegation) handles every Edit and Delete button, even
+      after the list is re-rendered. The two-step delete protects against
+      accidental clicks without a modal dialog.
+    challenge:
+      id: js-project-crud-client-005
+      revision: 1
+      language: javascript
+      title: Interactive Reading List
+      instruction: >-
+        In `client/main.js`, wire the search box, the status filter, the form,
+        Cancel, and the Edit and Delete buttons as the comments describe. Use
+        one click listener on `#books` and check the button's class. Then use
+        the finished app in the preview.
+      skills: [javascript.dom_events, javascript.event_driven, javascript.async_await, javascript.fetch_api, javascript.state_management]
+      guidance: independent
+      checks:
+        - {type: functionReturns, name: listsAndSearches, args: [], value: {initial: ["Beloved — Toni Morrison (1987) · reading", "Circe — Madeline Miller (2018) · to-read", "Dune — Frank Herbert (1965) · done"], searched: {books: ["Beloved — Toni Morrison (1987) · reading"], status: "1 book matching \"mor\""}, filtered: ["Dune — Frank Herbert (1965) · done"]}, label: Search and the status filter reload the list}
+        - {type: functionReturns, name: addsBook, args: [], value: {books: ["Beloved — Toni Morrison (1987) · reading", "Circe — Madeline Miller (2018) · to-read", "Dune — Frank Herbert (1965) · done", "Kindred — Octavia E. Butler (1979) · to-read"], status: 4 books, message: "Added \"Kindred\".", isError: false, mode: Add book, stored: 4, titleCleared: true}, label: The form adds a book}
+        - {type: functionReturns, name: explainsInvalidBook, args: [], value: {message: Enter a title (up to 100 characters). Enter an author. Year must be a whole number from 1450 to 2100., isError: true, stored: 3}, label: Server validation errors are explained}
+        - {type: functionReturns, name: editsBook, args: [], value: {editing: {mode: Save changes, title: Circe, year: "2018"}, after: {books: ["Beloved — Toni Morrison (1987) · reading", "Circe — Madeline Miller (2018) · done", "Dune — Frank Herbert (1965) · done"], status: 3 books, message: "Saved \"Circe\".", isError: false, mode: Add book}, stored: done}, label: Editing saves with PATCH}
+        - {type: functionReturns, name: cancelsEdit, args: [], value: {mode: Add book, title: "", cancelHidden: true}, label: Cancel leaves edit mode}
+        - {type: functionReturns, name: deletesAfterConfirm, args: [], value: {asked: {label: Confirm delete, stored: 3}, after: {books: ["Beloved — Toni Morrison (1987) · reading", "Circe — Madeline Miller (2018) · to-read"], status: 2 books, message: "Deleted \"Dune\".", isError: false, mode: Add book}, stored: 2}, label: Delete needs a second click}
+        - {type: functionReturns, name: updateBook, args: [], value: {updated: {status: 200, body: {book: {id: b3, title: Circe, author: Madeline Miller, year: 2018, status: reading}}}, invalid: {status: 422, body: {error: Invalid book, errors: {year: invalid-year}}}, missing: 404, stored: {id: b3, title: Circe, author: Madeline Miller, year: 2018, status: reading}}, label: The API still updates correctly}
+      hints:
+        - level: 1
+          message: >-
+            Understand: the page never edits its list directly. Every action
+            asks the server to change something, then calls load() to show the
+            result.
+        - level: 2
+          message: >-
+            Approach: keep `let editingId = null`. The submit handler picks
+            PATCH when editingId is set and POST otherwise. In the list's click
+            listener use `event.target.closest('button')` and its `data-id`.
+        - level: 3
+          message: >-
+            Implement the two-step delete: `if (button.dataset.confirm !== 'true') { button.dataset.confirm = 'true'; button.textContent = 'Confirm delete'; return; }`
+            then send DELETE, show the message and `await load()`.
+      reward: {xp: 55}
+      runtime:
+        environment: dom
+        timeoutMs: 4000
+        maxOutputBytes: 32768
+        capabilities: {network: false, storage: false, timers: false, dom: true}

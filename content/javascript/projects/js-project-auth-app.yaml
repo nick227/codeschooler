@@ -1,0 +1,363 @@
+id: js-project-auth-app
+revision: 1
+category: engineering.http
+title: Authentication App
+description: >-
+  Build sign-up, sign-in and a members-only area across a client and a
+  simulated server: shared credential rules, hashed passwords, session tokens,
+  a middleware that protects routes, and a client that handles expired
+  sessions. Everything is an educational simulation with fictional accounts —
+  it runs in your browser, not on a real server.
+skills: [javascript.http_methods, javascript.http_status, javascript.rest_routing, javascript.fetch_api, javascript.async_await, javascript.promises, javascript.functions, javascript.strings, javascript.objects, javascript.conditionals, javascript.closures, javascript.maps, javascript.error_handling, javascript.defensive_coding, javascript.dom_events, javascript.dom_selection, javascript.state_management, javascript.modules_boundaries, javascript.service_layers]
+application:
+  kind: application
+  difficulty: hard
+  technologies: [html, css, javascript, modules, fetch, simulated REST API, sessions]
+  buildSummary: Registration, sign-in, protected notes and sign-out with session tokens.
+  outcomes:
+    - Credential rules are shared, but the server always checks again.
+    - Passwords are stored only as hashes and never sent back to the client.
+    - Sign-in issues a session token; protected routes reject missing or unknown tokens.
+    - The client shows the right screen for signed-in, signed-out and expired sessions.
+  tree: auth-app
+  entry:
+    html: /index.html
+    js: /client/main.js
+    css: [/styles.css]
+    server: /server/app.js
+  runtime:
+    network: false
+    storage: false
+    timers: false
+    dom: true
+    virtualApi: true
+  defaultOpen: [/shared/rules.js, /server/app.js, /server/sessions.js, /client/main.js]
+milestones:
+  - id: js-project-auth-validate
+    revision: 1
+    title: Validate Credentials
+    summary: Write the credential rules both sides will use.
+    focusPaths: [/shared/rules.js]
+    evaluate: /__checks__/rules.js
+    requirements:
+      - normalizeEmail trims and lower-cases an email; non-strings become "".
+      - validateRegistration reports name "required", email "invalid-email" and password "too-short" (under 8 characters), all at once.
+    solutionNotes: >-
+      Normalising emails before comparing them stops the same person creating
+      two accounts that differ only in case or spacing. Passwords are not
+      trimmed: spaces can be part of a password. Collecting every error at
+      once lets the form explain all problems in one go. The rules live in
+      /shared/, so the client can give instant feedback — but the server
+      still runs them, because the client can be bypassed.
+    challenge:
+      id: js-project-auth-validate-001
+      revision: 1
+      language: javascript
+      title: Validate Credentials
+      instruction: >-
+        This is an educational simulation: accounts live in memory in your
+        browser. In `shared/rules.js`, complete `normalizeEmail(email)` and
+        `validateRegistration({ name, email, password })` as described in the
+        comments.
+      skills: [javascript.strings, javascript.objects, javascript.defensive_coding]
+      guidance: supported
+      checks:
+        - {type: functionReturns, name: normalizeEmail, args: [" Ada@Example.com "], value: ada@example.com, label: Emails are trimmed and lower-cased}
+        - {type: functionReturns, name: normalizeEmail, args: [42], value: "", label: Non-strings become an empty string}
+        - {type: functionReturns, name: validateRegistration, args: [{name: Ada, email: ada@example.com, password: analytical}], value: {ok: true}, label: Valid details pass}
+        - {type: functionReturns, name: validateRegistration, args: [{name: Ada, email: a@b, password: "12345678"}], value: {ok: true}, label: Exactly 8 characters is enough}
+        - {type: functionReturns, name: validateRegistration, args: [{name: " ", email: nope, password: short}], value: {ok: false, errors: {name: required, email: invalid-email, password: too-short}}, label: Every problem is reported at once}
+      hints:
+        - level: 1
+          message: >-
+            Understand: rules return data, not messages. The client and the
+            server can each decide how to present an error code.
+        - level: 2
+          message: >-
+            Approach: build an `errors` object, adding a key for each failing
+            rule. Reuse normalizeEmail before splitting on "@". Do not trim the
+            password.
+        - level: 3
+          message: >-
+            Implement: `return Object.keys(errors).length === 0 ? { ok: true } : { ok: false, errors };`
+      reward: {xp: 30}
+      runtime: &workerRuntime
+        environment: worker
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities: {network: false, storage: false, timers: false, dom: false}
+
+  - id: js-project-auth-register
+    revision: 1
+    title: Register Accounts
+    summary: Create accounts on the server without ever storing the password.
+    focusPaths: [/server/app.js]
+    evaluate: /__checks__/server.js
+    requirements:
+      - POST /api/register validates with the shared rules and replies 422 { error "Invalid registration", errors }.
+      - A normalised email that already exists replies 409 { error "That email is already registered" }.
+      - New users are stored with teachingHash(password), a trimmed name and a normalised email, and the reply is 201 { user } without any password data.
+    solutionNotes: >-
+      The server repeats validation because requests can come from anywhere.
+      409 Conflict says the request was fine but clashes with existing data.
+      Only a hash is stored and publicUser() strips it from every response, so
+      neither the database nor the API ever reveals a password. teachingHash
+      is deliberately labelled NOT SECURE; real servers use bcrypt, scrypt or
+      Argon2 from a vetted library.
+    challenge:
+      id: js-project-auth-register-002
+      revision: 1
+      language: javascript
+      title: Register Accounts
+      instruction: >-
+        In `server/app.js`, add `POST /api/register`. Validate `req.body` with
+        `validateRegistration` (422 on failure), reject an email that is
+        already registered (409), then store the user with
+        `users.insert({ name, email, passwordHash: teachingHash(password) })`
+        and reply 201 with `{ user: publicUser(user) }`.
+      skills: [javascript.rest_routing, javascript.http_status, javascript.defensive_coding]
+      guidance: supported
+      checks:
+        - {type: functionReturns, name: registerValid, args: [], value: {status: 201, body: {user: {id: 2, name: Ada, email: ada@example.com}}, storedHash: true, plainTextStored: false}, label: A new account is created with a hashed password}
+        - {type: functionReturns, name: registerInvalid, args: [], value: {status: 422, body: {error: Invalid registration, errors: {name: required, email: invalid-email, password: too-short}}, users: 1}, label: Invalid details are rejected with 422}
+        - {type: functionReturns, name: registerDuplicate, args: [], value: {status: 409, body: {error: That email is already registered}}, label: A taken email is a 409 conflict}
+      hints:
+        - level: 1
+          message: >-
+            Understand: three outcomes — bad input (422), a clash with existing
+            data (409), or success (201). The password itself must never be
+            saved or sent back.
+        - level: 2
+          message: >-
+            Approach: run validateRegistration on `req.body`, normalise the
+            email, check `users.findByEmail(email)`, then insert with
+            `teachingHash(input.password)`.
+        - level: 3
+          message: >-
+            Implement the success path: `const user = users.insert({ name: input.name.trim(), email, passwordHash: teachingHash(input.password) }); res.status(201).json({ user: publicUser(user) });`
+      reward: {xp: 40}
+      runtime: *workerRuntime
+    fixtures:
+      rejected:
+        - name: stores and returns the plain password
+          files:
+            - path: /server/app.js
+              content: |
+                import { createServer } from 'virtual:server';
+                import { normalizeEmail, validateRegistration } from '../shared/rules.js';
+                import { createUserStore, createNoteStore, DEMO_USERS, DEMO_NOTES } from './store.js';
+                import { createSessions } from './sessions.js';
+                export function createApp({ users = createUserStore(DEMO_USERS), notes = createNoteStore(DEMO_NOTES), sessions = createSessions() } = {}) {
+                  const app = createServer();
+                  app.post('/api/register', (req, res) => {
+                    const input = req.body ?? {};
+                    const check = validateRegistration(input);
+                    if (!check.ok) { res.status(422).json({ error: 'Invalid registration', errors: check.errors }); return; }
+                    const email = normalizeEmail(input.email);
+                    if (users.findByEmail(email)) { res.status(409).json({ error: 'That email is already registered' }); return; }
+                    const user = users.insert({ name: input.name.trim(), email, passwordHash: input.password });
+                    res.status(201).json({ user });
+                  });
+                  return app;
+                }
+                export const app = createApp();
+
+  - id: js-project-auth-login
+    revision: 1
+    title: Sign In
+    summary: Issue session tokens for correct credentials.
+    focusPaths: [/server/sessions.js, /server/app.js]
+    evaluate: /__checks__/server.js
+    requirements:
+      - createSessions() returns create, userFor and destroy backed by a Map; tokens are "session-1", "session-2", ….
+      - POST /api/login compares teachingHash(password) with the stored hash and replies 200 { token, user }.
+      - Unknown emails and wrong passwords get the same 401 { error "Invalid email or password" }.
+    solutionNotes: >-
+      A session is the server remembering "this token belongs to user 7". The
+      Map makes lookups and sign-out a single operation. Login hashes the
+      attempt and compares hashes — the stored password is never recovered.
+      Giving the same 401 for both failure kinds avoids telling an attacker
+      which emails have accounts.
+    challenge:
+      id: js-project-auth-login-003
+      revision: 1
+      language: javascript
+      title: Sign In
+      instruction: >-
+        Complete `createSessions()` in `server/sessions.js`. Then add
+        `POST /api/login` in `server/app.js`: find the user by normalised
+        email, compare `teachingHash(password)` with `user.passwordHash`, and
+        reply with `{ token: sessions.create(user.id), user: publicUser(user) }`
+        or 401 with `{ error: "Invalid email or password" }`.
+      skills: [javascript.maps, javascript.closures, javascript.rest_routing, javascript.http_status]
+      guidance: supported
+      checks:
+        - {type: functionReturns, name: sessionLifecycle, args: [], value: {tokens: [session-1, session-2], before: [7, 9], after: [null, 9], unknown: null}, label: "Sessions are created, looked up and destroyed"}
+        - {type: functionReturns, name: loginResults, args: [], value: {good: {status: 200, body: {token: session-1, user: {id: 1, name: Grace, email: grace@example.com}}}, wrongPassword: {status: 401, body: {error: Invalid email or password}}, unknownEmail: {status: 401, body: {error: Invalid email or password}}}, label: Login issues a token and refuses bad credentials the same way}
+        - {type: functionReturns, name: registerThenLogin, args: [], value: {status: 200, user: {id: 2, name: Ada, email: ada@example.com}}, label: A newly registered account can sign in}
+      hints:
+        - level: 1
+          message: >-
+            Understand: the server cannot read a stored password back. It
+            hashes what was typed and checks whether the fingerprints match.
+        - level: 2
+          message: >-
+            Approach: in createSessions keep `const live = new Map()` and a
+            counter in the closure. In the route, return the same 401 when the
+            user is missing or the hashes differ.
+        - level: 3
+          message: >-
+            Implement: `if (!user || teachingHash(input.password) !== user.passwordHash) { res.status(401).json({ error: 'Invalid email or password' }); return; }`
+      reward: {xp: 45}
+      runtime: *workerRuntime
+
+  - id: js-project-auth-protect
+    revision: 1
+    title: Protect Resources
+    summary: Guard routes with a token-checking middleware and support sign-out.
+    focusPaths: [/server/app.js]
+    evaluate: /__checks__/server.js
+    requirements:
+      - requireAuth reads "Authorization Bearer <token>" and replies 401 { error "Sign in required" } for a missing or unknown token.
+      - GET /api/me and GET /api/notes are protected; notes are only the signed-in user's.
+      - POST /api/logout destroys the token and replies 204; the token stops working afterwards.
+    solutionNotes: >-
+      Middleware runs before the route handler and can stop the request. One
+      requireAuth function protects every route that lists it, so no route
+      can forget the check. It attaches req.user, which the handlers trust
+      instead of reading a user id from the request — clients must never
+      choose whose data they see. Destroying the token makes sign-out real on
+      the server, not just on the page.
+    challenge:
+      id: js-project-auth-protect-004
+      revision: 1
+      language: javascript
+      title: Protect Resources
+      instruction: >-
+        In `server/app.js`, write `requireAuth(req, res, next)`: read the
+        `authorization` header, accept `Bearer <token>` only when
+        `sessions.userFor(token)` names an existing user, set `req.user`, and
+        call `next()`; otherwise reply 401. Use it on `GET /api/me`,
+        `GET /api/notes` and `POST /api/logout` (which destroys the token and
+        replies 204).
+      skills: [javascript.rest_routing, javascript.http_status, javascript.functions, javascript.defensive_coding]
+      guidance: supported
+      checks:
+        - {type: functionReturns, name: protectedRoutes, args: [], value: {anonymous: {status: 401, body: {error: Sign in required}}, forged: 401, notes: {status: 200, body: {notes: [{id: 1, text: Grace only}]}}, me: {user: {id: 1, name: Grace, email: grace@example.com}}}, label: Only a valid token reaches protected data}
+        - {type: functionReturns, name: logoutEndsSession, args: [], value: {logout: 204, after: 401}, label: Signing out makes the token stop working}
+      hints:
+        - level: 1
+          message: >-
+            Understand: a middleware is a function `(req, res, next)` that
+            either answers the request itself or calls `next()` to let the
+            route run.
+        - level: 2
+          message: >-
+            Approach: `req.get('authorization')` returns the header. Strip the
+            `Bearer ` prefix, look up the user id with `sessions.userFor`, then
+            the user with `users.findById`. Pass requireAuth before the handler:
+            `app.get('/api/notes', requireAuth, handler)`.
+        - level: 3
+          message: >-
+            Implement logout: `app.post('/api/logout', requireAuth, (req, res) => { sessions.destroy(token); res.status(204).end(); });`
+            — store the token on `req` in the middleware so the handler can use it.
+      reward: {xp: 50}
+      runtime: *workerRuntime
+    fixtures:
+      rejected:
+        - name: trusts a user id sent by the client
+          files:
+            - path: /server/app.js
+              content: |
+                import { createServer } from 'virtual:server';
+                import { normalizeEmail, validateRegistration } from '../shared/rules.js';
+                import { teachingHash } from './teachingHash.js';
+                import { createUserStore, createNoteStore, DEMO_USERS, DEMO_NOTES } from './store.js';
+                import { createSessions } from './sessions.js';
+                const publicUser = (user) => ({ id: user.id, name: user.name, email: user.email });
+                export function createApp({ users = createUserStore(DEMO_USERS), notes = createNoteStore(DEMO_NOTES), sessions = createSessions() } = {}) {
+                  const app = createServer();
+                  app.post('/api/register', (req, res) => {
+                    const input = req.body ?? {};
+                    const check = validateRegistration(input);
+                    if (!check.ok) { res.status(422).json({ error: 'Invalid registration', errors: check.errors }); return; }
+                    const email = normalizeEmail(input.email);
+                    if (users.findByEmail(email)) { res.status(409).json({ error: 'That email is already registered' }); return; }
+                    res.status(201).json({ user: publicUser(users.insert({ name: input.name.trim(), email, passwordHash: teachingHash(input.password) })) });
+                  });
+                  app.post('/api/login', (req, res) => {
+                    const input = req.body ?? {};
+                    const user = users.findByEmail(normalizeEmail(input.email));
+                    if (!user || teachingHash(input.password) !== user.passwordHash) { res.status(401).json({ error: 'Invalid email or password' }); return; }
+                    res.json({ token: sessions.create(user.id), user: publicUser(user) });
+                  });
+                  app.get('/api/notes', (req, res) => {
+                    res.json({ notes: notes.forUser(Number(req.query.userId ?? 1)) });
+                  });
+                  app.post('/api/logout', (req, res) => res.status(204).end());
+                  return app;
+                }
+                export const app = createApp();
+
+  - id: js-project-auth-client
+    revision: 1
+    title: Client Sign-in Flow
+    summary: Connect the forms to the API and handle every session state.
+    focusPaths: [/client/main.js]
+    evaluate: /__checks__/app.js
+    requirements:
+      - Registering checks the shared rules first, then posts to /api/register and confirms "Account created. You can sign in now." or shows the server's error.
+      - Signing in keeps the token in memory, clears the password field, shows the signed-in view with the user's name and loads their notes.
+      - A 401 while loading notes signs the person out with "Your session has ended. Please sign in again."
+      - Sign out posts to /api/logout, forgets the token and shows "You have signed out."
+    solutionNotes: >-
+      The client mirrors the server's states: signed out, signed in, and
+      "the server no longer recognises me". Checking rules before posting
+      saves a round trip, but the server's answer is still final — a taken
+      email can only be detected there. Treating 401 as "session ended"
+      covers sign-outs from another tab, expiry and server restarts in one
+      place. Clearing password fields after each attempt avoids leaving
+      secrets on screen.
+    challenge:
+      id: js-project-auth-client-005
+      revision: 1
+      language: javascript
+      title: Client Sign-in Flow
+      instruction: >-
+        In `client/main.js`, wire the register form, the login form, the
+        Reload notes button and Sign out, following the comments. Use
+        `requestJson` from `client/api.js` (pass `{ token }` for protected
+        requests) and the helpers in `client/view.js`. Try the demo account in
+        the preview, then register your own fictional account.
+      skills: [javascript.async_await, javascript.fetch_api, javascript.dom_events, javascript.state_management, javascript.error_handling]
+      guidance: independent
+      checks:
+        - {type: functionReturns, name: signInShowsNotes, args: [], value: {view: signed-in, message: "", isError: false, name: Grace, notes: [Grace only], notesMessage: "", passwordCleared: true}, label: Signing in shows the member's notes}
+        - {type: functionReturns, name: wrongPasswordStaysOut, args: [], value: {view: signed-out, message: Invalid email or password, isError: true, name: "", notes: [], notesMessage: ""}, label: A wrong password shows the server's error}
+        - {type: functionReturns, name: registerValidatesFirst, args: [], value: {view: signed-out, message: Enter your name. Enter an email like you@example.com. Use at least 8 characters., isError: true, name: "", notes: [], notesMessage: "", users: 1}, label: The form explains problems before calling the server}
+        - {type: functionReturns, name: registerThenSignIn, args: [], value: {afterRegister: Account created. You can sign in now., after: {view: signed-in, message: "", isError: false, name: Ada, notes: [], notesMessage: No notes yet.}}, label: A new account can register and sign in}
+        - {type: functionReturns, name: duplicateEmailExplained, args: [], value: {view: signed-out, message: That email is already registered, isError: true, name: "", notes: [], notesMessage: ""}, label: A taken email shows the server's answer}
+        - {type: functionReturns, name: signOut, args: [], value: {view: signed-out, message: You have signed out., isError: false, name: "", notes: [], notesMessage: "", sessionForgotten: true}, label: Signing out ends the session on the server}
+        - {type: functionReturns, name: expiredSessionSignsOut, args: [], value: {view: signed-out, message: Your session has ended. Please sign in again., isError: true, name: "", notes: [], notesMessage: ""}, label: An expired session returns to sign-in}
+        - {type: functionReturns, name: protectedRoutes, args: [], value: {anonymous: {status: 401, body: {error: Sign in required}}, forged: 401, notes: {status: 200, body: {notes: [{id: 1, text: Grace only}]}}, me: {user: {id: 1, name: Grace, email: grace@example.com}}}, label: The server still protects its routes}
+      hints:
+        - level: 1
+          message: >-
+            Understand: the page has three situations to handle — signed out,
+            signed in, and a token the server no longer accepts. Each listener
+            ends by showing one of them.
+        - level: 2
+          message: >-
+            Approach: write `async function loadNotes()` first; it treats
+            `result.status === 401` as the session ending. The login handler
+            stores `result.data.token`, calls `showSignedIn`, then
+            `await loadNotes()`.
+        - level: 3
+          message: >-
+            Implement sign out: `await requestJson('POST', '/api/logout', { token }); token = null; showSignedOut(app); showMessage(app, 'You have signed out.');`
+      reward: {xp: 55}
+      runtime: &domRuntime
+        environment: dom
+        timeoutMs: 4000
+        maxOutputBytes: 32768
+        capabilities: {network: false, storage: false, timers: false, dom: true}

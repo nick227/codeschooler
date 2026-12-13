@@ -151,6 +151,48 @@ const scenarios: Array<{ id: string; run: (app: FrameLocator, page: Page) => Pro
       await expect(page.locator('.project-console__line.from-server').first()).toContainText('GET /api/services (read)')
     },
   },
+  {
+    id: 'js-project-auth-app',
+    run: async (app) => {
+      await expect(app.locator('.sim-banner')).toContainText('Educational simulation')
+      await app.locator('#login-email').fill('demo@example.com')
+      await app.locator('#login-password').fill('wrong-password')
+      await app.getByRole('button', { name: 'Sign in' }).click()
+      await expect(app.locator('#auth-message')).toHaveText('Invalid email or password')
+      await app.locator('#register-name').fill('Ada')
+      await app.locator('#register-email').fill('ada@example.com')
+      await app.locator('#register-password').fill('analytical-engine')
+      await app.getByRole('button', { name: 'Create account' }).click()
+      await expect(app.locator('#auth-message')).toHaveText('Account created. You can sign in now.')
+      await app.locator('#login-email').fill('demo@example.com')
+      await app.locator('#login-password').fill('practice-only')
+      await app.getByRole('button', { name: 'Sign in' }).click()
+      await expect(app.locator('#user-name')).toHaveText('Demo Learner')
+      await expect(app.locator('#notes li')).toHaveCount(2)
+      await app.getByRole('button', { name: 'Sign out' }).click()
+      await expect(app.locator('#auth-message')).toHaveText('You have signed out.')
+    },
+  },
+  {
+    id: 'js-project-crud-app',
+    run: async (app) => {
+      await expect(app.locator('#list-status')).toHaveText('4 books')
+      await app.locator('#book-title').fill('Kindred')
+      await app.locator('#book-author').fill('Octavia E. Butler')
+      await app.getByRole('button', { name: 'Add book' }).click()
+      await expect(app.locator('#form-message')).toHaveText('Added "Kindred".')
+      await app.locator('#search').fill('butler')
+      await expect(app.locator('#list-status')).toHaveText('1 book matching "butler"')
+      await app.getByRole('button', { name: 'Edit Kindred' }).click()
+      await expect(app.locator('#form-title')).toHaveText('Edit book')
+      await app.locator('#book-status').selectOption('done')
+      await app.getByRole('button', { name: 'Save changes' }).click()
+      await expect(app.locator('#books')).toContainText('Kindred — Octavia E. Butler · done')
+      await app.getByRole('button', { name: 'Delete Kindred' }).click()
+      await app.getByRole('button', { name: 'Delete Kindred' }).click()
+      await expect(app.locator('#list-status')).toHaveText('No books found.')
+    },
+  },
 ]
 
 test.describe('solved applications in the real preview', () => {
