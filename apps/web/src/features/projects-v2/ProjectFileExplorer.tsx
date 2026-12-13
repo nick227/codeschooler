@@ -95,7 +95,7 @@ export function ProjectFileExplorer(props: Props) {
     else cancel()
   }
   const onInputKey = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Escape') cancel()
+    if (event.key === 'Escape') { event.stopPropagation(); cancel() }
   }
 
   const toggle = (path: string) => {

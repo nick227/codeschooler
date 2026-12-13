@@ -212,3 +212,23 @@ test.describe('solved applications in the real preview', () => {
     })
   }
 })
+
+test('simulated server data survives collapsing and expanding the workspace', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const app = await openSolved(page, loadFixture('js-project-crud-app'))
+  await expect(app.locator('#list-status')).toHaveText('4 books')
+  await app.locator('#book-title').fill('Keep this book')
+  await app.locator('#book-author').fill('A Learner')
+  await app.getByRole('button', { name: 'Add book' }).click()
+  await expect(app.locator('#books')).toContainText('Keep this book')
+  await page.getByRole('button', { name: 'Hide preview', exact: true }).click()
+  await page.getByRole('button', { name: 'Expand editor', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Show preview', exact: true }).click()
+  await page.getByRole('button', { name: 'Expand workspace', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('tab', { name: 'Preview', exact: true }).click()
+  await expect(app.locator('#books')).toContainText('Keep this book')
+  await expect(app.locator('#list-status')).toHaveText('5 books')
+})
