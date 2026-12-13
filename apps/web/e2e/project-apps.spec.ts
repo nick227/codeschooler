@@ -42,7 +42,7 @@ async function openSolved(page: Page, fixture: Fixture): Promise<FrameLocator> {
   // Init scripts also run in the sandboxed preview frame, where storage is (correctly) blocked.
   await page.addInitScript(([key, value]) => { if (window === window.top) localStorage.setItem(key, value) }, [`code-trainer:project-draft:v1:${fixture.project.id}`, JSON.stringify(snapshot)] as const)
   await page.goto(`/projects/v2/${fixture.project.id}`)
-  await expect(page.locator('.project-preview__status')).toHaveText('Live')
+  await expect(page.locator('.project-preview__status')).toHaveText('Up to date')
   return page.frameLocator('.project-preview__frame')
 }
 
@@ -148,6 +148,7 @@ const scenarios: Array<{ id: string; run: (app: FrameLocator, page: Page) => Pro
       await app.getByRole('button', { name: 'Report incident' }).click()
       await expect(app.locator('#incident-message')).toHaveText('Incident inc-1 reported.')
       await expect(app.locator('#status-line')).toHaveText('4 services · 1 degraded · 2 outage')
+      await page.getByRole('button', { name: /^Console \(/ }).click()
       await expect(page.locator('.project-console__line.from-server').first()).toContainText('GET /api/services (read)')
     },
   },

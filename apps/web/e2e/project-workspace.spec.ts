@@ -41,6 +41,7 @@ test.describe('Projects V2 workspace', () => {
     await page.getByRole('button', { name: 'Submit', exact: true }).click()
     await expect(page.locator('.project-checks li.is-failed').first()).toBeVisible()
 
+    await page.getByRole('button', { name: 'Close output' }).click()
     const solution = fixture.solutionFiles.find((file) => file.path === '/js/calc.js')!
     await replaceEditor(page, solution.content)
     await page.getByRole('button', { name: 'Submit', exact: true }).click()
@@ -60,6 +61,7 @@ test.describe('Projects V2 workspace', () => {
       'try { localStorage.setItem("k", "v"); console.log("storage shim " + localStorage.getItem("k")); } catch (error) { console.warn("storage " + error.name); }',
     ].join('\n'))
     await page.getByRole('button', { name: 'Run', exact: true }).click()
+    await page.getByRole('button', { name: /^Console \(/ }).click()
     const consoleBody = page.locator('.project-console__body')
     await expect(consoleBody).toContainText('hello from the app')
     await expect(consoleBody).toContainText('blocked:SecurityError')
@@ -159,4 +161,24 @@ test('instruction links open files on phone and hints require explicit requests'
   await page.getByRole('button', { name: 'Show it', exact: true }).click()
   await expect(page.locator('.project-hint__solution')).toContainText('Example solution and explanation.')
   expect(requests).toBe(4)
+})
+
+test('failed checks surface over a stable layout and preview reports unrun edits', async ({ page }) => {
+  await stubApi(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`/projects/v2/${fixture.project.id}`)
+  await page.getByRole('checkbox', { name: 'Auto-refresh' }).uncheck()
+  const editor = page.locator('.is-editor')
+  const before = await editor.boundingBox()
+  await page.getByRole('tab', { name: 'Hints & solution' }).click()
+  await page.getByRole('button', { name: 'Submit', exact: true }).click()
+  await expect(page.locator('.project-checks li.is-failed').first()).toBeVisible()
+  expect(await editor.boundingBox()).toEqual(before)
+  await expect(page.getByRole('tab', { name: 'Hints & solution' })).toHaveAttribute('aria-selected', 'true')
+  await page.getByRole('button', { name: 'Close output' }).click()
+  await expect(page.getByRole('button', { name: /Results · \d+ failed/ })).toBeVisible()
+  await replaceEditor(page, 'export function calculateTotal() { return 42; }')
+  await expect(page.locator('.project-preview__status')).toHaveText('Changes not run')
+  await page.getByRole('button', { name: 'Run', exact: true }).click()
+  await expect(page.locator('.project-preview__status')).toHaveText('Up to date')
 })

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { getApiClient, useProject } from '@code-trainer/sdk'
@@ -7,6 +7,7 @@ import { useCompletionMap } from '../progress/useCompletionMap'
 import { usePaneResize } from '../workspace/usePaneResize'
 import { CompletionToast } from '../workspace/CompletionToast'
 import type { PublicChallenge } from '../workspace/workspace.types'
+import { ProjectResults } from './ProjectResults'
 import { ProjectConsole } from './ProjectConsole'
 import { ProjectEditorSurface } from './ProjectEditorSurface'
 import { ProjectEditorTabs } from './ProjectEditorTabs'
@@ -83,6 +84,18 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
   const preview = usePaneResize(380, 260, 900, 'x', { invert: true, storageKey: 'project-preview' })
   const consolePane = usePaneResize(150, 72, 360, 'y', { storageKey: 'project-console' })
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>('code')
+  const [output, setOutput] = useState<'results' | 'console' | null>(null)
+  const previousCheck = useRef('')
+  const lastError = controller.consoleEntries.filter((entry) => entry.level === 'error').at(-1)?.id
+  useEffect(() => {
+    if (lastError && milestoneState.phase !== 'checking' && milestoneState.phase !== 'feedback') setOutput('console')
+  }, [lastError])
+  useEffect(() => {
+    if (previousCheck.current === `${milestone.id}:checking` && ['feedback', 'complete'].includes(milestoneState.phase)) setOutput('results')
+    previousCheck.current = `${milestone.id}:${milestoneState.phase}`
+  }, [milestone.id, milestoneState.phase])
+  const failedCount = milestoneState.outcomes.filter((outcome) => !outcome.passed).length
+  const resultLabel = milestoneState.phase === 'checking' ? 'Submitting…' : failedCount ? `${failedCount} failed` : milestoneState.phase === 'complete' ? 'Passed' : milestoneState.phase === 'feedback' ? 'Needs attention' : milestoneState.outcomes.length ? 'Previous checks' : ''
   const [filesOpen, setFilesOpen] = useState(false)
   const [guideHidden, setGuideHidden] = useState(false)
   const [previewHidden, setPreviewHidden] = useState(false)
@@ -194,15 +207,15 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
               {snapshot.activePath}:{controller.diagnostic.line}:{controller.diagnostic.column} — {controller.diagnostic.message}
             </p>
           ) : null}
-          <div className="workspace-splitter is-horizontal" role="separator" aria-orientation="horizontal" aria-label="Resize console" tabIndex={0} onPointerDown={consolePane.onPointerDown} onKeyDown={consolePane.onKeyDown} />
-          <ProjectConsole entries={controller.consoleEntries} height={consolePane.size} onClear={controller.clearConsole} />
         </section>
         <Splitter label="Resize preview" resize={preview} />
         <div className="project-pane is-preview">
-          <div className="project-preview-expand"><button type="button" onClick={() => setFocus(focus === 'preview' ? null : 'preview')}>{focus === 'preview' ? 'Restore panels' : 'Expand preview'}</button></div>
           <ProjectPreviewPane
             preview={controller.preview}
             status={controller.previewStatus}
+            stale={controller.previewStale}
+            expanded={focus === 'preview'}
+            onExpand={() => setFocus(focus === 'preview' ? null : 'preview')}
             virtualApi={controller.definition.capabilities.virtualApi}
             autoRun={controller.autoRun}
             onToggleAutoRun={controller.setAutoRun}
@@ -212,8 +225,19 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
           />
         </div>
       </main>
+      <div className="project-bottom">
+        <div className="project-output" hidden={!output}>
+          <div className="workspace-splitter is-horizontal" role="separator" aria-orientation="horizontal" aria-label="Resize output" aria-valuemin={72} aria-valuemax={360} aria-valuenow={consolePane.size} tabIndex={0} onPointerDown={consolePane.onPointerDown} onKeyDown={consolePane.onKeyDown} />
+          <div className="project-output-heading"><strong>{output === 'results' ? 'Results' : 'Console'}</strong><button type="button" className="text-button" onClick={() => setOutput(null)}>Close output</button></div>
+          <div hidden={output !== 'results'} className="project-results-body" style={{ height: consolePane.size }}><ProjectResults controller={controller} /></div>
+          <div hidden={output !== 'console'}><ProjectConsole entries={controller.consoleEntries} height={consolePane.size} onClear={controller.clearConsole} /></div>
+        </div>
           <div className="action-dock project-action-dock" aria-label="Project actions">
-            <span className="project-action-dock__hint">Ctrl/⌘ + Enter runs · Ctrl/⌘ + Shift + Enter submits</span>
+            <div className="project-output-actions">
+              <button type="button" className={`text-button${failedCount || milestoneState.phase === 'feedback' ? ' has-failure' : ''}`} aria-expanded={output === 'results'} onClick={() => setOutput(output === 'results' ? null : 'results')}>Results{resultLabel ? ` · ${resultLabel}` : ''}</button>
+              <button type="button" className="text-button" aria-expanded={output === 'console'} onClick={() => setOutput(output === 'console' ? null : 'console')}>Console ({controller.consoleEntries.length}){lastError ? ' · errors' : ''}</button>
+              <span className="sr-only" role="status">{resultLabel}</span>
+            </div>
             <div className="primary-actions">
               <button type="button" className="action-btn secondary-button" onClick={() => controller.run()}>
                 <span aria-hidden="true">▶</span> Run
@@ -232,7 +256,7 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
               )}
             </div>
           </div>
-
+      </div>
     </div>
   )
 }

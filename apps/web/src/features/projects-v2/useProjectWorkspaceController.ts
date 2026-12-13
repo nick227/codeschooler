@@ -105,6 +105,7 @@ export function useProjectWorkspaceController(
   const [consoleEntries, setConsoleEntries] = useState<ConsoleEntry[]>([])
   const consoleId = useRef(0)
   const [preview, setPreview] = useState<{ html: string; token: string; runId: number } | null>(null)
+  const [previewFiles, setPreviewFiles] = useState<ProjectFileEntry[] | null>(null)
   const [previewStatus, setPreviewStatus] = useState<'idle' | 'running' | 'ready' | 'error'>('idle')
   const [autoRun, setAutoRun] = useState(true)
   const autoRunTimer = useRef<ReturnType<typeof setTimeout>>()
@@ -213,6 +214,7 @@ export function useProjectWorkspaceController(
       latencyMs: definition.capabilities.virtualApi ? 180 : 0,
       bridgeToken: token,
     })
+    setPreviewFiles(snapshotRef.current.files)
     setPreview({ html: built.html, token, runId })
     setPreviewStatus(built.linkError ? 'error' : 'running')
   }, [definition, log])
@@ -504,6 +506,7 @@ export function useProjectWorkspaceController(
     clearConsole,
     preview,
     previewStatus,
+    previewStale: previewFiles !== null && (previewFiles.length !== snapshot.files.length || snapshot.files.some((file) => !previewFiles.some((ran) => ran.path === file.path && ran.content === file.content))),
     autoRun,
     setAutoRun,
     onPreviewMessage,

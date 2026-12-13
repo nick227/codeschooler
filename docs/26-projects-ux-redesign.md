@@ -196,3 +196,7 @@ Fresh workspace snapshots open only the selected milestone's existing focus file
 ### UX04 — instructional presentation
 
 The active objective stays above direct Milestone / Hints & solution / Project tabs. Instructions and requirements now use readable typography and intentional spacing; the authored text is unchanged. Exact existing file references open the file and switch a phone to Code. Missing focus files are visibly unavailable. Hint text, explanations and worked-solution confirmation remain intact. Opening the hints tab makes no request. Keyboard tab navigation uses roving focus; a browser scenario verifies phone file links and the explicit four-step hint/reveal sequence.
+
+### UX05 — execution, preview and output
+
+Console and results are collapsed by default and accessible beside Run / Submit / Next in every view. New submission feedback opens a bounded output overlay without changing pane geometry or the selected guide tab. Closing it retains failure counts and feedback. Runtime errors expose console output; ordinary logs remain discoverable by count. The preview distinguishes up-to-date source from unrun edits using local file snapshots. Simulation controls and opaque iframe behavior remain unchanged. Typecheck passed; the browser regression verifies failure visibility while Hints is selected, unchanged editor bounds, and stale/current preview status.
