@@ -546,7 +546,7 @@ deterministic and work without any AI service:
   ```
 
   A typical batch is about 4–6k input tokens and about 1–2k output tokens.
-  The real rates are confirmed at I15 time.
+  The real rates and the detailed model are in `docs/27-ai-coach-spec.md`.
   - Controls: per-user daily quotas, maximum response length, a kill switch.
   - Hosted transcription and ElevenLabs are metered separately and are also
     opt-in.
@@ -601,7 +601,7 @@ JavaScript, standard length) before voice and breadth.
 | I12 | Initial collections | The six blueprints in §8 pass the planner dry run at every length and seniority |
 | I13 | Release acceptance | Full regression (Learn/Projects/Knowledge e2e), security tests (§10), Chrome + Firefox, CI green |
 | I14 | Hosted transcription (opt-in) | Server proxy, consent, quota, no audio retention (test) |
-| I15 | AI technical feedback | `FeedbackService`, schema validation, batching, cache, quotas, kill switch; deterministic results unchanged (test) |
+| I15 | AI technical feedback (spec: docs/27) | `CoachService`, schema validation, batching, cache, quotas, kill switch; deterministic results unchanged (test) |
 | I16 | Adaptive follow-ups | Authored follow-ups first; generated ones clearly marked; bounded per session |
 | I17 | Job-description interviews | Posting → tags → deterministic plan; prompt-injection tests |
 | I18 | ElevenLabs voices | Server-side synthesis, cached audio, key isolation, fallback to browser TTS |
