@@ -36,6 +36,11 @@ export async function buildApp(options: { docs?: boolean } = {}): Promise<Fastif
     if (error.validation) {
       return reply.status(400).send({ error: 'Validation failed', details: error.validation })
     }
+    // A refused security requirement: report the handler's own reason (401 or 403).
+    const refusal = (error as { errors?: Array<{ statusCode?: number; message?: string }> }).errors?.find((entry) => entry?.statusCode === error.statusCode && entry.message)
+    if (error.name === 'Unauthorized' && refusal) {
+      return reply.status(error.statusCode ?? 401).send({ error: refusal.message })
+    }
     if (error.statusCode) {
       // Lower-case codes are ours (e.g. AI 'consent-required'); framework codes are upper-case.
       const code = (error as { code?: unknown }).code

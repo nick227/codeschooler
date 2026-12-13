@@ -15,6 +15,10 @@ components:
     bearerAuth:
       type: http
       scheme: bearer
+      description: >-
+        Session token (httpOnly cookie or Bearer header). An operation's
+        requirement may list roles, e.g. `bearerAuth: [ADMIN]`; the user must
+        hold one of them (403 otherwise). An empty list means any signed-in user.
 
   parameters:
     Mode:
@@ -76,6 +80,7 @@ components:
 
     RegisterInput:
       type: object
+      additionalProperties: false
       required: [email, password, displayName]
       properties:
         email: { type: string, format: email }
@@ -84,6 +89,7 @@ components:
 
     LoginInput:
       type: object
+      additionalProperties: false
       required: [email, password]
       properties:
         email: { type: string, format: email }
@@ -1790,6 +1796,7 @@ paths:
   /admin/content:
     get:
       operationId: adminListContent
+      security: [{ bearerAuth: [ADMIN, CONTENT_EDITOR] }]
       tags: [admin]
       parameters:
         - { in: query, name: type, schema: { type: string } }
@@ -1810,6 +1817,7 @@ paths:
                     items: { $ref: '#/components/schemas/ContentItemAdmin' }
     post:
       operationId: adminCreateContent
+      security: [{ bearerAuth: [ADMIN, CONTENT_EDITOR] }]
       tags: [admin]
       requestBody:
         required: true
@@ -1830,6 +1838,7 @@ paths:
   /admin/content/{id}:
     get:
       operationId: adminGetContent
+      security: [{ bearerAuth: [ADMIN, CONTENT_EDITOR] }]
       tags: [admin]
       parameters:
         - { in: path, name: id, required: true, schema: { type: string } }
@@ -1845,6 +1854,7 @@ paths:
                   data: { $ref: '#/components/schemas/ContentItemAdmin' }
     patch:
       operationId: adminUpdateContent
+      security: [{ bearerAuth: [ADMIN, CONTENT_EDITOR] }]
       tags: [admin]
       parameters:
         - { in: path, name: id, required: true, schema: { type: string } }
@@ -1865,6 +1875,7 @@ paths:
                   data: { $ref: '#/components/schemas/ContentItemAdmin' }
     delete:
       operationId: adminDeleteContent
+      security: [{ bearerAuth: [ADMIN, CONTENT_EDITOR] }]
       tags: [admin]
       parameters:
         - { in: path, name: id, required: true, schema: { type: string } }
@@ -1885,6 +1896,7 @@ paths:
   /admin/content/{id}/validate:
     post:
       operationId: adminValidateContent
+      security: [{ bearerAuth: [ADMIN, CONTENT_EDITOR] }]
       tags: [admin]
       parameters:
         - { in: path, name: id, required: true, schema: { type: string } }
@@ -1902,6 +1914,7 @@ paths:
   /admin/content/{id}/publish:
     post:
       operationId: adminPublishContent
+      security: [{ bearerAuth: [ADMIN, CONTENT_EDITOR] }]
       tags: [admin]
       parameters:
         - { in: path, name: id, required: true, schema: { type: string } }
@@ -1919,6 +1932,7 @@ paths:
   /admin/content/generate:
     post:
       operationId: adminGenerateContent
+      security: [{ bearerAuth: [ADMIN, CONTENT_EDITOR] }]
       tags: [admin]
       requestBody:
         required: true
@@ -1941,6 +1955,7 @@ paths:
   /admin/categories:
     get:
       operationId: adminListCategories
+      security: [{ bearerAuth: [ADMIN, CONTENT_EDITOR] }]
       tags: [admin]
       responses:
         '200':
@@ -1956,6 +1971,7 @@ paths:
                     items: { $ref: '#/components/schemas/CategoryAdmin' }
     post:
       operationId: adminCreateCategory
+      security: [{ bearerAuth: [ADMIN, CONTENT_EDITOR] }]
       tags: [admin]
       requestBody:
         required: true
@@ -1976,6 +1992,7 @@ paths:
   /admin/tags:
     get:
       operationId: adminListTags
+      security: [{ bearerAuth: [ADMIN, CONTENT_EDITOR] }]
       tags: [admin]
       responses:
         '200':
@@ -1991,6 +2008,7 @@ paths:
                     items: { $ref: '#/components/schemas/TagAdmin' }
     post:
       operationId: adminCreateTag
+      security: [{ bearerAuth: [ADMIN, CONTENT_EDITOR] }]
       tags: [admin]
       requestBody:
         required: true
@@ -2011,6 +2029,7 @@ paths:
   /admin/skills:
     get:
       operationId: adminListSkills
+      security: [{ bearerAuth: [ADMIN, CONTENT_EDITOR] }]
       tags: [admin]
       responses:
         '200':
@@ -2026,6 +2045,7 @@ paths:
                     items: { $ref: '#/components/schemas/SkillAdmin' }
     post:
       operationId: adminCreateSkill
+      security: [{ bearerAuth: [ADMIN, CONTENT_EDITOR] }]
       tags: [admin]
       requestBody:
         required: true
@@ -2906,6 +2926,7 @@ paths:
   /admin/ai/usage:
     get:
       operationId: getAdminAiUsage
+      security: [{ bearerAuth: [ADMIN] }]
       summary: AI spend, budget, requests, tokens, cache hits, failures and latency by feature (administrators only)
       tags: [admin, ai]
       parameters:
@@ -2924,6 +2945,7 @@ paths:
   /admin/ai/ledger:
     get:
       operationId: listAdminAiLedger
+      security: [{ bearerAuth: [ADMIN] }]
       summary: AI request ledger rows, newest first (administrators only)
       tags: [admin, ai]
       parameters:

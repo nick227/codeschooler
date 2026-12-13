@@ -121,9 +121,12 @@ abuse control (`AI_QUOTA_<NAME>`); a request needs room under both.
    personalized feedback.
 2. Zero Data Retention: request eligibility through OpenAI sales and record
    the outcome (section 6); update the privacy notice for AI processing.
-3. Run the expanded benchmark (23 AI cases; worst case $0.049 per pass) once
-   authorized, then keep growing it: PDF and Word résumés, longer résumés,
-   more roles.
+3. Run the expanded benchmark once on `gpt-6-luna` (23 AI cases; worst case
+   $0.049; proposed cap $0.15) once spending is explicitly authorized:
+   `AI_BENCH_ALLOW_PAID=1 node_modules/.bin/tsx --env-file=../../.env bench/run.ts --models gpt-6-luna --max-usd 0.15 --json <report>`
+   from `apps/server`. Benchmark another model only if Luna shows a
+   meaningful quality deficiency. Then keep growing the set: PDF and Word
+   résumés, longer résumés, more roles.
 4. Confirm public allowances and the public monthly cap.
 5. Then set `AI_ACCESS=public`.
 

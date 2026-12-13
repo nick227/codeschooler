@@ -2,6 +2,11 @@ import { db } from '../src/client'
 import bcrypt from 'bcryptjs'
 
 async function main() {
+  // Creates ADMIN and CONTENT_EDITOR accounts with a known password: local
+  // development only. Never run against a deployed database.
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Refusing to seed: this creates privileged accounts with a known password.')
+  }
   console.log('Seeding DB users...')
 
   const hash = await bcrypt.hash('password123', 12)
