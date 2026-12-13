@@ -10,3 +10,4 @@ export * from './pillar'
 export * from './projectApplication'
 export * from './admin'
 
+export * from './interview'

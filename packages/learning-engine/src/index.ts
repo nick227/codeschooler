@@ -20,3 +20,4 @@ export type {
   Skill, Category, CurriculumCategory, Track, Section, Lesson, Challenge, ChallengeCheck, Hint, GuidancePolicy,
   RuntimeManifest, LearningEvidence, Question, QuizSet, Project, InterviewProblem,
 } from '@code-trainer/content-schema'
+export * from './interview'

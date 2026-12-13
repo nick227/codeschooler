@@ -109,6 +109,10 @@ export function getTrack(id: string): Track | undefined {
   return getCache().tracks.find((t) => t.id === id)
 }
 
+export function listSections(): Section[] {
+  return getCache().sections
+}
+
 export function listSectionsForTrack(trackId: string): Section[] {
   const track = getTrack(trackId)
   if (!track) return []

@@ -16,6 +16,7 @@ export const RUNTIME_CONTENT_GLOBS = [
   'javascript/projects',
   'javascript/interview',
   'knowledge/javascript',
+  'interview',
 ] as const
 
 /** Tooling-only files under content/ (not learner-facing loaders). */

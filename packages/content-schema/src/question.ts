@@ -12,52 +12,51 @@ export const QuestionOptionSchema = z.object({
   label: z.string().min(1),
 })
 
-const ChoiceQuestionSchema = z.object({
-  ...QuestionBaseShape,
-  type: z.enum([
-    'multiple-choice',
-    'multiple-select',
-    'predict-output',
-    'identify-bug',
-    'choose-better-implementation',
-  ]),
-  options: z.array(QuestionOptionSchema).min(2),
-  answer: z.object({
-    correctOptionIds: z.array(z.string().min(1)).min(1),
-    explanation: z.string().min(1),
-  }),
-})
+function questionVariants<Base extends z.ZodRawShape>(base: Base) {
+  return [
+    z.object({
+      ...base,
+      type: z.enum([
+        'multiple-choice',
+        'multiple-select',
+        'predict-output',
+        'identify-bug',
+        'choose-better-implementation',
+      ]),
+      options: z.array(QuestionOptionSchema).min(2),
+      answer: z.object({
+        correctOptionIds: z.array(z.string().min(1)).min(1),
+        explanation: z.string().min(1),
+      }),
+    }),
+    z.object({
+      ...base,
+      type: z.literal('true-false'),
+      answer: z.object({ value: z.boolean(), explanation: z.string().min(1) }),
+    }),
+    z.object({
+      ...base,
+      type: z.literal('ordering'),
+      items: z.array(QuestionOptionSchema).min(2),
+      answer: z.object({ orderedItemIds: z.array(z.string().min(1)).min(2), explanation: z.string().min(1) }),
+    }),
+    z.object({
+      ...base,
+      type: z.literal('matching'),
+      left: z.array(QuestionOptionSchema).min(2),
+      right: z.array(QuestionOptionSchema).min(2),
+      answer: z.object({
+        pairs: z.array(z.object({ leftId: z.string().min(1), rightId: z.string().min(1) })).min(2),
+        explanation: z.string().min(1),
+      }),
+    }),
+  ] as const
+}
 
-const TrueFalseQuestionSchema = z.object({
-  ...QuestionBaseShape,
-  type: z.literal('true-false'),
-  answer: z.object({ value: z.boolean(), explanation: z.string().min(1) }),
-})
-
-const OrderingQuestionSchema = z.object({
-  ...QuestionBaseShape,
-  type: z.literal('ordering'),
-  items: z.array(QuestionOptionSchema).min(2),
-  answer: z.object({ orderedItemIds: z.array(z.string().min(1)).min(2), explanation: z.string().min(1) }),
-})
-
-const MatchingQuestionSchema = z.object({
-  ...QuestionBaseShape,
-  type: z.literal('matching'),
-  left: z.array(QuestionOptionSchema).min(2),
-  right: z.array(QuestionOptionSchema).min(2),
-  answer: z.object({
-    pairs: z.array(z.object({ leftId: z.string().min(1), rightId: z.string().min(1) })).min(2),
-    explanation: z.string().min(1),
-  }),
-})
-
-export const QuestionSchema = z.discriminatedUnion('type', [
-  ChoiceQuestionSchema,
-  TrueFalseQuestionSchema,
-  OrderingQuestionSchema,
-  MatchingQuestionSchema,
-])
+export const QuestionSchema = z.discriminatedUnion('type', [...questionVariants(QuestionBaseShape)])
+/** Interview items carry their own id, revision and subjects; the question holds only prompt and answer. */
+export const InterviewQuestionSchema = z.discriminatedUnion('type', [...questionVariants({ prompt: z.string().min(1) })])
+export type InterviewQuestion = z.infer<typeof InterviewQuestionSchema>
 export type Question = z.infer<typeof QuestionSchema>
 
 export const QuizSetSchema = z.object({

@@ -1,0 +1,260 @@
+import { z } from 'zod'
+import { InterviewQuestionSchema } from './question'
+
+// Interview V2 content (docs/25). Interviews are compositions of reusable bank
+// items; Knowledge questions and Learn challenges are referenced, never copied.
+
+export const SenioritySchema = z.enum(['junior', 'mid', 'senior', 'staff'])
+export type Seniority = z.infer<typeof SenioritySchema>
+export const InterviewLengthSchema = z.enum(['short', 'standard', 'long'])
+export type InterviewLength = z.infer<typeof InterviewLengthSchema>
+export const InterviewModeSchema = z.enum(['guided', 'mock'])
+export type InterviewMode = z.infer<typeof InterviewModeSchema>
+export const InterviewFormatSchema = z.enum(['choice', 'coding', 'short-response', 'design'])
+export type InterviewFormat = z.infer<typeof InterviewFormatSchema>
+export const ChoiceKindSchema = z.enum(['concept', 'interpretation', 'code-review'])
+export type ChoiceKind = z.infer<typeof ChoiceKindSchema>
+
+const id = z.string().min(1)
+const line = z.string().min(1)
+
+export const ClarificationsSchema = z.object({
+  clarify: line.optional(),
+  example: line.optional(),
+  constraints: line.optional(),
+}).strict()
+export type Clarifications = z.infer<typeof ClarificationsSchema>
+
+export const CodeSnippetSchema = z.object({
+  language: id,
+  source: z.string().min(1),
+}).strict()
+
+export const KeyPointSchema = z.object({
+  point: line,
+  /** Lower-case words or phrases; any one counts as mentioning the point. */
+  terms: z.array(z.string().min(2)).min(1),
+}).strict()
+export type KeyPoint = z.infer<typeof KeyPointSchema>
+
+export const MisconceptionSchema = z.object({
+  statement: line,
+  correction: line,
+}).strict()
+
+/** Deterministic follow-up trigger on a structured result. */
+export const FollowUpConditionSchema = z.union([
+  z.enum(['correct', 'incorrect', 'partial', 'answered', 'passed', 'failed']),
+  z.string().regex(/^selected:[\w-]+$/, 'use selected:<optionId>'),
+])
+export type FollowUpCondition = z.infer<typeof FollowUpConditionSchema>
+
+const ItemTagsShape = {
+  id,
+  revision: z.number().int().positive().default(1),
+  subjects: z.array(id).min(1),
+  languages: z.array(id).default([]),
+  technologies: z.array(id).default([]),
+  seniority: z.array(SenioritySchema).min(1),
+  estMinutes: z.number().positive().default(2),
+  clarifications: ClarificationsSchema.default({}),
+  hints: z.array(line).default([]),
+}
+
+const ChoiceQuestionTypes = ['multiple-choice', 'multiple-select', 'predict-output', 'identify-bug', 'choose-better-implementation', 'true-false', 'ordering', 'matching'] as const
+
+const ChoiceItemShape = {
+  ...ItemTagsShape,
+  format: z.literal('choice'),
+  kind: ChoiceKindSchema.default('concept'),
+  /** What the interviewer says. Defaults to the question prompt. */
+  interviewer: line.optional(),
+  code: CodeSnippetSchema.optional(),
+  /** Inline question, or `ref: knowledge:<questionId>`. Exactly one. */
+  question: InterviewQuestionSchema.optional(),
+  ref: z.string().regex(/^knowledge:[\w.-]+$/).optional(),
+}
+
+const ShortResponseShape = {
+  ...ItemTagsShape,
+  format: z.literal('short-response'),
+  interviewer: line,
+  code: CodeSnippetSchema.optional(),
+  keyPoints: z.array(KeyPointSchema).min(2),
+  misconceptions: z.array(MisconceptionSchema).default([]),
+  modelAnswer: line,
+}
+
+const CodingShape = {
+  ...ItemTagsShape,
+  format: z.literal('coding'),
+  interviewer: line,
+  ref: z.string().regex(/^learn:[\w.-]+$/),
+}
+
+export const DesignStageSchema = z.object({
+  interviewer: line,
+  question: InterviewQuestionSchema,
+}).strict()
+
+const DesignShape = {
+  ...ItemTagsShape,
+  format: z.literal('design'),
+  interviewer: line,
+  stages: z.array(DesignStageSchema).min(2),
+  wrapUp: z.object({
+    interviewer: line,
+    keyPoints: z.array(KeyPointSchema).min(2),
+    modelAnswer: line,
+  }).strict(),
+}
+
+function choiceRefine(item: { question?: unknown; ref?: string }, ctx: z.RefinementCtx) {
+  if (Boolean(item.question) === Boolean(item.ref)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['question'], message: 'a choice item needs exactly one of question or ref' })
+  }
+}
+
+// Follow-up items are complete items without their own follow-ups (one level).
+export const FollowUpItemSchema = z.discriminatedUnion('format', [
+  z.object(ChoiceItemShape).strict(),
+  z.object(ShortResponseShape).strict(),
+  z.object(CodingShape).strict(),
+]).superRefine((item, ctx) => { if (item.format === 'choice') choiceRefine(item, ctx) })
+export type FollowUpItem = z.infer<typeof FollowUpItemSchema>
+
+export const FollowUpSchema = z.object({
+  when: FollowUpConditionSchema,
+  /** Interviewer line introducing the follow-up. */
+  line: line.optional(),
+  item: FollowUpItemSchema,
+}).strict()
+export type FollowUp = z.infer<typeof FollowUpSchema>
+
+const followUps = { followUps: z.array(FollowUpSchema).max(3).default([]) }
+
+export const InterviewItemSchema = z.discriminatedUnion('format', [
+  z.object({ ...ChoiceItemShape, ...followUps }).strict(),
+  z.object({ ...ShortResponseShape, ...followUps }).strict(),
+  z.object({ ...CodingShape, ...followUps }).strict(),
+  z.object({ ...DesignShape, ...followUps }).strict(),
+]).superRefine((item, ctx) => { if (item.format === 'choice') choiceRefine(item, ctx) })
+export type InterviewItem = z.infer<typeof InterviewItemSchema>
+
+export const ChoiceQuestionTypeSchema = z.enum(ChoiceQuestionTypes)
+
+const IncludeTags = {
+  subjects: z.array(id).min(1),
+  languages: z.array(id).default(['javascript']),
+  technologies: z.array(id).default([]),
+  seniority: z.array(SenioritySchema).min(1),
+}
+
+/** Pull existing content into a bank by reference. */
+export const BankIncludeSchema = z.discriminatedUnion('source', [
+  z.object({
+    source: z.literal('knowledge'),
+    quizSets: z.array(id).min(1),
+    kind: ChoiceKindSchema.optional(),
+    ...IncludeTags,
+  }).strict(),
+  z.object({
+    source: z.literal('learn'),
+    challenges: z.array(id).optional(),
+    /** LeetCode module filters. */
+    patterns: z.array(id).optional(),
+    difficulty: z.array(z.enum(['easy', 'medium', 'hard'])).optional(),
+    estMinutes: z.number().positive().default(12),
+    ...IncludeTags,
+  }).strict(),
+])
+export type BankInclude = z.infer<typeof BankIncludeSchema>
+
+export const InterviewBankSchema = z.object({
+  id,
+  title: line,
+  items: z.array(InterviewItemSchema).default([]),
+  includes: z.array(BankIncludeSchema).default([]),
+}).strict()
+export type InterviewBank = z.infer<typeof InterviewBankSchema>
+
+// ── Taxonomy ────────────────────────────────────────────────────────────────
+
+export const InterviewTaxonomySchema = z.object({
+  roles: z.array(z.object({ id, title: line, summary: line }).strict()).min(1),
+  languages: z.array(z.object({ id, title: line, executable: z.boolean() }).strict()).min(1),
+  technologies: z.array(z.object({ id, title: line, languages: z.array(id).default([]) }).strict()).min(1),
+  subjects: z.array(z.object({
+    id,
+    title: line,
+    /** Curriculum categories (categories.yaml) this subject draws on. */
+    categories: z.array(id).default([]),
+    /** Learn sections and Knowledge sets recommended after a weak result. */
+    learnSections: z.array(id).default([]),
+    knowledgeSets: z.array(id).default([]),
+  }).strict()).min(1),
+}).strict()
+export type InterviewTaxonomy = z.infer<typeof InterviewTaxonomySchema>
+
+// ── Conversation defaults ───────────────────────────────────────────────────
+
+const lines = z.array(line).min(1)
+export const InterviewConversationSchema = z.object({
+  acknowledgements: z.object({
+    mock: lines,
+    correct: lines,
+    partial: lines,
+    incorrect: lines,
+    skipped: lines,
+  }).strict(),
+  clarifications: z.object({
+    choice: ClarificationsSchema.required(),
+    coding: ClarificationsSchema.required(),
+    'short-response': ClarificationsSchema.required(),
+    design: ClarificationsSchema.required(),
+  }).strict(),
+  repeatPrefix: line,
+  noMoreHints: line,
+  hintsOff: line,
+  followUpDefault: line,
+}).strict()
+export type InterviewConversation = z.infer<typeof InterviewConversationSchema>
+
+// ── Blueprints ──────────────────────────────────────────────────────────────
+
+export const CollectionTypeSchema = z.enum(['role', 'language', 'technology', 'subject', 'custom'])
+export type CollectionType = z.infer<typeof CollectionTypeSchema>
+
+const perLength = z.object({ short: z.number().int().min(0), standard: z.number().int().min(0), long: z.number().int().min(0) }).strict()
+
+export const BlueprintSectionSchema = z.object({
+  id,
+  title: line,
+  /** Interviewer transition when the section starts. */
+  intro: line.optional(),
+  select: z.object({
+    subjects: z.array(id).optional(),
+    formats: z.array(InterviewFormatSchema).optional(),
+    kinds: z.array(ChoiceKindSchema).optional(),
+    languages: z.array(id).optional(),
+    technologies: z.array(id).optional(),
+  }).strict().default({}),
+  count: perLength,
+}).strict()
+export type BlueprintSection = z.infer<typeof BlueprintSectionSchema>
+
+export const InterviewBlueprintSchema = z.object({
+  id,
+  revision: z.number().int().positive(),
+  title: line,
+  summary: line,
+  collection: z.object({ type: CollectionTypeSchema, id }).strict(),
+  seniority: z.array(SenioritySchema).min(1),
+  interviewer: z.object({ name: line, title: line }).strict(),
+  intro: lines,
+  outro: lines,
+  /** Custom interviews let the candidate choose subjects from this list. */
+  customSubjects: z.array(id).optional(),
+  sections: z.array(BlueprintSectionSchema).min(1),
+}).strict()
+export type InterviewBlueprint = z.infer<typeof InterviewBlueprintSchema>

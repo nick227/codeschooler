@@ -1,0 +1,593 @@
+id: bank-frontend
+title: Frontend interview items
+items:
+  # ── Code interpretation ─────────────────────────────────────────────────
+  - id: iq-fe-event-loop-order
+    format: choice
+    kind: interpretation
+    subjects: [async]
+    languages: [javascript]
+    seniority: [mid, senior, staff]
+    interviewer: "Here's a short snippet. What order do the logs appear in?"
+    code:
+      language: javascript
+      source: |
+        console.log('A')
+        setTimeout(() => console.log('B'), 0)
+        Promise.resolve().then(() => console.log('C'))
+        console.log('D')
+    question:
+      type: predict-output
+      prompt: In what order are the letters logged?
+      options:
+        - {id: adcb, label: "A D C B"}
+        - {id: abcd, label: "A B C D"}
+        - {id: adbc, label: "A D B C"}
+        - {id: acdb, label: "A C D B"}
+      answer:
+        correctOptionIds: [adcb]
+        explanation: >-
+          Synchronous code runs first (A, D). Then the microtask queue drains,
+          so the promise callback logs C. Only after that does the event loop
+          take the timer task, logging B, even with a 0 ms delay.
+    hints:
+      - "Separate the synchronous lines from the callbacks."
+      - "Promise callbacks are microtasks; setTimeout schedules a task. Which queue drains first?"
+    followUps:
+      - when: correct
+        line: "Good. Let me push on that a little."
+        item:
+          id: iq-fe-event-loop-await
+          format: choice
+          kind: interpretation
+          subjects: [async]
+          languages: [javascript]
+          seniority: [mid, senior, staff]
+          interviewer: "What does this log?"
+          code:
+            language: javascript
+            source: |
+              async function run() {
+                console.log('1')
+                await null
+                console.log('2')
+              }
+              run()
+              console.log('3')
+          question:
+            type: predict-output
+            prompt: What is the output order?
+            options:
+              - {id: one-three-two, label: "1 3 2"}
+              - {id: one-two-three, label: "1 2 3"}
+              - {id: three-one-two, label: "3 1 2"}
+            answer:
+              correctOptionIds: [one-three-two]
+              explanation: >-
+                An async function runs synchronously until its first await. The
+                rest of the function resumes in a microtask, after the current
+                script finishes logging 3.
+          hints:
+            - "An async function starts running immediately when called."
+
+  - id: iq-fe-closure-loop
+    format: choice
+    kind: interpretation
+    subjects: [functions-scope]
+    languages: [javascript]
+    seniority: [junior, mid, senior]
+    interviewer: "A classic one. What does this print after the timers fire?"
+    code:
+      language: javascript
+      source: |
+        for (var i = 0; i < 3; i++) {
+          setTimeout(() => console.log(i), 0)
+        }
+    question:
+      type: predict-output
+      prompt: What gets logged?
+      options:
+        - {id: three-threes, label: "3 3 3"}
+        - {id: zero-one-two, label: "0 1 2"}
+        - {id: undefined-three, label: "undefined undefined undefined"}
+      answer:
+        correctOptionIds: [three-threes]
+        explanation: >-
+          var is function-scoped, so every callback closes over the same i,
+          which is 3 when the timers run. Using let creates a new binding per
+          iteration and prints 0 1 2.
+    hints:
+      - "How many i variables exist with var?"
+    followUps:
+      - when: incorrect
+        line: "Let's look at the fix, then."
+        item:
+          id: iq-fe-closure-loop-fix
+          format: choice
+          subjects: [functions-scope]
+          languages: [javascript]
+          seniority: [junior, mid, senior]
+          interviewer: "Which change makes the loop log 0 1 2?"
+          question:
+            type: multiple-choice
+            prompt: Which change makes the loop log 0, 1, 2?
+            options:
+              - {id: let, label: "Declare the loop variable with let instead of var"}
+              - {id: const, label: "Declare it with const"}
+              - {id: delay, label: "Increase the timeout to 100 ms"}
+            answer:
+              correctOptionIds: [let]
+              explanation: "let gives each iteration its own binding. const would throw on i++."
+          hints:
+            - "You need one binding per iteration."
+
+  - id: iq-fe-this-binding
+    format: choice
+    kind: interpretation
+    subjects: [functions-scope]
+    languages: [javascript]
+    seniority: [mid, senior]
+    interviewer: "What does this log in strict mode?"
+    code:
+      language: javascript
+      source: |
+        'use strict'
+        const counter = {
+          count: 1,
+          read() { return this.count },
+        }
+        const read = counter.read
+        console.log(typeof read === 'function' ? (() => { try { return read() } catch { return 'TypeError' } })() : null)
+    question:
+      type: predict-output
+      prompt: What is logged?
+      options:
+        - {id: type-error, label: "TypeError"}
+        - {id: one, label: "1"}
+        - {id: undefined, label: "undefined"}
+      answer:
+        correctOptionIds: [type-error]
+        explanation: >-
+          Extracting the method loses its receiver. In strict mode this is
+          undefined, so reading this.count throws a TypeError. Bind the method
+          or call it as counter.read().
+    hints:
+      - "What is this when a function is called without a receiver in strict mode?"
+
+  # ── Code review ─────────────────────────────────────────────────────────
+  - id: iq-fe-review-listener-leak
+    format: choice
+    kind: code-review
+    subjects: [dom]
+    languages: [javascript]
+    seniority: [mid, senior, staff]
+    interviewer: "A teammate opened this pull request for a search box. What's the most important problem?"
+    code:
+      language: javascript
+      source: |
+        function mountSearch(input, results) {
+          input.addEventListener('input', async () => {
+            const response = await fetch('/api/search?q=' + input.value)
+            const items = await response.json()
+            results.innerHTML = items.map((item) => `<li>${item.name}</li>`).join('')
+          })
+        }
+    question:
+      type: multiple-select
+      prompt: Select every issue you would raise in review.
+      options:
+        - {id: xss, label: "item.name is inserted as HTML, so a malicious name can inject markup"}
+        - {id: race, label: "Responses can arrive out of order and show stale results"}
+        - {id: encode, label: "The query isn't URL-encoded"}
+        - {id: arrow, label: "Arrow functions can't be event listeners"}
+      answer:
+        correctOptionIds: [xss, race, encode]
+        explanation: >-
+          Use textContent or escape values instead of innerHTML. Track the
+          latest request (or abort earlier ones with AbortController) so slow
+          responses can't overwrite newer ones. Build the URL with
+          encodeURIComponent or URLSearchParams. Arrow functions work fine as
+          listeners.
+    hints:
+      - "Think about untrusted data, timing, and URLs."
+      - "What happens if the first request is slower than the second?"
+
+  - id: iq-fe-review-state-mutation
+    format: choice
+    kind: code-review
+    subjects: [collections]
+    languages: [javascript]
+    technologies: [react]
+    seniority: [junior, mid, senior]
+    interviewer: "This update function backs a UI list. Why doesn't the list re-render reliably?"
+    code:
+      language: javascript
+      source: |
+        function addTodo(state, text) {
+          state.todos.push({ text, done: false })
+          return state
+        }
+    question:
+      type: multiple-choice
+      prompt: What's the core problem?
+      options:
+        - {id: mutation, label: "It mutates and returns the same object, so reference-equality change detection sees no change"}
+        - {id: push-slow, label: "push is too slow for UI code"}
+        - {id: missing-id, label: "Todos must have ids before they can render"}
+      answer:
+        correctOptionIds: [mutation]
+        explanation: >-
+          UI libraries that compare references (React, many stores) see the
+          same state object and skip the update. Return a new object:
+          { ...state, todos: [...state.todos, { text, done: false }] }.
+          Missing ids is a separate, smaller issue.
+    hints:
+      - "How does the UI decide that state changed?"
+
+  - id: iq-fe-review-debounce
+    format: choice
+    kind: code-review
+    subjects: [functions-scope]
+    languages: [javascript]
+    seniority: [mid, senior]
+    interviewer: "Here's a debounce helper from our codebase. Which implementation is correct?"
+    question:
+      type: choose-better-implementation
+      prompt: Which debounce is correct?
+      options:
+        - id: shared-timer
+          label: "let timer; return (...args) => { clearTimeout(timer); timer = setTimeout(() => fn(...args), ms) }"
+        - id: new-timer
+          label: "return (...args) => { let timer; clearTimeout(timer); timer = setTimeout(() => fn(...args), ms) }"
+      answer:
+        correctOptionIds: [shared-timer]
+        explanation: >-
+          The timer must live in the closure shared by every call. Declaring it
+          inside the returned function creates a new variable each time, so
+          clearTimeout never cancels the previous call.
+    hints:
+      - "Where must the timer variable live to survive between calls?"
+
+  # ── Concepts ────────────────────────────────────────────────────────────
+  - id: iq-fe-rendering-pipeline
+    format: choice
+    subjects: [dom]
+    languages: [javascript]
+    seniority: [mid, senior, staff]
+    interviewer: "Which change is most likely to cause layout thrashing?"
+    question:
+      type: multiple-choice
+      prompt: Which pattern is most likely to cause layout thrashing?
+      options:
+        - {id: interleave, label: "Reading offsetHeight and writing style.height alternately inside a loop"}
+        - {id: transform, label: "Animating transform with a CSS transition"}
+        - {id: class, label: "Toggling one class on a container"}
+        - {id: fragment, label: "Appending items through a DocumentFragment"}
+      answer:
+        correctOptionIds: [interleave]
+        explanation: >-
+          Each read after a write forces the browser to recalculate layout
+          synchronously. Batch reads first, then writes (or use
+          requestAnimationFrame). Transforms are composited and avoid layout.
+    hints:
+      - "Which option forces layout to be recalculated many times?"
+
+  - id: iq-fe-accessibility-button
+    format: choice
+    subjects: [dom]
+    languages: [javascript]
+    seniority: [junior, mid, senior]
+    interviewer: "Someone built a clickable div for a menu toggle. What's the best fix?"
+    question:
+      type: multiple-choice
+      prompt: What's the best fix for a clickable div used as a button?
+      options:
+        - {id: button, label: "Use a real <button> element"}
+        - {id: tabindex, label: "Add tabindex=\"0\" only"}
+        - {id: cursor, label: "Add cursor: pointer"}
+      answer:
+        correctOptionIds: [button]
+        explanation: >-
+          A native button is focusable, works with Enter and Space, and is
+          announced correctly by screen readers. Adding tabindex alone still
+          leaves keyboard activation and semantics missing.
+    hints:
+      - "Which option gives keyboard and screen-reader support for free?"
+
+  - id: iq-fe-storage-choice
+    format: choice
+    subjects: [security]
+    languages: [javascript]
+    seniority: [mid, senior, staff]
+    interviewer: "Where should a web app keep a session token so page scripts can't read it?"
+    question:
+      type: multiple-choice
+      prompt: Where should a session token live so JavaScript can't read it?
+      options:
+        - {id: httponly, label: "An HttpOnly, Secure, SameSite cookie"}
+        - {id: localstorage, label: "localStorage"}
+        - {id: global, label: "A global variable"}
+        - {id: sessionstorage, label: "sessionStorage"}
+      answer:
+        correctOptionIds: [httponly]
+        explanation: >-
+          HttpOnly cookies are sent automatically but are invisible to page
+          scripts, so an XSS bug can't read them. Web Storage is readable by
+          any script on the origin.
+    hints:
+      - "Which storage can't be read by document scripts at all?"
+
+  - id: iq-fe-promise-all-settled
+    format: choice
+    subjects: [async]
+    languages: [javascript]
+    seniority: [junior, mid, senior]
+    interviewer: "A dashboard loads five widgets in parallel. One failing request shouldn't blank the page. Which API fits?"
+    question:
+      type: multiple-choice
+      prompt: Which API lets the page show the widgets that loaded even if one fails?
+      options:
+        - {id: allsettled, label: "Promise.allSettled"}
+        - {id: all, label: "Promise.all"}
+        - {id: race, label: "Promise.race"}
+      answer:
+        correctOptionIds: [allsettled]
+        explanation: >-
+          Promise.all rejects as soon as one promise rejects. allSettled waits
+          for every promise and reports each status, so the page can render the
+          successes and show an error for the failure.
+    hints:
+      - "Which one never rejects because of a single failure?"
+
+  # ── Short responses ─────────────────────────────────────────────────────
+  - id: iq-fe-short-virtual-dom
+    format: short-response
+    subjects: [frameworks]
+    languages: [javascript]
+    technologies: [react]
+    seniority: [mid, senior]
+    estMinutes: 3
+    interviewer: "In a couple of sentences: why do UI frameworks re-render from state instead of editing the DOM by hand?"
+    keyPoints:
+      - {point: "UI is a function of state, so the view stays consistent", terms: [state, function of, consistent, declarative]}
+      - {point: "The framework computes the minimal DOM changes", terms: [diff, reconcil, minimal, virtual dom, patch]}
+      - {point: "Manual DOM edits are error-prone as the app grows", terms: [error-prone, bugs, out of sync, imperative, manual]}
+    misconceptions:
+      - {statement: "The virtual DOM is always faster than the real DOM", correction: "It trades some overhead for predictability. Hand-tuned DOM code can be faster."}
+    modelAnswer: >-
+      Rendering from state makes the UI declarative: you describe what the
+      screen should look like for a given state, and the framework diffs the
+      result and applies the minimal DOM changes. That keeps views consistent
+      and avoids the out-of-sync bugs that creep in with manual, imperative
+      DOM edits, at the cost of some overhead.
+    hints:
+      - "Think about what goes wrong when many places edit the DOM directly."
+
+  - id: iq-fe-short-debounce-throttle
+    format: short-response
+    subjects: [functions-scope]
+    languages: [javascript]
+    seniority: [junior, mid, senior]
+    estMinutes: 3
+    interviewer: "What's the difference between debouncing and throttling, and when would you use each?"
+    keyPoints:
+      - {point: "Debounce waits until calls stop for a period", terms: [stop, pause, quiet, after the last, until]}
+      - {point: "Throttle runs at most once per interval", terms: [at most, once per, interval, rate, every]}
+      - {point: "A fitting example for each (search input vs scroll/resize)", terms: [search, typing, input, scroll, resize, mousemove]}
+    misconceptions:
+      - {statement: "They are the same thing", correction: "Debounce delays until activity stops; throttle limits the rate during activity."}
+    modelAnswer: >-
+      Debouncing delays a function until calls have stopped for a set time,
+      which suits a search box that should query after the user pauses typing.
+      Throttling runs the function at most once per interval while events keep
+      firing, which suits scroll or resize handlers that need regular updates.
+    hints:
+      - "One waits for quiet; the other limits frequency."
+    followUps:
+      - when: answered
+        line: "Let's connect that to code."
+        item:
+          id: iq-fe-debounce-trailing
+          format: choice
+          subjects: [functions-scope]
+          languages: [javascript]
+          seniority: [junior, mid, senior]
+          interviewer: "With a 300 ms debounce, a user types five characters 100 ms apart. How many times does the handler run?"
+          question:
+            type: multiple-choice
+            prompt: How many times does a 300 ms trailing debounce run for five keystrokes 100 ms apart?
+            options:
+              - {id: once, label: "Once, 300 ms after the last keystroke"}
+              - {id: five, label: "Five times"}
+              - {id: twice, label: "Twice"}
+            answer:
+              correctOptionIds: [once]
+              explanation: "Each keystroke resets the timer, so only the final one survives for 300 ms."
+          hints:
+            - "Each new call cancels the pending one."
+
+  - id: iq-fe-short-performance-budget
+    format: short-response
+    subjects: [complexity]
+    languages: [javascript]
+    seniority: [senior, staff]
+    estMinutes: 4
+    interviewer: "A product page got slow after a redesign. How would you find out why before changing code?"
+    keyPoints:
+      - {point: "Measure first with real tools (Performance panel, Lighthouse, Web Vitals)", terms: [measure, profile, performance panel, lighthouse, web vitals, lcp, inp, devtools]}
+      - {point: "Compare against a baseline or the previous version", terms: [baseline, before, previous, compare, regression]}
+      - {point: "Look at network weight and main-thread work", terms: [bundle, network, main thread, javascript, long task, images, size]}
+    misconceptions:
+      - {statement: "Start by rewriting the slowest-looking component", correction: "Profile first; intuition about bottlenecks is often wrong."}
+    modelAnswer: >-
+      I'd measure before touching code: record a Performance profile and
+      Lighthouse run, and check field Web Vitals such as LCP and INP. Comparing
+      against the previous release shows what regressed, usually bundle size,
+      large images or long main-thread tasks, and that tells me where to look.
+    hints:
+      - "What would you look at before forming a theory?"
+
+  # ── System design ───────────────────────────────────────────────────────
+  - id: iq-fe-design-infinite-feed
+    format: design
+    subjects: [system-design]
+    languages: [javascript]
+    seniority: [senior, staff]
+    estMinutes: 8
+    interviewer: "Let's design the client side of an infinite news feed that must stay smooth on low-end phones."
+    stages:
+      - interviewer: "First, how should the client load more items?"
+        question:
+          type: multiple-choice
+          prompt: How should the feed load more items?
+          options:
+            - {id: cursor, label: "Cursor-based pagination triggered by an IntersectionObserver sentinel"}
+            - {id: offset-scroll, label: "Offset pagination triggered by a scroll event handler on every pixel"}
+            - {id: all, label: "Load the whole feed up front"}
+          answer:
+            correctOptionIds: [cursor]
+            explanation: "Cursors stay stable while new items arrive, and IntersectionObserver avoids per-pixel scroll work."
+      - interviewer: "After a few hundred items the page gets sluggish. What do you change?"
+        question:
+          type: multiple-choice
+          prompt: What keeps a long feed fast?
+          options:
+            - {id: virtualise, label: "Virtualise the list so only visible rows are in the DOM"}
+            - {id: shadow, label: "Wrap each item in a shadow root"}
+            - {id: bigger, label: "Increase the page size"}
+          answer:
+            correctOptionIds: [virtualise]
+            explanation: "Keeping DOM size bounded keeps layout, style and memory costs flat as the user scrolls."
+    wrapUp:
+      interviewer: "Summarise your design and one trade-off."
+      keyPoints:
+        - {point: "Cursor pagination with an observer", terms: [cursor, intersectionobserver, observer, sentinel]}
+        - {point: "List virtualisation / bounded DOM", terms: [virtual, windowing, recycle, visible rows, bounded]}
+        - {point: "A trade-off (scroll restoration, find-in-page, accessibility)", terms: [trade-off, tradeoff, scroll position, find in page, accessibility, complexity]}
+      modelAnswer: >-
+        Load pages with a cursor when a sentinel near the bottom intersects,
+        and virtualise the list so only visible rows stay in the DOM. The
+        trade-off is complexity: scroll restoration, find-in-page and screen
+        reader navigation need extra work with virtualisation.
+    hints:
+      - "Think about how items load and how many stay in the DOM."
+
+  - id: iq-fe-short-let-const-var
+    format: short-response
+    subjects: [javascript-core]
+    languages: [javascript]
+    seniority: [junior, mid]
+    estMinutes: 3
+    interviewer: "How do let, const and var differ, and which do you reach for by default?"
+    keyPoints:
+      - {point: "var is function-scoped; let and const are block-scoped", terms: [block, function scope, function-scoped, block-scoped, scope]}
+      - {point: "const prevents reassignment (not mutation)", terms: [reassign, cannot change, mutate, mutation, binding]}
+      - {point: "Default to const, use let when reassigning", terms: [default to const, prefer const, const by default, use let when, const first]}
+    misconceptions:
+      - {statement: "const makes objects immutable", correction: "const stops the variable being reassigned; the object it points to can still change."}
+    modelAnswer: >-
+      var is function-scoped and hoisted, while let and const are
+      block-scoped. const stops the binding from being reassigned but doesn't
+      freeze the value, so objects can still be mutated. I default to const
+      and switch to let only when I need to reassign.
+    hints:
+      - "Think about scope first, then reassignment."
+
+  - id: iq-fe-short-event-delegation
+    format: short-response
+    subjects: [dom]
+    languages: [javascript]
+    seniority: [junior, mid, senior]
+    estMinutes: 3
+    interviewer: "What is event delegation, and why is it useful for a long list?"
+    keyPoints:
+      - {point: "One listener on a common ancestor", terms: [parent, ancestor, container, one listener, single listener]}
+      - {point: "Relies on event bubbling and event.target", terms: [bubbl, event.target, target, closest]}
+      - {point: "Works for items added later and saves memory", terms: [added later, dynamic, new items, memory, fewer listeners]}
+    misconceptions:
+      - {statement: "Delegation needs a listener on every child", correction: "The point is a single listener on the parent that inspects event.target."}
+    modelAnswer: >-
+      Event delegation puts one listener on a common parent and uses bubbling
+      plus event.target (often with closest) to work out which child was
+      clicked. For a long list that means fewer listeners, less memory, and
+      items added later work without extra wiring.
+    hints:
+      - "Where does a click event travel after it fires on a list item?"
+
+  - id: iq-fe-short-equality
+    format: short-response
+    subjects: [javascript-core]
+    languages: [javascript]
+    seniority: [junior, mid]
+    estMinutes: 2
+    interviewer: "Why do most style guides prefer === over ==?"
+    keyPoints:
+      - {point: "== performs type coercion before comparing", terms: [coerc, convert, type conversion, loose]}
+      - {point: "=== compares type and value without conversion", terms: [strict, same type, type and value, without conversion, no conversion]}
+      - {point: "Coercion causes surprising results", terms: [surpris, unexpected, bugs, "0 == ''", confusing, edge case]}
+    modelAnswer: >-
+      == converts the operands to a common type before comparing, which leads
+      to surprising results such as 0 == ''. === compares type and value with
+      no conversion, so it's predictable and easier to review.
+    hints:
+      - "What does == do to the types of its operands?"
+
+  - id: iq-fe-review-async-foreach
+    format: choice
+    kind: code-review
+    subjects: [async]
+    languages: [javascript]
+    seniority: [junior, mid, senior]
+    interviewer: "This function should save every item, then report done. What's wrong with it?"
+    code:
+      language: javascript
+      source: |
+        async function saveAll(items) {
+          items.forEach(async (item) => {
+            await save(item)
+          })
+          console.log('done')
+        }
+    question:
+      type: multiple-choice
+      prompt: Why does 'done' log before the saves finish?
+      options:
+        - {id: foreach, label: "forEach ignores the promises its callback returns, so nothing waits for them"}
+        - {id: await-save, label: "save needs to be wrapped in try/catch"}
+        - {id: async-fn, label: "saveAll can't be async"}
+      answer:
+        correctOptionIds: [foreach]
+        explanation: >-
+          forEach doesn't await async callbacks. Use for...of with await to
+          save in order, or await Promise.all(items.map(save)) to save in
+          parallel.
+    hints:
+      - "What does forEach do with the return value of its callback?"
+
+  - id: iq-fe-review-null-check
+    format: choice
+    kind: code-review
+    subjects: [javascript-core]
+    languages: [javascript]
+    seniority: [junior, mid]
+    interviewer: "This helper shows a default label. Which input exposes a bug?"
+    code:
+      language: javascript
+      source: |
+        function labelFor(count) {
+          return (count || 'No') + ' items'
+        }
+    question:
+      type: multiple-choice
+      prompt: Which call returns the wrong label?
+      options:
+        - {id: zero, label: "labelFor(0) returns 'No items' instead of '0 items'"}
+        - {id: five, label: "labelFor(5)"}
+        - {id: undefined, label: "labelFor(undefined)"}
+      answer:
+        correctOptionIds: [zero]
+        explanation: >-
+          || falls back for every falsy value, including 0. Use ?? (nullish
+          coalescing) so only null and undefined use the default.
+    hints:
+      - "Which numbers are falsy?"

@@ -167,3 +167,44 @@ fixture fails in both browser Judgment and QuickJS.
 - Ship schema/API changes that silently drop catalog fields such as `topic`.
 - Expand curriculum by changing the learning engine / API / frontend unless the gate proves a real contract gap.
 - Weaken tests to accommodate content.
+
+## Interview content (Interview V2)
+
+Interviews live under `content/interview/` (spec: `docs/25-interview-v2-spec.md`).
+
+| File | Holds |
+|---|---|
+| `taxonomy.yaml` | Roles, languages (`executable: true` only for JavaScript), technologies, subjects (with Learn sections and Knowledge sets used for recommendations) |
+| `conversation.yaml` | Default interviewer dialogue: acknowledgements, clarifications per format, repeat and hint lines |
+| `banks/*.yaml` | Reusable items, plus `includes:` that reference existing Knowledge quiz sets and Learn challenges |
+| `blueprints/*.yaml` | One interview each: interviewer, intro and outro, sections that select items by subject, format, kind, language and technology, with a count per length |
+
+**Rules**
+
+- **Don't copy.**
+  - To reuse a Knowledge question, use `ref: knowledge:<questionId>` or a
+    `source: knowledge` include.
+  - Coding items are `ref: learn:<challengeId>` (or a `source: learn`
+    include with LeetCode `patterns:` and `difficulty:`). The Learn challenge
+    supplies checks and hints.
+- **Ids.** Authored item ids start with `iq-`. They must not collide with
+  Learn ids or the reserved route words `setup`, `room`, `review`,
+  `history` and `local`.
+- **Formats.**
+  - `choice`: with `kind: concept | interpretation | code-review` and an
+    optional `code:` snippet.
+  - `coding`
+  - `short-response`: requires `keyPoints` (each with `terms`) and a
+    `modelAnswer`.
+  - `design`: `stages` of choice questions plus a `wrapUp`.
+- **Teaching material.** Every choice answer needs an `explanation`. Add
+  `hints:` and, where the defaults don't fit, `clarifications:`.
+- **Follow-ups.** `followUps:` fire deterministically, at most three per
+  item and one level deep:
+  - `correct`, `incorrect`, `partial`, `answered`
+  - `passed` or `failed` for coding
+  - `selected:<optionId>`
+- **Coverage.** `pnpm content:gate` dry-runs every blueprint at every
+  advertised seniority and length (and for each custom subject). A section
+  that can't be filled fails the gate: author more items or lower its count.
+- **Interviews never award XP, mastery or curriculum completion.**

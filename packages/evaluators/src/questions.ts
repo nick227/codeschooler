@@ -1,0 +1,53 @@
+import type { Question, InterviewQuestion } from '@code-trainer/content-schema'
+
+type AnyQuestion = Pick<Question, 'answer'> | Pick<InterviewQuestion, 'answer'>
+
+/**
+ * Shared Judgment for selection questions (Knowledge and Interview).
+ * `selected` holds option ids; 'true'/'false' for true-false; item ids in
+ * order for ordering; 'leftId:rightId' pairs for matching.
+ */
+export function matchQuestionAnswer(question: AnyQuestion, selected: readonly string[]): boolean {
+  const answer = question.answer as Question['answer']
+  let expected: string[]
+  let orderMatters = false
+  if ('correctOptionIds' in answer) expected = [...answer.correctOptionIds].sort()
+  else if ('value' in answer) expected = [String(answer.value)]
+  else if ('orderedItemIds' in answer) { expected = answer.orderedItemIds; orderMatters = true }
+  else expected = answer.pairs.map((pair) => `${pair.leftId}:${pair.rightId}`)
+  const actual = orderMatters ? [...selected] : [...selected].sort()
+  return expected.length === actual.length && expected.every((value, index) => value === actual[index])
+}
+
+/** Labels of the correct answer, for review and coaching. */
+export function correctAnswerLabels(question: InterviewQuestion | Question): string[] {
+  const answer = question.answer as Question['answer']
+  if ('value' in answer) return [answer.value ? 'True' : 'False']
+  if ('correctOptionIds' in answer && 'options' in question) {
+    return answer.correctOptionIds.map((id) => question.options.find((option) => option.id === id)?.label ?? id)
+  }
+  if ('orderedItemIds' in answer && 'items' in question) {
+    return answer.orderedItemIds.map((id) => question.items.find((item) => item.id === id)?.label ?? id)
+  }
+  if ('pairs' in answer && 'left' in question) {
+    return answer.pairs.map((pair) => `${question.left.find((l) => l.id === pair.leftId)?.label ?? pair.leftId} → ${question.right.find((r) => r.id === pair.rightId)?.label ?? pair.rightId}`)
+  }
+  return []
+}
+
+export interface KeyPointLike { point: string; terms: readonly string[] }
+
+function normalise(text: string) {
+  return text.toLowerCase().replace(/[^a-z0-9+#.=']+/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
+/**
+ * Deterministic key-point coverage for short written or spoken answers.
+ * A point counts as mentioned when any of its terms appears at the start of a
+ * word, so stems such as `bubbl` match 'bubbles' and 'bubbling'.
+ * This is an educational signal, not a grade.
+ */
+export function keyPointCoverage(text: string, keyPoints: readonly KeyPointLike[]): boolean[] {
+  const haystack = ` ${normalise(text)}`
+  return keyPoints.map((keyPoint) => keyPoint.terms.some((term) => haystack.includes(` ${normalise(term)}`)))
+}

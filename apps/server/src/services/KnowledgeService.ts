@@ -1,3 +1,4 @@
+import { matchQuestionAnswer } from '@code-trainer/evaluators'
 import { db, Prisma } from '@code-trainer/db'
 import { getQuestionPrivate, listQuizSets } from '@code-trainer/learning-engine'
 import type { Question } from '@code-trainer/content-schema'
@@ -70,12 +71,5 @@ export class KnowledgeService {
 }
 
 function answerMatches(question: Question, selected: string[]) {
-  let expected: string[]
-  let orderMatters = false
-  if ('correctOptionIds' in question.answer) expected = [...question.answer.correctOptionIds].sort()
-  else if ('value' in question.answer) expected = [String(question.answer.value)]
-  else if ('orderedItemIds' in question.answer) { expected = question.answer.orderedItemIds; orderMatters = true }
-  else expected = question.answer.pairs.map((pair: { leftId: string; rightId: string }) => `${pair.leftId}:${pair.rightId}`)
-  const actual = orderMatters ? selected : [...selected].sort()
-  return expected.length === actual.length && expected.every((value, index) => value === actual[index])
+  return matchQuestionAnswer(question, selected)
 }

@@ -1,6 +1,6 @@
 # 25 — Interview V2 Specification (I01)
 
-**Date:** 2026-12-13 · **Status:** for review · **Supersedes:** the Interview sections of older product docs.
+**Date:** 2026-12-13 · **Status:** approved (refinements in §0) · **Supersedes:** the Interview sections of older product docs.
 **Research:** [`research/browser-speech.md`](research/browser-speech.md)
 
 Interview V2 is a virtual technical interview simulator. A candidate picks
@@ -12,6 +12,93 @@ explanations and links back into Learn.
 
 It is **not** another exercise catalog. Questions and coding challenges come
 from reusable banks; an interview is a *composition* of them.
+
+---
+
+## 0. Approved decisions and refinements
+
+Approved for implementation. This section overrides anything below that
+disagrees with it.
+
+**Locked decisions**
+- Interviews award **no XP and no mastery** in the initial release.
+- Anonymous sessions stay **on the device** until the candidate chooses
+  "Save to account". The server then re-evaluates every response before
+  storing it.
+- **JavaScript** is the only executable coding language. Other languages and
+  technologies get conceptual, code-interpretation, code-review and
+  discussion questions, with no runtime.
+- The text-only pilot (I02–I08) is an internal acceptance milestone.
+  Browser-native speech (I09–I10) is part of the initial public release.
+- No paid AI, hosted transcription or ElevenLabs during I02–I13. Their
+  boundaries exist as interfaces with deterministic or null
+  implementations, and I14–I19 fill them in.
+
+**Two roles: Interviewer and Coach**
+
+| | Interviewer | Coach |
+|---|---|---|
+| Purpose | Conducts the interview | Teaches from the candidate's performance |
+| Says | Introductions, questions, clarifications, examples, constraints, coding assignments, acknowledgements, transitions, follow-ups, conclusion | Explanations, correct answers, key points covered or missed, misconceptions, model answers, code-review notes, what to study next |
+| Never | Reveals answers or grades during a Mock interview | Asks interview questions or changes the plan |
+| Source today | Authored script lines (`conversation.yaml`, blueprints, items) | Authored explanations, key points, misconceptions and model answers, plus deterministic key-point coverage |
+| Future AI | `InterviewerDialogue` provider rephrases lines and generates follow-ups inside the orchestrator's turn boundary | `CoachProvider` adds feedback and a conversational review chat |
+
+The roles share the conversation record, speech output and storage, but
+they are separate modules with separate message speakers (`interviewer`,
+`coach`, `candidate`, `event`).
+
+**Modes**
+- **Guided interview:** after each answer, the Coach adds a short message
+  to the conversation (correct or not, the explanation, and key points
+  covered or missed). Hints are allowed.
+- **Mock interview:** the Interviewer only acknowledges answers neutrally.
+  Coaching waits for the review. Hints are still available, and each one is
+  recorded and shown in the review.
+
+**Conversational architecture**
+- The session is a **conversation**, not a series of screens. A pure
+  orchestrator (`packages/interview-engine`) turns
+  `(state, candidate event, evaluation result)` into the next state and new
+  conversation entries. It runs in the browser for responsiveness; the
+  server holds the authoritative plan and results.
+- **Authored dialogue:**
+  - an introduction per blueprint
+  - section transitions
+  - acknowledgements per result, picked deterministically from a seeded list
+  - clarifications, examples and constraints per item, with defaults per
+    format
+  - follow-up questions
+  - a conclusion
+- **Candidate requests:** *Repeat*, *Clarify*, *Example*, *Constraints* and
+  *Hint*. Each one is recorded as a candidate entry and answered with an
+  Interviewer entry.
+- **Deterministic branching:** an item's `followUps` fire on structured
+  results: `correct`, `incorrect`, `partial`, `answered`,
+  `selected:<optionId>`, and for coding, `passed` / `failed`. Follow-up
+  items are declared in content and planned with the session. The server
+  accepts a follow-up response only if the plan lists it.
+- **Conversation record:** a chronological list of entries
+  `{speaker, kind, text, itemId?, at}`. Kinds include `question`,
+  `clarification`, `hint`, `answer`, `acknowledgement`, `coaching`,
+  `transition`, and events such as `run` and `skip`. It is stored with the
+  session (size-capped) and shown as the Transcript tab and in the review.
+- **Review conversation:** the review offers a Coach discussion panel. Today
+  it answers deterministic requests per question ("Why is this the answer?",
+  "Show a stronger answer", "What should I study?") from authored material
+  through the same `CoachProvider` interface that the AI Coach will
+  implement in I15–I16.
+
+**Interface**
+- The catalog keeps the shared two-column layout. The room uses Run / Submit
+  / Next for coding, and Submit / Next elsewhere. The coding activity reuses
+  the Learn `EditorSurface`, browser runner and Judgment.
+- The interviewer tile shows only initials, name and title, with no
+  decorative avatar.
+
+**Data model adjustment:** `InterviewResponse` is unique per
+`(sessionId, itemId)`, because an item appears at most once per plan,
+follow-ups included. The session stores `transcript` as JSON.
 
 ---
 
@@ -548,10 +635,6 @@ JavaScript, standard length) before voice and breadth.
 
 ---
 
-## Decisions requested
+## Decisions
 
-1. Confirm that interviews award **no XP and no mastery** in V1 (§4.4).
-2. Confirm anonymous interviews are **local-only** until sign-in (§4.5).
-3. Confirm the release scope: **JavaScript-centred collections**, with
-   other languages conceptual-only until a runtime decision (§8).
-4. Confirm the **I02–I08 text-only pilot** before voice (§9).
+All four I01 decisions were approved, with the refinements recorded in §0.
