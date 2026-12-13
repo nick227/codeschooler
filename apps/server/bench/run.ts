@@ -14,7 +14,7 @@ import { writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { matchFactualAnswer } from '@code-trainer/evaluators'
 import { ASSESSMENT_INSTRUCTIONS, ASSESSMENT_JSON_SCHEMA, quoteAppears, validateAssessment, type Assessment } from '../src/ai/assessment'
-import { APPROVED_MODELS, costMicros, loadAiConfig, reservationMicros } from '../src/ai/config'
+import { APPROVED_MODELS, costMicros, inputBytes, loadAiConfig, reservationMicros } from '../src/ai/config'
 import { renderInput } from '../src/ai/gateway'
 import { MockProvider } from '../src/ai/providers/mock'
 import { OpenAiProvider } from '../src/ai/providers/openai'
@@ -144,7 +144,7 @@ export function projectCostUsd(models: string[]): number {
     if (!price) throw new Error(`Model ${model} is not on the approved list`)
     for (const job of jobs()) {
       const input = renderInput(job.task, job.data)
-      micros += reservationMicros(price, job.instructions.length + input.length, policy(job.feature).maxOutputTokens)
+      micros += reservationMicros(price, inputBytes(job.instructions, input, JSON.stringify(job.schema)), policy(job.feature).maxOutputTokens)
     }
   }
   return Number(micros) / 1_000_000

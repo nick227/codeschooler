@@ -210,7 +210,7 @@ export class ConsultationService {
     const gateway = this.gateway()
     const consents = await gateway.consents(userId)
     return {
-      available: gateway.isAvailable('resume-analysis'),
+      available: gateway.isAvailable('resume-analysis', userId),
       consent: consents.includes('resume'),
       usedToday: await gateway.usedToday(userId, 'resume-analysis'),
       dailyQuota: gateway.policy('resume-analysis').dailyQuota,

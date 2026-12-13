@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { db } from '@code-trainer/db'
 import { loadAiConfig, type AiConfig } from './config'
-import { AiGateway, evidenceKey, utcPeriod } from './gateway'
+import { AiGateway, evidenceKey, renderInput, utcPeriod } from './gateway'
 import { MockProvider, registerMockScript } from './providers/mock'
 import type { AiError } from './types'
 
@@ -131,6 +131,39 @@ describe('AI gateway (A02)', () => {
     expect(error).toMatchObject({ statusCode: 413 })
   })
 
+  it('opens a real provider to listed internal accounts only, by default', async () => {
+    const internal = await user()
+    const outsider = await user()
+    const openai = loadAiConfig({ AI_ENABLED: 'true', AI_PROVIDER: 'openai', AI_INTERNAL_USER_IDS: ` ${internal} ,` })
+    expect(openai).toMatchObject({ access: 'internal', internalUserIds: [internal] })
+    expect(loadAiConfig({ AI_ENABLED: 'true', AI_PROVIDER: 'openai' }).internalUserIds).toEqual([])
+    const provider = new MockProvider()
+    const gateway = new AiGateway({ ...openai, features: config().features }, provider, clock())
+    expect(gateway.isAvailable('interview-assessment', internal)).toBe(true)
+    expect(gateway.isAvailable('interview-assessment', outsider)).toBe(false)
+    expect(gateway.isAvailable('interview-assessment')).toBe(false)
+    expect(await rejection(run(gateway, outsider))).toMatchObject({ statusCode: 503, code: 'ai-disabled' })
+    expect(provider.calls).toHaveLength(0)
+    await run(gateway, internal)
+    expect(provider.calls).toHaveLength(1)
+  })
+
+  it('reserves a true upper bound: billed tokens can never exceed the bytes sent', async () => {
+    const now = clock()
+    const provider = new MockProvider()
+    const gateway = new AiGateway(priced(1), provider, now)
+    const userId = await user()
+    const text = 'é€🙂'.repeat(500)
+    // Report the worst possible usage: one token per byte sent, and the full output allowance.
+    const bytes = Buffer.byteLength('x') + Buffer.byteLength(renderInput('Task.', { text })) + Buffer.byteLength(JSON.stringify({ type: 'object' }))
+    // The old estimate (characters ÷ 3) would have reserved for ~700 input tokens.
+    expect(bytes).toBeGreaterThan(Math.ceil(text.length / 3) * 6)
+    provider.next({ kind: 'fail', outcome: { ok: false, failure: 'incomplete', charged: 'yes', retryable: false, usage: { inputTokens: bytes, cachedInputTokens: 0, outputTokens: 3000 } } })
+    await run(gateway, userId, 9, { prompt: () => ({ instructions: 'x', input: 'Task.', data: { text }, schemaName: 'echo', schema: { type: 'object' } }) }).catch(() => {})
+    const ledger = await db.aiRequest.findFirstOrThrow({ where: { userId } })
+    expect(ledger.costMicros! <= ledger.reservedMicros).toBe(true)
+  })
+
   it('enforces the daily quota from the ledger', async () => {
     const provider = new MockProvider()
     const gateway = new AiGateway(config(), provider, clock())
@@ -145,7 +178,7 @@ describe('AI gateway (A02)', () => {
 
   it('reserves the worst case atomically and refuses when the monthly budget is spent', async () => {
     const now = clock()
-    // Worst case per request: ceil(~13 chars / 3) × $1 + 3000 × $5 per 1M tokens ≈ 15,005 micro-dollars.
+    // Worst case per request: (~340 bytes sent incl. schema and framing) × $1 + 3000 × $5 per 1M tokens ≈ 15,340 micro-dollars.
     const provider = new MockProvider()
     const gateway = new AiGateway(priced(0.04), provider, now)
     const userIds = await Promise.all([user(), user(), user(), user()])

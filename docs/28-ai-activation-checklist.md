@@ -4,6 +4,45 @@ Paid AI is **off**. Every step below needs explicit authorization from the
 product owner. Nothing in the codebase sends a paid request until steps 1–5
 are done.
 
+## Decisions (2026-12-13)
+
+- OpenAI is the primary provider; no other providers.
+- Model: the least expensive suitable model on our account, `gpt-6-luna`
+  ($0.10 / $0.01 / $0.50 per 1M tokens: input / cached input / output). Another
+  model is evaluated only if it fails the quality bar.
+- Benchmark cap **$1**; internal monthly cap **$5** (`AI_MONTHLY_BUDGET_USD=5`).
+  Both are proposals until the budget is confirmed; no paid request is sent
+  before then.
+- Internal accounts only (`AI_ACCESS=internal`, `AI_INTERNAL_USER_IDS`), with
+  synthetic candidate data. Public access stays disabled.
+- Features: personalized feedback, résumé analysis, consultation summaries.
+
+## Verified (2026-12-13)
+
+- `OPENAI_API_KEY` is in the root `.env`, which is git-ignored and has never
+  been committed. The web build reads only `VITE_`-prefixed variables from
+  `apps/web`, so the key cannot reach the browser; builds, test results and
+  logs contain no copy of it. The server logs method and URL only.
+- The key lists 96 models; all approved models are available.
+- Pricing, model capabilities (Responses API, Structured Outputs, reasoning
+  effort), data terms (no training by default; abuse logs up to 30 days;
+  Responses stores application state 30 days unless `store: false`, which we
+  always send) re-checked on developers.openai.com.
+- The application budget is the hard stop, not OpenAI's alerts:
+  - every request reserves its worst case with one conditional UPDATE, so
+    concurrent requests cannot overshoot together;
+  - the worst case is a true upper bound: UTF-8 bytes of instructions,
+    input and schema (every token is at least one byte) plus the full output
+    allowance, reasoning included;
+  - ambiguous failures (timeouts, 5xx) are booked at the full reservation;
+  - a crash between reserving and settling leaves the reservation counted
+    (fails closed).
+- `AI_ACCESS` defaults to `internal` whenever `AI_PROVIDER=openai`; unlisted
+  users see the features as unavailable and the gateway refuses them before
+  anything is sent.
+- Projected worst case on `gpt-6-luna`: benchmark $0.023; about $0.01 per
+  live request at the input and output caps.
+
 ## 0. What turning it on changes
 
 | Workflow | Paid requests |
@@ -57,12 +96,12 @@ AI_MONTHLY_BUDGET_USD=<cap> # hard stop; reservations are atomic
 # AI_QUOTA_<NAME>, AI_MAX_OUTPUT_<NAME>
 ```
 
-- [ ] Start with one feature enabled (suggest `INTERVIEW_ASSESSMENT`), the
-      others `false`.
+- [ ] Internal phase: all three features on, `AI_ACCESS=internal`,
+      `AI_INTERNAL_USER_IDS=<internal test account ids>`.
 - [ ] Keep the default daily quotas (assessment 2, résumé analysis 1,
       summary 1) until usage data says otherwise (D5).
-- [ ] Set the OpenAI project's own monthly limit at or below
-      `AI_MONTHLY_BUDGET_USD` as a second guard.
+- [ ] Optionally set an OpenAI project budget alert as a notification. It is
+      not a hard stop; the application budget is.
 
 ## 4. Staged rollout
 

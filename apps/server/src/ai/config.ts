@@ -22,6 +22,14 @@ export interface AiConfig {
   enabled: boolean
   provider: 'mock' | 'openai'
   monthlyBudgetUsd: number
+  /**
+   * 'internal': only the listed user ids can use AI features (everyone else
+   * sees them as unavailable). 'public': every consenting signed-in user.
+   * Defaults to 'internal' with the OpenAI provider, so a real provider is
+   * never opened to the public by accident.
+   */
+  access: 'internal' | 'public'
+  internalUserIds: string[]
   staleClaimMs: number
   models: Record<string, ModelPrice>
   features: Record<AiFeature, FeaturePolicy>
@@ -74,6 +82,8 @@ export function loadAiConfig(env: NodeJS.ProcessEnv = process.env): AiConfig {
     enabled,
     provider,
     monthlyBudgetUsd: number(env.AI_MONTHLY_BUDGET_USD, 0),
+    access: env.AI_ACCESS === 'public' ? 'public' : env.AI_ACCESS === 'internal' || provider === 'openai' ? 'internal' : 'public',
+    internalUserIds: (env.AI_INTERNAL_USER_IDS ?? '').split(',').map((id) => id.trim()).filter(Boolean),
     staleClaimMs: 120_000,
     models: APPROVED_MODELS,
     features,
@@ -81,9 +91,19 @@ export function loadAiConfig(env: NodeJS.ProcessEnv = process.env): AiConfig {
 }
 
 /** Worst-case cost of one request in micro-dollars. */
-export function reservationMicros(price: ModelPrice, inputChars: number, maxOutputTokens: number): bigint {
-  const inputTokens = Math.ceil(inputChars / 3)
-  return BigInt(Math.ceil(inputTokens * price.input + maxOutputTokens * price.output))
+/**
+ * Worst-case cost in micro-dollars. Every token is at least one UTF-8 byte,
+ * so the byte length of everything sent (instructions, input and the JSON
+ * schema, which the provider also bills as input) is a true upper bound on
+ * input tokens; output is capped by max_output_tokens, reasoning included.
+ * A fixed allowance covers per-message framing.
+ */
+export function reservationMicros(price: ModelPrice, inputBytes: number, maxOutputTokens: number): bigint {
+  return BigInt(Math.ceil((inputBytes + 256) * price.input + maxOutputTokens * price.output))
+}
+
+export function inputBytes(...parts: string[]): number {
+  return parts.reduce((total, part) => total + Buffer.byteLength(part, 'utf8'), 0)
 }
 
 /** Actual cost in micro-dollars from reported usage. */

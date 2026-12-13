@@ -138,7 +138,7 @@ export class AssessmentService {
     const cached = await gateway.cached<Assessment>('interview-assessment', userId, evidence)
     const demo = cached ? (await db.aiResult.findUnique({ where: { id: cached.resultId }, select: { model: true } }))?.model === 'mock' : false
     return {
-      available: gateway.isAvailable('interview-assessment'),
+      available: gateway.isAvailable('interview-assessment', userId),
       consent: consents.includes('interview'),
       usedToday: await gateway.usedToday(userId, 'interview-assessment'),
       dailyQuota: gateway.policy('interview-assessment').dailyQuota,

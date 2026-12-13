@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { db } from '@code-trainer/db'
-import { costMicros, loadAiConfig, reservationMicros, type AiConfig, type FeaturePolicy } from './config'
+import { costMicros, inputBytes, loadAiConfig, reservationMicros, type AiConfig, type FeaturePolicy } from './config'
 import { MockProvider } from './providers/mock'
 import { OpenAiProvider } from './providers/openai'
 import { aiError, type AiFeature, type AiProvider, type ConsentScope, type ProviderOutcome, type Usage } from './types'
@@ -78,8 +78,11 @@ export class AiGateway {
     return this.config.features[feature]
   }
 
-  isAvailable(feature: AiFeature): boolean {
-    return this.config.enabled && this.policy(feature).enabled && this.config.models[this.policy(feature).model] !== undefined
+  /** Whether a feature can run, for this user when one is given. Internal access admits listed users only. */
+  isAvailable(feature: AiFeature, userId?: string): boolean {
+    if (!(this.config.enabled && this.policy(feature).enabled && this.config.models[this.policy(feature).model] !== undefined)) return false
+    if (this.config.access === 'internal') return userId !== undefined && this.config.internalUserIds.includes(userId)
+    return true
   }
 
   // ── Consent ───────────────────────────────────────────────────────────────
@@ -114,7 +117,7 @@ export class AiGateway {
     const policy = this.policy(feature)
 
     // 1. Kill switches and configuration.
-    if (!this.isAvailable(feature)) throw aiError(503, 'ai-disabled', 'Personalized AI feedback is not available right now.')
+    if (!this.isAvailable(feature, userId)) throw aiError(503, 'ai-disabled', 'Personalized AI feedback is not available right now.')
     const price = this.config.models[policy.model]!
 
     // 2. Consent.
@@ -132,7 +135,7 @@ export class AiGateway {
     // reservation measure exactly what is sent.
     const authored = run.prompt()
     const prompt = { ...authored, input: renderInput(authored.input, authored.data) }
-    const inputChars = prompt.instructions.length + prompt.input.length
+    const sentBytes = inputBytes(prompt.instructions, prompt.input, JSON.stringify(prompt.schema))
     if (prompt.input.length > policy.maxInputChars) {
       throw aiError(413, 'input-too-large', 'This is too long to analyse in one request. Shorten the longest answers and try again.')
     }
@@ -153,7 +156,7 @@ export class AiGateway {
     }
 
     // 7. Reserve the worst case atomically, then 8. dispatch.
-    const reserved = reservationMicros(price, inputChars, policy.maxOutputTokens)
+    const reserved = reservationMicros(price, sentBytes, policy.maxOutputTokens)
     const period = utcPeriod(this.now())
     if (!await this.reserve(period, reserved)) {
       await this.release(claimId)
