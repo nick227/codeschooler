@@ -22,8 +22,7 @@ export async function aiStatus(userId: string, gateway = aiGateway()) {
   const features = await Promise.all(AI_FEATURES.map(async (feature) => ({
     feature,
     available: gateway.isAvailable(feature, userId),
-    usedToday: await gateway.usedToday(userId, feature),
-    dailyQuota: gateway.policy(feature).dailyQuota,
+    ...await gateway.usage(userId, feature),
     consent: gateway.policy(feature).consent as ConsentScope[],
   })))
   return { enabled: gateway.config.enabled, features, consents }

@@ -51,7 +51,7 @@ export interface ConsultationSummary {
 export interface ConsultationOverview {
   resume: ResumeInfo | null
   preview: Redaction | null
-  ai: { available: boolean; consent: boolean; usedToday: number; dailyQuota: number }
+  ai: { available: boolean; consent: boolean; usedToday: number; dailyQuota: number; usedThisMonth: number; monthlyQuota: number; remaining: number; limitedBy: 'day' | 'month' | null }
   analysis: {
     createdAt: string
     demo: boolean
@@ -212,8 +212,7 @@ export class ConsultationService {
     return {
       available: gateway.isAvailable('resume-analysis', userId),
       consent: consents.includes('resume'),
-      usedToday: await gateway.usedToday(userId, 'resume-analysis'),
-      dailyQuota: gateway.policy('resume-analysis').dailyQuota,
+      ...await gateway.usage(userId, 'resume-analysis'),
     }
   }
 

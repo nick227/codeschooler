@@ -12,7 +12,7 @@ async function stub(page: Page, options: { available: boolean; consent?: boolean
   const calls = { consent: 0, assess: 0 }
   let consent = options.consent ?? false
   let assessment: unknown = null
-  const state = () => ({ available: options.available, consent, usedToday: assessment ? 1 : 0, dailyQuota: 2, ineligible: null, includesResume: false, assessment })
+  const state = () => ({ available: options.available, consent, usedToday: assessment ? 1 : 0, dailyQuota: 2, usedThisMonth: assessment ? 1 : 0, monthlyQuota: 3, remaining: assessment ? 1 : 2, limitedBy: null, ineligible: null, includesResume: false, assessment })
   await page.route('**/auth/me', (route) => route.fulfill({ json: { data: user } }))
   await page.route('**/telemetry**', (route) => route.fulfill({ status: 204, body: '' }))
   await page.route('**/interview/sessions/s1/review', (route) => route.fulfill({ json: { data: fixture.review } }))

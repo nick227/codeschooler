@@ -22,6 +22,7 @@ const LegacyRedirectPage = lazy(() => import('../features/legacy/LegacyRedirectP
 const KnowledgeQuizPage = lazy(() => import('../features/knowledge/KnowledgeQuizPage').then((module) => ({ default: module.KnowledgeQuizPage })))
 const AdminContentListPage = lazy(() => import('../features/admin/AdminContentListPage').then((module) => ({ default: module.AdminContentListPage })))
 const AdminContentEditorPage = lazy(() => import('../features/admin/AdminContentEditorPage').then((module) => ({ default: module.AdminContentEditorPage })))
+const AdminAiUsagePage = lazy(() => import('../features/admin/AdminAiUsagePage').then((module) => ({ default: module.AdminAiUsagePage })))
 
 
 export function App() {
@@ -34,6 +35,7 @@ export function App() {
         <Route path="/admin/content/generate" element={<AdminContentListPage />} />
         <Route path="/admin/content/:id" element={<AdminContentEditorPage />} />
         <Route path="/admin/taxonomy" element={<AdminContentListPage />} />
+        <Route path="/admin/ai" element={<AdminAiUsagePage />} />
 
         <Route path="/learn" element={<LearnCatalogPage />} />
         <Route path="/learn/:trackId/:sectionId/complete" element={<LearnModuleCompletePage />} />

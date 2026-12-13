@@ -85,17 +85,49 @@ résumé and answers; `bench/live-internal.ts`):
   feedback is shown.
 - Total spend: $0.034 (benchmark $0.032, live $0.0024).
 
+## Operational readiness decisions (2026-12-13)
+
+Internal activation is accepted.
+
+- Keep `gpt-6-luna` as the default model; no other models for now.
+- Keep internal-only access. Public access waits for hands-on product
+  acceptance.
+- Spending is monitored in Admin (section 7), from the existing ledger.
+- Usage is limited by monthly allowances alongside the daily abuse limits.
+  Both are configuration, not subscription terms.
+- Investigate Zero Data Retention eligibility before public résumé
+  processing (section 6).
+- Grow the benchmark progressively. Paid runs need separate authorization.
+- No further AI capabilities for now.
+
+**Proposed allowances (starting points, not final terms):**
+
+| Feature | Free / trial | Premium |
+|---|---:|---:|
+| Standard interviews, authored coaching, viewing stored results | Unlimited, AI-free | Unlimited, AI-free |
+| Personalized interview feedback | 3 / month | 50 / month |
+| Résumé analysis | 1 / month | 5 / month |
+| Consultation summary | 1 / month | 5 / month |
+
+The defaults are the free/trial column. There are no subscription tiers in
+the codebase yet; a premium tier would set the per-feature allowance
+(`AI_MONTHLY_QUOTA_<NAME>`) for its accounts once entitlements exist. The
+daily limits (2 feedback, 1 analysis, 1 summary) remain as a short-term
+abuse control (`AI_QUOTA_<NAME>`); a request needs room under both.
+
 ## Remaining blockers for public access
 
-1. Record the Zero Data Retention decision (section 1) and update the
-   privacy notice for AI processing.
-2. Grow the benchmark well beyond 11 AI cases (more roles, weaker answers,
-   longer résumés, PDF and DOCX extraction) and re-run before opening up.
-3. Decide public quotas and the public monthly cap (D5); today's defaults
-   are 2 feedback, 1 analysis and 1 summary per user per day.
-4. Add an internal view or alert for the ledger (ambiguous charges,
-   failures, spend against the cap); today it is read from the database.
+1. Hands-on product acceptance of the Resume Consultant, interviews and
+   personalized feedback.
+2. Zero Data Retention: request eligibility through OpenAI sales and record
+   the outcome (section 6); update the privacy notice for AI processing.
+3. Run the expanded benchmark (23 AI cases; worst case $0.049 per pass) once
+   authorized, then keep growing it: PDF and Word résumés, longer résumés,
+   more roles.
+4. Confirm public allowances and the public monthly cap.
 5. Then set `AI_ACCESS=public`.
+
+Done: spending and failure monitoring (Admin → AI Usage, section 7).
 
 ## 0. What turning it on changes
 
@@ -133,8 +165,18 @@ Anonymous candidates never reach any of these.
       generic overlap < 0.6, 0 validation failures.
 - [ ] If none meets it, do not escalate automatically: tune the prompt or
       cases, bump the prompt version and re-run within a new approved cap.
-- [ ] Grow the synthetic set (`apps/server/bench/cases.ts`, currently 11 AI
-      cases and 6 deterministic ones) before trusting small differences.
+- [ ] Grow the synthetic set (`apps/server/bench/cases.ts`) before trusting
+      small differences. It has 23 AI cases and 6 deterministic ones. The 12
+      added on 2026-12-13 emphasize personalization (a senior answer that
+      stops at TTLs, an unconventional outbox answer, an introduction that
+      never says why this role), grounding (an empty second answer, a wrong
+      event-loop explanation, career-change and junior résumés that must
+      not be upgraded) and not restating authored guidance (a complete
+      answer whose feedback should not repeat the authored tips), plus
+      injection in a code comment and in a résumé skills line. Projected
+      worst case on `gpt-6-luna`: $0.049 per pass, $0.146 for `--repeat 3`;
+      past runs cost about a fifth of the worst case. **Not run: needs a
+      separate authorization.**
 
 ## 3. Configuration
 
@@ -147,20 +189,22 @@ OPENAI_API_KEY=…            # secret store, not .env in the repo
 AI_MODEL=<chosen model>
 AI_MONTHLY_BUDGET_USD=<cap> # hard stop; reservations are atomic
 # Optional per feature: AI_FEATURE_<NAME>_ENABLED, AI_MODEL_<NAME>,
-# AI_QUOTA_<NAME>, AI_MAX_OUTPUT_<NAME>
+# AI_QUOTA_<NAME> (per UTC day), AI_MONTHLY_QUOTA_<NAME> (per UTC month),
+# AI_MAX_OUTPUT_<NAME>
 ```
 
 - [ ] Internal phase: all three features on, `AI_ACCESS=internal`,
       `AI_INTERNAL_USER_IDS=<internal test account ids>`.
-- [ ] Keep the default daily quotas (assessment 2, résumé analysis 1,
-      summary 1) until usage data says otherwise (D5).
+- [ ] Defaults: daily limits 2 / 1 / 1 and monthly allowances 3 / 1 / 1
+      (feedback / analysis / summary). Internal testers who need more set
+      `AI_MONTHLY_QUOTA_<NAME>` and `AI_QUOTA_<NAME>` for the test run.
 - [ ] Optionally set an OpenAI project budget alert as a notification. It is
       not a hard stop; the application budget is.
 
 ## 4. Staged rollout
 
-- [ ] Internal accounts only for one week; review `AiRequest` rows for
-      cost, failures and ambiguous charges (`charged: unknown`).
+- [ ] Internal accounts only for one week; review Admin → AI Usage for
+      cost, failures and uncertain charges.
 - [ ] Read a sample of stored outputs (internal accounts only) for
       grounding and tone.
 - [ ] Then all signed-in candidates, one feature at a time.
@@ -171,3 +215,63 @@ AI_MONTHLY_BUDGET_USD=<cap> # hard stop; reservations are atomic
 - Spend: the monthly budget refuses new requests once reached; stored
   results stay readable.
 - Every review, consultation and interview keeps working with AI off.
+
+## 6. Provider terms and Zero Data Retention (checked 2026-12-13)
+
+Current terms, from OpenAI's [data controls guide](https://developers.openai.com/api/docs/guides/your-data)
+and [enterprise privacy page](https://openai.com/enterprise-privacy/) (updated 8 January 2026):
+
+- API data is not used for training unless the organization opts in.
+- Abuse-monitoring logs keep inputs and outputs for up to 30 days, unless
+  the law requires longer.
+- The Responses API keeps application state for 30 days by default or when
+  `store` is true. We always send `store: false`. Prompt caching may keep
+  data in GPU-local storage for up to 24 hours.
+- **Zero Data Retention (ZDR)** removes customer content from abuse logs, and
+  `store` is then always treated as false. **Modified Abuse Monitoring
+  (MAM)** removes customer content from abuse logs on every endpoint
+  (rarely excepting image and file inputs).
+- **Eligibility:** neither is self-serve. Both need "prior approval by OpenAI
+  and acceptance of additional requirements", for "a qualifying use-case".
+  No public criteria are listed. You ask through
+  [OpenAI sales](https://help.openai.com/en/articles/9047878-how-can-i-contact-sales);
+  once approved, it is set per organization or project under Settings →
+  Organization → Data controls. OpenAI may exclude specific models from
+  ZDR or MAM with advance written notice.
+- `/v1/responses` is ZDR-eligible, with limitations. The pages don't say
+  whether Structured Outputs schemas are covered; the data-residency guide
+  calls the schema "system data". Our schemas hold no candidate content.
+- Data residency (EU and other regions) also needs sales approval. It is
+  fixed per project at creation and costs 10% more on newer models.
+
+**Recommendation:** ask sales about ZDR (or MAM) for the project that will
+serve public résumé analysis, before public access. Our use is
+candidate-initiated, consented, minimized (contact details removed) and
+already sends `store: false`, which fits a qualifying use-case, but approval
+can't be assumed. If it is refused, the consent text already discloses
+30-day abuse logging; keep it accurate.
+
+- [ ] Contact OpenAI sales about ZDR / MAM; record the answer and date here.
+
+## 7. AI Usage administration
+
+Admin → **AI Usage** (`/admin/ai`, ADMIN role only). Opening it makes no AI
+request. It reads only the gateway's own records:
+
+- **Budget:** actual spend, reservations in flight, cap, remaining, percent
+  consumed (`AiBudget`).
+- **By feature and in total:** access (internal / public / off), model,
+  daily and monthly limits, succeeded / failed / uncertain requests, cache
+  hits, input / cached / output tokens, cost, and mean / p95 latency
+  (`AiRequest`).
+- **Uncertain** = ambiguous outcomes (booked at the full reservation) plus
+  reservations older than 10 minutes that never settled.
+- **Cache hits** = explicit requests answered from a stored result instead of
+  the provider (`AiCacheHit`: month, feature, count only). Opening a stored
+  result to read it is not counted.
+- **Ledger:** newest first, filterable by status and feature, 50 rows per
+  page. It shows model, prompt version, failure code, tokens, cost,
+  reservation and latency. Accounts appear only as a non-reversible
+  reference, and no prompts, answers, résumés or outputs are stored or
+  shown.
+- API: `GET /admin/ai/usage?period=YYYY-MM` and `GET /admin/ai/ledger`.

@@ -16,7 +16,7 @@ async function stub(page: Page, options: { available: boolean }): Promise<Calls>
   let consent = false
   let analysis: Record<string, unknown> | null = null
   let consultation: Record<string, unknown> | null = null
-  const overview = () => ({ resume, preview: fixture.preview, ai: { available: options.available, consent, usedToday: analysis ? 1 : 0, dailyQuota: 1 }, analysis, consultation })
+  const overview = () => ({ resume, preview: fixture.preview, ai: { available: options.available, consent, usedToday: analysis ? 1 : 0, dailyQuota: 1, usedThisMonth: analysis ? 1 : 0, monthlyQuota: 1, remaining: analysis ? 0 : 1, limitedBy: analysis ? 'month' : null }, analysis, consultation })
   await page.route('**/auth/me', (route) => route.fulfill({ json: { data: user } }))
   await page.route('**/telemetry**', (route) => route.fulfill({ status: 204, body: '' }))
   await page.route('**/ai/consent/resume', (route) => { calls.consent += 1; consent = true; return route.fulfill({ json: { data: { enabled: true, features: [], consents: ['resume'] } } }) })

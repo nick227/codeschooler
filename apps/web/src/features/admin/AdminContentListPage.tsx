@@ -201,6 +201,9 @@ export function AdminContentListPage() {
             <button onClick={() => void refetch()} className="secondary-button" style={{ minHeight: '40px', padding: '0 14px' }}>
               🔄 Refresh
             </button>
+            <Link to="/admin/ai" className="secondary-button" style={{ minHeight: '40px', padding: '0 14px' }}>
+              AI Usage
+            </Link>
             <Link to="/admin/content/new" className="primary-button" style={{ minHeight: '40px', padding: '0 18px' }}>
               + New Content Item
             </Link>

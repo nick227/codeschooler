@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useInterviewAssessment, useRequestInterviewAssessment, type InterviewAssessment } from '@code-trainer/sdk'
+import { allowanceText } from './allowance'
 
 const ASPECT = { approach: 'Approach', 'edge-cases': 'Edge cases', readability: 'Readability' } as const
 
@@ -31,10 +32,10 @@ export function PersonalFeedback({ sessionId }: { sessionId: string }) {
             </label>
           ) : null}
           <div className="resume-consult__actions">
-            <button type="button" className="primary-button" disabled={(!data.consent && !agreed) || request.isPending || data.usedToday >= data.dailyQuota} onClick={() => request.mutate({ grantConsent: !data.consent })}>
+            <button type="button" className="primary-button" disabled={(!data.consent && !agreed) || request.isPending || data.remaining === 0} onClick={() => request.mutate({ grantConsent: !data.consent })}>
               {request.isPending ? 'Preparing feedback…' : 'Get personalized feedback'}
             </button>
-            <span className="interview-muted">{data.usedToday >= data.dailyQuota ? "You've used today's feedback requests. Try again tomorrow." : `${data.dailyQuota - data.usedToday} of ${data.dailyQuota} left today`}</span>
+            <span className="interview-muted">{allowanceText(data, 'feedback requests')}</span>
           </div>
           {request.error ? <p className="interview-setup__error" role="alert">{(request.error as Error).message}</p> : null}
         </>

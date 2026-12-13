@@ -712,6 +712,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/ai/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** AI spend, budget, requests, tokens, cache hits, failures and latency by feature (administrators only) */
+        get: operations["getAdminAiUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/ai/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** AI request ledger rows, newest first (administrators only) */
+        get: operations["listAdminAiLedger"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ai/consent/{scope}": {
         parameters: {
             query?: never;
@@ -1640,7 +1674,106 @@ export interface components {
             available: boolean;
             usedToday: number;
             dailyQuota: number;
+            usedThisMonth: number;
+            /** @description Requests allowed per UTC calendar month. */
+            monthlyQuota: number;
+            /** @description Requests left under the tighter of the daily and monthly limits. */
+            remaining: number;
+            /** @description Which limit is exhausted */
+            limitedBy: ("day" | "month") | null;
             consent: ("interview" | "resume")[];
+        };
+        AiUsageTotals: {
+            requests: {
+                total: number;
+                succeeded: number;
+                failed: number;
+                /** @description Provider outcome unknown; booked at the full reservation. */
+                ambiguous: number;
+                inFlight: number;
+                /** @description Reserved more than 10 minutes ago and never settled. */
+                unsettled: number;
+            };
+            tokens: {
+                input: number;
+                cachedInput: number;
+                output: number;
+            };
+            /** @description Actual cost in micro-dollars */
+            costMicros: number;
+            inFlightReservedMicros: number;
+            /** @description Explicit requests answered from a stored result instead of the provider. */
+            cacheHits: number;
+            latency: {
+                meanMs: number;
+                p95Ms: number;
+            };
+        };
+        AiFeatureUsage: components["schemas"]["AiUsageTotals"] & {
+            /** @enum {string} */
+            feature: "interview-assessment" | "resume-analysis" | "consultation-summary";
+            enabled: boolean;
+            modelApproved: boolean;
+            model: string;
+            price: {
+                /** @description USD per 1M input tokens. */
+                input: number;
+                cachedInput: number;
+                output: number;
+            } | null;
+            promptVersion: string;
+            dailyQuota: number;
+            monthlyQuota: number;
+            maxOutputTokens: number;
+            consent: ("interview" | "resume")[];
+        };
+        /** @description Built from the gateway ledger only. Contains no candidate content and makes no AI request. */
+        AiUsageReport: {
+            /** @description YYYY-MM (UTC) */
+            period: string;
+            /** Format: date-time */
+            generatedAt: string;
+            periods: string[];
+            config: {
+                enabled: boolean;
+                /** @enum {string} */
+                provider: "mock" | "openai";
+                /** @enum {string} */
+                access: "internal" | "public";
+                internalAccounts: number;
+            };
+            budget: {
+                capMicros: number;
+                spentMicros: number;
+                reservedMicros: number;
+                remainingMicros: number;
+            };
+            /** @description Distinct accounts with at least one request this month. */
+            accounts: number;
+            features: components["schemas"]["AiFeatureUsage"][];
+            totals: components["schemas"]["AiUsageTotals"];
+        };
+        AiLedgerEntry: {
+            id: string;
+            /** @description Non-reversible account reference. */
+            account: string;
+            feature: string;
+            provider: string;
+            model: string;
+            promptVersion: string;
+            /** @enum {string} */
+            status: "reserved" | "succeeded" | "failed" | "ambiguous";
+            failure: string | null;
+            reservedMicros: number;
+            costMicros: number;
+            inputTokens: number;
+            cachedInputTokens: number;
+            outputTokens: number;
+            latencyMs: number;
+            /** Format: date-time */
+            createdAt: string;
+            settledAt: string | null;
+            unsettled: boolean;
         };
         AiStatus: {
             /** @description Paid AI is optional and off unless configured. */
@@ -1671,6 +1804,13 @@ export interface components {
             consent: boolean;
             usedToday: number;
             dailyQuota: number;
+            usedThisMonth: number;
+            /** @description Requests allowed per UTC calendar month. */
+            monthlyQuota: number;
+            /** @description Requests left under the tighter of the daily and monthly limits. */
+            remaining: number;
+            /** @description Which limit is exhausted */
+            limitedBy: ("day" | "month") | null;
             ineligible: ("not-completed" | "nothing-to-assess") | null;
             includesResume: boolean;
             assessment: components["schemas"]["InterviewAssessment"] | null;
@@ -1768,6 +1908,13 @@ export interface components {
                 consent: boolean;
                 usedToday: number;
                 dailyQuota: number;
+                usedThisMonth: number;
+                /** @description Requests allowed per UTC calendar month. */
+                monthlyQuota: number;
+                /** @description Requests left under the tighter of the daily and monthly limits. */
+                remaining: number;
+                /** @description Which limit is exhausted */
+                limitedBy: ("day" | "month") | null;
             };
             analysis: {
                 /** Format: date-time */
@@ -3257,6 +3404,76 @@ export interface operations {
                         data: components["schemas"]["AiStatus"];
                     };
                 };
+            };
+        };
+    };
+    getAdminAiUsage: {
+        parameters: {
+            query?: {
+                period?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Usage report for one month */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiUsageReport"];
+                    };
+                };
+            };
+            /** @description Not an administrator */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listAdminAiLedger: {
+        parameters: {
+            query?: {
+                period?: string;
+                feature?: string;
+                status?: "reserved" | "succeeded" | "failed" | "ambiguous";
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of ledger rows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            period: string;
+                            entries: components["schemas"]["AiLedgerEntry"][];
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+            };
+            /** @description Not an administrator */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

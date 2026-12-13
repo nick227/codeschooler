@@ -1387,13 +1387,128 @@ components:
     AiFeatureStatus:
       type: object
       additionalProperties: false
-      required: [feature, available, usedToday, dailyQuota, consent]
+      required: [feature, available, usedToday, dailyQuota, usedThisMonth, monthlyQuota, remaining, limitedBy, consent]
       properties:
         feature: { type: string, enum: [interview-assessment, resume-analysis, consultation-summary] }
         available: { type: boolean }
         usedToday: { type: integer }
         dailyQuota: { type: integer }
+        usedThisMonth: { type: integer }
+        monthlyQuota: { type: integer, description: Requests allowed per UTC calendar month. }
+        remaining: { type: integer, description: Requests left under the tighter of the daily and monthly limits. }
+        limitedBy: { description: Which limit is exhausted, when remaining is 0., oneOf: [{ type: string, enum: [day, month] }, { type: 'null' }] }
         consent: { type: array, items: { type: string, enum: [interview, resume] } }
+    AiUsageTotals:
+      type: object
+      additionalProperties: false
+      required: [requests, tokens, costMicros, inFlightReservedMicros, cacheHits, latency]
+      properties:
+        requests:
+          type: object
+          additionalProperties: false
+          required: [total, succeeded, failed, ambiguous, inFlight, unsettled]
+          properties:
+            total: { type: integer }
+            succeeded: { type: integer }
+            failed: { type: integer }
+            ambiguous: { type: integer, description: Provider outcome unknown; booked at the full reservation. }
+            inFlight: { type: integer }
+            unsettled: { type: integer, description: Reserved more than 10 minutes ago and never settled. }
+        tokens:
+          type: object
+          additionalProperties: false
+          required: [input, cachedInput, output]
+          properties:
+            input: { type: integer }
+            cachedInput: { type: integer }
+            output: { type: integer }
+        costMicros: { type: integer, description: Actual cost in micro-dollars, from reported usage. }
+        inFlightReservedMicros: { type: integer }
+        cacheHits: { type: integer, description: Explicit requests answered from a stored result instead of the provider. }
+        latency:
+          type: object
+          additionalProperties: false
+          required: [meanMs, p95Ms]
+          properties:
+            meanMs: { type: integer }
+            p95Ms: { type: integer }
+
+    AiFeatureUsage:
+      allOf:
+        - $ref: '#/components/schemas/AiUsageTotals'
+        - type: object
+          required: [feature, enabled, modelApproved, model, price, promptVersion, dailyQuota, monthlyQuota, maxOutputTokens, consent]
+          properties:
+            feature: { type: string, enum: [interview-assessment, resume-analysis, consultation-summary] }
+            enabled: { type: boolean }
+            modelApproved: { type: boolean }
+            model: { type: string }
+            price:
+              oneOf:
+                - type: object
+                  required: [input, cachedInput, output]
+                  properties:
+                    input: { type: number, description: USD per 1M input tokens. }
+                    cachedInput: { type: number }
+                    output: { type: number }
+                - type: 'null'
+            promptVersion: { type: string }
+            dailyQuota: { type: integer }
+            monthlyQuota: { type: integer }
+            maxOutputTokens: { type: integer }
+            consent: { type: array, items: { type: string, enum: [interview, resume] } }
+
+    AiUsageReport:
+      type: object
+      description: Built from the gateway ledger only. Contains no candidate content and makes no AI request.
+      required: [period, generatedAt, periods, config, budget, accounts, features, totals]
+      properties:
+        period: { type: string, description: YYYY-MM (UTC) }
+        generatedAt: { type: string, format: date-time }
+        periods: { type: array, items: { type: string } }
+        config:
+          type: object
+          required: [enabled, provider, access, internalAccounts]
+          properties:
+            enabled: { type: boolean }
+            provider: { type: string, enum: [mock, openai] }
+            access: { type: string, enum: [internal, public] }
+            internalAccounts: { type: integer }
+        budget:
+          type: object
+          required: [capMicros, spentMicros, reservedMicros, remainingMicros]
+          properties:
+            capMicros: { type: integer }
+            spentMicros: { type: integer }
+            reservedMicros: { type: integer }
+            remainingMicros: { type: integer }
+        accounts: { type: integer, description: Distinct accounts with at least one request this month. }
+        features: { type: array, items: { $ref: '#/components/schemas/AiFeatureUsage' } }
+        totals: { $ref: '#/components/schemas/AiUsageTotals' }
+
+    AiLedgerEntry:
+      type: object
+      additionalProperties: false
+      required: [id, account, feature, provider, model, promptVersion, status, failure, reservedMicros, costMicros, inputTokens, cachedInputTokens, outputTokens, latencyMs, createdAt, settledAt, unsettled]
+      properties:
+        id: { type: string }
+        account: { type: string, description: Non-reversible account reference. }
+        feature: { type: string }
+        provider: { type: string }
+        model: { type: string }
+        promptVersion: { type: string }
+        status: { type: string, enum: [reserved, succeeded, failed, ambiguous] }
+        failure: { oneOf: [{ type: string }, { type: 'null' }] }
+        reservedMicros: { type: integer }
+        costMicros: { type: integer }
+        inputTokens: { type: integer }
+        cachedInputTokens: { type: integer }
+        outputTokens: { type: integer }
+        latencyMs: { type: integer }
+        createdAt: { type: string, format: date-time }
+        settledAt: { oneOf: [{ type: string, format: date-time }, { type: 'null' }] }
+        unsettled: { type: boolean }
+
     AiStatus:
       type: object
       additionalProperties: false
@@ -1427,12 +1542,16 @@ components:
     InterviewAssessmentState:
       type: object
       additionalProperties: false
-      required: [available, consent, usedToday, dailyQuota, ineligible, includesResume, assessment]
+      required: [available, consent, usedToday, dailyQuota, usedThisMonth, monthlyQuota, remaining, limitedBy, ineligible, includesResume, assessment]
       properties:
         available: { type: boolean }
         consent: { type: boolean }
         usedToday: { type: integer }
         dailyQuota: { type: integer }
+        usedThisMonth: { type: integer }
+        monthlyQuota: { type: integer, description: Requests allowed per UTC calendar month. }
+        remaining: { type: integer, description: Requests left under the tighter of the daily and monthly limits. }
+        limitedBy: { description: Which limit is exhausted, when remaining is 0., oneOf: [{ type: string, enum: [day, month] }, { type: 'null' }] }
         ineligible:
           oneOf:
             - { type: string, enum: [not-completed, nothing-to-assess] }
@@ -1582,12 +1701,16 @@ components:
             - type: 'null'
         ai:
           type: object
-          required: [available, consent, usedToday, dailyQuota]
+          required: [available, consent, usedToday, dailyQuota, usedThisMonth, monthlyQuota, remaining, limitedBy]
           properties:
             available: { type: boolean }
             consent: { type: boolean }
             usedToday: { type: integer }
             dailyQuota: { type: integer }
+            usedThisMonth: { type: integer }
+            monthlyQuota: { type: integer, description: Requests allowed per UTC calendar month. }
+            remaining: { type: integer, description: Requests left under the tighter of the daily and monthly limits. }
+            limitedBy: { description: Which limit is exhausted, when remaining is 0., oneOf: [{ type: string, enum: [day, month] }, { type: 'null' }] }
         analysis:
           oneOf:
             - type: object
@@ -2780,6 +2903,52 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: '#/components/schemas/AiStatus' }
+  /admin/ai/usage:
+    get:
+      operationId: getAdminAiUsage
+      summary: AI spend, budget, requests, tokens, cache hits, failures and latency by feature (administrators only)
+      tags: [admin, ai]
+      parameters:
+        - { in: query, name: period, schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' } }
+      responses:
+        '200':
+          description: Usage report for one month
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/AiUsageReport' }
+        '403': { description: Not an administrator }
+  /admin/ai/ledger:
+    get:
+      operationId: listAdminAiLedger
+      summary: AI request ledger rows, newest first (administrators only)
+      tags: [admin, ai]
+      parameters:
+        - { in: query, name: period, schema: { type: string } }
+        - { in: query, name: feature, schema: { type: string } }
+        - { in: query, name: status, schema: { type: string, enum: [reserved, succeeded, failed, ambiguous] } }
+        - { in: query, name: cursor, schema: { type: string } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        '200':
+          description: One page of ledger rows
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [period, entries, nextCursor]
+                    properties:
+                      period: { type: string }
+                      entries: { type: array, items: { $ref: '#/components/schemas/AiLedgerEntry' } }
+                      nextCursor: { oneOf: [{ type: string }, { type: 'null' }] }
+        '403': { description: Not an administrator }
   /ai/consent/{scope}:
     parameters:
       - name: scope

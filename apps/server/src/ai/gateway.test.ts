@@ -22,7 +22,7 @@ function config(overrides: Partial<AiConfig> = {}, env: Record<string, string> =
 /** A priced model behind the mock provider, for budget tests. */
 function priced(monthlyBudgetUsd: number, quota = 50): AiConfig {
   const base = config({ monthlyBudgetUsd })
-  return { ...base, features: { ...base.features, 'interview-assessment': { ...base.features['interview-assessment'], model: 'gpt-6.1-terra', dailyQuota: quota } } }
+  return { ...base, features: { ...base.features, 'interview-assessment': { ...base.features['interview-assessment'], model: 'gpt-6.1-terra', dailyQuota: quota, monthlyQuota: quota } } }
 }
 
 registerMockScript('interview-assessment', (data) => ({ echo: (data as { n: number }).n }))
@@ -57,6 +57,7 @@ beforeAll(async () => { await db.$connect() })
 afterAll(async () => {
   await db.user.deleteMany({ where: { id: { in: users } } })
   await db.aiBudget.deleteMany({ where: { period: { gte: '2090-01' } } })
+  await db.aiCacheHit.deleteMany({ where: { period: { gte: '2090-01' } } })
 })
 
 describe('AI gateway (A02)', () => {
@@ -174,6 +175,44 @@ describe('AI gateway (A02)', () => {
     expect(provider.calls).toHaveLength(2)
     // A refused request doesn't block a later retry once the quota resets.
     expect(await db.aiResult.findMany({ where: { userId, status: 'pending' } })).toHaveLength(0)
+  })
+
+  it('enforces the monthly allowance separately from the daily limit, and renews it each month', async () => {
+    const provider = new MockProvider()
+    const base = config()
+    const limited: AiConfig = { ...base, features: { ...base.features, 'interview-assessment': { ...base.features['interview-assessment'], dailyQuota: 10, monthlyQuota: 2 } } }
+    const userId = await user()
+    const march = new Date(Date.UTC(2095, 2, 20, 12))
+    const gateway = new AiGateway(limited, provider, () => march)
+    await run(gateway, userId, 1)
+    expect(await gateway.usage(userId, 'interview-assessment')).toMatchObject({ usedToday: 1, usedThisMonth: 1, remaining: 1, limitedBy: null })
+    await run(gateway, userId, 2)
+    const refused = await rejection(run(gateway, userId, 3))
+    expect(refused).toMatchObject({ statusCode: 429, code: 'quota-exceeded' })
+    expect(refused.message).toContain('month')
+    expect(await gateway.usage(userId, 'interview-assessment')).toMatchObject({ remaining: 0, limitedBy: 'month' })
+    expect(provider.calls).toHaveLength(2)
+    // A new month renews the allowance; the ledger is the only counter.
+    const april = new AiGateway(limited, provider, () => new Date(Date.UTC(2095, 3, 1, 0, 5)))
+    expect(await april.usage(userId, 'interview-assessment')).toMatchObject({ usedThisMonth: 0, remaining: 2, limitedBy: null })
+    await expect(run(april, userId, 3)).resolves.toMatchObject({ cached: false })
+    await db.aiRequest.deleteMany({ where: { userId } })
+  })
+
+  it('counts requests answered from a stored result, without user or evidence', async () => {
+    const provider = new MockProvider()
+    const now = clock()
+    const gateway = new AiGateway(config(), provider, now)
+    const userId = await user()
+    await run(gateway, userId, 4)
+    expect(await db.aiCacheHit.findUnique({ where: { period_feature: { period: utcPeriod(now()), feature: 'interview-assessment' } } })).toBeNull()
+    await run(gateway, userId, 4)
+    await run(gateway, userId, 4)
+    // Reading a stored result for display is not a request, so it isn't counted.
+    await gateway.cached('interview-assessment', userId, { n: 4 })
+    const row = await db.aiCacheHit.findUnique({ where: { period_feature: { period: utcPeriod(now()), feature: 'interview-assessment' } } })
+    expect(row).toEqual({ period: utcPeriod(now()), feature: 'interview-assessment', hits: 2 })
+    expect(provider.calls).toHaveLength(1)
   })
 
   it('reserves the worst case atomically and refuses when the monthly budget is spent', async () => {

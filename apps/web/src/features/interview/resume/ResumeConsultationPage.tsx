@@ -4,6 +4,7 @@ import { consultationApi, useConsultation, useConsultationMutation, useCurrentUs
 import { AppShell } from '../../../components/AppShell'
 import { ErrorState, LoadingState } from '../../../components/AsyncState'
 import { ConsultationRoom } from './ConsultationRoom'
+import { allowanceText } from '../allowance'
 
 const GROUP_TITLE = { fact: 'In your résumé', inference: 'Interpretations', opportunity: 'Opportunities' } as const
 const SOURCE_LABEL = { documented: 'Documented', clarification: 'Your correction', inference: 'AI interpretation' } as const
@@ -100,7 +101,7 @@ function AnalysisSection({ data }: { data: ConsultationOverview }) {
   if (!data.ai.available) {
     return <section className="resume-consult__analysis" aria-label="Personalized analysis"><h2>Personalized analysis</h2><p className="interview-muted">Personalized résumé analysis isn't available right now. The consultation below works without it.</p></section>
   }
-  const exhausted = data.ai.usedToday >= data.ai.dailyQuota
+  const exhausted = data.ai.remaining === 0
   return (
     <section className="resume-consult__analysis" aria-label="Personalized analysis">
       <h2>Personalized analysis <span className="interview-chip">Optional</span></h2>
@@ -116,7 +117,7 @@ function AnalysisSection({ data }: { data: ConsultationOverview }) {
       </label>
       <div className="resume-consult__actions">
         <button type="button" className="primary-button" disabled={!agreed || analyze.isPending || exhausted} onClick={() => analyze.mutate([])}>{analyze.isPending ? 'Analysing…' : 'Analyse my résumé'}</button>
-        <span className="interview-muted">{exhausted ? 'You have used today\'s analysis. Try again tomorrow.' : `${data.ai.dailyQuota - data.ai.usedToday} of ${data.ai.dailyQuota} left today`}</span>
+        <span className="interview-muted">{allowanceText(data.ai, 'analyses')}</span>
       </div>
       {analyze.error ? <p className="interview-setup__error" role="alert">{(analyze.error as Error).message}</p> : null}
     </section>

@@ -13,7 +13,10 @@ export interface FeaturePolicy {
   consent: ConsentScope[]
   maxInputChars: number
   maxOutputTokens: number
+  /** Short-term abuse control: requests per user per UTC day. */
   dailyQuota: number
+  /** Allowance: requests per user per UTC calendar month. */
+  monthlyQuota: number
   timeoutMs: number
   reasoningEffort: ReasoningEffort
 }
@@ -45,9 +48,9 @@ export const APPROVED_MODELS: Record<string, ModelPrice> = {
 }
 
 const FEATURE_DEFAULTS: Record<AiFeature, Omit<FeaturePolicy, 'enabled' | 'model'>> = {
-  'interview-assessment': { promptVersion: 'assessment-2', consent: ['interview'], maxInputChars: 24_000, maxOutputTokens: 3_000, dailyQuota: 2, timeoutMs: 60_000, reasoningEffort: 'low' },
-  'resume-analysis': { promptVersion: 'resume-analysis-1', consent: ['resume'], maxInputChars: 24_000, maxOutputTokens: 4_000, dailyQuota: 1, timeoutMs: 60_000, reasoningEffort: 'low' },
-  'consultation-summary': { promptVersion: 'consultation-summary-1', consent: ['resume'], maxInputChars: 20_000, maxOutputTokens: 2_000, dailyQuota: 1, timeoutMs: 45_000, reasoningEffort: 'low' },
+  'interview-assessment': { promptVersion: 'assessment-2', consent: ['interview'], maxInputChars: 24_000, maxOutputTokens: 3_000, dailyQuota: 2, monthlyQuota: 3, timeoutMs: 60_000, reasoningEffort: 'low' },
+  'resume-analysis': { promptVersion: 'resume-analysis-1', consent: ['resume'], maxInputChars: 24_000, maxOutputTokens: 4_000, dailyQuota: 1, monthlyQuota: 1, timeoutMs: 60_000, reasoningEffort: 'low' },
+  'consultation-summary': { promptVersion: 'consultation-summary-1', consent: ['resume'], maxInputChars: 20_000, maxOutputTokens: 2_000, dailyQuota: 1, monthlyQuota: 1, timeoutMs: 45_000, reasoningEffort: 'low' },
 }
 
 const envKey = (feature: AiFeature) => feature.toUpperCase().replace(/-/g, '_')
@@ -74,6 +77,7 @@ export function loadAiConfig(env: NodeJS.ProcessEnv = process.env): AiConfig {
       enabled: flag(env[`AI_FEATURE_${key}_ENABLED`], true),
       model: provider === 'mock' ? 'mock' : (env[`AI_MODEL_${key}`] ?? defaultModel),
       dailyQuota: number(env[`AI_QUOTA_${key}`], defaults.dailyQuota),
+      monthlyQuota: number(env[`AI_MONTHLY_QUOTA_${key}`], defaults.monthlyQuota),
       maxOutputTokens: number(env[`AI_MAX_OUTPUT_${key}`], defaults.maxOutputTokens),
     }
     return [feature, policy]
@@ -90,7 +94,6 @@ export function loadAiConfig(env: NodeJS.ProcessEnv = process.env): AiConfig {
   }
 }
 
-/** Worst-case cost of one request in micro-dollars. */
 /**
  * Worst-case cost in micro-dollars. Every token is at least one UTF-8 byte,
  * so the byte length of everything sent (instructions, input and the JSON

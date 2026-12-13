@@ -40,6 +40,10 @@ export interface AssessmentState {
   consent: boolean
   usedToday: number
   dailyQuota: number
+  usedThisMonth: number
+  monthlyQuota: number
+  remaining: number
+  limitedBy: 'day' | 'month' | null
   /** Why the assessment can't run for this interview, if it can't. */
   ineligible: 'not-completed' | 'nothing-to-assess' | null
   /** Whether résumé findings would be included (résumé-informed interview, résumé consent, résumé not deleted). */
@@ -141,8 +145,7 @@ export class AssessmentService {
     return {
       available: gateway.isAvailable('interview-assessment', userId),
       consent: consents.includes('interview'),
-      usedToday: await gateway.usedToday(userId, 'interview-assessment'),
-      dailyQuota: gateway.policy('interview-assessment').dailyQuota,
+      ...await gateway.usage(userId, 'interview-assessment'),
       ineligible: session.status !== 'COMPLETED' ? 'not-completed' : evidence.discussion.length + evidence.coding.length === 0 ? 'nothing-to-assess' : null,
       includesResume,
       assessment: cached ? this.view(cached.value, cached.createdAt, demo, evidence, questions, new Set(((session.summary as { recommendations?: Array<{ subjectId: string }> } | null)?.recommendations ?? []).map((entry) => entry.subjectId))) : null,

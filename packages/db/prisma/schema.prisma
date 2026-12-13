@@ -550,6 +550,16 @@ model AiResult {
   @@index([userId, status])
 }
 
+// Requests answered from a stored result instead of the provider, per month
+// and feature. Aggregate only: no user, evidence or content.
+model AiCacheHit {
+  period  String @db.VarChar(7) // YYYY-MM (UTC)
+  feature String @db.VarChar(64)
+  hits    Int    @default(0)
+
+  @@id([period, feature])
+}
+
 // Monthly spend: reservations are taken atomically before dispatch.
 model AiBudget {
   period         String   @id // YYYY-MM (UTC)

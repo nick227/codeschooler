@@ -7,7 +7,7 @@ import { aiError, type AiFeature, type AiProvider, type ConsentScope, type Provi
 
 // The one place paid AI requests are made (docs/27 §5). In order:
 // kill switches → consent → cached result → input limit → claim (dedupe and
-// one in-flight request per user) → daily quota → atomic budget reservation →
+// one in-flight request per user) → daily and monthly quotas → atomic budget reservation →
 // dispatch (no SDK retries) → settle actual cost → validate → store.
 
 export interface AiPrompt {
@@ -62,6 +62,7 @@ export function evidenceKey(evidence: unknown): string {
 
 export const utcPeriod = (date: Date) => date.toISOString().slice(0, 7)
 const startOfUtcDay = (date: Date) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()))
+export const startOfUtcMonth = (date: Date) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1))
 
 export function createProvider(config: AiConfig): AiProvider {
   return config.provider === 'openai' ? new OpenAiProvider() : new MockProvider()
@@ -104,6 +105,29 @@ export class AiGateway {
     return db.aiRequest.count({ where: { userId, feature, createdAt: { gte: startOfUtcDay(this.now()) } } })
   }
 
+  async usedThisMonth(userId: string, feature: AiFeature): Promise<number> {
+    return db.aiRequest.count({ where: { userId, feature, createdAt: { gte: startOfUtcMonth(this.now()) } } })
+  }
+
+  /** Usage against both limits, and how many requests remain under the tighter one. */
+  async usage(userId: string, feature: AiFeature) {
+    const policy = this.policy(feature)
+    const [usedToday, usedThisMonth] = await Promise.all([this.usedToday(userId, feature), this.usedThisMonth(userId, feature)])
+    const remaining = Math.max(0, Math.min(policy.dailyQuota - usedToday, policy.monthlyQuota - usedThisMonth))
+    const limitedBy: 'day' | 'month' | null = remaining > 0 ? null : usedThisMonth >= policy.monthlyQuota ? 'month' : 'day'
+    return { usedToday, dailyQuota: policy.dailyQuota, usedThisMonth, monthlyQuota: policy.monthlyQuota, remaining, limitedBy }
+  }
+
+  /** Count an explicit request answered from a stored result (a provider call avoided). Aggregate only: no user, no evidence. */
+  private async countCacheHit(feature: AiFeature) {
+    const period = utcPeriod(this.now())
+    try {
+      await db.$executeRaw`INSERT INTO AiCacheHit (period, feature, hits) VALUES (${period}, ${feature}, 1) ON DUPLICATE KEY UPDATE hits = hits + 1`
+    } catch {
+      // Monitoring only: never fail a learner's request over a counter.
+    }
+  }
+
   // ── Results ───────────────────────────────────────────────────────────────
 
   /** A stored, ready result for this evidence, without any request. */
@@ -128,7 +152,10 @@ export class AiGateway {
     const key = evidenceKey(run.evidence)
     const where = { userId_feature_evidenceKey: { userId, feature, evidenceKey: key } }
     const existing = await db.aiResult.findUnique({ where })
-    if (existing?.status === 'ready') return { resultId: existing.id, value: existing.output as T, cached: true, createdAt: existing.createdAt }
+    if (existing?.status === 'ready') {
+      await this.countCacheHit(feature)
+      return { resultId: existing.id, value: existing.output as T, cached: true, createdAt: existing.createdAt }
+    }
 
     // 4. Input limit: refuse rather than split into more billable calls. The
     // evidence itself is rendered into the input here, so the limit and the
@@ -146,10 +173,10 @@ export class AiGateway {
       const inFlight = await db.aiResult.count({ where: { userId, status: 'pending', updatedAt: { gt: new Date(Date.now() - this.config.staleClaimMs) } } })
       if (inFlight > 1) throw aiError(409, 'in-progress', 'Another analysis is already running. Try again when it finishes.')
 
-      // 6. Daily quota, from the ledger.
-      if (await this.usedToday(userId, feature) >= policy.dailyQuota) {
-        throw aiError(429, 'quota-exceeded', "You've reached today's limit for this feature. It resets at midnight UTC.")
-      }
+      // 6. Monthly allowance and daily abuse limit, both from the ledger.
+      const usage = await this.usage(userId, feature)
+      if (usage.limitedBy === 'month') throw aiError(429, 'quota-exceeded', "You've used this month's allowance for this feature. It renews on the 1st (UTC).")
+      if (usage.limitedBy === 'day') throw aiError(429, 'quota-exceeded', "You've reached today's limit for this feature. It resets at midnight UTC.")
     } catch (error) {
       await this.release(claimId)
       throw error
