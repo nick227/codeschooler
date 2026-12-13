@@ -81,6 +81,17 @@ export function linkProjectModules(vfs: VirtualFileSystem, entryPath: string, op
         throw new ModuleResolutionError(`Cannot resolve module ${path}`)
       }
     }
+    if (path.endsWith('.json') && !Object.prototype.hasOwnProperty.call(builtins, path)) {
+      // JSON modules: validated here, then exposed as a default export. The
+      // text stays on the same lines so runtime errors map back to the file.
+      try {
+        JSON.parse(source)
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        throw new ModuleResolutionError(`Invalid JSON in ${path}: ${message}`)
+      }
+      source = `export default ${source.trim() ? source : 'null'};`
+    }
     const module = parseModule(path, source, builtins)
     for (const item of module.imports) {
       checkBoundary(path, item.from, options)

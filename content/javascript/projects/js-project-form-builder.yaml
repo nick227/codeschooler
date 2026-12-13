@@ -1,396 +1,279 @@
 id: js-project-form-builder
-revision: 1
+revision: 2
 category: engineering.practices
 title: Form Builder
 description: >-
-  Build a small signup form core — validate fields, collect errors, and show
-  feedback in the preview.
-skills:
-  - javascript.defensive_coding
-  - javascript.error_handling
-  - javascript.objects
-  - javascript.arrays
-  - javascript.strings
-  - javascript.functions
-  - javascript.conditionals
-  - javascript.dom_selection
+  Build a signup form generated from a JSON schema: pure validation rules,
+  field-level error messages, an accessible summary, and a schema you extend
+  with a new field without touching the rendering code.
+skills: [javascript.defensive_coding, javascript.error_handling, javascript.objects, javascript.arrays, javascript.strings, javascript.functions, javascript.conditionals, javascript.dom_selection, javascript.dom_events, javascript.modules_boundaries]
+application:
+  kind: application
+  difficulty: easy
+  technologies: [html, css, javascript, json, modules]
+  buildSummary: A schema-driven signup form with validation, field errors, and a submitted summary.
+  outcomes:
+    - The form's fields come from data/signup.json, not hard-coded HTML.
+    - Validation rules are pure functions that work for any schema.
+    - Each invalid field explains what is wrong, and a summary lists what to fix.
+    - Adding a password field is a JSON change plus one new rule.
+  tree: form-builder
+  entry:
+    html: /index.html
+    js: /js/main.js
+    css: [/styles.css]
+  runtime:
+    network: false
+    storage: false
+    timers: false
+    dom: true
+    virtualApi: false
+  defaultOpen: [/js/validators.js, /data/signup.json, /js/renderForm.js, /js/main.js]
 milestones:
   - id: js-project-form-builder-validate-email
-    revision: 1
+    revision: 2
     title: Validate Email
-    summary: Accept a simple email shape or return an error code.
+    summary: Decide whether a string looks like an email address.
+    focusPaths: [/js/validators.js]
+    evaluate: /__checks__/rules.js
+    requirements:
+      - validateEmail(value) returns { ok true } for text with exactly one "@" and text on both sides.
+      - Anything else, including non-strings, returns { ok false, error "invalid-email" }.
+    solutionNotes: >-
+      Splitting on "@" turns the rule into counting: exactly two parts means
+      exactly one "@", and both parts must be non-empty. The typeof guard
+      returns early for missing values so split never runs on undefined. Real
+      email validation is famously hard; this rule catches typos without
+      rejecting unusual but valid addresses.
     challenge:
       id: js-project-form-email-001
-      revision: 1
+      revision: 2
       language: javascript
       title: Validate Email
       instruction: >-
-        Complete `validateEmail(value)` so it returns `{ ok: true }` when `value`
-        is a string containing exactly one `@` with non-empty local and domain
-        parts (e.g. `a@b`). Otherwise return `{ ok: false, error: "invalid-email" }`.
-      starterCode: |
-        function validateEmail(value) {
-          // Return { ok: true } or { ok: false, error: "invalid-email" }
-        }
-      skills: [javascript.defensive_coding, javascript.strings, javascript.objects, javascript.functions, javascript.conditionals]
+        The preview already shows a form built from `data/signup.json` by
+        `js/renderForm.js` — read that file to see how. Now open
+        `js/validators.js` and complete `validateEmail(value)`: return
+        `{ ok: true }` when the value is a string with exactly one `@` and
+        text on both sides, otherwise `{ ok: false, error: "invalid-email" }`.
+      skills: [javascript.strings, javascript.conditionals, javascript.defensive_coding]
       guidance: supported
       checks:
-        - {type: functionExists, name: validateEmail}
-        - {type: functionReturns, name: validateEmail, args: ["ada@example.com"], value: {ok: true}}
-        - {type: functionReturns, name: validateEmail, args: ["nope"], value: {ok: false, error: "invalid-email"}}
-        - {type: functionReturns, name: validateEmail, args: ["@x"], value: {ok: false, error: "invalid-email"}}
-        - {type: functionReturns, name: validateEmail, args: ["a@"], value: {ok: false, error: "invalid-email"}}
+        - {type: functionReturns, name: validateEmail, args: [ada@example.com], value: {ok: true}, label: ada@example.com is valid}
+        - {type: functionReturns, name: validateEmail, args: [nope], value: {ok: false, error: invalid-email}, label: Text without @ is invalid}
+        - {type: functionReturns, name: validateEmail, args: ["@x"], value: {ok: false, error: invalid-email}, label: A missing name before @ is invalid}
+        - {type: functionReturns, name: validateEmail, args: ["a@"], value: {ok: false, error: invalid-email}, label: A missing domain after @ is invalid}
+        - {type: functionReturns, name: validateEmail, args: ["a@b@c"], value: {ok: false, error: invalid-email}, label: Two @ signs are invalid}
       hints:
         - level: 1
           message: >-
-            Understand: this is a teaching-sized check, not full RFC email. One `@`
-            with text on both sides is enough.
+            Understand: the rule has two parts — exactly one `@`, and something
+            on each side of it. Values that are not strings are invalid too.
         - level: 2
           message: >-
-            Approach: require a string, split on `@`, insist on exactly two parts,
-            both non-empty.
+            Approach: `value.split('@')` returns the pieces around each `@`.
+            One `@` means two pieces; check that neither piece is empty.
         - level: 3
           message: >-
-            Implement: `const parts = String(value).split("@");` then check
-            `parts.length === 2 && parts[0] && parts[1]`.
-        - level: 4
-          message: |
-            Solution:
-
-            function validateEmail(value) {
-              if (typeof value !== "string") {
-                return { ok: false, error: "invalid-email" };
-              }
-              const parts = value.split("@");
-              if (parts.length !== 2 || !parts[0] || !parts[1]) {
-                return { ok: false, error: "invalid-email" };
-              }
-              return { ok: true };
-            }
-      reward: {xp: 30}
-      requiresRun: false
+            Implement: guard with `typeof value !== 'string'`, then
+            `const parts = value.split('@');` and return the error when
+            `parts.length !== 2 || parts[0] === '' || parts[1] === ''`.
+      reward: {xp: 25}
       runtime: &workerRuntime
         environment: worker
         timeoutMs: 2000
         maxOutputBytes: 16384
         capabilities: {network: false, storage: false, timers: false, dom: false}
-      authoring:
-        referenceSolution: |
-          function validateEmail(value) {
-            if (typeof value !== "string") {
-              return { ok: false, error: "invalid-email" };
-            }
-            const parts = value.split("@");
-            if (parts.length !== 2 || !parts[0] || !parts[1]) {
-              return { ok: false, error: "invalid-email" };
-            }
-            return { ok: true };
-          }
-        acceptedSolutions:
-          - name: indexOf both sides
-            source: |
-              function validateEmail(value) {
-                if (typeof value !== "string") return { ok: false, error: "invalid-email" };
-                const at = value.indexOf("@");
-                if (at <= 0 || at !== value.lastIndexOf("@") || at === value.length - 1) {
-                  return { ok: false, error: "invalid-email" };
-                }
-                return { ok: true };
-              }
-        rejectedSolutions:
-          - name: any at-sign passes
-            source: |
-              function validateEmail(value) {
-                if (typeof value === "string" && value.includes("@")) return { ok: true };
-                return { ok: false, error: "invalid-email" };
-              }
 
   - id: js-project-form-builder-validate-form
-    revision: 1
-    title: Validate the Form
-    summary: Collect field errors into one result object.
+    revision: 2
+    title: Validate Any Schema
+    summary: Validate each field according to the schema that describes it.
+    focusPaths: [/js/validators.js, /data/signup.json]
+    evaluate: /__checks__/rules.js
+    requirements:
+      - validateField(field, value) returns null for a valid value, "required" for a blank required field, and "invalid-email" for a non-blank email field that fails validateEmail.
+      - Blank optional fields are valid.
+      - validateForm(schema, values) returns { ok true } or { ok false, errors } with one code per failing field.
+    solutionNotes: >-
+      validateField reads the field description rather than its name, so the
+      same code validates any schema. Trimming first means whitespace-only
+      input counts as blank. Checking "blank" before the email rule gives an
+      empty required email the clearer "required" message, and lets optional
+      fields stay empty. validateForm only collects results; building errors
+      in schema order keeps messages predictable.
     challenge:
       id: js-project-form-validate-002
-      revision: 1
+      revision: 2
       language: javascript
-      title: Validate Signup Form
+      title: Validate Any Schema
       instruction: >-
-        Complete `validateSignupForm(fields)` for `{ name, email }`. Name must be
-        a non-empty string after trim; email must pass the same rules as
-        `validateEmail`. Return `{ ok: true }` when both pass, otherwise
-        `{ ok: false, errors: { ... } }` including only failed fields with codes
-        `"required-name"` and/or `"invalid-email"`. Keep `validateEmail` as written.
-      starterCode: |
-        function validateEmail(value) {
-          if (typeof value !== "string") return { ok: false, error: "invalid-email" };
-          const parts = value.split("@");
-          if (parts.length !== 2 || !parts[0] || !parts[1]) {
-            return { ok: false, error: "invalid-email" };
-          }
-          return { ok: true };
-        }
-
-        function validateSignupForm(fields) {
-          // Return { ok: true } or { ok: false, errors: { name?, email? } }
-        }
-      skills: [javascript.defensive_coding, javascript.error_handling, javascript.objects, javascript.strings, javascript.functions, javascript.conditionals]
+        In `js/validators.js`, complete `validateField(field, value)` and
+        `validateForm(schema, values)`. Each field object comes from the
+        schema (look at `data/signup.json`). Rules: blank after trimming is
+        `"required"` only when `field.required` is true; a non-blank email
+        field that fails `validateEmail` is `"invalid-email"`; otherwise
+        return `null`. `validateForm` returns `{ ok: true }` or
+        `{ ok: false, errors: { name: code } }`.
+      skills: [javascript.objects, javascript.arrays, javascript.conditionals, javascript.functions]
       guidance: supported
       checks:
-        - {type: functionExists, name: validateSignupForm}
-        - type: functionReturns
-          name: validateSignupForm
-          args:
-            - { name: "Ada", email: "ada@example.com" }
-          value: {ok: true}
-        - type: functionReturns
-          name: validateSignupForm
-          args:
-            - { name: "  ", email: "ada@example.com" }
-          value: {ok: false, errors: {name: "required-name"}}
-        - type: functionReturns
-          name: validateSignupForm
-          args:
-            - { name: "Ada", email: "bad" }
-          value: {ok: false, errors: {email: "invalid-email"}}
-        - type: functionReturns
-          name: validateSignupForm
-          args:
-            - { name: "", email: "bad" }
-          value: {ok: false, errors: {name: "required-name", email: "invalid-email"}}
+        - {type: functionReturns, name: validateField, args: [{name: name, type: text, required: true}, "   "], value: required, label: A blank required field is "required"}
+        - {type: functionReturns, name: validateField, args: [{name: nickname, type: text}, ""], value: null, label: A blank optional field is valid}
+        - {type: functionReturns, name: validateField, args: [{name: email, type: email, required: true}, bad], value: invalid-email, label: A bad email is "invalid-email"}
+        - {type: functionReturns, name: validateBasic, args: [{name: Ada, email: ada@example.com}], value: {ok: true}, label: A complete form is valid}
+        - {type: functionReturns, name: validateBasic, args: [{name: "", email: bad}], value: {ok: false, errors: {name: required, email: invalid-email}}, label: Every failing field is reported}
       hints:
         - level: 1
           message: >-
-            Understand: forms often show every problem at once. Build an `errors`
-            object and only set `ok: true` when it stays empty.
+            Understand: a schema field like `{ "name": "email", "type": "email", "required": true }`
+            describes the rules. validateField looks at that description and
+            the value; validateForm just runs it for every field.
         - level: 2
           message: >-
-            Approach: trim `fields.name`; if empty set `errors.name`. Run
-            `validateEmail(fields.email)` and map failures to `errors.email`.
+            Approach: trim the value first. If it is empty, return `'required'`
+            when the field is required and `null` otherwise. Only then apply the
+            email rule. In validateForm, loop over `schema.fields` and collect
+            non-null codes into an `errors` object.
         - level: 3
           message: >-
-            Implement: start `const errors = {}`; fill keys; return
-            `Object.keys(errors).length === 0 ? { ok: true } : { ok: false, errors }`.
-        - level: 4
-          message: |
-            Solution:
-
-            function validateSignupForm(fields) {
-              const errors = {};
-              if (typeof fields.name !== "string" || fields.name.trim() === "") {
-                errors.name = "required-name";
-              }
-              const emailResult = validateEmail(fields.email);
-              if (!emailResult.ok) errors.email = "invalid-email";
-              if (Object.keys(errors).length === 0) return { ok: true };
-              return { ok: false, errors };
-            }
-      reward: {xp: 40}
-      requiresRun: false
+            Implement: `const code = validateField(field, values[field.name]); if (code) errors[field.name] = code;`
+            and finally `return Object.keys(errors).length === 0 ? { ok: true } : { ok: false, errors };`.
+      reward: {xp: 35}
       runtime: *workerRuntime
-      authoring:
-        referenceSolution: |
-          function validateEmail(value) {
-            if (typeof value !== "string") return { ok: false, error: "invalid-email" };
-            const parts = value.split("@");
-            if (parts.length !== 2 || !parts[0] || !parts[1]) {
-              return { ok: false, error: "invalid-email" };
-            }
-            return { ok: true };
-          }
-
-          function validateSignupForm(fields) {
-            const errors = {};
-            if (typeof fields.name !== "string" || fields.name.trim() === "") {
-              errors.name = "required-name";
-            }
-            const emailResult = validateEmail(fields.email);
-            if (!emailResult.ok) errors.email = "invalid-email";
-            if (Object.keys(errors).length === 0) return { ok: true };
-            return { ok: false, errors };
-          }
-        acceptedSolutions:
-          - name: early ok path with count
-            source: |
-              function validateEmail(value) {
-                if (typeof value !== "string") return { ok: false, error: "invalid-email" };
-                const parts = value.split("@");
-                if (parts.length !== 2 || !parts[0] || !parts[1]) {
-                  return { ok: false, error: "invalid-email" };
-                }
-                return { ok: true };
-              }
-
-              function validateSignupForm(fields) {
-                const errors = {};
-                const name = typeof fields.name === "string" ? fields.name.trim() : "";
-                if (!name) errors.name = "required-name";
-                if (!validateEmail(fields.email).ok) errors.email = "invalid-email";
-                return Object.keys(errors).length ? { ok: false, errors } : { ok: true };
-              }
-        rejectedSolutions:
-          - name: first error only
-            source: |
-              function validateEmail(value) {
-                if (typeof value !== "string") return { ok: false, error: "invalid-email" };
-                const parts = value.split("@");
-                if (parts.length !== 2 || !parts[0] || !parts[1]) {
-                  return { ok: false, error: "invalid-email" };
-                }
-                return { ok: true };
-              }
-
-              function validateSignupForm(fields) {
-                if (typeof fields.name !== "string" || fields.name.trim() === "") {
-                  return { ok: false, errors: { name: "required-name" } };
-                }
-                if (!validateEmail(fields.email).ok) {
-                  return { ok: false, errors: { email: "invalid-email" } };
-                }
-                return { ok: true };
-              }
 
   - id: js-project-form-builder-feedback
-    revision: 1
+    revision: 2
     title: Show Form Feedback
-    summary: Render success or error text into the preview.
+    summary: Show field errors and a summary when the form is submitted.
+    focusPaths: [/js/feedback.js, /js/main.js]
+    evaluate: /__checks__/app.js
+    requirements:
+      - Submitting validates the current values and never reloads the page.
+      - Each failing field shows its message under the input and marks the input aria-invalid="true".
+      - The summary reads "Please fix ..." with the failing labels, or "Thanks — your account is ready." when valid.
+      - Fixing the fields and submitting again clears the old errors.
+    solutionNotes: >-
+      main.js connects the pieces in order: read values, validate, then show
+      the result twice — next to each field and as a summary. showFieldErrors
+      visits every schema field, not just the failing ones, so errors from a
+      previous submit are cleared. aria-invalid lets screen readers announce
+      which inputs need attention, and the role="status" summary is read out
+      automatically.
     challenge:
       id: js-project-form-feedback-003
-      revision: 1
+      revision: 2
       language: javascript
       title: Show Form Feedback
       instruction: >-
-        Implement `renderFormFeedback(result)` so it creates or updates a paragraph
-        with id `form-feedback` inside `#preview-root` (reuse the node if it
-        already exists). If `result.ok` is true, set text to `Ready to submit`.
-        Otherwise set text to `Fix: ` followed by the sorted error codes joined
-        with `, ` (from `Object.values(result.errors)`). Return the text. Keep
-        `demoFormFeedback()` as written.
-      starterCode: |
-        function renderFormFeedback(result) {
-          // Upsert #form-feedback with success or "Fix: …" text
-        }
-
-        function demoFormFeedback() {
-          renderFormFeedback({ ok: false, errors: { email: "invalid-email", name: "required-name" } });
-          const errorsText = document.getElementById("form-feedback").textContent;
-          renderFormFeedback({ ok: true });
-          const okText = document.getElementById("form-feedback").textContent;
-          return [errorsText, okText];
-        }
-      skills: [javascript.dom_selection, javascript.objects, javascript.arrays, javascript.strings, javascript.functions]
+        In `js/main.js`, handle submit: read the values with `readValues`,
+        validate them with `validateForm`, then call `showFieldErrors` and
+        `renderSummary`. Complete both functions in `js/feedback.js` using the
+        ids `renderForm` creates (`#field-<name>` and `#<name>-error`). Submit
+        the form in the preview to see it work.
+      skills: [javascript.dom_selection, javascript.dom_events, javascript.objects, javascript.strings]
       guidance: supported
       checks:
-        - {type: functionExists, name: renderFormFeedback}
-        - {type: functionExists, name: demoFormFeedback}
-        - {type: functionReturns, name: demoFormFeedback, args: [], value: ["Fix: invalid-email, required-name", "Ready to submit"]}
+        - {type: functionReturns, name: submitEmpty, args: [], value: {summary: "Please fix: Name, Email", errors: {name: This field is required., email: This field is required.}, invalid: [name, email]}, label: Submitting an empty form explains both fields}
+        - {type: functionReturns, name: badEmailOnly, args: [], value: {summary: "Please fix: Email", errors: {email: Enter an email like name@example.com.}, invalid: [email]}, label: Only the bad field is marked}
+        - {type: functionReturns, name: validSubmission, args: [], value: {summary: Thanks — your account is ready., errors: {}, invalid: []}, label: A valid form shows the success summary}
+        - {type: functionReturns, name: fixingClearsErrors, args: [], value: {summary: Thanks — your account is ready., errors: {}, invalid: []}, label: Fixing the form clears the old errors}
       hints:
         - level: 1
           message: >-
-            Understand: feedback should update in place. Look up `#form-feedback`
-            first; create and append only when missing.
+            Understand: the submit handler is the conductor — it reads,
+            validates, and then asks feedback.js to show the result. feedback.js
+            never decides what is valid.
         - level: 2
           message: >-
-            Approach: upsert the paragraph, choose text from `result.ok`, sort
-            error codes for stable order, return `textContent`.
+            Approach: in showFieldErrors, loop over `schema.fields` and look up
+            `errors[field.name]`. Set the error element's text and `hidden`, and
+            add or remove `aria-invalid` on the input. In renderSummary, unhide
+            the element and build the text from the failing fields' labels.
         - level: 3
           message: >-
-            Implement: `Object.values(result.errors).slice().sort().join(", ")`
-            for the Fix line.
-        - level: 4
-          message: |
-            Solution:
-
-            function renderFormFeedback(result) {
-              const root = document.getElementById("preview-root");
-              let feedback = document.getElementById("form-feedback");
-              if (!feedback) {
-                feedback = document.createElement("p");
-                feedback.id = "form-feedback";
-                root.appendChild(feedback);
-              }
-              feedback.textContent = result.ok
-                ? "Ready to submit"
-                : "Fix: " + Object.values(result.errors).slice().sort().join(", ");
-              return feedback.textContent;
-            }
-
-            function demoFormFeedback() {
-              renderFormFeedback({ ok: false, errors: { email: "invalid-email", name: "required-name" } });
-              const errorsText = document.getElementById("form-feedback").textContent;
-              renderFormFeedback({ ok: true });
-              const okText = document.getElementById("form-feedback").textContent;
-              return [errorsText, okText];
-            }
+            Implement in main.js: `const values = readValues(form, formSchema); const result = validateForm(formSchema, values); showFieldErrors(form, formSchema, result.ok ? {} : result.errors); renderSummary(feedback, formSchema, result);`
       reward: {xp: 40}
-      requiresRun: true
-      runtime:
+      runtime: &domRuntime
         environment: dom
-        timeoutMs: 2000
+        timeoutMs: 3000
         maxOutputBytes: 16384
         capabilities: {network: false, storage: false, timers: false, dom: true}
-      authoring:
-        referenceSolution: |
-          function renderFormFeedback(result) {
-            const root = document.getElementById("preview-root");
-            let feedback = document.getElementById("form-feedback");
-            if (!feedback) {
-              feedback = document.createElement("p");
-              feedback.id = "form-feedback";
-              root.appendChild(feedback);
-            }
-            feedback.textContent = result.ok
-              ? "Ready to submit"
-              : "Fix: " + Object.values(result.errors).slice().sort().join(", ");
-            return feedback.textContent;
-          }
-
-          function demoFormFeedback() {
-            renderFormFeedback({ ok: false, errors: { email: "invalid-email", name: "required-name" } });
-            const errorsText = document.getElementById("form-feedback").textContent;
-            renderFormFeedback({ ok: true });
-            const okText = document.getElementById("form-feedback").textContent;
-            return [errorsText, okText];
-          }
-        acceptedSolutions:
-          - name: template success branch
-            source: |
-              function renderFormFeedback(result) {
-                const root = document.getElementById("preview-root");
-                let feedback = document.getElementById("form-feedback");
-                if (!feedback) {
-                  feedback = document.createElement("p");
-                  feedback.id = "form-feedback";
-                  root.appendChild(feedback);
+    fixtures:
+      rejected:
+        - name: errors are never cleared
+          files:
+            - path: /js/feedback.js
+              content: |
+                export const MESSAGES = { required: 'This field is required.', 'invalid-email': 'Enter an email like name@example.com.', 'too-short': 'This is too short.' };
+                export function showFieldErrors(form, schema, errors) {
+                  for (const [name, code] of Object.entries(errors)) {
+                    const error = form.querySelector(`#${name}-error`);
+                    error.textContent = MESSAGES[code];
+                    error.hidden = false;
+                    form.querySelector(`#field-${name}`).setAttribute('aria-invalid', 'true');
+                  }
                 }
-                if (result.ok) {
-                  feedback.textContent = "Ready to submit";
-                } else {
-                  feedback.textContent =
-                    "Fix: " + Object.values(result.errors).slice().sort().join(", ");
+                export function renderSummary(feedback, schema, result) {
+                  feedback.hidden = false;
+                  feedback.textContent = result.ok ? 'Thanks — your account is ready.' : 'Please fix: ' + schema.fields.filter((f) => result.errors[f.name]).map((f) => f.label).join(', ');
                 }
-                return feedback.textContent;
-              }
+                export function renderSubmitted() {}
 
-              function demoFormFeedback() {
-                renderFormFeedback({ ok: false, errors: { email: "invalid-email", name: "required-name" } });
-                const errorsText = document.getElementById("form-feedback").textContent;
-                renderFormFeedback({ ok: true });
-                const okText = document.getElementById("form-feedback").textContent;
-                return [errorsText, okText];
-              }
-        rejectedSolutions:
-          - name: return literal without DOM node
-            source: |
-              function renderFormFeedback(result) {
-                return result.ok ? "Ready to submit" : "Fix: invalid-email, required-name";
-              }
-
-              function demoFormFeedback() {
-                renderFormFeedback({ ok: false, errors: { email: "invalid-email", name: "required-name" } });
-                const el = document.getElementById("form-feedback");
-                const errorsText = el ? el.textContent : null;
-                renderFormFeedback({ ok: true });
-                const okEl = document.getElementById("form-feedback");
-                const okText = okEl ? okEl.textContent : null;
-                return [errorsText, okText];
-              }
+  - id: js-project-form-builder-schema
+    revision: 1
+    title: Extend the Schema
+    summary: Add a password field in JSON and show what was submitted.
+    focusPaths: [/data/signup.json, /js/validators.js, /js/feedback.js, /js/main.js]
+    evaluate: /__checks__/app.js
+    requirements:
+      - data/signup.json gains a third field - name "password", label "Password", type "password", required, minLength 8.
+      - validateField returns "too-short" when a field has minLength and the trimmed value is shorter.
+      - A valid submit shows #submitted listing "Label value" for each field, with the password shown as ••••••••.
+      - An invalid submit hides #submitted again.
+    solutionNotes: >-
+      The form grows without touching renderForm.js: the schema is data, and
+      the renderer and validator already loop over whatever fields it lists.
+      minLength is a new optional rule, so validateField only applies it when
+      the field defines it. renderSubmitted never prints the real password;
+      masking by type keeps that true for any future password field.
+    challenge:
+      id: js-project-form-schema-004
+      revision: 1
+      language: javascript
+      title: Extend the Schema
+      instruction: >-
+        Add a password field to `data/signup.json` (`name` "password", `label`
+        "Password", `type` "password", `required` true, `minLength` 8) and
+        watch the preview grow a new input. Teach `validateField` the
+        `minLength` rule (`"too-short"`), complete `renderSubmitted` in
+        `js/feedback.js`, and call it from `main.js` after a valid submit
+        (hide `#submitted` after an invalid one).
+      skills: [javascript.objects, javascript.arrays, javascript.strings, javascript.dom_selection, javascript.modules_boundaries]
+      guidance: independent
+      checks:
+        - {type: functionReturns, name: schemaFieldNames, args: [], value: [name, email, password], label: "signup.json lists name, email and password"}
+        - {type: functionReturns, name: passwordInputType, args: [], value: password, label: The password input hides what you type}
+        - {type: functionReturns, name: validateField, args: [{name: password, type: password, required: true, minLength: 8}, short], value: too-short, label: A short password is "too-short"}
+        - {type: functionReturns, name: shortPassword, args: [], value: {password: This is too short.}, label: The form explains a short password}
+        - {type: functionReturns, name: submittedValues, args: [], value: {visible: true, items: ["Name: Ada", "Email: ada@example.com", "Password: ••••••••"]}, label: A valid submit lists the values with the password masked}
+        - {type: functionReturns, name: invalidHidesSubmitted, args: [], value: true, label: An invalid submit hides the submitted values}
+        - {type: functionReturns, name: badEmailOnly, args: [], value: {summary: "Please fix: Email", errors: {email: Enter an email like name@example.com.}, invalid: [email]}, label: Field errors still work}
+      hints:
+        - level: 1
+          message: >-
+            Understand: because renderForm and validateForm loop over the
+            schema, a new field is mostly a data change. Only the new rule
+            (minLength) and the submitted list need code.
+        - level: 2
+          message: >-
+            Approach: add the field object to the `fields` array in the JSON
+            (watch for the comma between objects). In validateField, check
+            `typeof field.minLength === 'number'` after the blank check. In
+            renderSubmitted, build one `<li>` per schema field.
+        - level: 3
+          message: >-
+            Implement: `if (typeof field.minLength === 'number' && text.length < field.minLength) return 'too-short';`
+            — and in main.js `if (result.ok) renderSubmitted(submitted, formSchema, values); else submitted.hidden = true;`.
+      reward: {xp: 45}
+      runtime: *domRuntime

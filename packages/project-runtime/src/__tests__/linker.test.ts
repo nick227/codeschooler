@@ -63,3 +63,21 @@ describe('linkProjectModules', () => {
     expect(() => linkProjectModules(new VirtualFileSystem(files.slice(0, 1)), '/server/app.js')).toThrow(/no simulated server/)
   })
 })
+
+describe('JSON modules', () => {
+  it('imports JSON as a default export and reports invalid JSON with its path', async () => {
+    const { linkProjectModules: link } = await import('../linker')
+    const { VirtualFileSystem: Vfs } = await import('../vfs')
+    const ok = link(new Vfs([
+      { path: '/js/main.js', content: "import schema from '../data/form.json';\nexport const count = schema.fields.length;" },
+      { path: '/data/form.json', content: '{\n  "fields": [{ "name": "email" }]\n}\n' },
+    ]), '/js/main.js', { exposeEntryExports: true })
+    const scope: Record<string, unknown> = {}
+    new Function('globalThis', ok.source)(scope)
+    expect(scope.count).toBe(1)
+    expect(() => link(new Vfs([
+      { path: '/js/main.js', content: "import schema from '../data/form.json';" },
+      { path: '/data/form.json', content: '{ "fields": [ }' },
+    ]), '/js/main.js')).toThrow(/Invalid JSON in \/data\/form\.json/)
+  })
+})
