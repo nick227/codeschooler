@@ -28,3 +28,16 @@ export function useAdminAiLedger(filters: { period?: string; feature?: string; s
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   })
 }
+
+export type AdminAuditEvent = Schemas['AdminAuditEvent']
+
+/** Administrative audit trail, newest first (administrators only). */
+export function useAdminAudit(result?: AdminAuditEvent['result']) {
+  return useInfiniteQuery({
+    queryKey: ['adminAudit', result ?? 'all'],
+    retry: false,
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) => unwrap(await getApiClient().GET('/admin/audit', { params: { query: { ...(result ? { result } : {}), ...(pageParam ? { cursor: pageParam } : {}), limit: 50 } } })).data,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+  })
+}

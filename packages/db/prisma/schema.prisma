@@ -560,6 +560,33 @@ model AiCacheHit {
   @@id([period, feature])
 }
 
+// Append-only record of administrative operations (docs/31). Written only by
+// the server's audit hook and the role-provisioning command; nothing updates
+// or deletes rows. Never stores request bodies, query strings, responses or
+// credentials. No foreign key: the trail outlives the accounts it names.
+model AdminAuditEvent {
+  id         String   @id @default(cuid())
+  createdAt  DateTime @default(now())
+  // Server-generated, also returned to the caller as x-request-id.
+  requestId  String   @db.VarChar(64)
+  // null when no session identified the caller.
+  actorId    String?  @db.VarChar(64)
+  actorRole  String?  @db.VarChar(32)
+  // api | cli
+  source     String   @db.VarChar(8)
+  // The OpenAPI operationId, or the command for cli events.
+  action     String   @db.VarChar(64)
+  method     String   @db.VarChar(8)
+  // Path without query string (e.g. /admin/content/abc), or user:<id> for cli.
+  resource   String   @db.VarChar(255)
+  statusCode Int
+  // succeeded | denied | failed
+  result     String   @db.VarChar(16)
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+}
+
 // Monthly spend: reservations are taken atomically before dispatch.
 model AiBudget {
   period         String   @id // YYYY-MM (UTC)

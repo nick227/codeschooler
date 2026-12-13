@@ -712,6 +712,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Administrative audit trail, newest first (administrators only, read-only) */
+        get: operations["listAdminAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/ai/usage": {
         parameters: {
             query?: never;
@@ -876,6 +893,26 @@ export interface components {
             displayName: string;
             /** Format: date-time */
             createdAt: string;
+        };
+        CurrentUser: components["schemas"]["User"] & {
+            /** @description Administrative areas this user may use, derived from their role. The server still authorizes every request. */
+            capabilities: ("content-studio" | "ai-usage" | "audit-log")[];
+        };
+        AdminAuditEvent: {
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+            requestId: string;
+            actorId: string | null;
+            actorRole: string | null;
+            /** @enum {string} */
+            source: "api" | "cli";
+            action: string;
+            method: string;
+            resource: string;
+            statusCode: number;
+            /** @enum {string} */
+            result: "succeeded" | "denied" | "failed";
         };
         AuthResponse: {
             data: components["schemas"]["User"];
@@ -2651,7 +2688,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AuthResponse"];
+                    "application/json": {
+                        data: components["schemas"]["CurrentUser"];
+                    };
                 };
             };
         };
@@ -3404,6 +3443,42 @@ export interface operations {
                         data: components["schemas"]["AiStatus"];
                     };
                 };
+            };
+        };
+    };
+    listAdminAudit: {
+        parameters: {
+            query?: {
+                result?: "succeeded" | "denied" | "failed";
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of audit events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            entries: components["schemas"]["AdminAuditEvent"][];
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+            };
+            /** @description Not an administrator */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

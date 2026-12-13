@@ -71,6 +71,34 @@ components:
         displayName: { type: string }
         createdAt: { type: string, format: date-time }
 
+    CurrentUser:
+      allOf:
+        - $ref: '#/components/schemas/User'
+        - type: object
+          required: [capabilities]
+          properties:
+            capabilities:
+              type: array
+              description: Administrative areas this user may use, derived from their role. The server still authorizes every request.
+              items: { type: string, enum: [content-studio, ai-usage, audit-log] }
+
+    AdminAuditEvent:
+      type: object
+      additionalProperties: false
+      required: [id, createdAt, requestId, actorId, actorRole, source, action, method, resource, statusCode, result]
+      properties:
+        id: { type: string }
+        createdAt: { type: string, format: date-time }
+        requestId: { type: string }
+        actorId: { oneOf: [{ type: string }, { type: 'null' }] }
+        actorRole: { oneOf: [{ type: string }, { type: 'null' }] }
+        source: { type: string, enum: [api, cli] }
+        action: { type: string }
+        method: { type: string }
+        resource: { type: string }
+        statusCode: { type: integer }
+        result: { type: string, enum: [succeeded, denied, failed] }
+
     AuthResponse:
       type: object
       required: [data]
@@ -2321,7 +2349,11 @@ paths:
           description: Current user
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/AuthResponse' }
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CurrentUser' }
 
   /tracks:
     get:
@@ -2923,6 +2955,32 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: '#/components/schemas/AiStatus' }
+  /admin/audit:
+    get:
+      operationId: listAdminAudit
+      summary: Administrative audit trail, newest first (administrators only, read-only)
+      tags: [admin]
+      security: [{ bearerAuth: [ADMIN] }]
+      parameters:
+        - { in: query, name: result, schema: { type: string, enum: [succeeded, denied, failed] } }
+        - { in: query, name: cursor, schema: { type: string } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        '200':
+          description: One page of audit events
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [entries, nextCursor]
+                    properties:
+                      entries: { type: array, items: { $ref: '#/components/schemas/AdminAuditEvent' } }
+                      nextCursor: { oneOf: [{ type: string }, { type: 'null' }] }
+        '403': { description: Not an administrator }
   /admin/ai/usage:
     get:
       operationId: getAdminAiUsage

@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { ApiError, useAdminAiLedger, useAdminAiUsage, type AiFeatureUsage, type AiLedgerStatus, type AiUsageReport } from '@code-trainer/sdk'
 import { AppShell } from '../../components/AppShell'
+import { AdminNav } from './AdminNav'
 
 // AI Usage (docs/28 §7). Everything shown comes from the gateway ledger:
 // no candidate content, and opening this page makes no AI request.
@@ -65,6 +65,7 @@ export function AdminAiUsagePage() {
       <div className="page-frame admin-studio admin-ai">
         <header className="studio-heading admin-ai__heading">
           <div>
+            <AdminNav />
             <p className="eyebrow">Admin · Operations</p>
             <h1>AI Usage</h1>
           </div>
@@ -78,7 +79,6 @@ export function AdminAiUsagePage() {
               </label>
             ) : null}
             <button type="button" className="secondary-button" onClick={() => { void usage.refetch(); void ledger.refetch() }}>Refresh</button>
-            <Link to="/admin/content" className="secondary-button">Content Studio</Link>
           </div>
         </header>
 

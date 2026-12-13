@@ -15,10 +15,12 @@ dropped, renamed or narrowed. Applying them loses no data.
 | `0a24240` (A05) | `Resume` | One private résumé per account (extracted text only) |
 | `17acd76` (A06) | `ResumeConsultation` | Consultation progress and answers |
 | `fd514d5` (AI operations) | `AiCacheHit` | Cache hits per month and feature; no user or content |
+| (security hardening) | `AdminAuditEvent` | Append-only administrative audit trail; no foreign key, no request content |
 
-The security release adds no schema change. It does make `prisma/seed.ts`
-refuse to run when `NODE_ENV=production`, because the seed creates ADMIN and
-CONTENT_EDITOR accounts with a known password.
+The authorization release added no schema change. The hardening release
+adds `AdminAuditEvent`, which is additive: one new table with two indexes.
+The seed no longer creates privileged accounts by default and still refuses
+`NODE_ENV=production` (docs/31).
 
 ## Applying to a deployed database
 
@@ -32,8 +34,9 @@ CONTENT_EDITOR accounts with a known password.
 5. Do not run `pnpm db:seed` against a deployed database.
 
 Verified 2026-12-13: CI creates the full schema with `pnpm db:push` on an
-empty MySQL 8 database, and the development database diffs as empty
-against `schema.prisma`.
+empty MySQL 8 database. For `AdminAuditEvent`, step 2 against the
+development database showed exactly one `CREATE TABLE` (no `DROP` or
+`ALTER`); after applying it, step 4 printed an empty migration.
 
 ## Shared development databases
 
@@ -41,4 +44,4 @@ against `schema.prisma`.
 If several branches or agents share one database, a push from a branch that
 lacks someone else's new column will drop it. When sharing a database,
 preview with step 2 first, and apply a purely additive change with only the
-`CREATE TABLE` from that preview. `AiCacheHit` was added this way.
+`CREATE TABLE` from that preview. `AiCacheHit` and `AdminAuditEvent` were added this way.

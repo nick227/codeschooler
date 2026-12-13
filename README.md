@@ -97,7 +97,7 @@ CI and tests:
 - Admin studio: the web app includes admin content pages for `/admin/content`, `/admin/content/:id`, `/admin/content/generate`, and `/admin/taxonomy`.
 
 Testing guidance
-- Seed deterministic test data via `pnpm db:seed` (see `packages/db` seed scripts).
+- Seed deterministic test data via `pnpm db:seed` (see `packages/db` seed scripts). The seed creates a demo learner and **no privileged accounts**. To get an administrator locally, register an account in the app, then run `pnpm admin:role set <email> ADMIN` (or `CONTENT_EDITOR`). Alternatively, set `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` (12+ characters, not a common password) before seeding. See docs/31.
 - Tests should be deterministic: prefer lightweight, focused unit tests for `packages/learning-engine`, `packages/language-javascript`, and `packages/evaluators`.
 - E2E tests are smoke tests that validate runtime isolation and key user journeys.
 

@@ -24,6 +24,9 @@ export async function bearerAuth(request: any, _reply: any, roles: unknown) {
     throw { statusCode: 401, message: 'Session expired' }
   }
 
+  // Known before any refusal below, so the audit trail can name who was denied.
+  request.auditActor = { id: session.user.id, role: session.user.role }
+
   if (session.user.suspendedAt) {
     throw { statusCode: 403, message: 'Account suspended' }
   }

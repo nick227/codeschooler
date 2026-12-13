@@ -9,6 +9,7 @@ import { readFileSync } from 'fs'
 import { resolve } from 'path'
 import * as handlers from './handlers'
 import * as security from './plugins/security'
+import { newRequestId, operationIndex, registerAdminAudit } from './plugins/audit'
 
 export const SPEC_PATH = resolve(__dirname, '../../../packages/api-spec/openapi.yaml')
 
@@ -17,7 +18,8 @@ export function loadOpenApiSpec(): object {
 }
 
 export async function buildApp(options: { docs?: boolean } = {}): Promise<FastifyInstance> {
-  const server = Fastify({ logger: options.docs !== false })
+  // Request ids are always generated here: a client-supplied id is never trusted (it is recorded in the audit trail).
+  const server = Fastify({ logger: options.docs !== false, genReqId: newRequestId, requestIdHeader: false })
   const spec = loadOpenApiSpec()
   const enableDocs = options.docs ?? process.env.NODE_ENV !== 'production'
 
@@ -60,6 +62,8 @@ export async function buildApp(options: { docs?: boolean } = {}): Promise<Fastif
   server.addHook('onRoute', (route) => {
     if (route.url === '/resume' && route.method === 'PUT') route.bodyLimit = 3 * 1024 * 1024
   })
+
+  registerAdminAudit(server, operationIndex(spec as Parameters<typeof operationIndex>[0]))
 
   await server.register(openapiGlue, {
     specification: SPEC_PATH,

@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { LoadingState } from '../components/AsyncState'
 import { AppShell } from '../components/AppShell'
+import { RequireCapability } from '../features/admin/AdminNav'
 
 const HomePage = lazy(() => import('../features/home/HomePage').then((module) => ({ default: module.HomePage })))
 const LearnCatalogPage = lazy(() => import('../features/learn/LearnCatalogPage').then((module) => ({ default: module.LearnCatalogPage })))
@@ -22,6 +23,7 @@ const LegacyRedirectPage = lazy(() => import('../features/legacy/LegacyRedirectP
 const KnowledgeQuizPage = lazy(() => import('../features/knowledge/KnowledgeQuizPage').then((module) => ({ default: module.KnowledgeQuizPage })))
 const AdminContentListPage = lazy(() => import('../features/admin/AdminContentListPage').then((module) => ({ default: module.AdminContentListPage })))
 const AdminContentEditorPage = lazy(() => import('../features/admin/AdminContentEditorPage').then((module) => ({ default: module.AdminContentEditorPage })))
+const AdminAuditPage = lazy(() => import('../features/admin/AdminAuditPage').then((module) => ({ default: module.AdminAuditPage })))
 const AdminAiUsagePage = lazy(() => import('../features/admin/AdminAiUsagePage').then((module) => ({ default: module.AdminAiUsagePage })))
 
 
@@ -31,11 +33,12 @@ export function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/admin" element={<Navigate to="/admin/content" replace />} />
-        <Route path="/admin/content" element={<AdminContentListPage />} />
-        <Route path="/admin/content/generate" element={<AdminContentListPage />} />
-        <Route path="/admin/content/:id" element={<AdminContentEditorPage />} />
-        <Route path="/admin/taxonomy" element={<AdminContentListPage />} />
-        <Route path="/admin/ai" element={<AdminAiUsagePage />} />
+        <Route path="/admin/content" element={<RequireCapability capability="content-studio"><AdminContentListPage /></RequireCapability>} />
+        <Route path="/admin/content/generate" element={<RequireCapability capability="content-studio"><AdminContentListPage /></RequireCapability>} />
+        <Route path="/admin/content/:id" element={<RequireCapability capability="content-studio"><AdminContentEditorPage /></RequireCapability>} />
+        <Route path="/admin/taxonomy" element={<RequireCapability capability="content-studio"><AdminContentListPage /></RequireCapability>} />
+        <Route path="/admin/audit" element={<RequireCapability capability="audit-log"><AdminAuditPage /></RequireCapability>} />
+        <Route path="/admin/ai" element={<RequireCapability capability="ai-usage"><AdminAiUsagePage /></RequireCapability>} />
 
         <Route path="/learn" element={<LearnCatalogPage />} />
         <Route path="/learn/:trackId/:sectionId/complete" element={<LearnModuleCompletePage />} />

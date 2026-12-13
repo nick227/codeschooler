@@ -1,4 +1,5 @@
 import { AuthService } from '../services/AuthService'
+import { capabilitiesFor } from '../plugins/capabilities'
 
 const authService = new AuthService()
 
@@ -33,6 +34,7 @@ export async function logout(request: any, reply: any) {
   return reply.send({ data: null })
 }
 
+/** The signed-in user, with only the administrative capabilities their role grants (never the role itself). */
 export async function getCurrentUser(request: any, reply: any) {
-  return reply.send({ data: toPublicUser(request.user) })
+  return reply.send({ data: { ...toPublicUser(request.user), capabilities: capabilitiesFor(request.user.role) } })
 }

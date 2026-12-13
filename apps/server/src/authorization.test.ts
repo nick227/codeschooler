@@ -6,6 +6,7 @@ import type { FastifyInstance } from 'fastify'
 import { db } from '@code-trainer/db'
 import { buildApp, loadOpenApiSpec } from './app'
 import { USER_ROLES } from './plugins/security'
+import { CAPABILITIES, capabilitiesFor, capabilityForPath } from './plugins/capabilities'
 
 // Administrative authorization (security release). Every operation's access
 // rule comes from the OpenAPI spec and is enforced by one security handler.
@@ -47,13 +48,29 @@ async function account(role: (typeof USER_ROLES)[number], options: { expired?: b
   return { authorization: `Bearer ${token}` }
 }
 
-/** Row counts of every table an admin operation can write: unchanged after any refused request. */
-async function studioCounts() {
-  const [items, revisions, categories, tags, skills, generations] = await Promise.all([
-    db.contentItem.count(), db.contentRevision.count(), db.category.count(), db.tag.count(), db.skill.count(), db.contentGeneration.count(),
+/**
+ * Content Studio rows created or changed since `since`. Other suites running
+ * in parallel create their own fixtures (prefixed below), which are ignored.
+ */
+const FIXTURE_PREFIXES = ['audit-', 'test-admin-']
+async function studioChangesSince(since: Date) {
+  const own = (slug: string | null) => !FIXTURE_PREFIXES.some((prefix) => (slug ?? '').startsWith(prefix))
+  const [items, categories, tags, skills, generations] = await Promise.all([
+    db.contentItem.findMany({ where: { OR: [{ createdAt: { gte: since } }, { updatedAt: { gte: since } }] }, select: { slug: true } }),
+    db.category.findMany({ where: { OR: [{ createdAt: { gte: since } }, { updatedAt: { gte: since } }] }, select: { slug: true } }),
+    db.tag.findMany({ where: { OR: [{ createdAt: { gte: since } }, { updatedAt: { gte: since } }] }, select: { slug: true } }),
+    db.skill.findMany({ where: { OR: [{ createdAt: { gte: since } }, { updatedAt: { gte: since } }] }, select: { slug: true } }),
+    db.contentGeneration.count({ where: { createdAt: { gte: since } } }),
   ])
-  return { items, revisions, categories, tags, skills, generations }
+  return {
+    items: items.filter((row: { slug: string | null }) => own(row.slug)).length,
+    categories: categories.filter((row: { slug: string | null }) => own(row.slug)).length,
+    tags: tags.filter((row: { slug: string | null }) => own(row.slug)).length,
+    skills: skills.filter((row: { slug: string | null }) => own(row.slug)).length,
+    generations,
+  }
 }
+const NONE = { items: 0, categories: 0, tags: 0, skills: 0, generations: 0 }
 
 let app: FastifyInstance
 let learner: Record<string, string>
@@ -68,25 +85,45 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
+  // Audit rows are written after the response; give the last ones a moment before cleaning up.
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  await db.adminAuditEvent.deleteMany({ where: { OR: [{ requestId: { in: requestIds } }, { actorId: { in: users } }] } })
   await db.session.deleteMany({ where: { userId: { in: users } } })
   await db.user.deleteMany({ where: { id: { in: users } } })
   await app.close()
 })
 
-const call = (op: Operation, headers: Record<string, string> = {}) =>
-  app.inject({ method: op.method as 'GET', url: url(op.path), headers, ...(hasBody(op.method) ? { payload: {} } : {}) })
+// Refused and write requests are audited; remember their ids to remove this test's rows afterwards.
+const requestIds: string[] = []
+const call = async (op: Operation, headers: Record<string, string> = {}) => {
+  const response = await app.inject({ method: op.method as 'GET', url: url(op.path), headers, ...(hasBody(op.method) ? { payload: {} } : {}) })
+  requestIds.push(String(response.headers['x-request-id']))
+  return response
+}
 
 describe('authorization rules in the OpenAPI spec', () => {
   it('requires a privileged role for every administrative operation', () => {
-    expect(adminOperations.length).toBe(16)
+    expect(adminOperations.length).toBe(17)
     for (const op of adminOperations) {
       expect(op.roles, `${op.operationId} must declare roles`).not.toBeNull()
       expect(op.roles!.length, `${op.operationId} must declare roles`).toBeGreaterThan(0)
       expect(op.roles, `${op.operationId} must not admit learners`).not.toContain('LEARNER')
     }
-    // AI administration is for administrators only; Content Studio also admits content editors.
-    for (const op of adminOperations.filter((entry) => entry.path.startsWith('/admin/ai'))) expect(op.roles).toEqual(['ADMIN'])
-    for (const op of adminOperations.filter((entry) => !entry.path.startsWith('/admin/ai'))) expect(op.roles).toEqual(['ADMIN', 'CONTENT_EDITOR'])
+    // AI administration and the audit trail are for administrators only; Content Studio also admits content editors.
+    for (const op of adminOperations) {
+      const expected = op.path.startsWith('/admin/ai') || op.path.startsWith('/admin/audit') ? ['ADMIN'] : ['ADMIN', 'CONTENT_EDITOR']
+      expect(op.roles, op.operationId).toEqual(expected)
+    }
+  })
+
+  it('reports capabilities that match what the server enforces', () => {
+    for (const op of adminOperations) {
+      const capability = capabilityForPath(op.path)!
+      expect([...CAPABILITIES[capability]].sort(), op.operationId).toEqual([...op.roles!].sort())
+    }
+    expect(capabilitiesFor('LEARNER')).toEqual([])
+    expect(capabilitiesFor('CONTENT_EDITOR')).toEqual(['content-studio'])
+    expect(capabilitiesFor('ADMIN')).toEqual(['content-studio', 'ai-usage', 'audit-log'])
   })
 
   it('names only roles that exist, and only on administrative operations', () => {
@@ -105,7 +142,7 @@ describe('administrative operations over direct API requests', () => {
   it('refuse anonymous, expired, suspended and learner requests before any handler runs', async () => {
     const expired = await account('ADMIN', { expired: true })
     const suspended = await account('ADMIN', { suspended: true })
-    const before = await studioCounts()
+    const since = new Date(Date.now() - 1000)
     for (const op of adminOperations) {
       expect((await call(op)).statusCode, `${op.operationId} anonymous`).toBe(401)
       expect((await call(op, expired)).statusCode, `${op.operationId} expired session`).toBe(401)
@@ -116,7 +153,7 @@ describe('administrative operations over direct API requests', () => {
       // A forged cookie or an unknown token is no better.
       expect((await call(op, { cookie: 'token=forged' })).statusCode, `${op.operationId} forged cookie`).toBe(401)
     }
-    expect(await studioCounts()).toEqual(before)
+    expect(await studioChangesSince(since)).toEqual(NONE)
   })
 
   it('refuse content editors on AI administration', async () => {
@@ -132,12 +169,12 @@ describe('administrative operations over direct API requests', () => {
       if (op.roles!.includes('CONTENT_EDITOR')) expect((await call(op, editor)).statusCode, `${op.operationId} editor`).toBe(200)
     }
     // Writes reach the handler (which reports the missing item), without changing anything.
-    const before = await studioCounts()
+    const since = new Date(Date.now() - 1000)
     for (const operationId of ['adminGetContent', 'adminUpdateContent', 'adminDeleteContent']) {
       const op = adminOperations.find((entry) => entry.operationId === operationId)!
       for (const headers of [admin, editor]) expect((await call(op, headers)).statusCode, operationId).toBe(404)
     }
-    expect(await studioCounts()).toEqual(before)
+    expect(await studioChangesSince(since)).toEqual(NONE)
   })
 })
 
@@ -153,10 +190,13 @@ describe('roles through ordinary account APIs', () => {
     expect(response.body).not.toContain('"role"')
   })
 
-  it('are never exposed or accepted by the account endpoints', async () => {
+  it('are never exposed or accepted by the account endpoints; /auth/me reports only capabilities', async () => {
     const me = await app.inject({ method: 'GET', url: '/auth/me', headers: admin })
     expect(me.statusCode).toBe(200)
     expect(me.body).not.toContain('ADMIN')
+    expect(me.json().data.capabilities).toEqual(['content-studio', 'ai-usage', 'audit-log'])
+    expect((await app.inject({ method: 'GET', url: '/auth/me', headers: editor })).json().data.capabilities).toEqual(['content-studio'])
+    expect((await app.inject({ method: 'GET', url: '/auth/me', headers: learner })).json().data.capabilities).toEqual([])
     // No operation in the spec accepts a role or updates a user.
     expect(operations.some((op) => /user|role|account/i.test(op.operationId) && op.method !== 'GET')).toBe(false)
   })

@@ -1,11 +1,12 @@
 import { db } from '../src/client'
+import { seedPrivilegedAccounts } from '../src/provisioning'
 import bcrypt from 'bcryptjs'
 
 async function main() {
-  // Creates ADMIN and CONTENT_EDITOR accounts with a known password: local
-  // development only. Never run against a deployed database.
+  // Development data only. The demo learner has a known password, so this
+  // never runs against a deployed database.
   if (process.env.NODE_ENV === 'production') {
-    throw new Error('Refusing to seed: this creates privileged accounts with a known password.')
+    throw new Error('Refusing to seed a production database.')
   }
   console.log('Seeding DB users...')
 
@@ -24,31 +25,9 @@ async function main() {
     },
   })
 
-  // 2. Seed Admin User
-  const admin = await db.user.upsert({
-    where: { email: 'admin@codetrainer.dev' },
-    update: { role: 'ADMIN' },
-    create: {
-      email: 'admin@codetrainer.dev',
-      passwordHash: hash,
-      displayName: 'System Admin',
-      role: 'ADMIN',
-      isVerified: true,
-    },
-  })
-
-  // 3. Seed Content Editor User
-  const editor = await db.user.upsert({
-    where: { email: 'editor@codetrainer.dev' },
-    update: { role: 'CONTENT_EDITOR' },
-    create: {
-      email: 'editor@codetrainer.dev',
-      passwordHash: hash,
-      displayName: 'Content Editor',
-      role: 'CONTENT_EDITOR',
-      isVerified: true,
-    },
-  })
+  // 2. Privileged accounts: only from explicitly configured credentials.
+  // There are no default ADMIN or CONTENT_EDITOR accounts (docs/31).
+  const privileged = await seedPrivilegedAccounts(process.env)
 
   // Demo progress state
   await db.progress.upsert({
@@ -87,9 +66,12 @@ async function main() {
     },
   })
 
-  console.log(`✓ Demo Learner: ${demo.email} / password123`)
-  console.log(`✓ Admin User:   ${admin.email} / password123`)
-  console.log(`✓ Editor User:  ${editor.email} / password123`)
+  console.log(`✓ Demo Learner: ${demo.email} / password123 (local development only)`)
+  for (const line of privileged) console.log(line)
+  if (privileged.length === 0) {
+    console.log('No privileged accounts created. Register an account, then grant a role:')
+    console.log('  pnpm admin:role set <email> ADMIN   (or CONTENT_EDITOR)')
+  }
   console.log('Seeding complete.')
 }
 

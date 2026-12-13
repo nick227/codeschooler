@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 // AI Usage administration (docs/28 §7). The report comes from the gateway
 // ledger only; this checks presentation, filters and the access message.
-const admin = { id: 'a1', email: 'admin@example.test', displayName: 'Ops Admin', createdAt: '2026-01-01T00:00:00.000Z' }
+const admin = { id: 'a1', email: 'admin@example.test', displayName: 'Ops Admin', createdAt: '2026-01-01T00:00:00.000Z', capabilities: ['content-studio', 'ai-usage', 'audit-log'] }
 
 const totals = (overrides: Record<string, unknown> = {}) => ({
   requests: { total: 0, succeeded: 0, failed: 0, ambiguous: 0, inFlight: 0, unsettled: 0 },

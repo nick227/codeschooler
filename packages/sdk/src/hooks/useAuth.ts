@@ -43,3 +43,11 @@ export function useLogout() {
     },
   })
 }
+
+export type Capability = components['schemas']['CurrentUser']['capabilities'][number]
+
+/** Whether the signed-in user may use an administrative area. Navigation only: the server authorizes every request. */
+export function useCapability(capability: Capability) {
+  const user = useCurrentUser()
+  return { allowed: !!user.data?.capabilities?.includes(capability), loading: user.isLoading }
+}
