@@ -4,3 +4,4 @@ export * from './useProgress'
 export * from './useAssistant'
 export * from './useAdminContent'
 
+export * from './useInterview'

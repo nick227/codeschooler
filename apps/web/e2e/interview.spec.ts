@@ -1,0 +1,183 @@
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { expect, test, type Page } from '@playwright/test'
+
+// Interview V2 pilot acceptance (docs/25 §9, I04–I08). The API is stubbed, but
+// every stub answers with the real InterviewService: the planner, Judgment
+// (including the QuickJS authority for live coding) and the review summary.
+const repoRoot = fileURLToPath(new URL('../../../', import.meta.url))
+const fixtureScript = 'scripts/e2e-interview-fixture.ts'
+const run = (args: string[], input?: unknown) => execFileSync('pnpm', ['exec', 'tsx', fixtureScript, ...args], { cwd: repoRoot, encoding: 'utf8', input: input === undefined ? '' : JSON.stringify(input) })
+
+type ScriptItem = { id: string; format: string; question?: { type: string; options?: Array<{ id: string }> }; stages?: Array<{ question: { type: string } }> }
+type Step = { item: ScriptItem; followUps: Array<{ when: string; item: ScriptItem }> }
+const fixture = JSON.parse(run(['fixture', 'interview-frontend-javascript', 'mid', 'short', 'mock'])) as {
+  catalog: unknown
+  script: { steps: Step[]; plan: { options: Record<string, unknown> } }
+  answers: Record<string, { selected?: string[]; source?: string; text?: string; stageSelections?: string[][] }>
+}
+const items = new Map<string, ScriptItem>(fixture.script.steps.flatMap((step) => [[step.item.id, step.item] as const, ...step.followUps.map((entry) => [entry.item.id, entry.item] as const)]))
+const followUpIds = new Set(fixture.script.steps.flatMap((step) => step.followUps.map((entry) => entry.item.id)))
+
+async function stubApi(page: Page, requests: string[] = []) {
+  await page.route('**/auth/me', (route) => route.fulfill({ status: 401, json: { error: 'Unauthorized' } }))
+  await page.route('**/telemetry**', (route) => route.fulfill({ status: 204, body: '' }))
+  await page.route('**/interview/catalog', (route) => route.fulfill({ json: { data: fixture.catalog } }))
+  const post = (path: string, respond: (body: unknown) => unknown, status = 200) => page.route(`**/interview/${path}`, (route) => {
+    if (route.request().method() !== 'POST') return route.fallback()
+    requests.push(path)
+    return route.fulfill({ status, json: { data: respond(route.request().postDataJSON()) } })
+  })
+  await post('plans', () => fixture.script, 201)
+  await post('evaluations', (body) => JSON.parse(run(['evaluate'], body)))
+  await post('hints', (body) => JSON.parse(run(['hint'], body)))
+  await post('reviews', (body) => JSON.parse(run(['review'], body)))
+}
+
+async function replaceEditor(page: Page, content: string) {
+  await page.locator('.interview-coding .cm-content').click()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.insertText(content)
+}
+
+async function answerChoice(page: Page, scope: ReturnType<Page['locator']>, type: string, selected: string[]) {
+  if (type === 'ordering') {
+    for (let target = 0; target < selected.length; target++) {
+      for (;;) {
+        const ids = await scope.locator('.interview-ordering li').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-id')))
+        const at = ids.indexOf(selected[target]!)
+        if (at <= target) break
+        await scope.locator(`.interview-ordering li[data-id="${selected[target]}"]`).getByRole('button', { name: 'Move up' }).click()
+      }
+    }
+  } else if (type === 'matching') {
+    for (const pair of selected) {
+      const [left, right] = pair.split(':')
+      await scope.locator(`select[data-left-id="${left}"]`).selectOption(right!)
+    }
+  } else {
+    for (const id of selected) await scope.locator(`.interview-option input[value="${id}"]`).check()
+  }
+}
+
+/** Answers the question on screen correctly, the way a candidate would. */
+async function answerCurrent(page: Page) {
+  const activity = page.locator('.interview-activity')
+  const itemId = (await activity.getAttribute('data-item-id'))!
+  const item = items.get(itemId)!
+  const answer = fixture.answers[itemId]!
+  if (item.format === 'choice') await answerChoice(page, activity, item.question!.type, answer.selected!)
+  if (item.format === 'coding') {
+    await replaceEditor(page, answer.source!)
+    await page.getByRole('button', { name: 'Run', exact: true }).click()
+    await expect(page.locator('.interview-checks .is-failed')).toHaveCount(0)
+    await expect(page.locator('.interview-checks .is-passed').first()).toBeVisible()
+  }
+  if (item.format === 'short-response') await activity.locator('textarea').fill(answer.text!)
+  if (item.format === 'design') {
+    for (let stage = 0; stage < item.stages!.length; stage++) {
+      await answerChoice(page, activity, item.stages![stage]!.question.type, answer.stageSelections![stage]!)
+      await page.getByRole('button', { name: 'Continue' }).click()
+    }
+    await activity.locator('textarea').fill(answer.text!)
+  }
+  await page.getByRole('button', { name: 'Submit', exact: true }).click()
+  await expect(page.getByRole('button', { name: /^(Next|Finish interview)$/ })).toBeVisible({ timeout: 20_000 })
+  return itemId
+}
+
+async function startInterview(page: Page) {
+  await page.goto('/interview')
+  await expect(page.getByRole('heading', { name: 'Mock Interviews' })).toBeVisible()
+  await page.getByRole('link', { name: /Frontend Developer \(JavaScript\)/ }).click()
+  await page.getByRole('radio', { name: /^Mid/ }).check()
+  await page.getByRole('radio', { name: /^Short/ }).check()
+  await page.getByRole('radio', { name: /^Mock interview/ }).check()
+  await page.getByRole('button', { name: 'Start interview' }).click()
+  await expect(page).toHaveURL(/\/interview\/room\/local-/)
+  await page.getByRole('button', { name: 'Start interview' }).click()
+  await expect(page.locator('.interview-activity')).toBeVisible()
+}
+
+test.describe('Interview V2', () => {
+  test('script sent to the browser carries no answers, explanations or key points', () => {
+    const serialized = JSON.stringify(fixture.script)
+    for (const secret of ['correctOptionIds', 'orderedItemIds', 'acceptedSolutions', 'keyPoints', 'modelAnswer', '"explanation"', '"hints":[']) expect(serialized).not.toContain(secret)
+  })
+
+  test('catalog keeps the shared two-column geometry', async ({ page }) => {
+    await stubApi(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/interview')
+    const columns = page.locator('.catalog-columns')
+    await expect(columns).toBeVisible()
+    const [nav, content] = await Promise.all([page.locator('.catalog-navigation').boundingBox(), page.locator('.catalog-content').boundingBox()])
+    expect(nav!.width / (nav!.width + content!.width)).toBeCloseTo(0.27, 1)
+    await expect(page.locator('.catalog-progress').first()).toBeVisible()
+    await expect(page.locator('.interview-history-summary')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  })
+
+  test('anonymous candidate completes a mock interview with live coding, a follow-up and a review', async ({ page }) => {
+    test.setTimeout(240_000)
+    const requests: string[] = []
+    await stubApi(page, requests)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await startInterview(page)
+
+    // Conversation, not a questionnaire: candidate requests land in the transcript.
+    await page.getByRole('button', { name: 'Clarify' }).click()
+    await expect(page.locator('.interview-transcript')).toContainText('Could you clarify')
+
+    const answered: string[] = []
+    for (let guard = 0; guard < 30; guard++) {
+      if (await page.getByRole('heading', { name: 'Interview complete' }).isVisible()) break
+      answered.push(await answerCurrent(page))
+      // Mock interviews defer the Coach to the review.
+      await expect(page.locator('.interview-room__activity .interview-coach-label')).toHaveCount(0)
+      await page.getByRole('button', { name: /^(Next|Finish interview)$/ }).click()
+    }
+    await expect(page.getByRole('heading', { name: 'Interview complete' })).toBeVisible()
+    expect(answered.some((id) => followUpIds.has(id))).toBe(true)
+    expect(answered.some((id) => items.get(id)!.format === 'coding')).toBe(true)
+
+    // Interviews stay out of curriculum progress: no Learn drafts, completions or evidence.
+    const keys = await page.evaluate(() => Object.keys(localStorage))
+    expect(keys.filter((key) => /code-trainer:(draft|completion|evidence):v1:/.test(key))).toEqual([])
+    expect(requests).not.toContain('sessions')
+
+    await page.getByRole('link', { name: 'View review' }).click()
+    await expect(page.getByRole('heading', { name: /review$/ })).toBeVisible({ timeout: 30_000 })
+    await expect(page.locator('.interview-stats .is-correct dd')).toHaveText(String(answered.length))
+    await expect(page.getByText(/practice only/)).toBeVisible()
+    await page.getByRole('button', { name: 'Why is this the answer?' }).first().click()
+    await expect(page.locator('.interview-coach-thread__turn').first()).toContainText('Coach')
+
+    await page.goto('/interview/history')
+    await expect(page.locator('.interview-history-rows li')).toHaveCount(1)
+    await page.getByRole('button', { name: /^Delete Frontend Developer/ }).click()
+    await page.getByRole('button', { name: 'Delete', exact: true }).click()
+    await expect(page.locator('.interview-history-rows li')).toHaveCount(0)
+  })
+
+  test('an interview resumes where it left off after a reload', async ({ page }) => {
+    test.setTimeout(120_000)
+    await stubApi(page)
+    await startInterview(page)
+    const first = await answerCurrent(page)
+    await page.getByRole('button', { name: 'Next' }).click()
+    const second = await page.locator('.interview-activity').getAttribute('data-item-id')
+    expect(second).not.toBe(first)
+    await page.reload()
+    await expect(page.locator('.interview-activity')).toHaveAttribute('data-item-id', second!)
+    await expect(page.locator('.interview-room__title')).toContainText('Question 2 of')
+  })
+
+  test('the room stays usable on a narrow screen', async ({ page }) => {
+    await stubApi(page)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await startInterview(page)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await expect(page.getByRole('button', { name: 'Submit', exact: true })).toBeVisible()
+  })
+})

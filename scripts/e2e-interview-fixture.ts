@@ -1,0 +1,51 @@
+/**
+ * Real interview server behaviour for stubbed Playwright specs.
+ *   fixture <blueprintId> <seniority> <length> <mode>  → catalog, a deterministic script and correct answers
+ *   evaluate | hint | review                           → reads the request body from stdin
+ * Planning, Judgment (including the QuickJS authority) and review come from
+ * the same InterviewService the API uses; nothing touches the database.
+ */
+import { readFileSync } from 'node:fs'
+import { buildInterviewScript, getChallenge, getInterviewItem, planInterview } from '@code-trainer/learning-engine'
+import { InterviewService } from '../apps/server/src/services/InterviewService'
+
+const service = new InterviewService()
+const [command, ...args] = process.argv.slice(2)
+const input = () => JSON.parse(readFileSync(0, 'utf8') || '{}')
+
+function correctAnswer(itemId: string) {
+  const item = getInterviewItem(itemId)!
+  if (item.format === 'choice') {
+    const answer = item.question!.answer
+    return { selected: 'correctOptionIds' in answer ? answer.correctOptionIds : 'value' in answer ? [String(answer.value)] : 'orderedItemIds' in answer ? answer.orderedItemIds : answer.pairs.map((pair) => `${pair.leftId}:${pair.rightId}`) }
+  }
+  if (item.format === 'coding') return { source: getChallenge(item.challengeId!)!.authoring.acceptedSolutions[0]!.source }
+  if (item.format === 'short-response') return { text: item.keyPoints!.map((point) => point.terms[0]).join(', and ') }
+  return { stageSelections: item.stages!.map((stage) => ('correctOptionIds' in stage.question.answer ? stage.question.answer.correctOptionIds : [])), text: item.wrapUp!.keyPoints.map((point) => point.terms[0]).join(', and ') }
+}
+
+async function main() {
+  if (command === 'fixture') {
+    const [blueprintId, seniority, length, mode] = args as [string, 'mid', 'short', 'mock']
+    // First seed whose plan has a coding item, a written answer and a follow-up that fires on a correct answer.
+    for (let seed = 0; seed < 500; seed++) {
+      const plan = planInterview({ blueprintId, seniority, length, mode, hints: true, seed: `e2e-${seed}` })
+      const items = plan.steps.map((step) => getInterviewItem(step.itemId)!)
+      const followUp = plan.steps.find((step) => step.followUps.some((entry) => entry.when === 'correct' || entry.when === 'answered'))
+      if (!followUp || !items.some((item) => item.format === 'coding') || !items.some((item) => item.format === 'short-response')) continue
+      const { shortfall: _shortfall, ...cleanPlan } = plan
+      const script = buildInterviewScript(cleanPlan)
+      const ids = plan.steps.flatMap((step) => [step.itemId, ...step.followUps.map((entry) => entry.itemId)])
+      process.stdout.write(JSON.stringify({ catalog: service.catalog(), script, answers: Object.fromEntries(ids.map((id) => [id, correctAnswer(id)])) }))
+      return
+    }
+    throw new Error('no suitable seed')
+  }
+  const body = input()
+  if (command === 'evaluate') return void process.stdout.write(JSON.stringify(await service.evaluate(body.response, body.coach)))
+  if (command === 'hint') return void process.stdout.write(JSON.stringify(service.hint(body.itemId, body.level)))
+  if (command === 'review') return void process.stdout.write(JSON.stringify(await service.reviewLocal(body)))
+  throw new Error(`unknown command ${command}`)
+}
+
+void main()

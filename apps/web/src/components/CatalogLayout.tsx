@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react'
 import { CatalogTopicNav, type CatalogTopic } from './CatalogTopicNav'
 import { CatalogProgress } from './CatalogProgress'
 
-export function CatalogLayout({ title, navigationTitle, contentTitle, progressTitle, topics, activeId, children }: {
+export function CatalogLayout({ title, navigationTitle, contentTitle, progressTitle, topics, activeId, children, footer }: {
   title: string
   navigationTitle: string
   contentTitle: string
@@ -10,6 +10,8 @@ export function CatalogLayout({ title, navigationTitle, contentTitle, progressTi
   topics: CatalogTopic[]
   activeId: string
   children: ReactNode
+  /** Full-width section beneath both columns, after progress (Interview history). */
+  footer?: ReactNode
 }) {
   const headingId = useId()
   return (
@@ -26,6 +28,7 @@ export function CatalogLayout({ title, navigationTitle, contentTitle, progressTi
         </section>
       </div>
       <CatalogProgress title={progressTitle} topics={topics} itemLabel={contentTitle.toLowerCase()} />
+      {footer}
     </div>
   )
 }

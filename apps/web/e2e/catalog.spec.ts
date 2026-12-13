@@ -124,16 +124,6 @@ test('projects catalog uses the shared two-column catalog with project rows', as
   await page.screenshot({ path: 'test-results/catalog-projects-mobile.png', fullPage: true })
 })
 
-test('interview interim landing points learners to Learn LeetCode', async ({ page }) => {
-  await page.route('**/auth/me', route => route.fulfill({ status: 401, body: '{}' }))
-  await page.goto('/interview')
-  await expect(page.getByRole('heading', { name: 'Interview' })).toBeVisible()
-  await expect(page.getByRole('link', { name: /Open LeetCode Challenges/i })).toHaveAttribute(
-    'href',
-    '/learn/javascript-fundamentals/leetcode-challenges',
-  )
-})
-
 test('full Learn curriculum keeps independent progress stable across module selection and distinguishes completed modules', async ({ page }) => {
   const root = new URL('../../../content/javascript/learn/', import.meta.url)
   const track = load(readFileSync(new URL('tracks/javascript-fundamentals.yaml', root), 'utf8')) as { sectionIds: string[] }

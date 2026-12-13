@@ -12,7 +12,11 @@ const ProfilePage = lazy(() => import('../features/profile/ProfilePage').then((m
 const ModeCatalogPage = lazy(() => import('../features/modes/ModeCatalogPage').then((module) => ({ default: module.ModeCatalogPage })))
 const ProjectsCatalogPage = lazy(() => import('../features/projects/ProjectsCatalogPage').then((module) => ({ default: module.ProjectsCatalogPage })))
 const ProjectWorkspacePage = lazy(() => import('../features/projects-v2/ProjectWorkspacePage').then((module) => ({ default: module.ProjectWorkspacePage })))
-const InterviewInterimPage = lazy(() => import('../features/interview/InterviewInterimPage').then((module) => ({ default: module.InterviewInterimPage })))
+const InterviewCatalogPage = lazy(() => import('../features/interview/InterviewCatalogPage').then((module) => ({ default: module.InterviewCatalogPage })))
+const InterviewSetupPage = lazy(() => import('../features/interview/InterviewSetupPage').then((module) => ({ default: module.InterviewSetupPage })))
+const InterviewRoomPage = lazy(() => import('../features/interview/InterviewRoomPage').then((module) => ({ default: module.InterviewRoomPage })))
+const InterviewReviewPage = lazy(() => import('../features/interview/InterviewReviewPage').then((module) => ({ default: module.InterviewReviewPage })))
+const InterviewHistoryPage = lazy(() => import('../features/interview/InterviewHistoryPage').then((module) => ({ default: module.InterviewHistoryPage })))
 const LegacyRedirectPage = lazy(() => import('../features/legacy/LegacyRedirectPage').then((module) => ({ default: module.LegacyRedirectPage })))
 const KnowledgeQuizPage = lazy(() => import('../features/knowledge/KnowledgeQuizPage').then((module) => ({ default: module.KnowledgeQuizPage })))
 const AdminContentListPage = lazy(() => import('../features/admin/AdminContentListPage').then((module) => ({ default: module.AdminContentListPage })))
@@ -48,7 +52,11 @@ export function App() {
         } />
         <Route path="/projects/:itemId/complete" element={<LegacyRedirectPage source="projects" fallback={<ModeModuleCompletePage mode="project" />} />} />
         <Route path="/projects/:challengeId" element={<LegacyRedirectPage source="projects" />} />
-        <Route path="/interview" element={<InterviewInterimPage />} />
+        <Route path="/interview" element={<InterviewCatalogPage />} />
+        <Route path="/interview/setup/:collectionId" element={<InterviewSetupPage />} />
+        <Route path="/interview/room/:sessionId" element={<InterviewRoomPage />} />
+        <Route path="/interview/review/:sessionId" element={<InterviewReviewPage />} />
+        <Route path="/interview/history" element={<InterviewHistoryPage />} />
         <Route path="/interview/:itemId/complete" element={<LegacyRedirectPage source="interview" />} />
         <Route path="/interview/:challengeId" element={<LegacyRedirectPage source="interview" />} />
         <Route path="/knowledge" element={<ModeCatalogPage mode="knowledge" />} />
