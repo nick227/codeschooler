@@ -259,7 +259,7 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
         <div className="project-output" hidden={!output}>
           <div className="workspace-splitter is-horizontal" role="separator" aria-orientation="horizontal" aria-label="Resize output" aria-valuemin={72} aria-valuemax={360} aria-valuenow={consolePane.size} tabIndex={0} onPointerDown={consolePane.onPointerDown} onKeyDown={consolePane.onKeyDown} />
           <div className="project-output-heading"><strong>{output === 'results' ? 'Results' : 'Console'}</strong><button type="button" className="text-button" onClick={closeOutput}>Close output</button></div>
-          <div id="project-output-results" hidden={output !== 'results'} className="project-results-body" style={{ height: consolePane.size }}><ProjectResults controller={controller} /></div>
+          <div id="project-output-results" tabIndex={0} aria-label="Submission results" hidden={output !== 'results'} className="project-results-body" style={{ height: consolePane.size }}><ProjectResults controller={controller} /></div>
           <div id="project-output-console" hidden={output !== 'console'}><ProjectConsole entries={controller.consoleEntries} height={consolePane.size} onClear={controller.clearConsole} /></div>
         </div>
           <div className="action-dock project-action-dock" aria-label="Project actions">

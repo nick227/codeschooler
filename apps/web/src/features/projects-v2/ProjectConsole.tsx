@@ -21,7 +21,7 @@ export function ProjectConsole({ entries, height, onClear }: Props) {
         {errors > 0 ? <span className="project-console__count">{errors} error{errors === 1 ? '' : 's'}</span> : null}
         <button type="button" className="text-button" onClick={onClear}>Clear</button>
       </div>
-      <ol ref={body} className="project-console__body" aria-live="polite">
+      <ol ref={body} tabIndex={0} aria-label="Console output" className="project-console__body" aria-live="polite">
         {entries.length === 0 ? (
           <li className="project-console__empty">console.log output, server requests and errors from your app appear here.</li>
         ) : entries.map((entry) => (

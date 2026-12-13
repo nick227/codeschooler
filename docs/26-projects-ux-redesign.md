@@ -1,6 +1,6 @@
 # 26 — Projects workspace UX redesign
 
-Date: 2026-12-13 (America/Chicago). Status: **UX01 ready for design review; implementation not approved.**
+Date: 2026-12-13 (America/Chicago). Status: **UX01 approved; UX02–UX07 implemented and accepted on the isolated branch. Ready for integration review; not merged.**
 
 Branch: `projects/ux-redesign`. Worktree: `/home/administrator/web/codeschooler-projects-ux`.
 Baseline: `a7e54f59fec0e38f7b230001875a0d2c1936f724`.
@@ -21,7 +21,7 @@ Implementation is limited to `apps/web/src/features/projects-v2/`, `apps/web/src
 
 Screenshots use the actual committed workspace and learner-safe API projections produced by the existing fixture generator. Authentication is anonymous; telemetry is stubbed. All ten applications were captured at 1440×900. Shopping Cart, CRUD and API Dashboard were also captured at 1280×800, 1024×768 and 390×844, in Chromium, Chrome and Firefox. Full-page screenshots intentionally show content extending below the viewport; they are not evidence that actions fit above the fold. Images were visually inspected, including a contact sheet of all ten applications and full-size representative desktop, narrow and phone images. Browser geometry measurements corroborate the visual findings.
 
-These are starter-state captures, not completed applications. Empty output, loading messages or incomplete interactions may be expected starter behavior. The separate existing solved-app tests exercise the finished apps. API stubs do not prove real account synchronization, live submission authority or production deployment. Those remain explicit UX07 acceptance requirements.
+These are starter-state captures, not completed applications. Empty output, loading messages or incomplete interactions may be expected starter behavior. The separate existing solved-app tests exercise the finished apps. API stubs do not prove real account synchronization, live submission authority or production deployment. The final UX07 record below distinguishes browser, service and integration coverage.
 
 ## Audit findings
 
@@ -131,7 +131,7 @@ Keyboard requirements: reachable panel toggles and file actions; tablists with r
 
 ## Delivery and acceptance plan
 
-Each MR is an independently testable commit on this branch after approval; no merge into main during Claude's concurrent development.
+Each MR is an independently testable commit on this branch. UX01 was approved before implementation; no merge into main has been performed.
 
 | MR | Deliverable | Acceptance evidence |
 | --- | --- | --- |
@@ -154,9 +154,9 @@ Each MR is an independently testable commit on this branch after approval; no me
 - Count network calls around each visual-only interaction: no new calls to hints, attempts, project drafts, challenges or project endpoints beyond already scheduled background work.
 - Existing Projects catalog remains two-column at its established desktop breakpoint; shared Learn/Interview files stay outside the diff.
 
-## Approval decision
+## Approved design decision
 
-Approve or revise the three-region direction, editor-owned file drawer, visible teaching/requirements, horizontal milestone navigation and workspace-wide Run / Submit / Next bar. Optional workspace expansion remains opt-in and can be deferred independently. Approval is the user's explicit gate between UX01 and UX02–UX07; no skill adds another approval requirement.
+The user approved UX02–UX07, including the three-region direction, editor-owned file drawer, visible teaching/requirements, horizontal milestone navigation and workspace-wide Run / Submit / Next bar. Workspace expansion is opt-in. The requested refinements are recorded below; no further routine design approval was requested.
 
 ## UX01 verification record
 
@@ -164,7 +164,7 @@ Approve or revise the three-region direction, editor-owned file drawer, visible 
 - **57 current-workspace screenshots**: 19 each in Chrome 159.0.8154.58, Chromium 151.0.7922.34 and Firefox 153.0. Versions are recorded from the browser processes, not inferred from device presets.
 - **Eight proposal screenshots**: desktop, tablet, phone and file-drawer views in Chromium and Firefox. Visual review caught overlapping milestone labels on phone; the design artifact now keeps horizontal items from shrinking.
 - Chrome system installation required unavailable sudo access. A Google Chrome package was downloaded and extracted into `/tmp/projects-ux-chrome` instead; no system installation or repository dependency changes were required.
-- This is baseline and design validation. Full redesigned-workspace acceptance, live authenticated persistence and real-backend authority remain future UX07 work.
+- This is baseline and design validation. At this checkpoint, redesigned-workspace acceptance, live authenticated persistence and real-backend authority were future UX07 work; see the final acceptance record below.
 
 Reproduction from the dedicated worktree:
 
@@ -208,3 +208,83 @@ Available container width and saved guide/preview sizes determine three-region, 
 Keyboard tablists use roving focus and arrow/Home/End activation, skipping hidden options. Escape closes drawers/output and restores the originating control, then exits expanded panels/workspace. Expanded workspace makes the surrounding shell inert without reparenting the editor or iframe. Touch file actions remain visible; reduced motion is honored. Tests cover mounted editor identity, selection/undo, unchanged draft snapshots, retained preview form values, unchanged simulated CRUD data, and no backend requests from visual-only controls. Viewport checks cover 390, 720×450 (equivalent layout space to 200% zoom at 1440×900), 1024, 1280, 1440 and 1920 pixels.
 
 UX06 validation found and fixed root-selector mistakes in responsive Guide/Preview switching. The undo regression initially compared `innerText` to `textContent`; using rendered text confirmed history is retained. At 720px the unchanged global navigation itself overflows horizontally (“Save progress”); the Projects workspace and primary actions fit. This shared-shell defect is outside the concurrent-development boundary and is deferred for coordinated integration. Acceptance therefore measures workspace overflow separately from the global header, rather than masking it with a global style change.
+
+### UX07 — final acceptance and review
+
+[Representative before-and-after comparison](projects-ux/review.html) · [All final screenshots](projects-ux/after/gallery.html).
+
+The final capture set contains **128 screenshots** from Chrome 159.0.8154.58 and Firefox 153.0. All ten applications were reviewed at 1440×900, 1024×768 and 390×844, including each phone's Guide and Preview views. Shopping Cart, CRUD and API Dashboard also have 1280×800 and 1920×1080 captures. Separate captures show Files, failed results, focused editing, the optional expanded workspace and a 60% outer application width. Images were inspected directly and in contact sheets, alongside browser geometry measurements. Starter preview empty/loading/404 states are authored incomplete-app behavior; finished app functionality is covered separately by solved-app scenarios.
+
+| Default viewport | Editor before | Editor after | Outcome |
+| --- | ---: | ---: | --- |
+| 1440px | ~476px | ~712px | About 50% more editor width; three visible regions |
+| 1280px | 320px | ~553px | Next no longer clips |
+| 1024px | ~280px | ~686px | Guide + Code/Preview switch; full Files access |
+| 390px | ~384px | ~384px | Single-view editing; Files, guidance, preview and all actions remain reachable |
+
+Measurements: [Chrome](projects-ux/after/measurements-chrome.json), [Firefox](projects-ux/after/measurements.json). The console no longer consumes 150px of editor height when idle. The primary actions are within the viewport at all tested sizes. No outer-width token was changed.
+
+#### Functional results
+
+| Check | Result | What it establishes |
+| --- | --- | --- |
+| Chrome + Firefox Projects acceptance | **58 passed** | Ten solved apps per browser; all 45 authored milestones checked for exact instructions/requirements; cumulative files unchanged; workspace, sandbox, responsive and account-draft UI scenarios |
+| Visual controls / keyboard resizing | **Passed in both browsers; zero additional backend requests** | Guide/preview collapse, editor/preview/workspace expansion, Files, output, guide tabs and keyboard resizing preserve source/draft state without refetching, saving or submitting |
+| Authenticated UI visual controls | **Zero draft writes and zero attempt submissions** | Returning account tabs survive; no writes after exceeding the existing 3-second debounce; API responses are stubbed |
+| Web unit suite | **40 passed** | Includes six draft-sync tests for migration, debounce, account adoption, conflicts and offline retention |
+| Project runtime | **18 passed** | Existing VFS, imports/linker, preview, simulated backend and local draft behavior |
+| Application content audit | **5 passed** | Ten structurally valid application projects; teaching/focus-file constraints unchanged |
+| Server draft + authority tests | **10 passed** | Actual local database draft create/update/version conflict validation; QuickJS authority, payload validation, sandbox isolation and deadline enforcement |
+| Existing Projects catalog regression | **1 passed** | Restored two-column catalog preserved |
+| Web typecheck, scoped ESLint, production build | **Passed** | No dependency, lockfile or shared infrastructure edits; build retains the existing large-chunk advisory |
+
+The first server-test attempt lacked `DATABASE_URL` in the isolated worktree. It was rerun successfully against the existing local test database using the original checkout's environment, without copying credentials, migrating schemas or changing configuration. Sandbox tests were updated only for the new “Up to date” label and explicit Console opening; all hostile-code assertions remain unchanged. Responsive selector errors found during implementation were fixed and rechecked. Output lists, results and worked solutions have keyboard-focusable scroll regions. A final CSS adjustment keeps a hidden editor's file-drawer resize handle hidden as well.
+
+Visual interactions retain the original editor DOM, selection, undo history, draft snapshot and preview iframe. A solved CRUD scenario adds a book, changes panel visibility and viewport size, and verifies that the simulated server still contains the book. Hint requests still happen only through explicit hint controls; full reveal requires the existing confirmation. No curriculum, runtime package, evaluator, API, SDK, schema or progress contract was changed.
+
+#### Scope and integration review
+
+Reviewed against local `main` at **`9e71155`** (Claude's Interview V2 and subsequent AI Coach specification), including Interview route imports, shared catalog footer addition, global CSS import, SDK/type changes and test configuration. A final fetch confirmed `origin/main` also at `9e71155`; both refs advanced from `7aa69f4` during the review. The Projects branch remains based on `a7e54f5` and has not been rebased or merged.
+
+- No changed-file overlap between this initiative and main's changes since the common base. Main's checkout was clean when inspected.
+- Non-mutating `git merge-tree` inspection found no textual conflict markers. No index, branch or main-worktree changes were made by that inspection.
+- Production edits are confined to Projects V2 components/controller presentation state and `project-workspace.css`. Test edits are confined to the three Projects specs. Capture/config/report artifacts live under `docs/projects-ux/` and this document.
+- Claude's shared `CatalogLayout` change adds an optional footer; Projects does not supply it. Interview styles that address the outer shell are guarded by `:has(.interview-page)`. Projects uses its own root class and does not import Interview components.
+- The two documents numbered 26 have different filenames (`26-projects-ux-redesign.md` and Claude's `26-interview-v2-release.md`); the user-requested Projects path is retained.
+
+**Readiness:** ready for coordinated integration review, with no known Projects acceptance blockers or textual conflicts. The combined main-plus-Projects runtime has not been executed, because the branches remain separate pending review. After approval, perform the integration and rerun the focused Projects/Interview smoke checks on the combined tree. Do not treat a clean textual merge check as combined-runtime acceptance.
+
+#### Remaining limitations
+
+1. The existing global navigation overflows near 720px. The Projects workspace itself fits; changing shared shell styles is deferred to coordinated integration.
+2. The 200% zoom layout was checked using equivalent 720×450 viewport space. Native browser zoom UI, screen-reader narration and physical touch devices were not separately exercised.
+3. Authenticated browser flows use API stubs, complemented by real local-database draft tests and server authority tests. A deployed end-to-end sign-in/sync/submission run remains an integration check.
+4. Escape is handled by the host workspace; keystrokes inside the opaque learner iframe cannot be intercepted without changing the sandbox/runtime. Visible restore/exit controls remain available.
+5. The production build reports the existing large-chunk advisory; bundle splitting is outside this UX initiative.
+
+#### Commit sequence
+
+| MR | Commit | Result |
+| --- | --- | --- |
+| UX01 | `a2a4d98` | Audit and design proposal |
+| UX02 | `a148064` | Three-region geometry and milestone navigation |
+| UX03 | `3fd8575` | Focused fresh-workspace files and simplified navigation |
+| UX04 | `9e895ef` | Teaching presentation and file-reference links |
+| UX05 | `d5e3b32` | Execution feedback and preview/source status |
+| UX06 | `cbdc5ba` | Responsive preferences, state retention and keyboard access |
+| UX07 | Final acceptance commit containing this record | Browser evidence, regression coverage and integration review |
+
+Final acceptance uses the production build on port 5179 to exclude development hot reloads. Screenshot capture utilities use the isolated development server on port 5178. Reproduction:
+
+```sh
+pnpm --filter web build
+# Run in a separate terminal:
+pnpm --filter web exec vite preview --host 127.0.0.1 --port 5179
+# Then:
+PLAYWRIGHT_BASE_URL=http://127.0.0.1:5179 CHROME_EXECUTABLE=/path/to/chrome pnpm --filter web exec playwright test --config ../../docs/projects-ux/playwright.acceptance.config.mjs
+PROJECT_UX_OUTPUT=docs/projects-ux/after PROJECT_UX_ALL_SIZES=1 CHROME_EXECUTABLE=/path/to/chrome node docs/projects-ux/capture.mjs
+PROJECT_UX_OUTPUT=docs/projects-ux/after PROJECT_UX_ALL_SIZES=1 PROJECT_UX_BROWSER=firefox node docs/projects-ux/capture.mjs
+PROJECT_UX_OUTPUT=docs/projects-ux/after PROJECT_UX_PANELS=1 CHROME_EXECUTABLE=/path/to/chrome node docs/projects-ux/capture.mjs
+PROJECT_UX_OUTPUT=docs/projects-ux/after PROJECT_UX_PANELS=1 PROJECT_UX_BROWSER=firefox node docs/projects-ux/capture.mjs
+CHROME_EXECUTABLE=/path/to/chrome node docs/projects-ux/capture-states.mjs
+```

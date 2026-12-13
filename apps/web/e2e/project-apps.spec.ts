@@ -11,7 +11,7 @@ import { expect, test, type FrameLocator, type Page } from '@playwright/test'
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url))
 
 interface Fixture {
-  project: { id: string; revision: number; milestones: Array<{ challengeId: string }> }
+  project: { id: string; revision: number; milestones: Array<{ challengeId: string; title: string; requirements: string[] }> }
   challenges: Record<string, unknown>
   finalFiles: Array<{ path: string; content: string }>
 }
@@ -209,6 +209,17 @@ test.describe('solved applications in the real preview', () => {
       await scenario.run(app, page)
       await expect(page.locator('.project-console__line.is-error')).toHaveCount(0)
       expect(errors).toEqual([])
+      // Every authored milestone remains intact, with cumulative files unchanged.
+      const checkedFixture = loadFixture(scenario.id)
+      for (const [index, milestone] of checkedFixture.project.milestones.entries()) {
+        await page.locator('.project-step').nth(index).click()
+        await expect(page.locator('.project-guide > .project-guide__title')).toHaveText(milestone.title)
+        const challenge = checkedFixture.challenges[milestone.challengeId] as { instruction: string }
+        await expect(page.locator('.project-guide .problem-instruction')).toHaveText(challenge.instruction.replace(/`/g, ''))
+        await expect(page.locator('.project-requirements li')).toHaveText(milestone.requirements.map((text) => text.replace(/`/g, '')))
+      }
+      const saved = await page.evaluate((id) => JSON.parse(localStorage.getItem(`code-trainer:project-draft:v1:${id}`) ?? '{}'), checkedFixture.project.id)
+      expect(saved.files).toEqual(checkedFixture.finalFiles)
     })
   }
 })

@@ -108,7 +108,7 @@ function ProjectHints({ controller, onOpen }: { controller: ProjectWorkspaceCont
       {milestoneState.hints.map((hint) => (
         <div key={hint.level} className={`hint-output-box project-hint is-level-${hint.level}`}>
           <p className="project-hint__label">{hint.level === 4 ? 'Worked solution' : `Hint ${hint.level}`}</p>
-          {hint.level === 4 ? <pre className="project-hint__solution">{hint.message.replace(/^Worked solution\n\n/, '')}</pre> : <p><RichText text={hint.message} paths={controller.filePaths} onOpen={onOpen} /></p>}
+          {hint.level === 4 ? <pre className="project-hint__solution" tabIndex={0} aria-label="Worked solution and explanation">{hint.message.replace(/^Worked solution\n\n/, '')}</pre> : <p><RichText text={hint.message} paths={controller.filePaths} onOpen={onOpen} /></p>}
         </div>
       ))}
       {milestoneState.teaching?.key === 'hint.offline' ? <p className="project-feedback is-hint">{milestoneState.teaching.message}</p> : null}

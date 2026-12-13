@@ -1,0 +1,734 @@
+{
+  "tip-calculator": {
+    "title": "Tip Calculator",
+    "files": [
+      "/index.html",
+      "/js/calc.js",
+      "/js/format.js",
+      "/js/main.js",
+      "/js/receipt.js",
+      "/styles.css"
+    ],
+    "milestones": [
+      {
+        "title": "Calculate the Total",
+        "focusPaths": [
+          "/js/calc.js"
+        ],
+        "requirements": [
+          "calculateTotal(bill, tipRate) returns the bill plus the tip.",
+          "tipRate is a fraction, so 0.2 means 20%."
+        ],
+        "instruction": "Open `js/calc.js` and complete `calculateTotal(bill, tipRate)` so it returns the bill plus the tip. The tip rate is a fraction: `0.2` means 20%. Assume the inputs are already valid numbers."
+      },
+      {
+        "title": "Validate the Inputs",
+        "focusPaths": [
+          "/js/calc.js"
+        ],
+        "requirements": [
+          "A missing, non-numeric or negative bill returns { ok false, error \"invalid-bill\" }.",
+          "A tip rate outside 0–1 returns { ok false, error \"invalid-rate\" }.",
+          "Valid inputs, including zero, return { ok true }."
+        ],
+        "instruction": "In `js/calc.js`, complete `validateTipInputs(bill, tipRate)`. Return `{ ok: false, error: \"invalid-bill\" }` when the bill is not a finite number or is negative, `{ ok: false, error: \"invalid-rate\" }` when the tip rate is not finite or is outside 0–1, and `{ ok: true }` otherwise. Check the bill first."
+      },
+      {
+        "title": "Tip Breakdown",
+        "focusPaths": [
+          "/js/calc.js"
+        ],
+        "requirements": [
+          "tipBreakdown(bill, tipRate) returns an object { tip, total }.",
+          "Reuse calculateTotal instead of repeating the arithmetic."
+        ],
+        "instruction": "Complete `tipBreakdown(bill, tipRate)` in `js/calc.js` so it returns `{ tip, total }`. Compute the tip with `bill * tipRate` and reuse `calculateTotal` for the total."
+      },
+      {
+        "title": "Show the Receipt",
+        "focusPaths": [
+          "/js/receipt.js",
+          "/js/main.js"
+        ],
+        "requirements": [
+          "renderReceipt(container, breakdown) replaces the container with \"Tip $…\" and \"Total $…\" lines.",
+          "Amounts use formatMoney from format.js (two decimals).",
+          "Typing in the form updates the receipt immediately.",
+          "Invalid input shows a message in"
+        ],
+        "instruction": "Two files work together here. In `js/receipt.js`, complete `renderReceipt(container, breakdown)` so it replaces the container's contents with `<p id=\"tip-amount\">Tip: $4.00</p>` and `<p id=\"tip-total\">Total: $24.00</p>` (use `formatMoney`). Then in `js/main.js`, complete `update()`: validate the form values, show an error and clear the receipt when they are invalid, otherwise render the receipt. Press Run to try the calculator in the preview."
+      },
+      {
+        "title": "Split the Bill",
+        "focusPaths": [
+          "/index.html",
+          "/js/calc.js",
+          "/js/receipt.js",
+          "/js/main.js"
+        ],
+        "requirements": [
+          "index.html has a number input with id \"people\" (default 1).",
+          "calc.js exports validatePeople(people) and splitTotal(total, people), rounded to cents.",
+          "When more than one person splits, the receipt adds \"Each person $…\".",
+          "Zero people shows an error instead of a receipt."
+        ],
+        "instruction": "Add `<input id=\"people\" type=\"number\" min=\"1\" value=\"1\">` (with a label) to the form in `index.html`. In `js/calc.js`, export `validatePeople(people)` (a whole number of at least 1) and `splitTotal(total, people)` rounded to cents. Read the new field in `main.js`, show an error for an invalid count, and make `renderReceipt` add `<p id=\"per-person\">Each person: $15.00</p>` when more than one person splits the bill."
+      }
+    ]
+  },
+  "click-counter": {
+    "title": "Click Counter",
+    "files": [
+      "/index.html",
+      "/js/counter.js",
+      "/js/main.js",
+      "/js/view.js",
+      "/styles.css"
+    ],
+    "milestones": [
+      {
+        "title": "Show the Count",
+        "focusPaths": [
+          "/js/view.js"
+        ],
+        "requirements": [
+          "renderCount(output, count) sets the output's text to the count.",
+          "The page shows 0 as soon as it loads.",
+          "Rendering again replaces the old number instead of adding to it."
+        ],
+        "instruction": "Open `js/view.js` and complete `renderCount(output, count)` so the `<output id=\"count\">` shows the current number. `main.js` already calls it when the page loads, so the preview should change from `–` to `0`."
+      },
+      {
+        "title": "Increment on Click",
+        "focusPaths": [
+          "/js/counter.js",
+          "/js/main.js"
+        ],
+        "requirements": [
+          "increment(count, step) returns count plus step (step defaults to 1).",
+          "Clicking + increases the number on the page by one each time."
+        ],
+        "instruction": "In `js/counter.js`, complete `increment(count, step = 1)`. Then in `js/main.js`, listen for clicks on `#increment`: compute the next count with `increment`, store it in `count`, and call `update()`. Click + in the preview to try it."
+      },
+      {
+        "title": "Reset the Counter",
+        "focusPaths": [
+          "/js/counter.js",
+          "/js/main.js"
+        ],
+        "requirements": [
+          "Clicking Reset sets the count back to 0.",
+          "canReset(count) is false at 0 and true otherwise.",
+          "The Reset button is disabled whenever the count is 0, including on load."
+        ],
+        "instruction": "Complete `canReset(count)` in `js/counter.js`. In `js/main.js`, make `#reset` set the count back to 0, and set `resetButton.disabled` inside `update()` so the button is only enabled when there is something to reset."
+      },
+      {
+        "title": "Steps and Limits",
+        "focusPaths": [
+          "/index.html",
+          "/js/counter.js",
+          "/js/main.js"
+        ],
+        "requirements": [
+          "index.html has a <select id=\"step\"> with options 1, 5 and 10.",
+          "+ and − change the count by the selected step.",
+          "increment never goes above MAX (100) and decrement never below MIN (0).",
+          "When a limit stops a click,"
+        ],
+        "instruction": "Add a labelled `<select id=\"step\">` with options 1, 5 and 10 to `index.html`. Make `increment` stop at `MAX` and complete `decrement` so it stops at `MIN`. In `main.js`, wire `#decrement`, use the selected step for both buttons, and show `Maximum is 100` or `Minimum is 0` in `#message` (with `renderMessage`) when a limit blocks a click."
+      }
+    ]
+  },
+  "form-builder": {
+    "title": "Form Builder",
+    "files": [
+      "/data/signup.json",
+      "/index.html",
+      "/js/feedback.js",
+      "/js/main.js",
+      "/js/renderForm.js",
+      "/js/validators.js",
+      "/styles.css"
+    ],
+    "milestones": [
+      {
+        "title": "Validate Email",
+        "focusPaths": [
+          "/js/validators.js"
+        ],
+        "requirements": [
+          "validateEmail(value) returns { ok true } for text with exactly one \"@\" and text on both sides.",
+          "Anything else, including non-strings, returns { ok false, error \"invalid-email\" }."
+        ],
+        "instruction": "The preview already shows a form built from `data/signup.json` by `js/renderForm.js` — read that file to see how. Now open `js/validators.js` and complete `validateEmail(value)`: return `{ ok: true }` when the value is a string with exactly one `@` and text on both sides, otherwise `{ ok: false, error: \"invalid-email\" }`."
+      },
+      {
+        "title": "Validate Any Schema",
+        "focusPaths": [
+          "/js/validators.js",
+          "/data/signup.json"
+        ],
+        "requirements": [
+          "validateField(field, value) returns null for a valid value, \"required\" for a blank required field, and \"invalid-email\" for a non-blank email field that fails validateEmail.",
+          "Blank optional fields are valid.",
+          "validateForm(schema, values) returns { ok true } or { ok false, errors } with one code per failing field."
+        ],
+        "instruction": "In `js/validators.js`, complete `validateField(field, value)` and `validateForm(schema, values)`. Each field object comes from the schema (look at `data/signup.json`). Rules: blank after trimming is `\"required\"` only when `field.required` is true; a non-blank email field that fails `validateEmail` is `\"invalid-email\"`; otherwise return `null`. `validateForm` returns `{ ok: true }` or `{ ok: false, errors: { name: code } }`."
+      },
+      {
+        "title": "Show Form Feedback",
+        "focusPaths": [
+          "/js/feedback.js",
+          "/js/main.js"
+        ],
+        "requirements": [
+          "Submitting validates the current values and never reloads the page.",
+          "Each failing field shows its message under the input and marks the input aria-invalid=\"true\".",
+          "The summary reads \"Please fix ...\" with the failing labels, or \"Thanks — your account is ready.\" when valid.",
+          "Fixing the fields and submitting again clears the old errors."
+        ],
+        "instruction": "In `js/main.js`, handle submit: read the values with `readValues`, validate them with `validateForm`, then call `showFieldErrors` and `renderSummary`. Complete both functions in `js/feedback.js` using the ids `renderForm` creates (`#field-<name>` and `#<name>-error`). Submit the form in the preview to see it work."
+      },
+      {
+        "title": "Extend the Schema",
+        "focusPaths": [
+          "/data/signup.json",
+          "/js/validators.js",
+          "/js/feedback.js",
+          "/js/main.js"
+        ],
+        "requirements": [
+          "data/signup.json gains a third field - name \"password\", label \"Password\", type \"password\", required, minLength 8.",
+          "validateField returns \"too-short\" when a field has minLength and the trimmed value is shorter.",
+          "A valid submit shows",
+          "An invalid submit hides"
+        ],
+        "instruction": "Add a password field to `data/signup.json` (`name` \"password\", `label` \"Password\", `type` \"password\", `required` true, `minLength` 8) and watch the preview grow a new input. Teach `validateField` the `minLength` rule (`\"too-short\"`), complete `renderSubmitted` in `js/feedback.js`, and call it from `main.js` after a valid submit (hide `#submitted` after an invalid one)."
+      }
+    ]
+  },
+  "filtered-list": {
+    "title": "Search Interface",
+    "files": [
+      "/data/people.json",
+      "/index.html",
+      "/js/filters.js",
+      "/js/format.js",
+      "/js/main.js",
+      "/js/view.js",
+      "/styles.css"
+    ],
+    "milestones": [
+      {
+        "title": "Keep Active People",
+        "focusPaths": [
+          "/js/filters.js"
+        ],
+        "requirements": [
+          "activeItems(items) returns only the items whose active property is true.",
+          "The input array is not changed and a new array is returned."
+        ],
+        "instruction": "People come from `data/people.json`. In `js/filters.js`, complete `activeItems(items)` so it returns a new array containing only the people whose `active` is `true`, without changing the input."
+      },
+      {
+        "title": "Match the Query",
+        "focusPaths": [
+          "/js/filters.js"
+        ],
+        "requirements": [
+          "itemsMatchingQuery(items, query) keeps items whose name or role contains the query.",
+          "Matching ignores letter case and spaces around the query.",
+          "A blank query keeps every item."
+        ],
+        "instruction": "In `js/filters.js`, complete `itemsMatchingQuery(items, query)`. Keep people whose `name` or `role` contains the query, ignoring case and surrounding spaces. A blank query keeps everyone."
+      },
+      {
+        "title": "Show the Results",
+        "focusPaths": [
+          "/js/format.js",
+          "/js/view.js"
+        ],
+        "requirements": [
+          "itemLabel(item) returns \"Name (#id) · Role\".",
+          "renderResults(list, labels) replaces the list with one <li> per label.",
+          "The page lists every person when it loads."
+        ],
+        "instruction": "In `js/format.js`, complete `itemLabel(item)` so it returns text like `Ada Lovelace (#1) · Engineer`. In `js/view.js`, complete `renderResults(list, labels)` so the `<ul id=\"results\">` shows one `<li>` per label, replacing anything already there."
+      },
+      {
+        "title": "Live Search",
+        "focusPaths": [
+          "/js/filters.js",
+          "/js/main.js",
+          "/js/view.js"
+        ],
+        "requirements": [
+          "searchResults(items, { query, activeOnly }) applies the active filter (when asked) and then the query.",
+          "Typing in",
+          "#result-count reads \"N of TOTAL people\".",
+          "With no matches,"
+        ],
+        "instruction": "Complete `searchResults(items, { query, activeOnly })` in `js/filters.js` by combining `activeItems` and `itemsMatchingQuery`. In `js/main.js`, update `state.query` on the search box's `input` event and `state.activeOnly` on the checkbox's `change` event, then call `update()`. Finish `renderEmpty` in `js/view.js` so an empty result explains itself."
+      }
+    ]
+  },
+  "task-board": {
+    "title": "Task Board",
+    "files": [
+      "/index.html",
+      "/js/cards.js",
+      "/js/main.js",
+      "/js/persist.js",
+      "/js/seed.js",
+      "/js/store.js",
+      "/js/tasks.js",
+      "/styles.css"
+    ],
+    "milestones": [
+      {
+        "title": "Task Store",
+        "focusPaths": [
+          "/js/store.js"
+        ],
+        "requirements": [
+          "get() returns the current tasks, starting with the initial array.",
+          "set(next) replaces the tasks and calls every subscriber with the new array.",
+          "subscribe(listener) returns a function that stops future notifications."
+        ],
+        "instruction": "Open `js/store.js` and complete `createTaskStore(initial)`. Keep the current tasks and a `Set` of listeners in variables. `get()` returns the tasks, `set(next)` replaces them and calls every listener with the new array, and `subscribe(listener)` returns a function that removes that listener."
+      },
+      {
+        "title": "Tasks by Status",
+        "focusPaths": [
+          "/js/tasks.js"
+        ],
+        "requirements": [
+          "tasksByStatus(tasks, status) returns the tasks with that status, in order.",
+          "nextStatus moves todo → doing → done; done stays done."
+        ],
+        "instruction": "In `js/tasks.js`, complete `tasksByStatus(tasks, status)` and `nextStatus(status)`. Use the `STATUSES` array for the column order so `todo` becomes `doing`, `doing` becomes `done`, and `done` stays `done`."
+      },
+      {
+        "title": "Render the Board",
+        "focusPaths": [
+          "/js/cards.js"
+        ],
+        "requirements": [
+          "cardLabel(task) returns \"#id title\".",
+          "renderBoard fills each section[data-status] with that column's cards using createCard.",
+          "Each column's .count shows how many cards it has.",
+          "Rendering again replaces the old cards."
+        ],
+        "instruction": "In `js/cards.js`, complete `cardLabel(task)` (for example `#3 Set up the repo`) and `renderBoard(board, tasks)`: for each `section[data-status]`, replace its `.cards` list with `createCard` for every task in that status and set its `.count`. The preview fills in as soon as it works."
+      },
+      {
+        "title": "Add and Move Tasks",
+        "focusPaths": [
+          "/js/tasks.js",
+          "/js/main.js"
+        ],
+        "requirements": [
+          "addTask(tasks, title) trims the title, gives the new task the next id and status \"todo\", and returns { ok true, tasks } without changing the input.",
+          "A blank title returns { ok false, error \"empty-title\" } and the page shows a message in",
+          "Submitting a valid title adds the card to To do and clears the input.",
+          "Clicking a card's Move button moves it to the next column (one listener on the board)."
+        ],
+        "instruction": "Complete `addTask` and `moveTask` in `js/tasks.js`. In `js/main.js`, handle the form's submit (prevent the reload, add the task with `store.set`, or show a message in `#task-error`) and add one click listener on the board that moves the task whose `.move` button was clicked (`button.dataset.id`)."
+      },
+      {
+        "title": "Remember the Board",
+        "focusPaths": [
+          "/js/persist.js",
+          "/js/main.js"
+        ],
+        "requirements": [
+          "saveTasks(storage, tasks) stores JSON under STORAGE_KEY.",
+          "loadTasks(storage, fallback) returns the saved tasks, or fallback when nothing is saved, the JSON is broken, or the data has the wrong shape.",
+          "mountBoard starts from the saved tasks when a storage object is given and saves after every change."
+        ],
+        "instruction": "Complete `saveTasks` and `loadTasks` in `js/persist.js` using `storage.setItem` / `storage.getItem` and JSON. Treat saved data as untrusted: fall back when it is missing, unparsable, or not an array of valid tasks. In `js/main.js`, start the store from `loadTasks` when a storage object is passed and subscribe `saveTasks` to every change."
+      }
+    ]
+  },
+  "shopping-cart": {
+    "title": "Shopping Cart",
+    "files": [
+      "/data/products.json",
+      "/data/promos.json",
+      "/index.html",
+      "/js/cart.js",
+      "/js/catalog.js",
+      "/js/main.js",
+      "/js/money.js",
+      "/js/pricing.js",
+      "/js/receipt.js",
+      "/styles.css"
+    ],
+    "milestones": [
+      {
+        "title": "Add to Cart",
+        "focusPaths": [
+          "/js/cart.js"
+        ],
+        "requirements": [
+          "addItem(cart, product) appends a line { id, name, priceCents, qty 1 } for a new product.",
+          "Adding a product that is already in the cart increases that line's qty instead.",
+          "The original cart array and its lines are never changed."
+        ],
+        "instruction": "Products come from `data/products.json` and prices are whole cents (`450` is $4.50). In `js/cart.js`, complete `addItem(cart, product)`: return a new cart where a new product is appended with `qty: 1`, or an existing line has its `qty` increased. Do not change the cart you receive."
+      },
+      {
+        "title": "Price the Cart",
+        "focusPaths": [
+          "/js/cart.js",
+          "/js/pricing.js"
+        ],
+        "requirements": [
+          "subtotalCents(cart) sums priceCents × qty.",
+          "percentOff(percent) returns a strategy whose apply(cents) takes that percentage off, rounded to whole cents.",
+          "createCartCheckout(pricing) returns { subtotal(cart), total(cart) } and total uses whichever strategy it was given."
+        ],
+        "instruction": "Complete `subtotalCents(cart)` in `js/cart.js`. In `js/pricing.js`, complete `percentOff(percent)` (a strategy object with `apply(cents)`, rounded with `Math.round`) and `createCartCheckout(pricing)`, whose `total(cart)` passes the subtotal to `pricing.apply`. The checkout must work with any strategy it is given."
+      },
+      {
+        "title": "Show the Cart",
+        "focusPaths": [
+          "/js/receipt.js",
+          "/js/main.js"
+        ],
+        "requirements": [
+          "lineText(line) returns \"qty × name — line total\", for example \"2 × Green tea — $9.00\".",
+          "Clicking a product's Add button adds it to the cart.",
+          "renderCart shows the lines, the formatted subtotal and total, and hides \"Your cart is empty.\" when there are lines."
+        ],
+        "instruction": "In `js/receipt.js`, complete `lineText(line)` and `renderCart(elements, cart, checkout)` (use the provided `createLine` and `formatCents`). In `js/main.js`, add one click listener on `#products` that finds the product for the clicked `.add` button and adds it to the cart. Try it in the preview."
+      },
+      {
+        "title": "Quantities and Promo Codes",
+        "focusPaths": [
+          "/index.html",
+          "/js/cart.js",
+          "/js/pricing.js",
+          "/js/main.js"
+        ],
+        "requirements": [
+          "setQuantity(cart, id, qty) changes a line's qty and removes it at 0, without changing the input.",
+          "The − and + buttons on each line change its quantity; removing the last line shows the empty message again.",
+          "index.html has a form#promo-form with input#promo-code and a submit button, and a p#promo-message.",
+          "pricingForCode(code, promos) accepts known codes in any case (blank means no discount) and rejects unknown ones with \"unknown-code\".",
+          "A valid code updates the total and says \"CODE applied.\"; an unknown code says \"\\\"code\\\" is not a valid code.\" and leaves the total alone."
+        ],
+        "instruction": "Complete `setQuantity` in `js/cart.js` and `pricingForCode` in `js/pricing.js`. Add a promo form to the cart in `index.html` (`form#promo-form`, `input#promo-code`, a submit button, and `p#promo-message`). In `js/main.js`, handle the `−` / `+` buttons (`data-id`, `data-change`) and the promo form: a valid code replaces `checkout` with one using the code's strategy."
+      }
+    ]
+  },
+  "expense-tracker": {
+    "title": "Expense Tracker",
+    "files": [
+      "/index.html",
+      "/js/categories.js",
+      "/js/ledger.js",
+      "/js/main.js",
+      "/js/money.js",
+      "/js/storage.js",
+      "/js/totals.js",
+      "/js/view.js",
+      "/styles.css"
+    ],
+    "milestones": [
+      {
+        "title": "Record an Expense",
+        "focusPaths": [
+          "/js/ledger.js"
+        ],
+        "requirements": [
+          "parseExpense returns { ok true, entry } with a trimmed description and the amount in whole cents.",
+          "A blank description, an amount that is not above 0, or an unknown category returns the matching error code.",
+          "addExpense(ledger, entry) returns a new ledger with the entry appended and the next id."
+        ],
+        "instruction": "In `js/ledger.js`, complete `parseExpense({ description, amount, category })` so it turns raw form values into `{ ok: true, entry: { description, cents, category } }` or one of the error results described in the comments. Then complete `addExpense(ledger, entry)` so it returns a new ledger with the entry appended and the next id."
+      },
+      {
+        "title": "Total by Category",
+        "focusPaths": [
+          "/js/totals.js"
+        ],
+        "requirements": [
+          "totalForCategory(ledger, category) sums the cents in that category (0 when none).",
+          "totalsByCategory(ledger) returns an object with every category id, including those with 0.",
+          "grandTotal(ledger) sums every entry."
+        ],
+        "instruction": "In `js/totals.js`, complete `totalForCategory(ledger, category)`, `totalsByCategory(ledger)` (one key for every category in `CATEGORIES`, even when it is 0) and `grandTotal(ledger)`. All amounts are whole cents."
+      },
+      {
+        "title": "Show the Summary",
+        "focusPaths": [
+          "/js/view.js",
+          "/js/main.js"
+        ],
+        "requirements": [
+          "expenseSummary(label, cents) returns \"Label $amount\", for example \"Food $12.50\".",
+          "Submitting valid values adds a row, clears the description and amount, and updates every total.",
+          "Invalid values show a message in",
+          "\"No expenses yet.\" shows only while the ledger is empty."
+        ],
+        "instruction": "In `js/view.js`, complete `expenseSummary`, `renderExpenses` and `renderSummary`. In `js/main.js`, handle the form's submit: parse the three fields with `parseExpense`, show `MESSAGES[error]` in `#form-error` when invalid, otherwise add the entry, hide the error, clear the description and amount, and call `update()`."
+      },
+      {
+        "title": "Delete and Remember",
+        "focusPaths": [
+          "/js/ledger.js",
+          "/js/storage.js",
+          "/js/main.js"
+        ],
+        "requirements": [
+          "removeExpense(ledger, id) returns a new ledger without that entry.",
+          "Clicking a row's Delete button removes it and updates the totals.",
+          "saveLedger stores JSON under STORAGE_KEY; loadLedger returns [] for missing, broken or invalid data.",
+          "mountTracker loads from storage when given one and saves after every change."
+        ],
+        "instruction": "Complete `removeExpense` in `js/ledger.js` and `saveLedger` / `loadLedger` in `js/storage.js`. In `js/main.js`, start from `loadLedger(storage)` when a storage object is given, save inside `update()`, and add one click listener on the list that deletes the entry whose `.delete` button was clicked."
+      }
+    ]
+  },
+  "http-toolkit": {
+    "title": "API Dashboard",
+    "files": [
+      "/client/api.js",
+      "/client/dashboard.js",
+      "/client/incidents.js",
+      "/client/main.js",
+      "/index.html",
+      "/server/app.js",
+      "/server/db.js",
+      "/server/seed.js",
+      "/server/validate.js",
+      "/shared/http.js",
+      "/styles.css"
+    ],
+    "milestones": [
+      {
+        "title": "Method Intent",
+        "focusPaths": [
+          "/shared/http.js"
+        ],
+        "requirements": [
+          "methodIntent maps GET, POST, PUT, PATCH and DELETE to read, create, replace, update and delete.",
+          "Letter case does not matter, and any other method is \"unknown\"."
+        ],
+        "instruction": "This project has a client (`/client/`), a simulated server (`/server/`) and code both can import (`/shared/`). Run the app: the console shows each request the server receives. In `shared/http.js`, complete `methodIntent(method)` so the log explains what each request is for."
+      },
+      {
+        "title": "Status Classes",
+        "focusPaths": [
+          "/shared/http.js"
+        ],
+        "requirements": [
+          "statusClass returns informational, success, redirect, client-error or server-error by the hundreds digit.",
+          "Anything that is not an integer from 100 to 599 is \"invalid\"."
+        ],
+        "instruction": "In `shared/http.js`, complete `statusClass(status)`: 1xx `informational`, 2xx `success`, 3xx `redirect`, 4xx `client-error`, 5xx `server-error`, and `invalid` for anything that is not an integer between 100 and 599."
+      },
+      {
+        "title": "Call the API",
+        "focusPaths": [
+          "/client/api.js",
+          "/server/app.js"
+        ],
+        "requirements": [
+          "buildRequest returns { url, options } with an upper-case method and an accept header; requests with a body add a JSON content-type and a JSON string body.",
+          "requestJson resolves to { ok, status, data } for 2xx responses and { ok false, status, error, details } otherwise, and to status 0 when fetch rejects.",
+          "The server answers GET /api/services/:id with { service } or 404 { error \"Service not found\" }."
+        ],
+        "instruction": "In `client/api.js`, complete `buildRequest(method, path, body)` and `requestJson(method, path, body)` as described in the comments. Then in `server/app.js`, add `GET /api/services/:id` returning `{ service }`, or status 404 with `{ error: \"Service not found\" }`."
+      },
+      {
+        "title": "Dashboard View State",
+        "focusPaths": [
+          "/client/dashboard.js",
+          "/client/main.js"
+        ],
+        "requirements": [
+          "dashboardState(null) is the loading state; a failed result is an error naming the status; no services is the empty state.",
+          "A ready state summarises \"N services · D degraded · O outage\" and lists each service with its status.",
+          "refresh() shows loading first, requests GET /api/services, then renders the result; Refresh repeats it."
+        ],
+        "instruction": "In `client/dashboard.js`, complete `dashboardState(result)` for the loading, error, empty and ready cases. In `client/main.js`, complete `refresh()`: render the loading state, `await requestJson('GET', '/api/services')`, render the state for the result, and return the result. The preview should fill in, and Refresh should reload it."
+      },
+      {
+        "title": "Report an Incident",
+        "focusPaths": [
+          "/server/validate.js",
+          "/server/app.js",
+          "/client/incidents.js",
+          "/client/main.js"
+        ],
+        "requirements": [
+          "validateIncident checks the service exists, the trimmed summary is 5–120 characters, and severity is minor, major or critical.",
+          "POST /api/incidents replies 422 { error \"Invalid incident\", errors } or 201 { incident } with status \"open\"; major marks the service degraded and critical marks it outage.",
+          "GET /api/incidents lists incidents newest first.",
+          "The form posts its values, shows the result in"
+        ],
+        "instruction": "Complete `validateIncident` in `server/validate.js` and add `GET /api/incidents` and `POST /api/incidents` in `server/app.js`. On the client, complete `incidentMessage` in `client/incidents.js` and handle the incident form in `client/main.js`: POST the values, show the message, and reload the dashboard and incident list after a successful report."
+      }
+    ]
+  },
+  "auth-app": {
+    "title": "Authentication App",
+    "files": [
+      "/client/api.js",
+      "/client/main.js",
+      "/client/view.js",
+      "/index.html",
+      "/server/app.js",
+      "/server/sessions.js",
+      "/server/store.js",
+      "/server/teachingHash.js",
+      "/shared/rules.js",
+      "/styles.css"
+    ],
+    "milestones": [
+      {
+        "title": "Validate Credentials",
+        "focusPaths": [
+          "/shared/rules.js"
+        ],
+        "requirements": [
+          "normalizeEmail trims and lower-cases an email; non-strings become \"\".",
+          "validateRegistration reports name \"required\", email \"invalid-email\" and password \"too-short\" (under 8 characters), all at once."
+        ],
+        "instruction": "This is an educational simulation: accounts live in memory in your browser. In `shared/rules.js`, complete `normalizeEmail(email)` and `validateRegistration({ name, email, password })` as described in the comments."
+      },
+      {
+        "title": "Register Accounts",
+        "focusPaths": [
+          "/server/app.js"
+        ],
+        "requirements": [
+          "POST /api/register validates with the shared rules and replies 422 { error \"Invalid registration\", errors }.",
+          "A normalised email that already exists replies 409 { error \"That email is already registered\" }.",
+          "New users are stored with teachingHash(password), a trimmed name and a normalised email, and the reply is 201 { user } without any password data."
+        ],
+        "instruction": "In `server/app.js`, add `POST /api/register`. Validate `req.body` with `validateRegistration` (422 on failure), reject an email that is already registered (409), then store the user with `users.insert({ name, email, passwordHash: teachingHash(password) })` and reply 201 with `{ user: publicUser(user) }`."
+      },
+      {
+        "title": "Sign In",
+        "focusPaths": [
+          "/server/sessions.js",
+          "/server/app.js"
+        ],
+        "requirements": [
+          "createSessions() returns create, userFor and destroy backed by a Map; tokens are \"session-1\", \"session-2\", ….",
+          "POST /api/login compares teachingHash(password) with the stored hash and replies 200 { token, user }.",
+          "Unknown emails and wrong passwords get the same 401 { error \"Invalid email or password\" }."
+        ],
+        "instruction": "Complete `createSessions()` in `server/sessions.js`. Then add `POST /api/login` in `server/app.js`: find the user by normalised email, compare `teachingHash(password)` with `user.passwordHash`, and reply with `{ token: sessions.create(user.id), user: publicUser(user) }` or 401 with `{ error: \"Invalid email or password\" }`."
+      },
+      {
+        "title": "Protect Resources",
+        "focusPaths": [
+          "/server/app.js"
+        ],
+        "requirements": [
+          "requireAuth reads \"Authorization Bearer <token>\" and replies 401 { error \"Sign in required\" } for a missing or unknown token.",
+          "GET /api/me and GET /api/notes are protected; notes are only the signed-in user's.",
+          "POST /api/logout destroys the token and replies 204; the token stops working afterwards."
+        ],
+        "instruction": "In `server/app.js`, write `requireAuth(req, res, next)`: read the `authorization` header, accept `Bearer <token>` only when `sessions.userFor(token)` names an existing user, set `req.user`, and call `next()`; otherwise reply 401. Use it on `GET /api/me`, `GET /api/notes` and `POST /api/logout` (which destroys the token and replies 204)."
+      },
+      {
+        "title": "Client Sign-in Flow",
+        "focusPaths": [
+          "/client/main.js"
+        ],
+        "requirements": [
+          "Registering checks the shared rules first, then posts to /api/register and confirms \"Account created. You can sign in now.\" or shows the server's error.",
+          "Signing in keeps the token in memory, clears the password field, shows the signed-in view with the user's name and loads their notes.",
+          "A 401 while loading notes signs the person out with \"Your session has ended. Please sign in again.\"",
+          "Sign out posts to /api/logout, forgets the token and shows \"You have signed out.\""
+        ],
+        "instruction": "In `client/main.js`, wire the register form, the login form, the Reload notes button and Sign out, following the comments. Use `requestJson` from `client/api.js` (pass `{ token }` for protected requests) and the helpers in `client/view.js`. Try the demo account in the preview, then register your own fictional account."
+      }
+    ]
+  },
+  "crud-app": {
+    "title": "CRUD Application",
+    "files": [
+      "/client/api.js",
+      "/client/main.js",
+      "/client/view.js",
+      "/index.html",
+      "/server/app.js",
+      "/server/db.js",
+      "/shared/books.js",
+      "/styles.css"
+    ],
+    "milestones": [
+      {
+        "title": "Validate Records",
+        "focusPaths": [
+          "/shared/books.js"
+        ],
+        "requirements": [
+          "Title and author are trimmed and required; titles longer than 100 characters are \"too-long\".",
+          "Year is optional (blank becomes null) but otherwise a whole number from 1450 to 2100; numeric strings are converted.",
+          "Status defaults to \"to-read\" and must be one of STATUSES.",
+          "The result is { ok true, value } or { ok false, errors } with every problem listed."
+        ],
+        "instruction": "In `shared/books.js`, complete `validateBook(input)` following the comments. Both the server and the page will use it."
+      },
+      {
+        "title": "Read and Search",
+        "focusPaths": [
+          "/server/app.js"
+        ],
+        "requirements": [
+          "GET /api/books returns { books } sorted by title.",
+          "?q= keeps books whose title or author contains the text, ignoring case; ?status= filters by status; both can combine.",
+          "An unknown status filter is 400 { error \"Unknown status filter\" }.",
+          "GET /api/books/:id returns { book } or 404 { error \"Book not found\" }."
+        ],
+        "instruction": "In `server/app.js`, add `GET /api/books` (using `req.query.q` and `req.query.status`) and `GET /api/books/:id` (using `req.params.id`). Read from the `books` table with `books.list()` and `books.get(id)`."
+      },
+      {
+        "title": "Create Records",
+        "focusPaths": [
+          "/server/app.js"
+        ],
+        "requirements": [
+          "POST /api/books validates the body with validateBook and stores only the cleaned value.",
+          "Invalid input is 422 { error \"Invalid book\", errors } and stores nothing.",
+          "Success is 201 { book } with a Location header pointing at /api/books/<id>."
+        ],
+        "instruction": "In `server/app.js`, add `POST /api/books`. Validate `req.body`, reply 422 with the errors, or insert `check.value` with `books.insert` and reply `res.status(201).set('Location', ...).json({ book })`."
+      },
+      {
+        "title": "Update and Delete",
+        "focusPaths": [
+          "/server/app.js"
+        ],
+        "requirements": [
+          "PATCH /api/books/:id merges only the fields sent into the stored book, validates the merged record, and replies 200 { book }.",
+          "PATCH answers 404 for a missing book and 422 for an invalid result, changing nothing.",
+          "DELETE /api/books/:id replies 204, and 404 { error \"Book not found\" } when the book does not exist."
+        ],
+        "instruction": "In `server/app.js`, add `PATCH /api/books/:id` (merge title, author, year and status from the body onto the stored book, validate, then `books.update`) and `DELETE /api/books/:id` (with `books.remove`)."
+      },
+      {
+        "title": "Interactive Reading List",
+        "focusPaths": [
+          "/client/main.js"
+        ],
+        "requirements": [
+          "Typing in search and changing the status filter reload the list from the API.",
+          "The form adds books with POST, or saves with PATCH while editing, then confirms and returns to add mode.",
+          "A 422 shows the FIELD_MESSAGES for each failing field as an error.",
+          "Edit loads the book into the form; Cancel returns to add mode.",
+          "Delete asks once (\"Confirm delete\") and only deletes on the second click."
+        ],
+        "instruction": "In `client/main.js`, wire the search box, the status filter, the form, Cancel, and the Edit and Delete buttons as the comments describe. Use one click listener on `#books` and check the button's class. Then use the finished app in the preview."
+      }
+    ]
+  }
+}
