@@ -50,6 +50,7 @@ model User {
   aiConsents     AiConsent[]
   aiRequests     AiRequest[]
   aiResults      AiResult[]
+  resume         Resume?
 }
 
 model Session {
@@ -554,4 +555,27 @@ model AiBudget {
   reservedMicros BigInt   @default(0)
   spentMicros    BigInt   @default(0)
   updatedAt      DateTime @updatedAt
+}
+
+// One active résumé per account (docs/27 §6.2). Only extracted text and
+// metadata are kept; the uploaded file bytes are discarded after extraction.
+// Never log, cache or send this text to telemetry.
+model Resume {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  // Bumped on every replacement; saved interviews snapshot the version they used.
+  version   Int      @default(1)
+  filename  String   @db.VarChar(255)
+  // pdf | docx | txt
+  kind      String   @db.VarChar(8)
+  sizeBytes Int
+  sha256    String   @db.Char(64)
+  pages     Int?
+  text      String   @db.MediumText
+  // Candidate corrections and dismissals of analysis findings (A06), keyed by finding id.
+  edits     Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

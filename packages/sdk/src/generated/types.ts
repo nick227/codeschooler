@@ -712,6 +712,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in candidate's résumé metadata, or null */
+        get: operations["getResume"];
+        /** Upload or replace the résumé (PDF, DOCX or TXT, up to 2 MB). Never calls AI. */
+        put: operations["uploadResume"];
+        post?: never;
+        /** Delete the résumé and everything derived from it */
+        delete: operations["deleteResume"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1523,6 +1542,24 @@ export interface components {
             enabled: boolean;
             features: components["schemas"]["AiFeatureStatus"][];
             consents: ("interview" | "resume")[];
+        };
+        /** @description Metadata of the candidate's private résumé. The text itself is never returned here. */
+        ResumeInfo: {
+            filename: string;
+            /** @enum {string} */
+            kind: "pdf" | "docx" | "txt";
+            sizeBytes: number;
+            pages?: number;
+            characters: number;
+            version: number;
+            /** Format: date-time */
+            uploadedAt: string;
+        };
+        ResumeUpload: {
+            filename: string;
+            contentType?: string;
+            /** @description The file as base64, up to 2 MB decoded. */
+            data: string;
         };
     };
     responses: never;
@@ -2961,6 +2998,86 @@ export interface operations {
                         data: components["schemas"]["AiStatus"];
                     };
                 };
+            };
+        };
+    };
+    getResume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Résumé metadata */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ResumeInfo"] | null;
+                    };
+                };
+            };
+        };
+    };
+    uploadResume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResumeUpload"];
+            };
+        };
+        responses: {
+            /** @description Stored résumé metadata */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ResumeInfo"];
+                    };
+                };
+            };
+            /** @description Invalid or unreadable file */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description File too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteResume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

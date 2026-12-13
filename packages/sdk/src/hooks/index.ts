@@ -5,3 +5,4 @@ export * from './useAssistant'
 export * from './useAdminContent'
 
 export * from './useInterview'
+export * from './useResume'

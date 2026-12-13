@@ -7,3 +7,4 @@ export * from './admin-content'
 
 export * from './interview'
 export * from './ai'
+export * from './resume'

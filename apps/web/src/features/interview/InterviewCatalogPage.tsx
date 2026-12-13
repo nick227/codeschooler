@@ -1,11 +1,12 @@
 import { useEffect, useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { useInterviewCatalog, type InterviewCollection } from '@code-trainer/sdk'
+import { useCurrentUser, useInterviewCatalog, type InterviewCollection } from '@code-trainer/sdk'
 import { AppShell } from '../../components/AppShell'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { CatalogItemRow } from '../../components/CatalogItemRow'
 import { CatalogLayout } from '../../components/CatalogLayout'
 import { aggregateProgress, type ProgressStage } from '../progress/progressStatus'
+import { ResumeControl } from './ResumeControl'
 import { formatInterviewDate, interviewEntryHref, useInterviewHistory, type InterviewHistoryEntry } from './useInterviewHistory'
 
 const GROUPS: Array<{ id: InterviewCollection['collectionType']; title: string }> = [
@@ -44,6 +45,7 @@ function stageFor(collection: InterviewCollection, history: InterviewHistoryEntr
 export function InterviewCatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const catalog = useInterviewCatalog()
+  const user = useCurrentUser()
   const history = useInterviewHistory()
   const collections = useMemo(() => catalog.data?.collections ?? [], [catalog.data])
   const groups = GROUPS.filter((group) => collections.some((collection) => collection.collectionType === group.id))
@@ -77,6 +79,7 @@ export function InterviewCatalogPage() {
         activeId={activeGroup}
         footer={<InterviewHistorySection entries={history.entries} />}
       >
+        {user.data ? <ResumeControl /> : null}
         <ol className="catalog-items">
           {visible.map((collection) => {
             const stage = stageFor(collection, history.entries)

@@ -1380,6 +1380,27 @@ components:
         features: { type: array, items: { $ref: '#/components/schemas/AiFeatureStatus' } }
         consents: { type: array, items: { type: string, enum: [interview, resume] } }
 
+    ResumeInfo:
+      type: object
+      description: Metadata of the candidate's private résumé. The text itself is never returned here.
+      required: [filename, kind, sizeBytes, characters, version, uploadedAt]
+      properties:
+        filename: { type: string }
+        kind: { type: string, enum: [pdf, docx, txt] }
+        sizeBytes: { type: integer }
+        pages: { type: integer }
+        characters: { type: integer }
+        version: { type: integer }
+        uploadedAt: { type: string, format: date-time }
+
+    ResumeUpload:
+      type: object
+      additionalProperties: false
+      required: [filename, data]
+      properties:
+        filename: { type: string, minLength: 1, maxLength: 255 }
+        contentType: { type: string, maxLength: 120 }
+        data: { type: string, description: 'The file as base64, up to 2 MB decoded.', maxLength: 2800000 }
 paths:
   /admin/content:
     get:
@@ -2497,3 +2518,48 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: '#/components/schemas/AiStatus' }
+  /resume:
+    get:
+      operationId: getResume
+      summary: The signed-in candidate's résumé metadata, or null
+      tags: [resume]
+      responses:
+        '200':
+          description: Résumé metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    oneOf:
+                      - $ref: '#/components/schemas/ResumeInfo'
+                      - type: 'null'
+    put:
+      operationId: uploadResume
+      summary: Upload or replace the résumé (PDF, DOCX or TXT, up to 2 MB). Never calls AI.
+      tags: [resume]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResumeUpload' }
+      responses:
+        '200':
+          description: Stored résumé metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ResumeInfo' }
+        '400': { description: Invalid or unreadable file }
+        '413': { description: File too large }
+    delete:
+      operationId: deleteResume
+      summary: Delete the résumé and everything derived from it
+      tags: [resume]
+      responses:
+        '204': { description: Deleted }

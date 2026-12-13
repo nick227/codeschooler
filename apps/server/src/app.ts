@@ -51,6 +51,11 @@ export async function buildApp(options: { docs?: boolean } = {}): Promise<Fastif
     return reply.status(500).send({ error: 'Internal server error' })
   })
 
+  // Résumé uploads are base64 JSON (2 MB file ≈ 2.7 MB body); every other route keeps the default limit.
+  server.addHook('onRoute', (route) => {
+    if (route.url === '/resume' && route.method === 'PUT') route.bodyLimit = 3 * 1024 * 1024
+  })
+
   await server.register(openapiGlue, {
     specification: SPEC_PATH,
     service: handlers,
