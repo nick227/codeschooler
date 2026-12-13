@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import type { AnswerLike, CandidateRequest } from '@code-trainer/interview-engine'
 import type { InterviewEvaluation, InterviewItemData } from '@code-trainer/sdk'
 import { ChoiceQuestion, isQuestionAnswered } from './ChoiceQuestion'
@@ -20,10 +21,11 @@ function initialValue(item: InterviewItemData): string[] {
 
 /**
  * The context-sensitive activity area: renders the current item by format and
- * the action row (ask, hint, skip, Submit / Next). It reports a ready answer
- * to the room; it never evaluates anything itself.
+ * the controls (ask, hint, skip, Submit / Next), which the room anchors in its
+ * control bar. It reports a ready answer to the room; it never evaluates
+ * anything itself.
  */
-export function InterviewActivity({ sessionId, item, phase, busy, guided, evaluation, isLast, hintsAllowed, hintsUsed, voiceInput, onRequest, onHint, onSkip, onSubmit, onNext, onActivity, onInterviewerLine }: {
+export function InterviewActivity({ sessionId, item, phase, busy, guided, evaluation, isLast, hintsAllowed, hintsUsed, voiceInput, onRequest, onHint, onSkip, onSubmit, onNext, onActivity, onInterviewerLine, controlBar }: {
   sessionId: string
   item: InterviewItemData
   phase: 'asking' | 'evaluating' | 'answered'
@@ -41,6 +43,8 @@ export function InterviewActivity({ sessionId, item, phase, busy, guided, evalua
   onNext: () => void
   onActivity: (text: string) => void
   onInterviewerLine: (text: string) => void
+  /** The room's anchored control bar; the actions render inline without it. */
+  controlBar?: HTMLElement | null
 }) {
   const [selected, setSelected] = useState<string[]>(() => initialValue(item))
   const [text, setText] = useState('')
@@ -73,11 +77,35 @@ export function InterviewActivity({ sessionId, item, phase, busy, guided, evalua
     setStage(nextStage)
   }
 
+  const hintLabel = hintsAllowed && item.hintCount > 0 ? `Hint (${Math.max(0, item.hintCount - hintsUsed)} left)` : 'Hint'
+  const controls = (
+    <div className="interview-controls" role="group" aria-label="Interview actions">
+      <div className="interview-controls__help" role="group" aria-label="Ask the interviewer">
+        <span className="interview-controls__label">Need help?</span>
+        <button type="button" className="interview-tool" onClick={() => onRequest('repeat')} disabled={phase === 'evaluating'}>Repeat</button>
+        <button type="button" className="interview-tool" onClick={() => onRequest('clarify')} disabled={phase === 'evaluating'}>Clarify</button>
+        <button type="button" className="interview-tool" onClick={() => onRequest('example')} disabled={phase === 'evaluating'}>Example</button>
+        <button type="button" className="interview-tool" onClick={() => onRequest('constraints')} disabled={phase === 'evaluating'}>Constraints</button>
+        {asking ? (
+          <button type="button" className="interview-tool" onClick={onHint} disabled={busy} title={hintsAllowed ? undefined : 'Hints are off for this interview'}>{hintLabel}</button>
+        ) : null}
+      </div>
+      <div className="interview-controls__main">
+        {asking ? (
+          <>
+            <button type="button" className="secondary-button" onClick={onSkip} disabled={busy}>Skip</button>
+            <button type="button" className="primary-button" onClick={submit} disabled={!ready || busy}>{busy ? 'Submitting…' : 'Submit'}</button>
+          </>
+        ) : null}
+        {phase === 'evaluating' ? <span className="interview-muted" role="status">Checking your answer…</span> : null}
+        {phase === 'answered' ? <button type="button" className="primary-button" onClick={onNext}>{isLast ? 'Finish interview' : 'Next'}</button> : null}
+      </div>
+    </div>
+  )
+
   return (
     <div className={`interview-activity interview-activity--${item.format}`} data-item-id={item.id}>
-      <p className="interview-activity__label">{itemLabel(item)}</p>
-      {item.format !== 'coding' && item.format !== 'design' ? <h2 className="interview-activity__prompt"><RichText text={item.interviewer} /></h2> : null}
-      {item.format === 'design' ? <h2 className="interview-activity__prompt"><RichText text={item.interviewer} /></h2> : null}
+      {item.format !== 'coding' ? <h2 className="interview-activity__prompt"><RichText text={item.interviewer} /></h2> : null}
       {item.code ? <CodeBlock source={item.code.source} /> : null}
 
       {item.format === 'choice' && item.question ? (
@@ -116,28 +144,7 @@ export function InterviewActivity({ sessionId, item, phase, busy, guided, evalua
 
       {phase === 'answered' && evaluation ? <CoachFeedback evaluation={evaluation} guided={guided} /> : null}
 
-      <div className="interview-actions" role="group" aria-label="Interview actions">
-        <div className="interview-actions__ask">
-          <span>Ask:</span>
-          <button type="button" className="text-button" onClick={() => onRequest('repeat')} disabled={phase === 'evaluating'}>Repeat</button>
-          <button type="button" className="text-button" onClick={() => onRequest('clarify')} disabled={phase === 'evaluating'}>Clarify</button>
-          <button type="button" className="text-button" onClick={() => onRequest('example')} disabled={phase === 'evaluating'}>Example</button>
-          <button type="button" className="text-button" onClick={() => onRequest('constraints')} disabled={phase === 'evaluating'}>Constraints</button>
-        </div>
-        <div className="interview-actions__main">
-          {asking ? (
-            <>
-              <button type="button" className="text-button" onClick={onHint} disabled={busy} title={hintsAllowed ? `${Math.max(0, item.hintCount - hintsUsed)} hint(s) left` : 'Hints are off'}>
-                Hint{hintsAllowed && item.hintCount > 0 ? ` (${Math.max(0, item.hintCount - hintsUsed)})` : ''}
-              </button>
-              <button type="button" className="secondary-button" onClick={onSkip} disabled={busy}>Skip</button>
-              <button type="button" className="primary-button" onClick={submit} disabled={!ready || busy}>{busy ? 'Submitting…' : 'Submit'}</button>
-            </>
-          ) : null}
-          {phase === 'evaluating' ? <span className="interview-muted" role="status">Checking your answer…</span> : null}
-          {phase === 'answered' ? <button type="button" className="primary-button" onClick={onNext}>{isLast ? 'Finish interview' : 'Next'}</button> : null}
-        </div>
-      </div>
+      {controlBar ? createPortal(controls, controlBar) : controls}
     </div>
   )
 }

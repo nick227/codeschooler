@@ -5,17 +5,18 @@ import { initialInterviewState } from '@code-trainer/interview-engine'
 import { AppShell } from '../../components/AppShell'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { interviewStore, newLocalSessionId } from './interviewStore'
-import { seniorityRange } from './InterviewCatalogPage'
-import { VoiceSettingsFields, useVoiceSetup } from './speech/useBrowserVoice'
+import { VoiceAdvancedFields, VoicePrimaryFields, useVoiceSetup } from './speech/useBrowserVoice'
 
 const SENIORITY_LABEL: Record<string, string> = { junior: 'Junior', mid: 'Mid-level', senior: 'Senior', staff: 'Staff' }
 const LENGTH_LABEL = { short: 'Short', standard: 'Standard', long: 'Long' } as const
 
-function Choice({ name, value, checked, onChange, title, detail }: { name: string; value: string; checked: boolean; onChange: (value: string) => void; title: string; detail?: string }) {
+/** A selectable tile. The radio covers the tile invisibly, so selection is shown by the tile itself. */
+function Tile({ name, value, checked, onChange, title, detail }: { name: string; value: string; checked: boolean; onChange: (value: string) => void; title: string; detail?: string }) {
   return (
-    <label className={`interview-choice${checked ? ' is-selected' : ''}`}>
+    <label className={`interview-option-tile${checked ? ' is-selected' : ''}`}>
       <input type="radio" name={name} value={value} checked={checked} onChange={() => onChange(value)} />
-      <span><strong>{title}</strong>{detail ? <span>{detail}</span> : null}</span>
+      <strong>{title}</strong>
+      {detail ? <span>{detail}</span> : null}
     </label>
   )
 }
@@ -24,7 +25,7 @@ function Field({ legend, children }: { legend: string; children: ReactNode }) {
   return (
     <fieldset className="interview-field">
       <legend>{legend}</legend>
-      <div className="interview-choices">{children}</div>
+      <div className="interview-option-tiles">{children}</div>
     </fieldset>
   )
 }
@@ -83,30 +84,30 @@ export function InterviewSetupPage() {
         <header className="interview-setup__header">
           <h1>{collection.title}</h1>
           <p>{collection.summary}</p>
-          <p className="interview-setup__interviewer">Interviewer: {collection.interviewer.name}, {collection.interviewer.title}</p>
+          <p className="interview-setup__interviewer">With {collection.interviewer.name}, {collection.interviewer.title}</p>
         </header>
         <form className="interview-setup__form" onSubmit={(event) => { event.preventDefault(); if (canStart) void start() }}>
           <Field legend="Experience level">
             {collection.seniority.map((level) => (
-              <Choice key={level} name="seniority" value={level} checked={chosenSeniority === level} onChange={setSeniority} title={SENIORITY_LABEL[level] ?? level} />
+              <Tile key={level} name="seniority" value={level} checked={chosenSeniority === level} onChange={setSeniority} title={SENIORITY_LABEL[level] ?? level} />
             ))}
           </Field>
           <Field legend="Length">
             {(['short', 'standard', 'long'] as const).map((value) => (
-              <Choice key={value} name="length" value={value} checked={length === value} onChange={(next) => setLength(next as typeof length)}
+              <Tile key={value} name="length" value={value} checked={length === value} onChange={(next) => setLength(next as typeof length)}
                 title={LENGTH_LABEL[value]} detail={`${collection.questionCounts[value]} questions · about ${collection.minutes?.[value] ?? collection.questionCounts[value] * 2} min`} />
             ))}
           </Field>
           <Field legend="Mode">
-            <Choice name="mode" value="mock" checked={mode === 'mock'} onChange={(next) => setMode(next as typeof mode)} title="Mock interview" detail="Like the real thing. Feedback waits for the review." />
-            <Choice name="mode" value="guided" checked={mode === 'guided'} onChange={(next) => setMode(next as typeof mode)} title="Guided interview" detail="A coach explains each answer as you go." />
+            <Tile name="mode" value="mock" checked={mode === 'mock'} onChange={(next) => setMode(next as typeof mode)} title="Mock interview" detail="Feedback waits for the review" />
+            <Tile name="mode" value="guided" checked={mode === 'guided'} onChange={(next) => setMode(next as typeof mode)} title="Guided interview" detail="Coaching after each answer" />
           </Field>
           {needsSubjects ? (
             <fieldset className="interview-field">
               <legend>Subjects</legend>
               <div className="interview-subjects">
                 {collection.customSubjects!.map((subject) => (
-                  <label key={subject.id} className="interview-check">
+                  <label key={subject.id} className={`interview-check${subjects.includes(subject.id) ? ' is-selected' : ''}`}>
                     <input type="checkbox" checked={subjects.includes(subject.id)} onChange={(event) => setSubjects((current) => event.target.checked ? [...current, subject.id] : current.filter((id) => id !== subject.id))} />
                     {subject.title}
                   </label>
@@ -116,23 +117,23 @@ export function InterviewSetupPage() {
             </fieldset>
           ) : null}
           <fieldset className="interview-field">
-            <legend>Assistance</legend>
-            <label className="interview-check">
-              <input type="checkbox" checked={hints} onChange={(event) => setHints(event.target.checked)} />
-              Allow hints (each one is noted in your review)
-            </label>
-          </fieldset>
-          <fieldset className="interview-field">
             <legend>Voice</legend>
-            <VoiceSettingsFields {...voice} />
+            <VoicePrimaryFields {...voice} />
           </fieldset>
-          {!user.data && !user.isLoading ? (
-            <p className="interview-setup__note">You're not signed in, so this interview stays on this device. You can save it to an account afterwards.</p>
-          ) : null}
+          <details className="interview-more">
+            <summary>Additional settings</summary>
+            <div className="interview-more__body">
+              <label className="interview-setting interview-setting--check">
+                <input type="checkbox" checked={hints} onChange={(event) => setHints(event.target.checked)} />
+                <span>Allow hints (each one is noted in your review)</span>
+              </label>
+              <VoiceAdvancedFields {...voice} />
+            </div>
+          </details>
           {error ? <p className="interview-setup__error" role="alert">{error}</p> : null}
           <div className="interview-setup__actions">
+            {!user.data && !user.isLoading ? <p className="interview-setup__note">Not signed in: this interview stays on this device.</p> : null}
             <button type="submit" className="primary-button" disabled={!canStart}>{starting ? 'Starting…' : 'Start interview'}</button>
-            <span className="interview-setup__summary">{seniorityRange([chosenSeniority])} · {LENGTH_LABEL[length]} · {mode === 'mock' ? 'Mock' : 'Guided'}</span>
           </div>
         </form>
       </div>

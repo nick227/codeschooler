@@ -36,7 +36,7 @@ export function Transcript({ entries, interviewerName }: { entries: Conversation
     <ol className="interview-transcript" aria-label="Transcript">
       {entries.map((entry, index) => (
         <li key={index} className={SPEAKER_CLASS[entry.speaker]}>
-          {entry.speaker !== 'event' ? <span className="interview-transcript__speaker">{speakerName(entry)}</span> : null}
+          {entry.speaker !== 'event' && entries[index - 1]?.speaker !== entry.speaker ? <span className="interview-transcript__speaker">{speakerName(entry)}</span> : null}
           <span className="interview-transcript__text"><RichText text={entry.text} /></span>
         </li>
       ))}
@@ -46,13 +46,14 @@ export function Transcript({ entries, interviewerName }: { entries: Conversation
 }
 
 export function InterviewerTile({ name, title, status, caption, controls }: { name: string; title: string; status: string; caption?: string; controls?: ReactNode }) {
+  const statusClass = status.toLowerCase().replace(/[^a-z]+/g, '-')
   return (
-    <section className="interview-tile interview-tile--interviewer" aria-label={`Interviewer: ${name}`}>
+    <section className={`interview-tile interview-tile--interviewer is-${statusClass}`} aria-label={`Interviewer: ${name}`}>
       <div className="interview-tile__identity">
         <span className="interview-avatar" aria-hidden="true">{initials(name)}</span>
         <span><strong>{name}</strong><span>{title}</span></span>
+        <span className={`interview-presence is-${statusClass}`}><span className="interview-status-dot" aria-hidden="true" />{status}</span>
       </div>
-      <p className="interview-tile__status"><span className={`interview-status-dot is-${status.toLowerCase().replace(/[^a-z]+/g, '-')}`} aria-hidden="true" />{status}</p>
       {caption ? <p className="interview-tile__caption" aria-live="polite"><RichText text={caption} /></p> : null}
       {controls}
     </section>
@@ -71,10 +72,20 @@ export function InterviewRoomPage({ voice = browserVoice }: { voice?: VoiceRoomI
 
 /** Optional voice integration (I09/I10). The room is complete without it. */
 export interface VoiceRoomIntegration {
-  useVoice: (args: { entries: ConversationEntry[]; enabled: boolean }) => { status?: string; controls: ReactNode; settings: ReactNode; answerInput?: (onText: (text: string) => void, current: string) => ReactNode }
+  useVoice: (args: { entries: ConversationEntry[]; enabled: boolean }) => {
+    status?: string
+    /** Mute / replay, shown on the interviewer's tile. */
+    interviewerControls: ReactNode
+    /** Microphone state, shown on the candidate's tile. */
+    microphone?: ReactNode
+    settings: ReactNode
+    answerInput?: (onText: (text: string) => void, current: string) => ReactNode
+  }
 }
 
-const noVoice: VoiceRoomIntegration['useVoice'] = () => ({ controls: null, settings: <p className="interview-muted">This interview is text only.</p> })
+const SENIORITY_LABEL: Record<string, string> = { junior: 'Junior', mid: 'Mid-level', senior: 'Senior', staff: 'Staff' }
+
+const noVoice: VoiceRoomIntegration['useVoice'] = () => ({ interviewerControls: null, settings: <p className="interview-muted">This interview is text only.</p> })
 
 function Room({ sessionId, room, voice }: { sessionId: string; room: InterviewRoomController; voice?: VoiceRoomIntegration }) {
   const { loaded, item, actions, busy, guided, progress } = room
@@ -82,6 +93,7 @@ function Room({ sessionId, room, voice }: { sessionId: string; room: InterviewRo
   const navigate = useNavigate()
   const user = useCurrentUser()
   const [tab, setTab] = useState<PanelTab>('transcript')
+  const [controlBar, setControlBar] = useState<HTMLDivElement | null>(null)
   const [confirmEnd, setConfirmEnd] = useState(false)
   const [saving, setSaving] = useState<'idle' | 'saving' | 'failed'>('idle')
   const complete = state.phase === 'complete'
@@ -89,7 +101,6 @@ function Room({ sessionId, room, voice }: { sessionId: string; room: InterviewRo
   const interviewer = script.blueprint.interviewer
   const voiceState = (voice?.useVoice ?? noVoice)({ entries: state.transcript, enabled: state.phase !== 'not-started' })
   const lastInterviewerLine = [...state.transcript].reverse().find((entry) => entry.speaker === 'interviewer')?.text
-  const section = script.sections.find((entry) => entry.id === script.steps[state.current?.stepIndex ?? 0]?.sectionId)
   const lastCode = useMemo(() => Object.entries(state.answers).reverse().find(([, answer]) => answer.source)?.[1].source, [state.answers])
   const evaluation = item ? state.evaluations[item.id] as InterviewEvaluation | undefined : undefined
   const isLast = Boolean(state.current && state.current.stepIndex === script.steps.length - 1 && (state.current.followUp || !script.steps[state.current.stepIndex]!.followUps.length))
@@ -115,35 +126,35 @@ function Room({ sessionId, room, voice }: { sessionId: string; room: InterviewRo
     }
   }
 
+  const started = state.phase !== 'not-started'
   return (
     <div className="interview-page interview-room">
       <header className="interview-room__bar">
         <div className="interview-room__title">
           <h1>{script.blueprint.title}</h1>
-          <span>{progress && state.phase !== 'not-started' ? `Question ${progress.number} of ${progress.total}${progress.followUp ? ' · follow-up' : ''}` : `${script.steps.length} questions`}</span>
-          {section && !complete && state.phase !== 'not-started' ? <span>{section.title}</span> : null}
-          <span aria-label="Elapsed time">{elapsed}</span>
-          <span>{guided ? 'Guided' : 'Mock'}</span>
+          <span className="interview-room__progress">{progress && started && !complete ? `Question ${progress.number} of ${progress.total}${progress.followUp ? ' · follow-up' : ''}` : `${script.steps.length} questions`}</span>
+          <span>{SENIORITY_LABEL[script.plan.options.seniority] ?? script.plan.options.seniority} · {guided ? 'Guided' : 'Mock'}</span>
+          <span className="interview-room__clock" aria-label="Elapsed time">{elapsed}</span>
         </div>
-        {!complete && state.phase !== 'not-started' ? (
+        {started && !complete ? (
           confirmEnd ? (
             <span className="interview-room__confirm">End now? Unanswered questions stay unanswered.
-              <button type="button" className="text-button danger-text" onClick={() => { setConfirmEnd(false); void actions.end() }}>End interview</button>
+              <button type="button" className="secondary-button danger-text" onClick={() => { setConfirmEnd(false); void actions.end() }}>End interview</button>
               <button type="button" className="text-button" onClick={() => setConfirmEnd(false)}>Keep going</button>
             </span>
-          ) : <button type="button" className="secondary-button" onClick={() => setConfirmEnd(true)} disabled={state.phase === 'evaluating'}>End interview</button>
+          ) : <button type="button" className="secondary-button interview-room__end" onClick={() => setConfirmEnd(true)} disabled={state.phase === 'evaluating'}>End interview</button>
         ) : null}
       </header>
 
       <div className="interview-room__stage">
-        <aside className="interview-room__side">
-          <InterviewerTile name={interviewer.name} title={interviewer.title} status={status} caption={lastInterviewerLine} />
+        <aside className="interview-room__side" aria-label="Participants and transcript">
+          <InterviewerTile name={interviewer.name} title={interviewer.title} status={status} caption={lastInterviewerLine} controls={voiceState.interviewerControls} />
           <section className="interview-tile interview-tile--candidate" aria-label="You">
             <div className="interview-tile__identity">
               <span className="interview-avatar interview-avatar--candidate" aria-hidden="true">{initials(user.data?.displayName ?? 'You')}</span>
               <span><strong>{user.data?.displayName ?? 'You'}</strong><span>Candidate</span></span>
             </div>
-            {voiceState.controls ?? <p className="interview-tile__status">Microphone off · text answers</p>}
+            {voiceState.microphone ?? <p className="interview-tile__status"><span className="interview-status-dot" aria-hidden="true" />Microphone off · text answers</p>}
           </section>
           <div className="interview-panel">
             <div className="interview-panel__tabs" role="tablist" aria-label="Interview panels">
@@ -165,7 +176,7 @@ function Room({ sessionId, room, voice }: { sessionId: string; room: InterviewRo
           {state.phase === 'not-started' ? (
             <div className="interview-start">
               <h2>{interviewer.name} is ready when you are.</h2>
-              <p>{script.steps.length} questions. Ask to repeat or clarify anything, request a hint, or skip a question at any time.{guided ? ' A coach explains each answer as you go.' : ' Feedback waits for the review, as in a real interview.'}</p>
+              <p>{script.steps.length} questions. You can ask to repeat or clarify anything, and skip any question.{guided ? ' A coach explains each answer as you go.' : ' Feedback waits for the review.'}</p>
               <button type="button" className="primary-button" onClick={actions.start}>Start interview</button>
             </div>
           ) : null}
@@ -189,6 +200,7 @@ function Room({ sessionId, room, voice }: { sessionId: string; room: InterviewRo
               onNext={() => void actions.next()}
               onActivity={actions.activity}
               onInterviewerLine={actions.interviewerLine}
+              controlBar={controlBar}
             />
           ) : null}
           {complete ? (
@@ -206,6 +218,7 @@ function Room({ sessionId, room, voice }: { sessionId: string; room: InterviewRo
           ) : null}
         </main>
       </div>
+      <div className="interview-room__controls" ref={setControlBar} />
     </div>
   )
 }

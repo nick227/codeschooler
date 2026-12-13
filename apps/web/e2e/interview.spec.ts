@@ -173,12 +173,50 @@ test.describe('Interview V2', () => {
     await expect(page.locator('.interview-room__title')).toContainText('Question 2 of')
   })
 
-  test('the room stays usable on a narrow screen', async ({ page }) => {
+  test('the room stays usable on a narrow screen, on every question', async ({ page }) => {
+    test.setTimeout(120_000)
     await stubApi(page)
     await page.setViewportSize({ width: 390, height: 844 })
     await startInterview(page)
+    for (;;) {
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), await page.locator('.interview-activity').getAttribute('data-item-id') ?? '').toBe(true)
+      await expect(page.getByRole('button', { name: 'Submit', exact: true })).toBeInViewport()
+      await page.getByRole('button', { name: 'Skip' }).click()
+      await page.getByRole('button', { name: /^(Next|Finish interview)$/ }).click()
+      const complete = page.getByRole('heading', { name: 'Interview complete' })
+      await expect(complete.or(page.locator('.interview-activity'))).toBeVisible()
+      if (await complete.isVisible()) break
+    }
+    await expect(page.getByRole('heading', { name: 'Interview complete' })).toBeVisible()
+  })
+
+  test('setup uses equal tiles and the room keeps a meeting layout with anchored controls', async ({ page }) => {
+    await stubApi(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/interview/setup/interview-frontend-javascript')
+    await expect(page.getByRole('button', { name: 'Start interview' })).toBeVisible()
+    const lengths = await page.locator('.interview-option-tile:has(input[name="length"])').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect()).map((box) => [Math.round(box.width), Math.round(box.height), Math.round(box.top)]))
+    expect(lengths).toHaveLength(3)
+    expect(new Set(lengths.map(([width]) => width)).size).toBe(1)
+    expect(new Set(lengths.map(([, height, top]) => `${height}:${top}`)).size).toBe(1)
+    // Selection is shown by the tile; the radio itself is not drawn.
+    expect(await page.locator('input[name="length"]').first().evaluate((node) => getComputedStyle(node).opacity)).toBe('0')
+    await expect(page.locator('.interview-more')).not.toHaveAttribute('open', '')
+    const [form, start] = await Promise.all([page.locator('.interview-setup__form').boundingBox(), page.getByRole('button', { name: 'Start interview' }).boundingBox()])
+    expect(Math.abs((form!.x + form!.width) - (start!.x + start!.width))).toBeLessThan(2)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    await expect(page.getByRole('button', { name: 'Submit', exact: true })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Start interview' }).click()
+    await page.getByRole('button', { name: 'Start interview' }).click()
+    await expect(page.locator('.interview-activity')).toBeVisible()
+    const [side, stage, bar] = await Promise.all(['.interview-room__side', '.interview-room__activity', '.interview-room__controls'].map((selector) => page.locator(selector).boundingBox()))
+    expect(stage!.width).toBeGreaterThan(side!.width * 2)
+    expect(bar!.width).toBeGreaterThan(side!.width + stage!.width)
+    // The control bar sits at the bottom of the window without scrolling.
+    expect(bar!.y + bar!.height).toBeLessThanOrEqual(900)
+    expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true)
+    await expect(page.locator('.interview-room__controls').getByRole('button', { name: 'Clarify' })).toBeVisible()
+    await expect(page.locator('.interview-room__controls').getByRole('button', { name: 'Submit', exact: true })).toBeVisible()
   })
 
   test('voice: the interviewer speaks, and a spoken answer becomes editable text after an explicit microphone action', async ({ page }) => {

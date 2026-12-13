@@ -96,20 +96,19 @@ function useBrowserVoice({ entries, enabled }: { entries: ConversationEntry[]; e
   const recognitionAvailable = Boolean(recognition.result?.available)
   const micOn = recording.status === 'recording'
 
-  const controls: ReactNode = (
-    <div className="interview-voice" role="group" aria-label="Audio">
-      <p className="interview-tile__status">
-        <span className={`interview-status-dot${micOn ? ' is-recording' : ''}`} aria-hidden="true" />
-        {micOn ? 'Microphone on · recording your answer' : settings.answerByVoice && recognitionAvailable ? 'Microphone off · press Answer by voice to speak' : 'Microphone off · text answers'}
-      </p>
-      {voices?.length ? (
-        <>
-          <button type="button" className="text-button" aria-pressed={!settings.speak} onClick={() => setSettings({ speak: !settings.speak })}>{settings.speak ? 'Mute interviewer' : 'Unmute interviewer'}</button>
-          {speaking ? <button type="button" className="text-button" onClick={stopSpeaking}>Stop speaking</button> : <button type="button" className="text-button" onClick={replay} disabled={!enabled}>Replay question</button>}
-        </>
-      ) : null}
-    </div>
+  const microphone: ReactNode = (
+    <p className="interview-tile__status">
+      <span className={`interview-status-dot${micOn ? ' is-recording' : ''}`} aria-hidden="true" />
+      {micOn ? 'Microphone on · recording your answer' : settings.answerByVoice && recognitionAvailable ? 'Microphone off · press Answer by voice to speak' : 'Microphone off · text answers'}
+    </p>
   )
+
+  const interviewerControls: ReactNode = voices?.length ? (
+    <div className="interview-voice" role="group" aria-label="Interviewer audio">
+      <button type="button" className="interview-tool" aria-pressed={!settings.speak} onClick={() => setSettings({ speak: !settings.speak })}>{settings.speak ? 'Mute interviewer' : 'Unmute interviewer'}</button>
+      {speaking ? <button type="button" className="interview-tool" onClick={stopSpeaking}>Stop speaking</button> : <button type="button" className="interview-tool" onClick={replay} disabled={!enabled}>Replay question</button>}
+    </div>
+  ) : null
 
   const settingsPanel: ReactNode = (
     <VoiceSettingsFields settings={settings} onChange={setSettings} voices={voices} supported={input.supported()} recognition={recognition.result} />
@@ -133,7 +132,7 @@ function useBrowserVoice({ entries, enabled }: { entries: ConversationEntry[]; e
     )
     : undefined
 
-  return { status: speaking ? 'Speaking' : undefined, controls, settings: settingsPanel, answerInput }
+  return { status: speaking ? 'Speaking' : undefined, interviewerControls, microphone, settings: settingsPanel, answerInput }
 }
 
 function VoiceAnswerControl({ recording, recognition, onStart, onAcceptNotice, onDecline, onStop, onInstall }: {
@@ -166,7 +165,7 @@ function VoiceAnswerControl({ recording, recognition, onStart, onAcceptNotice, o
   }
   return (
     <div className="interview-voice">
-      <button type="button" className="text-button" onClick={onStart}>Answer by voice</button>
+      <button type="button" className="interview-tool" onClick={onStart}>Answer by voice</button>
       {recognition.local ? <span className="interview-muted">Speech is recognised on this device.</span> : null}
       {recognition.requiresDownload && onInstall ? (
         <button type="button" className="text-button" disabled={installing} onClick={() => { setInstalling(true); void onInstall().finally(() => setInstalling(false)) }}>{installing ? 'Downloading…' : 'Download on-device speech (about 60 MB)'}</button>
@@ -176,8 +175,7 @@ function VoiceAnswerControl({ recording, recognition, onStart, onAcceptNotice, o
   )
 }
 
-/** Shared by the setup page and the room's Settings tab. */
-export function VoiceSettingsFields({ settings, onChange, voices, supported, recognition }: {
+interface VoiceFieldProps {
   settings: VoiceSettings
   onChange: (patch: Partial<VoiceSettings>) => void
   voices: VoiceInfo[] | undefined
@@ -185,43 +183,74 @@ export function VoiceSettingsFields({ settings, onChange, voices, supported, rec
   supported: boolean
   /** Full capability, known only after the candidate opted into voice answers. */
   recognition: SpeechInputCapability | undefined
-}) {
+}
+
+function recognitionNote({ settings, supported, recognition }: VoiceFieldProps) {
+  if (!supported) return 'Not available in this browser. Typing works for every question.'
+  if (!settings.answerByVoice) return undefined
+  if (recognition === undefined) return 'Checking speech recognition…'
+  if (recognition.local) return 'Speech is recognised on this device. The microphone opens only when you press Answer by voice, and audio is never stored.'
+  return 'The microphone opens only when you press Answer by voice. Your browser may use its own online speech service; Code Trainer never receives or stores audio. You can edit the text before submitting.'
+}
+
+function VoiceSwitch({ label, detail, checked, disabled, onChange }: { label: string; detail?: string; checked: boolean; disabled: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <label className={`interview-switch${checked ? ' is-on' : ''}${disabled ? ' is-disabled' : ''}`}>
+      <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
+      <span className="interview-switch__text">
+        <strong>{label}</strong>
+        {detail ? <span>{detail}</span> : null}
+      </span>
+      <span className="interview-switch__track" aria-hidden="true" />
+    </label>
+  )
+}
+
+/** Interviewer audio and spoken answers: the two settings most candidates touch. */
+export function VoicePrimaryFields(props: VoiceFieldProps) {
+  const { settings, onChange, voices, supported } = props
+  const note = recognitionNote(props)
+  return (
+    <div className="interview-switches">
+      <VoiceSwitch label="The interviewer reads questions aloud" checked={settings.speak && Boolean(voices?.length)} disabled={!voices?.length}
+        detail={voices && !voices.length ? 'No speech voices are installed in this browser.' : undefined} onChange={(speak) => onChange({ speak })} />
+      <VoiceSwitch label="Answer discussion questions by voice" checked={settings.answerByVoice && supported} disabled={!supported}
+        detail={note} onChange={(answerByVoice) => onChange({ answerByVoice })} />
+    </div>
+  )
+}
+
+/** Voice and speed, for the Additional settings section. */
+export function VoiceAdvancedFields({ settings, onChange, voices }: VoiceFieldProps) {
   const english = (voices ?? []).filter((voice) => voice.lang.toLowerCase().startsWith('en'))
   const options = english.length ? english : voices ?? []
+  if (!voices?.length) return null
+  return (
+    <>
+      <label className="interview-setting">
+        <span>Voice</span>
+        <select value={settings.voiceId ?? ''} onChange={(event) => onChange(event.target.value ? { voiceId: event.target.value } : { voiceId: undefined })}>
+          <option value="">Browser default</option>
+          {options.map((voice) => <option key={voice.id} value={voice.id}>{voice.name}{voice.local ? '' : ' (online)'}</option>)}
+        </select>
+      </label>
+      <label className="interview-setting">
+        <span>Speech speed</span>
+        <span className="interview-setting__range">
+          <input type="range" min={0.7} max={1.5} step={0.1} value={settings.rate} onChange={(event) => onChange({ rate: Number(event.target.value) })} aria-valuetext={`${settings.rate.toFixed(1)} times`} />
+          <output>{settings.rate.toFixed(1)}×</output>
+        </span>
+      </label>
+    </>
+  )
+}
+
+/** The room's Settings panel: everything in one place. */
+export function VoiceSettingsFields(props: VoiceFieldProps) {
   return (
     <div className="interview-settings">
-      <label>
-        <input type="checkbox" checked={settings.speak && Boolean(voices?.length)} disabled={!voices?.length} onChange={(event) => onChange({ speak: event.target.checked })} />
-        The interviewer reads questions aloud
-      </label>
-      {voices && !voices.length ? <p className="interview-muted">This browser has no speech voices installed, so questions appear as text only.</p> : null}
-      {options.length ? (
-        <label>
-          Voice
-          <select value={settings.voiceId ?? ''} onChange={(event) => onChange(event.target.value ? { voiceId: event.target.value } : { voiceId: undefined })}>
-            <option value="">Browser default</option>
-            {options.map((voice) => <option key={voice.id} value={voice.id}>{voice.name}{voice.local ? '' : ' (online)'}</option>)}
-          </select>
-        </label>
-      ) : null}
-      {voices?.length ? (
-        <label>
-          Speed
-          <input type="range" min={0.7} max={1.5} step={0.1} value={settings.rate} onChange={(event) => onChange({ rate: Number(event.target.value) })} aria-valuetext={`${settings.rate.toFixed(1)} times`} />
-          <span>{settings.rate.toFixed(1)}×</span>
-        </label>
-      ) : null}
-      <label>
-        <input type="checkbox" checked={settings.answerByVoice && supported} disabled={!supported} onChange={(event) => onChange({ answerByVoice: event.target.checked })} />
-        Answer discussion questions by voice
-      </label>
-      <p className="interview-muted">
-        {!supported ? 'Speech recognition is not available in this browser. Typing works for every question.'
-          : !settings.answerByVoice ? 'Turn this on to answer by speaking. The microphone opens only when you press Answer by voice.'
-            : recognition === undefined ? 'Checking speech recognition…'
-              : recognition.local ? 'Speech is recognised on this device. The microphone opens only when you press Answer by voice, and audio is never stored.'
-              : 'The microphone opens only when you press Answer by voice. Your browser may use its own online speech service; Code Trainer never receives or stores audio. You can edit the text before submitting.'}
-      </p>
+      <VoicePrimaryFields {...props} />
+      <VoiceAdvancedFields {...props} />
     </div>
   )
 }
