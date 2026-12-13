@@ -1,0 +1,167 @@
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { expect, test, type FrameLocator, type Page } from '@playwright/test'
+
+/**
+ * Every application project, fully solved, running in the real opaque preview
+ * iframe and driven like a learner would use it. Proves the browser behavior the
+ * QuickJS minimal DOM can only approximate.
+ */
+
+const repoRoot = fileURLToPath(new URL('../../../', import.meta.url))
+
+interface Fixture {
+  project: { id: string; revision: number; milestones: Array<{ challengeId: string }> }
+  challenges: Record<string, unknown>
+  finalFiles: Array<{ path: string; content: string }>
+}
+
+function loadFixture(projectId: string): Fixture {
+  return JSON.parse(execFileSync('pnpm', ['exec', 'tsx', 'scripts/e2e-project-fixture.ts', projectId], { cwd: repoRoot, encoding: 'utf8' })) as Fixture
+}
+
+async function openSolved(page: Page, fixture: Fixture): Promise<FrameLocator> {
+  await page.route('**/auth/me', (route) => route.fulfill({ status: 401, body: '{}' }))
+  await page.route('**/telemetry**', (route) => route.fulfill({ status: 204, body: '' }))
+  await page.route(`**/projects/${fixture.project.id}`, (route) => route.fulfill({ json: { data: fixture.project } }))
+  await page.route('**/challenges/*', (route) => {
+    const id = decodeURIComponent(new URL(route.request().url()).pathname.split('/').pop() ?? '')
+    const challenge = fixture.challenges[id]
+    return challenge ? route.fulfill({ json: { data: challenge } }) : route.fulfill({ status: 404, json: { error: 'missing' } })
+  })
+  const first = fixture.finalFiles[0]!.path
+  const snapshot = {
+    schemaVersion: 1,
+    projectId: fixture.project.id,
+    contentRevision: fixture.project.revision,
+    files: fixture.finalFiles,
+    openPaths: [first],
+    activePath: first,
+    updatedAt: '2026-12-01T00:00:00.000Z',
+  }
+  // Init scripts also run in the sandboxed preview frame, where storage is (correctly) blocked.
+  await page.addInitScript(([key, value]) => { if (window === window.top) localStorage.setItem(key, value) }, [`code-trainer:project-draft:v1:${fixture.project.id}`, JSON.stringify(snapshot)] as const)
+  await page.goto(`/projects/v2/${fixture.project.id}`)
+  await expect(page.locator('.project-preview__status')).toHaveText('Live')
+  return page.frameLocator('.project-preview__frame')
+}
+
+const scenarios: Array<{ id: string; run: (app: FrameLocator, page: Page) => Promise<void> }> = [
+  {
+    id: 'js-project-tip-calculator',
+    run: async (app) => {
+      await app.locator('#bill').fill('50')
+      await app.locator('#tip-rate').selectOption('0.1')
+      await app.locator('#people').fill('2')
+      await expect(app.locator('#receipt')).toContainText('Total: $55.00')
+      await expect(app.locator('#receipt')).toContainText('Each person: $27.50')
+      await app.locator('#bill').fill('-1')
+      await expect(app.locator('#error')).toBeVisible()
+    },
+  },
+  {
+    id: 'js-project-click-counter',
+    run: async (app) => {
+      await app.locator('#step').selectOption('5')
+      await app.locator('#increment').click()
+      await app.locator('#increment').click()
+      await expect(app.locator('#count')).toHaveText('10')
+      await app.locator('#reset').click()
+      await expect(app.locator('#count')).toHaveText('0')
+      await expect(app.locator('#reset')).toBeDisabled()
+      await app.locator('#decrement').click()
+      await expect(app.locator('#message')).toHaveText('Minimum is 0')
+    },
+  },
+  {
+    id: 'js-project-form-builder',
+    run: async (app) => {
+      await app.getByRole('button', { name: 'Sign up' }).click()
+      await expect(app.locator('#form-feedback')).toContainText('Please fix: Name, Email, Password')
+      await app.locator('#field-name').fill('Ada')
+      await app.locator('#field-email').fill('ada@example.com')
+      await app.locator('#field-password').fill('correct horse')
+      await app.getByRole('button', { name: 'Sign up' }).click()
+      await expect(app.locator('#form-feedback')).toHaveText('Thanks — your account is ready.')
+      await expect(app.locator('#submitted-values')).toContainText('Password: ••••••••')
+    },
+  },
+  {
+    id: 'js-project-filtered-list',
+    run: async (app) => {
+      await expect(app.locator('#results li')).toHaveCount(8)
+      await app.locator('#search').fill('engineer')
+      await expect(app.locator('#result-count')).toHaveText('4 of 8 people')
+      await app.locator('#active-only').check()
+      await expect(app.locator('#result-count')).toHaveText('3 of 8 people')
+      await app.locator('#search').fill('zz')
+      await expect(app.locator('#empty')).toHaveText('No people match "zz".')
+    },
+  },
+  {
+    id: 'js-project-task-board',
+    run: async (app) => {
+      await app.locator('#task-title').fill('Write docs')
+      await app.getByRole('button', { name: 'Add task' }).click()
+      const todo = app.locator('section[data-status="todo"]')
+      await expect(todo).toContainText('#4 Write docs')
+      await app.getByRole('button', { name: 'Move "Write docs" to In progress' }).click()
+      await expect(app.locator('section[data-status="doing"]')).toContainText('#4 Write docs')
+      await app.getByRole('button', { name: 'Add task' }).click()
+      await expect(app.locator('#task-error')).toBeVisible()
+    },
+  },
+  {
+    id: 'js-project-shopping-cart',
+    run: async (app) => {
+      await app.getByRole('button', { name: 'Add Green tea' }).click()
+      await app.getByRole('button', { name: 'Add Green tea' }).click()
+      await app.getByRole('button', { name: 'Add Coffee' }).click()
+      await expect(app.locator('#cart-lines')).toContainText('2 × Green tea — $9.00')
+      await expect(app.locator('#cart-total')).toHaveText('$12.75')
+      await app.locator('#promo-code').fill('save10')
+      await app.getByRole('button', { name: 'Apply' }).click()
+      await expect(app.locator('#cart-total')).toHaveText('$11.48')
+      await app.getByRole('button', { name: 'Remove one Coffee' }).click()
+      await expect(app.locator('#cart-subtotal')).toHaveText('$9.00')
+    },
+  },
+  {
+    id: 'js-project-expense-tracker',
+    run: async (app) => {
+      await app.locator('#description').fill('Lunch')
+      await app.locator('#amount').fill('12.50')
+      await app.getByRole('button', { name: 'Add expense' }).click()
+      await expect(app.locator('#expense-list')).toContainText('Lunch — $12.50 (Food)')
+      await expect(app.locator('#grand-total')).toHaveText('Total: $12.50')
+      await app.getByRole('button', { name: 'Delete Lunch' }).click()
+      await expect(app.locator('#no-expenses')).toBeVisible()
+    },
+  },
+  {
+    id: 'js-project-http-toolkit',
+    run: async (app, page) => {
+      await expect(app.locator('#status-line')).toHaveText('4 services · 1 degraded · 1 outage')
+      await app.locator('#incident-service').selectOption('search')
+      await app.locator('#incident-summary').fill('Results are empty')
+      await app.locator('#incident-severity').selectOption('critical')
+      await app.getByRole('button', { name: 'Report incident' }).click()
+      await expect(app.locator('#incident-message')).toHaveText('Incident inc-1 reported.')
+      await expect(app.locator('#status-line')).toHaveText('4 services · 1 degraded · 2 outage')
+      await expect(page.locator('.project-console__line.from-server').first()).toContainText('GET /api/services (read)')
+    },
+  },
+]
+
+test.describe('solved applications in the real preview', () => {
+  for (const scenario of scenarios) {
+    test(scenario.id, async ({ page }) => {
+      const errors: string[] = []
+      page.on('pageerror', (error) => errors.push(String(error)))
+      const app = await openSolved(page, loadFixture(scenario.id))
+      await scenario.run(app, page)
+      await expect(page.locator('.project-console__line.is-error')).toHaveCount(0)
+      expect(errors).toEqual([])
+    })
+  }
+})

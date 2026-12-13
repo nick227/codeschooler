@@ -1,430 +1,341 @@
 id: js-project-http-toolkit
-revision: 2
+revision: 3
 category: engineering.http
 title: API Dashboard
 description: >-
-  Shape request metadata and dashboard view-state without a network — classify
-  methods, parse status classes, build requests, and map fetch outcomes to UI
-  status.
-skills:
-  - javascript.http_methods
-  - javascript.http_status
-  - javascript.rest_routing
-  - javascript.functions
-  - javascript.objects
-  - javascript.strings
-  - javascript.numbers
-  - javascript.conditionals
-  - javascript.error_handling
+  Build a service status dashboard with a client and a backend: shared HTTP
+  helpers, a client that calls fetch('/api/…') and handles loading, errors and
+  empty data, and server routes with validation, status codes and an in-memory
+  database. The backend runs in a simulated server inside your browser — not
+  Node.js.
+skills: [javascript.http_methods, javascript.state_management, javascript.arrays, javascript.http_status, javascript.rest_routing, javascript.fetch_api, javascript.async_await, javascript.promises, javascript.functions, javascript.objects, javascript.strings, javascript.numbers, javascript.conditionals, javascript.error_handling, javascript.defensive_coding, javascript.dom_events, javascript.dom_selection, javascript.modules_boundaries, javascript.service_layers]
+application:
+  kind: application
+  difficulty: hard
+  technologies: [html, css, javascript, modules, fetch, simulated REST API]
+  buildSummary: A live service dashboard backed by REST routes you write, with incident reporting.
+  outcomes:
+    - Client and server code live in separate folders and share only /shared/ helpers.
+    - The client handles loading, server errors and empty data explicitly.
+    - Server routes return meaningful status codes and validate every request.
+    - Reporting an incident flows from a form, through the API, to updated data on screen.
+  tree: api-dashboard
+  entry:
+    html: /index.html
+    js: /client/main.js
+    css: [/styles.css]
+    server: /server/app.js
+  runtime:
+    network: false
+    storage: false
+    timers: false
+    dom: true
+    virtualApi: true
+  defaultOpen: [/shared/http.js, /server/app.js, /client/api.js, /client/main.js]
 milestones:
   - id: js-project-http-method
-    revision: 1
+    revision: 2
     title: Method Intent
-    summary: Map HTTP verbs to read/write/delete intents.
+    summary: Describe what each HTTP method is for, in code both sides share.
+    focusPaths: [/shared/http.js]
+    evaluate: /__checks__/http.js
+    requirements:
+      - methodIntent maps GET, POST, PUT, PATCH and DELETE to read, create, replace, update and delete.
+      - Letter case does not matter, and any other method is "unknown".
+    solutionNotes: >-
+      A lookup object turns the mapping into data instead of a chain of ifs.
+      hasOwnProperty guards against methods like "constructor" that exist on
+      every object's prototype. This file lives in /shared/, so the server's
+      request log and the client can use the same vocabulary.
     challenge:
       id: js-project-http-method-001
-      revision: 1
+      revision: 2
       language: javascript
       title: Method Intent
       instruction: >-
-        Complete `methodIntent(method)` so GET is `"read"`, POST/PUT/PATCH are
-        `"write"`, DELETE is `"delete"`, and anything else is `"other"`.
-      starterCode: |
-        function methodIntent(method) {
-          // Classify the verb
-        }
-      skills: [javascript.http_methods, javascript.conditionals, javascript.strings]
-      guidance: guided
-      checks:
-        - {type: functionExists, name: methodIntent}
-        - {type: functionReturns, name: methodIntent, args: ["GET"], value: "read"}
-        - {type: functionReturns, name: methodIntent, args: ["PUT"], value: "write"}
-        - {type: functionReturns, name: methodIntent, args: ["DELETE"], value: "delete"}
-        - {type: functionReturns, name: methodIntent, args: ["HEAD"], value: "other"}
-      hints:
-        - level: 1
-          message: Compare the method string with ===.
-        - level: 2
-          message: Group POST, PUT, and PATCH as write.
-        - level: 3
-          message: Default to other.
-        - level: 4
-          message: |
-            function methodIntent(method) {
-              if (method === "GET") return "read";
-              if (method === "POST" || method === "PUT" || method === "PATCH") return "write";
-              if (method === "DELETE") return "delete";
-              return "other";
-            }
-      reward: {xp: 30}
-      requiresRun: false
-      runtime: &workerRuntime
-        environment: worker
-        timeoutMs: 2000
-        maxOutputBytes: 16384
-        capabilities: {network: false, storage: false, timers: false, dom: false}
-      authoring:
-        referenceSolution: |
-          function methodIntent(method) {
-            if (method === "GET") return "read";
-            if (method === "POST" || method === "PUT" || method === "PATCH") return "write";
-            if (method === "DELETE") return "delete";
-            return "other";
-          }
-        acceptedSolutions:
-          - name: switch
-            source: |
-              function methodIntent(method) {
-                switch (method) {
-                  case "GET":
-                    return "read";
-                  case "POST":
-                  case "PUT":
-                  case "PATCH":
-                    return "write";
-                  case "DELETE":
-                    return "delete";
-                  default:
-                    return "other";
-                }
-              }
-        rejectedSolutions:
-          - name: head is read
-            source: |
-              function methodIntent(method) {
-                if (method === "GET" || method === "HEAD") return "read";
-                if (method === "POST" || method === "PUT" || method === "PATCH") return "write";
-                if (method === "DELETE") return "delete";
-                return "other";
-              }
-
-  - id: js-project-http-status
-    revision: 1
-    title: Status Class
-    summary: Classify numeric HTTP status codes by range.
-    challenge:
-      id: js-project-http-status-002
-      revision: 1
-      language: javascript
-      title: Status Class
-      instruction: >-
-        Complete `statusClass(code)` so 2xx is `"success"`, 4xx is `"client"`,
-        5xx is `"server"`, and everything else is `"other"`.
-      starterCode: |
-        function statusClass(code) {
-          // Classify by range
-        }
-      skills: [javascript.http_status, javascript.conditionals, javascript.numbers]
-      guidance: guided
-      checks:
-        - {type: functionExists, name: statusClass}
-        - {type: functionReturns, name: statusClass, args: [204], value: "success"}
-        - {type: functionReturns, name: statusClass, args: [422], value: "client"}
-        - {type: functionReturns, name: statusClass, args: [502], value: "server"}
-        - {type: functionReturns, name: statusClass, args: [101], value: "other"}
-      hints:
-        - level: 1
-          message: Compare against inclusive range bounds.
-        - level: 2
-          message: "200 <= code && code <= 299"
-        - level: 3
-          message: Do the same for 4xx and 5xx.
-        - level: 4
-          message: |
-            function statusClass(code) {
-              if (code >= 200 && code <= 299) return "success";
-              if (code >= 400 && code <= 499) return "client";
-              if (code >= 500 && code <= 599) return "server";
-              return "other";
-            }
-      reward: {xp: 30}
-      requiresRun: false
-      runtime: *workerRuntime
-      authoring:
-        referenceSolution: |
-          function statusClass(code) {
-            if (code >= 200 && code <= 299) return "success";
-            if (code >= 400 && code <= 499) return "client";
-            if (code >= 500 && code <= 599) return "server";
-            return "other";
-          }
-        acceptedSolutions:
-          - name: hundreds digit
-            source: |
-              function statusClass(code) {
-                const group = Math.floor(code / 100);
-                if (group === 2) return "success";
-                if (group === 4) return "client";
-                if (group === 5) return "server";
-                return "other";
-              }
-        rejectedSolutions:
-          - name: only exact codes
-            source: |
-              function statusClass(code) {
-                if (code === 200) return "success";
-                if (code === 400) return "client";
-                if (code === 500) return "server";
-                return "other";
-              }
-
-  - id: js-project-http-build
-    revision: 1
-    title: Build Request
-    summary: Normalize method, path, and body into one request object.
-    challenge:
-      id: js-project-http-build-003
-      revision: 1
-      language: javascript
-      title: Build Request
-      instruction: >-
-        Complete `buildRequest(method, path, body)` so it returns
-        `{ method, path, body, intent }` where `intent` comes from
-        `methodIntent(method)`. Include `methodIntent` in your solution.
-        Keep `demoBuild()` as written.
-      starterCode: |
-        function methodIntent(method) {
-          // Reuse the earlier classifier
-        }
-
-        function buildRequest(method, path, body) {
-          // Return { method, path, body, intent }
-        }
-
-        function demoBuild() {
-          return buildRequest("POST", "/users", { name: "Ada" });
-        }
-      skills: [javascript.http_methods, javascript.rest_routing, javascript.objects, javascript.functions]
+        This project has a client (`/client/`), a simulated server
+        (`/server/`) and code both can import (`/shared/`). Run the app: the
+        console shows each request the server receives. In
+        `shared/http.js`, complete `methodIntent(method)` so the log explains
+        what each request is for.
+      skills: [javascript.http_methods, javascript.objects, javascript.strings]
       guidance: supported
       checks:
-        - {type: functionExists, name: buildRequest}
-        - {type: functionExists, name: demoBuild}
-        - {type: functionReturns, name: demoBuild, args: [], value: { method: "POST", path: "/users", body: { name: "Ada" }, intent: "write" }}
+        - {type: functionReturns, name: methodIntent, args: [GET], value: read, label: GET reads}
+        - {type: functionReturns, name: methodIntent, args: [post], value: create, label: post (any case) creates}
+        - {type: functionReturns, name: methodIntent, args: [PUT], value: replace, label: PUT replaces}
+        - {type: functionReturns, name: methodIntent, args: [PATCH], value: update, label: PATCH updates}
+        - {type: functionReturns, name: methodIntent, args: [DELETE], value: delete, label: DELETE deletes}
+        - {type: functionReturns, name: methodIntent, args: [TRACE], value: unknown, label: Other methods are unknown}
       hints:
         - level: 1
-          message: Call methodIntent inside buildRequest.
+          message: >-
+            Understand: each HTTP method announces an intent. GET only reads,
+            POST creates something new, PUT replaces a whole resource, PATCH
+            changes part of one, and DELETE removes it.
         - level: 2
-          message: Return a plain object with the four fields.
+          message: >-
+            Approach: upper-case the method, then look it up in an object like
+            `{ GET: 'read', POST: 'create', ... }`, returning 'unknown' when it
+            is missing.
         - level: 3
-          message: Pass method, path, and body through unchanged.
-        - level: 4
-          message: |
-            function methodIntent(method) {
-              if (method === "GET") return "read";
-              if (method === "POST" || method === "PUT" || method === "PATCH") return "write";
-              if (method === "DELETE") return "delete";
-              return "other";
-            }
+          message: >-
+            Implement: `const key = String(method ?? '').toUpperCase(); return Object.prototype.hasOwnProperty.call(intents, key) ? intents[key] : 'unknown';`
+      reward: {xp: 25}
+      runtime: &workerRuntime
+        environment: worker
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities: {network: false, storage: false, timers: false, dom: false}
 
-            function buildRequest(method, path, body) {
-              return { method, path, body, intent: methodIntent(method) };
-            }
-
-            function demoBuild() {
-              return buildRequest("POST", "/users", { name: "Ada" });
-            }
-      reward: {xp: 40}
-      requiresRun: false
+  - id: js-project-http-status
+    revision: 2
+    title: Status Classes
+    summary: Group status codes so code can react to the kind of response.
+    focusPaths: [/shared/http.js]
+    evaluate: /__checks__/http.js
+    requirements:
+      - statusClass returns informational, success, redirect, client-error or server-error by the hundreds digit.
+      - Anything that is not an integer from 100 to 599 is "invalid".
+    solutionNotes: >-
+      The first digit of a status code carries its meaning, so
+      Math.floor(status / 100) picks the class. Validating first keeps 99,
+      600 and 404.5 from being misread. The client will use this to decide
+      whether a response is data to show or an error to explain.
+    challenge:
+      id: js-project-http-status-002
+      revision: 2
+      language: javascript
+      title: Status Classes
+      instruction: >-
+        In `shared/http.js`, complete `statusClass(status)`: 1xx
+        `informational`, 2xx `success`, 3xx `redirect`, 4xx `client-error`,
+        5xx `server-error`, and `invalid` for anything that is not an integer
+        between 100 and 599.
+      skills: [javascript.http_status, javascript.numbers, javascript.conditionals]
+      guidance: supported
+      checks:
+        - {type: functionReturns, name: statusClass, args: [200], value: success, label: 200 is success}
+        - {type: functionReturns, name: statusClass, args: [204], value: success, label: 204 is success}
+        - {type: functionReturns, name: statusClass, args: [301], value: redirect, label: 301 is a redirect}
+        - {type: functionReturns, name: statusClass, args: [404], value: client-error, label: 404 is a client error}
+        - {type: functionReturns, name: statusClass, args: [503], value: server-error, label: 503 is a server error}
+        - {type: functionReturns, name: statusClass, args: [101], value: informational, label: 101 is informational}
+        - {type: functionReturns, name: statusClass, args: [600], value: invalid, label: 600 is invalid}
+        - {type: functionReturns, name: statusClass, args: [404.5], value: invalid, label: Fractions are invalid}
+      hints:
+        - level: 1
+          message: >-
+            Understand: the hundreds digit tells you who is responsible — 4xx
+            means the request was wrong, 5xx means the server failed.
+        - level: 2
+          message: >-
+            Approach: reject anything that is not `Number.isInteger` or is
+            outside 100–599. Then `Math.floor(status / 100)` gives 1–5; use it
+            to index an array of class names.
+        - level: 3
+          message: >-
+            Implement: `const classes = ['informational', 'success', 'redirect', 'client-error', 'server-error']; return classes[Math.floor(status / 100) - 1];`
+      reward: {xp: 25}
       runtime: *workerRuntime
-      authoring:
-        referenceSolution: |
-          function methodIntent(method) {
-            if (method === "GET") return "read";
-            if (method === "POST" || method === "PUT" || method === "PATCH") return "write";
-            if (method === "DELETE") return "delete";
-            return "other";
-          }
 
-          function buildRequest(method, path, body) {
-            return { method, path, body, intent: methodIntent(method) };
-          }
-
-          function demoBuild() {
-            return buildRequest("POST", "/users", { name: "Ada" });
-          }
-        acceptedSolutions:
-          - name: explicit fields
-            source: |
-              function methodIntent(method) {
-                if (method === "GET") return "read";
-                if (method === "POST" || method === "PUT" || method === "PATCH") return "write";
-                if (method === "DELETE") return "delete";
-                return "other";
-              }
-
-              function buildRequest(method, path, body) {
-                const intent = methodIntent(method);
-                return { method: method, path: path, body: body, intent: intent };
-              }
-
-              function demoBuild() {
-                return buildRequest("POST", "/users", { name: "Ada" });
-              }
-        rejectedSolutions:
-          - name: missing intent
-            source: |
-              function methodIntent(method) {
-                return "write";
-              }
-
-              function buildRequest(method, path, body) {
-                return { method, path, body };
-              }
-
-              function demoBuild() {
-                return buildRequest("POST", "/users", { name: "Ada" });
-              }
+  - id: js-project-http-build
+    revision: 2
+    title: Call the API
+    summary: Build requests on the client and add a detail route on the server.
+    focusPaths: [/client/api.js, /server/app.js]
+    evaluate: /__checks__/api.js
+    requirements:
+      - buildRequest returns { url, options } with an upper-case method and an accept header; requests with a body add a JSON content-type and a JSON string body.
+      - requestJson resolves to { ok, status, data } for 2xx responses and { ok false, status, error, details } otherwise, and to status 0 when fetch rejects.
+      - The server answers GET /api/services/:id with { service } or 404 { error "Service not found" }.
+    solutionNotes: >-
+      requestJson turns every outcome into a plain object, so callers never
+      need try/catch or to remember that fetch only rejects for network
+      failures — a 404 is a successful HTTP exchange with a failing status.
+      On the server, :id becomes req.params.id, and an explicit 404 tells the
+      client the difference between "no such service" and "server broke".
+      Absolute URLs are refused by the simulated fetch: there is no network.
+    challenge:
+      id: js-project-http-build-003
+      revision: 2
+      language: javascript
+      title: Call the API
+      instruction: >-
+        In `client/api.js`, complete `buildRequest(method, path, body)` and
+        `requestJson(method, path, body)` as described in the comments. Then
+        in `server/app.js`, add `GET /api/services/:id` returning
+        `{ service }`, or status 404 with `{ error: "Service not found" }`.
+      skills: [javascript.fetch_api, javascript.async_await, javascript.rest_routing, javascript.http_status, javascript.error_handling]
+      guidance: supported
+      checks:
+        - {type: functionReturns, name: buildRequest, args: [get, /api/services], value: {url: /api/services, options: {method: GET, headers: {accept: application/json}}}, label: GET requests have no body}
+        - {type: functionReturns, name: buildRequest, args: [post, /api/incidents, {summary: Down}], value: {url: /api/incidents, options: {method: POST, headers: {accept: application/json, content-type: application/json}, body: "{\"summary\":\"Down\"}"}}, label: Bodies are sent as JSON}
+        - {type: functionReturns, name: listServices, args: [], value: {ok: true, status: 200, ids: [api, auth, search, payments]}, label: The client loads the service list}
+        - {type: functionReturns, name: serviceDetail, args: [auth], value: {ok: true, status: 200, name: Sign-in}, label: GET /api/services/auth returns one service}
+        - {type: functionReturns, name: serviceDetail, args: [nope], value: {ok: false, status: 404, error: Service not found}, label: An unknown service is a 404 with a message}
+        - {type: functionReturns, name: absoluteUrlBlocked, args: [], value: {ok: false, status: 0}, label: Real network URLs are blocked}
+      hints:
+        - level: 1
+          message: >-
+            Understand: fetch resolves for any HTTP response, even 404 or 500.
+            It only rejects when no response arrives. requestJson's job is to
+            turn both cases into one predictable shape.
+        - level: 2
+          message: >-
+            Approach: await `fetch(url, options)` inside try/catch, then try
+            `await response.json()`. Use `statusClass(response.status)` to decide
+            between `{ ok: true, ... }` and an error result. On the server,
+            read `req.params.id` and call `db.findService`.
+        - level: 3
+          message: >-
+            Implement the route: `app.get('/api/services/:id', (req, res) => { const service = db.findService(req.params.id); if (!service) { res.status(404).json({ error: 'Service not found' }); return; } res.json({ service }); });`
+      reward: {xp: 45}
+      runtime: *workerRuntime
+    fixtures:
+      rejected:
+        - name: treats every response as success
+          files:
+            - path: /client/api.js
+              content: |
+                export function buildRequest(method, path, body) {
+                  const upper = String(method).toUpperCase();
+                  const options = { method: upper, headers: { accept: 'application/json' } };
+                  if (body !== undefined && upper !== 'GET') {
+                    options.headers['content-type'] = 'application/json';
+                    options.body = JSON.stringify(body);
+                  }
+                  return { url: path, options };
+                }
+                export async function requestJson(method, path, body) {
+                  const { url, options } = buildRequest(method, path, body);
+                  try {
+                    const response = await fetch(url, options);
+                    return { ok: true, status: response.status, data: await response.json() };
+                  } catch (error) {
+                    return { ok: false, status: 0, error: error.message };
+                  }
+                }
 
   - id: js-project-http-dashboard
-    revision: 1
+    revision: 2
     title: Dashboard View State
-    summary: Map loading / success / error outcomes for the API panel.
+    summary: Turn request results into loading, error, empty and ready screens.
+    focusPaths: [/client/dashboard.js, /client/main.js]
+    evaluate: /__checks__/app.js
+    requirements:
+      - dashboardState(null) is the loading state; a failed result is an error naming the status; no services is the empty state.
+      - A ready state summarises "N services · D degraded · O outage" and lists each service with its status.
+      - refresh() shows loading first, requests GET /api/services, then renders the result; Refresh repeats it.
+    solutionNotes: >-
+      Keeping dashboardState pure means every screen the dashboard can show
+      is described by one function you can test without a server. refresh()
+      is a three-step story: show loading, await the request, show the
+      result. Because the loading state is rendered before the await, people
+      always see that something is happening, and a slow or failing server
+      never leaves stale data on screen.
     challenge:
       id: js-project-http-dashboard-004
-      revision: 1
+      revision: 2
       language: javascript
       title: Dashboard View State
       instruction: >-
-        Complete `dashboardState(outcome)` for objects shaped
-        `{ status: "loading"|"success"|"error", statusCode?, message? }`.
-        Return:
-        - loading → `{ phase: "loading", label: "Loading…" }`
-        - success → `{ phase: "success", label: "OK " + statusCode }`
-        - error → `{ phase: "error", label: message }` (default message `"Request failed"`)
-        Keep `demoDashboard()` as written.
-      starterCode: |
-        function dashboardState(outcome) {
-          // Map outcome → { phase, label }
-        }
-
-        function demoDashboard() {
-          return [
-            dashboardState({ status: "loading" }),
-            dashboardState({ status: "success", statusCode: 201 }),
-            dashboardState({ status: "error" }),
-            dashboardState({ status: "error", message: "Timeout" }),
-          ];
-        }
-      skills: [javascript.http_status, javascript.error_handling, javascript.objects, javascript.strings, javascript.functions, javascript.conditionals]
+        In `client/dashboard.js`, complete `dashboardState(result)` for the
+        loading, error, empty and ready cases. In `client/main.js`, complete
+        `refresh()`: render the loading state, `await requestJson('GET', '/api/services')`,
+        render the state for the result, and return the result. The preview
+        should fill in, and Refresh should reload it.
+      skills: [javascript.async_await, javascript.state_management, javascript.arrays, javascript.strings]
       guidance: supported
       checks:
-        - {type: functionExists, name: dashboardState}
-        - {type: functionExists, name: demoDashboard}
-        - type: functionReturns
-          name: demoDashboard
-          args: []
-          value:
-            - { phase: "loading", label: "Loading…" }
-            - { phase: "success", label: "OK 201" }
-            - { phase: "error", label: "Request failed" }
-            - { phase: "error", label: "Timeout" }
+        - {type: functionReturns, name: dashboardState, args: [null], value: {status: loading, message: Loading services…, rows: []}, label: No result yet means loading}
+        - {type: functionReturns, name: dashboardState, args: [{ok: false, status: 503, error: Down}], value: {status: error, message: Could not load services (503)., rows: []}, label: Failures name the status}
+        - {type: functionReturns, name: readyState, args: [], value: {status: ready, message: "4 services · 1 degraded · 1 outage", rows: [{text: Public API — operational (120 ms), status: operational}, {text: Sign-in — degraded (480 ms), status: degraded}, {text: Search — operational (95 ms), status: operational}, {text: Payments — outage, status: outage}]}, label: Ready data is summarised and listed}
+        - {type: functionReturns, name: dashboardLoads, args: [], value: {state: ready, line: "4 services · 1 degraded · 1 outage", rows: [Public API — operational (120 ms), Sign-in — degraded (480 ms), Search — operational (95 ms), Payments — outage]}, label: The page loads services from the server}
+        - {type: functionReturns, name: showsLoadingFirst, args: [], value: {during: loading, after: ready}, label: Loading shows while the request runs}
+        - {type: functionReturns, name: serverErrorShown, args: [], value: {state: error, line: Could not load services (500)., rows: []}, label: "A server error is shown, not hidden"}
+        - {type: functionReturns, name: emptyListShown, args: [], value: {state: empty, line: No services to show., rows: []}, label: An empty list says so}
+        - {type: functionReturns, name: refreshShowsChanges, args: [], value: {state: ready, line: "4 services · 1 degraded · 2 outage", rows: [Public API — operational (120 ms), Sign-in — degraded (480 ms), Search — outage, Payments — outage]}, label: Refresh shows new server data}
       hints:
         - level: 1
           message: >-
-            Understand: dashboards do not show raw fetch objects. They show a
-            small view-model — phase plus a label a panel can render.
+            Understand: a data screen has more states than "data". Waiting,
+            failing and having nothing are all real situations the page must
+            explain.
         - level: 2
           message: >-
-            Approach: branch on `outcome.status`. Success needs the status code
-            in the label; errors prefer an explicit message.
+            Approach: handle the cases in order — null, not ok, empty, ready.
+            For the summary, count services by status with filter. In refresh,
+            render `dashboardState(null)` before you await anything.
         - level: 3
           message: >-
-            Implement: error label = `outcome.message || "Request failed"`;
-            success = `"OK " + outcome.statusCode`.
-        - level: 4
-          message: |
-            Solution:
+            Implement refresh: `renderDashboard(app, dashboardState(null)); const result = await requestJson('GET', '/api/services'); renderDashboard(app, dashboardState(result)); return result;`
+      reward: {xp: 45}
+      runtime: &domRuntime
+        environment: dom
+        timeoutMs: 4000
+        maxOutputBytes: 32768
+        capabilities: {network: false, storage: false, timers: false, dom: true}
 
-            function dashboardState(outcome) {
-              if (outcome.status === "loading") {
-                return { phase: "loading", label: "Loading…" };
-              }
-              if (outcome.status === "success") {
-                return { phase: "success", label: "OK " + outcome.statusCode };
-              }
-              return {
-                phase: "error",
-                label: outcome.message || "Request failed",
-              };
-            }
-
-            function demoDashboard() {
-              return [
-                dashboardState({ status: "loading" }),
-                dashboardState({ status: "success", statusCode: 201 }),
-                dashboardState({ status: "error" }),
-                dashboardState({ status: "error", message: "Timeout" }),
-              ];
-            }
-      reward: {xp: 40}
-      requiresRun: false
-      runtime: *workerRuntime
-      authoring:
-        referenceSolution: |
-          function dashboardState(outcome) {
-            if (outcome.status === "loading") {
-              return { phase: "loading", label: "Loading…" };
-            }
-            if (outcome.status === "success") {
-              return { phase: "success", label: "OK " + outcome.statusCode };
-            }
-            return {
-              phase: "error",
-              label: outcome.message || "Request failed",
-            };
-          }
-
-          function demoDashboard() {
-            return [
-              dashboardState({ status: "loading" }),
-              dashboardState({ status: "success", statusCode: 201 }),
-              dashboardState({ status: "error" }),
-              dashboardState({ status: "error", message: "Timeout" }),
-            ];
-          }
-        acceptedSolutions:
-          - name: switch
-            source: |
-              function dashboardState(outcome) {
-                switch (outcome.status) {
-                  case "loading":
-                    return { phase: "loading", label: "Loading…" };
-                  case "success":
-                    return { phase: "success", label: "OK " + outcome.statusCode };
-                  default:
-                    return {
-                      phase: "error",
-                      label: outcome.message ? outcome.message : "Request failed",
-                    };
-                }
-              }
-
-              function demoDashboard() {
-                return [
-                  dashboardState({ status: "loading" }),
-                  dashboardState({ status: "success", statusCode: 201 }),
-                  dashboardState({ status: "error" }),
-                  dashboardState({ status: "error", message: "Timeout" }),
-                ];
-              }
-        rejectedSolutions:
-          - name: ignores default error message
-            source: |
-              function dashboardState(outcome) {
-                if (outcome.status === "loading") {
-                  return { phase: "loading", label: "Loading…" };
-                }
-                if (outcome.status === "success") {
-                  return { phase: "success", label: "OK " + outcome.statusCode };
-                }
-                return { phase: "error", label: outcome.message };
-              }
-
-              function demoDashboard() {
-                return [
-                  dashboardState({ status: "loading" }),
-                  dashboardState({ status: "success", statusCode: 201 }),
-                  dashboardState({ status: "error" }),
-                  dashboardState({ status: "error", message: "Timeout" }),
-                ];
-              }
+  - id: js-project-http-incidents
+    revision: 1
+    title: Report an Incident
+    summary: Validate on the server, save the incident, and update the dashboard.
+    focusPaths: [/server/validate.js, /server/app.js, /client/incidents.js, /client/main.js]
+    evaluate: /__checks__/app.js
+    requirements:
+      - validateIncident checks the service exists, the trimmed summary is 5–120 characters, and severity is minor, major or critical.
+      - POST /api/incidents replies 422 { error "Invalid incident", errors } or 201 { incident } with status "open"; major marks the service degraded and critical marks it outage.
+      - GET /api/incidents lists incidents newest first.
+      - The form posts its values, shows the result in #incident-message (class is-error on failure), clears the summary on success, and reloads the services and incident list.
+    solutionNotes: >-
+      The server validates even though the form looks safe, because anyone
+      can call the API directly. 422 means "I understood the request, but the
+      data is wrong", and the errors object lets the client explain each
+      field. A successful report changes data in two places (a new incident,
+      an updated service), so the client re-requests both instead of guessing
+      what changed. This is the full loop: form → fetch → route → validation →
+      database → response → refreshed screen.
+    challenge:
+      id: js-project-http-incidents-005
+      revision: 1
+      language: javascript
+      title: Report an Incident
+      instruction: >-
+        Complete `validateIncident` in `server/validate.js` and add
+        `GET /api/incidents` and `POST /api/incidents` in `server/app.js`. On
+        the client, complete `incidentMessage` in `client/incidents.js` and
+        handle the incident form in `client/main.js`: POST the values, show
+        the message, and reload the dashboard and incident list after a
+        successful report.
+      skills: [javascript.rest_routing, javascript.http_status, javascript.defensive_coding, javascript.async_await, javascript.dom_events, javascript.service_layers]
+      guidance: independent
+      checks:
+        - {type: functionReturns, name: postIncident, args: [{serviceId: nope, summary: bad, severity: meh}], value: {status: 422, body: {error: Invalid incident, errors: {serviceId: unknown-service, summary: too-short, severity: invalid-severity}}}, label: Invalid incidents get 422 with field errors}
+        - {type: functionReturns, name: postIncident, args: [{serviceId: auth, summary: "  Logins failing ", severity: critical}], value: {status: 201, body: {incident: {id: inc-1, serviceId: auth, summary: Logins failing, severity: critical, status: open}}}, label: A valid incident is created with 201}
+        - {type: functionReturns, name: criticalIncidentChangesService, args: [], value: outage, label: A critical incident marks the service as an outage}
+        - {type: functionReturns, name: incidentsNewestFirst, args: [], value: [inc-2, inc-1], label: Incidents are listed newest first}
+        - {type: functionReturns, name: incidentMessage, args: [{ok: false, status: 500, error: Boom}], value: Could not report the incident (500)., label: Unexpected failures are explained}
+        - {type: functionReturns, name: formRejectsShortSummary, args: [], value: {message: Describe the incident in 5 to 120 characters., isError: true, incidents: []}, label: The form shows the server's validation result}
+        - {type: functionReturns, name: formReportsIncident, args: [], value: {message: Incident inc-1 reported., isError: false, incidents: ["inc-1 · critical · Sign-in: Logins failing"], summaryCleared: true, rows: [Public API — operational (120 ms), Sign-in — outage (480 ms), Search — operational (95 ms), Payments — outage], line: "4 services · 0 degraded · 2 outage"}, label: Reporting updates the incidents and the dashboard}
+        - {type: functionReturns, name: dashboardLoads, args: [], value: {state: ready, line: "4 services · 1 degraded · 1 outage", rows: [Public API — operational (120 ms), Sign-in — degraded (480 ms), Search — operational (95 ms), Payments — outage]}, label: The dashboard still loads}
+      hints:
+        - level: 1
+          message: >-
+            Understand: the server is the authority. The client sends what the
+            person typed; the server decides whether it is acceptable and
+            explains why not.
+        - level: 2
+          message: >-
+            Approach: collect errors in an object and return them all at once.
+            In the POST route, reply `res.status(422).json(...)` for invalid
+            input; otherwise insert, update the service for major/critical, and
+            reply `res.status(201).json({ incident })`. On the client, await
+            requestJson('POST', '/api/incidents', readIncidentForm(form)).
+        - level: 3
+          message: >-
+            Implement the client: after a successful post, clear the summary,
+            `const services = await refresh();` and then request
+            `GET /api/incidents` and call `renderIncidents(list, incidents, services.data.services)`.
+      reward: {xp: 60}
+      runtime: *domRuntime
