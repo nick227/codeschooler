@@ -77,3 +77,43 @@ describe('Projects V2 authoritative file linking', () => {
     expect(() => resolveEvaluationInput(attempt({ projectId: 'js-project-click-counter', projectFiles: [] }))).toThrow()
   })
 })
+
+describe('Projects V2 simulated backend isolation in the QuickJS authority', () => {
+  const service = new AuthoritativeEvaluationService()
+  const crud = getProject('js-project-crud-app')!
+  const readIndex = crud.milestones.findIndex((milestone) => milestone.challenge.id === 'js-project-crud-read-002')
+  const challenge = getChallenge('js-project-crud-read-002')!
+  const crudAttempt = (files: ReturnType<typeof cumulativeSolutionFiles>): AttemptInput => ({
+    clientAttemptId: 'attempt-0002',
+    challengeId: challenge.id,
+    source: '',
+    hintsUsed: 0,
+    durationMs: 1,
+    projectId: crud.id,
+    projectFiles: files,
+  })
+  const withServer = (prefix: string) => cumulativeSolutionFiles(crud, readIndex).map((file) =>
+    file.path === '/server/db.js' ? { ...file, content: `${prefix}\n${file.content}` } : file)
+
+  it('learner server modules see no Node, network or host globals', async () => {
+    // `require`/`module` are the linker's own module-wrapper parameters: they
+    // resolve linked project files only, never host modules.
+    const probe = [
+      "console.log('probe ' + [typeof process, typeof fetch, typeof XMLHttpRequest, typeof WebSocket, typeof Buffer, typeof setTimeout].join(','));",
+      "try { require('fs'); console.log('host fs reachable'); } catch (error) { console.log('host fs blocked'); }",
+    ].join('\n')
+    const { source } = resolveEvaluationInput(crudAttempt(withServer(probe)))
+    const result = await service.check(source, challenge)
+    expect(result.complete).toBe(true)
+    const line = result.execution.logs.find((entry) => entry.includes('probe '))
+    expect(line).toContain('probe undefined,undefined,undefined,undefined,undefined,undefined')
+    expect(result.execution.logs.some((entry) => entry.includes('host fs blocked'))).toBe(true)
+  })
+
+  it('interrupts a runaway server module at the execution deadline', async () => {
+    const { source } = resolveEvaluationInput(crudAttempt(withServer('while (true) {}')))
+    const result = await service.check(source, challenge)
+    expect(result.complete).toBe(false)
+    expect(result.execution.error?.message).toMatch(/timed out/i)
+  })
+})
