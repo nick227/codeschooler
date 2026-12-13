@@ -30,7 +30,7 @@ test.describe('Projects V2 workspace', () => {
   test.beforeEach(async ({ page }) => {
     await stubApi(page)
     await page.goto(`/projects/v2/${fixture.project.id}`)
-    await expect(page.locator('.project-tree')).toBeVisible()
+    await expect(page.locator('.cm-content')).toBeVisible()
   })
 
   test('runs the multi-file app in an opaque preview and checks the whole project', async ({ page }) => {
@@ -41,30 +41,37 @@ test.describe('Projects V2 workspace', () => {
     await page.getByRole('button', { name: 'Submit', exact: true }).click()
     await expect(page.locator('.project-checks li.is-failed').first()).toBeVisible()
 
+    await page.getByRole('button', { name: 'Close output' }).click()
     const solution = fixture.solutionFiles.find((file) => file.path === '/js/calc.js')!
     await replaceEditor(page, solution.content)
     await page.getByRole('button', { name: 'Submit', exact: true }).click()
     await expect(page.locator('.project-feedback.is-complete')).toBeVisible()
     await expect(page.locator('.project-step.is-done')).toHaveCount(1)
     await page.getByRole('button', { name: 'Next milestone' }).click()
-    await expect(page.locator('.project-header__title p')).toContainText('Milestone 2 of 5')
+    await expect(page.locator('.project-guide__title').first()).toHaveText('Validate the Inputs')
   })
 
   test('learner code cannot reach the application shell and console output is relayed', async ({ page }) => {
+    await page.getByRole('button', { name: 'Files', exact: true }).click()
     await page.locator('.project-tree__open', { hasText: 'main.js' }).click()
+    await page.getByRole('button', { name: 'Close files', exact: true }).click()
     await replaceEditor(page, [
       "console.log('hello from the app');",
       'try { console.log(String(parent.document.cookie)); } catch (error) { console.warn("blocked:" + error.name); }',
       'try { localStorage.setItem("k", "v"); console.log("storage shim " + localStorage.getItem("k")); } catch (error) { console.warn("storage " + error.name); }',
     ].join('\n'))
     await page.getByRole('button', { name: 'Run', exact: true }).click()
+    await page.getByRole('button', { name: /^Console \(/ }).click()
     const consoleBody = page.locator('.project-console__body')
+    await consoleBody.focus()
+    await expect(consoleBody).toBeFocused()
     await expect(consoleBody).toContainText('hello from the app')
     await expect(consoleBody).toContainText('blocked:SecurityError')
     await expect(consoleBody).toContainText('storage shim v')
   })
 
   test('manages files inline and keeps drafts across reloads with reset and restore', async ({ page }) => {
+    await page.getByRole('button', { name: 'Files', exact: true }).click()
     await page.getByRole('button', { name: 'New file', exact: true }).click()
     await page.getByLabel('New path').fill('/js/helpers.js')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
@@ -84,6 +91,7 @@ test.describe('Projects V2 workspace', () => {
     await page.getByRole('button', { name: 'Cancel' }).click()
 
     await page.reload()
+    await expect(page.getByRole('button', { name: 'Close files', exact: true })).toBeVisible()
     await expect(page.locator('.project-tree__name', { hasText: 'util.js' })).toBeVisible()
 
     await page.getByRole('button', { name: 'Reset project' }).click()
@@ -102,6 +110,7 @@ test.describe('Projects V2 workspace', () => {
 test('file actions are reachable by keyboard without taking space from file names', async ({ page }) => {
   await stubApi(page)
   await page.goto(`/projects/v2/${fixture.project.id}`)
+  await page.getByRole('button', { name: 'Files', exact: true }).click()
   const row = page.locator('.project-tree__row', { hasText: 'calc.js' })
   const name = row.locator('.project-tree__name')
   expect(await name.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
@@ -110,4 +119,215 @@ test('file actions are reachable by keyboard without taking space from file name
   await expect(actions).toHaveCSS('opacity', '0')
   await rename.focus()
   await expect(actions).toHaveCSS('opacity', '1')
+})
+
+test('fresh deep links open milestone files, while returning drafts keep learner tabs', async ({ page }) => {
+  await stubApi(page)
+  await page.goto(`/projects/v2/${fixture.project.id}?milestone=4`)
+  await expect(page.locator('.project-editor-tab.is-active')).toContainText('receipt.js')
+  await expect(page.locator('.project-editor-tab')).toHaveCount(2)
+  await page.getByRole('button', { name: 'Files', exact: true }).click()
+  await page.locator('.project-tree__open', { hasText: 'index.html' }).click()
+  await page.reload()
+  await expect(page.locator('.project-editor-tab.is-active')).toContainText('index.html')
+  await expect(page.locator('.project-editor-tab')).toHaveCount(3)
+})
+
+test('instruction links open files on phone and hints require explicit requests', async ({ page }) => {
+  await stubApi(page)
+  let requests = 0
+  await page.route('**/assistant/hint', async (route) => {
+    requests++
+    const body = route.request().postDataJSON() as { previousHintLevel: number; userRequestedReveal: boolean }
+    const level = body.previousHintLevel + 1
+    if (level === 4) expect(body.userRequestedReveal).toBe(true)
+    await route.fulfill({ json: { data: { level, message: level === 4 ? 'Worked solution\n\nExample solution and explanation.' : `Hint ${level}: inspect \`js/calc.js\`.` } } })
+  })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(`/projects/v2/${fixture.project.id}`)
+  await page.getByRole('tab', { name: 'Guide', exact: true }).click()
+  await page.locator('.project-inline-file').first().click()
+  await expect(page.locator('.cm-content')).toBeVisible()
+  await expect(page.locator('.cm-content')).toBeFocused()
+  await page.getByRole('tab', { name: 'Guide', exact: true }).click()
+  await page.getByRole('tab', { name: 'Hints & solution' }).click()
+  expect(requests).toBe(0)
+  await page.getByRole('button', { name: 'Show first hint' }).click()
+  await expect(page.locator('.project-hint')).toHaveCount(1)
+  for (let count = 2; count <= 3; count++) {
+    await page.getByRole('button', { name: 'Next hint', exact: true }).click()
+    await expect(page.locator('.project-hint')).toHaveCount(count)
+  }
+  await page.getByRole('button', { name: 'Show worked solution' }).click()
+  expect(requests).toBe(3)
+  await page.getByRole('button', { name: 'Show it', exact: true }).click()
+  await expect(page.locator('.project-hint__solution')).toContainText('Example solution and explanation.')
+  expect(requests).toBe(4)
+  await page.locator('.project-hint__solution').focus()
+  await expect(page.locator('.project-hint__solution')).toBeFocused()
+})
+
+test('failed checks surface over a stable layout and preview reports unrun edits', async ({ page }) => {
+  await stubApi(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`/projects/v2/${fixture.project.id}`)
+  await page.getByRole('checkbox', { name: 'Auto-refresh' }).uncheck()
+  const editor = page.locator('.is-editor')
+  const before = await editor.boundingBox()
+  await page.getByRole('tab', { name: 'Hints & solution' }).click()
+  await page.getByRole('button', { name: 'Submit', exact: true }).click()
+  await expect(page.locator('.project-checks li.is-failed').first()).toBeVisible()
+  expect(await editor.boundingBox()).toEqual(before)
+  await page.locator('#project-output-results').focus()
+  await expect(page.locator('#project-output-results')).toBeFocused()
+  await expect(page.getByRole('tab', { name: 'Hints & solution' })).toHaveAttribute('aria-selected', 'true')
+  await page.getByRole('button', { name: 'Close output' }).click()
+  await expect(page.getByRole('button', { name: /Results · \d+ failed/ })).toBeVisible()
+  await replaceEditor(page, 'export function calculateTotal() { return 42; }')
+  await expect(page.locator('.project-preview__status')).toHaveText('Changes not run')
+  await page.getByRole('button', { name: 'Run', exact: true }).click()
+  await expect(page.locator('.project-preview__status')).toHaveText('Up to date')
+})
+
+test('visual controls preserve editor selection, undo, draft and preview without requests', async ({ page }) => {
+  await stubApi(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`/projects/v2/${fixture.project.id}`)
+  await expect(page.locator('.project-preview__status')).toHaveText('Up to date')
+  await page.getByRole('checkbox', { name: 'Auto-refresh' }).uncheck()
+  const original = await page.locator('.cm-content').innerText()
+  await page.locator('.cm-content').click()
+  await page.keyboard.press('ControlOrMeta+Home')
+  await page.keyboard.insertText('// keep my edit\n')
+  await page.keyboard.press('ArrowLeft')
+  const selection = await page.locator('.cm-content').evaluate(() => ({ text: window.getSelection()?.anchorNode?.textContent, offset: window.getSelection()?.anchorOffset }))
+  const draft = await page.evaluate((key) => localStorage.getItem(key), `code-trainer:project-draft:v1:${fixture.project.id}`)
+  await page.frameLocator('.project-preview__frame').locator('#bill').fill('73')
+  await page.locator('.cm-content').evaluate((element) => { element.dataset.identity = 'original-editor' })
+  await page.locator('.project-preview__frame').evaluate((element) => { element.dataset.identity = 'original-preview' })
+  const requests: string[] = []
+  page.on('request', (request) => { if (/\/(auth|projects|challenges|project-drafts|assistant|attempts|progress|telemetry)(\/|\?|$)/.test(request.url())) requests.push(request.url()) })
+  await page.getByRole('separator', { name: 'Resize guide', exact: true }).focus()
+  await page.keyboard.press('ArrowRight')
+  await page.getByRole('separator', { name: 'Resize preview', exact: true }).focus()
+  await page.keyboard.press('ArrowLeft')
+  await page.getByRole('tab', { name: 'Hints & solution' }).click()
+  await page.getByRole('tab', { name: 'Project', exact: true }).click()
+  await page.getByRole('tab', { name: 'Milestone', exact: true }).click()
+  await page.getByRole('button', { name: 'Hide preview', exact: true }).click()
+  await expect(page.locator('.is-preview')).toBeHidden()
+  await page.getByRole('button', { name: 'Show preview', exact: true }).click()
+  await page.getByRole('button', { name: 'Expand editor', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Expand editor', exact: true })).toBeFocused()
+  await page.getByRole('button', { name: 'Expand preview', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Expand workspace', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: /expanded workspace/ })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: /^Console \(/ }).click()
+  await page.getByRole('separator', { name: 'Resize output', exact: true }).focus()
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: /^Console \(/ })).toBeFocused()
+  await page.getByRole('button', { name: 'Files', exact: true }).click()
+  await page.getByRole('separator', { name: 'Resize files', exact: true }).focus()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Files', exact: true })).toBeFocused()
+  await expect(page.locator('.cm-content')).toHaveAttribute('data-identity', 'original-editor')
+  await expect(page.locator('.project-preview__frame')).toHaveAttribute('data-identity', 'original-preview')
+  await expect(page.frameLocator('.project-preview__frame').locator('#bill')).toHaveValue('73')
+  expect(await page.evaluate((key) => localStorage.getItem(key), `code-trainer:project-draft:v1:${fixture.project.id}`)).toBe(draft)
+  expect(requests).toEqual([])
+  await page.locator('.cm-content').focus()
+  expect(await page.locator('.cm-content').evaluate(() => ({ text: window.getSelection()?.anchorNode?.textContent, offset: window.getSelection()?.anchorOffset }))).toEqual(selection)
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(page.locator('.cm-content')).toHaveText(original, { useInnerText: true })
+})
+
+test('outer width, saved sizes, panel preferences and keyboard navigation remain usable', async ({ page }) => {
+  await stubApi(page)
+  await page.addInitScript(() => {
+    localStorage.setItem('code-trainer:pane:project-guide', '400')
+    localStorage.setItem('code-trainer:pane:project-preview', '800')
+    localStorage.setItem('code-trainer:projects-ux:v1', '{broken json')
+  })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`/projects/v2/${fixture.project.id}`)
+  await expect(page.locator('.project-workspace-page')).toHaveAttribute('data-layout', 'split')
+  await page.getByRole('button', { name: 'Hide guide', exact: true }).click()
+  await expect(page.locator('.is-guide')).toBeHidden()
+  await page.getByRole('button', { name: 'Show guide', exact: true }).click()
+  await page.evaluate(() => { document.documentElement.style.setProperty('--screen-width', '60%') })
+  const shellWidth = await page.locator('.app-shell').evaluate((element) => element.getBoundingClientRect().width)
+  await page.getByRole('button', { name: 'Expand workspace', exact: true }).click()
+  await page.keyboard.press('Escape')
+  expect(await page.locator('.app-shell').evaluate((element) => element.getBoundingClientRect().width)).toBe(shellWidth)
+  expect(await page.evaluate(() => localStorage.getItem('code-trainer:pane:project-preview'))).toBe('800')
+  await page.getByRole('tab', { name: 'Code', exact: true }).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('tab', { name: 'Preview', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('.project-preview__frame')).toBeVisible()
+  await page.keyboard.press('ArrowLeft')
+  await page.getByRole('button', { name: 'Files', exact: true }).click()
+  await page.getByRole('button', { name: 'New folder', exact: true }).click()
+  await page.getByLabel('New path').fill('/helpers')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.locator('.project-tree__name', { hasText: 'helpers' })).toBeVisible()
+})
+
+for (const width of [390, 720, 1024, 1280, 1440, 1920]) {
+  test(`primary actions and file management fit at ${width}px`, async ({ page }) => {
+    await stubApi(page)
+    await page.setViewportSize({ width, height: width === 720 ? 450 : 844 })
+    await page.goto(`/projects/v2/${fixture.project.id}`)
+    for (const name of ['Run', 'Submit', 'Next milestone — pass this milestone first']) {
+      const action = page.getByRole('button', { name, exact: true })
+      await expect(action).toBeInViewport({ ratio: 1 })
+    }
+    await page.getByRole('button', { name: 'Files', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'New file', exact: true })).toBeVisible()
+    const overflow = await page.locator('.project-workspace-page').evaluate((element) => element.scrollWidth > element.clientWidth || element.getBoundingClientRect().right > window.innerWidth)
+    expect(overflow).toBe(false)
+  })
+}
+
+test('account drafts retain their tabs and visual controls do not sync or submit', async ({ page }) => {
+  await stubApi(page)
+  const appFixture = fixture as unknown as { project: { id: string; revision: number; application: { files: Array<{ path: string; content: string }> } } }
+  const snapshot = {
+    schemaVersion: 1, projectId: fixture.project.id, contentRevision: appFixture.project.revision,
+    files: appFixture.project.application.files, openPaths: ['/index.html'], activePath: '/index.html', updatedAt: '2026-12-13T12:00:00.000Z',
+  }
+  let draftWrites = 0
+  let attempts = 0
+  await page.route('**/auth/me', (route) => route.fulfill({ json: { data: { id: 'ux-learner', email: 'ux@example.test', displayName: 'Learner', role: 'learner' } } }))
+  await page.route('**/progress', (route) => route.fulfill({ json: { data: [] } }))
+  await page.route('**/project-drafts/*', (route) => {
+    if (route.request().method() === 'PUT') draftWrites++
+    return route.fulfill({ json: { data: { snapshot, version: 3, updatedAt: snapshot.updatedAt } } })
+  })
+  await page.route('**/attempts', (route) => { attempts++; return route.fulfill({ status: 500, json: {} }) })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`/projects/v2/${fixture.project.id}?milestone=4`)
+  await expect(page.getByText('Saved to your account', { exact: true })).toBeVisible()
+  await expect(page.locator('.project-editor-tab.is-active')).toHaveText('index.html')
+  await expect(page.locator('.project-editor-tab')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Hide guide', exact: true }).click()
+  await page.getByRole('button', { name: 'Show guide', exact: true }).click()
+  await page.getByRole('button', { name: 'Hide preview', exact: true }).click()
+  await page.getByRole('button', { name: 'Show preview', exact: true }).click()
+  await page.getByRole('button', { name: 'Files', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: /^Console \(/ }).click()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Expand workspace', exact: true }).click()
+  await page.keyboard.press('Escape')
+  // Exceed the existing 3-second draft debounce to catch accidental recorded snapshots.
+  await page.waitForTimeout(3200)
+  expect(draftWrites).toBe(0)
+  expect(attempts).toBe(0)
+  await page.reload()
+  await expect(page.locator('.project-editor-tab.is-active')).toHaveText('index.html')
 })

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { getApiClient, useProject } from '@code-trainer/sdk'
@@ -7,10 +7,14 @@ import { useCompletionMap } from '../progress/useCompletionMap'
 import { usePaneResize } from '../workspace/usePaneResize'
 import { CompletionToast } from '../workspace/CompletionToast'
 import type { PublicChallenge } from '../workspace/workspace.types'
+import { useProjectLayout } from './useProjectLayout'
+import { projectTabKeys } from './projectTabKeys'
+import { ProjectResults } from './ProjectResults'
 import { ProjectConsole } from './ProjectConsole'
 import { ProjectEditorSurface } from './ProjectEditorSurface'
 import { ProjectEditorTabs } from './ProjectEditorTabs'
 import { ProjectFileExplorer } from './ProjectFileExplorer'
+import { ProjectMilestones } from './ProjectMilestones'
 import { ProjectGuidePanel } from './ProjectGuidePanel'
 import { ProjectPreviewPane } from './ProjectPreviewPane'
 import type { PublicProject } from './projectTypes'
@@ -77,26 +81,70 @@ type MobilePanel = 'guide' | 'code' | 'preview'
 
 function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceController }) {
   const { project, milestone, milestoneIndex, milestoneState, snapshot } = controller
-  const guide = usePaneResize(300, 240, 460, 'x', { storageKey: 'project-guide' })
-  const files = usePaneResize(210, 160, 340, 'x', { storageKey: 'project-files' })
-  const preview = usePaneResize(420, 260, 900, 'x', { invert: true, storageKey: 'project-preview' })
+  const guide = usePaneResize(320, 240, 460, 'x', { storageKey: 'project-guide' })
+  const files = usePaneResize(280, 160, 340, 'x', { storageKey: 'project-files' })
+  const preview = usePaneResize(380, 260, 900, 'x', { invert: true, storageKey: 'project-preview' })
   const consolePane = usePaneResize(150, 72, 360, 'y', { storageKey: 'project-console' })
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>('code')
+  const [output, setOutput] = useState<'results' | 'console' | null>(null)
+  const previousCheck = useRef('')
+  const lastError = controller.consoleEntries.filter((entry) => entry.level === 'error').at(-1)?.id
+  useEffect(() => {
+    if (lastError && milestoneState.phase !== 'checking' && milestoneState.phase !== 'feedback') setOutput('console')
+  }, [lastError])
+  useEffect(() => {
+    if (previousCheck.current === `${milestone.id}:checking` && ['feedback', 'complete'].includes(milestoneState.phase)) setOutput('results')
+    previousCheck.current = `${milestone.id}:${milestoneState.phase}`
+  }, [milestone.id, milestoneState.phase])
+  const failedCount = milestoneState.outcomes.filter((outcome) => !outcome.passed).length
+  const resultLabel = milestoneState.phase === 'checking' ? 'Submitting…' : failedCount ? `${failedCount} failed` : milestoneState.phase === 'complete' ? 'Passed' : milestoneState.phase === 'feedback' ? 'Needs attention' : milestoneState.outcomes.length ? 'Previous checks' : ''
+  const [expanded, setExpanded] = useState(false)
+  const { root, bounds, filesOpen, guideHidden, previewHidden, setPreference } = useProjectLayout(expanded)
+  const setFilesOpen = (value: boolean) => setPreference('filesOpen', value)
+  const setGuideHidden = (value: boolean) => setPreference('guideHidden', value)
+  const setPreviewHidden = (value: boolean) => setPreference('previewHidden', value)
+  const mode = bounds.width < 700 ? 'single' : bounds.width < Math.max(1250, (guideHidden ? 0 : guide.size) + (previewHidden ? 0 : preview.size) + 492) ? 'split' : 'wide'
+  const activePanel = mode === 'split' && mobilePanel === 'guide' ? 'code' : mobilePanel
+  const returnFocus = useRef<HTMLElement | null>(null)
+  const [focus, setFocus] = useState<'editor' | 'preview' | null>(null)
+  const focusPanel = (panel: 'editor' | 'preview' | null) => {
+    if (panel) returnFocus.current = document.activeElement as HTMLElement
+    setFocus(panel)
+    if (!panel) requestAnimationFrame(() => returnFocus.current?.focus())
+  }
+  const closeFiles = () => { setFilesOpen(false); requestAnimationFrame(() => root.current?.querySelector<HTMLButtonElement>('[aria-controls="project-files"]')?.focus()) }
+  const closeOutput = () => { setOutput(null); requestAnimationFrame(() => root.current?.querySelector<HTMLButtonElement>(`[data-output="${output}"]`)?.focus()) }
   const [confirmReset, setConfirmReset] = useState(false)
   const nextIndex = milestoneIndex + 1 < project.milestones.length ? milestoneIndex + 1 : null
   const complete = milestoneState.phase === 'complete' || controller.isMilestoneComplete(milestone.challengeId)
   const checking = milestoneState.phase === 'checking'
 
   return (
-    <div className={`workspace-page project-workspace-page show-${mobilePanel}`}>
+    <div ref={root} data-layout={mode} style={{ height: bounds.height }} role={expanded ? 'dialog' : undefined} aria-modal={expanded ? true : undefined} aria-label={expanded ? `${project.title} expanded workspace` : undefined} onKeyDown={(event) => {
+      if (event.key === 'Escape') {
+        if (filesOpen) closeFiles()
+        else if (output) closeOutput()
+        else if (focus) focusPanel(null)
+        else if (expanded) { setExpanded(false); requestAnimationFrame(() => root.current?.querySelector<HTMLButtonElement>('.project-expand-workspace')?.focus()) }
+        else return
+        event.preventDefault()
+        event.stopPropagation()
+      }
+      if (expanded && event.key === 'Tab') {
+        const items = Array.from(root.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], select, input, [tabindex="0"], iframe') ?? []).filter((item) => item.getClientRects().length && getComputedStyle(item).visibility !== 'hidden' && item.tabIndex >= 0)
+        const first = items[0], last = items.at(-1)
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
+        if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
+      }
+    }} className={`workspace-page project-workspace-page show-${activePanel}${guideHidden ? ' guide-hidden' : ''}${previewHidden ? ' preview-hidden' : ''}${expanded ? ' is-expanded' : ''}${focus ? ` focus-${focus}` : ''}`}>
       <CompletionToast completion={milestoneState.phase === 'complete' ? milestoneState.completion : undefined} />
       <header className="project-header">
         <Link className="workspace-back" to="/projects">← Projects</Link>
         <div className="project-header__title">
           <h1>{project.title}</h1>
-          <p>Milestone {milestoneIndex + 1} of {project.milestones.length} · {milestone.title}</p>
         </div>
         <div className="project-header__actions">
+          <button type="button" className="text-button project-expand-workspace" onClick={() => setExpanded(!expanded)}>{expanded ? 'Exit expanded workspace' : 'Expand workspace'}</button>
           <SyncBadge status={controller.syncStatus} authenticated={controller.authenticated} />
           {controller.hasRecovery ? (
             <button type="button" className="text-button" onClick={controller.restoreRecovery} title="Swap in the version saved before your last reset, delete or sync">Restore previous</button>
@@ -118,20 +166,39 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
           <button type="button" className="text-button" onClick={controller.dismissNotice} aria-label="Dismiss notice">Dismiss</button>
         </div>
       ) : null}
+      <ProjectMilestones controller={controller} />
+      <div className="project-view-controls" aria-label="Workspace views">
+        <div className="project-panel-toggles">
+          <button type="button" aria-pressed={!guideHidden} onClick={() => setGuideHidden(!guideHidden)}>{guideHidden ? 'Show guide' : 'Hide guide'}</button>
+          <button type="button" aria-pressed={!previewHidden} onClick={() => setPreviewHidden(!previewHidden)}>{previewHidden ? 'Show preview' : 'Hide preview'}</button>
+        </div>
+        {focus ? <button type="button" onClick={() => focusPanel(null)}>Restore panels</button> : null}
       <div className="project-mobile-switch" role="tablist" aria-label="Workspace panels">
         {(['guide', 'code', 'preview'] as const).map((panel) => (
-          <button key={panel} type="button" role="tab" aria-selected={mobilePanel === panel} className={mobilePanel === panel ? 'is-active' : undefined} onClick={() => setMobilePanel(panel)}>
+          <button key={panel} type="button" role="tab" data-panel={panel} id={`project-view-${panel}`} aria-controls={`project-pane-${panel}`} tabIndex={activePanel === panel ? 0 : -1} onKeyDown={projectTabKeys} aria-selected={activePanel === panel} className={activePanel === panel ? 'is-active' : undefined} onClick={() => { setMobilePanel(panel); setFocus(null) }}>
             {panel === 'guide' ? 'Guide' : panel === 'code' ? 'Code' : 'Preview'}
           </button>
         ))}
+      </div>
       </div>
       <main
         className="project-workspace-layout"
         style={{ ['--guide-w' as string]: `${guide.size}px`, ['--files-w' as string]: `${files.size}px`, ['--preview-w' as string]: `${preview.size}px` }}
       >
-        <div className="project-pane is-guide"><ProjectGuidePanel controller={controller} /></div>
-        <Splitter label="Resize guide" resize={guide} />
-        <div className="project-pane is-files">
+        <div className="project-pane is-guide" id="project-pane-guide" role="tabpanel" aria-label="Guide"><ProjectGuidePanel controller={controller} onOpen={(path) => {
+          controller.openPath(path)
+          setMobilePanel('code')
+          setFocus(null)
+          requestAnimationFrame(() => document.querySelector<HTMLElement>('.project-editor-host .cm-content')?.focus())
+        }} /></div>
+        <Splitter label="Resize guide" resize={guide} min={240} max={460} />
+        <section className="project-pane is-editor project-editor-column" aria-label="Code editor" id="project-pane-code" role="tabpanel">
+          <div className="project-editor-toolbar">
+            <button type="button" aria-expanded={filesOpen} aria-controls="project-files" onClick={() => filesOpen ? closeFiles() : setFilesOpen(true)}>{filesOpen ? 'Close files' : 'Files'}</button>
+            <span className="project-editor-path" title={snapshot.activePath}>{snapshot.activePath}</span>
+            <button type="button" onClick={() => focusPanel(focus === 'editor' ? null : 'editor')}>{focus === 'editor' ? 'Restore panels' : 'Expand editor'}</button>
+          </div>
+        <div className="project-files-drawer" id="project-files" hidden={!filesOpen}>
           <ProjectFileExplorer
             paths={controller.filePaths}
             directories={controller.directories}
@@ -145,9 +212,8 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
             onDelete={controller.deleteEntry}
             onResetFile={controller.resetFile}
           />
+          <Splitter label="Resize files" resize={files} min={160} max={340} />
         </div>
-        <Splitter label="Resize files" resize={files} />
-        <section className="project-pane is-editor project-editor-column" aria-label="Code editor">
           <ProjectEditorTabs
             openPaths={snapshot.openPaths}
             activePath={snapshot.activePath}
@@ -155,7 +221,7 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
             onSelect={controller.openPath}
             onClose={controller.closePath}
           />
-          <div className="editor-frame">
+          <div className="editor-frame" role="tabpanel" id="project-source" aria-label={`Source for ${snapshot.activePath}`}>
             <ProjectEditorSurface
               path={snapshot.activePath}
               source={controller.activeSource}
@@ -171,10 +237,37 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
               {snapshot.activePath}:{controller.diagnostic.line}:{controller.diagnostic.column} — {controller.diagnostic.message}
             </p>
           ) : null}
-          <div className="workspace-splitter is-horizontal" role="separator" aria-orientation="horizontal" aria-label="Resize console" tabIndex={0} onPointerDown={consolePane.onPointerDown} onKeyDown={consolePane.onKeyDown} />
-          <ProjectConsole entries={controller.consoleEntries} height={consolePane.size} onClear={controller.clearConsole} />
+        </section>
+        <Splitter label="Resize preview" resize={preview} min={260} max={900} />
+        <div className="project-pane is-preview" id="project-pane-preview" role="tabpanel" aria-label="Preview">
+          <ProjectPreviewPane
+            preview={controller.preview}
+            status={controller.previewStatus}
+            stale={controller.previewStale}
+            expanded={focus === 'preview'}
+            onExpand={() => focusPanel(focus === 'preview' ? null : 'preview')}
+            virtualApi={controller.definition.capabilities.virtualApi}
+            autoRun={controller.autoRun}
+            onToggleAutoRun={controller.setAutoRun}
+            onRun={() => controller.run()}
+            onMessage={controller.onPreviewMessage}
+            onLoaded={controller.onPreviewLoaded}
+          />
+        </div>
+      </main>
+      <div className="project-bottom">
+        <div className="project-output" hidden={!output}>
+          <div className="workspace-splitter is-horizontal" role="separator" aria-orientation="horizontal" aria-label="Resize output" aria-valuemin={72} aria-valuemax={360} aria-valuenow={consolePane.size} tabIndex={0} onPointerDown={consolePane.onPointerDown} onKeyDown={consolePane.onKeyDown} />
+          <div className="project-output-heading"><strong>{output === 'results' ? 'Results' : 'Console'}</strong><button type="button" className="text-button" onClick={closeOutput}>Close output</button></div>
+          <div id="project-output-results" tabIndex={0} aria-label="Submission results" hidden={output !== 'results'} className="project-results-body" style={{ height: consolePane.size }}><ProjectResults controller={controller} /></div>
+          <div id="project-output-console" hidden={output !== 'console'}><ProjectConsole entries={controller.consoleEntries} height={consolePane.size} onClear={controller.clearConsole} /></div>
+        </div>
           <div className="action-dock project-action-dock" aria-label="Project actions">
-            <span className="project-action-dock__hint">Ctrl/⌘ + Enter runs · Ctrl/⌘ + Shift + Enter submits</span>
+            <div className="project-output-actions">
+              <button type="button" className={`text-button${failedCount || milestoneState.phase === 'feedback' ? ' has-failure' : ''}`} data-output="results" aria-controls="project-output-results" aria-expanded={output === 'results'} onClick={() => setOutput(output === 'results' ? null : 'results')}>Results{resultLabel ? ` · ${resultLabel}` : ''}</button>
+              <button type="button" className="text-button" data-output="console" aria-controls="project-output-console" aria-expanded={output === 'console'} onClick={() => setOutput(output === 'console' ? null : 'console')}>Console ({controller.consoleEntries.length}){lastError ? ' · errors' : ''}</button>
+              <span className="sr-only" role="status">{resultLabel}</span>
+            </div>
             <div className="primary-actions">
               <button type="button" className="action-btn secondary-button" onClick={() => controller.run()}>
                 <span aria-hidden="true">▶</span> Run
@@ -187,38 +280,26 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
                   Next <span aria-hidden="true">→</span>
                 </button>
               ) : (
-                <Link className={`action-btn ${complete ? 'primary-button' : 'secondary-button'}`} to="/projects" aria-disabled={!complete}>
+                <Link className={`action-btn ${complete ? 'primary-button' : 'secondary-button'}`} to="/projects" aria-disabled={!complete} onClick={(event) => { if (!complete) event.preventDefault() }}>
                   Finish <span aria-hidden="true">→</span>
                 </Link>
               )}
             </div>
           </div>
-        </section>
-        <Splitter label="Resize preview" resize={preview} />
-        <div className="project-pane is-preview">
-          <ProjectPreviewPane
-            preview={controller.preview}
-            status={controller.previewStatus}
-            virtualApi={controller.definition.capabilities.virtualApi}
-            autoRun={controller.autoRun}
-            onToggleAutoRun={controller.setAutoRun}
-            onRun={() => controller.run()}
-            onMessage={controller.onPreviewMessage}
-            onLoaded={controller.onPreviewLoaded}
-          />
-        </div>
-      </main>
+      </div>
     </div>
   )
 }
 
-function Splitter({ label, resize }: { label: string; resize: ReturnType<typeof usePaneResize> }) {
+function Splitter({ label, resize, min, max }: { label: string; resize: ReturnType<typeof usePaneResize>; min: number; max: number }) {
   return (
     <div
       className="workspace-splitter project-splitter"
       role="separator"
       aria-orientation="vertical"
       aria-label={label}
+      aria-valuemin={min}
+      aria-valuemax={max}
       aria-valuenow={Math.round(resize.size)}
       tabIndex={0}
       onPointerDown={resize.onPointerDown}

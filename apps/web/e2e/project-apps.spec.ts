@@ -11,7 +11,7 @@ import { expect, test, type FrameLocator, type Page } from '@playwright/test'
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url))
 
 interface Fixture {
-  project: { id: string; revision: number; milestones: Array<{ challengeId: string }> }
+  project: { id: string; revision: number; milestones: Array<{ challengeId: string; title: string; requirements: string[] }> }
   challenges: Record<string, unknown>
   finalFiles: Array<{ path: string; content: string }>
 }
@@ -42,7 +42,7 @@ async function openSolved(page: Page, fixture: Fixture): Promise<FrameLocator> {
   // Init scripts also run in the sandboxed preview frame, where storage is (correctly) blocked.
   await page.addInitScript(([key, value]) => { if (window === window.top) localStorage.setItem(key, value) }, [`code-trainer:project-draft:v1:${fixture.project.id}`, JSON.stringify(snapshot)] as const)
   await page.goto(`/projects/v2/${fixture.project.id}`)
-  await expect(page.locator('.project-preview__status')).toHaveText('Live')
+  await expect(page.locator('.project-preview__status')).toHaveText('Up to date')
   return page.frameLocator('.project-preview__frame')
 }
 
@@ -148,6 +148,7 @@ const scenarios: Array<{ id: string; run: (app: FrameLocator, page: Page) => Pro
       await app.getByRole('button', { name: 'Report incident' }).click()
       await expect(app.locator('#incident-message')).toHaveText('Incident inc-1 reported.')
       await expect(app.locator('#status-line')).toHaveText('4 services · 1 degraded · 2 outage')
+      await page.getByRole('button', { name: /^Console \(/ }).click()
       await expect(page.locator('.project-console__line.from-server').first()).toContainText('GET /api/services (read)')
     },
   },
@@ -208,6 +209,37 @@ test.describe('solved applications in the real preview', () => {
       await scenario.run(app, page)
       await expect(page.locator('.project-console__line.is-error')).toHaveCount(0)
       expect(errors).toEqual([])
+      // Every authored milestone remains intact, with cumulative files unchanged.
+      const checkedFixture = loadFixture(scenario.id)
+      for (const [index, milestone] of checkedFixture.project.milestones.entries()) {
+        await page.locator('.project-step').nth(index).click()
+        await expect(page.locator('.project-guide > .project-guide__title')).toHaveText(milestone.title)
+        const challenge = checkedFixture.challenges[milestone.challengeId] as { instruction: string }
+        await expect(page.locator('.project-guide .problem-instruction')).toHaveText(challenge.instruction.replace(/`/g, ''))
+        await expect(page.locator('.project-requirements li')).toHaveText(milestone.requirements.map((text) => text.replace(/`/g, '')))
+      }
+      const saved = await page.evaluate((id) => JSON.parse(localStorage.getItem(`code-trainer:project-draft:v1:${id}`) ?? '{}'), checkedFixture.project.id)
+      expect(saved.files).toEqual(checkedFixture.finalFiles)
     })
   }
+})
+
+test('simulated server data survives collapsing and expanding the workspace', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const app = await openSolved(page, loadFixture('js-project-crud-app'))
+  await expect(app.locator('#list-status')).toHaveText('4 books')
+  await app.locator('#book-title').fill('Keep this book')
+  await app.locator('#book-author').fill('A Learner')
+  await app.getByRole('button', { name: 'Add book' }).click()
+  await expect(app.locator('#books')).toContainText('Keep this book')
+  await page.getByRole('button', { name: 'Hide preview', exact: true }).click()
+  await page.getByRole('button', { name: 'Expand editor', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Show preview', exact: true }).click()
+  await page.getByRole('button', { name: 'Expand workspace', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('tab', { name: 'Preview', exact: true }).click()
+  await expect(app.locator('#books')).toContainText('Keep this book')
+  await expect(app.locator('#list-status')).toHaveText('5 books')
 })
