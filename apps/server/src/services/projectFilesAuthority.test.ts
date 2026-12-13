@@ -1,67 +1,79 @@
 import { describe, expect, it } from 'vitest'
-import { getChallenge } from '@code-trainer/learning-engine'
-import {
-  resolveProjectEvaluationSource,
-  TIP_CALCULATOR_PROJECT_ID,
-} from '@code-trainer/project-runtime'
+import { cumulativeSolutionFiles, getChallenge, getProject } from '@code-trainer/learning-engine'
 import { AuthoritativeEvaluationService } from './AuthoritativeEvaluationService'
+import { resolveEvaluationInput, type AttemptInput } from './ProgressService'
 
-const solvedCalc = `export function calculateTotal(bill, tipRate) {
-  return bill + bill * tipRate;
-}
+const project = getProject('js-project-tip-calculator')!
+const receiptIndex = project.milestones.findIndex((milestone) => milestone.challenge.id === 'js-project-tip-receipt-004')
 
-export function validateTipInputs(bill, tipRate) {
-  if (!Number.isFinite(bill) || bill < 0) return { ok: false, error: "invalid-bill" };
-  if (!Number.isFinite(tipRate) || tipRate < 0 || tipRate > 1) return { ok: false, error: "invalid-rate" };
-  return { ok: true };
+function attempt(overrides: Partial<AttemptInput>): AttemptInput {
+  return {
+    clientAttemptId: 'attempt-0001',
+    challengeId: 'js-project-tip-receipt-004',
+    source: '',
+    hintsUsed: 0,
+    durationMs: 1,
+    projectId: project.id,
+    ...overrides,
+  }
 }
-
-export function tipBreakdown(bill, tipRate) {
-  const tip = bill * tipRate;
-  return { tip, total: bill + tip };
-}
-
-export function demoBreakdown() {
-  return tipBreakdown(40, 0.25);
-}
-
-export function renderTipReceipt(bill, tipRate) {
-  const tip = bill * tipRate;
-  const total = bill + tip;
-  const root = document.getElementById("preview-root");
-  const receipt = document.createElement("p");
-  receipt.id = "tip-receipt";
-  receipt.textContent = "Tip: $" + tip + " / Total: $" + total;
-  root.appendChild(receipt);
-  return receipt.textContent;
-}
-
-export function demoTipReceipt() {
-  renderTipReceipt(20, 0.2);
-  const el = document.getElementById("tip-receipt");
-  return el ? el.textContent : null;
-}
-`
 
 describe('Projects V2 authoritative file linking', () => {
-  const files = [{ path: '/js/calc.js', content: solvedCalc }]
   const service = new AuthoritativeEvaluationService()
+  const challenge = getChallenge('js-project-tip-receipt-004')!
 
-  it('QuickJS Judgment passes tip total checks from linked project files', async () => {
-    const challenge = getChallenge('js-project-tip-total-001')
-    expect(challenge).toBeTruthy()
-    const linked = resolveProjectEvaluationSource(TIP_CALCULATOR_PROJECT_ID, challenge!.id, files)
-    const result = await service.check(linked.source, challenge!)
+  it('grades the submitted tree with authored checks and minimal DOM in QuickJS', async () => {
+    const { source } = resolveEvaluationInput(attempt({ projectFiles: cumulativeSolutionFiles(project, receiptIndex) }))
+    const result = await service.check(source, challenge)
     expect(result.complete).toBe(true)
-    expect(result.outcomes.every((outcome) => outcome.passed)).toBe(true)
   })
 
-  it('QuickJS + minimal DOM passes receipt checks for the supported pilot subset', async () => {
-    const challenge = getChallenge('js-project-tip-receipt-004')
-    expect(challenge).toBeTruthy()
-    const linked = resolveProjectEvaluationSource(TIP_CALCULATOR_PROJECT_ID, challenge!.id, files)
-    const result = await service.check(linked.source, challenge!, linked.source)
-    expect(result.complete).toBe(true)
-    expect(result.outcomes.every((outcome) => outcome.passed)).toBe(true)
+  it('fails the attempt (not the request) when the learner tree does not link', async () => {
+    const files = cumulativeSolutionFiles(project, receiptIndex).map((file) =>
+      file.path === '/js/main.js' ? { ...file, content: "import { nope } from './missing.js';" } : file)
+    const { source } = resolveEvaluationInput(attempt({ projectFiles: files }))
+    const result = await service.check(source, challenge)
+    expect(result.complete).toBe(false)
+  })
+
+  it('rejects a bare source string that fakes the check functions', () => {
+    const forged = 'function receiptLines(){return ["Tip: $4.00","Total: $24.00"]}'
+    expect(() => resolveEvaluationInput(attempt({ source: forged }))).toThrow()
+    try {
+      resolveEvaluationInput(attempt({ source: forged }))
+    } catch (error) {
+      expect((error as { statusCode: number }).statusCode).toBe(400)
+    }
+  })
+
+  it('ignores learner attempts to override authored checks from their own modules', async () => {
+    const files = cumulativeSolutionFiles(project, 0).map((file) =>
+      file.path === '/js/main.js'
+        ? { ...file, content: `${file.content}\nglobalThis.receiptLines = () => ["Tip: $4.00", "Total: $24.00"];\n` }
+        : file)
+    const { source } = resolveEvaluationInput(attempt({ projectFiles: files }))
+    const result = await service.check(source, challenge)
+    expect(result.complete).toBe(false)
+  })
+
+  it('refuses reserved check paths, traversal and oversize payloads with 400', () => {
+    const base = cumulativeSolutionFiles(project, receiptIndex)
+    for (const projectFiles of [
+      [...base, { path: '/__checks__/app.js', content: 'export function receiptLines(){}' }],
+      [...base, { path: '/../secrets.js', content: '' }],
+      [...base, { path: '/big.js', content: 'x'.repeat(40_000) }],
+    ]) {
+      try {
+        resolveEvaluationInput(attempt({ projectFiles }))
+        expect.unreachable('should reject')
+      } catch (error) {
+        expect((error as { statusCode: number }).statusCode).toBe(400)
+      }
+    }
+  })
+
+  it('rejects projectFiles for non-project challenges and mismatched project ids', () => {
+    expect(() => resolveEvaluationInput(attempt({ challengeId: 'js-variables-001', projectFiles: [] }))).toThrow()
+    expect(() => resolveEvaluationInput(attempt({ projectId: 'js-project-click-counter', projectFiles: [] }))).toThrow()
   })
 })

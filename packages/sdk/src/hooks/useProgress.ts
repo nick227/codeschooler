@@ -28,3 +28,20 @@ export function useSubmitAttempt() {
     },
   })
 }
+
+type ProjectSnapshotBody = components['schemas']['ProjectSnapshot']
+
+/** Imperative client for multi-file project drafts (sync engine calls this; no per-keystroke requests). */
+export const projectDraftApi = {
+  async get(projectId: string) {
+    return unwrap(await getApiClient().GET('/project-drafts/{projectId}', { params: { path: { projectId } } })).data ?? null
+  },
+  async put(projectId: string, snapshot: ProjectSnapshotBody, baseVersion: number | null) {
+    return unwrap(
+      await getApiClient().PUT('/project-drafts/{projectId}', {
+        params: { path: { projectId } },
+        body: { snapshot, baseVersion },
+      }),
+    ).data
+  },
+}

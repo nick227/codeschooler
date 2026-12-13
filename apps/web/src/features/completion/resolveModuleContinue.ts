@@ -47,7 +47,7 @@ export function modeItemWorkspacePath(mode: CatalogMode, item: { id: string; cha
       const disabled =
         import.meta.env.VITE_PROJECTS_V2 === 'false' ||
         globalThis.localStorage?.getItem('code-trainer:projects-v2') === '0'
-      if (!disabled && (item.kind === 'application' || item.id.startsWith('js-project-'))) {
+      if (!disabled && item.kind === 'application') {
         return `/projects/v2/${item.id}`
       }
     } catch {

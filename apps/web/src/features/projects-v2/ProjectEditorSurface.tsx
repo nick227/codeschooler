@@ -5,94 +5,103 @@ import { html } from '@codemirror/lang-html'
 import { javascript } from '@codemirror/lang-javascript'
 import { json } from '@codemirror/lang-json'
 import { Diagnostic as CmDiagnostic, lintGutter, setDiagnostics } from '@codemirror/lint'
-import { Compartment, EditorState } from '@codemirror/state'
+import { EditorState, type Extension } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
-import type { Diagnostic } from '@code-trainer/language-javascript'
+import type { ModuleSyntaxDiagnostic } from '@code-trainer/project-runtime'
 
 interface Props {
   path: string
   source: string
-  diagnostic?: Diagnostic
+  /** Bumps when files change outside the editor (reset, restore, rename, sync). */
+  externalVersion: number
+  diagnostic: ModuleSyntaxDiagnostic | null
   onChange: (source: string) => void
   onRun: () => void
   onCheck: () => void
 }
 
-export function ProjectEditorSurface({ path, source, diagnostic, onChange, onRun, onCheck }: Props) {
+/**
+ * One CodeMirror view with an EditorState per file, so each tab keeps its own
+ * cursor, scroll position and undo history.
+ */
+export function ProjectEditorSurface({ path, source, externalVersion, diagnostic, onChange, onRun, onCheck }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const viewRef = useRef<EditorView>()
-  const language = useRef(new Compartment())
-  const changeRef = useRef(onChange)
-  const runRef = useRef(onRun)
-  const checkRef = useRef(onCheck)
-  changeRef.current = onChange
-  runRef.current = onRun
-  checkRef.current = onCheck
+  const states = useRef(new Map<string, EditorState>())
+  const currentPath = useRef(path)
+  const handlers = useRef({ onChange, onRun, onCheck })
+  handlers.current = { onChange, onRun, onCheck }
+
+  const extensions = (filePath: string): Extension[] => [
+    basicSetup,
+    languageSupport(filePath),
+    lintGutter(),
+    keymap.of([
+      { key: 'Mod-Enter', run: () => { handlers.current.onRun(); return true } },
+      { key: 'Mod-Shift-Enter', run: () => { handlers.current.onCheck(); return true } },
+      { key: 'Mod-s', run: () => true, preventDefault: true },
+    ]),
+    EditorView.updateListener.of((update) => {
+      if (update.docChanged && currentPath.current === filePath) handlers.current.onChange(update.state.doc.toString())
+    }),
+    EditorView.contentAttributes.of({ 'aria-label': `Editor for ${filePath}` }),
+    EditorView.theme({
+      '&': { height: '100%', fontSize: '14px', backgroundColor: '#fbfcf9' },
+      '.cm-content': { padding: '14px 0', caretColor: '#3157b7', fontFamily: '"IBM Plex Mono", monospace', lineHeight: '1.65' },
+      '.cm-line': { padding: '0 16px' },
+      '.cm-gutters': { backgroundColor: '#f1f4f0', color: '#879197', border: 'none' },
+      '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: '#3157b70d' },
+      '&.cm-focused': { outline: 'none' },
+      '&.cm-focused .cm-selectionBackground, ::selection': { backgroundColor: '#3157b72e !important' },
+      '.cm-lintRange-error': { backgroundImage: 'none', borderBottom: '2px wavy #a8462b' },
+    }),
+  ]
+
+  const stateFor = (filePath: string, doc: string) => {
+    const cached = states.current.get(filePath)
+    if (cached && cached.doc.toString() === doc) return cached
+    const created = EditorState.create({ doc, extensions: extensions(filePath) })
+    states.current.set(filePath, created)
+    return created
+  }
 
   useEffect(() => {
     if (!host.current) return
-    const view = new EditorView({
-      parent: host.current,
-      state: EditorState.create({
-        doc: source,
-        extensions: [
-          basicSetup,
-          history(),
-          language.current.of(languageSupport(path)),
-          lintGutter(),
-          keymap.of([
-            { key: 'Mod-Enter', run: () => { runRef.current(); return true } },
-            { key: 'Mod-Shift-Enter', run: () => { checkRef.current(); return true } },
-            ...defaultKeymap,
-            ...historyKeymap,
-          ]),
-          EditorView.updateListener.of((update) => {
-            if (update.docChanged) changeRef.current(update.state.doc.toString())
-          }),
-          EditorView.contentAttributes.of({ 'aria-label': `Editor for ${path}` }),
-          EditorView.theme({
-            '&': { height: '100%', fontSize: '15px', backgroundColor: '#fbfcf9' },
-            '.cm-content': { padding: '18px 0', caretColor: '#3157b7', fontFamily: '"IBM Plex Mono", monospace', lineHeight: '1.7' },
-            '.cm-line': { padding: '0 18px' },
-            '.cm-gutters': { backgroundColor: '#f1f4f0', color: '#879197', border: 'none', paddingTop: '18px' },
-            '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: '#3157b70d' },
-            '&.cm-focused': { outline: 'none' },
-            '&.cm-focused .cm-selectionBackground, ::selection': { backgroundColor: '#3157b72e !important' },
-            '.cm-lintRange-error': { backgroundImage: 'none', borderBottom: '2px wavy #a8462b' },
-          }),
-        ],
-      }),
-    })
+    const view = new EditorView({ parent: host.current, state: stateFor(path, source) })
     viewRef.current = view
     return () => view.destroy()
   }, [])
 
+  // Switch files: stash the outgoing state, restore (or create) the incoming one.
   useEffect(() => {
     const view = viewRef.current
-    if (!view) return
-    view.dispatch({ effects: language.current.reconfigure(languageSupport(path)) })
+    if (!view || currentPath.current === path) return
+    states.current.set(currentPath.current, view.state)
+    currentPath.current = path
+    view.setState(stateFor(path, source))
   }, [path])
 
-  useEffect(() => {
-    const view = viewRef.current
-    if (!view) return
-    const items: CmDiagnostic[] = diagnostic ? [{
-      from: Math.max(0, Math.min(diagnostic.column - 1, view.state.doc.length)),
-      to: Math.max(1, Math.min(diagnostic.column, view.state.doc.length || 1)),
-      severity: 'error',
-      message: diagnostic.message,
-    }] : []
-    view.dispatch(setDiagnostics(view.state, items))
-  }, [diagnostic])
-
+  // External edits (reset/restore/sync) replace the document content.
   useEffect(() => {
     const view = viewRef.current
     if (!view || view.state.doc.toString() === source) return
     view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: source } })
-  }, [source, path])
+  }, [externalVersion, path])
 
-  return <div ref={host} className="editor-host" aria-label={`Editor for ${path}`} />
+  useEffect(() => {
+    const view = viewRef.current
+    if (!view) return
+    const length = view.state.doc.length
+    const items: CmDiagnostic[] = diagnostic ? [{
+      from: Math.min(diagnostic.offset, length),
+      to: Math.min(diagnostic.offset + 1, length),
+      severity: 'error',
+      message: diagnostic.message,
+    }] : []
+    view.dispatch(setDiagnostics(view.state, items))
+  }, [diagnostic, path])
+
+  return <div ref={host} className="editor-host project-editor-host" />
 }
 
 function languageSupport(path: string) {

@@ -26,6 +26,8 @@ export interface ProjectSnapshot {
   projectId: string
   contentRevision: number
   files: ProjectFileEntry[]
+  /** Folders, including empty ones the learner created (optional for older drafts). */
+  directories?: string[]
   openPaths: string[]
   activePath: string
   updatedAt: string
@@ -49,15 +51,23 @@ function byteLength(text: string): number {
 export class VirtualFileSystem {
   private readonly files = new Map<string, string>()
   private readonly directories = new Set<string>(['/'])
+  private readonly unbounded: boolean
 
-  constructor(entries: ProjectFileEntry[] = []) {
+  /**
+   * `unbounded` skips file-count/total-size caps. Only for evaluation trees
+   * assembled from already-validated learner files plus authored check files.
+   */
+  constructor(entries: ProjectFileEntry[] = [], options: { unbounded?: boolean } = {}) {
+    this.unbounded = options.unbounded === true
     for (const entry of entries) {
       this.writeFile(entry.path, entry.content)
     }
   }
 
-  static fromSnapshot(snapshot: Pick<ProjectSnapshot, 'files'>): VirtualFileSystem {
-    return new VirtualFileSystem(snapshot.files)
+  static fromSnapshot(snapshot: Pick<ProjectSnapshot, 'files' | 'directories'>): VirtualFileSystem {
+    const vfs = new VirtualFileSystem(snapshot.files)
+    for (const dir of snapshot.directories ?? []) vfs.mkdir(dir)
+    return vfs
   }
 
   listFiles(): ProjectFileEntry[] {
@@ -102,6 +112,11 @@ export class VirtualFileSystem {
       throw new VfsLimitError(`File exceeds ${PROJECT_LIMITS.maxBytesPerFile} bytes`)
     }
 
+    if (this.unbounded) {
+      this.ensureParentDirectories(normalized)
+      this.files.set(normalized, content)
+      return
+    }
     const nextFiles = new Map(this.files)
     nextFiles.set(normalized, content)
     if (nextFiles.size > PROJECT_LIMITS.maxFiles) {
@@ -149,21 +164,40 @@ export class VirtualFileSystem {
   rename(from: string, to: string): void {
     const source = normalizeProjectPath(from)
     const target = normalizeProjectPath(to)
+    if (source === target) return
+    if (this.has(target)) throw new PathError(`Something already exists at ${target}`)
     if (this.files.has(source)) {
       const content = this.readFile(source)
-      this.delete(source)
       this.writeFile(target, content)
+      this.files.delete(source)
+      return
+    }
+    if (this.directories.has(source) && source !== '/') {
+      if (target.startsWith(`${source}/`)) throw new PathError('Cannot move a folder inside itself')
+      const prefix = `${source}/`
+      const moved = [...this.files.entries()].filter(([path]) => path.startsWith(prefix))
+      const dirs = [...this.directories].filter((dir) => dir === source || dir.startsWith(prefix))
+      for (const dir of dirs) this.directories.delete(dir)
+      for (const [path] of moved) this.files.delete(path)
+      this.mkdir(target)
+      for (const dir of dirs) this.directories.add(target + dir.slice(source.length))
+      for (const [path, content] of moved) this.writeFile(target + path.slice(source.length), content)
       return
     }
     throw new PathError(`Cannot rename missing path: ${source}`)
   }
 
-  toSnapshot(meta: Omit<ProjectSnapshot, 'schemaVersion' | 'files' | 'updatedAt'> & { updatedAt?: string }): ProjectSnapshot {
+  listDirectories(): string[] {
+    return [...this.directories].filter((dir) => dir !== '/').sort()
+  }
+
+  toSnapshot(meta: Omit<ProjectSnapshot, 'schemaVersion' | 'files' | 'directories' | 'updatedAt'> & { updatedAt?: string }): ProjectSnapshot {
     return {
       schemaVersion: PROJECT_LIMITS.schemaVersion,
       projectId: meta.projectId,
       contentRevision: meta.contentRevision,
       files: this.listFiles(),
+      directories: this.listDirectories(),
       openPaths: meta.openPaths.map(normalizeProjectPath),
       activePath: normalizeProjectPath(meta.activePath),
       updatedAt: meta.updatedAt ?? new Date().toISOString(),

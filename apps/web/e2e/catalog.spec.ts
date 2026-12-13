@@ -69,8 +69,8 @@ for (const mode of ['learn', 'knowledge']) {
 test('projects catalog shows application cards with progress and start actions', async ({ page }) => {
   await page.route('**/auth/me', route => route.fulfill({ status: 401, body: '{}' }))
   await page.route('**/modes/projects', route => route.fulfill({ json: { data: { title: 'Projects', items: [
-    { id: 'js-project-tip-calculator', title: 'Tip Calculator', summary: 'A live tip calculator.', buildSummary: 'A live tip calculator.', challengeId: 'tip-1', kind: 'application', difficulty: 'beginner', technologies: ['html', 'css', 'javascript'], milestoneCount: 4 },
-    { id: 'js-project-click-counter', title: 'Click Counter', summary: 'A counter.', buildSummary: 'A counter.', challengeId: 'click-1', kind: 'application', difficulty: 'beginner', technologies: ['html', 'javascript'], milestoneCount: 3 },
+    { id: 'js-project-tip-calculator', title: 'Tip Calculator', summary: 'A live tip calculator.', buildSummary: 'A live tip calculator.', challengeId: 'tip-1', kind: 'application', difficulty: 'beginner', technologies: ['html', 'css', 'javascript'], milestoneCount: 4, milestoneChallengeIds: ['tip-1', 'tip-2', 'tip-3', 'tip-4'] },
+    { id: 'js-project-click-counter', title: 'Click Counter', summary: 'A counter.', buildSummary: 'A counter.', challengeId: 'click-1', kind: 'application', difficulty: 'beginner', technologies: ['html', 'javascript'], milestoneCount: 3, milestoneChallengeIds: ['click-1', 'click-2', 'click-3'] },
   ] } } }))
   await page.addInitScript(() => {
     localStorage.setItem('code-trainer:completion:v1:tip-1', JSON.stringify({ completedAt: '2026-12-11T12:00:00Z' }))
@@ -80,6 +80,10 @@ test('projects catalog shows application cards with progress and start actions',
   await expect(cards).toHaveCount(2)
   await expect(page.getByRole('link', { name: /Start/ })).toHaveCount(1)
   await expect(page.getByRole('link', { name: /Continue/ })).toHaveCount(1)
+  await expect(cards.first()).toContainText('1 of 4 milestones')
+  await expect(page.getByRole('link', { name: /Continue/ })).toHaveAttribute('href', '/projects/v2/js-project-tip-calculator?milestone=2')
+  const boxes = await page.locator('.project-card__action').evaluateAll((links) => links.map((link) => link.getBoundingClientRect().height))
+  expect(new Set(boxes.map(Math.round)).size).toBe(1)
 })
 
 test('interview interim landing points learners to Learn LeetCode', async ({ page }) => {

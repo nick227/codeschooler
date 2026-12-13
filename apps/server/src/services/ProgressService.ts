@@ -1,9 +1,14 @@
 import { createHash } from 'node:crypto'
 import { db, Prisma, type Attempt, type MasteryRecord, type Progress, type XPEvent } from '@code-trainer/db'
-import { getChallenge } from '@code-trainer/learning-engine'
 import {
+  getChallenge,
+  getProjectMilestoneByChallenge,
+  milestoneEvaluatePath,
+  projectRuntimeDefinition,
+} from '@code-trainer/learning-engine'
+import {
+  assertLearnerFiles,
   resolveProjectEvaluationSource,
-  validateProjectFiles,
   type ProjectFileEntry,
 } from '@code-trainer/project-runtime'
 import { AuthoritativeEvaluationService } from './AuthoritativeEvaluationService'
@@ -21,6 +26,41 @@ export interface AttemptInput {
   lastSuccessfulRunSource?: string
   projectId?: string
   projectFiles?: ProjectFileEntry[]
+}
+
+/**
+ * Decide what the authoritative isolate evaluates. Application-project
+ * milestones must be judged from submitted files plus authored checks; a
+ * bare `source` string is never accepted for them, because a client could
+ * otherwise define the check functions itself.
+ */
+export function resolveEvaluationInput(input: AttemptInput): { source: string; lastSuccessfulRunSource?: string } {
+  const owner = getProjectMilestoneByChallenge(input.challengeId)
+  const definition = owner ? projectRuntimeDefinition(owner.project) : null
+  if (!owner || !definition) {
+    if (input.projectFiles) throw { statusCode: 400, message: 'projectFiles are only accepted for multi-file project milestones' }
+    return { source: input.source, lastSuccessfulRunSource: input.lastSuccessfulRunSource }
+  }
+  if (!input.projectFiles) {
+    throw { statusCode: 400, message: 'This milestone belongs to a multi-file project: submit projectFiles' }
+  }
+  if (input.projectId && input.projectId !== owner.project.id) {
+    throw { statusCode: 400, message: 'projectId does not own this milestone' }
+  }
+  try {
+    assertLearnerFiles(input.projectFiles)
+  } catch (error) {
+    throw { statusCode: 400, message: error instanceof Error ? error.message : 'Invalid project files' }
+  }
+  let source: string
+  try {
+    source = resolveProjectEvaluationSource(definition, milestoneEvaluatePath(owner.project, owner.milestone), input.projectFiles).source
+  } catch (error) {
+    // Learner mistakes (syntax errors, missing imports) are a failed attempt, not a bad request.
+    const message = error instanceof Error ? error.message : String(error)
+    source = `throw new Error(${JSON.stringify(message)});`
+  }
+  return { source, lastSuccessfulRunSource: source }
 }
 
 export type EvidenceKind = 'PRACTICE' | 'TRANSFER' | 'CONCEPT_CHECK'
@@ -42,14 +82,7 @@ export class ProgressService {
     // server-side isolate can decide passed/check counts and unlock rewards.
     // Projects V2: when projectFiles are present, re-link on the server and
     // evaluate that graph — never trust the client-linked source string alone.
-    let evaluationSource = input.source
-    let lastSuccessfulRunSource = input.lastSuccessfulRunSource
-    if (input.projectFiles && input.projectId) {
-      validateProjectFiles(input.projectFiles)
-      const linked = resolveProjectEvaluationSource(input.projectId, input.challengeId, input.projectFiles)
-      evaluationSource = linked.source
-      if (lastSuccessfulRunSource) lastSuccessfulRunSource = linked.source
-    }
+    const { source: evaluationSource, lastSuccessfulRunSource } = resolveEvaluationInput(input)
     const authoritative = await this.evaluator.check(evaluationSource, challenge, lastSuccessfulRunSource)
     const checksTotal = challenge.checks.length
     const checksPassed = authoritative.outcomes.filter((outcome) => outcome.passed).length

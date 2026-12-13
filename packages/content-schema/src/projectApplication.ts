@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-/** One file in an application project's starter or solution tree. */
+/** One file in an application project's starter, solution or check tree. */
 export const ProjectFileSchema = z.object({
   path: z.string().min(1).max(180).regex(/^\//, 'Project file paths must be absolute within the VFS'),
   content: z.string().max(32_768),
@@ -11,7 +11,7 @@ export const ProjectEntrySchema = z.object({
   html: z.string().min(1).default('/index.html'),
   js: z.string().min(1).default('/js/main.js'),
   css: z.array(z.string().min(1)).default(['/styles.css']),
-  /** Optional simulated backend entry for full-stack projects. */
+  /** Simulated backend entry (virtual:server) for full-stack projects. Not Node.js. */
   server: z.string().min(1).optional(),
 })
 export type ProjectEntry = z.infer<typeof ProjectEntrySchema>
@@ -21,28 +21,46 @@ export const ProjectRuntimeCapabilitiesSchema = z.object({
   storage: z.union([z.literal(false), z.literal('local')]).default(false),
   timers: z.boolean().default(false),
   dom: z.boolean().default(true),
-  /** Educational virtual HTTP API (not real Node). */
+  /** Educational in-browser HTTP API (`virtual:server`), clearly not real Node. */
   virtualApi: z.boolean().default(false),
 })
+export type ProjectRuntimeCapabilities = z.infer<typeof ProjectRuntimeCapabilitiesSchema>
 
+/**
+ * Multi-file application metadata. Authors point `tree` at
+ * `content/javascript/projects/trees/<tree>/` which holds:
+ *   starter/**                     learner starter files
+ *   solutions/<milestone-id>/**    cumulative solution overlay per milestone
+ *   checks/**                      authored check harness, served at /__checks__/**
+ * The loader fills `files`, `checkFiles` and `solutions` from disk.
+ */
 export const ProjectApplicationSchema = z.object({
   kind: z.literal('application'),
   difficulty: z.enum(['beginner', 'easy', 'medium', 'hard']).default('beginner'),
   technologies: z.array(z.string().min(1)).min(1),
   buildSummary: z.string().min(1),
-  /**
-   * Inline starter files, or a directory name under
-   * `content/javascript/projects/trees/<tree>/` resolved by the loader.
-   */
-  files: z.array(ProjectFileSchema).max(32).optional(),
-  tree: z.string().min(1).regex(/^[a-z0-9-]+$/).optional(),
+  /** Short sentences describing what the finished application does (catalog + overview). */
+  outcomes: z.array(z.string().min(1)).max(6).default([]),
+  tree: z.string().min(1).regex(/^[a-z0-9-]+$/),
   entry: ProjectEntrySchema.default({}),
   runtime: ProjectRuntimeCapabilitiesSchema.default({}),
-  /** Solution trees keyed by milestone id (optional authoring aid). */
+  /** Files opened in tabs for a fresh workspace (defaults to the first milestone's focus paths). */
+  defaultOpen: z.array(z.string().min(1)).optional(),
+  files: z.array(ProjectFileSchema).max(32).optional(),
+  checkFiles: z.array(ProjectFileSchema).max(32).optional(),
   solutions: z.record(z.string(), z.array(ProjectFileSchema)).optional(),
-}).superRefine((value, ctx) => {
-  if (!value.files?.length && !value.tree) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'application requires files or tree' })
-  }
 })
 export type ProjectApplication = z.infer<typeof ProjectApplicationSchema>
+
+/** Extra Judgment fixtures expressed as overlays on the cumulative solution tree. */
+export const ProjectOverlayFixtureSchema = z.object({
+  name: z.string().min(1),
+  files: z.array(ProjectFileSchema).min(1),
+})
+export type ProjectOverlayFixture = z.infer<typeof ProjectOverlayFixtureSchema>
+
+export const ProjectMilestoneFixturesSchema = z.object({
+  accepted: z.array(ProjectOverlayFixtureSchema).default([]),
+  rejected: z.array(ProjectOverlayFixtureSchema).default([]),
+})
+export type ProjectMilestoneFixtures = z.infer<typeof ProjectMilestoneFixturesSchema>

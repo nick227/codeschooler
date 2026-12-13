@@ -35,3 +35,20 @@ export function useChallenge(challengeId: string | undefined) {
         .data,
   })
 }
+
+export function useProject(projectId: string | undefined) {
+  return useQuery({
+    queryKey: ['project', projectId],
+    enabled: Boolean(projectId),
+    queryFn: async () =>
+      unwrap(await getApiClient().GET('/projects/{projectId}', { params: { path: { projectId: projectId! } } })).data,
+  })
+}
+
+export function useModeCatalog(mode: 'projects' | 'knowledge' | 'interview') {
+  return useQuery({
+    queryKey: ['mode', mode],
+    queryFn: async () =>
+      unwrap(await getApiClient().GET('/modes/{mode}', { params: { path: { mode } } })).data,
+  })
+}

@@ -22,6 +22,12 @@ describe('Projects V2 flag', () => {
     expect(modeItemWorkspacePath('project', {
       id: 'js-project-tip-calculator',
       challengeId: 'js-project-tip-total-001',
+      kind: 'application',
     })).toBe('/projects/v2/js-project-tip-calculator')
+    expect(modeItemWorkspacePath('project', {
+      id: 'js-project-status-panel',
+      challengeId: 'js-project-status-show-001',
+      kind: 'legacy',
+    })).toBe('/projects/js-project-status-show-001')
   })
 })

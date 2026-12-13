@@ -1,4 +1,5 @@
 import type { CurriculumCategory, Challenge, InterviewProblem, Project, Question, QuizSet, Section, Skill, Track } from '@code-trainer/content-schema'
+import { validateApplicationProject } from './projectApplications'
 import {
   loadAllInterviewProblems,
   loadAllProjects,
@@ -180,6 +181,7 @@ export function validateCatalog(catalog: ContentCatalog): string[] {
   for (const challenge of challenges) validateChallenge(challenge)
 
   for (const project of projects) {
+    errors.push(...validateApplicationProject(project))
     if (!categoryIds.has(project.category)) {
       errors.push(`Project "${project.id}" references missing category "${project.category}"`)
     }

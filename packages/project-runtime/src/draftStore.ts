@@ -1,6 +1,7 @@
 import { PROJECT_LIMITS } from './limits'
 import { normalizeProjectPath } from './paths'
-import { validateProjectFiles, type ProjectSnapshot } from './vfs'
+import type { ProjectSnapshot } from './vfs'
+import { assertLearnerFiles } from './project'
 
 export interface ProjectDraftStore {
   load(projectId: string): ProjectSnapshot | null
@@ -13,13 +14,22 @@ export function assertValidSnapshot(snapshot: ProjectSnapshot): void {
     throw new Error(`Unsupported project draft schemaVersion: ${snapshot.schemaVersion}`)
   }
   if (!snapshot.projectId) throw new Error('projectId is required')
-  validateProjectFiles(snapshot.files)
+  assertLearnerFiles(snapshot.files)
+  for (const dir of snapshot.directories ?? []) normalizeProjectPath(dir)
   normalizeProjectPath(snapshot.activePath)
   for (const path of snapshot.openPaths) normalizeProjectPath(path)
 }
 
 /** localStorage-backed versioned JSON drafts. OPFS can replace this behind the same interface later. */
-export function createLocalProjectDraftStore(storage: Storage = globalThis.localStorage): ProjectDraftStore {
+export interface StorageLike {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+  removeItem(key: string): void
+}
+
+export function createLocalProjectDraftStore(
+  storage: StorageLike = (globalThis as { localStorage?: StorageLike }).localStorage as StorageLike,
+): ProjectDraftStore {
   const prefix = 'code-trainer:project-draft:v1:'
 
   return {

@@ -15,7 +15,7 @@ const evaluatorRegistry = {
   variableExists: ((check, result) => {
     if (check.type !== 'variableExists') return incompatibleCheck(check)
     const probe = result.probes[`typeof ${check.name}`]
-    return { check, passed: Boolean(probe?.ok && probe.value !== 'undefined'), label: `Created ${check.name}` }
+    return { check, passed: Boolean(probe?.ok && probe.value !== 'undefined'), label: check.label ?? `Created ${check.name}` }
   }) satisfies CheckEvaluator,
 
   variableEquals: ((check, result) => {
@@ -25,25 +25,25 @@ const evaluatorRegistry = {
     const passed = Boolean(
       typeProbe?.ok && typeProbe.value !== 'undefined' && valueProbe?.ok && deepEqual(valueProbe.value, check.value),
     )
-    return { check, passed, label: `${check.name} has the right value` }
+    return { check, passed, label: check.label ?? `${check.name} has the right value` }
   }) satisfies CheckEvaluator,
 
   outputEquals: ((check, result) => {
     if (check.type !== 'outputEquals') return incompatibleCheck(check)
     const actual = result.logs.join('\n').trim()
-    return { check, passed: actual === check.value.trim(), label: 'Prints the expected output' }
+    return { check, passed: actual === check.value.trim(), label: check.label ?? 'Prints the expected output' }
   }) satisfies CheckEvaluator,
 
   outputContains: ((check, result) => {
     if (check.type !== 'outputContains') return incompatibleCheck(check)
     const actual = result.logs.join('\n')
-    return { check, passed: actual.includes(check.value), label: `Output includes "${check.value}"` }
+    return { check, passed: actual.includes(check.value), label: check.label ?? `Output includes "${check.value}"` }
   }) satisfies CheckEvaluator,
 
   functionExists: ((check, result) => {
     if (check.type !== 'functionExists') return incompatibleCheck(check)
     const probe = result.probes[`typeof ${check.name}`]
-    return { check, passed: probe?.ok === true && probe.value === 'function', label: `Defined ${check.name}` }
+    return { check, passed: probe?.ok === true && probe.value === 'function', label: check.label ?? `Defined ${check.name}` }
   }) satisfies CheckEvaluator,
 
   functionReturns: ((check, result) => {
@@ -53,14 +53,14 @@ const evaluatorRegistry = {
     const passed = Boolean(
       typeProbe?.ok && typeProbe.value === 'function' && callProbe?.ok && deepEqual(callProbe.value, check.value),
     )
-    return { check, passed, label: `${check.name}(...) returns the right value` }
+    return { check, passed, label: check.label ?? `${check.name}(...) returns the right value` }
   }) satisfies CheckEvaluator,
 
   arrayEquals: ((check, result) => {
     if (check.type !== 'arrayEquals') return incompatibleCheck(check)
     const valueProbe = result.probes[check.name]
     const passed = Boolean(valueProbe?.ok && Array.isArray(valueProbe.value) && deepEqual(valueProbe.value, check.value))
-    return { check, passed, label: `${check.name} matches expected array` }
+    return { check, passed, label: check.label ?? `${check.name} matches expected array` }
   }) satisfies CheckEvaluator,
 
   objectEquals: ((check, result) => {
@@ -68,7 +68,7 @@ const evaluatorRegistry = {
     const valueProbe = result.probes[check.name]
     const isObject = valueProbe?.ok && typeof valueProbe.value === 'object' && valueProbe.value !== null && !Array.isArray(valueProbe.value)
     const passed = Boolean(isObject && deepEqual(valueProbe.value, check.value))
-    return { check, passed, label: `${check.name} matches expected object` }
+    return { check, passed, label: check.label ?? `${check.name} matches expected object` }
   }) satisfies CheckEvaluator,
 } satisfies Record<ChallengeCheck['type'], CheckEvaluator>
 

@@ -19,6 +19,9 @@ export default defineConfig({
 
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    // Projects run learner apps in an opaque iframe; prove the preview, sandbox
+    // and editor behave the same in Gecko.
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testMatch: /project-workspace\.spec\.ts/ },
   ],
 
   // The smoke test stubs API responses, so it proves the anonymous web flow

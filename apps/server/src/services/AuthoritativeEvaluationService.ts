@@ -52,6 +52,16 @@ export class AuthoritativeEvaluationService {
         return this.resultForFailure(timedOut ? 'Execution timed out' : String(error?.message ?? error), timedOut, timeoutMs)
       }
 
+      // Drain the microtask queue so Promise-valued probes (virtual API fetches,
+      // async functions) settle. The interrupt handler still enforces the deadline.
+      const drained = runtime.executePendingJobs(-1)
+      if (drained.error) {
+        const error = context.dump(drained.error) as { message?: string }
+        drained.error.dispose()
+        const timedOut = Date.now() >= deadline
+        evaluated.value.dispose()
+        return this.resultForFailure(timedOut ? 'Execution timed out' : String(error?.message ?? error), timedOut, timeoutMs)
+      }
       const dumped = context.dump(evaluated.value) as {
         logs?: string[]
         probes?: ExecutionResult['probes']

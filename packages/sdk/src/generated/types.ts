@@ -148,6 +148,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/project-drafts/{projectId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProjectDraft"];
+        put: operations["putProjectDraft"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/modes/{mode}": {
         parameters: {
             query?: never;
@@ -510,6 +526,8 @@ export interface components {
         ChallengeCheck: {
             /** @enum {string} */
             type: "variableExists" | "variableEquals" | "outputEquals" | "outputContains" | "functionExists" | "functionReturns" | "arrayEquals" | "objectEquals";
+            /** @description Optional authored checklist label. */
+            label?: string;
             name?: string;
             value?: unknown;
             args?: unknown[];
@@ -586,7 +604,11 @@ export interface components {
             kind?: "application" | "legacy";
             technologies?: string[];
             milestoneCount?: number;
+            /** @description Challenge id per milestone, in order (project progress). */
+            milestoneChallengeIds?: string[];
             buildSummary?: string;
+            /** @description Project uses the simulated in-browser server. */
+            virtualApi?: boolean;
         };
         PublicProjectFile: {
             path: string;
@@ -606,7 +628,12 @@ export interface components {
                 difficulty: "beginner" | "easy" | "medium" | "hard";
                 technologies: string[];
                 buildSummary: string;
+                outcomes: string[];
+                /** @description Starter file tree. Worked solutions are never projected. */
                 files: components["schemas"]["PublicProjectFile"][];
+                /** @description Authored, read-only check harness modules mounted at /__checks__/. */
+                checkFiles: components["schemas"]["PublicProjectFile"][];
+                defaultOpen: string[];
                 entry: {
                     html: string;
                     js: string;
@@ -626,7 +653,10 @@ export interface components {
                 revision: number;
                 title: string;
                 summary: string;
-                focusPaths?: string[];
+                focusPaths: string[];
+                requirements: string[];
+                /** @description Module whose exports the milestone checks call. */
+                evaluate: string;
                 challengeId: string;
             }[];
         };
@@ -729,6 +759,30 @@ export interface components {
             data: {
                 [key: string]: unknown;
             };
+        };
+        /** @description Versioned JSON snapshot of a Projects V2 workspace (schemaVersion 1). The server validates paths, reserved folders and size caps. */
+        ProjectSnapshot: {
+            /** @enum {integer} */
+            schemaVersion: 1;
+            projectId: string;
+            contentRevision: number;
+            files: {
+                path: string;
+                content: string;
+            }[];
+            directories?: string[];
+            openPaths: string[];
+            activePath: string;
+            milestoneId?: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ProjectDraft: {
+            projectId: string;
+            version: number;
+            snapshot: components["schemas"]["ProjectSnapshot"];
+            /** Format: date-time */
+            updatedAt: string;
         };
         AnonymousDraftInput: {
             challengeId: string;
@@ -1271,6 +1325,69 @@ export interface operations {
                         data: components["schemas"]["AnonymousDraftInput"];
                     };
                 };
+            };
+        };
+    };
+    getProjectDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current authenticated multi-file project draft, or null */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProjectDraft"] | null;
+                    };
+                };
+            };
+        };
+    };
+    putProjectDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    snapshot: components["schemas"]["ProjectSnapshot"];
+                    /** @description Version the client last saw; null when creating. A mismatch returns 409. */
+                    baseVersion: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Stored draft with its new version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProjectDraft"];
+                    };
+                };
+            };
+            /** @description Stale write — another device saved a newer version first */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

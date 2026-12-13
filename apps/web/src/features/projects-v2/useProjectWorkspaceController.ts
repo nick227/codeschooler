@@ -1,565 +1,546 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { checkChallenge, runProgram } from '@code-trainer/evaluators'
-import { DEFAULT_RUNTIME_MANIFEST, executeDom, observeSource, parse } from '@code-trainer/language-javascript'
+import { checkChallenge, type CheckOutcome } from '@code-trainer/evaluators'
 import {
-  buildPreviewDocument,
-  createLocalProjectDraftStore,
-  linkProjectModules,
-  tipCalculatorEntryForChallenge,
-  TIP_CALCULATOR_STARTER_FILES,
+  buildPreview,
+  checkModuleSyntax,
+  isReservedProjectPath,
+  normalizeProjectPath,
+  resolveProjectEvaluationSource,
   VirtualFileSystem,
+  type ModuleSyntaxDiagnostic,
   type ProjectFileEntry,
+  type ProjectRuntimeDefinition,
   type ProjectSnapshot,
 } from '@code-trainer/project-runtime'
-import { useAssistantHint, useCurrentUser, useSubmitAttempt } from '@code-trainer/sdk'
-import {
-  localRewardDecision,
-  resolveSubmissionOutcome,
-  teachingForIncompleteCheck,
-} from '../workspace/attemptLifecycle'
+import { projectDraftApi, useAssistantHint, useCurrentUser, useSubmitAttempt } from '@code-trainer/sdk'
+import { localRewardDecision, resolveSubmissionOutcome, teachingForIncompleteCheck } from '../workspace/attemptLifecycle'
 import { localDraftRepository } from '../workspace/persistence/LocalDraftRepository'
-import { localTelemetryRepository } from '../workspace/persistence/LocalTelemetryRepository'
-import type { PublicChallenge, TeachingResponse, WorkspaceViewState } from '../workspace/workspace.types'
+import type { PublicChallenge, TeachingResponse } from '../workspace/workspace.types'
+import { ProjectDraftSync, type SyncStatus } from './projectDraftSync'
+import type { PublicProject, PublicProjectMilestone } from './projectTypes'
 
-const draftStore = createLocalProjectDraftStore()
-
-export interface ProjectMilestoneMeta {
-  id: string
-  challengeId: string
-  title: string
+export type ConsoleLevel = 'log' | 'info' | 'warn' | 'error' | 'system'
+export interface ConsoleEntry {
+  id: number
+  level: ConsoleLevel
+  text: string
+  origin: 'app' | 'server' | 'workspace'
 }
 
-export interface ProjectWorkspaceConfig {
-  projectId: string
-  contentRevision: number
-  starterFiles: ProjectFileEntry[]
-  entryPathForChallenge: (challengeId: string) => { entryPath: string; htmlPath?: string }
-  defaultOpenPaths: string[]
-  defaultActivePath: string
+export type MilestonePhase = 'editing' | 'checking' | 'feedback' | 'complete'
+
+export interface MilestoneState {
+  phase: MilestonePhase
+  outcomes: CheckOutcome[]
+  teaching?: TeachingResponse
+  hintLevel: number
+  hintsUsed: number
+  hints: Array<{ level: number; message: string }>
+  completion?: { newlyCompleted: boolean; xpAwarded: number }
 }
 
-function tipConfig(contentRevision: number): ProjectWorkspaceConfig {
+const freshMilestoneState = (): MilestoneState => ({ phase: 'editing', outcomes: [], hintLevel: 0, hintsUsed: 0, hints: [] })
+
+export function toRuntimeDefinition(project: PublicProject): ProjectRuntimeDefinition {
+  const application = project.application!
   return {
-    projectId: 'js-project-tip-calculator',
-    contentRevision,
-    starterFiles: TIP_CALCULATOR_STARTER_FILES,
-    entryPathForChallenge: tipCalculatorEntryForChallenge,
-    defaultOpenPaths: ['/js/calc.js', '/js/main.js', '/index.html', '/styles.css'],
-    defaultActivePath: '/js/calc.js',
+    projectId: project.id,
+    entry: application.entry,
+    capabilities: {
+      virtualApi: application.runtime.virtualApi === true,
+      storage: application.runtime.storage === 'local' ? 'local' : false,
+      timers: application.runtime.timers === true,
+      network: false,
+    },
+    checkFiles: application.checkFiles,
   }
 }
 
-function loadSnapshot(config: ProjectWorkspaceConfig): ProjectSnapshot {
-  const existing = draftStore.load(config.projectId)
-  if (existing) return existing
-  return new VirtualFileSystem(config.starterFiles).toSnapshot({
-    projectId: config.projectId,
-    contentRevision: config.contentRevision,
-    openPaths: config.defaultOpenPaths,
-    activePath: config.defaultActivePath,
-  })
+function starterSnapshot(project: PublicProject): ProjectSnapshot {
+  const application = project.application!
+  const vfs = new VirtualFileSystem(application.files)
+  const open = application.defaultOpen.filter((path) => vfs.has(path))
+  const openPaths = open.length > 0 ? open : [application.files[0]!.path]
+  return vfs.toSnapshot({ projectId: project.id, contentRevision: project.revision, openPaths, activePath: openPaths[0]! })
 }
 
 export function useProjectWorkspaceController(
-  milestones: ProjectMilestoneMeta[],
+  project: PublicProject,
   challengesById: Record<string, PublicChallenge>,
-  initialChallengeId: string,
-  configFactory: (revision: number) => ProjectWorkspaceConfig = tipConfig,
+  initialMilestoneIndex: number,
+  isMilestoneComplete: (challengeId: string) => boolean,
 ) {
-  const [milestoneChallengeId, setMilestoneChallengeId] = useState(initialChallengeId)
-  const challenge = challengesById[milestoneChallengeId]
-  const runtime = challenge?.runtime ?? DEFAULT_RUNTIME_MANIFEST
-  const config = useMemo(
-    () => configFactory(challenge?.revision ?? 1),
-    [challenge?.revision, configFactory],
+  const definition = useMemo(() => toRuntimeDefinition(project), [project])
+  const starter = useMemo(() => starterSnapshot(project), [project])
+  const starterFiles = useMemo(() => new Map(project.application!.files.map((file) => [file.path, file.content])), [project])
+  const currentUser = useCurrentUser()
+  const userId = currentUser.data?.id ?? null
+
+  const sync = useMemo(
+    () => new ProjectDraftSync(project.id, globalThis.localStorage, userId ? projectDraftApi : null, userId),
+    [project.id, userId],
   )
+  const initial = useRef<ProjectSnapshot>(sync.loadLocal() ?? starter)
+  const vfsRef = useRef(VirtualFileSystem.fromSnapshot(initial.current))
+  const snapshotRef = useRef<ProjectSnapshot>(initial.current)
+  const [snapshot, setSnapshot] = useState<ProjectSnapshot>(initial.current)
+  const [fileVersion, setFileVersion] = useState(0)
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('local')
+  const [notice, setNotice] = useState<{ kind: 'recovered' | 'reset' | 'revision'; message: string } | null>(() =>
+    initial.current.contentRevision < project.revision
+      ? { kind: 'revision', message: 'This project was updated since you started. Your files are kept; reset individual files to get the new starter code.' }
+      : null)
+  const [hasRecovery, setHasRecovery] = useState(() => Boolean(sync.loadRecovery()))
 
-  const snapshotRef = useRef(loadSnapshot(config))
-  const vfsRef = useRef(VirtualFileSystem.fromSnapshot(snapshotRef.current))
-  const [snapshot, setSnapshot] = useState(snapshotRef.current)
-  const saveTimer = useRef(0)
-  const sourceVersionRef = useRef(0)
-  const checkAttempts = useRef(0)
+  const [milestoneIndex, setMilestoneIndex] = useState(initialMilestoneIndex)
+  const milestone: PublicProjectMilestone = project.milestones[milestoneIndex]!
+  const challenge = challengesById[milestone.challengeId]
+  const [milestoneStates, setMilestoneStates] = useState<Record<string, MilestoneState>>({})
+  const milestoneState = milestoneStates[milestone.challengeId] ?? freshMilestoneState()
+  const updateMilestone = useCallback((challengeId: string, update: (current: MilestoneState) => MilestoneState) => {
+    setMilestoneStates((all) => ({ ...all, [challengeId]: update(all[challengeId] ?? freshMilestoneState()) }))
+  }, [])
+
+  const [consoleEntries, setConsoleEntries] = useState<ConsoleEntry[]>([])
+  const consoleId = useRef(0)
+  const [preview, setPreview] = useState<{ html: string; token: string; runId: number } | null>(null)
+  const [previewStatus, setPreviewStatus] = useState<'idle' | 'running' | 'ready' | 'error'>('idle')
+  const [autoRun, setAutoRun] = useState(true)
+  const autoRunTimer = useRef<ReturnType<typeof setTimeout>>()
+  const runCounter = useRef(0)
   const startedAt = useRef(Date.now())
-  const lastLinkedRun = useRef<string | undefined>()
-  const telemetryContext = useRef({
-    attemptId: localTelemetryRepository.newAttemptId(),
-    challengeId: milestoneChallengeId,
-    challengeRevision: challenge?.revision ?? 1,
-  })
-
-  const readActive = (activePath = snapshot.activePath) => {
-    try {
-      return vfsRef.current.readFile(activePath)
-    } catch {
-      return ''
-    }
-  }
-
-  const [state, setState] = useState<WorkspaceViewState>(() => {
-    const source = readActive()
-    const parseTarget = wrapForParse(source, snapshot.activePath)
-    return {
-      phase: 'editing',
-      source,
-      sourceVersion: 0,
-      parseResult: parse(parseTarget),
-      observation: observeSource(parseTarget),
-      outcomes: [],
-      runtime: { visible: false, status: 'idle' },
-      hintLevel: 0,
-      hintsUsed: 0,
-      saveStatus: 'idle',
-    }
-  })
-
-  const [previewDoc, setPreviewDoc] = useState<string | null>(null)
-  const [previewStatus, setPreviewStatus] = useState<'idle' | 'ready' | 'error'>('idle')
-  const [previewMessage, setPreviewMessage] = useState<string | undefined>()
 
   const assistantHint = useAssistantHint()
   const submitAttempt = useSubmitAttempt()
-  const currentUser = useCurrentUser()
 
-  useEffect(() => {
-    telemetryContext.current = {
-      attemptId: localTelemetryRepository.newAttemptId(),
-      challengeId: milestoneChallengeId,
-      challengeRevision: challenge?.revision ?? 1,
-    }
-    startedAt.current = Date.now()
-    checkAttempts.current = 0
-    lastLinkedRun.current = undefined
-    setState((current) => ({
-      ...current,
-      phase: 'editing',
-      outcomes: [],
-      teaching: undefined,
-      hintLevel: 0,
-      hintsUsed: 0,
-      completion: undefined,
-      runtime: { visible: false, status: 'idle' },
-    }))
-  }, [milestoneChallengeId, challenge?.revision])
+  // ---- persistence ------------------------------------------------------
+  useEffect(() => sync.onStatus(setSyncStatus), [sync])
 
-  const commitSnapshot = useCallback((next: ProjectSnapshot, debounceMs = 0) => {
+  const applySnapshot = useCallback((next: ProjectSnapshot) => {
+    vfsRef.current = VirtualFileSystem.fromSnapshot(next)
     snapshotRef.current = next
     setSnapshot(next)
-    window.clearTimeout(saveTimer.current)
-    const save = () => {
-      draftStore.save(next)
-      setState((current) => ({ ...current, saveStatus: 'saved' }))
-    }
-    if (debounceMs <= 0) save()
-    else saveTimer.current = window.setTimeout(save, debounceMs)
+    setFileVersion((value) => value + 1)
   }, [])
 
-  const syncEditorToPath = useCallback((path: string) => {
-    const content = vfsRef.current.readFile(path)
-    const parseTarget = wrapForParse(content, path)
-    setState((current) => ({
-      ...current,
-      source: content,
-      parseResult: parse(parseTarget),
-      observation: observeSource(parseTarget),
-      outcomes: [],
-      teaching: undefined,
-      phase: 'editing',
-    }))
-  }, [])
-
-  const linkedSourceForChallenge = useCallback(() => {
-    if (!challenge) throw new Error('Challenge not loaded')
-    const entry = config.entryPathForChallenge(challenge.id)
-    return linkProjectModules(vfsRef.current, entry.entryPath)
-  }, [challenge, config])
-
-  const refreshPreview = useCallback(() => {
-    try {
-      const entry = challenge ? config.entryPathForChallenge(challenge.id) : { entryPath: '/js/main.js' }
-      setPreviewDoc(buildPreviewDocument(vfsRef.current, {
-        jsEntryPath: entry.entryPath.includes('main') ? entry.entryPath : '/js/main.js',
-        htmlPath: entry.htmlPath ?? '/index.html',
-      }))
-      setPreviewStatus('ready')
-      setPreviewMessage(undefined)
-    } catch (error) {
-      setPreviewStatus('error')
-      setPreviewMessage(error instanceof Error ? error.message : String(error))
+  useEffect(() => {
+    let cancelled = false
+    sync.conflictListener = (result) => {
+      if (result.snapshot) applySnapshot(result.snapshot)
+      setHasRecovery(Boolean(sync.loadRecovery()))
+      setNotice({ kind: 'recovered', message: 'A newer version from another tab or device was loaded. Your previous version is saved — use Restore to bring it back.' })
     }
-  }, [challenge, config])
+    if (userId) {
+      void sync.reconcile().then((result) => {
+        if (cancelled || !result.snapshot) return
+        if (result.snapshot.updatedAt !== snapshotRef.current.updatedAt) applySnapshot(result.snapshot)
+        if (result.recovered) {
+          setHasRecovery(true)
+          setNotice({
+            kind: 'recovered',
+            message: result.recovered.reason === 'server-newer'
+              ? 'Loaded the newer draft saved to your account. This device’s version is kept — use Restore to switch back.'
+              : 'Kept this device’s newer draft. The older account version is saved — use Restore to switch to it.',
+          })
+        }
+      })
+    }
+    const flush = () => {
+      if (document.visibilityState === 'hidden') void sync.flush()
+    }
+    document.addEventListener('visibilitychange', flush)
+    return () => {
+      cancelled = true
+      document.removeEventListener('visibilitychange', flush)
+      void sync.flush()
+      sync.dispose()
+    }
+  }, [applySnapshot, sync, userId])
 
-  const openPath = useCallback((path: string) => {
-    const openPaths = snapshotRef.current.openPaths.includes(path)
-      ? snapshotRef.current.openPaths
-      : [...snapshotRef.current.openPaths, path]
-    commitSnapshot(vfsRef.current.toSnapshot({
-      projectId: config.projectId,
-      contentRevision: config.contentRevision,
-      openPaths,
-      activePath: path,
-    }))
-    syncEditorToPath(path)
-  }, [commitSnapshot, config.contentRevision, config.projectId, syncEditorToPath])
-
-  const closePath = useCallback((path: string) => {
-    if (snapshotRef.current.openPaths.length <= 1) return
-    const openPaths = snapshotRef.current.openPaths.filter((item) => item !== path)
-    const activePath = snapshotRef.current.activePath === path ? openPaths[0]! : snapshotRef.current.activePath
-    commitSnapshot(vfsRef.current.toSnapshot({
-      projectId: config.projectId,
-      contentRevision: config.contentRevision,
-      openPaths,
+  const commit = useCallback((meta: { openPaths?: string[]; activePath?: string } = {}) => {
+    const vfs = vfsRef.current
+    const existing = new Set(vfs.listFiles().map((file) => file.path))
+    const openPaths = (meta.openPaths ?? snapshotRef.current.openPaths).filter((path) => existing.has(path))
+    const fallback = vfs.listFiles()[0]?.path ?? '/index.html'
+    let activePath = meta.activePath ?? snapshotRef.current.activePath
+    if (!existing.has(activePath)) activePath = openPaths[0] ?? fallback
+    const next = vfs.toSnapshot({
+      projectId: project.id,
+      contentRevision: snapshotRef.current.contentRevision,
+      openPaths: openPaths.length > 0 ? openPaths : [activePath],
       activePath,
-    }))
-    if (activePath !== snapshotRef.current.activePath) syncEditorToPath(activePath)
-  }, [commitSnapshot, config.contentRevision, config.projectId, syncEditorToPath])
+    })
+    snapshotRef.current = next
+    setSnapshot(next)
+    try {
+      sync.record(next)
+    } catch (error) {
+      setNotice({ kind: 'reset', message: error instanceof Error ? error.message : 'Could not save this change.' })
+    }
+    return next
+  }, [project.id, sync])
+
+  // ---- console + preview -----------------------------------------------
+  const log = useCallback((level: ConsoleLevel, text: string, origin: ConsoleEntry['origin'] = 'workspace') => {
+    setConsoleEntries((entries) => [...entries.slice(-299), { id: ++consoleId.current, level, text, origin }])
+  }, [])
+  const clearConsole = useCallback(() => setConsoleEntries([]), [])
+
+  const onPreviewMessage = useCallback((level: string, text: string) => {
+    const isServer = text.startsWith('[server] ')
+    log(
+      (['log', 'info', 'warn', 'error'].includes(level) ? level : 'log') as ConsoleLevel,
+      isServer ? text.slice(9) : text,
+      isServer ? 'server' : 'app',
+    )
+    if (level === 'error') setPreviewStatus('error')
+  }, [log])
+
+  const run = useCallback((options: { quiet?: boolean } = {}) => {
+    const token = crypto.randomUUID()
+    const runId = ++runCounter.current
+    if (!options.quiet) {
+      setConsoleEntries([])
+      log('system', definition.capabilities.virtualApi ? 'Starting app and simulated server…' : 'Starting app…')
+    }
+    const built = buildPreview(vfsRef.current, {
+      htmlPath: definition.entry.html,
+      cssPaths: definition.entry.css,
+      jsEntryPath: definition.entry.js,
+      serverEntryPath: definition.entry.server,
+      virtualApi: definition.capabilities.virtualApi,
+      latencyMs: definition.capabilities.virtualApi ? 180 : 0,
+      bridgeToken: token,
+    })
+    setPreview({ html: built.html, token, runId })
+    setPreviewStatus(built.linkError ? 'error' : 'running')
+  }, [definition, log])
+
+  const onPreviewLoaded = useCallback(() => {
+    setPreviewStatus((status) => (status === 'running' ? 'ready' : status))
+  }, [])
+
+  const scheduleAutoRun = useCallback(() => {
+    if (!autoRun) return
+    clearTimeout(autoRunTimer.current)
+    autoRunTimer.current = setTimeout(() => run({ quiet: true }), 900)
+  }, [autoRun, run])
+
+  useEffect(() => {
+    run()
+    return () => clearTimeout(autoRunTimer.current)
+    // Run once on open so the learner sees the starting application.
+  }, [])
+
+  // ---- files ------------------------------------------------------------
+  const readFile = useCallback((path: string) => {
+    try {
+      return vfsRef.current.readFile(path)
+    } catch {
+      return ''
+    }
+  }, [])
+
+  const activeSource = useMemo(() => readFile(snapshot.activePath), [readFile, snapshot.activePath, fileVersion, snapshot])
+  const diagnostic: ModuleSyntaxDiagnostic | null = useMemo(() => diagnose(snapshot.activePath, activeSource), [activeSource, snapshot.activePath])
 
   const changeActiveFile = useCallback((content: string) => {
     const path = snapshotRef.current.activePath
     vfsRef.current.writeFile(path, content)
-    const sourceVersion = ++sourceVersionRef.current
-    const parseTarget = wrapForParse(content, path)
-    setState((current) => ({
-      ...current,
-      phase: 'editing',
-      source: content,
-      sourceVersion,
-      parseResult: parse(parseTarget),
-      observation: observeSource(parseTarget),
-      outcomes: [],
-      teaching: undefined,
-      saveStatus: 'idle',
-      runtime: current.runtime.visible ? { ...current.runtime, status: 'idle' } : current.runtime,
-    }))
-    commitSnapshot(vfsRef.current.toSnapshot({
-      projectId: config.projectId,
-      contentRevision: config.contentRevision,
-      openPaths: snapshotRef.current.openPaths,
-      activePath: path,
-    }), 250)
-  }, [commitSnapshot, config.contentRevision, config.projectId])
+    commit()
+    updateMilestone(milestone.challengeId, (current) => (current.phase === 'feedback' ? { ...current, phase: 'editing' } : current))
+    scheduleAutoRun()
+  }, [commit, milestone.challengeId, scheduleAutoRun, updateMilestone])
 
-  const createFile = useCallback(() => {
-    const suggested = window.prompt('New file path', '/js/new-file.js')
-    if (!suggested) return
+  const openPath = useCallback((path: string) => {
+    const openPaths = snapshotRef.current.openPaths.includes(path) ? snapshotRef.current.openPaths : [...snapshotRef.current.openPaths, path]
+    commit({ openPaths, activePath: path })
+  }, [commit])
+
+  const closePath = useCallback((path: string) => {
+    const openPaths = snapshotRef.current.openPaths.filter((item) => item !== path)
+    if (openPaths.length === 0) return
+    const activePath = snapshotRef.current.activePath === path ? openPaths[Math.max(0, snapshotRef.current.openPaths.indexOf(path) - 1)]! : snapshotRef.current.activePath
+    commit({ openPaths, activePath })
+  }, [commit])
+
+  const fileError = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+  const createEntry = useCallback((rawPath: string, kind: 'file' | 'folder'): string | null => {
     try {
-      vfsRef.current.writeFile(suggested, '')
-      openPath(suggested.startsWith('/') ? suggested : `/${suggested}`)
+      const path = normalizeProjectPath(rawPath)
+      if (isReservedProjectPath(path)) return `${path} is reserved for the project's checks`
+      if (vfsRef.current.has(path)) return `${path} already exists`
+      if (kind === 'folder') {
+        vfsRef.current.mkdir(path)
+        commit()
+      } else {
+        vfsRef.current.writeFile(path, templateFor(path))
+        commit({ openPaths: [...snapshotRef.current.openPaths, path], activePath: path })
+        scheduleAutoRun()
+      }
+      return null
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : String(error))
+      return fileError(error)
     }
-  }, [openPath])
+  }, [commit, scheduleAutoRun])
 
-  const createFolder = useCallback(() => {
-    const suggested = window.prompt('New folder path', '/js/lib')
-    if (!suggested) return
+  const renameEntry = useCallback((from: string, rawTo: string): string | null => {
     try {
-      vfsRef.current.mkdir(suggested)
-      vfsRef.current.writeFile(`${suggested.replace(/\/$/, '')}/.gitkeep`, '')
-      commitSnapshot(vfsRef.current.toSnapshot({
-        projectId: config.projectId,
-        contentRevision: config.contentRevision,
-        openPaths: snapshotRef.current.openPaths,
-        activePath: snapshotRef.current.activePath,
-      }))
+      const to = normalizeProjectPath(rawTo)
+      if (isReservedProjectPath(to)) return `${to} is reserved for the project's checks`
+      vfsRef.current.rename(from, to)
+      const remap = (path: string) => (path === from ? to : path.startsWith(`${from}/`) ? to + path.slice(from.length) : path)
+      commit({ openPaths: snapshotRef.current.openPaths.map(remap), activePath: remap(snapshotRef.current.activePath) })
+      setFileVersion((value) => value + 1)
+      scheduleAutoRun()
+      return null
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : String(error))
+      return fileError(error)
     }
-  }, [commitSnapshot, config.contentRevision, config.projectId])
+  }, [commit, scheduleAutoRun])
 
-  const renamePath = useCallback((path: string) => {
-    const suggested = window.prompt('Rename to', path)
-    if (!suggested || suggested === path) return
+  const deleteEntry = useCallback((path: string): string | null => {
     try {
-      vfsRef.current.rename(path, suggested)
-      const openPaths = snapshotRef.current.openPaths.map((item) => (item === path ? suggested : item))
-      const activePath = snapshotRef.current.activePath === path ? suggested : snapshotRef.current.activePath
-      commitSnapshot(vfsRef.current.toSnapshot({
-        projectId: config.projectId,
-        contentRevision: config.contentRevision,
-        openPaths,
-        activePath,
-      }))
-      if (activePath === suggested) syncEditorToPath(suggested)
-    } catch (error) {
-      window.alert(error instanceof Error ? error.message : String(error))
-    }
-  }, [commitSnapshot, config.contentRevision, config.projectId, syncEditorToPath])
-
-  const deletePath = useCallback((path: string) => {
-    if (vfsRef.current.listFiles().length <= 1) {
-      window.alert('A project needs at least one file.')
-      return
-    }
-    if (!window.confirm(`Delete ${path}?`)) return
-    try {
+      const files = vfsRef.current.listFiles()
+      const remaining = files.filter((file) => file.path !== path && !file.path.startsWith(`${path}/`))
+      if (remaining.length === 0) return 'A project needs at least one file.'
+      sync.saveRecovery(snapshotRef.current)
+      setHasRecovery(true)
       vfsRef.current.delete(path)
-      const remaining = vfsRef.current.listFiles().map((file) => file.path)
-      const openPaths = snapshotRef.current.openPaths.filter((item) => item !== path)
-      const nextOpen = openPaths.length > 0 ? openPaths : [remaining[0]!]
-      const activePath = nextOpen.includes(snapshotRef.current.activePath)
-        ? snapshotRef.current.activePath
-        : nextOpen[0]!
-      commitSnapshot(vfsRef.current.toSnapshot({
-        projectId: config.projectId,
-        contentRevision: config.contentRevision,
-        openPaths: nextOpen,
-        activePath,
-      }))
-      syncEditorToPath(activePath)
+      commit()
+      setFileVersion((value) => value + 1)
+      scheduleAutoRun()
+      return null
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : String(error))
+      return fileError(error)
     }
-  }, [commitSnapshot, config.contentRevision, config.projectId, syncEditorToPath])
+  }, [commit, scheduleAutoRun, sync])
+
+  const resetFile = useCallback((path: string) => {
+    const content = starterFiles.get(path)
+    if (content === undefined) return
+    sync.saveRecovery(snapshotRef.current)
+    setHasRecovery(true)
+    vfsRef.current.writeFile(path, content)
+    commit()
+    setFileVersion((value) => value + 1)
+    scheduleAutoRun()
+  }, [commit, scheduleAutoRun, starterFiles, sync])
 
   const resetProject = useCallback(() => {
-    if (!window.confirm('Reset this project to the starter files? Your local draft will be replaced.')) return
-    draftStore.clear(config.projectId)
-    const fresh = new VirtualFileSystem(config.starterFiles)
-    vfsRef.current = fresh
-    const next = fresh.toSnapshot({
-      projectId: config.projectId,
-      contentRevision: config.contentRevision,
-      openPaths: config.defaultOpenPaths,
-      activePath: config.defaultActivePath,
-    })
-    commitSnapshot(next)
-    syncEditorToPath(config.defaultActivePath)
-    setPreviewDoc(null)
-    setPreviewStatus('idle')
-    setPreviewMessage(undefined)
-    lastLinkedRun.current = undefined
-  }, [commitSnapshot, config, syncEditorToPath])
+    sync.saveRecovery(snapshotRef.current)
+    setHasRecovery(true)
+    vfsRef.current = VirtualFileSystem.fromSnapshot(starter)
+    snapshotRef.current = { ...snapshotRef.current, contentRevision: project.revision }
+    commit({ openPaths: starter.openPaths, activePath: starter.activePath })
+    setFileVersion((value) => value + 1)
+    setNotice({ kind: 'reset', message: 'Project reset to the starter files. Your previous files are saved — use Restore to bring them back.' })
+    run()
+  }, [commit, project.revision, run, starter, sync])
 
-  const run = useCallback(async () => {
-    if (!challenge) return
-    setState((current) => ({ ...current, phase: 'running', runtime: { visible: true, status: 'running', logs: [] } }))
-    try {
-      const linked = linkedSourceForChallenge()
-      lastLinkedRun.current = linked.source
-      const execution = challenge.runtime?.environment === 'dom'
-        ? await executeDom(linked.source, {
-            timeoutMs: runtime.timeoutMs,
-            maxOutputBytes: runtime.maxOutputBytes,
-            capabilities: runtime.capabilities,
-          })
-        : await runProgram(linked.source, {
-            timeoutMs: runtime.timeoutMs,
-            maxOutputBytes: runtime.maxOutputBytes,
-            capabilities: runtime.capabilities,
-          })
-      refreshPreview()
-      const logs = [...execution.logs]
-      if (execution.error?.message) logs.push(execution.error.message)
-      if (logs.length === 0) logs.push('Preview updated.')
-      setState((current) => ({
-        ...current,
-        phase: 'editing',
-        runtime: {
-          visible: true,
-          status: execution.success ? 'success' : 'error',
-          logs,
-          sourceVersion: current.sourceVersion,
-          result: execution,
-        },
-      }))
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      setPreviewStatus('error')
-      setPreviewMessage(message)
-      setState((current) => ({
-        ...current,
-        phase: 'feedback',
-        teaching: { key: 'runtime.error', kind: 'diagnostic', message },
-        runtime: {
-          visible: true,
-          status: 'error',
-          logs: [message],
-          sourceVersion: current.sourceVersion,
-        },
-      }))
+  const restoreRecovery = useCallback(() => {
+    const recovery = sync.loadRecovery()
+    if (!recovery) return
+    sync.saveRecovery(snapshotRef.current)
+    vfsRef.current = VirtualFileSystem.fromSnapshot(recovery)
+    commit({ openPaths: recovery.openPaths, activePath: recovery.activePath })
+    setFileVersion((value) => value + 1)
+    setNotice(null)
+    run()
+  }, [commit, run, sync])
+
+  // ---- milestones, Judgment, hints -------------------------------------
+  const selectMilestone = useCallback((index: number) => {
+    void sync.flush()
+    setMilestoneIndex(index)
+    startedAt.current = Date.now()
+    const focus = project.milestones[index]?.focusPaths.filter((path) => vfsRef.current.has(path)) ?? []
+    if (focus.length > 0) {
+      const openPaths = [...snapshotRef.current.openPaths]
+      for (const path of focus) if (!openPaths.includes(path)) openPaths.push(path)
+      commit({ openPaths, activePath: focus[0] })
     }
-  }, [challenge, linkedSourceForChallenge, refreshPreview, runtime])
+  }, [commit, project.milestones, sync])
+
+  const learnerFiles = (): ProjectFileEntry[] => vfsRef.current.listFiles()
 
   const check = useCallback(async () => {
     if (!challenge) return
-    checkAttempts.current += 1
-    setState((current) => ({ ...current, phase: 'checking' }))
-    let linked
+    const challengeId = challenge.id
+    updateMilestone(challengeId, (current) => ({ ...current, phase: 'checking', teaching: undefined }))
+    let source: string
     try {
-      linked = linkedSourceForChallenge()
+      source = resolveProjectEvaluationSource(definition, milestone.evaluate, learnerFiles()).source
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      setState((current) => ({
+      const message = fileError(error)
+      log('error', message)
+      updateMilestone(challengeId, (current) => ({
         ...current,
         phase: 'feedback',
-        teaching: { key: 'link.error', kind: 'diagnostic', message },
-        runtime: { visible: true, status: 'error', logs: [message], sourceVersion: current.sourceVersion },
+        outcomes: [],
+        teaching: { key: 'link.error', kind: 'diagnostic', message: `Your project could not be loaded for checking: ${message}` },
       }))
       return
     }
-    const freshRun = state.runtime.status === 'success' && state.runtime.sourceVersion === state.sourceVersion
-    const checked = await checkChallenge(linked.source, challenge as never, {
-      lastSuccessfulRunSource: freshRun ? lastLinkedRun.current : undefined,
+    const checked = await checkChallenge(source, challenge as never, {
       executionOptions: {
-        timeoutMs: runtime.timeoutMs,
-        maxOutputBytes: runtime.maxOutputBytes,
-        capabilities: runtime.capabilities,
+        timeoutMs: challenge.runtime.timeoutMs,
+        maxOutputBytes: challenge.runtime.maxOutputBytes,
+        capabilities: challenge.runtime.capabilities,
       },
     })
-
     if (!checked.execution.success || !checked.complete) {
-      const teaching = teachingForIncompleteCheck({
-        challenge,
-        source: linked.source,
-        outcomes: checked.outcomes,
-        freshRun,
-        runRequired: Boolean(checked.runRequired),
-        executionSuccess: checked.execution.success,
-        executionErrorMessage: checked.execution.error?.message,
-      })
-      setState((current) => ({
-        ...current,
-        phase: 'feedback',
-        outcomes: checked.outcomes,
-        teaching,
-        runtime: {
-          visible: true,
-          status: checked.execution.success ? 'success' : 'error',
-          logs: checked.execution.logs,
-          sourceVersion: current.sourceVersion,
-        },
-      }))
+      const teaching = checked.execution.success
+        ? teachingForIncompleteCheck({ challenge, source, outcomes: checked.outcomes, freshRun: true, runRequired: false, executionSuccess: true })
+        : { key: 'check.runtime-error', kind: 'diagnostic' as const, message: `Your code threw an error while being checked: ${checked.execution.error?.message ?? 'unknown error'}` }
+      if (!checked.execution.success && checked.execution.error?.message) log('error', `Check: ${checked.execution.error.message}`)
+      updateMilestone(challengeId, (current) => ({ ...current, phase: 'feedback', outcomes: checked.outcomes, teaching }))
       return
     }
 
-    const rewards = localRewardDecision({ authenticated: Boolean(currentUser.data), isTransfer: false })
-    const locallyNew = rewards.writeLocalReward
-      ? localDraftRepository.markCompleted(challenge.id, challenge.reward.xp)
-      : false
-
-    let submitResult: {
-      authoritative: { complete: boolean }
-      newlyCompleted: boolean
-      xpJustAwarded: number
-    } | null = null
+    const authenticated = Boolean(currentUser.data)
+    const rewards = localRewardDecision({ authenticated, isTransfer: false })
+    const locallyNew = rewards.writeLocalReward ? localDraftRepository.markCompleted(challengeId, challenge.reward.xp) : false
+    let submitResult: { authoritative: { complete: boolean }; newlyCompleted: boolean; xpJustAwarded: number } | null = null
     let submitFailed = false
-    try {
-      const result = await submitAttempt.mutateAsync({
-        clientAttemptId: crypto.randomUUID(),
-        challengeId: challenge.id,
-        source: linked.source,
-        hintsUsed: state.hintsUsed,
-        durationMs: Date.now() - startedAt.current,
-        ...(freshRun && lastLinkedRun.current ? { lastSuccessfulRunSource: lastLinkedRun.current } : {}),
-        projectId: config.projectId,
-        projectFiles: vfsRef.current.listFiles(),
-      })
-      submitResult = result ?? null
-    } catch {
-      submitFailed = true
+    if (authenticated) {
+      await sync.flush()
+      try {
+        submitResult = (await submitAttempt.mutateAsync({
+          clientAttemptId: crypto.randomUUID(),
+          challengeId,
+          source: '',
+          hintsUsed: milestoneState.hintsUsed,
+          durationMs: Math.min(86_400_000, Date.now() - startedAt.current),
+          projectId: project.id,
+          projectFiles: learnerFiles(),
+        })) ?? null
+      } catch {
+        submitFailed = true
+      }
     }
-
     const outcome = resolveSubmissionOutcome({
-      authenticated: Boolean(currentUser.data),
+      authenticated,
       isTransfer: false,
       locallyNew,
       challengeXp: challenge.reward.xp,
       submitResult,
       submitFailed,
     })
-
-    if (outcome.status === 'server-rejected' || outcome.status === 'verification-offline') {
-      setState((current) => ({
-        ...current,
-        phase: 'feedback',
-        outcomes: checked.outcomes,
-        teaching: outcome.teaching,
-      }))
+    if (outcome.status !== 'complete') {
+      updateMilestone(challengeId, (current) => ({ ...current, phase: 'feedback', outcomes: checked.outcomes, teaching: outcome.teaching }))
       return
     }
-
-    setState((current) => ({
+    updateMilestone(challengeId, (current) => ({
       ...current,
       phase: 'complete',
       outcomes: checked.outcomes,
       completion: outcome.completion,
-      teaching: { key: 'challenge.complete', kind: 'complete', message: `You completed ${challenge.title}.` },
+      teaching: { key: 'milestone.complete', kind: 'complete', message: `Milestone complete: ${milestone.title}.` },
     }))
-  }, [
-    challenge,
-    config.projectId,
-    currentUser.data,
-    linkedSourceForChallenge,
-    runtime,
-    state.hintsUsed,
-    state.runtime.sourceVersion,
-    state.runtime.status,
-    state.sourceVersion,
-    submitAttempt,
-  ])
+  }, [challenge, currentUser.data, definition, log, milestone, milestoneState.hintsUsed, project.id, submitAttempt, sync, updateMilestone])
 
   const requestHint = useCallback(async (reveal = false) => {
     if (!challenge) return
+    const challengeId = challenge.id
+    let source = ''
     try {
-      const linked = linkedSourceForChallenge()
+      source = resolveProjectEvaluationSource(definition, milestone.evaluate, learnerFiles()).source
+    } catch {
+      // Hints still work when the project does not link yet.
+    }
+    try {
       const result = await assistantHint.mutateAsync({
-        challengeId: challenge.id,
-        source: linked.source,
-        previousHintLevel: state.hintLevel,
+        challengeId,
+        source: source.slice(0, 100_000),
+        previousHintLevel: milestoneState.hintLevel,
         userRequestedReveal: reveal,
-        checkOutcomes: state.outcomes.map(({ label, passed }) => ({ label, passed })),
+        checkOutcomes: milestoneState.outcomes.map(({ label, passed }) => ({ label, passed })),
       })
       if (!result) throw new Error('No hint')
-      setState((current) => ({
+      updateMilestone(challengeId, (current) => ({
         ...current,
         hintLevel: result.level,
         hintsUsed: Math.max(current.hintsUsed, result.level),
-        teaching: { key: `hint.${result.level}`, kind: 'hint', message: result.message },
-        phase: 'feedback',
+        hints: current.hints.some((hint) => hint.level === result.level) ? current.hints : [...current.hints, { level: result.level, message: result.message }],
       }))
     } catch {
-      const teaching: TeachingResponse = {
-        key: 'hint.fallback',
-        kind: 'hint',
-        message: 'Keep relative imports intact and implement the exported functions for this milestone.',
-      }
-      setState((current) => ({ ...current, teaching, phase: 'feedback' }))
+      updateMilestone(challengeId, (current) => ({
+        ...current,
+        teaching: { key: 'hint.offline', kind: 'hint', message: 'Hints are unavailable right now. Re-read the requirements and the comments in the focus files.' },
+      }))
     }
-  }, [assistantHint, challenge, linkedSourceForChallenge, state.hintLevel, state.outcomes])
+  }, [assistantHint, challenge, definition, milestone.evaluate, milestoneState.hintLevel, milestoneState.outcomes, updateMilestone])
 
   const filePaths = useMemo(() => snapshot.files.map((file) => file.path), [snapshot])
+  const modifiedPaths = useMemo(() => new Set(snapshot.files.filter((file) => starterFiles.get(file.path) !== file.content).map((file) => file.path)), [snapshot, starterFiles])
 
   return {
+    definition,
+    project,
+    milestone,
+    milestoneIndex,
+    milestoneState,
     challenge,
-    milestones,
-    milestoneChallengeId,
-    selectMilestone: setMilestoneChallengeId,
+    isMilestoneComplete: (challengeId: string) => isMilestoneComplete(challengeId) || milestoneStates[challengeId]?.phase === 'complete',
+    selectMilestone,
     snapshot,
+    fileVersion,
     filePaths,
-    state,
-    previewDoc,
+    directories: snapshot.directories ?? [],
+    modifiedPaths,
+    starterPaths: starterFiles,
+    activeSource,
+    diagnostic,
+    syncStatus,
+    authenticated: Boolean(userId),
+    notice,
+    dismissNotice: () => setNotice(null),
+    hasRecovery,
+    restoreRecovery,
+    consoleEntries,
+    clearConsole,
+    preview,
     previewStatus,
-    previewMessage,
-    openPath,
-    closePath,
-    changeActiveFile,
-    createFile,
-    createFolder,
-    renamePath,
-    deletePath,
-    resetProject,
+    autoRun,
+    setAutoRun,
+    onPreviewMessage,
+    onPreviewLoaded,
     run,
     check,
     requestHint,
-    refreshPreview,
+    openPath,
+    closePath,
+    changeActiveFile,
+    createEntry,
+    renameEntry,
+    deleteEntry,
+    resetFile,
+    resetProject,
   }
 }
 
-function wrapForParse(source: string, path: string): string {
-  if (path.endsWith('.js') || path.endsWith('.mjs')) {
-    return source.replace(/\bimport\b[\s\S]*?;/g, '/* import */').replace(/\bexport\b\s+/g, '')
+export type ProjectWorkspaceController = ReturnType<typeof useProjectWorkspaceController>
+
+function diagnose(path: string, source: string): ModuleSyntaxDiagnostic | null {
+  if (/\.(m?js)$/.test(path)) return checkModuleSyntax(source)
+  if (path.endsWith('.json')) {
+    if (!source.trim()) return null
+    try {
+      JSON.parse(source)
+      return null
+    } catch (error) {
+      return { message: error instanceof Error ? error.message : 'Invalid JSON', line: 1, column: 1, offset: 0 }
+    }
   }
-  return 'void 0;'
+  return null
+}
+
+function templateFor(path: string): string {
+  if (path.endsWith('.html')) return '<section>\n  \n</section>\n'
+  if (path.endsWith('.css')) return '/* Styles */\n'
+  if (path.endsWith('.json')) return '{\n}\n'
+  if (/\.m?js$/.test(path)) return '// Export what other modules need, then import it with a relative path.\nexport function example() {\n  return true;\n}\n'
+  return ''
 }

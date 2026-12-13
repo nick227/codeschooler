@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { listInterviewProblems, listProjects, listSectionsForTrack } from '@code-trainer/learning-engine'
+import { getChallenge, listInterviewProblems, listProjectCumulativeFixtures, listProjects, listSectionsForTrack } from '@code-trainer/learning-engine'
 import { buildProgram, installMinimalDom, type ExecutionResult } from '@code-trainer/language-javascript'
 import { evaluateChecks, isComplete } from '../evaluate'
 import { probesForChecks } from '../probes'
@@ -51,5 +51,15 @@ describe('authored curriculum solution fixtures', () => {
           expect(await evaluate(fixture.source, challenge), fixture.name).toBe(false)
         }
       })
+  }
+})
+
+describe('application project cumulative milestones', () => {
+  for (const project of listProjects()) {
+    for (const fixture of listProjectCumulativeFixtures(project)) {
+      it(`${project.id}: ${fixture.name}`, async () => {
+        expect(await evaluate(fixture.source, getChallenge(fixture.challengeId)!)).toBe(true)
+      })
+    }
   }
 })

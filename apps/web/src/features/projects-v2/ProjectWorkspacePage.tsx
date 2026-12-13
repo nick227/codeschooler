@@ -1,247 +1,236 @@
-import { useMemo } from 'react'
-import { useQueries, useQuery } from '@tanstack/react-query'
-import { Navigate, useParams } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import { useQueries } from '@tanstack/react-query'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { getApiClient, useProject } from '@code-trainer/sdk'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
-import { allChecksPassed, isFreshRun } from '../workspace/attemptLifecycle'
-import { InstructionRail } from '../workspace/InstructionRail'
-import { requiresRun } from '../workspace/teachingPolicy'
+import { useCompletionMap } from '../progress/useCompletionMap'
 import { usePaneResize } from '../workspace/usePaneResize'
-import { WorkspaceActionDock } from '../workspace/WorkspaceActionDock'
-import { WorkspaceHeader } from '../workspace/WorkspaceHeader'
 import { CompletionToast } from '../workspace/CompletionToast'
 import type { PublicChallenge } from '../workspace/workspace.types'
 import { ProjectConsole } from './ProjectConsole'
 import { ProjectEditorSurface } from './ProjectEditorSurface'
 import { ProjectEditorTabs } from './ProjectEditorTabs'
 import { ProjectFileExplorer } from './ProjectFileExplorer'
+import { ProjectGuidePanel } from './ProjectGuidePanel'
 import { ProjectPreviewPane } from './ProjectPreviewPane'
-import { isProjectsV2Enabled, isProjectsV2Pilot } from './projectsV2Flag'
-import { TIP_CALCULATOR_MILESTONES } from './tipPilotMeta'
-import { useProjectWorkspaceController } from './useProjectWorkspaceController'
-
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3001'
+import { isProjectsV2Enabled } from './projectsV2Flag'
+import type { PublicProject } from './projectTypes'
+import { useProjectWorkspaceController, type ProjectWorkspaceController } from './useProjectWorkspaceController'
 
 export function ProjectWorkspacePage() {
   const { projectId = '' } = useParams()
-  const enabled = isProjectsV2Enabled() && isProjectsV2Pilot(projectId)
-
-  const catalog = useQuery({
-    queryKey: ['mode', 'project'],
-    enabled,
-    queryFn: async () => {
-      const response = await fetch(`${API_URL}/modes/projects`, { credentials: 'include' })
-      if (!response.ok) throw new Error('Projects catalog unavailable')
-      return (await response.json() as { data: { items: Array<{ id: string; title: string }> } }).data
-    },
-  })
-
+  const project = useProject(projectId)
+  const { getProgress } = useCompletionMap()
+  const milestones = project.data?.milestones ?? []
   const challengeQueries = useQueries({
-    queries: TIP_CALCULATOR_MILESTONES.map((milestone) => ({
+    queries: milestones.map((milestone) => ({
       queryKey: ['challenge', milestone.challengeId],
-      enabled,
       queryFn: async () => {
-        const response = await fetch(`${API_URL}/challenges/${milestone.challengeId}`)
-        if (!response.ok) throw new Error('Challenge unavailable')
-        return (await response.json() as { data: PublicChallenge }).data
+        const { data, error } = await getApiClient().GET('/challenges/{challengeId}', { params: { path: { challengeId: milestone.challengeId } } })
+        if (error || !data) throw new Error('Challenge unavailable')
+        return data.data as unknown as PublicChallenge
       },
     })),
   })
-
   const challengesById = useMemo(() => {
     const map: Record<string, PublicChallenge> = {}
-    for (const query of challengeQueries) {
-      if (query.data) map[query.data.id] = query.data
-    }
+    for (const query of challengeQueries) if (query.data) map[query.data.id] = query.data
     return map
   }, [challengeQueries])
 
-  if (!enabled) return <Navigate to="/projects" replace />
-
-  const loading = catalog.isLoading || challengeQueries.some((query) => query.isLoading)
-  const ready = TIP_CALCULATOR_MILESTONES.every((milestone) => challengesById[milestone.challengeId])
-
-  if (loading) {
+  if (!isProjectsV2Enabled()) return <Navigate to="/projects" replace />
+  if (project.isLoading || challengeQueries.some((query) => query.isLoading)) {
     return <div className="workspace-loading"><LoadingState label="Preparing project workspace…" /></div>
   }
-  if (!ready) {
+  if (!project.data) {
+    return <div className="workspace-loading"><ErrorState message="This project could not be loaded." retry={() => void project.refetch()} /></div>
+  }
+  if (project.data.kind !== 'application' || !project.data.application) {
+    const first = project.data.milestones[0]
+    return <Navigate to={first ? `/projects/${first.challengeId}` : '/projects'} replace />
+  }
+  if (milestones.some((milestone) => !challengesById[milestone.challengeId])) {
     return (
       <div className="workspace-loading">
-        <ErrorState message="This project could not be loaded." retry={() => challengeQueries.forEach((query) => void query.refetch())} />
+        <ErrorState message="This project's milestones could not be loaded." retry={() => challengeQueries.forEach((query) => void query.refetch())} />
       </div>
     )
   }
-
-  return (
-    <ProjectWorkspace
-      projectTitle={catalog.data?.items.find((item) => item.id === projectId)?.title ?? 'Tip Calculator'}
-      challengesById={challengesById}
-    />
-  )
+  const isComplete = (challengeId: string) => getProgress(challengeId).stage === 'completed'
+  return <ProjectWorkspace key={project.data.id} project={project.data} challengesById={challengesById} isComplete={isComplete} />
 }
 
-function ProjectWorkspace({
-  projectTitle,
-  challengesById,
-}: {
-  projectTitle: string
+function ProjectWorkspace({ project, challengesById, isComplete }: {
+  project: PublicProject
   challengesById: Record<string, PublicChallenge>
+  isComplete: (challengeId: string) => boolean
 }) {
-  const controller = useProjectWorkspaceController(
-    [...TIP_CALCULATOR_MILESTONES],
-    challengesById,
-    TIP_CALCULATOR_MILESTONES[0]!.challengeId,
-  )
-  const { challenge, state } = controller
-  const instructions = usePaneResize(280, 200, 420, 'x')
-  const files = usePaneResize(200, 160, 320, 'x')
-  const preview = usePaneResize(340, 240, 520, 'x')
-  const consolePane = usePaneResize(140, 88, 280, 'y')
+  const [params] = useSearchParams()
+  const requested = Number(params.get('milestone'))
+  const firstOpen = project.milestones.findIndex((milestone) => !isComplete(milestone.challengeId))
+  const initialIndex = Number.isInteger(requested) && requested >= 1 && requested <= project.milestones.length
+    ? requested - 1
+    : firstOpen === -1 ? project.milestones.length - 1 : firstOpen
+  const controller = useProjectWorkspaceController(project, challengesById, initialIndex, isComplete)
+  return <ProjectWorkspaceLayout controller={controller} />
+}
 
-  if (!challenge) {
-    return <div className="workspace-loading"><ErrorState message="Milestone challenge missing." /></div>
-  }
+type MobilePanel = 'guide' | 'code' | 'preview'
 
-  const freshRun = isFreshRun(state.runtime, state.sourceVersion)
-  const allPassed = allChecksPassed(state.outcomes)
-  const runRequired = requiresRun(challenge)
-  const milestoneIndex = controller.milestones.findIndex((item) => item.challengeId === controller.milestoneChallengeId)
-  const nextMilestone = controller.milestones[milestoneIndex + 1]
-  const continueTo = nextMilestone
-    ? `#milestone-${nextMilestone.challengeId}`
-    : '/projects/js-project-tip-calculator/complete'
+function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceController }) {
+  const { project, milestone, milestoneIndex, milestoneState, snapshot } = controller
+  const guide = usePaneResize(300, 240, 460, 'x', { storageKey: 'project-guide' })
+  const files = usePaneResize(210, 160, 340, 'x', { storageKey: 'project-files' })
+  const preview = usePaneResize(420, 260, 900, 'x', { invert: true, storageKey: 'project-preview' })
+  const consolePane = usePaneResize(150, 72, 360, 'y', { storageKey: 'project-console' })
+  const [mobilePanel, setMobilePanel] = useState<MobilePanel>('code')
+  const [confirmReset, setConfirmReset] = useState(false)
+  const nextIndex = milestoneIndex + 1 < project.milestones.length ? milestoneIndex + 1 : null
+  const complete = milestoneState.phase === 'complete' || controller.isMilestoneComplete(milestone.challengeId)
+  const checking = milestoneState.phase === 'checking'
 
   return (
-    <div className="workspace-page project-workspace-page">
-      <CompletionToast completion={state.phase === 'complete' ? state.completion : undefined} />
-      <WorkspaceHeader
-        title={projectTitle}
-        returnTo="/projects"
-        backLabel="Projects"
-        sectionTitle={challenge.title}
-        language="javascript"
-        guidance="Application"
-      />
-      <div className="project-milestone-bar" role="tablist" aria-label="Milestones">
-        {controller.milestones.map((milestone, index) => (
-          <button
-            key={milestone.id}
-            type="button"
-            role="tab"
-            className={milestone.challengeId === controller.milestoneChallengeId ? 'is-active' : undefined}
-            aria-selected={milestone.challengeId === controller.milestoneChallengeId}
-            onClick={() => controller.selectMilestone(milestone.challengeId)}
-          >
-            <span>{index + 1}</span>
-            {milestone.title}
+    <div className={`workspace-page project-workspace-page show-${mobilePanel}`}>
+      <CompletionToast completion={milestoneState.phase === 'complete' ? milestoneState.completion : undefined} />
+      <header className="project-header">
+        <Link className="workspace-back" to="/projects">← Projects</Link>
+        <div className="project-header__title">
+          <h1>{project.title}</h1>
+          <p>Milestone {milestoneIndex + 1} of {project.milestones.length} · {milestone.title}</p>
+        </div>
+        <div className="project-header__actions">
+          <SyncBadge status={controller.syncStatus} authenticated={controller.authenticated} />
+          {controller.hasRecovery ? (
+            <button type="button" className="text-button" onClick={controller.restoreRecovery} title="Swap in the version saved before your last reset, delete or sync">Restore previous</button>
+          ) : null}
+          {confirmReset ? (
+            <span className="project-header__confirm" role="alertdialog" aria-label="Reset project?">
+              Reset every file to the starter?
+              <button type="button" className="text-button danger-text" onClick={() => { setConfirmReset(false); controller.resetProject() }}>Reset</button>
+              <button type="button" className="text-button" onClick={() => setConfirmReset(false)}>Cancel</button>
+            </span>
+          ) : (
+            <button type="button" className="text-button" onClick={() => setConfirmReset(true)}>Reset project</button>
+          )}
+        </div>
+      </header>
+      {controller.notice ? (
+        <div className={`project-notice is-${controller.notice.kind}`} role="status">
+          <span>{controller.notice.message}</span>
+          <button type="button" className="text-button" onClick={controller.dismissNotice} aria-label="Dismiss notice">Dismiss</button>
+        </div>
+      ) : null}
+      <div className="project-mobile-switch" role="tablist" aria-label="Workspace panels">
+        {(['guide', 'code', 'preview'] as const).map((panel) => (
+          <button key={panel} type="button" role="tab" aria-selected={mobilePanel === panel} className={mobilePanel === panel ? 'is-active' : undefined} onClick={() => setMobilePanel(panel)}>
+            {panel === 'guide' ? 'Guide' : panel === 'code' ? 'Code' : 'Preview'}
           </button>
         ))}
-        <button type="button" className="project-reset" onClick={controller.resetProject}>
-          Reset project
-        </button>
       </div>
       <main
         className="project-workspace-layout"
-        style={{
-          gridTemplateColumns: `${instructions.size}px 6px ${files.size}px 6px minmax(0, 1fr) 6px ${preview.size}px`,
-        }}
+        style={{ ['--guide-w' as string]: `${guide.size}px`, ['--files-w' as string]: `${files.size}px`, ['--preview-w' as string]: `${preview.size}px` }}
       >
-        <InstructionRail
-          challenge={challenge}
-          state={state}
-          onHint={() => void controller.requestHint()}
-          onReveal={() => void controller.requestHint(true)}
-        />
-        <div
-          className="workspace-splitter"
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Resize instructions"
-          onPointerDown={instructions.onPointerDown}
-        />
-        <ProjectFileExplorer
-          paths={controller.filePaths}
-          activePath={controller.snapshot.activePath}
-          onOpen={controller.openPath}
-          onCreateFile={controller.createFile}
-          onCreateFolder={controller.createFolder}
-          onRename={controller.renamePath}
-          onDelete={controller.deletePath}
-        />
-        <div
-          className="workspace-splitter"
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Resize files"
-          onPointerDown={files.onPointerDown}
-        />
-        <section className="project-editor-column" aria-label="Project editor">
+        <div className="project-pane is-guide"><ProjectGuidePanel controller={controller} /></div>
+        <Splitter label="Resize guide" resize={guide} />
+        <div className="project-pane is-files">
+          <ProjectFileExplorer
+            paths={controller.filePaths}
+            directories={controller.directories}
+            activePath={snapshot.activePath}
+            modifiedPaths={controller.modifiedPaths}
+            focusPaths={milestone.focusPaths}
+            starterPaths={controller.starterPaths}
+            onOpen={controller.openPath}
+            onCreate={controller.createEntry}
+            onRename={controller.renameEntry}
+            onDelete={controller.deleteEntry}
+            onResetFile={controller.resetFile}
+          />
+        </div>
+        <Splitter label="Resize files" resize={files} />
+        <section className="project-pane is-editor project-editor-column" aria-label="Code editor">
           <ProjectEditorTabs
-            openPaths={controller.snapshot.openPaths}
-            activePath={controller.snapshot.activePath}
+            openPaths={snapshot.openPaths}
+            activePath={snapshot.activePath}
+            modifiedPaths={controller.modifiedPaths}
             onSelect={controller.openPath}
             onClose={controller.closePath}
           />
           <div className="editor-frame">
             <ProjectEditorSurface
-              path={controller.snapshot.activePath}
-              source={state.source}
-              diagnostic={state.observation.state === 'invalid' ? state.observation.diagnostic : undefined}
+              path={snapshot.activePath}
+              source={controller.activeSource}
+              externalVersion={controller.fileVersion}
+              diagnostic={controller.diagnostic}
               onChange={controller.changeActiveFile}
-              onRun={() => void controller.run()}
+              onRun={() => controller.run()}
               onCheck={() => void controller.check()}
             />
           </div>
-          <div
-            className="workspace-splitter is-horizontal"
-            role="separator"
-            aria-orientation="horizontal"
-            aria-label="Resize console"
-            onPointerDown={consolePane.onPointerDown}
-          />
-          <ProjectConsole
-            logs={state.runtime.logs ?? []}
-            status={state.runtime.status}
-            height={consolePane.size}
-          />
-          <WorkspaceActionDock
-            state={state}
-            freshRun={freshRun}
-            allPassed={allPassed}
-            runRequired={runRequired}
-            continueTo={continueTo}
-            onRun={() => void controller.run()}
-            onCheck={() => void controller.check()}
-          />
-          {state.phase === 'complete' && nextMilestone ? (
-            <button
-              type="button"
-              className="primary-button project-next-milestone"
-              onClick={() => controller.selectMilestone(nextMilestone.challengeId)}
-            >
-              Continue to {nextMilestone.title}
-            </button>
+          {controller.diagnostic ? (
+            <p className="project-diagnostic" role="status">
+              {snapshot.activePath}:{controller.diagnostic.line}:{controller.diagnostic.column} — {controller.diagnostic.message}
+            </p>
           ) : null}
-        </section>
-        <div
-          className="workspace-splitter"
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Resize preview"
-          onPointerDown={preview.onPointerDown}
-        />
-        <div className="project-preview-column">
-          <div className="project-preview-actions">
-            <button type="button" className="secondary-button" onClick={controller.refreshPreview}>
-              Refresh preview
-            </button>
+          <div className="workspace-splitter is-horizontal" role="separator" aria-orientation="horizontal" aria-label="Resize console" tabIndex={0} onPointerDown={consolePane.onPointerDown} onKeyDown={consolePane.onKeyDown} />
+          <ProjectConsole entries={controller.consoleEntries} height={consolePane.size} onClear={controller.clearConsole} />
+          <div className="action-dock project-action-dock" aria-label="Project actions">
+            <span className="project-action-dock__hint">Ctrl/⌘ + Enter runs · Ctrl/⌘ + Shift + Enter checks</span>
+            <div className="primary-actions">
+              <button type="button" className="action-btn secondary-button" onClick={() => controller.run()}>
+                <span aria-hidden="true">▶</span> Run app
+              </button>
+              <button type="button" className={`action-btn ${complete ? 'secondary-button' : 'primary-button'}`} onClick={() => void controller.check()} disabled={checking}>
+                {checking ? 'Checking…' : complete ? 'Check again' : 'Check milestone'}
+              </button>
+              {nextIndex !== null ? (
+                <button type="button" className={`action-btn ${complete ? 'primary-button' : 'secondary-button'}`} disabled={!complete} onClick={() => controller.selectMilestone(nextIndex)} title={complete ? undefined : 'Pass this milestone to continue'}>
+                  Next milestone <span aria-hidden="true">→</span>
+                </button>
+              ) : (
+                <Link className={`action-btn ${complete ? 'primary-button' : 'secondary-button'}`} to="/projects" aria-disabled={!complete}>
+                  Finish <span aria-hidden="true">→</span>
+                </Link>
+              )}
+            </div>
           </div>
+        </section>
+        <Splitter label="Resize preview" resize={preview} />
+        <div className="project-pane is-preview">
           <ProjectPreviewPane
-            srcDoc={controller.previewDoc}
+            preview={controller.preview}
             status={controller.previewStatus}
-            message={controller.previewMessage}
+            virtualApi={controller.definition.capabilities.virtualApi}
+            autoRun={controller.autoRun}
+            onToggleAutoRun={controller.setAutoRun}
+            onRun={() => controller.run()}
+            onMessage={controller.onPreviewMessage}
+            onLoaded={controller.onPreviewLoaded}
           />
         </div>
       </main>
     </div>
   )
+}
+
+function Splitter({ label, resize }: { label: string; resize: ReturnType<typeof usePaneResize> }) {
+  return (
+    <div
+      className="workspace-splitter project-splitter"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={label}
+      aria-valuenow={Math.round(resize.size)}
+      tabIndex={0}
+      onPointerDown={resize.onPointerDown}
+      onKeyDown={resize.onKeyDown}
+    />
+  )
+}
+
+function SyncBadge({ status, authenticated }: { status: string; authenticated: boolean }) {
+  if (!authenticated) return <span className="project-sync is-local" title="Sign in to keep this project in your account">Saved on this device</span>
+  const label = status === 'synced' ? 'Saved to your account' : status === 'syncing' ? 'Saving…' : status === 'offline' ? 'Offline — saved on this device' : status === 'error' ? 'Sync failed — saved on this device' : 'Saved on this device'
+  return <span className={`project-sync is-${status}`} aria-live="polite">{label}</span>
 }

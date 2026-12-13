@@ -1,4 +1,5 @@
 import type { Challenge, InterviewProblem } from '@code-trainer/content-schema'
+import { PREVIOUS_MILESTONE_FIXTURE } from './projectApplications'
 import { readChallengeMeta } from './leetcodeCatalog'
 import type { ContentCatalog } from './validate'
 import type { GateFinding } from './gateFindings'
@@ -326,6 +327,9 @@ export function findingsForCatalog(catalog: ContentCatalog): PedagogicalFinding[
     ]) {
       const key = fixture.source.trim()
       if (!key) continue
+      // Project milestones reject the previous milestone's tree on purpose: it is
+      // that milestone's accepted solution, proving each milestone adds behavior.
+      if (fixture.name === PREVIOUS_MILESTONE_FIXTURE) continue
       const owners = fixtureSources.get(key) ?? []
       owners.push(`${challenge.id}:${fixture.name}`)
       fixtureSources.set(key, owners)

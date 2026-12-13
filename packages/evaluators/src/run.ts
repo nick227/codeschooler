@@ -3,6 +3,7 @@ import type { Challenge } from '@code-trainer/content-schema'
 import {
   resolveProjectEvaluationSource,
   type ProjectFileEntry,
+  type ProjectRuntimeDefinition,
 } from '@code-trainer/project-runtime'
 import { probesForChecks } from './probes'
 import { evaluateChecks, isComplete, type CheckOutcome } from './evaluate'
@@ -51,12 +52,13 @@ export async function checkChallenge(
 
 /** Projects V2: link the submitted file tree, then reuse single-buffer Judgment. */
 export async function checkProject(
-  projectId: string,
+  definition: ProjectRuntimeDefinition,
+  evaluatePath: string,
   files: ProjectFileEntry[],
   challenge: Challenge,
   context: CheckContext = {},
 ): Promise<ChallengeCheckResult> {
-  const linked = resolveProjectEvaluationSource(projectId, challenge.id, files)
+  const linked = resolveProjectEvaluationSource(definition, evaluatePath, files)
   return checkChallenge(linked.source, challenge, context)
 }
 

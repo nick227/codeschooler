@@ -1,0 +1,98 @@
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { expect, test, type Page } from '@playwright/test'
+
+const repoRoot = fileURLToPath(new URL('../../../', import.meta.url))
+const fixture = JSON.parse(execFileSync('pnpm', ['exec', 'tsx', 'scripts/e2e-project-fixture.ts', 'js-project-tip-calculator'], { cwd: repoRoot, encoding: 'utf8' })) as {
+  project: { id: string; milestones: Array<{ challengeId: string }> }
+  challenges: Record<string, unknown>
+  solutionFiles: Array<{ path: string; content: string }>
+}
+
+async function stubApi(page: Page) {
+  await page.route('**/auth/me', (route) => route.fulfill({ status: 401, body: '{}' }))
+  await page.route('**/telemetry**', (route) => route.fulfill({ status: 204, body: '' }))
+  await page.route(`**/projects/${fixture.project.id}`, (route) => route.fulfill({ json: { data: fixture.project } }))
+  await page.route('**/challenges/*', (route) => {
+    const id = decodeURIComponent(new URL(route.request().url()).pathname.split('/').pop() ?? '')
+    const challenge = fixture.challenges[id]
+    return challenge ? route.fulfill({ json: { data: challenge } }) : route.fulfill({ status: 404, json: { error: 'missing' } })
+  })
+}
+
+async function replaceEditor(page: Page, content: string) {
+  await page.locator('.cm-content').click()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.insertText(content)
+}
+
+test.describe('Projects V2 workspace', () => {
+  test.beforeEach(async ({ page }) => {
+    await stubApi(page)
+    await page.goto(`/projects/v2/${fixture.project.id}`)
+    await expect(page.locator('.project-tree')).toBeVisible()
+  })
+
+  test('runs the multi-file app in an opaque preview and checks the whole project', async ({ page }) => {
+    const preview = page.frameLocator('.project-preview__frame')
+    await expect(preview.locator('#tip-form')).toBeVisible()
+    await expect(page.locator('.project-preview__frame')).toHaveAttribute('sandbox', 'allow-scripts allow-forms')
+
+    await page.getByRole('button', { name: 'Check milestone' }).click()
+    await expect(page.locator('.project-checks li.is-failed').first()).toBeVisible()
+
+    const solution = fixture.solutionFiles.find((file) => file.path === '/js/calc.js')!
+    await replaceEditor(page, solution.content)
+    await page.getByRole('button', { name: 'Check milestone' }).click()
+    await expect(page.locator('.project-feedback.is-complete')).toBeVisible()
+    await expect(page.locator('.project-step.is-done')).toHaveCount(1)
+    await page.getByRole('button', { name: /Next milestone/ }).click()
+    await expect(page.locator('.project-header__title p')).toContainText('Milestone 2 of 5')
+  })
+
+  test('learner code cannot reach the application shell and console output is relayed', async ({ page }) => {
+    await page.locator('.project-tree__open', { hasText: 'main.js' }).click()
+    await replaceEditor(page, [
+      "console.log('hello from the app');",
+      'try { console.log(String(parent.document.cookie)); } catch (error) { console.warn("blocked:" + error.name); }',
+      'try { localStorage.setItem("k", "v"); console.log("storage shim " + localStorage.getItem("k")); } catch (error) { console.warn("storage " + error.name); }',
+    ].join('\n'))
+    await page.getByRole('button', { name: /Run app/ }).click()
+    const consoleBody = page.locator('.project-console__body')
+    await expect(consoleBody).toContainText('hello from the app')
+    await expect(consoleBody).toContainText('blocked:SecurityError')
+    await expect(consoleBody).toContainText('storage shim v')
+  })
+
+  test('manages files inline and keeps drafts across reloads with reset and restore', async ({ page }) => {
+    await page.getByRole('button', { name: 'New file', exact: true }).click()
+    await page.getByLabel('New path').fill('/js/helpers.js')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.locator('.project-editor-tab.is-active')).toContainText('helpers.js')
+
+    await page.getByRole('button', { name: 'Rename /js/helpers.js' }).click()
+    await page.getByLabel('Rename /js/helpers.js').fill('/js/util.js')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.locator('.project-tree__name', { hasText: 'util.js' })).toBeVisible()
+
+    await page.getByRole('button', { name: 'New file', exact: true }).click()
+    await page.getByLabel('New path').fill('/__checks__/evil.js')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.locator('.project-tree__error')).toContainText('reserved')
+    await page.getByRole('button', { name: 'Cancel' }).click()
+
+    await page.reload()
+    await expect(page.locator('.project-tree__name', { hasText: 'util.js' })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Reset project' }).click()
+    await page.getByRole('alertdialog', { name: 'Reset project?' }).getByRole('button', { name: 'Reset' }).click()
+    await expect(page.locator('.project-tree__name', { hasText: 'util.js' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Restore previous' }).click()
+    await expect(page.locator('.project-tree__name', { hasText: 'util.js' })).toBeVisible()
+  })
+
+  test('shows module syntax diagnostics with file and line', async ({ page }) => {
+    await replaceEditor(page, 'export function calculateTotal(bill, tipRate) {\n  return bill +;\n}\n')
+    await expect(page.locator('.project-diagnostic')).toContainText('/js/calc.js:2:')
+  })
+})

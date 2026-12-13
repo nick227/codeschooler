@@ -175,6 +175,7 @@ components:
             - functionReturns
             - arrayEquals
             - objectEquals
+        label: { type: string, description: Optional authored checklist label. }
         name: { type: string }
         value: {}
         args:
@@ -305,7 +306,12 @@ components:
           type: array
           items: { type: string }
         milestoneCount: { type: integer, minimum: 1 }
+        milestoneChallengeIds:
+          description: Challenge id per milestone, in order (project progress).
+          type: array
+          items: { type: string }
         buildSummary: { type: string }
+        virtualApi: { type: boolean, description: Project uses the simulated in-browser server. }
 
     PublicProjectFile:
       type: object
@@ -334,7 +340,7 @@ components:
         application:
           type: object
           additionalProperties: false
-          required: [difficulty, technologies, buildSummary, files, entry, runtime]
+          required: [difficulty, technologies, buildSummary, outcomes, files, checkFiles, entry, runtime, defaultOpen]
           properties:
             difficulty:
               type: string
@@ -343,9 +349,20 @@ components:
               type: array
               items: { type: string }
             buildSummary: { type: string }
+            outcomes:
+              type: array
+              items: { type: string }
             files:
+              description: Starter file tree. Worked solutions are never projected.
               type: array
               items: { $ref: '#/components/schemas/PublicProjectFile' }
+            checkFiles:
+              description: Authored, read-only check harness modules mounted at /__checks__/.
+              type: array
+              items: { $ref: '#/components/schemas/PublicProjectFile' }
+            defaultOpen:
+              type: array
+              items: { type: string }
             entry:
               type: object
               additionalProperties: false
@@ -381,7 +398,7 @@ components:
           items:
             type: object
             additionalProperties: false
-            required: [id, revision, title, summary, challengeId]
+            required: [id, revision, title, summary, focusPaths, requirements, evaluate, challengeId]
             properties:
               id: { type: string }
               revision: { type: integer }
@@ -390,6 +407,10 @@ components:
               focusPaths:
                 type: array
                 items: { type: string }
+              requirements:
+                type: array
+                items: { type: string }
+              evaluate: { type: string, description: Module whose exports the milestone checks call. }
               challengeId: { type: string }
 
     PublicQuestion:
@@ -483,8 +504,9 @@ components:
         lastSuccessfulRunSource: { type: string, maxLength: 100000 }
         hintsUsed: { type: integer, minimum: 0, maximum: 4 }
         durationMs: { type: integer, minimum: 0, maximum: 86400000 }
-        # Narrow Projects V2 extension: when present, server re-links these files
-        # with @code-trainer/project-runtime and evaluates that graph (ignoring client source for Judgment).
+        # Projects V2: required for application-project milestones. The server
+        # validates paths/caps, adds authored checks, re-links the graph with
+        # @code-trainer/project-runtime, and ignores client `source` for Judgment.
         projectId: { type: string, maxLength: 128 }
         projectFiles:
           type: array
@@ -556,6 +578,49 @@ components:
           type: object
           description: Strictly validated server-side by @code-trainer/telemetry-contract for the selected event name; source/code fields do not exist in that contract.
           additionalProperties: true
+
+    ProjectSnapshot:
+      description: >-
+        Versioned JSON snapshot of a Projects V2 workspace (schemaVersion 1).
+        The server validates paths, reserved folders and size caps.
+      type: object
+      additionalProperties: false
+      required: [schemaVersion, projectId, contentRevision, files, openPaths, activePath, updatedAt]
+      properties:
+        schemaVersion: { type: integer, enum: [1] }
+        projectId: { type: string, maxLength: 128 }
+        contentRevision: { type: integer, minimum: 1 }
+        files:
+          type: array
+          maxItems: 32
+          items:
+            type: object
+            additionalProperties: false
+            required: [path, content]
+            properties:
+              path: { type: string, minLength: 1, maxLength: 180 }
+              content: { type: string, maxLength: 32768 }
+        directories:
+          type: array
+          maxItems: 64
+          items: { type: string, minLength: 1, maxLength: 180 }
+        openPaths:
+          type: array
+          maxItems: 32
+          items: { type: string, minLength: 1, maxLength: 180 }
+        activePath: { type: string, minLength: 1, maxLength: 180 }
+        milestoneId: { type: string, maxLength: 128 }
+        updatedAt: { type: string, format: date-time }
+
+    ProjectDraft:
+      type: object
+      additionalProperties: false
+      required: [projectId, version, snapshot, updatedAt]
+      properties:
+        projectId: { type: string }
+        version: { type: integer, minimum: 1 }
+        snapshot: { $ref: '#/components/schemas/ProjectSnapshot' }
+        updatedAt: { type: string, format: date-time }
 
     AnonymousDraftInput:
       type: object
@@ -1036,6 +1101,65 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: '#/components/schemas/AnonymousDraftInput' }
+
+  /project-drafts/{projectId}:
+    get:
+      operationId: getProjectDraft
+      tags: [progress]
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 128 }
+      responses:
+        '200':
+          description: Current authenticated multi-file project draft, or null
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    oneOf:
+                      - $ref: '#/components/schemas/ProjectDraft'
+                      - type: 'null'
+    put:
+      operationId: putProjectDraft
+      tags: [progress]
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 128 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [snapshot, baseVersion]
+              properties:
+                snapshot: { $ref: '#/components/schemas/ProjectSnapshot' }
+                baseVersion:
+                  description: Version the client last saw; null when creating. A mismatch returns 409.
+                  oneOf:
+                    - type: integer
+                      minimum: 1
+                    - type: 'null'
+      responses:
+        '200':
+          description: Stored draft with its new version
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ProjectDraft' }
+        '409':
+          description: Stale write — another device saved a newer version first
 
   /modes/{mode}:
     get:

@@ -57,11 +57,21 @@ export function basename(path: string): string {
   return normalized.slice(index + 1)
 }
 
+/** Resolve a module specifier against the importing file; `..` may not climb above the project root. */
 export function joinProjectPath(fromFile: string, relative: string): string {
   if (relative.startsWith('/')) return normalizeProjectPath(relative)
   const baseDir = dirname(fromFile)
-  const combined = baseDir === '/' ? `/${relative}` : `${baseDir}/${relative}`
-  return normalizeProjectPath(combined)
+  const segments = baseDir === '/' ? [] : baseDir.slice(1).split('/')
+  for (const part of relative.replace(/\\/g, '/').split('/')) {
+    if (part === '' || part === '.') continue
+    if (part === '..') {
+      if (segments.length === 0) throw new PathError(`Import climbs above the project root: ${relative}`)
+      segments.pop()
+      continue
+    }
+    segments.push(part)
+  }
+  return normalizeProjectPath(`/${segments.join('/')}`)
 }
 
 export function isDirectoryPath(path: string): boolean {

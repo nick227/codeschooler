@@ -41,7 +41,9 @@ export interface PublicModeItem {
   kind?: 'application' | 'legacy'
   technologies?: string[]
   milestoneCount?: number
+  milestoneChallengeIds?: string[]
   buildSummary?: string
+  virtualApi?: boolean
 }
 export interface PublicModeCatalog {
   mode: ContentMode
@@ -153,10 +155,11 @@ export function getProject(id: string): Project | undefined {
   return getCache().projects.find((project) => project.id === id)
 }
 
-/** Learner-safe project projection for Projects V2 workspace (no authoring secrets). */
+/** Learner-safe project projection for the Projects V2 workspace: no solutions or fixtures. */
 export function getProjectPublic(id: string) {
   const project = getProject(id)
   if (!project) return undefined
+  const application = project.application
   return {
     id: project.id,
     revision: project.revision,
@@ -164,15 +167,18 @@ export function getProjectPublic(id: string) {
     description: project.description,
     category: project.category,
     skills: project.skills,
-    kind: project.application ? 'application' as const : 'legacy' as const,
-    application: project.application
+    kind: application ? 'application' as const : 'legacy' as const,
+    application: application
       ? {
-          difficulty: project.application.difficulty,
-          technologies: project.application.technologies,
-          buildSummary: project.application.buildSummary,
-          files: project.application.files,
-          entry: project.application.entry,
-          runtime: project.application.runtime,
+          difficulty: application.difficulty,
+          technologies: application.technologies,
+          buildSummary: application.buildSummary,
+          outcomes: application.outcomes,
+          files: application.files ?? [],
+          checkFiles: application.checkFiles ?? [],
+          entry: application.entry,
+          runtime: application.runtime,
+          defaultOpen: application.defaultOpen ?? project.milestones[0]?.focusPaths ?? [application.entry.js],
         }
       : undefined,
     milestones: project.milestones.map((milestone) => ({
@@ -180,10 +186,21 @@ export function getProjectPublic(id: string) {
       revision: milestone.revision,
       title: milestone.title,
       summary: milestone.summary,
-      focusPaths: milestone.focusPaths,
+      focusPaths: milestone.focusPaths ?? [],
+      requirements: milestone.requirements ?? [],
+      evaluate: milestone.evaluate ?? application?.entry.js ?? '/js/main.js',
       challengeId: milestone.challenge.id,
     })),
   }
+}
+
+/** Locate the application project + milestone that owns a challenge id. */
+export function getProjectMilestoneByChallenge(challengeId: string) {
+  for (const project of getCache().projects) {
+    const index = project.milestones.findIndex((milestone) => milestone.challenge.id === challengeId)
+    if (index !== -1) return { project, milestone: project.milestones[index]!, index }
+  }
+  return undefined
 }
 
 export function listInterviewProblems(): InterviewProblem[] {
@@ -247,7 +264,9 @@ export function listModeItems(mode: ContentMode): PublicModeCatalog {
         difficulty: project.application?.difficulty,
         technologies: project.application?.technologies,
         milestoneCount: project.milestones.length,
+        milestoneChallengeIds: project.milestones.map((milestone) => milestone.challenge.id),
         buildSummary: project.application?.buildSummary ?? project.description,
+        virtualApi: project.application?.runtime.virtualApi ?? false,
       })),
     }
   }

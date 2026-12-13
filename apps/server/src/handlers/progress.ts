@@ -1,3 +1,5 @@
+import type { ProjectSnapshot } from '@code-trainer/project-runtime'
+import { ProjectDraftService } from '../services/ProjectDraftService'
 import type { Progress } from '@code-trainer/db'
 import { ProgressService, type AttemptInput } from '../services/ProgressService'
 import { ContinuityService, type MergeInput, type TelemetryInput } from '../services/ContinuityService'
@@ -81,4 +83,15 @@ export async function listProgress(request: any, reply: any) {
 
 export async function getProgressSummary(request: any, reply: any) {
   return reply.send({ data: await progressService.getSummary(request.user.id) })
+}
+
+const projectDraftService = new ProjectDraftService()
+
+export async function getProjectDraft(request: any, reply: any) {
+  return reply.send({ data: await projectDraftService.get(request.user.id, request.params.projectId) })
+}
+
+export async function putProjectDraft(request: any, reply: any) {
+  const body = request.body as { snapshot: ProjectSnapshot; baseVersion: number | null }
+  return reply.send({ data: await projectDraftService.put(request.user.id, request.params.projectId, body.snapshot, body.baseVersion) })
 }

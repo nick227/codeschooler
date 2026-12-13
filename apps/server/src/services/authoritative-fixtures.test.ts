@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AuthoritativeEvaluationService } from './AuthoritativeEvaluationService'
-import { listInterviewProblems, listProjects, listSectionsForTrack } from '@code-trainer/learning-engine'
+import { getChallenge, listInterviewProblems, listProjectCumulativeFixtures, listProjects, listSectionsForTrack } from '@code-trainer/learning-engine'
 describe('authoritative server-side evaluation for authored fixtures', () => {
   const challenges = [
     ...listSectionsForTrack('javascript-fundamentals').flatMap((s) => s.lessons.flatMap((l) => l.challenges)),
@@ -10,13 +10,14 @@ describe('authoritative server-side evaluation for authored fixtures', () => {
 
   for (const ch of challenges) {
     const sourceSample = String(ch.authoring.referenceSolution || '')
-    const containsAsync = /\bPromise\b|\.then\(|\basync\b|\bawait\b|setTimeout\(|setInterval\(/.test(sourceSample)
+    const usesTimers = /setTimeout\(|setInterval\(/.test(sourceSample)
     // DOM challenges run inside QuickJS with an in-isolate document prelude.
-    // Timer/async challenges still need a different server runtime.
+    // Promise/async probes settle when the isolate drains pending jobs.
+    // Timer challenges still need a different server runtime.
     const supportsServer =
       (ch.runtime.environment === 'worker' || ch.runtime.environment === 'dom') &&
       !ch.runtime.capabilities.timers &&
-      !containsAsync
+      !usesTimers
     const testFn = supportsServer ? it : it.skip
     testFn(`${ch.id} passes authoritative evaluation fixtures`, async () => {
       // supply lastSuccessfulRunSource when challenge requiresRun so server marks complete
@@ -36,5 +37,17 @@ describe('authoritative server-side evaluation for authored fixtures', () => {
         expect(r.complete, `${ch.id} rejected ${fixture.name} unexpectedly passed`).toBe(false)
       }
     })
+  }
+})
+
+describe('authoritative cumulative milestones for application projects', () => {
+  const service = new AuthoritativeEvaluationService()
+  for (const project of listProjects()) {
+    for (const fixture of listProjectCumulativeFixtures(project)) {
+      it(`${project.id}: ${fixture.name}`, async () => {
+        const result = await service.check(fixture.source, getChallenge(fixture.challengeId)!)
+        expect(result.complete, JSON.stringify(result.outcomes.filter((outcome) => !outcome.passed).map((outcome) => outcome.label))).toBe(true)
+      })
+    }
   }
 })

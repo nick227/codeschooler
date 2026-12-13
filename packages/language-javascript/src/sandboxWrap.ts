@@ -91,8 +91,18 @@ function probeStatements(prefix: string, probes: string[], awaitProbes: boolean)
       (expr) => `
       try {
         let ${n('probeValue')} = ${expr};
-        ${awaitProbes ? `if (${n('probeValue')} && typeof ${n('probeValue')}.then === "function") { ${n('probeValue')} = await ${n('probeValue')}; }` : ''}
-        ${n('probes')}[${JSON.stringify(expr)}] = { ok: true, value: ${n('toJsonSafe')}(${n('probeValue')}) };
+        ${awaitProbes
+          ? `if (${n('probeValue')} && typeof ${n('probeValue')}.then === "function") { ${n('probeValue')} = await ${n('probeValue')}; }
+        ${n('probes')}[${JSON.stringify(expr)}] = { ok: true, value: ${n('toJsonSafe')}(${n('probeValue')}) };`
+          : `if (${n('probeValue')} && typeof ${n('probeValue')}.then === "function") {
+          ${n('probes')}[${JSON.stringify(expr)}] = { ok: false, error: "Promise did not settle before the time limit" };
+          ${n('probeValue')}.then(
+            (${n('settled')}) => { ${n('probes')}[${JSON.stringify(expr)}] = { ok: true, value: ${n('toJsonSafe')}(${n('settled')}) }; },
+            (${n('rejected')}) => { ${n('probes')}[${JSON.stringify(expr)}] = { ok: false, error: ${n('rejected')} && ${n('rejected')}.message ? String(${n('rejected')}.message) : String(${n('rejected')}) }; },
+          );
+        } else {
+          ${n('probes')}[${JSON.stringify(expr)}] = { ok: true, value: ${n('toJsonSafe')}(${n('probeValue')}) };
+        }`}
       } catch (${n('probeErr')}) {
         ${n('probes')}[${JSON.stringify(expr)}] = { ok: false, error: ${n('probeErr')} && ${n('probeErr')}.message ? String(${n('probeErr')}.message) : String(${n('probeErr')}) };
       }`,
@@ -146,7 +156,9 @@ return { logs: ${n('learnerLogs')}, probes: ${n('probes')}, outputTruncated: ${n
 
 /**
  * QuickJS sync host — nonce-prefixed locals; no await (isolate is sync).
- * Evaluate as `(function () { ${program} })()`.
+ * Evaluate as `(function () { ${program} })()`. Promise-valued probes record
+ * their settled value once the host drains pending jobs
+ * (`runtime.executePendingJobs`) before dumping the returned object.
  */
 export function buildSyncProgram(source: string, probeExpressions: string[], options: SandboxWrapOptions & { localPrefix: string }): string {
   const maxOutputBytes = clampBytes(options.maxOutputBytes)

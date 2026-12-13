@@ -18,16 +18,23 @@ export type {
   VfsFileNode,
   VfsDirectoryNode,
 } from './vfs'
-export { linkProjectModules, ModuleResolutionError } from './linker'
-export type { LinkResult } from './linker'
-export { buildPreviewDocument } from './preview'
-export type { PreviewDocumentOptions } from './preview'
+export { linkProjectModules, mapLinkedLine, checkModuleSyntax, ModuleResolutionError } from './linker'
+export type { ModuleSyntaxDiagnostic } from './linker'
+export type { LinkResult, LinkOptions } from './linker'
+export { buildPreviewDocument, buildPreview } from './preview'
+export type { PreviewDocumentOptions, PreviewBuildResult } from './preview'
 export { createLocalProjectDraftStore, assertValidSnapshot } from './draftStore'
 export type { ProjectDraftStore } from './draftStore'
 export {
-  TIP_CALCULATOR_PROJECT_ID,
-  TIP_CALCULATOR_STARTER_FILES,
-  tipCalculatorEntryForChallenge,
-} from './tipCalculatorStarter'
-export { resolveProjectEvaluationSource } from './resolveSource'
-export type { ProjectEvaluationSource } from './resolveSource'
+  CHECKS_PREFIX,
+  RESERVED_PREFIXES,
+  isReservedProjectPath,
+  VIRTUAL_PROJECT_SPECIFIER,
+  assertLearnerFiles,
+  buildEvaluationVfs,
+  resolveProjectEvaluationSource,
+  overlayProjectFiles,
+  projectSnapshotBytes,
+} from './project'
+export type { ProjectRuntimeDefinition, ProjectRuntimeCapabilities, ProjectEvaluationSource } from './project'
+export { VIRTUAL_SERVER_SPECIFIER, VIRTUAL_SERVER_SOURCE } from './virtualServer'

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { ChallengeSchema } from './challenge'
-import { ProjectApplicationSchema } from './projectApplication'
+import { ProjectApplicationSchema, ProjectMilestoneFixturesSchema } from './projectApplication'
 
 export const DifficultySchema = z.enum(['beginner', 'easy', 'medium', 'hard'])
 
@@ -31,6 +31,13 @@ export const ProjectMilestoneSchema = z.object({
   summary: z.string().min(1),
   /** Paths the learner should focus for this milestone (Projects V2). */
   focusPaths: z.array(z.string().min(1)).optional(),
+  /** Module whose exports the milestone checks call (usually /__checks__/<name>.js). */
+  evaluate: z.string().min(1).optional(),
+  /** Requirements shown as a checklist in the project workspace. */
+  requirements: z.array(z.string().min(1)).max(8).optional(),
+  /** Explanation that accompanies the worked solution (hint level 4). */
+  solutionNotes: z.string().min(1).optional(),
+  fixtures: ProjectMilestoneFixturesSchema.optional(),
   challenge: ChallengeSchema,
 })
 export type ProjectMilestone = z.infer<typeof ProjectMilestoneSchema>
