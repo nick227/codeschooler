@@ -58,6 +58,8 @@ export interface AnswerLike {
   text?: string
   inputMode?: 'text' | 'voice'
   stageSelections?: string[][]
+  /** Browser check results, sent only for anonymous coding answers. */
+  checks?: boolean[]
 }
 
 export interface CoachingLike {

@@ -15,7 +15,11 @@ function correctAnswer(itemId: string): InterviewResponseInput {
     const selected = 'correctOptionIds' in answer ? answer.correctOptionIds : 'value' in answer ? [String(answer.value)] : 'orderedItemIds' in answer ? answer.orderedItemIds : answer.pairs.map((pair) => `${pair.leftId}:${pair.rightId}`)
     return { ...base, answer: { selected } }
   }
-  if (item.format === 'coding') return { ...base, answer: { source: getChallenge(item.challengeId!)!.authoring.acceptedSolutions[0]!.source } }
+  if (item.format === 'coding') {
+    const challenge = getChallenge(item.challengeId!)!
+    // An accepted solution passes every check in the browser too.
+    return { ...base, answer: { source: challenge.authoring.acceptedSolutions[0]!.source, checks: challenge.checks.map(() => true) } }
+  }
   if (item.format === 'short-response') return { ...base, answer: { text: item.keyPoints!.map((point) => point.terms[0]).join(' and '), inputMode: 'text' } }
   return {
     ...base,
@@ -42,43 +46,62 @@ async function curriculumCounts(userId: string) {
 
 describe('interview judgment (I05/I07)', () => {
   it('evaluates choice answers deterministically and coaches only on request', async () => {
-    const right = await interviews.evaluate(correctAnswer('iq-fe-event-loop-order'), false)
+    const right = await interviews.evaluate(correctAnswer('iq-fe-event-loop-order'), false, 'authoritative')
     expect(right).toMatchObject({ result: 'correct', score: 1, evaluatedBy: 'deterministic' })
     expect(right.coach).toBeUndefined()
-    const wrong = await interviews.evaluate({ ...correctAnswer('iq-fe-event-loop-order'), answer: { selected: ['abcd'] } }, true)
+    const wrong = await interviews.evaluate({ ...correctAnswer('iq-fe-event-loop-order'), answer: { selected: ['abcd'] } }, true, 'authoritative')
     expect(wrong).toMatchObject({ result: 'incorrect', coach: { correctAnswer: ['A D C B'] } })
     expect(wrong.coach?.explanation).toMatch(/microtask/)
   })
 
+  it('never executes anonymous coding answers on the server; it records browser checks as practice', async () => {
+    const itemId = 'learn:js-array-filter-evens-121'
+    const service = new InterviewService()
+    const authority = (service as unknown as { authority: { check: (...args: unknown[]) => unknown } }).authority
+    let executed = 0
+    const original = authority.check.bind(authority)
+    authority.check = (...args: unknown[]) => { executed++; return original(...args) }
+    const checks = getChallenge('js-array-filter-evens-121')!.checks.map(() => true)
+    const reported = await service.evaluate({ ...correctAnswer(itemId), answer: { source: 'garbage', checks } }, true, 'browser')
+    expect(reported).toMatchObject({ result: 'correct', evaluatedBy: 'browser' })
+    const none = await service.evaluate({ ...correctAnswer(itemId), answer: { source: 'garbage' } }, false, 'browser')
+    expect(none).toMatchObject({ result: 'incorrect', score: 0, evaluatedBy: 'browser' })
+    expect(executed).toBe(0)
+    // Saving to an account re-runs the authority and ignores the claimed checks.
+    const authoritative = await service.evaluate({ ...correctAnswer(itemId), answer: { source: 'garbage', checks } }, false, 'authoritative')
+    expect(authoritative.result).not.toBe('correct')
+    expect(executed).toBe(1)
+  })
+
   it('evaluates referenced Learn coding challenges in the QuickJS authority', async () => {
     const itemId = 'learn:js-array-filter-evens-121'
-    const pass = await interviews.evaluate(correctAnswer(itemId), true)
+    const pass = await interviews.evaluate(correctAnswer(itemId), true, 'authoritative')
     expect(pass).toMatchObject({ result: 'correct', evaluatedBy: 'authoritative' })
     expect(pass.coach?.checks?.every((check) => check.passed)).toBe(true)
     expect(pass.coach?.learnHref).toMatch(/^\/learn\/.+\/js-array-filter-evens-121$/)
     const rejected = getChallenge('js-array-filter-evens-121')!.authoring.rejectedSolutions[0]!.source
-    const fail = await interviews.evaluate({ ...correctAnswer(itemId), answer: { source: rejected } }, true)
+    const fail = await interviews.evaluate({ ...correctAnswer(itemId), answer: { source: rejected } }, true, 'authoritative')
     expect(fail.result).not.toBe('correct')
     expect(fail.coach?.checks?.some((check) => !check.passed)).toBe(true)
   })
 
   it('scores short responses by key-point coverage and returns the model answer', async () => {
-    const full = await interviews.evaluate(correctAnswer('iq-fe-short-event-delegation'), true)
+    const full = await interviews.evaluate(correctAnswer('iq-fe-short-event-delegation'), true, 'authoritative')
     expect(full).toMatchObject({ result: 'correct', evaluatedBy: 'keywords', detail: { keyPointsCovered: 3, keyPointsTotal: 3 } })
-    const partial = await interviews.evaluate({ ...correctAnswer('iq-fe-short-event-delegation'), answer: { text: 'I would add one listener on the parent element.' } }, true)
+    const partial = await interviews.evaluate({ ...correctAnswer('iq-fe-short-event-delegation'), answer: { text: 'I would add one listener on the parent element.' } }, true, 'authoritative')
     expect(partial.result).toBe('incorrect')
     expect(partial.coach?.keyPoints?.filter((point) => point.covered)).toHaveLength(1)
     expect(partial.coach?.modelAnswer).toMatch(/bubbling/)
   })
 
   it('scores design stages and the wrap-up', async () => {
-    const result = await interviews.evaluate(correctAnswer('iq-fe-design-infinite-feed'), true)
+    const result = await interviews.evaluate(correctAnswer('iq-fe-design-infinite-feed'), true, 'authoritative')
     expect(result.result).toBe('correct')
     expect(result.coach?.stages?.every((stage) => stage.correct)).toBe(true)
   })
 
   it('records skips without judging them', async () => {
-    expect(await interviews.evaluate({ ...correctAnswer('iq-fe-event-loop-order'), skipped: true, answer: {} }, false)).toMatchObject({ result: 'skipped', evaluatedBy: 'none' })
+    expect(await interviews.evaluate({ ...correctAnswer('iq-fe-event-loop-order'), skipped: true, answer: {} }, false, 'authoritative')).toMatchObject({ result: 'skipped', evaluatedBy: 'none' })
   })
 
   it('serves authored hints one level at a time', () => {

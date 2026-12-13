@@ -34,6 +34,8 @@ export interface InterviewAnswer {
   inputMode?: 'text' | 'voice'
   edited?: boolean
   stageSelections?: string[][]
+  /** Browser check results for anonymous coding answers; never trusted for signed-in sessions. */
+  checks?: boolean[]
 }
 export interface InterviewResponseInput {
   itemId: string
@@ -58,7 +60,7 @@ export interface InterviewEvaluation {
   itemId: string
   result: InterviewResult
   score: number
-  evaluatedBy: 'deterministic' | 'authoritative' | 'keywords' | 'none'
+  evaluatedBy: 'deterministic' | 'authoritative' | 'browser' | 'keywords' | 'none'
   detail: { checksPassed?: number; checksTotal?: number; checkResults?: boolean[]; keyPointsCovered?: number; keyPointsTotal?: number; error?: string }
   coach?: InterviewCoaching
   duplicate?: boolean
@@ -74,6 +76,12 @@ export interface InterviewLocalInput {
 const MAX_TRANSCRIPT_BYTES = 256 * 1024
 const notFound = () => ({ statusCode: 404, message: 'Interview session not found' })
 const badRequest = (message: string) => ({ statusCode: 400, message })
+
+/** Browser check results never reach storage: the server computed its own. */
+function withoutClientChecks(answer: InterviewResponseInput["answer"]) {
+  const { checks: _checks, ...rest } = answer
+  return rest
+}
 
 function resultForScore(score: number): InterviewResult {
   if (score >= 0.999) return 'correct'
@@ -166,13 +174,20 @@ export class InterviewService {
 
   // ── Judgment ──────────────────────────────────────────────────────────────
 
-  async evaluate(input: InterviewResponseInput, coach: boolean): Promise<InterviewEvaluation> {
+  /**
+   * Judgment for one response. `execution` decides who runs coding answers:
+   * 'authoritative' (signed-in sessions and saving to an account) runs the
+   * server's QuickJS authority; 'browser' (anonymous practice) records the
+   * browser's check results and never executes code on the server, so the
+   * public endpoints carry no execution cost (docs/25 §10).
+   */
+  async evaluate(input: InterviewResponseInput, coach: boolean, execution: 'authoritative' | 'browser'): Promise<InterviewEvaluation> {
     const item = requireItem(input.itemId)
-    const evaluation = await this.judge(item, input)
+    const evaluation = await this.judge(item, input, execution)
     return coach ? { ...evaluation, coach: this.coachFor(item, input, evaluation) } : evaluation
   }
 
-  private async judge(item: ResolvedInterviewItem, input: InterviewResponseInput): Promise<InterviewEvaluation> {
+  private async judge(item: ResolvedInterviewItem, input: InterviewResponseInput, execution: 'authoritative' | 'browser'): Promise<InterviewEvaluation> {
     const base = { itemId: item.id }
     if (input.skipped) return { ...base, result: 'skipped', score: 0, evaluatedBy: 'none', detail: {} }
     const answer = input.answer
@@ -183,11 +198,18 @@ export class InterviewService {
     if (item.format === 'coding') {
       const challenge = getChallenge(item.challengeId!)
       if (!challenge) throw { statusCode: 404, message: `Unknown challenge ${item.challengeId}` }
+      const total = Math.max(1, challenge.checks.length)
+      if (execution === 'browser') {
+        const reported = challenge.checks.map((_check, index) => answer.checks?.[index] === true)
+        const passed = reported.filter(Boolean).length
+        const complete = challenge.checks.length > 0 && passed === challenge.checks.length
+        const score = complete ? 1 : passed / total
+        return { ...base, result: complete ? 'correct' : resultForScore(Math.min(score, 0.99)), score, evaluatedBy: 'browser', detail: { checksPassed: passed, checksTotal: total, checkResults: reported } }
+      }
       // Interviews don't gate on a prior Run, so pass the source as its own last successful run.
       const source = answer.source ?? ''
       const checked = await this.authority.check(source, challenge, source)
       const passed = checked.outcomes.filter((outcome) => outcome.passed).length
-      const total = Math.max(1, challenge.checks.length)
       const score = checked.complete ? 1 : passed / total
       return {
         ...base,
@@ -338,7 +360,7 @@ export class InterviewService {
     const evaluations = new Map<string, InterviewEvaluation>()
     for (const response of input.responses) {
       if (!allowed.has(response.itemId)) throw badRequest(`Item ${response.itemId} is not part of this interview`)
-      evaluations.set(response.itemId, await this.evaluate(response, true))
+      evaluations.set(response.itemId, await this.evaluate(response, true, 'browser'))
     }
     return { ...this.buildReview(input.plan, input.responses, evaluations, capTranscript(input.transcript)), ...(input.startedAt ? { startedAt: input.startedAt } : {}) }
   }
@@ -433,11 +455,11 @@ export class InterviewService {
       const evaluation = this.recorded(existing).evaluation
       return { ...evaluation, ...(options.mode === 'guided' ? { coach: this.coachFor(item, this.recorded(existing), evaluation) } : {}), duplicate: true }
     }
-    const evaluation = await this.evaluate(input, false)
+    const evaluation = await this.evaluate(input, false, 'authoritative')
     try {
       await db.interviewResponse.create({
         data: {
-          sessionId, itemId: item.id, itemRevision: item.revision, format: item.format, answer: input.answer as never, skipped: input.skipped,
+          sessionId, itemId: item.id, itemRevision: item.revision, format: item.format, answer: withoutClientChecks(input.answer) as never, skipped: input.skipped,
           result: evaluation.result, score: evaluation.score, evaluatedBy: evaluation.evaluatedBy, detail: evaluation.detail as never,
           hintsUsed: input.hintsUsed, durationMs: input.durationMs,
         },
@@ -499,10 +521,10 @@ export class InterviewService {
       if (!allowed.has(response.itemId) || seen.has(response.itemId)) throw badRequest(`Item ${response.itemId} is not part of this interview`)
       seen.add(response.itemId)
       const item = requireItem(response.itemId)
-      const evaluation = await this.evaluate(response, false)
+      const evaluation = await this.evaluate(response, false, 'authoritative')
       evaluations.push({ itemId: item.id, evaluation, hintsUsed: response.hintsUsed })
       rows.push({
-        itemId: item.id, itemRevision: item.revision, format: item.format, answer: response.answer as never, skipped: response.skipped,
+        itemId: item.id, itemRevision: item.revision, format: item.format, answer: withoutClientChecks(response.answer) as never, skipped: response.skipped,
         result: evaluation.result, score: evaluation.score, evaluatedBy: evaluation.evaluatedBy, detail: evaluation.detail as never,
         hintsUsed: response.hintsUsed, durationMs: response.durationMs,
       })

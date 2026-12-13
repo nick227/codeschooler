@@ -2,6 +2,7 @@
 
 **Date:** 2026-12-13 · **Status:** approved (refinements in §0) · **Supersedes:** the Interview sections of older product docs.
 **Research:** [`research/browser-speech.md`](research/browser-speech.md)
+**Release report:** [`26-interview-v2-release.md`](26-interview-v2-release.md)
 
 Interview V2 is a virtual technical interview simulator. A candidate picks
 or configures an interview. A clearly identified virtual interviewer asks
@@ -605,9 +606,17 @@ JavaScript, standard length) before voice and breadth.
 - The server plans sessions and holds the plan.
 - Answers, explanations and model answers are never in the client before a
   response is recorded (learner-safe projection).
-- Coding results are re-evaluated in QuickJS; the client's pass count is
-  ignored.
-- Responses are idempotent per (session, index), and late or duplicate
+- Signed-in coding results are evaluated in the server's QuickJS
+  authority; any client pass count is ignored and never stored.
+- Anonymous (local) interviews are practice only and are never persisted on
+  the server, so their coding answers are checked in the browser sandbox,
+  the same trust model as anonymous Learn. The public interview endpoints
+  never execute learner code (`evaluatedBy: browser`). Saving a local
+  interview to an account re-evaluates every response in QuickJS.
+- Answer options, ordering items and matching choices are shuffled in the
+  projection, seeded by plan and item, so authored order never reveals the
+  answer and the room and review agree.
+- Responses are idempotent per (session, item), and late or duplicate
   submissions are rejected.
 
 **Isolation**

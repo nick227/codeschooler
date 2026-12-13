@@ -10,6 +10,7 @@ import {
   type InterviewState,
 } from '@code-trainer/interview-engine'
 import { interviewApi, type InterviewEvaluation, type InterviewResponseInput, type InterviewScript } from '@code-trainer/sdk'
+import { runBrowserChecks } from './activities/codingChecks'
 import { interviewStore, isLocalSessionId } from './interviewStore'
 
 type Loaded = { script: InterviewScript; state: InterviewState; startedAt: string }
@@ -102,8 +103,18 @@ export function useInterviewRoom(sessionId: string) {
     const current = state?.current
     if (!state || !current || state.phase !== 'asking') return
     const asked = state.askedAt[current.itemId]
-    apply(skipped ? { type: 'skip', at: now() } : { type: 'submit', answer, at: now() })
+    const item = scriptRef.current ? itemFor(scriptRef.current, current) : undefined
     setBusy(true)
+    // Anonymous coding answers are checked here in the browser sandbox; signed-in
+    // sessions are judged by the server's QuickJS authority instead.
+    if (local && !skipped && item?.format === 'coding' && item.challenge && answer.source !== undefined) {
+      try {
+        answer = { ...answer, checks: (await runBrowserChecks(item.challenge as never, answer.source)).checks.map((check) => check.passed) }
+      } catch {
+        answer = { ...answer, checks: [] }
+      }
+    }
+    apply(skipped ? { type: 'skip', at: now() } : { type: 'submit', answer, at: now() })
     try {
       const evaluation = await evaluate({
         itemId: current.itemId,
@@ -118,7 +129,7 @@ export function useInterviewRoom(sessionId: string) {
     } finally {
       setBusy(false)
     }
-  }, [apply, evaluate])
+  }, [apply, evaluate, local])
 
   const finish = useCallback(async (state: InterviewState | undefined) => {
     if (!state || state.phase !== 'complete' || local) return

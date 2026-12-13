@@ -204,6 +204,14 @@ Interviews live under `content/interview/` (spec: `docs/25-interview-v2-spec.md`
   - `correct`, `incorrect`, `partial`, `answered`
   - `passed` or `failed` for coding
   - `selected:<optionId>`
+- **Option order doesn't matter.** Write options in any order; the room
+  shuffles options, ordering items and matching choices per interview.
+- **Model answers must pass their own checklist.** A test
+  (`packages/evaluators/src/__tests__/questions.test.ts`) fails if a
+  `modelAnswer` doesn't hit at least one term of every key point. Terms match
+  word prefixes, so `bubbl` matches "bubbles" and "bubbling".
+- **YAML gotchas.** Quote or spell out option ids that look like numbers or
+  booleans (`24`, `true`, `no`); use `twenty-four`, `prints-true`.
 - **Coverage.** `pnpm content:gate` dry-runs every blueprint at every
   advertised seniority and length (and for each custom subject). A section
   that can't be filled fails the gate: author more items or lower its count.

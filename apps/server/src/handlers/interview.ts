@@ -11,7 +11,7 @@ export async function createInterviewPlan(request: any, reply: any) {
   return reply.status(201).send({ data: interviews.script(interviews.plan(request.body)) })
 }
 export async function evaluateInterviewResponse(request: any, reply: any) {
-  return reply.send({ data: await interviews.evaluate(request.body.response, request.body.coach) })
+  return reply.send({ data: await interviews.evaluate(request.body.response, request.body.coach, 'browser') })
 }
 export async function getInterviewHint(request: any, reply: any) {
   return reply.send({ data: interviews.hint(request.body.itemId, request.body.level) })

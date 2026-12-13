@@ -44,7 +44,7 @@ async function main() {
   }
   const body = input()
   if (command === 'plan') return void process.stdout.write(JSON.stringify(service.script(service.plan(body))))
-  if (command === 'evaluate') return void process.stdout.write(JSON.stringify(await service.evaluate(body.response, body.coach)))
+  if (command === 'evaluate') return void process.stdout.write(JSON.stringify(await service.evaluate(body.response, body.coach, 'browser')))
   if (command === 'hint') return void process.stdout.write(JSON.stringify(service.hint(body.itemId, body.level)))
   if (command === 'review') return void process.stdout.write(JSON.stringify(await service.reviewLocal(body)))
   throw new Error(`unknown command ${command}`)

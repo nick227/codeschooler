@@ -1,0 +1,18 @@
+import { checkChallenge } from '@code-trainer/evaluators'
+import { DEFAULT_RUNTIME_MANIFEST } from '@code-trainer/language-javascript'
+import type { InterviewItemData } from '@code-trainer/sdk'
+
+type Challenge = NonNullable<InterviewItemData['challenge']>
+
+/** Runs a coding answer in the browser sandbox (disposable Worker) and reports each check. */
+export async function runBrowserChecks(challenge: Challenge, source: string) {
+  const runtime = challenge.runtime ?? DEFAULT_RUNTIME_MANIFEST
+  const result = await checkChallenge(source, challenge as never, {
+    lastSuccessfulRunSource: source,
+    executionOptions: { timeoutMs: runtime.timeoutMs, maxOutputBytes: runtime.maxOutputBytes, capabilities: runtime.capabilities },
+  })
+  return {
+    result,
+    checks: challenge.checks.map((check, index) => ({ label: check.label ?? `Check ${index + 1}`, passed: result.outcomes[index]?.passed ?? false })),
+  }
+}

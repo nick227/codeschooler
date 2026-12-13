@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { checkChallenge } from '@code-trainer/evaluators'
-import { DEFAULT_RUNTIME_MANIFEST } from '@code-trainer/language-javascript'
 import type { InterviewItemData } from '@code-trainer/sdk'
 import { EditorSurface } from '../../workspace/EditorSurface'
 import { loadInterviewDraft, saveInterviewDraft } from '../interviewStore'
+import { runBrowserChecks } from './codingChecks'
 import { RichText } from './RichText'
 
 type RunState = { status: 'idle' | 'running' } | { status: 'done'; logs: string[]; error?: string; checks: Array<{ label: string; passed: boolean }> }
@@ -39,12 +38,7 @@ export function CodingActivity({ sessionId, item, disabled, onDraft, onSubmit, o
     if (disabled || run.status === 'running') return
     saveInterviewDraft(sessionId, item.id, source)
     setRun({ status: 'running' })
-    const runtime = challenge.runtime ?? DEFAULT_RUNTIME_MANIFEST
-    const result = await checkChallenge(source, challenge as never, {
-      lastSuccessfulRunSource: source,
-      executionOptions: { timeoutMs: runtime.timeoutMs, maxOutputBytes: runtime.maxOutputBytes, capabilities: runtime.capabilities },
-    })
-    const checks = challenge.checks.map((check, index) => ({ label: check.label ?? `Check ${index + 1}`, passed: result.outcomes[index]?.passed ?? false }))
+    const { result, checks } = await runBrowserChecks(challenge, source)
     setRun({ status: 'done', logs: result.execution.logs ?? [], ...(result.execution.error ? { error: result.execution.error.message } : {}), checks })
     onActivity(result.execution.success ? `Ran the code: ${checks.filter((check) => check.passed).length} of ${checks.length} checks pass.` : 'Ran the code: it stopped with an error.')
   }

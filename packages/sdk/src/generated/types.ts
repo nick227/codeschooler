@@ -1278,6 +1278,8 @@ export interface components {
             /** @enum {string} */
             inputMode?: "text" | "voice";
             edited?: boolean;
+            /** @description Browser check results for anonymous (local) coding answers. Practice only; signed-in sessions ignore this and use the server's QuickJS authority. */
+            checks?: boolean[];
             stageSelections?: string[][];
         };
         InterviewResponseInput: {
@@ -1320,7 +1322,7 @@ export interface components {
             result: "correct" | "partial" | "incorrect" | "skipped";
             score: number;
             /** @enum {string} */
-            evaluatedBy: "deterministic" | "authoritative" | "keywords" | "none";
+            evaluatedBy: "deterministic" | "authoritative" | "browser" | "keywords" | "none";
             detail?: {
                 checksPassed?: number;
                 checkResults?: boolean[];
