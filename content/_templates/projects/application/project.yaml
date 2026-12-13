@@ -1,0 +1,172 @@
+# archetype: greenfield
+# Scaffolded application project. It validates and passes the gate as-is so you
+# can iterate: replace the example list app (tree: trees/__ID__/) with your own
+# files, keeping one solutions/<milestone-id>/ overlay and checks per milestone.
+# See docs/AUTHORING.md → "Application projects".
+id: __ID__
+revision: 1
+category: __MODULE__
+title: __TITLE__
+description: >-
+  TODO — one or two sentences on the working application the learner builds
+  and what they practise along the way.
+skills: [javascript.arrays, javascript.strings, javascript.conditionals, javascript.closures, javascript.dom_selection, javascript.modules_boundaries]
+application:
+  kind: application
+  difficulty: easy
+  technologies: [html, css, javascript, modules]
+  buildSummary: TODO — a one-line description of the finished app.
+  outcomes:
+    - TODO — state is kept in its own module.
+    - TODO — formatting is pure and tested separately.
+    - TODO — the page renders from state.
+  tree: __ID__
+  entry:
+    html: /index.html
+    js: /js/main.js
+    css: [/styles.css]
+  runtime:
+    network: false
+    storage: false
+    timers: false
+    dom: true
+    virtualApi: false
+  defaultOpen: [/js/store.js, /js/format.js, /js/view.js]
+milestones:
+  - id: __ID__-store
+    revision: 1
+    title: Keep State
+    summary: Store the list privately behind two functions.
+    focusPaths: [/js/store.js]
+    evaluate: /__checks__/store.js
+    requirements:
+      - createStore copies the initial items so outside changes do not leak in.
+      - all() returns a copy; add(item) appends.
+    solutionNotes: >-
+      Copying on the way in and on the way out keeps the store the only owner
+      of its array, so no other module can change state behind its back.
+      TODO — replace with notes for your first milestone.
+    challenge:
+      id: __ID__-store-001
+      revision: 1
+      language: javascript
+      title: Keep State
+      instruction: >-
+        In `js/store.js`, complete `createStore(initialItems)` so it returns
+        `all()` and `add(item)` over a private copy of the items.
+      skills: [javascript.arrays, javascript.closures]
+      guidance: supported
+      checks:
+        - {type: functionReturns, name: storeFlow, args: [], value: [a, b], label: Items can be added}
+        - {type: functionReturns, name: storeIsPrivate, args: [], value: [a], label: Outside changes do not leak into the store}
+      hints:
+        - level: 1
+          message: >-
+            Understand: the store owns its array. Nobody else should hold a
+            reference that can change it.
+        - level: 2
+          message: >-
+            Approach: copy `initialItems` into a local array inside
+            createStore, and return a copy from `all()`.
+        - level: 3
+          message: >-
+            Implement: `const items = [...initialItems]; return { all: () => [...items], add(item) { items.push(item); } };`
+      reward: {xp: 20}
+      runtime: &workerRuntime
+        environment: worker
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities: {network: false, storage: false, timers: false, dom: false}
+
+  - id: __ID__-summary
+    revision: 1
+    title: Format the Summary
+    summary: Describe how many items there are.
+    focusPaths: [/js/format.js]
+    evaluate: /__checks__/format.js
+    requirements:
+      - summary(0) is "No items", summary(1) is "1 item", other counts are "<count> items".
+    solutionNotes: >-
+      Pure formatting functions take values and return text, so they can be
+      checked without a page. Handling zero and one explicitly avoids "1 items".
+      TODO — replace with notes for your second milestone.
+    challenge:
+      id: __ID__-summary-002
+      revision: 1
+      language: javascript
+      title: Format the Summary
+      instruction: >-
+        In `js/format.js`, complete `summary(count)`.
+      skills: [javascript.strings, javascript.conditionals]
+      guidance: supported
+      checks:
+        - {type: functionReturns, name: summary, args: [0], value: No items, label: Zero items}
+        - {type: functionReturns, name: summary, args: [1], value: 1 item, label: One item is singular}
+        - {type: functionReturns, name: summary, args: [3], value: 3 items, label: Several items are plural}
+      hints:
+        - level: 1
+          message: >-
+            Understand: three cases — none, exactly one, and more than one.
+        - level: 2
+          message: >-
+            Approach: return early for zero, then choose singular or plural
+            with a conditional.
+        - level: 3
+          message: >-
+            Implement: `if (count === 0) return 'No items'; return count === 1 ? '1 item' : `${count} items`;`
+      reward: {xp: 20}
+      runtime: *workerRuntime
+    fixtures:
+      rejected:
+        - name: always plural
+          files:
+            - path: /js/format.js
+              content: |
+                export function summary(count) {
+                  return count === 0 ? 'No items' : `${count} items`;
+                }
+
+  - id: __ID__-view
+    revision: 1
+    title: Render the Page
+    summary: Show the items and the summary on the page.
+    focusPaths: [/js/view.js]
+    evaluate: /__checks__/app.js
+    requirements:
+      - render(app, items) shows one li per item in #items.
+      - "#summary shows summary(items.length)."
+    solutionNotes: >-
+      The view only turns state into DOM; it does not own data. replaceChildren
+      clears and fills the list in one step, so rendering twice never
+      duplicates items. TODO — replace with notes for your final milestone.
+    challenge:
+      id: __ID__-view-003
+      revision: 1
+      language: javascript
+      title: Render the Page
+      instruction: >-
+        In `js/view.js`, complete `render(app, items)` using `summary` from
+        `js/format.js`.
+      skills: [javascript.dom_selection, javascript.arrays]
+      guidance: supported
+      checks:
+        - {type: functionReturns, name: rendersItems, args: [], value: {items: [Milk, Bread], summary: 2 items}, label: Items and summary are shown}
+        - {type: functionReturns, name: rendersEmpty, args: [], value: {items: [], summary: No items}, label: An empty list says so}
+      hints:
+        - level: 1
+          message: >-
+            Understand: the view receives items and writes them into two
+            elements — nothing else.
+        - level: 2
+          message: >-
+            Approach: map items to `li` elements and pass them to
+            `replaceChildren`, then set the summary text.
+        - level: 3
+          message: >-
+            Implement: `app.querySelector('#summary').textContent = summary(items.length);`
+      reward: {xp: 25}
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities: {network: false, storage: false, timers: false, dom: true}

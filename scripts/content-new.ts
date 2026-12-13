@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'fs'
 import { dirname, join, relative, resolve } from 'path'
 
 type Pillar = 'learn' | 'projects' | 'interview' | 'knowledge'
@@ -15,11 +15,13 @@ const ARCHETYPES: Record<Pillar, Record<string, string>> = {
     'output-prediction': 'output-prediction.yaml',
     'code-completion': 'implementation.yaml',
   },
+  // Projects are multi-file applications: the template is a YAML file plus a
+  // starter/solutions/checks tree copied to content/javascript/projects/trees/<id>/.
   projects: {
-    greenfield: 'greenfield.yaml',
-    'feature-addition': 'greenfield.yaml',
-    'bug-fixing': 'greenfield.yaml',
-    architecture: 'greenfield.yaml',
+    greenfield: 'application/project.yaml',
+    'feature-addition': 'application/project.yaml',
+    'bug-fixing': 'application/project.yaml',
+    architecture: 'application/project.yaml',
   },
   interview: {
     'coding-problem': 'coding-problem.yaml',
@@ -91,11 +93,33 @@ function main() {
     process.exit(1)
   }
 
-  const rendered = readFileSync(templatePath, 'utf8')
+  const fill = (text: string) => text
     .replaceAll('__ID__', id)
     .replaceAll('__MODULE__', moduleId)
-    .replaceAll('__TITLE__', title)
-    .replace(/^# archetype: .*$/m, `# archetype: ${archetype}`)
+    .replaceAll('__TITLE__', title ?? id)
+  const rendered = fill(readFileSync(templatePath, 'utf8')).replace(/^# archetype: .*$/m, `# archetype: ${archetype}`)
+
+  const treeTemplate = join(dirname(templatePath), 'tree')
+  const treeOut = join(ROOT, 'content/javascript/projects/trees', id)
+  if (pillar === 'projects' && existsSync(treeTemplate)) {
+    if (existsSync(treeOut) && !force) {
+      console.error(`Refusing to overwrite ${relative(ROOT, treeOut)} (pass --force)`)
+      process.exit(1)
+    }
+    const copyTree = (from: string, to: string) => {
+      for (const name of readdirSync(from)) {
+        const source = join(from, name)
+        const target = join(to, fill(name))
+        if (statSync(source).isDirectory()) copyTree(source, target)
+        else {
+          mkdirSync(dirname(target), { recursive: true })
+          writeFileSync(target, fill(readFileSync(source, 'utf8')))
+        }
+      }
+    }
+    copyTree(treeTemplate, treeOut)
+    console.log(`✓ Scaffolded application tree → ${relative(ROOT, treeOut)}`)
+  }
 
   mkdirSync(dirname(outPath), { recursive: true })
   writeFileSync(outPath, rendered)

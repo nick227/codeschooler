@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'child_process'
-import { existsSync, unlinkSync } from 'fs'
+import { existsSync, rmSync, unlinkSync } from 'fs'
 import { join, resolve } from 'path'
 import test from 'node:test'
 import { load as parseYaml } from 'js-yaml'
@@ -11,6 +11,7 @@ import {
   QuizSetSchema,
   SectionSchema,
 } from '@code-trainer/content-schema'
+import { prepareApplicationProjectRaw, validateApplicationProject } from '@code-trainer/learning-engine'
 
 const ROOT = resolve(__dirname, '..')
 
@@ -39,12 +40,17 @@ test('content:new scaffolds parse for all four pillars', () => {
     runNew(['knowledge', '--archetype', 'concept-assessment', '--id', 'zz-e2e-knowledge', '--module', 'javascript.fundamentals', '--title', 'E2E Knowledge'])
 
     SectionSchema.parse(readYaml(learnPath))
-    ProjectSchema.parse(readYaml(projectPath))
+    // Projects scaffold as a complete multi-file application that already
+    // passes structural validation (tree, overlays, checks, hint ladder).
+    const project = ProjectSchema.parse(prepareApplicationProjectRaw(readYaml(projectPath)))
+    assert.equal(project.application?.kind, 'application')
+    assert.deepEqual(validateApplicationProject(project), [])
     InterviewProblemSchema.parse(readYaml(interviewPath))
     QuizSetSchema.parse(readYaml(knowledgePath))
   } finally {
     for (const path of [learnPath, projectPath, interviewPath, knowledgePath]) {
       if (existsSync(path)) unlinkSync(path)
     }
+    rmSync(join(ROOT, 'content/javascript/projects/trees/zz-e2e-project'), { recursive: true, force: true })
   }
 })

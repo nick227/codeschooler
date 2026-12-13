@@ -15,6 +15,10 @@ export type PedagogicalCode =
   | 'hint_leak'
   | 'missing_progression'
   | 'thin_project'
+  | 'legacy_project'
+  | 'thin_application'
+  | 'no_mistake_fixture'
+  | 'instruction_without_file'
   | 'teaching_hint_shape'
 
 /** Structured pedagogical finding — gate and batch both consume this shape. */
@@ -361,6 +365,57 @@ export function findingsForCatalog(catalog: ContentCatalog): PedagogicalFinding[
         action: 'Add validation, state, DOM, or composition milestones — not a single Learn drill',
         detail: `milestones ${project.milestones.length}`,
       })
+    }
+    if (!project.application) {
+      findings.push({
+        concern: 'pedagogical',
+        severity: 'error',
+        code: 'legacy_project',
+        file: 'content/javascript/projects/',
+        itemId: project.id,
+        requirement: 'Projects are multi-file applications; single-buffer drills belong in Learn',
+        action: 'Author an application tree (starter, solutions, checks) or move the challenges into a Learn section',
+      })
+      continue
+    }
+    if (project.milestones.length < 3) {
+      findings.push({
+        concern: 'pedagogical',
+        severity: 'error',
+        code: 'thin_application',
+        file: 'content/javascript/projects/',
+        itemId: project.id,
+        requirement: 'Application projects need at least three cumulative milestones',
+        action: 'Grow the application with further milestones that build on the same files',
+        detail: `milestones ${project.milestones.length}`,
+      })
+    }
+    const authoredMistakes = project.milestones.reduce((count, milestone) => count + (milestone.fixtures?.rejected.length ?? 0), 0)
+    if (authoredMistakes === 0) {
+      findings.push({
+        concern: 'pedagogical',
+        severity: 'error',
+        code: 'no_mistake_fixture',
+        file: 'content/javascript/projects/',
+        itemId: project.id,
+        requirement: 'Each application needs at least one authored rejected fixture for a realistic mistake',
+        action: 'Add milestone fixtures.rejected with a plausible wrong tree that the checks must catch',
+      })
+    }
+    for (const milestone of project.milestones) {
+      const names = (milestone.focusPaths ?? []).map((path) => path.split('/').pop() ?? path)
+      const instruction = milestone.challenge.instruction
+      if (names.length > 0 && !names.some((name) => instruction.includes(name))) {
+        findings.push({
+          concern: 'pedagogical',
+          severity: 'warning',
+          code: 'instruction_without_file',
+          file: 'content/javascript/projects/',
+          itemId: milestone.challenge.id,
+          requirement: 'Milestone instructions should name the file the learner edits',
+          action: `Mention ${names.join(' or ')} in the instruction`,
+        })
+      }
     }
   }
 

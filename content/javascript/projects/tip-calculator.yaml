@@ -139,6 +139,55 @@ milestones:
             then the same shape for tipRate with `tipRate < 0 || tipRate > 1`.
       reward: {xp: 35}
       runtime: *workerRuntime
+    fixtures:
+      accepted:
+        - name: range helper with a single return
+          files:
+            - path: /js/calc.js
+              content: |
+                // Pure calculation logic. No DOM code belongs in this file, which keeps
+                // it easy to test and reuse.
+
+                export function calculateTotal(bill, tipRate) {
+                  return bill + bill * tipRate;
+                }
+
+                const inRange = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
+
+                export function validateTipInputs(bill, tipRate) {
+                  const error = !inRange(bill, 0, Infinity) ? 'invalid-bill' : !inRange(tipRate, 0, 1) ? 'invalid-rate' : null;
+                  return error ? { ok: false, error } : { ok: true };
+                }
+
+                export function tipBreakdown(bill, tipRate) {
+                  // Milestone 3: return { tip, total }.
+                }
+      rejected:
+        - name: rejects a zero bill
+          files:
+            - path: /js/calc.js
+              content: |
+                // Pure calculation logic. No DOM code belongs in this file, which keeps
+                // it easy to test and reuse.
+
+                export function calculateTotal(bill, tipRate) {
+                  return bill + bill * tipRate;
+                }
+
+                export function validateTipInputs(bill, tipRate) {
+                  if (!Number.isFinite(bill) || bill <= 0) {
+                    return { ok: false, error: 'invalid-bill' };
+                  }
+                  if (!Number.isFinite(tipRate) || tipRate < 0 || tipRate > 1) {
+                    return { ok: false, error: 'invalid-rate' };
+                  }
+                  return { ok: true };
+                }
+
+                export function tipBreakdown(bill, tipRate) {
+                  // Milestone 3: return { tip, total }.
+                }
+
 
   - id: js-project-tip-calculator-breakdown
     revision: 2

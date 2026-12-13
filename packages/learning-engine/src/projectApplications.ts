@@ -223,6 +223,8 @@ export function listProjectCumulativeFixtures(project: Project): ProjectCumulati
 }
 
 const MIN_SOLUTION_NOTES = 40
+/** Fewer linked modules means independent functions in separate files, not an application. */
+const MIN_LINKED_MODULES = 3
 
 /** Structural + instructional validation for one application project. */
 export function validateApplicationProject(project: Project): string[] {
@@ -257,18 +259,22 @@ export function validateApplicationProject(project: Project): string[] {
       errors.push(`${where}: ${file.path} imports a bare module specifier`)
     }
   }
-  const linkEntries = (files: ProjectFile[], label: string) => {
+  const linkEntries = (files: ProjectFile[], label: string): string[] => {
     const vfs = new VirtualFileSystem(files, { unbounded: true })
     try {
-      linkProjectModules(vfs, application.entry.js, {
+      return linkProjectModules(vfs, application.entry.js, {
         virtualApi: application.runtime.virtualApi,
         serverEntry: application.entry.server,
-      })
+      }).modulePaths
     } catch (error) {
       errors.push(`${where}: ${label} does not link from ${application.entry.js} — ${(error as Error).message}`)
+      return []
     }
   }
-  linkEntries(starter, 'starter tree')
+  const starterModules = linkEntries(starter, 'starter tree')
+  if (starterModules.length > 0 && starterModules.length < MIN_LINKED_MODULES) {
+    errors.push(`${where}: an application must connect at least ${MIN_LINKED_MODULES} local modules from ${application.entry.js} (found ${starterModules.length})`)
+  }
 
   const knownMilestones = new Set(project.milestones.map((milestone) => milestone.id))
   for (const key of Object.keys(application.solutions ?? {})) {
@@ -293,6 +299,12 @@ export function validateApplicationProject(project: Project): string[] {
     }
     linkEntries(cumulative, 'cumulative solution')
     const cumulativePaths = new Set(cumulative.map((file) => file.path))
+    // The worked solution must change a file the milestone tells the learner to edit.
+    const before = new Map((index === 0 ? starter : cumulativeSolutionFiles(project, index - 1)).map((file) => [file.path, file.content]))
+    const changed = (overlay ?? []).filter((file) => before.get(file.path) !== file.content).map((file) => file.path)
+    if (overlay && overlay.length > 0 && !(milestone.focusPaths ?? []).some((path) => changed.includes(path))) {
+      errors.push(`${label}: the worked solution changes ${changed.join(', ') || 'nothing'} but none of focusPaths (${(milestone.focusPaths ?? []).join(', ')})`)
+    }
     if (!milestone.evaluate) errors.push(`${label}: evaluate is required for application milestones`)
     else if (milestone.evaluate.startsWith(CHECKS_PREFIX)) {
       if (!(application.checkFiles ?? []).some((file) => file.path === milestone.evaluate)) {

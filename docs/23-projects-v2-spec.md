@@ -70,24 +70,54 @@ Workspace composition differs from Learn (file tree + editor + preview), while r
 
 ## Evaluation parity stance
 
-QuickJS is **not** a full browser. The pilot proves parity only for:
+QuickJS is **not** a full browser. Every application milestone is judged
+twice — by browser Judgment (Worker / opaque iframe) and by the server's
+QuickJS authority — against the same linked module graph, and the fixture
+suites prove both hosts agree for every reference, previous-milestone and
+authored fixture. Parity is claimed only for the subset below.
 
-- Linked multi-file JS modules (relative imports → single evaluation graph)
-- `functionExists` / `functionReturns` against module exports
-- Tip Calculator receipt checks via QuickJS **minimal DOM** (`document.getElementById` / `createElement` / `appendChild` / `textContent` / `id`)
+### Judgment DOM subset (QuickJS minimal DOM)
 
-### Proven limitations (needs approval to expand)
+`packages/language-javascript/src/minimalDom.ts` provides:
 
-| Limitation | Pilot behavior |
-|------------|----------------|
-| No full CSSOM / layout / events beyond minimal listeners | Interactive preview uses opaque iframe; Judgment uses minimal DOM only |
+- Elements and text nodes; a tolerant HTML parser for `innerHTML` (the harness
+  mounts `index.html`'s `<body>` via `virtual:project`'s `bodyHtml()`).
+- Attributes, `id`, `className`, `classList`, `dataset`, `hidden`, boolean
+  attributes; form controls (`value`, `checked`, `disabled`, `selected`,
+  `<select>` value), `form.reset()` and submit-on-click default actions.
+- Tree mutation: `append`, `prepend`, `appendChild`, `insertBefore`, `remove`,
+  `replaceChildren`, `cloneNode`.
+- Selectors: tag, `#id`, `.class`, `[attr]`, `[attr=value]` (and `~= |= ^= $= *=`),
+  `:checked`, `:disabled`, `:enabled`, `:first-child`, `:last-child`,
+  descendant and child combinators, comma lists; `matches` and `closest`.
+- Events with bubbling, `preventDefault`, `stopPropagation`, `new Event(type)`.
+
+### Simulated backend (`virtual:server`)
+
+`packages/project-runtime/src/virtualServer.ts` is an in-browser,
+Express-shaped HTTP simulation — **not Node.js**. It provides `createServer()`
+with `use` / `get` / `post` / `put` / `patch` / `delete`, path parameters,
+query strings, JSON bodies, middleware with `next()`, `req.get(header)`,
+`res.status / set / json / send / end / sendStatus`, standard status text, and
+404 / 500 handling. The client's `fetch` is routed to the connected app with
+simulated latency; `request(app, method, url, body, headers)` lets checks call
+routes directly. Absolute URLs are rejected, server `console` output is
+prefixed `[server]`, and data lives in memory for the life of the preview.
+Client code cannot import `/server/**`; server code cannot import client code.
+
+### Limitations
+
+| Limitation | Behavior |
+|------------|----------|
+| No layout, CSSOM, focus management, navigation or timers in Judgment | Visual behavior is verified in the real opaque preview by `e2e/project-apps.spec.ts` (Chromium + Firefox), not by checks |
+| Quoted attribute selector values containing spaces (`[aria-label="Edit Dune"]`) | Unsupported selector error; checks match `getAttribute` instead |
 | No bare npm / network imports | Linker rejects non-relative specifiers |
-| No `export *` / re-export from path | Rejected with a clear ModuleResolutionError |
-| Linked modules bind `document` from `globalThis.document` | Prelude sets `globalThis.document` for QuickJS parity with factories |
-| Authenticated Submit may send `projectFiles` | Server re-links; client `source` is ignored for Judgment when files are present |
-| Project drafts are local JSON only | Server draft merge for multi-file snapshots is deferred |
+| No `export *` / re-export from a path | Rejected with a clear ModuleResolutionError; import, then export |
+| `virtual:server` is not Node | No filesystem, sockets, streams, real crypto or persistence across reloads; password hashing in the Authentication app is an explicitly labelled teaching stand-in |
+| Authenticated Submit sends `projectFiles` | Server validates paths/sizes, re-links and re-evaluates; client `source` and results are never trusted |
 
-Any Check or preview behavior outside that subset requires an explicit follow-up approval before expanding.
+Any Check or preview behavior outside this subset requires an explicit
+follow-up decision before expanding.
 
 ---
 

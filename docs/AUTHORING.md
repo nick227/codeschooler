@@ -64,6 +64,81 @@ Templates live in `content/_templates/` (not loaded at runtime).
 
 Use archetypes as activity diversity over time — illustrative targets, not hard quotas per file.
 
+## Application projects
+
+Projects are multi-file applications that grow milestone by milestone in the
+same files. Single-buffer drills belong in Learn (gate error `legacy_project`).
+
+### Layout
+
+```
+content/javascript/projects/<id>.yaml          metadata, milestones, hints, checks
+content/javascript/projects/trees/<tree>/
+  starter/**                                   what the learner starts with
+  solutions/<milestone-id>/**                  worked-solution overlay for that milestone
+  checks/**                                    harness modules, served at /__checks__/**
+```
+
+Solutions are **cumulative overlays**: the solved tree for milestone N is
+`starter` + overlays 1…N. The loader synthesizes, for every milestone, the
+reference (solved tree through N), a rejected *previous milestone tree*
+(through N-1, so each milestone must add tested behavior), and a level-4
+worked-solution hint built from the overlay and `solutionNotes`.
+
+### YAML essentials
+
+- `application`: `kind: application`, `difficulty`, `technologies`,
+  `buildSummary`, `outcomes`, `tree`, `entry` (`html`, `js`, `css`, and
+  `server` for simulated backends), `runtime` (`dom`, `storage`,
+  `virtualApi`; `network` is always `false`), `defaultOpen`.
+- Each milestone: `focusPaths` (files the learner edits — the worked solution
+  must change at least one), `evaluate` (a `/__checks__/*.js` harness),
+  `requirements` checklist, `solutionNotes` (why, not just what), hint levels
+  1–3, `functionReturns` checks against harness exports, and optional
+  `fixtures.accepted` / `fixtures.rejected` overlays (milestone level, not under
+  `challenge`).
+- Every skill a milestone uses must appear in the project's `skills:`.
+- Labels containing commas inside flow mappings must be quoted.
+
+### Harness patterns
+
+- `import { bodyHtml, readFile, hasFile } from 'virtual:project'` is available
+  only to checks. Mount with `root.innerHTML = bodyHtml()` and call the
+  learner's exported `mountX(app, deps)`.
+- Pass fixed sample data and fake storage into the learner's code so earlier
+  milestones keep passing when the learner edits data files.
+- Async apps: `await` a short microtask loop (`for (…80) await Promise.resolve()`)
+  before reading the DOM — Judgment has no timers.
+- Simulated backends: `import { createServer } from 'virtual:server'` in
+  `/server/**`; export `app` from the server entry (auto-connected for the
+  preview). Checks build a fresh app per check and use `request(app, …)` or
+  `connect(app, { log: false })` with the learner's client. Put code both sides
+  share in `/shared/**`. Tell learners the backend is a browser simulation.
+- Stay inside the Judgment DOM subset in `docs/23-projects-v2-spec.md`.
+- Re-exports are not supported: `import { a } from '../x.js'; export { a };`.
+
+### Audit rules (validator + gate)
+
+Structural (`pnpm content:validate`): starter links from `entry.js`, connects
+≥3 local modules, no bare imports, every milestone has an overlay that links,
+its `focusPaths` exist and are changed by the overlay, `evaluate` resolves,
+hint levels 1–3 exist, `solutionNotes` ≥40 characters, ≥2 checks.
+Pedagogical (`pnpm content:gate`): ≥3 milestones, ≥1 authored rejected fixture
+per project (a realistic mistake), and a warning when an instruction does not
+name the file to edit. Behavioral: every reference passes and every rejected
+fixture fails in both browser Judgment and QuickJS.
+
+### Workflow
+
+1. Write `starter/`, then each `solutions/<milestone>/` overlay, then `checks/`.
+2. `pnpm content:validate` and `pnpm exec tsx scripts/project-debug.ts <project-id>`
+   (shows each fixture's result and each check's actual value).
+3. Fixture suites: `packages/evaluators` `curriculum-fixtures.test.ts` and
+   `apps/server` `authoritative-fixtures.test.ts`.
+4. Add a scenario to `apps/web/e2e/project-apps.spec.ts` that drives the solved
+   app in the real preview.
+5. `pnpm content:gate` before merge.
+
 ## Checklist before merge
 
 1. Replace every `TODO` in the scaffolded file.
@@ -72,7 +147,7 @@ Use archetypes as activity diversity over time — illustrative targets, not har
 4. Interview requires an authored `pattern`.
 5. Challenges need accepted + rejected authoring fixtures and a working reference solution. Do not endorse objective-bypassing accepted fixtures; if the evaluator cannot reject a bypass, document the limitation.
 6. Hint ladders follow the teaching-first table above. Levels 1–2 must not be bare `return`/`function` dumps (gate warning `teaching_hint_shape`).
-7. Interview problems require `progression`. Projects require **≥2 milestones** (gate error `thin_project` / `missing_progression`).
+7. Interview problems require `progression`. Projects must be multi-file applications with **≥3 cumulative milestones** (gate errors `legacy_project`, `thin_application`, `no_mistake_fixture`; see *Application projects* below).
 8. While editing one item: `pnpm content:validate:target --id <id>`.
 9. Before merge: `pnpm content:gate` (includes **behavioral** fixtures unless explicitly skipped while iterating).
 10. For Learn sections, add the section id to the track’s `sectionIds` if you created a new section.
