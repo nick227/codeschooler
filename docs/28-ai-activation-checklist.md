@@ -135,6 +135,8 @@ deterministic experience.
   `AI_INTERNAL_USER_IDS=<id,id>`. It's still the default when
   `AI_PROVIDER=openai` and `AI_ACCESS` is unset, so a deployment that forgets
   the setting doesn't open by accident.
+- **Production (Railway) runs the same open beta**, with the same
+  settings stored as server service variables (docs/30).
 - **Tests never use it:** `apps/server/src/test/isolate-ai-env.ts` strips
   every `AI_*` and `OPENAI_*` value before server tests run, so this `.env`
   can't cause paid calls from the test suite. The server suite was run
