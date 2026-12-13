@@ -124,7 +124,7 @@ export function InterviewSetupPage() {
           {canPersonalize ? (
             <label className="interview-setting interview-setting--check interview-setup__personalize">
               <input type="checkbox" checked={personalize} onChange={(event) => setPersonalize(event.target.checked)} />
-              <span>Personalize this interview using my résumé</span>
+              <span>Personalize this interview using my résumé <span className="interview-muted">· adds up to {({ short: 1, standard: 2, long: 3 } as const)[length]} {length === 'short' ? 'question' : 'questions'} about your experience</span></span>
             </label>
           ) : null}
           <fieldset className="interview-field">

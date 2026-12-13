@@ -1,6 +1,6 @@
 # 27 — AI integration: revised specification (A01)
 
-Status: **A01–A09 implemented; A10 acceptance in progress.** Paid AI stays
+Status: **A01–A10 implemented** (release report: [`29-ai-release-report.md`](29-ai-release-report.md)). Paid AI stays
 disabled. No paid request, benchmark or real-candidate transmission happens
 without explicit authorization. Activation steps:
 [`28-ai-activation-checklist.md`](28-ai-activation-checklist.md).
