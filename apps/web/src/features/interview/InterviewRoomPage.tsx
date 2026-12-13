@@ -7,6 +7,7 @@ import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { InterviewActivity } from './activities/InterviewActivity'
 import { RichText } from './activities/RichText'
 import { interviewStore } from './interviewStore'
+import { browserVoice } from './speech/useBrowserVoice'
 import { useInterviewRoom, type InterviewRoomController } from './useInterviewRoom'
 
 function initials(name: string) {
@@ -60,7 +61,7 @@ export function InterviewerTile({ name, title, status, caption, controls }: { na
 
 type PanelTab = 'transcript' | 'code' | 'settings'
 
-export function InterviewRoomPage({ voice }: { voice?: VoiceRoomIntegration }) {
+export function InterviewRoomPage({ voice = browserVoice }: { voice?: VoiceRoomIntegration }) {
   const { sessionId = '' } = useParams()
   const room = useInterviewRoom(sessionId)
   if (room.error) return <AppShell><div className="page-frame"><ErrorState message={room.error} /><p><Link to="/interview">Back to Mock Interviews</Link></p></div></AppShell>

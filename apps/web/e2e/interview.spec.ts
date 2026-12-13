@@ -180,4 +180,51 @@ test.describe('Interview V2', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await expect(page.getByRole('button', { name: 'Submit', exact: true })).toBeVisible()
   })
+
+  test('voice: the interviewer speaks, and a spoken answer becomes editable text after an explicit microphone action', async ({ page }) => {
+    test.setTimeout(180_000)
+    await page.addInitScript(() => {
+      (window as unknown as { __interviewFakeSpeech: unknown }).__interviewFakeSpeech = { spoken: [], nextTranscript: 'One listener on the parent handles clicks through bubbling', local: false }
+    })
+    await stubApi(page)
+    await page.goto('/interview/setup/interview-frontend-javascript')
+    await expect(page.getByLabel('The interviewer reads questions aloud')).toBeChecked()
+    await page.getByLabel('Answer discussion questions by voice').check()
+    await expect(page.getByText(/may use its own online speech service/)).toBeVisible()
+    await page.getByRole('radio', { name: /^Mid/ }).check()
+    await page.getByRole('radio', { name: /^Short/ }).check()
+    await page.getByRole('button', { name: 'Start interview' }).click()
+    await page.getByRole('button', { name: 'Start interview' }).click()
+
+    const spoken = () => page.evaluate(() => (window as unknown as { __interviewFakeSpeech: { spoken: string[] } }).__interviewFakeSpeech.spoken)
+    await expect.poll(async () => (await spoken()).join(' ')).toContain("Hi, I'm Alex")
+    await expect(page.getByRole('button', { name: 'Mute interviewer' })).toBeVisible()
+
+    // Skip to the discussion question; choice and coding questions never offer voice.
+    for (let guard = 0; guard < 10; guard++) {
+      const itemId = await page.locator('.interview-activity').getAttribute('data-item-id')
+      if (items.get(itemId!)!.format === 'short-response') break
+      await expect(page.getByRole('button', { name: 'Answer by voice' })).toHaveCount(0)
+      await page.getByRole('button', { name: 'Skip' }).click()
+      await page.getByRole('button', { name: /^(Next|Finish interview)$/ }).click()
+    }
+    await page.getByRole('button', { name: 'Answer by voice' }).click()
+    // Not confirmed on-device: disclose before the first capture, and allow declining.
+    await expect(page.getByRole('alertdialog', { name: 'Speech recognition notice' })).toBeVisible()
+    await page.getByRole('button', { name: 'Continue with voice' }).click()
+    await expect(page.getByText('Microphone on · recording your answer')).toBeVisible()
+    await expect(page.getByText(/Hearing: One listener/)).toBeVisible()
+    await page.getByRole('button', { name: 'Stop recording' }).click()
+    const box = page.locator('.interview-activity textarea')
+    await expect(box).toHaveValue('One listener on the parent handles clicks through bubbling')
+    await box.fill('One listener on the parent handles clicks through bubbling, using event.target, and works for items added later')
+    await page.getByRole('button', { name: 'Submit', exact: true }).click()
+    await expect(page.getByRole('button', { name: /^(Next|Finish interview)$/ })).toBeVisible({ timeout: 20_000 })
+    await expect(page.locator('.interview-transcript')).toContainText('works for items added later')
+    // The notice is remembered; muting stops the interviewer.
+    await page.getByRole('button', { name: 'Mute interviewer' }).click()
+    await expect(page.getByRole('button', { name: 'Unmute interviewer' })).toBeVisible()
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('code-trainer:interview-voice:v1') ?? '{}'))
+    expect(stored).toMatchObject({ speak: false, answerByVoice: true, remoteNoticeAccepted: true })
+  })
 })

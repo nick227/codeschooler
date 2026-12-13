@@ -6,6 +6,7 @@ import { AppShell } from '../../components/AppShell'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { interviewStore, newLocalSessionId } from './interviewStore'
 import { seniorityRange } from './InterviewCatalogPage'
+import { VoiceSettingsFields, useVoiceSetup } from './speech/useBrowserVoice'
 
 const SENIORITY_LABEL: Record<string, string> = { junior: 'Junior', mid: 'Mid-level', senior: 'Senior', staff: 'Staff' }
 const LENGTH_LABEL = { short: 'Short', standard: 'Standard', long: 'Long' } as const
@@ -39,6 +40,7 @@ export function InterviewSetupPage() {
   const [length, setLength] = useState<InterviewOptions['length']>('standard')
   const [mode, setMode] = useState<InterviewOptions['mode']>('mock')
   const [hints, setHints] = useState(true)
+  const voice = useVoiceSetup()
   const [subjects, setSubjects] = useState<string[]>([])
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState<string>()
@@ -119,6 +121,10 @@ export function InterviewSetupPage() {
               <input type="checkbox" checked={hints} onChange={(event) => setHints(event.target.checked)} />
               Allow hints (each one is noted in your review)
             </label>
+          </fieldset>
+          <fieldset className="interview-field">
+            <legend>Voice</legend>
+            <VoiceSettingsFields {...voice} />
           </fieldset>
           {!user.data && !user.isLoading ? (
             <p className="interview-setup__note">You're not signed in, so this interview stays on this device. You can save it to an account afterwards.</p>
