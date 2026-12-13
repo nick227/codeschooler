@@ -675,6 +675,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Which optional AI features are available, today's usage and the candidate's consents */
+        get: operations["getAiStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/consent/{scope}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope: "interview" | "resume";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Consent to sending this kind of data to the AI provider */
+        put: operations["grantAiConsent"];
+        post?: never;
+        /** Withdraw consent; nothing more of this kind is sent */
+        delete: operations["revokeAiConsent"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1444,6 +1481,20 @@ export interface components {
             hint: string;
             level: number;
             remaining: number;
+        };
+        AiFeatureStatus: {
+            /** @enum {string} */
+            feature: "interview-assessment" | "resume-analysis" | "consultation-summary";
+            available: boolean;
+            usedToday: number;
+            dailyQuota: number;
+            consent: ("interview" | "resume")[];
+        };
+        AiStatus: {
+            /** @description Paid AI is optional and off unless configured. */
+            enabled: boolean;
+            features: components["schemas"]["AiFeatureStatus"][];
+            consents: ("interview" | "resume")[];
         };
     };
     responses: never;
@@ -2810,6 +2861,76 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["InterviewReview"];
+                    };
+                };
+            };
+        };
+    };
+    getAiStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description AI status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiStatus"];
+                    };
+                };
+            };
+        };
+    };
+    grantAiConsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope: "interview" | "resume";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Updated AI status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiStatus"];
+                    };
+                };
+            };
+        };
+    };
+    revokeAiConsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope: "interview" | "resume";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Updated AI status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiStatus"];
                     };
                 };
             };

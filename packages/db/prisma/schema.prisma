@@ -47,6 +47,9 @@ model User {
   mergeReceipts  MergeReceipt[]
   questionAttempts QuestionAttempt[]
   interviewSessions InterviewSession[]
+  aiConsents     AiConsent[]
+  aiRequests     AiRequest[]
+  aiResults      AiResult[]
 }
 
 model Session {
@@ -477,4 +480,78 @@ model InterviewResponse {
   session InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@unique([sessionId, itemId])
+}
+
+
+// ── AI gateway (docs/27 §5) ────────────────────────────────────────────────
+// Paid AI is optional and off by default. These tables hold consent, a
+// content-free cost ledger, per-account cached results and the monthly budget.
+
+// Explicit consent per scope ('interview' answers, 'resume' text).
+model AiConsent {
+  userId    String
+  scope     String
+  grantedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, scope])
+}
+
+// One row per provider dispatch. Never stores prompts, answers or outputs.
+model AiRequest {
+  id                String    @id @default(cuid())
+  userId            String
+  feature           String
+  evidenceKey       String
+  provider          String
+  model             String
+  promptVersion     String
+  // reserved | succeeded | failed | ambiguous
+  status            String
+  failure           String?
+  reservedMicros    BigInt
+  costMicros        BigInt    @default(0)
+  inputTokens       Int       @default(0)
+  cachedInputTokens Int       @default(0)
+  outputTokens      Int       @default(0)
+  latencyMs         Int       @default(0)
+  createdAt         DateTime  @default(now())
+  settledAt         DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, feature, createdAt])
+  @@index([createdAt])
+}
+
+// Cached, validated result per account and evidence. The evidence key covers
+// the evidence only, so model or prompt changes never regenerate results.
+model AiResult {
+  id            String   @id @default(cuid())
+  userId        String
+  feature       String
+  evidenceKey   String
+  // pending | ready | failed
+  status        String
+  output        Json?
+  failure       String?
+  model         String?
+  promptVersion String?
+  requestId     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, feature, evidenceKey])
+  @@index([userId, status])
+}
+
+// Monthly spend: reservations are taken atomically before dispatch.
+model AiBudget {
+  period         String   @id // YYYY-MM (UTC)
+  reservedMicros BigInt   @default(0)
+  spentMicros    BigInt   @default(0)
+  updatedAt      DateTime @updatedAt
 }

@@ -37,7 +37,9 @@ export async function buildApp(options: { docs?: boolean } = {}): Promise<Fastif
       return reply.status(400).send({ error: 'Validation failed', details: error.validation })
     }
     if (error.statusCode) {
-      return reply.status(error.statusCode).send({ error: error.message })
+      // Lower-case codes are ours (e.g. AI 'consent-required'); framework codes are upper-case.
+      const code = (error as { code?: unknown }).code
+      return reply.status(error.statusCode).send({ error: error.message, ...(typeof code === 'string' && /^[a-z][a-z-]+$/.test(code) ? { code } : {}) })
     }
     if ((error as { code?: string }).code === 'P2025') {
       return reply.status(404).send({ error: 'Not found' })

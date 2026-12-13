@@ -1331,6 +1331,24 @@ components:
         hint: { type: string }
         level: { type: integer }
         remaining: { type: integer }
+    AiFeatureStatus:
+      type: object
+      additionalProperties: false
+      required: [feature, available, usedToday, dailyQuota, consent]
+      properties:
+        feature: { type: string, enum: [interview-assessment, resume-analysis, consultation-summary] }
+        available: { type: boolean }
+        usedToday: { type: integer }
+        dailyQuota: { type: integer }
+        consent: { type: array, items: { type: string, enum: [interview, resume] } }
+    AiStatus:
+      type: object
+      additionalProperties: false
+      required: [enabled, features, consents]
+      properties:
+        enabled: { type: boolean, description: Paid AI is optional and off unless configured. }
+        features: { type: array, items: { $ref: '#/components/schemas/AiFeatureStatus' } }
+        consents: { type: array, items: { type: string, enum: [interview, resume] } }
 
 paths:
   /admin/content:
@@ -2400,3 +2418,52 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: '#/components/schemas/InterviewReview' }
+  /ai/status:
+    get:
+      operationId: getAiStatus
+      summary: Which optional AI features are available, today's usage and the candidate's consents
+      tags: [ai]
+      responses:
+        '200':
+          description: AI status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/AiStatus' }
+  /ai/consent/{scope}:
+    parameters:
+      - name: scope
+        in: path
+        required: true
+        schema: { type: string, enum: [interview, resume] }
+    put:
+      operationId: grantAiConsent
+      summary: Consent to sending this kind of data to the AI provider
+      tags: [ai]
+      responses:
+        '200':
+          description: Updated AI status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/AiStatus' }
+    delete:
+      operationId: revokeAiConsent
+      summary: Withdraw consent; nothing more of this kind is sent
+      tags: [ai]
+      responses:
+        '200':
+          description: Updated AI status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/AiStatus' }
