@@ -1424,6 +1424,111 @@ components:
         filename: { type: string, minLength: 1, maxLength: 255 }
         contentType: { type: string, maxLength: 120 }
         data: { type: string, description: 'The file as base64, up to 2 MB decoded.', maxLength: 2800000 }
+    InterviewAssessmentState:
+      type: object
+      additionalProperties: false
+      required: [available, consent, usedToday, dailyQuota, ineligible, includesResume, assessment]
+      properties:
+        available: { type: boolean }
+        consent: { type: boolean }
+        usedToday: { type: integer }
+        dailyQuota: { type: integer }
+        ineligible:
+          oneOf:
+            - { type: string, enum: [not-completed, nothing-to-assess] }
+            - { type: 'null' }
+        includesResume: { type: boolean }
+        assessment:
+          oneOf:
+            - $ref: '#/components/schemas/InterviewAssessment'
+            - { type: 'null' }
+
+    InterviewAssessment:
+      type: object
+      additionalProperties: false
+      required: [createdAt, demo, answers, code, overall, nextSteps]
+      properties:
+        createdAt: { type: string }
+        demo: { type: boolean }
+        answers:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [itemId, question, strengths, gaps, misconceptions, suggestions, alternatives]
+            properties:
+              itemId: { type: string }
+              question: { type: string }
+              strengths:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [criterion, quote, note]
+                  properties: { criterion: { type: string }, quote: { type: string }, note: { type: string } }
+              gaps:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [criterion, note]
+                  properties: { criterion: { type: string }, note: { type: string } }
+              misconceptions:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [quote, correction]
+                  properties: { quote: { type: string }, correction: { type: string } }
+              suggestions: { type: array, items: { type: string } }
+              alternatives: { type: array, items: { type: string } }
+        code:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [itemId, task, comments]
+            properties:
+              itemId: { type: string }
+              task: { type: string }
+              comments:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [aspect, note]
+                  properties:
+                    aspect: { type: string, enum: [approach, edge-cases, readability] }
+                    note: { type: string }
+        overall:
+          type: object
+          additionalProperties: false
+          required: [communication, technical, experience]
+          properties:
+            communication: { type: array, items: { type: string } }
+            technical: { type: array, items: { type: string } }
+            experience: { type: array, items: { type: string } }
+        nextSteps:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [subjectId, title, reason, learn, knowledge]
+            properties:
+              subjectId: { type: string }
+              title: { type: string }
+              reason: { type: string }
+              learn: { type: array, items: { $ref: '#/components/schemas/InterviewLink' } }
+              knowledge: { type: array, items: { $ref: '#/components/schemas/InterviewLink' } }
+
+    InterviewLink:
+      type: object
+      additionalProperties: false
+      required: [title, href]
+      properties:
+        title: { type: string }
+        href: { type: string }
+
     ResumeFinding:
       type: object
       required: [id, group, statement, source, dismissed]
@@ -2626,6 +2731,40 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: '#/components/schemas/InterviewReview' }
+  /interview/sessions/{sessionId}/assessment:
+    parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema: { type: string, maxLength: 64 }
+    get:
+      operationId: getInterviewAssessment
+      summary: Personalized feedback state for a completed interview (stored result, if any). Never makes an AI request.
+      tags: [interview, ai]
+      responses:
+        '200':
+          description: Assessment state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/InterviewAssessmentState' }
+    post:
+      operationId: assessInterview
+      summary: The one explicit AI feedback request for a completed interview (needs interview consent). Reuses a stored result.
+      tags: [interview, ai]
+      responses:
+        '200':
+          description: Assessment state with the feedback
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/InterviewAssessmentState' }
   /ai/status:
     get:
       operationId: getAiStatus

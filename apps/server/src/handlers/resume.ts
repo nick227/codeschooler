@@ -1,3 +1,4 @@
+import { assessments } from '../services/AssessmentService'
 import { resumes } from '../resume/ResumeService'
 import { consultations } from '../resume/ConsultationService'
 
@@ -10,6 +11,8 @@ export async function uploadResume(request: any, reply: any) {
   return reply.send({ data: await resumes.upload(userId(request), request.body) })
 }
 export async function deleteResume(request: any, reply: any) {
+  // Feedback that used résumé findings goes first, while its evidence can still be identified.
+  await assessments.forgetResumeInformed(userId(request))
   await resumes.delete(userId(request))
   return reply.status(204).send()
 }

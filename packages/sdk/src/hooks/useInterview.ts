@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getApiClient, unwrap } from '../client'
 import type { components } from '../generated/types'
 
@@ -21,6 +21,8 @@ export type InterviewSummary = Schemas['InterviewSummary']
 export type InterviewReview = Schemas['InterviewReview']
 export type InterviewLocalInput = Schemas['InterviewLocalInput']
 export type InterviewHint = Schemas['InterviewHint']
+export type InterviewAssessmentState = Schemas['InterviewAssessmentState']
+export type InterviewAssessment = Schemas['InterviewAssessment']
 
 const sessionPath = (sessionId: string) => ({ params: { path: { sessionId } } })
 
@@ -52,5 +54,29 @@ export function useInterviewSessions(enabled: boolean) {
     queryKey: ['interview', 'sessions'],
     enabled,
     queryFn: async () => unwrap(await getApiClient().GET('/interview/sessions')).data,
+  })
+}
+
+const assessmentKey = (sessionId: string) => ['interview', 'assessment', sessionId]
+
+/** Personalized feedback state (docs/27 §7). Reading it never makes an AI request. */
+export function useInterviewAssessment(sessionId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: assessmentKey(sessionId),
+    enabled,
+    retry: false,
+    queryFn: async () => unwrap(await getApiClient().GET('/interview/sessions/{sessionId}/assessment', sessionPath(sessionId))).data,
+  })
+}
+
+/** The one explicit feedback request; grants interview consent first when asked to. */
+export function useRequestInterviewAssessment(sessionId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ grantConsent }: { grantConsent: boolean }) => {
+      if (grantConsent) unwrap(await getApiClient().PUT('/ai/consent/{scope}', { params: { path: { scope: 'interview' } } }))
+      return unwrap(await getApiClient().POST('/interview/sessions/{sessionId}/assessment', sessionPath(sessionId))).data
+    },
+    onSuccess: (data) => client.setQueryData(assessmentKey(sessionId), data),
   })
 }

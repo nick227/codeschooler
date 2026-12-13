@@ -74,6 +74,27 @@ async function main() {
   if (command === 'plan') return void process.stdout.write(JSON.stringify(service.script(service.plan(body))))
   if (command === 'evaluate') return void process.stdout.write(JSON.stringify(await service.evaluate(body.response, body.coach, 'browser')))
   if (command === 'hint') return void process.stdout.write(JSON.stringify(service.hint(body.itemId, body.level)))
+  if (command === 'assessment') {
+    // A finished behavioral interview, its review, and feedback built by the
+    // real evidence builder, mock provider, validator and view.
+    const { AssessmentService } = await import('../apps/server/src/services/AssessmentService')
+    const { validateAssessment } = await import('../apps/server/src/ai/assessment')
+    const { shortfall: _shortfall, ...plan } = planInterview({ blueprintId: 'interview-behavioral-professional', seniority: 'mid', length: 'short', mode: 'mock', hints: true, seed: 'e2e-assessment' })
+    const text = 'I led the migration of our booking service, and I measured the result with the error rate.'
+    const responses = plan.steps.map((step) => ({ itemId: step.itemId, answer: { text, inputMode: 'text' as const }, hintsUsed: 0, durationMs: 1000, skipped: false }))
+    const review = await service.reviewLocal({ plan, responses, transcript: [], completed: true })
+    const assessments = new AssessmentService() as unknown as {
+      evidence: (session: unknown, consents: string[]) => { evidence: never; questions: Map<string, string> }
+      view: (...args: unknown[]) => unknown
+    }
+    const session = { id: 's1', status: 'COMPLETED', plan, responses: responses.map((response) => ({ ...response, result: 'answered', detail: {} })) }
+    const { evidence, questions } = assessments.evidence(session, [])
+    const outcome = await new MockProvider().generate({ feature: 'interview-assessment', model: 'mock', instructions: '', input: '', data: evidence, schemaName: 'interview_assessment', schema: {}, maxOutputTokens: 1, reasoningEffort: 'low', timeoutMs: 1000 })
+    if (!outcome.ok) throw new Error('mock assessment failed')
+    const validated = validateAssessment(outcome.output, evidence)
+    if (!validated.ok) throw new Error(validated.error)
+    return void process.stdout.write(JSON.stringify({ review: { sessionId: 's1', ...review, startedAt: '2026-12-13T10:00:00.000Z', completedAt: '2026-12-13T10:20:00.000Z' }, assessment: assessments.view(validated.value, new Date('2026-12-13T10:30:00.000Z'), true, evidence, questions) }))
+  }
   if (command === 'review') return void process.stdout.write(JSON.stringify(await service.reviewLocal(body)))
   throw new Error(`unknown command ${command}`)
 }

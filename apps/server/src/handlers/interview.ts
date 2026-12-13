@@ -1,3 +1,4 @@
+import { assessments } from '../services/AssessmentService'
 import { InterviewService } from '../services/InterviewService'
 
 const interviews = new InterviewService()
@@ -34,6 +35,7 @@ export async function getInterviewSession(request: any, reply: any) {
   return reply.send({ data: await interviews.getSession(userId(request), request.params.sessionId) })
 }
 export async function deleteInterviewSession(request: any, reply: any) {
+  await assessments.forgetSession(userId(request), request.params.sessionId)
   return reply.send({ data: await interviews.deleteSession(userId(request), request.params.sessionId) })
 }
 export async function recordInterviewResponse(request: any, reply: any) {
@@ -48,4 +50,12 @@ export async function completeInterviewSession(request: any, reply: any) {
 }
 export async function getInterviewReview(request: any, reply: any) {
   return reply.send({ data: await interviews.review(userId(request), request.params.sessionId) })
+}
+
+// Personalized feedback (docs/27 §7): GET never calls the AI; POST is the one explicit request.
+export async function getInterviewAssessment(request: any, reply: any) {
+  return reply.send({ data: await assessments.state(request.user.id, request.params.sessionId) })
+}
+export async function assessInterview(request: any, reply: any) {
+  return reply.send({ data: await assessments.assess(request.user.id, request.params.sessionId) })
 }

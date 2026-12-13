@@ -6,6 +6,7 @@ import { AppShell } from '../../components/AppShell'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { CoachFeedback } from './activities/CoachFeedback'
 import { itemLabel } from './activities/InterviewActivity'
+import { PersonalFeedback } from './PersonalFeedback'
 import { CodeBlock, RichText } from './activities/RichText'
 import { interviewStore, isLocalSessionId } from './interviewStore'
 import { Transcript } from './InterviewRoomPage'
@@ -144,6 +145,8 @@ export function InterviewReviewPage() {
             </div>
           ) : null}
         </section>
+
+        {!local && user.data ? <PersonalFeedback sessionId={sessionId} /> : null}
 
         <section aria-labelledby="interview-questions-heading">
           <h2 id="interview-questions-heading">Questions</h2>

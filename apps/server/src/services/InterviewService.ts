@@ -118,6 +118,23 @@ function sectionHref(sectionId: string): string | undefined {
   return track ? `/learn/${track.id}/${sectionId}` : undefined
 }
 
+/** A taxonomy subject with its authored Learn and Knowledge links. */
+export function subjectLinks(subjectId: string) {
+  const definition = getInterviewContent().taxonomy.subjects.find((candidate) => candidate.id === subjectId)
+  return {
+    subjectId,
+    title: definition?.title ?? subjectId,
+    learn: (definition?.learnSections ?? []).flatMap((sectionId) => {
+      const href = sectionHref(sectionId)
+      return href ? [{ title: sectionId.replace(/-/g, ' ').replace(/^./, (letter) => letter.toUpperCase()), href }] : []
+    }).slice(0, 3),
+    knowledge: (definition?.knowledgeSets ?? []).flatMap((quizSetId) => {
+      const quiz = getQuizSet(quizSetId)
+      return quiz ? [{ title: quiz.title, href: `/knowledge/quiz/${quiz.id}` }] : []
+    }).slice(0, 3),
+  }
+}
+
 function capTranscript(transcript: ConversationEntry[]): ConversationEntry[] {
   const json = JSON.stringify(transcript)
   if (Buffer.byteLength(json, 'utf8') <= MAX_TRANSCRIPT_BYTES) return transcript
@@ -319,21 +336,7 @@ export class InterviewService {
       answered: entry.answered,
       score: Math.round((entry.score / entry.answered) * 100) / 100,
     })).sort((a, b) => a.score - b.score || a.title.localeCompare(b.title))
-    const recommendations = subjectResults.filter((subject) => subject.score < 0.75).slice(0, 4).map((subject) => {
-      const definition = taxonomy.subjects.find((candidate) => candidate.id === subject.subjectId)
-      return {
-        subjectId: subject.subjectId,
-        title: subject.title,
-        learn: (definition?.learnSections ?? []).flatMap((sectionId) => {
-          const href = sectionHref(sectionId)
-          return href ? [{ title: sectionId.replace(/-/g, ' ').replace(/^./, (letter) => letter.toUpperCase()), href }] : []
-        }).slice(0, 3),
-        knowledge: (definition?.knowledgeSets ?? []).flatMap((quizSetId) => {
-          const quiz = getQuizSet(quizSetId)
-          return quiz ? [{ title: quiz.title, href: `/knowledge/quiz/${quiz.id}` }] : []
-        }).slice(0, 3),
-      }
-    })
+    const recommendations = subjectResults.filter((subject) => subject.score < 0.75).slice(0, 4).map((subject) => subjectLinks(subject.subjectId))
     const total = plan.steps.length
     const answered = evaluations.filter(({ evaluation }) => evaluation.result !== 'skipped').length
     return { total, answered, ...counts, hintsUsed, subjects: subjectResults, recommendations }

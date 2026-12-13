@@ -675,6 +675,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/interview/sessions/{sessionId}/assessment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        /** Personalized feedback state for a completed interview (stored result, if any). Never makes an AI request. */
+        get: operations["getInterviewAssessment"];
+        put?: never;
+        /** The one explicit AI feedback request for a completed interview (needs interview consent). Reuses a stored result. */
+        post: operations["assessInterview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ai/status": {
         parameters: {
             query?: never;
@@ -1645,6 +1665,63 @@ export interface components {
             contentType?: string;
             /** @description The file as base64, up to 2 MB decoded. */
             data: string;
+        };
+        InterviewAssessmentState: {
+            available: boolean;
+            consent: boolean;
+            usedToday: number;
+            dailyQuota: number;
+            ineligible: ("not-completed" | "nothing-to-assess") | null;
+            includesResume: boolean;
+            assessment: components["schemas"]["InterviewAssessment"] | null;
+        };
+        InterviewAssessment: {
+            createdAt: string;
+            demo: boolean;
+            answers: {
+                itemId: string;
+                question: string;
+                strengths: {
+                    criterion: string;
+                    quote: string;
+                    note: string;
+                }[];
+                gaps: {
+                    criterion: string;
+                    note: string;
+                }[];
+                misconceptions: {
+                    quote: string;
+                    correction: string;
+                }[];
+                suggestions: string[];
+                alternatives: string[];
+            }[];
+            code: {
+                itemId: string;
+                task: string;
+                comments: {
+                    /** @enum {string} */
+                    aspect: "approach" | "edge-cases" | "readability";
+                    note: string;
+                }[];
+            }[];
+            overall: {
+                communication: string[];
+                technical: string[];
+                experience: string[];
+            };
+            nextSteps: {
+                subjectId: string;
+                title: string;
+                reason: string;
+                learn: components["schemas"]["InterviewLink"][];
+                knowledge: components["schemas"]["InterviewLink"][];
+            }[];
+        };
+        InterviewLink: {
+            title: string;
+            href: string;
         };
         ResumeFinding: {
             id: string;
@@ -3108,6 +3185,54 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["InterviewReview"];
+                    };
+                };
+            };
+        };
+    };
+    getInterviewAssessment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Assessment state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InterviewAssessmentState"];
+                    };
+                };
+            };
+        };
+    };
+    assessInterview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Assessment state with the feedback */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InterviewAssessmentState"];
                     };
                 };
             };
