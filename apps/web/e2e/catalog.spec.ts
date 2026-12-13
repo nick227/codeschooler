@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { readdirSync, readFileSync } from 'node:fs'
 import { load } from 'js-yaml'
 
-for (const mode of ['learn', 'projects', 'knowledge']) {
+for (const mode of ['learn', 'knowledge']) {
   test(`${mode} preserves catalog geometry and mobile navigation`, async ({ page }) => {
     const titles = ['Say Hello', 'Create a Score', 'A long activity title that remains readable when it wraps onto multiple lines on smaller screens']
     const items = titles.map((title, index) => ({ id: `c${index}`, challengeId: `c${index}`, title, summary: 'Description belongs inside the activity.', topic: 'getting-started' }))
@@ -65,6 +65,22 @@ for (const mode of ['learn', 'projects', 'knowledge']) {
     await expect(page).toHaveURL(/variables/)
   })
 }
+
+test('projects catalog shows application cards with progress and start actions', async ({ page }) => {
+  await page.route('**/auth/me', route => route.fulfill({ status: 401, body: '{}' }))
+  await page.route('**/modes/projects', route => route.fulfill({ json: { data: { title: 'Projects', items: [
+    { id: 'js-project-tip-calculator', title: 'Tip Calculator', summary: 'A live tip calculator.', buildSummary: 'A live tip calculator.', challengeId: 'tip-1', kind: 'application', difficulty: 'beginner', technologies: ['html', 'css', 'javascript'], milestoneCount: 4 },
+    { id: 'js-project-click-counter', title: 'Click Counter', summary: 'A counter.', buildSummary: 'A counter.', challengeId: 'click-1', kind: 'application', difficulty: 'beginner', technologies: ['html', 'javascript'], milestoneCount: 3 },
+  ] } } }))
+  await page.addInitScript(() => {
+    localStorage.setItem('code-trainer:completion:v1:tip-1', JSON.stringify({ completedAt: '2026-12-11T12:00:00Z' }))
+  })
+  await page.goto('/projects')
+  const cards = page.locator('.project-card')
+  await expect(cards).toHaveCount(2)
+  await expect(page.getByRole('link', { name: /Start/ })).toHaveCount(1)
+  await expect(page.getByRole('link', { name: /Continue/ })).toHaveCount(1)
+})
 
 test('interview interim landing points learners to Learn LeetCode', async ({ page }) => {
   await page.route('**/auth/me', route => route.fulfill({ status: 401, body: '{}' }))

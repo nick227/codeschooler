@@ -61,7 +61,7 @@ export function ProjectsCatalogPage() {
             const progress = getProgress(challengeKey)
             const v2 = isProjectsV2Enabled() && item.kind === 'application'
             const href = v2 ? `/projects/v2/${item.id}` : `/projects/${item.challengeId ?? item.id}`
-            const started = progress.stage !== 'not-started'
+            const started = progress.stage !== 'not_started'
             return (
               <article key={item.id} className={`project-card is-${progress.stage}`}>
                 <div className="project-card__meta">

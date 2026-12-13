@@ -324,6 +324,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{projectId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProject"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/attempts": {
         parameters: {
             query?: never;
@@ -566,6 +582,53 @@ export interface components {
             /** @enum {string} */
             purpose?: "knowledge" | "concept-check";
             completed?: boolean;
+            /** @enum {string} */
+            kind?: "application" | "legacy";
+            technologies?: string[];
+            milestoneCount?: number;
+            buildSummary?: string;
+        };
+        PublicProjectFile: {
+            path: string;
+            content: string;
+        };
+        PublicProject: {
+            id: string;
+            revision: number;
+            title: string;
+            description: string;
+            category: string;
+            skills: string[];
+            /** @enum {string} */
+            kind: "application" | "legacy";
+            application?: {
+                /** @enum {string} */
+                difficulty: "beginner" | "easy" | "medium" | "hard";
+                technologies: string[];
+                buildSummary: string;
+                files: components["schemas"]["PublicProjectFile"][];
+                entry: {
+                    html: string;
+                    js: string;
+                    css: string[];
+                    server?: string;
+                };
+                runtime: {
+                    network?: false | string[];
+                    storage?: false | "local";
+                    timers?: boolean;
+                    dom?: boolean;
+                    virtualApi?: boolean;
+                };
+            };
+            milestones: {
+                id: string;
+                revision: number;
+                title: string;
+                summary: string;
+                focusPaths?: string[];
+                challengeId: string;
+            }[];
         };
         /** @description Learner-safe question projection. Answers and explanations stay server-side; declaring this schema also lets noAdditional strip them if a handler ever forgets to omit them. */
         PublicQuestion: {
@@ -1491,6 +1554,30 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["Challenge"];
+                    };
+                };
+            };
+        };
+    };
+    getProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Learner-safe Projects V2 application projection */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PublicProject"];
                     };
                 };
             };
