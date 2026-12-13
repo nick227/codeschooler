@@ -204,6 +204,38 @@ Interviews live under `content/interview/` (spec: `docs/25-interview-v2-spec.md`
   - `correct`, `incorrect`, `partial`, `answered`
   - `passed` or `failed` for coding
   - `selected:<optionId>`
+- **Scope and relevance.** Every blueprint declares
+  `scope: {languages: […], technologies: […]}`.
+  - The planner only picks items that are untagged (language- and
+    technology-independent) or share a tag with the scope. This applies to
+    every section, follow-up and custom interview.
+  - Tag what an item depends on:
+    - A code snippet's language must be in the item's `languages:`. Only
+      `text`, `shell`, `bash`, `http`, `json`, `yaml` and `dockerfile` are
+      neutral.
+    - Express, `node:` imports, `require`, React hooks or Angular decorators
+      in the code need the matching `technologies:` tag.
+    - Leave generic engineering questions untagged so every interview can use
+      them.
+  - Section `languages:`/`technologies:` filters must sit inside the scope.
+  - Choose subjects for what a question is about. A client-side design
+    question tagged `system-design` would appear in backend interviews.
+- **Follow-ups fit their parent.** A follow-up must carry all of its
+  parent's subjects and seniority levels, and no language or technology the
+  parent lacks. Otherwise it could fire in an interview it doesn't belong to.
+- **Seniority is honest.** Tag the levels a question genuinely suits. If a
+  blueprint then can't fill a section, author more questions; don't widen
+  tags or weaken filters to pass the coverage check.
+- **No repeats; retire, don't delete.**
+  - The gate rejects plannable items whose prompts are near-identical (word
+    overlap ≥ 0.65).
+  - Saved interviews reference item ids, so never delete an item that has
+    shipped. Mark an authored item `retired: true`, or list a Knowledge or
+    Learn id under the include's `retire:`. Retired items still open in old
+    reviews but are never planned.
+- **Coverage is checked across seeds.** The dry run plans every blueprint
+  with 16 seeds per seniority, length and custom subject, because sections
+  share items.
 - **Option order doesn't matter.** Write options in any order; the room
   shuffles options, ordering items and matching choices per interview.
 - **Model answers must pass their own checklist.** A test

@@ -10,6 +10,13 @@ import {
   runInterviewGate,
   seededRandom,
   getInterviewItem,
+  inScope,
+  followUpProblems,
+  missingTechnologyTags,
+  promptTokens,
+  similarity,
+  DUPLICATE_PROMPT_SIMILARITY,
+  toPublicInterviewItem,
 } from './index'
 
 const options = { blueprintId: 'interview-frontend-javascript', seniority: 'mid', length: 'standard', mode: 'mock', hints: true } as const
@@ -169,5 +176,87 @@ describe('answer option order (projection)', () => {
     }
     assert.ok(total > 100)
     assert.ok(firstIsCorrect / total < 0.6, `correct option first in ${firstIsCorrect} of ${total}`)
+  })
+})
+
+describe('interview relevance', () => {
+  const { items, blueprints } = getInterviewContent()
+  const LENGTHS = ['short', 'standard', 'long'] as const
+  const SEEDS = Array.from({ length: 12 }, (_, index) => `relevance-${index}`)
+  const item = (id: string) => items.get(id)!
+
+  it('untagged items fit every scope; tagged items need a shared tag', () => {
+    const scope = { languages: ['javascript'], technologies: ['react'] }
+    assert.equal(inScope({ languages: [], technologies: [] }, scope), true)
+    assert.equal(inScope({ languages: ['javascript'], technologies: [] }, scope), true)
+    assert.equal(inScope({ languages: ['java'], technologies: [] }, scope), false)
+    assert.equal(inScope({ languages: ['typescript'], technologies: ['angular'] }, { languages: ['typescript'], technologies: [] }), false)
+    assert.equal(inScope({ languages: [], technologies: ['docker'] }, { languages: [], technologies: [] }), false)
+  })
+
+  it('never plans an item outside the interview scope, a retired item, or the wrong seniority', () => {
+    for (const blueprint of blueprints) {
+      const subjectSets = blueprint.customSubjects ? [...blueprint.customSubjects.map((subject) => [subject]), blueprint.customSubjects.slice(0, 3)] : [undefined]
+      for (const seniority of blueprint.seniority) for (const length of LENGTHS) for (const subjects of subjectSets) for (const seed of SEEDS) {
+        const plan = planInterview({ blueprintId: blueprint.id, seniority, length, mode: 'mock', hints: true, seed, ...(subjects ? { subjects } : {}) })
+        const where = `${blueprint.id} ${seniority}/${length}/${subjects?.join('+') ?? '-'}/${seed}`
+        assert.deepEqual(plan.shortfall, [], where)
+        for (const step of plan.steps) {
+          for (const id of [step.itemId, ...step.followUps.map((followUp) => followUp.itemId)]) {
+            const planned = item(id)
+            assert.ok(inScope(planned, blueprint.scope), `${where}: ${id} [${planned.languages}/${planned.technologies}] is outside ${JSON.stringify(blueprint.scope)}`)
+            assert.ok(!planned.retired, `${where}: ${id} is retired`)
+            assert.ok(planned.seniority.includes(seniority), `${where}: ${id} is not tagged ${seniority}`)
+            if (subjects) assert.ok(planned.subjects.some((subject) => subjects.includes(subject)), `${where}: ${id} [${planned.subjects}] is not a chosen subject`)
+          }
+        }
+      }
+    }
+  })
+
+  it('keeps language and technology interviews to their own language and technology', () => {
+    const only = (blueprintId: string, check: (planned: ReturnType<typeof item>) => boolean) => {
+      const blueprint = blueprints.find((entry) => entry.id === blueprintId)!
+      for (const seniority of blueprint.seniority) for (const seed of SEEDS) {
+        const plan = planInterview({ blueprintId, seniority, length: 'long', mode: 'mock', hints: true, seed })
+        for (const id of planItemIds(plan)) assert.ok(check(item(id)), `${blueprintId}: ${id} [${item(id).languages}/${item(id).technologies}]`)
+      }
+    }
+    only('interview-language-java', (planned) => planned.languages.includes('java'))
+    only('interview-language-python', (planned) => planned.languages.includes('python'))
+    only('interview-language-typescript', (planned) => planned.languages.includes('typescript') && !planned.technologies.includes('angular'))
+    only('interview-frontend-javascript', (planned) => !planned.technologies.length && planned.languages.every((language) => language === 'javascript'))
+    only('interview-javascript-fundamentals', (planned) => !planned.technologies.length && planned.languages.every((language) => language === 'javascript'))
+    only('interview-system-design-foundations', (planned) => !planned.languages.length && !planned.technologies.length)
+    only('interview-cloud-devops', (planned) => planned.technologies.some((technology) => technology === 'docker' || technology === 'aws'))
+    only('interview-technology-react', (planned) => !planned.technologies.some((technology) => technology !== 'react'))
+  })
+
+  it('every follow-up fits wherever its parent can be asked', () => {
+    for (const parent of items.values()) for (const followUp of parent.followUps) {
+      assert.deepEqual(followUpProblems(parent, item(followUp.itemId)), [], `${parent.id} → ${followUp.itemId}`)
+    }
+  })
+
+  it('reports incompatible follow-ups, untagged framework code and repeated prompts', () => {
+    const parent = item('iq-fe-event-loop-order')
+    const child = { ...item('iq-fe-event-loop-await'), subjects: ['dom'], languages: ['python'], seniority: ['senior' as const] }
+    const problems = followUpProblems(parent, child).join(' | ')
+    assert.match(problems, /subjects async/)
+    assert.match(problems, /seniority mid/)
+    assert.match(problems, /languages \[python\]/)
+    assert.deepEqual(missingTechnologyTags({ technologies: [], interviewer: 'Why?', code: { language: 'javascript', source: "app.get('/x', handler)" } }), ['nodejs'])
+    assert.deepEqual(missingTechnologyTags({ technologies: [], interviewer: 'Why?', code: { language: 'javascript', source: 'const [n, setN] = useState(0)' } }), ['react'])
+    assert.deepEqual(missingTechnologyTags({ technologies: ['react'], interviewer: 'Why?', code: { language: 'javascript', source: 'useEffect(() => {}, [])' } }), [])
+    const a = promptTokens({ interviewer: 'Which HTTP method is a safe read?' })
+    assert.ok(similarity(a, promptTokens({ interviewer: 'Which HTTP method is a safe read here?' })) >= DUPLICATE_PROMPT_SIMILARITY)
+    assert.ok(similarity(a, promptTokens({ interviewer: 'How do you scale a Node API?' })) < DUPLICATE_PROMPT_SIMILARITY)
+  })
+
+  it('keeps retired items resolvable so saved interviews still open', () => {
+    for (const id of ['knowledge:collections-concept-index-001', 'knowledge:functions-concept-noreturn-002', 'knowledge:http-method-intent-002', 'knowledge:loops-concept-sum-001', 'knowledge:objects-dot-003']) {
+      assert.ok(items.get(id)?.retired, id)
+      assert.ok(toPublicInterviewItem(item(id)).question, id)
+    }
   })
 })

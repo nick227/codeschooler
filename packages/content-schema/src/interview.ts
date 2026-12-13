@@ -59,6 +59,8 @@ const ItemTagsShape = {
   estMinutes: z.number().positive().default(2),
   clarifications: ClarificationsSchema.default({}),
   hints: z.array(line).default([]),
+  /** Retired items stay resolvable for saved interviews but are never planned again. */
+  retired: z.boolean().default(false),
 }
 
 const ChoiceQuestionTypes = ['multiple-choice', 'multiple-select', 'predict-output', 'identify-bug', 'choose-better-implementation', 'true-false', 'ordering', 'matching'] as const
@@ -148,6 +150,8 @@ const IncludeTags = {
   languages: z.array(id).default(['javascript']),
   technologies: z.array(id).default([]),
   seniority: z.array(SenioritySchema).min(1),
+  /** Question or challenge ids kept for saved interviews but never planned again (duplicates, off-topic). */
+  retire: z.array(id).default([]),
 }
 
 /** Pull existing content into a bank by reference. */
@@ -253,6 +257,12 @@ export const InterviewBlueprintSchema = z.object({
   interviewer: z.object({ name: line, title: line }).strict(),
   intro: lines,
   outro: lines,
+  /**
+   * The languages and technologies this interview is about. Items tagged with
+   * other languages or technologies are never planned; untagged
+   * (language-independent) items are always eligible.
+   */
+  scope: z.object({ languages: z.array(id), technologies: z.array(id) }).strict(),
   /** Custom interviews let the candidate choose subjects from this list. */
   customSubjects: z.array(id).optional(),
   sections: z.array(BlueprintSectionSchema).min(1),

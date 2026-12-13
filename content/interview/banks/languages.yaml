@@ -112,11 +112,12 @@ items:
       - "What does TypeScript know about value after the if returns?"
 
   - id: iq-ts-discriminated
+    revision: 2
     format: choice
     kind: interpretation
     subjects: [language-features]
     languages: [typescript]
-    seniority: [mid, senior, junior]
+    seniority: [mid, senior]
     interviewer: "What's the purpose of the never assignment in this switch?"
     code:
       language: typescript
@@ -169,6 +170,108 @@ items:
         explanation: "The non-null assertion silences the compiler without making the value exist. A missing user becomes a runtime crash instead of a handled error."
     hints:
       - "What does find return when nothing matches?"
+
+  - id: iq-ts-optional-chain
+    format: choice
+    kind: interpretation
+    subjects: [language-features]
+    languages: [typescript]
+    seniority: [junior, mid]
+    interviewer: "What return type does TypeScript infer for city?"
+    code:
+      language: typescript
+      source: |
+        type User = { profile?: { city: string } }
+        function city(user: User) {
+          return user.profile?.city
+        }
+    question:
+      type: multiple-choice
+      prompt: What is the inferred return type?
+      options:
+        - {id: string-or-undefined, label: "string | undefined"}
+        - {id: string, label: "string"}
+        - {id: profile, label: "{ city: string }"}
+      answer:
+        correctOptionIds: [string-or-undefined]
+        explanation: "profile is optional, so optional chaining produces undefined when it's missing. The inferred type includes undefined, and callers must handle it."
+    hints:
+      - "What does ?. evaluate to when profile is missing?"
+
+  - id: iq-ts-review-as-cast
+    format: choice
+    kind: code-review
+    subjects: [language-features, errors-debugging]
+    languages: [typescript]
+    seniority: [junior, mid, senior]
+    interviewer: "This crashes in production when the API returns an error body. What would you say in review?"
+    code:
+      language: typescript
+      source: |
+        const user = (await response.json()) as User
+        console.log(user.email.toLowerCase())
+    question:
+      type: identify-bug
+      prompt: What's the problem?
+      options:
+        - {id: unchecked-cast, label: "as only tells the compiler to trust you; validate the JSON (for example with a schema) before using it"}
+        - {id: converts, label: "Nothing: as converts the JSON into a User at runtime"}
+        - {id: already-typed, label: "The cast is redundant because response.json() is already typed as User"}
+      answer:
+        correctOptionIds: [unchecked-cast]
+        explanation: "response.json() returns any, and as performs no runtime check. An error body without email makes user.email undefined, so toLowerCase throws. Validate external data at the boundary."
+    hints:
+      - "Does a type assertion produce any JavaScript?"
+
+  - id: iq-ts-utility-types
+    format: choice
+    kind: concept
+    subjects: [language-features]
+    languages: [typescript]
+    seniority: [mid, senior]
+    interviewer: "An update endpoint accepts any subset of a User's fields, but never the id. Which type describes the body?"
+    question:
+      type: multiple-choice
+      prompt: Which type fits an update body without id?
+      options:
+        - {id: partial-omit, label: "Partial<Omit<User, 'id'>>"}
+        - {id: partial, label: "Partial<User>"}
+        - {id: required-omit, label: "Required<Omit<User, 'id'>>"}
+        - {id: pick, label: "Pick<User, 'id'>"}
+      answer:
+        correctOptionIds: [partial-omit]
+        explanation: "Omit removes id and Partial makes every remaining field optional. Partial<User> would still allow id, and Required forces every field."
+    hints:
+      - "One utility removes a key, another makes keys optional."
+
+  - id: iq-ts-satisfies
+    format: choice
+    kind: interpretation
+    subjects: [language-features]
+    languages: [typescript]
+    seniority: [mid, senior]
+    interviewer: "Why would someone write satisfies here instead of a type annotation?"
+    code:
+      language: typescript
+      source: |
+        const routes = {
+          home: '/',
+          user: '/users/:id',
+        } satisfies Record<string, string>
+
+        routes.admin
+    question:
+      type: multiple-choice
+      prompt: What does satisfies do here?
+      options:
+        - {id: checks-keeps-keys, label: "It checks the object against Record<string, string> but keeps the literal keys, so routes.admin is a compile error"}
+        - {id: same-as-annotation, label: "It's the same as const routes: Record<string, string>, so routes.admin is allowed"}
+        - {id: runtime, label: "It converts the values to strings at runtime"}
+      answer:
+        correctOptionIds: [checks-keeps-keys]
+        explanation: "satisfies validates the value without widening its type. An annotation would widen routes to Record<string, string>, so any key, including admin, would type-check."
+    hints:
+      - "Compare the type of routes with satisfies and with an annotation."
 
   - id: iq-ts-short-adoption
     format: short-response
@@ -270,11 +373,12 @@ items:
       - "One operator compares contents, the other compares objects."
 
   - id: iq-py-gil
+    revision: 2
     format: choice
     kind: concept
     subjects: [language-features]
     languages: [python]
-    seniority: [mid, senior, junior]
+    seniority: [mid, senior]
     interviewer: "In CPython, you speed up a CPU-heavy image filter with threads and see no gain. Why?"
     question:
       type: multiple-choice
@@ -355,6 +459,99 @@ items:
         explanation: "Failed charges disappear without a trace, and even KeyboardInterrupt is caught. Catch the exceptions you expect and record failures."
     hints:
       - "What happens when the charge fails?"
+
+  - id: iq-py-dict-get
+    format: choice
+    kind: concept
+    subjects: [language-features]
+    languages: [python]
+    seniority: [junior, mid]
+    interviewer: "With counts = {'a': 1}, what does counts.get('b', 0) return, and how does that differ from counts['b']?"
+    question:
+      type: multiple-choice
+      prompt: How do get() and indexing differ for a missing key?
+      options:
+        - {id: zero-keyerror, label: "get returns 0; counts['b'] raises KeyError"}
+        - {id: none-none, label: "get returns None; counts['b'] also returns None"}
+        - {id: zero-zero, label: "Both return 0"}
+      answer:
+        correctOptionIds: [zero-keyerror]
+        explanation: "get returns the default you pass (None if you pass nothing). Indexing a missing key raises KeyError."
+    hints:
+      - "Which one lets you supply a fallback?"
+
+  - id: iq-py-slicing
+    format: choice
+    kind: interpretation
+    subjects: [language-features]
+    languages: [python]
+    seniority: [junior, mid]
+    interviewer: "What does this print?"
+    code:
+      language: python
+      source: |
+        nums = [10, 20, 30, 40, 50]
+        print(nums[1:3], nums[-1])
+    question:
+      type: predict-output
+      prompt: What is printed?
+      options:
+        - {id: right, label: "[20, 30] 50"}
+        - {id: inclusive, label: "[20, 30, 40] 50"}
+        - {id: one-based, label: "[10, 20, 30] 10"}
+      answer:
+        correctOptionIds: [right]
+        explanation: "Slices include the start index and exclude the end, so 1:3 gives indexes 1 and 2. Negative indexes count from the end."
+    hints:
+      - "Is the end index of a slice included?"
+
+  - id: iq-py-review-remove-while-iterating
+    format: choice
+    kind: code-review
+    subjects: [language-features, errors-debugging]
+    languages: [python]
+    seniority: [mid, senior]
+    interviewer: "This should remove every negative number, but drop_negatives([-1, -2, 3]) returns [-2, 3]. What's going on?"
+    code:
+      language: python
+      source: |
+        def drop_negatives(nums):
+            for n in nums:
+                if n < 0:
+                    nums.remove(n)
+            return nums
+    question:
+      type: identify-bug
+      prompt: What's the problem, and the fix?
+      options:
+        - {id: shifting, label: "Removing items while iterating shifts the list, so elements are skipped; build a new list with [n for n in nums if n >= 0]"}
+        - {id: remove-all, label: "remove() deletes every matching value at once"}
+        - {id: argument, label: "A for loop can't iterate over a list passed as an argument"}
+      answer:
+        correctOptionIds: [shifting]
+        explanation: "After -1 is removed, -2 moves to index 0, but the loop continues at index 1 and never sees it. A comprehension avoids mutating the list it reads (and the caller's list)."
+    hints:
+      - "Trace the loop index after the first removal."
+
+  - id: iq-py-asyncio
+    format: choice
+    kind: concept
+    subjects: [language-features, async]
+    languages: [python]
+    seniority: [mid, senior]
+    interviewer: "A script calls 50 slow HTTP APIs one after another and takes minutes. What helps most?"
+    question:
+      type: multiple-choice
+      prompt: Which change speeds up many slow network calls?
+      options:
+        - {id: asyncio, label: "Make the calls concurrently, for example asyncio.gather with an async HTTP client, because the time is spent waiting"}
+        - {id: processes, label: "Start 50 processes with multiprocessing, because Python is slow at computing"}
+        - {id: comprehension, label: "Rewrite the loop as a list comprehension"}
+      answer:
+        correctOptionIds: [asyncio]
+        explanation: "The work is I/O-bound, so overlapping the waits is what matters. asyncio or a thread pool both do that cheaply; processes add overhead and help CPU-bound work instead."
+    hints:
+      - "Is the script waiting or computing?"
 
   - id: iq-py-short-lists-tuples
     format: short-response
@@ -463,11 +660,12 @@ items:
       - "What can't happen to an object that never changes?"
 
   - id: iq-java-integer-cache
+    revision: 2
     format: choice
     kind: interpretation
     subjects: [language-features]
     languages: [java]
-    seniority: [mid, senior, junior]
+    seniority: [mid, senior]
     interviewer: "A teammate's test fails only for large IDs. What does this print?"
     code:
       language: java
@@ -513,6 +711,105 @@ items:
         explanation: "The reader is never closed. try (BufferedReader reader = …) { … } closes it even when an exception is thrown."
     hints:
       - "Who closes the reader?"
+
+  - id: iq-java-string-immutable
+    format: choice
+    kind: interpretation
+    subjects: [language-features]
+    languages: [java]
+    seniority: [junior, mid]
+    interviewer: "What does this print?"
+    code:
+      language: java
+      source: |
+        String name = "ada";
+        name.toUpperCase();
+        System.out.println(name);
+    question:
+      type: predict-output
+      prompt: What is printed?
+      options:
+        - {id: lower, label: "ada"}
+        - {id: upper, label: "ADA"}
+        - {id: compile, label: "A compile error"}
+      answer:
+        correctOptionIds: [lower]
+        explanation: "Strings are immutable. toUpperCase returns a new string, which this code discards; write name = name.toUpperCase()."
+    hints:
+      - "Can a String object change after it's created?"
+
+  - id: iq-java-review-optional
+    format: choice
+    kind: code-review
+    subjects: [language-features, errors-debugging]
+    languages: [java]
+    seniority: [junior, mid, senior]
+    interviewer: "What would you flag in this lookup?"
+    code:
+      language: java
+      source: |
+        Optional<User> user = repository.findById(id);
+        return user.get().getEmail();
+    question:
+      type: identify-bug
+      prompt: What's the problem?
+      options:
+        - {id: get-throws, label: "get() throws when the Optional is empty; handle absence with orElseThrow and a clear error, map or orElse"}
+        - {id: generic, label: "Optional can't hold application objects"}
+        - {id: never-empty, label: "Nothing: findById never returns an empty Optional"}
+      answer:
+        correctOptionIds: [get-throws]
+        explanation: "Calling get() without checking turns a missing user into NoSuchElementException. user.map(User::getEmail).orElseThrow(() -> new NotFound(id)) states what should happen."
+    hints:
+      - "What does get() do on an empty Optional?"
+
+  - id: iq-java-stream-laziness
+    format: choice
+    kind: interpretation
+    subjects: [language-features, collections]
+    languages: [java]
+    seniority: [mid, senior]
+    interviewer: "What does this print?"
+    code:
+      language: java
+      source: |
+        List<String> names = List.of("ann", "bob", "cy");
+        Stream<String> b = names.stream()
+            .peek(n -> System.out.println("saw " + n))
+            .filter(n -> n.startsWith("b"));
+        System.out.println("built");
+    question:
+      type: predict-output
+      prompt: What is printed?
+      options:
+        - {id: built-only, label: "Only built"}
+        - {id: saw-first, label: "saw ann, saw bob, saw cy, then built"}
+        - {id: built-first, label: "built, then saw ann, saw bob, saw cy"}
+      answer:
+        correctOptionIds: [built-only]
+        explanation: "Intermediate operations such as peek and filter are lazy. Nothing runs until a terminal operation like collect or count, and this stream never gets one."
+    hints:
+      - "When does a stream pipeline actually execute?"
+
+  - id: iq-java-concurrent-counts
+    format: choice
+    kind: concept
+    subjects: [language-features, async]
+    languages: [java]
+    seniority: [mid, senior]
+    interviewer: "Several threads increment counts in a shared HashMap<String, Integer>, and the totals come out wrong. What's the best fix?"
+    question:
+      type: multiple-choice
+      prompt: How do you count safely from many threads?
+      options:
+        - {id: merge, label: "Use ConcurrentHashMap with an atomic update such as counts.merge(key, 1, Integer::sum)"}
+        - {id: volatile, label: "Declare the map field volatile"}
+        - {id: chm-get-put, label: "Use ConcurrentHashMap but keep counts.put(key, counts.get(key) + 1)"}
+      answer:
+        correctOptionIds: [merge]
+        explanation: "volatile only makes the reference visible; it doesn't make updates atomic. Even on a ConcurrentHashMap, get-then-put is two steps that can interleave. merge (or compute) performs the update atomically."
+    hints:
+      - "Is read-then-write one step or two?"
 
   - id: iq-java-short-interface-abstract
     format: short-response
@@ -606,11 +903,12 @@ items:
       - "What is NULL = NULL in SQL?"
 
   - id: iq-sql-window
+    revision: 2
     format: choice
     kind: concept
     subjects: [databases]
     languages: [sql]
-    seniority: [mid, senior, junior]
+    seniority: [mid, senior]
     interviewer: "You need each order alongside the customer's running total. Which SQL feature fits?"
     question:
       type: multiple-choice
@@ -651,11 +949,12 @@ items:
       - "Can an index on created_at look up YEAR(created_at)?"
 
   - id: iq-sql-isolation
+    revision: 2
     format: choice
     kind: concept
     subjects: [databases]
     languages: [sql]
-    seniority: [junior, mid, senior]
+    seniority: [mid, senior]
     interviewer: "Two requests read stock = 1 and both sell the last item. What prevents this?"
     question:
       type: multiple-choice

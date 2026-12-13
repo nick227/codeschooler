@@ -54,6 +54,8 @@ export interface ResolvedInterviewItem {
   followUps: Array<{ when: FollowUpCondition; line?: string; itemId: string }>
   /** Set on follow-up items: the item they follow. Follow-ups are never planned on their own. */
   followUpOf?: string
+  /** Kept so saved interviews still resolve; never planned. */
+  retired?: boolean
 }
 
 export interface InterviewContent {
@@ -133,6 +135,7 @@ export function resolveInterviewContent(): InterviewContent {
       clarifications: raw.clarifications,
       followUps: [] as ResolvedInterviewItem['followUps'],
       ...(followUpOf ? { followUpOf } : {}),
+      ...(raw.retired ? { retired: true } : {}),
     }
     if (raw.format === 'choice') {
       let question = raw.question
@@ -178,7 +181,9 @@ export function resolveInterviewContent(): InterviewContent {
           const found = getQuestionPrivateSet(quizSetId)
           if (!found) { problems.push({ id: `${bank.id}:${quizSetId}`, message: `unknown Knowledge quiz set ${quizSetId}` }); continue }
           for (const question of found) {
+            const retired = include.retire.includes(question.id)
             add({
+              ...(retired ? { retired } : {}),
               id: `knowledge:${question.id}`, revision: question.revision, format: 'choice', kind: include.kind ?? kindForQuestion(question),
               source: 'knowledge', bankId: bank.id, ...tags, estMinutes: 1.5, interviewer: question.prompt,
               question: stripQuestion(question), hints: [], clarifications: {}, followUps: [],
@@ -198,6 +203,7 @@ export function resolveInterviewContent(): InterviewContent {
           const challenge = getChallenge(challengeId)
           if (!challenge) { problems.push({ id: `${bank.id}:${challengeId}`, message: `unknown Learn challenge ${challengeId}` }); continue }
           add({
+            ...(include.retire.includes(challengeId) ? { retired: true } : {}),
             id: `learn:${challengeId}`, revision: challenge.revision ?? 1, format: 'coding', source: 'learn', bankId: bank.id, ...tags,
             estMinutes: include.estMinutes, interviewer: `Let's do some live coding: ${challenge.title}. The task is in the editor panel.`,
             challengeId, hints: [], clarifications: {}, followUps: [],

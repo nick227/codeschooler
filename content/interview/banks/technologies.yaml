@@ -66,12 +66,13 @@ items:
       - "Who re-renders when a context value changes?"
 
   - id: iq-react-server-state
+    revision: 2
     format: choice
     kind: concept
     subjects: [frameworks, http-apis]
     languages: [javascript]
     technologies: [react]
-    seniority: [mid, senior, junior]
+    seniority: [mid, senior]
     interviewer: "Several screens fetch the same user profile with useEffect and keep their own copies. What's a better approach?"
     question:
       type: multiple-choice
@@ -174,6 +175,27 @@ items:
     hints:
       - "Is todos a different object after push?"
 
+  - id: iq-react-controlled-input
+    format: choice
+    kind: concept
+    subjects: [frameworks]
+    languages: [javascript]
+    technologies: [react]
+    seniority: [junior, mid]
+    interviewer: "What makes a form input 'controlled' in React?"
+    question:
+      type: multiple-choice
+      prompt: What is a controlled input?
+      options:
+        - {id: state, label: "Its value comes from state, and onChange updates that state"}
+        - {id: ref, label: "It has a ref attached"}
+        - {id: form, label: "It sits inside a <form> element"}
+      answer:
+        correctOptionIds: [state]
+        explanation: "React state is the single source of truth: the input shows value={text} and onChange calls setText. Uncontrolled inputs keep their own DOM state and are read through a ref."
+    hints:
+      - "Where does the input's displayed value come from?"
+
   - id: iq-react-short-state-placement
     format: short-response
     subjects: [frameworks]
@@ -217,12 +239,13 @@ items:
       - "How would you swap in a fake HTTP service in a test?"
 
   - id: iq-ng-onpush
+    revision: 2
     format: choice
     kind: concept
     subjects: [frameworks]
     languages: [typescript]
     technologies: [angular]
-    seniority: [mid, senior, junior]
+    seniority: [mid, senior]
     interviewer: "What does ChangeDetectionStrategy.OnPush change about a component?"
     question:
       type: multiple-choice
@@ -339,12 +362,13 @@ items:
       - "Operators run in order: filter, then map."
 
   - id: iq-ng-review-template-call
+    revision: 2
     format: choice
     kind: code-review
     subjects: [frameworks, complexity]
     languages: [typescript]
     technologies: [angular]
-    seniority: [mid, senior, junior]
+    seniority: [mid, senior]
     interviewer: "This template gets slow with large lists. What's your review comment?"
     code:
       language: typescript
@@ -503,16 +527,18 @@ items:
       - "Who handles the rejected promise?"
 
   - id: iq-node-interpret-order
+    revision: 2
     format: choice
     kind: interpretation
     subjects: [async]
     languages: [javascript]
     technologies: [nodejs]
-    seniority: [mid, senior, junior]
-    interviewer: "In Node, what order do these print in?"
+    seniority: [mid, senior]
+    interviewer: "This runs as a CommonJS script in Node. What order do these print in?"
     code:
       language: javascript
       source: |
+        // index.cjs
         setTimeout(() => console.log('timeout'), 0)
         Promise.resolve().then(() => console.log('promise'))
         process.nextTick(() => console.log('tick'))
@@ -526,7 +552,7 @@ items:
         - {id: timeout-first, label: "timeout, sync, tick, promise"}
       answer:
         correctOptionIds: [correct]
-        explanation: "Synchronous code first, then the nextTick queue, then promise microtasks, then timers on the next loop iteration."
+        explanation: "Synchronous code first, then the nextTick queue, then promise microtasks, then timers on the next loop iteration. In an ES module the order of tick and promise can flip, because the module body itself runs inside a promise job."
     hints:
       - "Node drains process.nextTick before promise callbacks."
 

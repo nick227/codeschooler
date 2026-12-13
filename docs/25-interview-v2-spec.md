@@ -260,11 +260,31 @@ sections:
   - {title: Discussion, select: {formats: [short-response], share: 0.15}}
 ```
 
+### 3.3a Scope (relevance correction)
+
+Each blueprint declares `scope: {languages, technologies}`. The planner only
+picks items that are untagged or share a tag with the scope, so a Java
+question can't appear in a JavaScript interview, and an Angular question
+can't appear in a TypeScript one.
+
+Scopes:
+- **Role interviews** cover their stack. Backend and Full Stack add SQL and
+  Node.js.
+- **Frontend and JavaScript Fundamentals** are framework-neutral.
+- **System Design and Cloud** are language-neutral.
+
+Retired items stay resolvable for saved sessions but are never planned.
+Rules and tests: `docs/AUTHORING.md`, `packages/learning-engine/src/interview/validation.ts`
+and the "interview relevance" tests.
+
 ### 3.4 Planner (pure function in `learning-engine`)
 
 `planInterview(blueprint, options, seed) → InterviewPlan` resolves each
 section against the banks:
-- filters by tags and seniority
+- filters by tags, seniority and the blueprint scope (§3.3a), skipping
+  retired items
+- fills the most constrained sections first, then swaps items between
+  sections to repair any shortfall, and presents steps in section order
 - avoids items seen in the candidate's recent sessions (passed in)
 - balances subjects
 - pins every item's `revision`

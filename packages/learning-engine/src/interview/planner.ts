@@ -59,8 +59,20 @@ export function shuffle<T>(values: T[], random: () => number): T[] {
 
 const intersects = (a: readonly string[], b: readonly string[]) => a.some((value) => b.includes(value))
 
-export function sectionMatches(item: ResolvedInterviewItem, section: BlueprintSection, options: Pick<InterviewOptions, 'seniority' | 'subjects'>): boolean {
-  if (item.followUpOf) return false
+/**
+ * Whether an item belongs in an interview about these languages and
+ * technologies. Untagged items are language- or technology-independent and
+ * always fit; tagged items must share at least one tag with the scope.
+ */
+export function inScope(item: Pick<ResolvedInterviewItem, 'languages' | 'technologies'>, scope: InterviewBlueprint['scope']): boolean {
+  if (item.languages.length && !intersects(item.languages, scope.languages)) return false
+  if (item.technologies.length && !intersects(item.technologies, scope.technologies)) return false
+  return true
+}
+
+export function sectionMatches(item: ResolvedInterviewItem, section: BlueprintSection, options: Pick<InterviewOptions, 'seniority' | 'subjects'>, scope: InterviewBlueprint['scope']): boolean {
+  if (item.followUpOf || item.retired) return false
+  if (!inScope(item, scope)) return false
   if (!item.seniority.includes(options.seniority)) return false
   const select = section.select
   if (select.formats && !select.formats.includes(item.format)) return false
@@ -125,16 +137,48 @@ export function planInterview(input: PlanInput): InterviewPlan & { shortfall: Ar
   const shortfall: Array<{ sectionId: string; missing: number }> = []
   const all = [...items.values()].sort((a, b) => a.id.localeCompare(b.id))
 
-  for (const section of blueprint.sections) {
+  // Sections share items, so fill the most constrained ones first (least spare
+  // supply), then repair any shortfall by swapping, and finally present the
+  // steps in the blueprint's own section order.
+  const sections = blueprint.sections.filter((section) => section.count[input.length] > 0)
+  const pools = new Map(sections.map((section) => [section.id, all.filter((item) => sectionMatches(item, section, options, blueprint.scope))]))
+  const slack = (section: BlueprintSection) => pools.get(section.id)!.length - section.count[input.length]
+  const order = [...sections].sort((a, b) => slack(a) - slack(b) || sections.indexOf(a) - sections.indexOf(b))
+  const picks = new Map<string, ResolvedInterviewItem[]>()
+  for (const section of order) {
     const count = section.count[input.length]
-    if (count === 0) continue
-    const pool = all.filter((item) => !used.has(item.id) && sectionMatches(item, section, options))
+    const pool = pools.get(section.id)!.filter((item) => !used.has(item.id))
     const fresh = pool.filter((item) => !recent.has(item.id))
     const picked = balancedPick(fresh, count, random)
     if (picked.length < count) picked.push(...balancedPick(pool.filter((item) => !picked.includes(item)), count - picked.length, random))
+    for (const item of picked) used.add(item.id)
+    picks.set(section.id, picked)
+  }
+  for (const section of order) {
+    const picked = picks.get(section.id)!
+    const count = section.count[input.length]
+    // Repair: take an item another section holds when that section has an unused replacement.
+    let swapped = true
+    while (picked.length < count && swapped) {
+      swapped = false
+      for (const other of sections) {
+        if (other === section) continue
+        const held = picks.get(other.id)!
+        const index = held.findIndex((item) => sectionMatches(item, section, options, blueprint.scope))
+        if (index < 0) continue
+        const spare = shuffle(pools.get(other.id)!.filter((item) => !used.has(item.id)), random)[0]
+        if (!spare) continue
+        picked.push(held[index]!)
+        held[index] = spare
+        used.add(spare.id)
+        swapped = true
+        break
+      }
+    }
     if (picked.length < count) shortfall.push({ sectionId: section.id, missing: count - picked.length })
-    for (const item of picked) {
-      used.add(item.id)
+  }
+  for (const section of sections) {
+    for (const item of picks.get(section.id)!) {
       steps.push({
         index: steps.length,
         sectionId: section.id,
