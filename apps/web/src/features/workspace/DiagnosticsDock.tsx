@@ -1,58 +1,115 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import type { CheckOutcome } from '@code-trainer/evaluators'
-import type { PublicChallenge, WorkspaceViewState } from './workspace.types'
+import { TestResultsList, type BlockedErrorInfo, type TestResultsBanner } from './TestResultsList'
+import type { PublicChallenge, SubmissionBannerState, WorkspaceViewState } from './workspace.types'
 
-type DockTab = 'console' | 'tests' | 'trace'
+type DockTab = 'tests' | 'console'
 
-function fallbackCheckLabel(check: PublicChallenge['checks'][number]): string {
-  switch (check.type) {
-    case 'variableExists': return `Create ${check.name}`
-    case 'variableEquals': return `Give ${check.name} the value ${String(check.value)}`
-    case 'outputEquals': return 'Print the expected output'
-    case 'outputContains': return `Include "${check.value}" in the output`
-    case 'functionExists': return `Create ${check.name}`
-    case 'functionReturns': return 'Return the expected value'
-    case 'arrayEquals': return `Give ${check.name} the expected array`
-    case 'objectEquals': return `Give ${check.name} the expected object`
+function toBanner(submission: SubmissionBannerState | undefined): TestResultsBanner | undefined {
+  if (!submission) return undefined
+  switch (submission.kind) {
+    case 'run-passed':
+      return { tone: 'info', title: submission.title, detail: submission.detail }
+    case 'submit-saved-account':
+    case 'submit-saved-local':
+      return { tone: 'success', title: submission.title, detail: submission.detail }
+    case 'submit-needs-run':
+    case 'submit-offline':
+    case 'submit-save-failed':
+      return { tone: 'warning', title: submission.title, detail: submission.detail }
+    case 'run-failed':
+    case 'submit-failed':
+    case 'submit-server-rejected':
+    case 'blocked':
+      return { tone: 'error', title: submission.title, detail: submission.detail }
   }
 }
 
 export function DiagnosticsDock({
   challenge,
   state,
-  confirmed,
-  height = 190,
+  isStale = false,
+  height = 250,
   collapsed = false,
   onToggleCollapse,
+  onExpand,
 }: {
   challenge: PublicChallenge
   state: WorkspaceViewState
-  confirmed: boolean
+  isStale?: boolean
+  confirmed?: boolean
   height?: number
   collapsed?: boolean
   onToggleCollapse?: () => void
+  onExpand?: () => void
 }) {
-  const nameCheck = challenge.checks.find((check) => check.type === 'variableExists')
-  const valueCheck = challenge.checks.find((check) => check.type === 'variableEquals')
-  const traceAvailable = Boolean(nameCheck && valueCheck)
-  const tabs: DockTab[] = traceAvailable ? ['console', 'tests', 'trace'] : ['console', 'tests']
-
   const [activeTab, setActiveTab] = useState<DockTab>('tests')
-  const prevPhase = useRef(state.phase)
-  const prevRuntimeStatus = useRef(state.runtime.status)
+  const lastHandledSeq = useRef(0)
 
   useEffect(() => {
-    if (prevRuntimeStatus.current !== state.runtime.status && (state.runtime.status === 'success' || state.runtime.status === 'error')) {
+    const ev = state.evaluation
+    if (ev.status === 'idle' || ev.status === 'running') return
+    if (ev.seq === lastHandledSeq.current) return
+    lastHandledSeq.current = ev.seq
+
+    if (collapsed && onExpand) {
+      onExpand()
+    }
+
+    if (ev.action === 'submit') {
+      setActiveTab('tests')
+      return
+    }
+
+    // Run action: switch to Console if there's an error or top-level output, otherwise Tests.
+    if (ev.status === 'blocked-syntax' || ev.status === 'blocked-runtime') {
       setActiveTab('console')
-    } else if (prevPhase.current === 'checking' && state.phase !== 'checking') {
+      return
+    }
+    if (state.runtime.result?.logs.length) {
+      setActiveTab('console')
+    } else {
       setActiveTab('tests')
     }
-    prevPhase.current = state.phase
-    prevRuntimeStatus.current = state.runtime.status
-  }, [state.phase, state.runtime.status])
+  }, [collapsed, onExpand, state.evaluation, state.runtime.result?.logs.length])
 
-  const tabLabel: Record<DockTab, string> = { console: 'Console', tests: 'Tests', trace: 'Trace' }
-  const currentTab = tabs.includes(activeTab) ? activeTab : 'console'
+  const evaluation = state.evaluation
+  const passedCount = state.outcomes.filter((outcome) => outcome.passed).length
+  const totalCount = challenge.checks.length
+  const hasFailures = state.outcomes.some((outcome) => !outcome.passed)
+  const testsBadge =
+    evaluation.status === 'blocked-syntax' || evaluation.status === 'blocked-runtime'
+      ? 'Blocked'
+      : state.outcomes.length > 0
+        ? `${passedCount}/${totalCount}`
+        : null
+  const testsBadgeClass =
+    evaluation.status === 'blocked-syntax' || evaluation.status === 'blocked-runtime' || hasFailures
+      ? 'is-fail'
+      : state.outcomes.length > 0
+        ? 'is-pass'
+        : ''
+
+  const consoleHasError = state.runtime.status === 'error' || state.runtime.status === 'syntax-error'
+  const consoleLogCount = state.runtime.result?.logs.length ?? 0
+
+  const blockedError: BlockedErrorInfo | undefined =
+    evaluation.status === 'blocked-syntax'
+      ? {
+          title: `Syntax error on line ${evaluation.diagnostic.line}, column ${evaluation.diagnostic.column}`,
+          message: evaluation.diagnostic.message,
+          raw: evaluation.diagnostic.raw,
+        }
+      : evaluation.status === 'blocked-runtime'
+        ? {
+            title: evaluation.error.timedOut ? 'Execution timed out' : 'Runtime error',
+            message: evaluation.error.message,
+            raw: evaluation.error.raw,
+            hasConsoleLogs: evaluation.logs.length > 0,
+            onOpenConsole: () => setActiveTab('console'),
+          }
+        : undefined
+
+  const banner = toBanner(state.submission)
 
   return (
     <section
@@ -61,26 +118,45 @@ export function DiagnosticsDock({
       style={{ '--dock-height': `${height}px` } as CSSProperties}
     >
       <div className="dock-tabs" role="tablist" aria-label="Diagnostics view">
-        {tabs.map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            role="tab"
-            aria-selected={currentTab === tab}
-            className={`dock-tab ${currentTab === tab ? 'is-active' : ''}`}
-            onClick={() => setActiveTab(tab)}
-          >
-            {tabLabel[tab]}
-          </button>
-        ))}
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'tests'}
+          className={`dock-tab ${activeTab === 'tests' ? 'is-active' : ''}`}
+          onClick={() => setActiveTab('tests')}
+        >
+          Tests
+          {testsBadge && (
+            <span className={`dock-tab-badge ${testsBadgeClass}${isStale ? ' is-stale' : ''}`}>
+              {testsBadge}
+            </span>
+          )}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'console'}
+          className={`dock-tab ${activeTab === 'console' ? 'is-active' : ''}`}
+          onClick={() => setActiveTab('console')}
+        >
+          Console
+          {consoleHasError ? (
+            <span className="dock-tab-badge is-fail">!</span>
+          ) : consoleLogCount > 0 ? (
+            <span className="dock-tab-badge">{consoleLogCount}</span>
+          ) : null}
+        </button>
+
         <span className="dock-status" aria-hidden="true">
-          {state.runtime.status === 'running'
+          {state.runtime.status === 'running' || evaluation.status === 'running'
             ? 'Running…'
             : state.runtime.status === 'success'
-              ? `${Math.round(state.runtime.result?.durationMs ?? 0)} ms`
+              ? `${Math.round(state.runtime.result?.durationMs ?? 0)} ms${isStale ? ' · outdated' : ''}`
               : state.runtime.status === 'error'
-                ? 'Error'
-                : ''}
+                ? 'Runtime error'
+                : state.runtime.status === 'syntax-error'
+                  ? 'Syntax error'
+                  : ''}
         </span>
         {onToggleCollapse && (
           <button
@@ -97,10 +173,20 @@ export function DiagnosticsDock({
 
       {!collapsed && (
         <div className="dock-panel" role="tabpanel">
-          {currentTab === 'console' && <ConsolePanel runtime={state.runtime} />}
-          {currentTab === 'tests' && <TestsPanel challenge={challenge} outcomes={state.outcomes} />}
-          {currentTab === 'trace' && traceAvailable && (
-            <TracePanel nameCheck={nameCheck!} valueCheck={valueCheck!} outcomes={state.outcomes} confirmed={confirmed} />
+          {activeTab === 'tests' && (
+            <TestResultsList
+              checks={challenge.checks}
+              outcomes={state.outcomes}
+              evaluationStatus={evaluation.status}
+              evaluationSeq={evaluation.seq}
+              isStale={isStale}
+              variant="dark"
+              blockedError={blockedError}
+              banner={banner}
+            />
+          )}
+          {activeTab === 'console' && (
+            <ConsolePanel runtime={state.runtime} isStale={isStale} onOpenTests={() => setActiveTab('tests')} />
           )}
         </div>
       )}
@@ -108,71 +194,79 @@ export function DiagnosticsDock({
   )
 }
 
-function ConsolePanel({ runtime }: { runtime: WorkspaceViewState['runtime'] }) {
+function ConsolePanel({
+  runtime,
+  isStale,
+  onOpenTests,
+}: {
+  runtime: WorkspaceViewState['runtime']
+  isStale: boolean
+  onOpenTests: () => void
+}) {
   if (!runtime.visible || runtime.status === 'idle') {
-    return <div className="dock-empty" role="status">Click <strong>Run</strong> to execute your code and inspect console output.</div>
+    return (
+      <div className="dock-empty" role="status">
+        Click <strong>Run</strong> or <strong>Submit</strong> to execute your code and inspect console output.
+      </div>
+    )
   }
-  if (runtime.status === 'running') return <div className="dock-empty" role="status">Running your code safely…</div>
-  if (runtime.status === 'error') {
+  if (runtime.status === 'running') {
+    return <div className="dock-empty" role="status">Running your code safely…</div>
+  }
+  if (runtime.status === 'syntax-error' && runtime.diagnostic) {
     return (
       <div className="dock-error ui-stack" role="alert">
-        <strong>This program couldn’t finish.</strong>
-        <span>{runtime.result?.error?.message}</span>
+        <strong>Syntax error on line {runtime.diagnostic.line}, column {runtime.diagnostic.column}</strong>
+        <span>{runtime.diagnostic.message}</span>
+        {runtime.diagnostic.raw !== runtime.diagnostic.message && (
+          <code className="dock-error-raw">{runtime.diagnostic.raw}</code>
+        )}
       </div>
     )
   }
-  if (runtime.result?.logs.length) {
+  if (runtime.status === 'error') {
+    const preCrashLogs = runtime.result?.logs ?? []
     return (
-      <div className="dock-console">
-        <p className="dock-console-label">Your program printed:</p>
-        <pre className="dock-console-output">{runtime.result.logs.join('\n')}</pre>
+      <div className="dock-console-stack">
+        {isStale && <p className="dock-console-stale">Showing output from before your latest edit.</p>}
+        {preCrashLogs.length > 0 && (
+          <div className="dock-console">
+            <p className="dock-console-label">Output before error:</p>
+            <pre className="dock-console-output">{preCrashLogs.join('\n')}</pre>
+          </div>
+        )}
+        <div className="dock-error ui-stack" role="alert">
+          <strong>{runtime.result?.timedOut ? 'Execution timed out.' : 'This program stopped with an error.'}</strong>
+          <span>{runtime.result?.error?.message}</span>
+          {runtime.result?.error?.raw && runtime.result.error.raw !== runtime.result.error.message && (
+            <code className="dock-error-raw">{runtime.result.error.raw}</code>
+          )}
+        </div>
       </div>
     )
   }
-  return <div className="dock-empty">The program ran successfully without printing output.</div>
-}
 
-function TestsPanel({ challenge, outcomes }: { challenge: PublicChallenge; outcomes: CheckOutcome[] }) {
-  if (challenge.checks.length === 0) return <div className="dock-empty">This challenge has no automated tests.</div>
-  const passedCount = outcomes.filter((outcome) => outcome.passed).length
+  const logs = runtime.result?.logs ?? []
   return (
-    <div className="dock-tests">
-      <p className="dock-tests-summary" aria-live="polite">
-        {outcomes.length === 0 ? 'Not evaluated yet' : `${passedCount} of ${challenge.checks.length} passing`}
-      </p>
-      <ul className="dock-check-list">
-        {challenge.checks.map((check, index) => {
-          const outcome = outcomes[index]
-          const passed = outcome?.passed ?? false
-          return (
-            <li key={`${check.type}-${index}`} className={passed ? 'is-passed' : ''}>
-              <span aria-hidden="true">{passed ? '✓' : '○'}</span>
-              {outcome?.label ?? fallbackCheckLabel(check)}
-            </li>
-          )
-        })}
-      </ul>
-    </div>
-  )
-}
-
-function TracePanel({ nameCheck, valueCheck, outcomes, confirmed }: {
-  nameCheck: PublicChallenge['checks'][number]
-  valueCheck: PublicChallenge['checks'][number]
-  outcomes: CheckOutcome[]
-  confirmed: boolean
-}) {
-  const valuePassed = outcomes.find((outcome) => outcome.check.type === 'variableEquals')?.passed
-  if (nameCheck.type !== 'variableExists' || valueCheck.type !== 'variableEquals' || !valuePassed) {
-    return <div className="dock-empty">Program state will appear here once this value is ready.</div>
-  }
-  return (
-    <div
-      className={`program-trace ui-trace ${confirmed ? 'is-confirmed' : ''}`}
-      aria-label={`${nameCheck.name} holds the value ${String(valueCheck.value)}${confirmed ? ', confirmed by running the program' : ''}`}
-    >
-      <code>{nameCheck.name}</code><i /><small>holds</small><i /><strong>{String(valueCheck.value)}</strong>
-      <span className="trace-status">{confirmed ? 'Run confirmed' : 'Ready to run'}</span>
+    <div className="dock-console-stack">
+      {isStale && <p className="dock-console-stale">Showing output from before your latest edit.</p>}
+      {logs.length > 0 ? (
+        <div className="dock-console">
+          <p className="dock-console-label">Console output:</p>
+          <pre className="dock-console-output">{logs.join('\n')}</pre>
+          {runtime.result?.outputTruncated && (
+            <p className="dock-console-truncated">Output was truncated after reaching the size limit.</p>
+          )}
+        </div>
+      ) : (
+        <div className="dock-empty">
+          Program ran without printing to the console.{' '}
+          <button type="button" className="dock-inline-link" onClick={onOpenTests}>
+            View test results
+          </button>{' '}
+          or add <code>console.log(...)</code> to inspect values.
+        </div>
+      )}
     </div>
   )
 }

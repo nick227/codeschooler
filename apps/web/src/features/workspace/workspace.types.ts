@@ -6,12 +6,44 @@ import type { components } from '@code-trainer/sdk'
 export type PublicChallenge = components['schemas']['Challenge']
 export type PublicCheck = components['schemas']['ChallengeCheck']
 
-export type WorkspacePhase = 'editing' | 'observing' | 'running' | 'checking' | 'feedback' | 'complete'
+export type WorkspacePhase = 'editing' | 'running' | 'checking' | 'feedback' | 'complete'
 
 export interface TeachingResponse {
   key: string
   kind: 'acknowledgement' | 'diagnostic' | 'hint' | 'ready' | 'complete'
   message: string
+}
+
+export type EvaluationState =
+  | { status: 'idle'; seq: number }
+  | { status: 'running'; action: 'run' | 'submit'; seq: number }
+  | { status: 'blocked-syntax'; action: 'run' | 'submit'; sourceVersion: number; diagnostic: Diagnostic; seq: number }
+  | {
+      status: 'blocked-runtime'
+      action: 'run' | 'submit'
+      sourceVersion: number
+      error: { message: string; raw: string; timedOut?: boolean }
+      logs: string[]
+      outputTruncated?: boolean
+      seq: number
+    }
+  | { status: 'evaluated'; action: 'run' | 'submit'; sourceVersion: number; durationMs: number; seq: number }
+
+export interface SubmissionBannerState {
+  kind:
+    | 'run-passed'
+    | 'run-failed'
+    | 'submit-failed'
+    | 'submit-needs-run'
+    | 'submit-saved-account'
+    | 'submit-saved-local'
+    | 'submit-save-failed'
+    | 'submit-server-rejected'
+    | 'submit-offline'
+    | 'blocked'
+  title: string
+  detail?: string
+  seq: number
 }
 
 export interface WorkspaceViewState {
@@ -21,10 +53,13 @@ export interface WorkspaceViewState {
   parseResult: ParseResult
   observation: SourceObservation
   outcomes: CheckOutcome[]
+  evaluation: EvaluationState
+  submission?: SubmissionBannerState
   runtime: {
     visible: boolean
-    status: 'idle' | 'running' | 'success' | 'error'
+    status: 'idle' | 'running' | 'success' | 'error' | 'syntax-error'
     result?: ExecutionResult
+    diagnostic?: Diagnostic
     logs?: string[]
     sourceVersion?: number
   }

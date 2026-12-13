@@ -77,12 +77,19 @@ export const EditorSurface = forwardRef<EditorHandle, Props>(function EditorSurf
     diagnosticRef.current = diagnostic
     const view = viewRef.current
     if (!view) return
-    const items: CmDiagnostic[] = diagnostic ? [{
-      from: Math.max(0, Math.min(diagnostic.column - 1, view.state.doc.length)),
-      to: Math.max(1, Math.min(diagnostic.column, view.state.doc.length || 1)),
-      severity: 'error',
-      message: diagnostic.message,
-    }] : []
+    let items: CmDiagnostic[] = []
+    if (diagnostic && view.state.doc.length > 0) {
+      const lineNum = Math.max(1, Math.min(diagnostic.line, view.state.doc.lines))
+      const lineInfo = view.state.doc.line(lineNum)
+      const from = Math.max(lineInfo.from, Math.min(lineInfo.from + Math.max(0, diagnostic.column - 1), lineInfo.to))
+      const to = Math.min(view.state.doc.length, from < lineInfo.to ? from + 1 : lineInfo.to)
+      items = [{
+        from,
+        to,
+        severity: 'error',
+        message: diagnostic.message,
+      }]
+    }
     view.dispatch(setDiagnostics(view.state, items))
   }, [diagnostic])
 

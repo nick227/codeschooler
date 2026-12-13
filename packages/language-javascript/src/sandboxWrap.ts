@@ -1,3 +1,5 @@
+import { buildInlineSnapshotHelpers, SNAPSHOT_LIMITS } from './snapshot'
+
 /**
  * Shared Execution wrap policy for Worker (async) and QuickJS (sync).
  * Hosts only evaluate the returned string; DOM iframe remains a separate adapter.
@@ -16,6 +18,7 @@ function clampBytes(maxOutputBytes: number | undefined): number {
 function helpers(prefix: string): string {
   const n = (name: string) => `${prefix}${name}`
   return `
+${buildInlineSnapshotHelpers(prefix)}
 function ${n('utf8Size')}(text) {
   let bytes = 0;
   for (const char of text) {
@@ -48,26 +51,53 @@ function ${n('stringifyLogArg')}(v) {
   }
 }
 function ${n('appendLog')}(args) {
-  if (${n('outputTruncated')}) return;
+  const sink = ${n('activeSink')};
+  if (sink.truncated) return;
   const line = args.map(${n('stringifyLogArg')}).join(" ");
-  const separatorBytes = ${n('logs')}.length > 0 ? 1 : 0;
-  const remaining = ${n('maxOutputBytes')} - ${n('outputBytes')} - separatorBytes;
-  if (remaining <= 0) { ${n('outputTruncated')} = true; return; }
+  const separatorBytes = sink.logs.length > 0 ? 1 : 0;
+  const remaining = sink.maxBytes - sink.bytes - separatorBytes;
+  if (remaining <= 0) { sink.truncated = true; return; }
   const lineBytes = ${n('utf8Size')}(line);
   if (lineBytes > remaining) {
     const partial = ${n('takeUtf8')}(line, remaining);
-    if (partial.text.length > 0) ${n('logs')}.push(partial.text);
-    ${n('outputBytes')} += separatorBytes + partial.bytes;
-    ${n('outputTruncated')} = true;
+    if (partial.text.length > 0) sink.logs.push(partial.text);
+    sink.bytes += separatorBytes + partial.bytes;
+    sink.truncated = true;
     return;
   }
-  ${n('logs')}.push(line);
-  ${n('outputBytes')} += separatorBytes + lineBytes;
+  sink.logs.push(line);
+  sink.bytes += separatorBytes + lineBytes;
 }
 function ${n('toJsonSafe')}(v) {
   if (typeof v === "function") return "[Function]";
   if (typeof v === "undefined") return undefined;
   try { return JSON.parse(JSON.stringify(v)); } catch { return String(v); }
+}
+function ${n('formatErrorMessage')}(err, includeName) {
+  const maxErr = ${SNAPSHOT_LIMITS.maxErrorLength};
+  if (err && typeof err === "object") {
+    const name = err.name ? String(err.name) : "";
+    const msg = err.message !== undefined ? String(err.message) : String(err);
+    const full = includeName && name && !msg.startsWith(name) ? (msg ? name + ": " + msg : name) : msg;
+    return ${n('truncateText')}(full || name || "Error", maxErr);
+  }
+  return ${n('truncateText')}(String(err), maxErr);
+}
+function ${n('makeProbeSuccess')}(val, sink) {
+  const res = { ok: true, value: ${n('toJsonSafe')}(val), snapshot: ${n('snapshotValue')}(val) };
+  if (sink.logs.length > 0) res.logs = sink.logs.slice();
+  if (sink.truncated) res.logsTruncated = true;
+  return res;
+}
+function ${n('makeProbeFailure')}(err, sink) {
+  const res = {
+    ok: false,
+    error: ${n('formatErrorMessage')}(err, false),
+  };
+  if (err && typeof err === "object" && err.name) res.errorName = String(err.name);
+  if (sink.logs.length > 0) res.logs = sink.logs.slice();
+  if (sink.truncated) res.logsTruncated = true;
+  return res;
 }
 `
 }
@@ -84,27 +114,34 @@ const console = {
 `
 }
 
-function probeStatements(prefix: string, probes: string[], awaitProbes: boolean): string {
+function probeStatements(prefix: string, probes: string[], awaitProbes: boolean, maxOutputBytes: number): string {
   const n = (name: string) => `${prefix}${name}`
+  const probeLimit = Math.min(4096, maxOutputBytes)
   return probes
     .map(
       (expr) => `
-      try {
-        let ${n('probeValue')} = ${expr};
-        ${awaitProbes
-          ? `if (${n('probeValue')} && typeof ${n('probeValue')}.then === "function") { ${n('probeValue')} = await ${n('probeValue')}; }
-        ${n('probes')}[${JSON.stringify(expr)}] = { ok: true, value: ${n('toJsonSafe')}(${n('probeValue')}) };`
-          : `if (${n('probeValue')} && typeof ${n('probeValue')}.then === "function") {
-          ${n('probes')}[${JSON.stringify(expr)}] = { ok: false, error: "Promise did not settle before the time limit" };
-          ${n('probeValue')}.then(
-            (${n('settled')}) => { ${n('probes')}[${JSON.stringify(expr)}] = { ok: true, value: ${n('toJsonSafe')}(${n('settled')}) }; },
-            (${n('rejected')}) => { ${n('probes')}[${JSON.stringify(expr)}] = { ok: false, error: ${n('rejected')} && ${n('rejected')}.message ? String(${n('rejected')}.message) : String(${n('rejected')}) }; },
-          );
-        } else {
-          ${n('probes')}[${JSON.stringify(expr)}] = { ok: true, value: ${n('toJsonSafe')}(${n('probeValue')}) };
-        }`}
-      } catch (${n('probeErr')}) {
-        ${n('probes')}[${JSON.stringify(expr)}] = { ok: false, error: ${n('probeErr')} && ${n('probeErr')}.message ? String(${n('probeErr')}.message) : String(${n('probeErr')}) };
+      {
+        const ${n('probeSink')} = { logs: [], bytes: 0, truncated: false, maxBytes: ${probeLimit} };
+        ${n('activeSink')} = ${n('probeSink')};
+        try {
+          let ${n('probeValue')} = ${expr};
+          ${awaitProbes
+            ? `if (${n('probeValue')} && typeof ${n('probeValue')}.then === "function") { ${n('probeValue')} = await ${n('probeValue')}; }
+          ${n('probes')}[${JSON.stringify(expr)}] = ${n('makeProbeSuccess')}(${n('probeValue')}, ${n('probeSink')});`
+            : `if (${n('probeValue')} && typeof ${n('probeValue')}.then === "function") {
+            ${n('probes')}[${JSON.stringify(expr)}] = { ok: false, error: "Promise did not settle before the time limit" };
+            ${n('probeValue')}.then(
+              (${n('settled')}) => { ${n('probes')}[${JSON.stringify(expr)}] = ${n('makeProbeSuccess')}(${n('settled')}, ${n('probeSink')}); },
+              (${n('rejected')}) => { ${n('probes')}[${JSON.stringify(expr)}] = ${n('makeProbeFailure')}(${n('rejected')}, ${n('probeSink')}); },
+            );
+          } else {
+            ${n('probes')}[${JSON.stringify(expr)}] = ${n('makeProbeSuccess')}(${n('probeValue')}, ${n('probeSink')});
+          }`}
+        } catch (${n('probeErr')}) {
+          ${n('probes')}[${JSON.stringify(expr)}] = ${n('makeProbeFailure')}(${n('probeErr')}, ${n('probeSink')});
+        } finally {
+          ${n('activeSink')} = ${n('discardedSink')};
+        }
       }`,
     )
     .join('\n')
@@ -113,10 +150,9 @@ function probeStatements(prefix: string, probes: string[], awaitProbes: boolean)
 function stateLocals(prefix: string, maxOutputBytes: number): string {
   const n = (name: string) => `${prefix}${name}`
   return `
-const ${n('logs')} = [];
-let ${n('outputBytes')} = 0;
-let ${n('outputTruncated')} = false;
-const ${n('maxOutputBytes')} = ${maxOutputBytes};
+const ${n('learnerSink')} = { logs: [], bytes: 0, truncated: false, maxBytes: ${maxOutputBytes} };
+const ${n('discardedSink')} = { logs: [], bytes: 0, truncated: true, maxBytes: 0 };
+let ${n('activeSink')} = ${n('learnerSink')};
 `
 }
 
@@ -137,17 +173,19 @@ ${consoleShim(prefix)}
 try {
 ${source}
 
-const ${n('learnerLogs')} = ${n('logs')}.slice();
-const ${n('learnerOutputTruncated')} = ${n('outputTruncated')};
+const ${n('learnerLogs')} = ${n('learnerSink')}.logs.slice();
+const ${n('learnerOutputTruncated')} = ${n('learnerSink')}.truncated;
+${n('activeSink')} = ${n('discardedSink')};
 const ${n('probes')} = {};
-${probeStatements(prefix, probeExpressions, true)}
+${probeStatements(prefix, probeExpressions, true, maxOutputBytes)}
 return { logs: ${n('learnerLogs')}, probes: ${n('probes')}, outputTruncated: ${n('learnerOutputTruncated')} };
 } catch (${n('runtimeErr')}) {
+  ${n('activeSink')} = ${n('discardedSink')};
   return {
-    logs: ${n('logs')},
+    logs: ${n('learnerSink')}.logs,
     probes: {},
-    outputTruncated: ${n('outputTruncated')},
-    runtimeError: ${n('runtimeErr')} && ${n('runtimeErr')}.message ? String(${n('runtimeErr')}.message) : String(${n('runtimeErr')}),
+    outputTruncated: ${n('learnerSink')}.truncated,
+    runtimeError: ${n('formatErrorMessage')}(${n('runtimeErr')}, true),
   };
 }
 })();
@@ -170,16 +208,19 @@ ${helpers(prefix)}
 ${consoleShim(prefix)}
 try {
 ${source}
-const ${n('learnerLogs')} = ${n('logs')}.slice();
+const ${n('learnerLogs')} = ${n('learnerSink')}.logs.slice();
+const ${n('learnerOutputTruncated')} = ${n('learnerSink')}.truncated;
+${n('activeSink')} = ${n('discardedSink')};
 const ${n('probes')} = {};
-${probeStatements(prefix, probeExpressions, false)}
-return { logs: ${n('learnerLogs')}, probes: ${n('probes')}, outputTruncated: ${n('outputTruncated')} };
+${probeStatements(prefix, probeExpressions, false, maxOutputBytes)}
+return { logs: ${n('learnerLogs')}, probes: ${n('probes')}, outputTruncated: ${n('learnerOutputTruncated')} };
 } catch (${n('runtimeErr')}) {
+  ${n('activeSink')} = ${n('discardedSink')};
   return {
-    logs: ${n('logs')},
+    logs: ${n('learnerSink')}.logs,
     probes: {},
-    outputTruncated: ${n('outputTruncated')},
-    runtimeError: ${n('runtimeErr')} && ${n('runtimeErr')}.message ? String(${n('runtimeErr')}.message) : String(${n('runtimeErr')}),
+    outputTruncated: ${n('learnerSink')}.truncated,
+    runtimeError: ${n('formatErrorMessage')}(${n('runtimeErr')}, true),
   };
 }
 `

@@ -26,8 +26,20 @@ const challenge: PublicChallenge = {
 
 function outcomes(exists: boolean, equals: boolean): CheckOutcome[] {
   return [
-    { check: challenge.checks[0] as CheckOutcome['check'], passed: exists, label: 'Created score' },
-    { check: challenge.checks[1] as CheckOutcome['check'], passed: equals, label: 'score has the right value' },
+    {
+      check: challenge.checks[0] as CheckOutcome['check'],
+      status: exists ? 'passed' : 'failed',
+      passed: exists,
+      label: 'Declare variable score',
+      operation: 'score',
+    },
+    {
+      check: challenge.checks[1] as CheckOutcome['check'],
+      status: equals ? 'passed' : 'failed',
+      passed: equals,
+      label: 'Value of score',
+      operation: 'score',
+    },
   ]
 }
 

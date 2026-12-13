@@ -1,6 +1,10 @@
+import type { ValueSnapshot } from './snapshot'
+
 // The JavaScript language adapter's public contract. Future language
 // adapters (Python, etc.) implement the same shape without touching
 // curriculum, navigation, or progress code (docs/12-evaluation-language-platform.md).
+
+export type { ValueSnapshot }
 
 export interface Diagnostic {
   /** Beginner-facing translation. */
@@ -29,9 +33,14 @@ export interface SourceObservation {
 
 export interface ProbeResult {
   ok: boolean
-  /** JSON-safe snapshot of the probe expression's value. */
+  /** JSON-safe snapshot of the probe expression's value for structural comparison. */
   value?: unknown
+  /** Rich, bounded value snapshot preserving JS types, special numbers, and cycles. */
+  snapshot?: ValueSnapshot
   error?: string
+  errorName?: string
+  logs?: string[]
+  logsTruncated?: boolean
 }
 
 export interface ExecutionResult {

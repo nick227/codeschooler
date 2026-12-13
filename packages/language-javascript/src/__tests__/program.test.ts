@@ -17,13 +17,18 @@ describe('buildProgram', () => {
   it('captures learner output and lexical probes', async () => {
     const result = await runProgram('const score = 10; console.log("score", score)', ['score'])
     expect(result.logs).toEqual(['score 10'])
-    expect(result.probes.score).toEqual({ ok: true, value: 10 })
+    expect(result.probes.score).toEqual({ ok: true, value: 10, snapshot: { kind: 'number', value: 10 } })
   })
 
   it('does not let probe output contaminate learner output', async () => {
     const result = await runProgram('function answer() { console.log("probe noise"); return 42 }', ['answer()'])
     expect(result.logs).toEqual([])
-    expect(result.probes['answer()']).toEqual({ ok: true, value: 42 })
+    expect(result.probes['answer()']).toEqual({
+      ok: true,
+      value: 42,
+      snapshot: { kind: 'number', value: 42 },
+      logs: ['probe noise'],
+    })
   })
 
   it('caps output by UTF-8 bytes and reports truncation', async () => {
@@ -48,6 +53,6 @@ describe('buildProgram', () => {
       'async function answer() { return 7 }',
       ['answer()'],
     )
-    expect(result.probes['answer()']).toEqual({ ok: true, value: 7 })
+    expect(result.probes['answer()']).toEqual({ ok: true, value: 7, snapshot: { kind: 'number', value: 7 } })
   })
 })

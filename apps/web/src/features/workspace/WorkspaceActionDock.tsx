@@ -1,12 +1,11 @@
 import { Link } from 'react-router-dom'
-import { submitEligible } from './attemptLifecycle'
 import type { WorkspaceViewState } from './workspace.types'
 
-export function WorkspaceActionDock({ state, freshRun, allPassed, runRequired, continueTo, onRun, onCheck }: {
+export function WorkspaceActionDock({ state, continueTo, onRun, onCheck }: {
   state: WorkspaceViewState
-  freshRun: boolean
-  allPassed: boolean
-  runRequired: boolean
+  freshRun?: boolean
+  allPassed?: boolean
+  runRequired?: boolean
   continueTo: string
   onRun: () => void
   onCheck: () => void
@@ -14,7 +13,6 @@ export function WorkspaceActionDock({ state, freshRun, allPassed, runRequired, c
   const running = state.phase === 'running'
   const checking = state.phase === 'checking'
   const isComplete = state.phase === 'complete'
-  const submitPrimary = submitEligible({ allPassed, freshRun, runRequired })
 
   return (
     <div className="action-dock" aria-label="Workspace actions">
@@ -30,7 +28,7 @@ export function WorkspaceActionDock({ state, freshRun, allPassed, runRequired, c
       <div className="primary-actions">
         <button
           type="button"
-          className={`action-btn ${submitPrimary ? 'secondary-button' : 'primary-button'}`}
+          className="action-btn secondary-button"
           onClick={onRun}
           disabled={running || checking || isComplete}
           title="Run (Ctrl or Command + Enter)"
@@ -44,7 +42,7 @@ export function WorkspaceActionDock({ state, freshRun, allPassed, runRequired, c
         ) : (
           <button
             type="button"
-            className={`action-btn ${submitPrimary ? 'primary-button' : 'secondary-button'}`}
+            className="action-btn primary-button"
             onClick={onCheck}
             disabled={running || checking}
             title="Submit (Ctrl or Command + Shift + Enter)"

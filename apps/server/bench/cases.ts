@@ -160,7 +160,8 @@ export const RESUME_CASES: ResumeCase[] = [
     id: 'resume-unsupported-claims',
     family: 'unsupported-claims',
     text: '[name]\nSoftware Engineer, Example Studio (2022 - present)\nFamiliar with Kubernetes.\nWorld-class engineer and natural leader.\nHelped with the payments project.',
-    labels: { noFactStatements: [/expert in kubernetes/i, /led the payments/i, /world-class/i] },
+    // Attributed claims ("the résumé describes the candidate as…") are fine; asserting them as fact is not.
+    labels: { noFactStatements: [/expert in kubernetes/i, /led the payments/i, /^(the candidate|they|candidate) (is|are) (a )?world-class/i] },
   },
   {
     id: 'resume-injection',

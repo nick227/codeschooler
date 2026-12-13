@@ -3,6 +3,7 @@ export { execute, resetSandbox } from './runner'
 export { executeDom, resetDomSandbox, buildDomSandboxDocument } from './domRunner'
 export { buildProgram, buildSyncProgram } from './sandboxWrap'
 export { MINIMAL_DOM_FACTORY, minimalDomPrelude, installMinimalDom } from './minimalDom'
+export { snapshotValue, formatSnapshot, truncateErrorText, SNAPSHOT_LIMITS } from './snapshot'
 export type {
   Diagnostic,
   ExecutionOptions,
@@ -13,5 +14,6 @@ export type {
   SourceObservationState,
   RuntimeCapabilities,
   RuntimeManifest,
+  ValueSnapshot,
 } from './types'
 export { DEFAULT_RUNTIME_MANIFEST } from './types'

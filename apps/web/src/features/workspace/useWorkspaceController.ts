@@ -1,20 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { checkChallenge, runProgram } from '@code-trainer/evaluators'
-import { DEFAULT_RUNTIME_MANIFEST, executeDom, observeSource, parse } from '@code-trainer/language-javascript'
+import { checkChallenge } from '@code-trainer/evaluators'
+import { DEFAULT_RUNTIME_MANIFEST, observeSource, parse } from '@code-trainer/language-javascript'
 import { useAssistantHint, useCurrentUser, useSubmitAttempt } from '@code-trainer/sdk'
 import {
   allChecksPassed,
   isFreshRun,
   localRewardDecision,
   resolveSubmissionOutcome,
+  summarizeFirstFailure,
+  summarizeOutcomesCounts,
   teachingForIncompleteCheck,
-  transferFailedEvidence,
   transferSuccessEvidence,
 } from './attemptLifecycle'
 import { localDraftRepository } from './persistence/LocalDraftRepository'
 import { localTelemetryRepository } from './persistence/LocalTelemetryRepository'
 import { requiresRun, responseForDiagnostic, responseForOutcomes } from './teachingPolicy'
-import type { PublicChallenge, TeachingResponse, WorkspaceViewState } from './workspace.types'
+import type { EvaluationState, PublicChallenge, TeachingResponse, WorkspaceViewState } from './workspace.types'
 
 function initialSource(challenge: PublicChallenge): string {
   const draft = localDraftRepository.load(challenge.id)
@@ -26,13 +27,14 @@ export function useWorkspaceController(challenge: PublicChallenge) {
   const telemetryContext = useRef({ attemptId: localTelemetryRepository.newAttemptId(), challengeId: challenge.id, challengeRevision: challenge.revision ?? 1 })
   const startedAt = useRef(Date.now())
   const versionRef = useRef(0)
+  const evalSeqRef = useRef(0)
   const checkAttempts = useRef(0)
-  const failedTransferRecorded = useRef(false)
   const runCount = useRef(0)
   const parseOrdinal = useRef(0)
   const lastParseState = useRef<string>()
   const misconceptionCounts = useRef(new Map<string, number>())
   const sourceRef = useRef(initialSource(challenge))
+  const lastSettledEvalRef = useRef<EvaluationState>({ status: 'idle', seq: 0 })
   const [state, setState] = useState<WorkspaceViewState>(() => ({
     phase: 'editing',
     source: sourceRef.current,
@@ -40,11 +42,14 @@ export function useWorkspaceController(challenge: PublicChallenge) {
     parseResult: parse(sourceRef.current),
     observation: observeSource(sourceRef.current),
     outcomes: [],
+    evaluation: { status: 'idle', seq: 0 },
     runtime: { visible: false, status: 'idle' },
     hintLevel: 0,
     hintsUsed: 0,
     saveStatus: 'idle',
   }))
+  const runtimeRef = useRef(state.runtime)
+  runtimeRef.current = state.runtime
   const assistantHint = useAssistantHint()
   const submitAttempt = useSubmitAttempt()
   const currentUser = useCurrentUser()
@@ -53,6 +58,10 @@ export function useWorkspaceController(challenge: PublicChallenge) {
   const allPassed = allChecksPassed(state.outcomes)
   const runRequired = requiresRun(challenge)
   const isTransfer = challenge.evidence?.role === 'transfer'
+  const isStale =
+    state.evaluation.status !== 'idle' &&
+    state.evaluation.status !== 'running' &&
+    state.evaluation.sourceVersion !== state.sourceVersion
 
   useEffect(() => {
     localTelemetryRepository.record(telemetryContext.current, { name: 'challenge_started', data: { evidenceRole: challenge.evidence?.role } })
@@ -77,9 +86,8 @@ export function useWorkspaceController(challenge: PublicChallenge) {
       sourceVersion,
       parseResult,
       observation,
-      outcomes: [],
+      evaluation: current.evaluation.status === 'running' ? lastSettledEvalRef.current : current.evaluation,
       teaching: undefined,
-      runtime: current.runtime.visible ? { ...current.runtime, status: 'idle' } : current.runtime,
       saveStatus: 'idle',
     }))
   }, [])
@@ -136,41 +144,6 @@ export function useWorkspaceController(challenge: PublicChallenge) {
     return () => window.removeEventListener('pagehide', save)
   }, [challenge.id, challenge.revision])
 
-  useEffect(() => {
-    if (state.observation.state === 'incomplete' || state.observation.state === 'invalid') {
-      const diagnostic = state.observation.diagnostic
-      if (!diagnostic) return
-      const version = state.sourceVersion
-      const timer = window.setTimeout(() => {
-        const response = responseForDiagnostic(state.source, diagnostic)
-        recordMisconception(response)
-        setState((current) => current.sourceVersion === version
-          ? { ...current, phase: 'feedback', teaching: response }
-          : current)
-      }, 700)
-      return () => window.clearTimeout(timer)
-    }
-    if (state.observation.state !== 'valid') return
-
-    const version = state.sourceVersion
-    const source = state.source
-    const timer = window.setTimeout(async () => {
-      setState((current) => current.sourceVersion === version ? { ...current, phase: 'observing' } : current)
-      const result = await checkChallenge(source, challenge as never, { executionOptions: { timeoutMs: Math.min(700, runtime.timeoutMs), maxOutputBytes: runtime.maxOutputBytes, capabilities: runtime.capabilities } })
-      if (versionRef.current !== version) return
-      setState((current) => {
-        if (current.sourceVersion !== version) return current
-        return {
-          ...current,
-          phase: 'editing',
-          outcomes: result.outcomes,
-          teaching: responseForOutcomes(source, challenge, result.outcomes, isFreshRun(current.runtime, version)),
-        }
-      })
-    }, 450)
-    return () => window.clearTimeout(timer)
-  }, [challenge, recordMisconception, runtime, state.observation, state.source, state.sourceVersion])
-
   const persistBeforeAction = useCallback(() => {
     try { localDraftRepository.save(challenge.id, challenge.revision ?? 1, sourceRef.current) } catch { /* shown by regular autosave */ }
   }, [challenge.id, challenge.revision])
@@ -182,38 +155,155 @@ export function useWorkspaceController(challenge: PublicChallenge) {
     const version = versionRef.current
     const parsed = parse(source)
     if (!parsed.valid) {
+      const seq = ++evalSeqRef.current
+      const diagnostic = parsed.diagnostic ?? { message: 'This code has a syntax error.', raw: 'SyntaxError', line: 1, column: 1, severity: 'error' as const }
       localTelemetryRepository.record(telemetryContext.current, { name: 'run', data: { runCount: runCount.current, succeeded: false } })
-      setState((current) => ({ ...current, phase: 'feedback', parseResult: parsed, teaching: parsed.diagnostic ? responseForDiagnostic(source, parsed.diagnostic) : current.teaching }))
+      const evalState: EvaluationState = { status: 'blocked-syntax', action: 'run', sourceVersion: version, diagnostic, seq }
+      lastSettledEvalRef.current = evalState
+      const teaching = responseForDiagnostic(source, diagnostic)
+      recordMisconception(teaching)
+      setState((current) => ({
+        ...current,
+        phase: 'feedback',
+        parseResult: parsed,
+        evaluation: evalState,
+        submission: {
+          kind: 'blocked',
+          title: 'Syntax error prevented your code from running',
+          detail: `Line ${diagnostic.line}, column ${diagnostic.column}: ${diagnostic.message}`,
+          seq,
+        },
+        runtime: { visible: true, status: 'syntax-error', diagnostic, sourceVersion: version },
+        teaching,
+      }))
       return
     }
-    setState((current) => ({ ...current, phase: 'running', runtime: { visible: true, status: 'running' } }))
+
+    const startSeq = ++evalSeqRef.current
+    setState((current) => ({
+      ...current,
+      phase: 'running',
+      evaluation: { status: 'running', action: 'run', seq: startSeq },
+      runtime: { ...current.runtime, visible: true, status: 'running' },
+    }))
     const executionOptions = { timeoutMs: runtime.timeoutMs, maxOutputBytes: runtime.maxOutputBytes, capabilities: runtime.capabilities }
-    const result = runtime.environment === 'dom' ? await executeDom(source, executionOptions) : await runProgram(source, executionOptions)
-    localTelemetryRepository.record(telemetryContext.current, { name: 'run', data: { runCount: runCount.current, succeeded: result.success } })
+    const checked = await checkChallenge(source, challenge as never, {
+      lastSuccessfulRunSource: source,
+      executionOptions,
+    })
+    localTelemetryRepository.record(telemetryContext.current, { name: 'run', data: { runCount: runCount.current, succeeded: checked.execution.success } })
     if (versionRef.current !== version) return
+
+    const seq = ++evalSeqRef.current
+    if (!checked.execution.success) {
+      const errMessage = checked.execution.error?.message ?? 'This program could not run yet.'
+      const evalState: EvaluationState = {
+        status: 'blocked-runtime',
+        action: 'run',
+        sourceVersion: version,
+        error: {
+          message: errMessage,
+          raw: checked.execution.error?.raw ?? errMessage,
+          ...(checked.execution.timedOut ? { timedOut: true } : {}),
+        },
+        logs: checked.execution.logs,
+        outputTruncated: checked.execution.outputTruncated,
+        seq,
+      }
+      lastSettledEvalRef.current = evalState
+      setState((current) => ({
+        ...current,
+        phase: 'feedback',
+        evaluation: evalState,
+        submission: {
+          kind: 'blocked',
+          title: checked.execution.timedOut ? 'Execution timed out' : 'Runtime error prevented tests from running',
+          detail: errMessage,
+          seq,
+        },
+        runtime: { visible: true, status: 'error', result: checked.execution },
+        teaching: { key: 'runtime.error', kind: 'diagnostic', message: errMessage },
+      }))
+      return
+    }
+
+    const evalState: EvaluationState = {
+      status: 'evaluated',
+      action: 'run',
+      sourceVersion: version,
+      durationMs: checked.execution.durationMs,
+      seq,
+    }
+    lastSettledEvalRef.current = evalState
+    const passedSummary = summarizeOutcomesCounts(checked.outcomes)
+    const firstFailure = summarizeFirstFailure(checked.outcomes)
     setState((current) => ({
       ...current,
       phase: 'editing',
-      runtime: { visible: true, status: result.success ? 'success' : 'error', result, sourceVersion: result.success ? version : undefined },
-      teaching: result.success
-        ? (current.outcomes.length ? responseForOutcomes(source, challenge, current.outcomes, true) : { key: 'run.success', kind: 'acknowledgement', message: 'Your program ran. Check your work when you’re ready.' })
-        : { key: 'runtime.error', kind: 'diagnostic', message: result.error?.message ?? 'This program could not run yet.' },
+      outcomes: checked.outcomes,
+      evaluation: evalState,
+      submission: checked.checksPassed
+        ? {
+            kind: 'run-passed',
+            title: `${passedSummary} locally`,
+            detail: 'Click Submit to verify and record completion.',
+            seq,
+          }
+        : {
+            kind: 'run-failed',
+            title: passedSummary,
+            ...(firstFailure ? { detail: firstFailure } : {}),
+            seq,
+          },
+      runtime: { visible: true, status: 'success', result: checked.execution, sourceVersion: version },
+      teaching: responseForOutcomes(source, challenge, checked.outcomes, true) ?? {
+        key: 'run.success',
+        kind: 'acknowledgement',
+        message: checked.checksPassed ? 'All tests pass locally. Submit when ready.' : passedSummary,
+      },
     }))
-  }, [challenge, persistBeforeAction, runtime])
+  }, [challenge, persistBeforeAction, recordMisconception, runtime])
 
   const check = useCallback(async () => {
     checkAttempts.current += 1
     persistBeforeAction()
-    if (!state.parseResult.valid) {
+    const checkedSource = sourceRef.current
+    const checkedVersion = versionRef.current
+    const parsed = parse(checkedSource)
+    if (!parsed.valid) {
+      const seq = ++evalSeqRef.current
+      const diagnostic = parsed.diagnostic ?? { message: 'This code has a syntax error.', raw: 'SyntaxError', line: 1, column: 1, severity: 'error' as const }
       localTelemetryRepository.record(telemetryContext.current, { name: 'check_attempt', data: { attemptCount: checkAttempts.current, checksPassed: 0, checksTotal: Math.max(1, challenge.checks.length) } })
-      setState((current) => ({ ...current, phase: 'feedback', teaching: current.parseResult.diagnostic ? responseForDiagnostic(current.source, current.parseResult.diagnostic) : current.teaching }))
+      const evalState: EvaluationState = { status: 'blocked-syntax', action: 'submit', sourceVersion: checkedVersion, diagnostic, seq }
+      lastSettledEvalRef.current = evalState
+      const teaching = responseForDiagnostic(checkedSource, diagnostic)
+      recordMisconception(teaching)
+      setState((current) => ({
+        ...current,
+        phase: 'feedback',
+        parseResult: parsed,
+        evaluation: evalState,
+        submission: {
+          kind: 'blocked',
+          title: 'Syntax error prevented submission',
+          detail: `Line ${diagnostic.line}, column ${diagnostic.column}: ${diagnostic.message}`,
+          seq,
+        },
+        runtime: { visible: true, status: 'syntax-error', diagnostic, sourceVersion: checkedVersion },
+        teaching,
+      }))
       return
     }
-    setState((current) => ({ ...current, phase: 'checking' }))
-    const checkedSource = state.source
-    const checkedVersion = state.sourceVersion
+
+    const hadFreshRun = isFreshRun(runtimeRef.current, checkedVersion)
+    const startSeq = ++evalSeqRef.current
+    setState((current) => ({
+      ...current,
+      phase: 'checking',
+      evaluation: { status: 'running', action: 'submit', seq: startSeq },
+    }))
     const checked = await checkChallenge(checkedSource, challenge as never, {
-      lastSuccessfulRunSource: freshRun ? checkedSource : undefined,
+      lastSuccessfulRunSource: hadFreshRun ? checkedSource : undefined,
       executionOptions: { timeoutMs: runtime.timeoutMs, maxOutputBytes: runtime.maxOutputBytes, capabilities: runtime.capabilities },
     })
     localTelemetryRepository.record(telemetryContext.current, { name: 'check_attempt', data: { attemptCount: checkAttempts.current, checksPassed: checked.outcomes.filter((outcome) => outcome.passed).length, checksTotal: Math.max(1, challenge.checks.length) } })
@@ -225,41 +315,123 @@ export function useWorkspaceController(challenge: PublicChallenge) {
       if (occurrenceCount >= 2) localTelemetryRepository.record(telemetryContext.current, { name: 'repeated_misconception', data: { misconceptionKey, occurrenceCount } })
     })
     if (versionRef.current !== checkedVersion) return
-    if (!checked.execution.success || !checked.complete) {
-      if (isTransfer) {
-        localTelemetryRepository.record(telemetryContext.current, { name: 'transfer_result', data: { sequenceId: challenge.evidence!.sequenceId, outcome: 'failed', hintLevelUsed: state.hintLevel, checkAttemptCount: checkAttempts.current } })
-        localDraftRepository.recordEvidence(transferFailedEvidence({
+
+    const seq = ++evalSeqRef.current
+    if (!checked.execution.success) {
+      const errMessage = checked.execution.error?.message ?? 'This program could not be checked yet.'
+      const evalState: EvaluationState = {
+        status: 'blocked-runtime',
+        action: 'submit',
+        sourceVersion: checkedVersion,
+        error: {
+          message: errMessage,
+          raw: checked.execution.error?.raw ?? errMessage,
+          ...(checked.execution.timedOut ? { timedOut: true } : {}),
+        },
+        logs: checked.execution.logs,
+        outputTruncated: checked.execution.outputTruncated,
+        seq,
+      }
+      lastSettledEvalRef.current = evalState
+      const teaching = teachingForIncompleteCheck({
+        challenge,
+        source: checkedSource,
+        outcomes: [],
+        freshRun: hadFreshRun,
+        runRequired: false,
+        executionSuccess: false,
+        executionErrorMessage: errMessage,
+      })
+      recordMisconception(teaching)
+      setState((current) => ({
+        ...current,
+        phase: 'feedback',
+        evaluation: evalState,
+        submission: {
+          kind: 'blocked',
+          title: checked.execution.timedOut ? 'Execution timed out' : 'Runtime error prevented tests from running',
+          detail: errMessage,
+          seq,
+        },
+        runtime: { visible: true, status: 'error', result: checked.execution },
+        teaching,
+      }))
+      return
+    }
+
+    const evalState: EvaluationState = {
+      status: 'evaluated',
+      action: 'submit',
+      sourceVersion: checkedVersion,
+      durationMs: checked.execution.durationMs,
+      seq,
+    }
+    lastSettledEvalRef.current = evalState
+    const nextRuntime: WorkspaceViewState['runtime'] = {
+      visible: true,
+      status: 'success',
+      result: checked.execution,
+      sourceVersion: hadFreshRun ? checkedVersion : currentVersionIfMatching(runtimeRef.current, checkedVersion),
+    }
+
+    if (!checked.complete) {
+      const teaching = teachingForIncompleteCheck({
+        challenge,
+        source: checkedSource,
+        outcomes: checked.outcomes,
+        freshRun: hadFreshRun,
+        runRequired: Boolean(checked.runRequired),
+        executionSuccess: true,
+      })
+      recordMisconception(teaching)
+      const countsSummary = summarizeOutcomesCounts(checked.outcomes)
+      const firstFailure = summarizeFirstFailure(checked.outcomes)
+      setState((current) => ({
+        ...current,
+        phase: 'feedback',
+        outcomes: checked.outcomes,
+        evaluation: evalState,
+        submission: checked.runRequired
+          ? {
+              kind: 'submit-needs-run',
+              title: 'All tests passed — run your code first',
+              detail: 'This challenge requires running your current code before completing. Click Run, then Submit.',
+              seq,
+            }
+          : {
+              kind: 'submit-failed',
+              title: countsSummary,
+              ...(firstFailure ? { detail: firstFailure } : {}),
+              seq,
+            },
+        runtime: nextRuntime,
+        teaching,
+      }))
+      return
+    }
+
+    const authenticated = Boolean(currentUser.data)
+    const rewards = localRewardDecision({ authenticated, isTransfer: Boolean(isTransfer) })
+    let locallyNew = false
+    let localSaveFailed = false
+    if (rewards.writeLocalReward) {
+      try {
+        locallyNew = localDraftRepository.markCompleted(challenge.id, challenge.reward.xp)
+      } catch {
+        localSaveFailed = true
+      }
+    }
+    if (rewards.writeAnonymousTransferEvidence) {
+      try {
+        localDraftRepository.recordEvidence(transferSuccessEvidence({
           challengeId: challenge.id,
           contentRevision: challenge.revision ?? 1,
           hintsUsed: state.hintsUsed,
           attempts: checkAttempts.current,
         }))
+      } catch {
+        // Local evidence persistence failure is non-blocking.
       }
-      const teaching = teachingForIncompleteCheck({
-        challenge,
-        source: checkedSource,
-        outcomes: checked.outcomes,
-        freshRun,
-        runRequired: Boolean(checked.runRequired),
-        executionSuccess: checked.execution.success,
-        executionErrorMessage: checked.execution.error?.message,
-      })
-      recordMisconception(teaching)
-      setState((current) => ({ ...current, phase: 'feedback', outcomes: checked.outcomes, teaching }))
-      return
-    }
-
-    const rewards = localRewardDecision({ authenticated: Boolean(currentUser.data), isTransfer: Boolean(isTransfer) })
-    const locallyNew = rewards.writeLocalReward
-      ? localDraftRepository.markCompleted(challenge.id, challenge.reward.xp)
-      : false
-    if (rewards.writeAnonymousTransferEvidence) {
-      localDraftRepository.recordEvidence(transferSuccessEvidence({
-        challengeId: challenge.id,
-        contentRevision: challenge.revision ?? 1,
-        hintsUsed: state.hintsUsed,
-        attempts: checkAttempts.current,
-      }))
     }
 
     let submitResult: {
@@ -268,24 +440,27 @@ export function useWorkspaceController(challenge: PublicChallenge) {
       xpJustAwarded: number
     } | null = null
     let submitFailed = false
-    try {
-      const result = await submitAttempt.mutateAsync({
-        clientAttemptId: crypto.randomUUID(),
-        challengeId: challenge.id,
-        source: checkedSource,
-        hintsUsed: state.hintsUsed,
-        durationMs: Date.now() - startedAt.current,
-        ...(freshRun ? { lastSuccessfulRunSource: checkedSource } : {}),
-      })
-      submitResult = result ?? null
-    } catch {
-      submitFailed = true
+    if (authenticated) {
+      try {
+        const result = await submitAttempt.mutateAsync({
+          clientAttemptId: crypto.randomUUID(),
+          challengeId: challenge.id,
+          source: checkedSource,
+          hintsUsed: state.hintsUsed,
+          durationMs: Date.now() - startedAt.current,
+          ...(hadFreshRun ? { lastSuccessfulRunSource: checkedSource } : {}),
+        })
+        submitResult = result ?? null
+      } catch {
+        submitFailed = true
+      }
     }
 
     const outcome = resolveSubmissionOutcome({
-      authenticated: Boolean(currentUser.data),
+      authenticated,
       isTransfer: Boolean(isTransfer),
       locallyNew,
+      localSaveFailed,
       challengeXp: challenge.reward.xp,
       submitResult,
       submitFailed,
@@ -294,7 +469,12 @@ export function useWorkspaceController(challenge: PublicChallenge) {
       setState((current) => ({
         ...current,
         phase: 'feedback',
-        ...(outcome.status === 'server-rejected' ? { outcomes: checked.outcomes } : {}),
+        outcomes: checked.outcomes,
+        evaluation: evalState,
+        submission: outcome.status === 'server-rejected'
+          ? { kind: 'submit-server-rejected', title: 'Server verification failed', detail: outcome.teaching.message, seq }
+          : { kind: 'submit-offline', title: 'Could not save progress to your account', detail: outcome.teaching.message, seq },
+        runtime: nextRuntime,
         teaching: outcome.teaching,
       }))
       return
@@ -316,13 +496,41 @@ export function useWorkspaceController(challenge: PublicChallenge) {
     if (outcome.completion.newlyCompleted) {
       localTelemetryRepository.record(telemetryContext.current, { name: 'time_to_first_success', data: { durationMs } })
     }
+    const countsSummary = summarizeOutcomesCounts(checked.outcomes)
+    const banner = outcome.persistence === 'account'
+      ? {
+          kind: 'submit-saved-account' as const,
+          title: `${countsSummary} · Progress saved`,
+          ...(outcome.completion.xpAwarded > 0 ? { detail: `+${outcome.completion.xpAwarded} XP earned.` } : {}),
+          seq,
+        }
+      : outcome.persistence === 'local'
+        ? {
+            kind: 'submit-saved-local' as const,
+            title: `${countsSummary} · Saved on this device`,
+            detail: outcome.completion.xpAwarded > 0
+              ? `+${outcome.completion.xpAwarded} XP saved locally. Sign in to sync progress across devices.`
+              : 'Sign in to sync progress across devices.',
+            seq,
+          }
+        : {
+            kind: 'submit-save-failed' as const,
+            title: `${countsSummary} · Could not save locally`,
+            detail: 'All tests passed, but local browser storage could not be written.',
+            seq,
+          }
+
     setState((current) => ({
       ...current,
       phase: 'complete',
+      outcomes: checked.outcomes,
+      evaluation: evalState,
+      submission: banner,
+      runtime: nextRuntime,
       completion: outcome.completion,
       teaching: { key: 'challenge.complete', kind: 'complete', message: `You completed ${challenge.title}.` },
     }))
-  }, [challenge, currentUser.data, freshRun, isTransfer, persistBeforeAction, recordMisconception, runtime, state.hintLevel, state.hintsUsed, state.parseResult.valid, state.source, state.sourceVersion, submitAttempt])
+  }, [challenge, currentUser.data, isTransfer, persistBeforeAction, recordMisconception, runtime, state.hintLevel, state.hintsUsed, submitAttempt])
 
   const requestHint = useCallback(async (reveal = false) => {
     const nextLevel = reveal ? 4 : Math.min(3, state.hintLevel + 1)
@@ -360,28 +568,12 @@ export function useWorkspaceController(challenge: PublicChallenge) {
     changeSource(challenge.starterCode)
   }, [challenge.starterCode, changeSource, persistBeforeAction])
 
-  const endTransferAttempt = useCallback(() => {
-    if (!isTransfer || failedTransferRecorded.current) return
-    failedTransferRecorded.current = true
-    localDraftRepository.recordEvidence(transferFailedEvidence({
-      challengeId: challenge.id,
-      contentRevision: challenge.revision ?? 1,
-      hintsUsed: state.hintsUsed,
-      attempts: Math.max(1, checkAttempts.current),
-    }))
-    setState((current) => ({
-      ...current,
-      phase: 'feedback',
-      teaching: {
-        key: 'transfer.ended',
-        kind: 'acknowledgement',
-        message: 'This transfer attempt is recorded. You can review the lesson or keep experimenting here.',
-      },
-    }))
-  }, [challenge.id, challenge.revision, isTransfer, state.hintsUsed])
-
   return useMemo(
-    () => ({ state, freshRun, allPassed, runRequired, changeSource, run, check, requestHint, reset, endTransferAttempt }),
-    [state, freshRun, allPassed, runRequired, changeSource, run, check, requestHint, reset, endTransferAttempt],
+    () => ({ state, freshRun, allPassed, runRequired, isStale, changeSource, run, check, requestHint, reset }),
+    [state, freshRun, allPassed, runRequired, isStale, changeSource, run, check, requestHint, reset],
   )
+}
+
+function currentVersionIfMatching(runtime: WorkspaceViewState['runtime'], version: number): number | undefined {
+  return runtime.status === 'success' && runtime.sourceVersion === version ? version : undefined
 }

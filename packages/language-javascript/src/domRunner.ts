@@ -1,5 +1,6 @@
 import { DEFAULT_RUNTIME_MANIFEST, type ExecutionOptions, type ExecutionResult, type RuntimeCapabilities } from './types'
 import { clampTimeout, normalizeCapabilities } from './runner'
+import { buildInlineSnapshotHelpers, SNAPSHOT_LIMITS } from './snapshot'
 
 const activeFrames = new Set<HTMLIFrameElement>()
 
@@ -32,20 +33,40 @@ export function buildDomSandboxDocument(
 ): string {
   const csp = cspFor(capabilities)
   const config = safeJson({ token, source, maxOutputBytes, timers: capabilities.timers, storage: capabilities.storage, network: capabilities.network, probes })
+  const maxErr = SNAPSHOT_LIMITS.maxErrorLength
   return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><div id="preview-root"></div><script>
   (() => {
     'use strict';
     const config = ${config};
-    let outputBytes = 0, outputTruncated = false;
-    const logs = [];
+    ${buildInlineSnapshotHelpers('__ct_')}
+    const learnerSink = { logs: [], bytes: 0, truncated: false, maxBytes: config.maxOutputBytes };
+    const discardedSink = { logs: [], bytes: 0, truncated: true, maxBytes: 0 };
+    let activeSink = learnerSink;
     const send = result => parent.postMessage({ type: 'code-trainer:dom-result', token: config.token, result }, '*');
     const format = value => { try { return typeof value === 'string' ? value : JSON.stringify(value); } catch { return String(value); } };
     const record = (...args) => {
-      const line = args.map(format).join(' '); const bytes = new TextEncoder().encode(line + '\\n').length;
-      if (outputBytes + bytes > config.maxOutputBytes) { outputTruncated = true; return; }
-      outputBytes += bytes; logs.push(line);
+      const sink = activeSink;
+      if (sink.truncated) return;
+      const line = args.map(format).join(' ');
+      const bytes = new TextEncoder().encode(line + '\\n').length;
+      if (sink.bytes + bytes > sink.maxBytes) { sink.truncated = true; return; }
+      sink.bytes += bytes; sink.logs.push(line);
     };
-    console.log = record; console.warn = record; console.error = record;
+    const toJsonSafe = v => {
+      if (typeof v === 'function') return '[Function]';
+      if (typeof v === 'undefined') return undefined;
+      try { return JSON.parse(JSON.stringify(v)); } catch { return String(v); }
+    };
+    const formatError = (err, includeName) => {
+      if (err && typeof err === 'object') {
+        const name = err.name ? String(err.name) : '';
+        const msg = err.message !== undefined ? String(err.message) : String(err);
+        const full = includeName && name && !msg.startsWith(name) ? (msg ? name + ': ' + msg : name) : msg;
+        return __ct_truncateText(full || name || 'Error', ${maxErr});
+      }
+      return __ct_truncateText(String(err), ${maxErr});
+    };
+    console.log = record; console.warn = record; console.error = record; console.info = record;
     const hostFetch = window.fetch.bind(window);
     if (Array.isArray(config.network)) {
       const restrictedFetch = (input, init = {}) => {
@@ -70,20 +91,37 @@ export function buildDomSandboxDocument(
     Promise.resolve().then(async () => {
       try {
         (0, eval)(config.source);
+        const learnerLogs = learnerSink.logs.slice();
+        const learnerTruncated = learnerSink.truncated;
+        activeSink = discardedSink;
         const probes = {};
+        const probeLimit = Math.min(4096, config.maxOutputBytes);
         for (const expr of config.probes || []) {
+          const probeSink = { logs: [], bytes: 0, truncated: false, maxBytes: probeLimit };
+          activeSink = probeSink;
           try {
             let value = (0, eval)(expr);
             if (value && typeof value.then === 'function') value = await value;
-            probes[expr] = { ok: true, value };
+            const res = { ok: true, value: toJsonSafe(value), snapshot: __ct_snapshotValue(value) };
+            if (probeSink.logs.length > 0) res.logs = probeSink.logs.slice();
+            if (probeSink.truncated) res.logsTruncated = true;
+            probes[expr] = res;
           } catch (error) {
-            probes[expr] = { ok: false, error: error instanceof Error ? error.message : String(error) };
+            const res = { ok: false, error: formatError(error, false) };
+            if (error && typeof error === 'object' && error.name) res.errorName = String(error.name);
+            if (probeSink.logs.length > 0) res.logs = probeSink.logs.slice();
+            if (probeSink.truncated) res.logsTruncated = true;
+            probes[expr] = res;
+          } finally {
+            activeSink = discardedSink;
           }
         }
-        send({ success: true, logs, probes, durationMs: 0, outputTruncated });
+        send({ success: true, logs: learnerLogs, probes, durationMs: 0, outputTruncated: learnerTruncated });
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        send({ success: false, error: { message, raw: message }, logs, probes: {}, durationMs: 0, outputTruncated });
+        activeSink = discardedSink;
+        const raw = formatError(error, true);
+        const message = formatError(error, false);
+        send({ success: false, error: { message, raw }, logs: learnerSink.logs, probes: {}, durationMs: 0, outputTruncated: learnerSink.truncated });
       }
     });
   })();

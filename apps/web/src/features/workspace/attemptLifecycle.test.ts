@@ -48,8 +48,8 @@ describe('attempt lifecycle', () => {
 
   it('requires a non-empty all-passed outcome list', () => {
     expect(allChecksPassed([])).toBe(false)
-    expect(allChecksPassed([{ check: scoreCheck, passed: true, label: 'ok' }])).toBe(true)
-    expect(allChecksPassed([{ check: scoreCheck, passed: false, label: 'no' }])).toBe(false)
+    expect(allChecksPassed([{ check: scoreCheck, status: 'passed', passed: true, label: 'Declare variable score', operation: 'score' }])).toBe(true)
+    expect(allChecksPassed([{ check: scoreCheck, status: 'failed', passed: false, label: 'Declare variable score', operation: 'score' }])).toBe(false)
   })
 
   it('asks for Run before Check when the incomplete path still needs a run', () => {
@@ -98,7 +98,7 @@ describe('attempt lifecycle', () => {
     ).toBe('verification-offline')
   })
 
-  it('keeps anonymous local completion when submit is unavailable', () => {
+  it('keeps anonymous local completion and reports persistence accurately', () => {
     const outcome = resolveSubmissionOutcome({
       authenticated: false,
       isTransfer: true,
@@ -108,8 +108,24 @@ describe('attempt lifecycle', () => {
     })
     expect(outcome).toEqual({
       status: 'complete',
+      persistence: 'local',
       completion: { newlyCompleted: true, xpAwarded: 20 },
       recordTransferTelemetry: true,
+    })
+
+    const failedSave = resolveSubmissionOutcome({
+      authenticated: false,
+      isTransfer: false,
+      locallyNew: false,
+      localSaveFailed: true,
+      challengeXp: 20,
+      submitFailed: false,
+    })
+    expect(failedSave).toEqual({
+      status: 'complete',
+      persistence: 'local-failed',
+      completion: { newlyCompleted: false, xpAwarded: 0 },
+      recordTransferTelemetry: false,
     })
   })
 

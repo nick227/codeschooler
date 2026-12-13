@@ -36,6 +36,15 @@ describe('assessment contract (docs/27 §7)', () => {
     expect(result).toMatchObject({ ok: true, dropped: [] })
   })
 
+  it('keeps only the gap when a criterion is listed as both a strength and a gap', () => {
+    const output = valid()
+    output.answers[0]!.gaps.push({ criterionId: 'ancestor', note: 'Named, but not explained.' })
+    const result = validateAssessment(output, evidence)
+    expect(result.ok && result.value.answers[0]!.strengths).toEqual([])
+    expect(result.ok && result.value.answers[0]!.gaps.map((gap) => gap.criterionId)).toEqual(['benefits', 'ancestor'])
+    expect(result.ok && result.dropped).toEqual(['iq-fe-short-event-delegation: strength also listed as a gap (ancestor)'])
+  })
+
   it('matches quotes across curly quotes, spacing and case, but never invents them', () => {
     expect(quoteAppears('Clicks bubble up', evidence.discussion[0]!.answer)).toBe(true)
     expect(quoteAppears('"works for rows added later."', evidence.discussion[0]!.answer)).toBe(true)

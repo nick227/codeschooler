@@ -59,8 +59,5 @@ export function responseForOutcomes(
 }
 
 export function requiresRun(challenge: PublicChallenge): boolean {
-  if (challenge.requiresRun !== undefined) return challenge.requiresRun
-  return challenge.checks.some((check) =>
-    ['variableExists', 'variableEquals', 'outputEquals', 'outputContains', 'functionReturns', 'arrayEquals', 'objectEquals'].includes(check.type),
-  )
+  return challenge.requiresRun === true
 }

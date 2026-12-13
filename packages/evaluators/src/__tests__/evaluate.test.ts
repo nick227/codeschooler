@@ -1,7 +1,7 @@
 import type { ChallengeCheck } from '@code-trainer/content-schema'
-import type { ExecutionResult } from '@code-trainer/language-javascript'
+import { snapshotValue, type ExecutionResult } from '@code-trainer/language-javascript'
 import { describe, expect, it } from 'vitest'
-import { evaluateChecks, isComplete } from '../evaluate'
+import { describeCheckOperation, describeCheckTitle, evaluateChecks, isComplete } from '../evaluate'
 
 function execution(overrides: Partial<ExecutionResult> = {}): ExecutionResult {
   return { success: true, logs: [], probes: {}, durationMs: 1, ...overrides }
@@ -28,8 +28,96 @@ describe('evaluator registry', () => {
     })
 
     const outcomes = evaluateChecks(checks, result)
-    expect(outcomes.every((outcome) => outcome.passed)).toBe(true)
+    expect(outcomes.every((outcome) => outcome.passed && outcome.status === 'passed')).toBe(true)
     expect(isComplete(outcomes)).toBe(true)
+  })
+
+  it('produces neutral titles and operations that never imply an outcome', () => {
+    expect(describeCheckTitle({ type: 'functionExists', name: 'countKeys' })).toBe('Define function countKeys')
+    expect(describeCheckTitle({ type: 'variableExists', name: 'score' })).toBe('Declare variable score')
+    expect(describeCheckTitle({ type: 'functionReturns', name: 'countKeys', args: [{ a: 1, b: 2 }], value: 2 })).toBe('countKeys({ a: 1, b: 2 })')
+    expect(describeCheckOperation({ type: 'functionReturns', name: 'countKeys', args: [{ a: 1, b: 2 }], value: 2 })).toBe('countKeys({ a: 1, b: 2 })')
+  })
+
+  it('distinguishes failed values, missing functions, wrong types, and thrown runtime errors', () => {
+    const checks: ChallengeCheck[] = [
+      { type: 'functionExists', name: 'missingFn' },
+      { type: 'functionExists', name: 'notAFn' },
+      { type: 'functionReturns', name: 'countKeys', args: [{ a: 1, b: 2 }], value: 2 },
+      { type: 'functionReturns', name: 'countKeys', args: [{}], value: 0 },
+      { type: 'functionReturns', name: 'countKeys', args: [{ name: 'Ada' }], value: 1 },
+    ]
+    const outcomes = evaluateChecks(
+      checks,
+      execution({
+        probes: {
+          'typeof missingFn': { ok: true, value: 'undefined' },
+          'typeof notAFn': { ok: true, value: 'number' },
+          'typeof countKeys': { ok: true, value: 'function' },
+          'countKeys({"a":1,"b":2})': {
+            ok: true,
+            value: '2',
+            snapshot: snapshotValue('2'),
+            logs: ['keys: a, b'],
+          },
+          'countKeys({})': {
+            ok: false,
+            error: 'Cannot convert undefined or null to object',
+            errorName: 'TypeError',
+            logs: ['about to throw'],
+          },
+          'countKeys({"name":"Ada"})': {
+            ok: true,
+            value: undefined,
+            snapshot: snapshotValue(undefined),
+          },
+        },
+      }),
+    )
+
+    expect(outcomes[0]).toMatchObject({ status: 'failed', failureReason: 'missing-binding' })
+    expect(outcomes[1]).toMatchObject({ status: 'failed', failureReason: 'wrong-binding-type', detail: 'notAFn is a number, not a function.' })
+    expect(outcomes[2]).toMatchObject({
+      status: 'failed',
+      failureReason: 'wrong-value',
+      expected: { kind: 'number', value: 2 },
+      actual: { kind: 'string', value: '2' },
+      logs: ['keys: a, b'],
+    })
+    expect(outcomes[2]?.detail).toContain('Expected number 2, received string "2"')
+    expect(outcomes[3]).toMatchObject({
+      status: 'error',
+      passed: false,
+      failureReason: 'runtime-error',
+      error: { name: 'TypeError', message: 'TypeError: Cannot convert undefined or null to object' },
+      logs: ['about to throw'],
+    })
+    expect(outcomes[3]?.actual).toBeUndefined()
+    expect(outcomes[4]).toMatchObject({
+      status: 'failed',
+      failureReason: 'wrong-value',
+      actual: { kind: 'undefined' },
+      detail: 'Expected number 1, received undefined.',
+    })
+  })
+
+  it('never lets NaN, undefined, or non-JSON values match JSON expected values', () => {
+    const outcomes = evaluateChecks(
+      [
+        { type: 'functionReturns', name: 'f', args: [1], value: null },
+        { type: 'functionReturns', name: 'f', args: [2], value: [null] },
+        { type: 'functionReturns', name: 'f', args: [3], value: {} },
+      ],
+      execution({
+        probes: {
+          'typeof f': { ok: true, value: 'function' },
+          'f(1)': { ok: true, value: null, snapshot: snapshotValue(Number.NaN) },
+          'f(2)': { ok: true, value: [null], snapshot: snapshotValue([undefined]) },
+          'f(3)': { ok: true, value: {}, snapshot: snapshotValue({ a: undefined }) },
+        },
+      }),
+    )
+    expect(outcomes.every((o) => !o.passed && o.status === 'failed')).toBe(true)
   })
 
   it('does not treat a failed probe as an existing function', () => {

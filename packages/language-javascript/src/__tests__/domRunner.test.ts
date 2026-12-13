@@ -21,4 +21,13 @@ describe('DOM sandbox document', () => {
     }, 1024, 'token')
     expect(html).toContain('connect-src https://api.example.test')
   })
+
+  it('embeds snapshot helpers and per-probe log isolation', () => {
+    const html = buildDomSandboxDocument('console.log("hi")', {
+      network: false, storage: false, timers: false, dom: true,
+    }, 1024, 'token', ['fn()'])
+    expect(html).toContain('__ct_snapshotValue')
+    expect(html).toContain('probeSink')
+    expect(html).toContain('activeSink = discardedSink')
+  })
 })

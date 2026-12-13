@@ -32,6 +32,10 @@ export type MilestonePhase = 'editing' | 'checking' | 'feedback' | 'complete'
 export interface MilestoneState {
   phase: MilestonePhase
   outcomes: CheckOutcome[]
+  evaluationSeq: number
+  evaluationStatus: 'idle' | 'running' | 'blocked-runtime' | 'evaluated'
+  blockedError?: { title: string; message: string; raw?: string }
+  isStale: boolean
   teaching?: TeachingResponse
   hintLevel: number
   hintsUsed: number
@@ -39,7 +43,16 @@ export interface MilestoneState {
   completion?: { newlyCompleted: boolean; xpAwarded: number }
 }
 
-const freshMilestoneState = (): MilestoneState => ({ phase: 'editing', outcomes: [], hintLevel: 0, hintsUsed: 0, hints: [] })
+const freshMilestoneState = (): MilestoneState => ({
+  phase: 'editing',
+  outcomes: [],
+  evaluationSeq: 0,
+  evaluationStatus: 'idle',
+  isStale: false,
+  hintLevel: 0,
+  hintsUsed: 0,
+  hints: [],
+})
 
 export function toRuntimeDefinition(project: PublicProject): ProjectRuntimeDefinition {
   const application = project.application!
@@ -101,6 +114,26 @@ export function useProjectWorkspaceController(
   const updateMilestone = useCallback((challengeId: string, update: (current: MilestoneState) => MilestoneState) => {
     setMilestoneStates((all) => ({ ...all, [challengeId]: update(all[challengeId] ?? freshMilestoneState()) }))
   }, [])
+  const markMilestonesStale = useCallback(() => {
+    setMilestoneStates((all) => {
+      let changed = false
+      const next: Record<string, MilestoneState> = {}
+      for (const [id, item] of Object.entries(all)) {
+        if (item.evaluationStatus !== 'idle' && (!item.isStale || item.phase === 'feedback')) {
+          changed = true
+          next[id] = {
+            ...item,
+            isStale: true,
+            phase: item.phase === 'feedback' ? 'editing' : item.phase,
+          }
+        } else {
+          next[id] = item
+        }
+      }
+      return changed ? next : all
+    })
+  }, [])
+  const evalSeqRef = useRef(0)
 
   const [consoleEntries, setConsoleEntries] = useState<ConsoleEntry[]>([])
   const consoleId = useRef(0)
@@ -251,9 +284,9 @@ export function useProjectWorkspaceController(
     const path = snapshotRef.current.activePath
     vfsRef.current.writeFile(path, content)
     commit()
-    updateMilestone(milestone.challengeId, (current) => (current.phase === 'feedback' ? { ...current, phase: 'editing' } : current))
+    markMilestonesStale()
     scheduleAutoRun()
-  }, [commit, milestone.challengeId, scheduleAutoRun, updateMilestone])
+  }, [commit, markMilestonesStale, scheduleAutoRun])
 
   const openPath = useCallback((path: string) => {
     const openPaths = snapshotRef.current.openPaths.includes(path) ? snapshotRef.current.openPaths : [...snapshotRef.current.openPaths, path]
@@ -280,13 +313,14 @@ export function useProjectWorkspaceController(
       } else {
         vfsRef.current.writeFile(path, templateFor(path))
         commit({ openPaths: [...snapshotRef.current.openPaths, path], activePath: path })
+        markMilestonesStale()
         scheduleAutoRun()
       }
       return null
     } catch (error) {
       return fileError(error)
     }
-  }, [commit, scheduleAutoRun])
+  }, [commit, markMilestonesStale, scheduleAutoRun])
 
   const renameEntry = useCallback((from: string, rawTo: string): string | null => {
     try {
@@ -296,12 +330,13 @@ export function useProjectWorkspaceController(
       const remap = (path: string) => (path === from ? to : path.startsWith(`${from}/`) ? to + path.slice(from.length) : path)
       commit({ openPaths: snapshotRef.current.openPaths.map(remap), activePath: remap(snapshotRef.current.activePath) })
       setFileVersion((value) => value + 1)
+      markMilestonesStale()
       scheduleAutoRun()
       return null
     } catch (error) {
       return fileError(error)
     }
-  }, [commit, scheduleAutoRun])
+  }, [commit, markMilestonesStale, scheduleAutoRun])
 
   const deleteEntry = useCallback((path: string): string | null => {
     try {
@@ -313,12 +348,13 @@ export function useProjectWorkspaceController(
       vfsRef.current.delete(path)
       commit()
       setFileVersion((value) => value + 1)
+      markMilestonesStale()
       scheduleAutoRun()
       return null
     } catch (error) {
       return fileError(error)
     }
-  }, [commit, scheduleAutoRun, sync])
+  }, [commit, markMilestonesStale, scheduleAutoRun, sync])
 
   const resetFile = useCallback((path: string) => {
     const content = starterFiles.get(path)
@@ -328,8 +364,9 @@ export function useProjectWorkspaceController(
     vfsRef.current.writeFile(path, content)
     commit()
     setFileVersion((value) => value + 1)
+    markMilestonesStale()
     scheduleAutoRun()
-  }, [commit, scheduleAutoRun, starterFiles, sync])
+  }, [commit, markMilestonesStale, scheduleAutoRun, starterFiles, sync])
 
   const resetProject = useCallback(() => {
     sync.saveRecovery(snapshotRef.current)
@@ -338,9 +375,10 @@ export function useProjectWorkspaceController(
     snapshotRef.current = { ...snapshotRef.current, contentRevision: project.revision }
     commit({ openPaths: starter.openPaths, activePath: starter.activePath })
     setFileVersion((value) => value + 1)
+    markMilestonesStale()
     setNotice({ kind: 'reset', message: 'Project reset to the starter files. Your previous files are saved — use Restore to bring them back.' })
     run()
-  }, [commit, project.revision, run, starter, sync])
+  }, [commit, markMilestonesStale, project.revision, run, starter, sync])
 
   const restoreRecovery = useCallback(() => {
     const recovery = sync.loadRecovery()
@@ -349,9 +387,10 @@ export function useProjectWorkspaceController(
     vfsRef.current = VirtualFileSystem.fromSnapshot(recovery)
     commit({ openPaths: recovery.openPaths, activePath: recovery.activePath })
     setFileVersion((value) => value + 1)
+    markMilestonesStale()
     setNotice(null)
     run()
-  }, [commit, run, sync])
+  }, [commit, markMilestonesStale, run, sync])
 
   // ---- milestones, Judgment, hints -------------------------------------
   const selectMilestone = useCallback((index: number) => {
@@ -371,17 +410,21 @@ export function useProjectWorkspaceController(
   const check = useCallback(async () => {
     if (!challenge) return
     const challengeId = challenge.id
-    updateMilestone(challengeId, (current) => ({ ...current, phase: 'checking', teaching: undefined }))
+    updateMilestone(challengeId, (current) => ({ ...current, phase: 'checking', evaluationStatus: 'running', teaching: undefined }))
     let source: string
     try {
       source = resolveProjectEvaluationSource(definition, milestone.evaluate, learnerFiles()).source
     } catch (error) {
       const message = fileError(error)
+      const seq = ++evalSeqRef.current
       log('error', message)
       updateMilestone(challengeId, (current) => ({
         ...current,
         phase: 'feedback',
-        outcomes: [],
+        evaluationSeq: seq,
+        evaluationStatus: 'blocked-runtime',
+        blockedError: { title: 'Could not link project files', message },
+        isStale: false,
         teaching: { key: 'link.error', kind: 'diagnostic', message: `Your project could not be loaded for checking: ${message}` },
       }))
       return
@@ -393,18 +436,51 @@ export function useProjectWorkspaceController(
         capabilities: challenge.runtime.capabilities,
       },
     })
-    if (!checked.execution.success || !checked.complete) {
-      const teaching = checked.execution.success
-        ? teachingForIncompleteCheck({ challenge, source, outcomes: checked.outcomes, freshRun: true, runRequired: false, executionSuccess: true })
-        : { key: 'check.runtime-error', kind: 'diagnostic' as const, message: `Your code threw an error while being checked: ${checked.execution.error?.message ?? 'unknown error'}` }
-      if (!checked.execution.success && checked.execution.error?.message) log('error', `Submit: ${checked.execution.error.message}`)
-      updateMilestone(challengeId, (current) => ({ ...current, phase: 'feedback', outcomes: checked.outcomes, teaching }))
+    const seq = ++evalSeqRef.current
+    if (!checked.execution.success) {
+      const errMsg = checked.execution.error?.message ?? 'unknown error'
+      log('error', `Submit: ${errMsg}`)
+      updateMilestone(challengeId, (current) => ({
+        ...current,
+        phase: 'feedback',
+        evaluationSeq: seq,
+        evaluationStatus: 'blocked-runtime',
+        blockedError: {
+          title: checked.execution.timedOut ? 'Execution timed out' : 'Runtime error prevented checks from running',
+          message: errMsg,
+          raw: checked.execution.error?.raw,
+        },
+        isStale: false,
+        teaching: { key: 'check.runtime-error', kind: 'diagnostic', message: `Your code threw an error while being checked: ${errMsg}` },
+      }))
+      return
+    }
+    if (!checked.complete) {
+      const teaching = teachingForIncompleteCheck({ challenge, source, outcomes: checked.outcomes, freshRun: true, runRequired: false, executionSuccess: true })
+      updateMilestone(challengeId, (current) => ({
+        ...current,
+        phase: 'feedback',
+        outcomes: checked.outcomes,
+        evaluationSeq: seq,
+        evaluationStatus: 'evaluated',
+        blockedError: undefined,
+        isStale: false,
+        teaching,
+      }))
       return
     }
 
     const authenticated = Boolean(currentUser.data)
     const rewards = localRewardDecision({ authenticated, isTransfer: false })
-    const locallyNew = rewards.writeLocalReward ? localDraftRepository.markCompleted(challengeId, challenge.reward.xp) : false
+    let locallyNew = false
+    let localSaveFailed = false
+    if (rewards.writeLocalReward) {
+      try {
+        locallyNew = localDraftRepository.markCompleted(challengeId, challenge.reward.xp)
+      } catch {
+        localSaveFailed = true
+      }
+    }
     let submitResult: { authoritative: { complete: boolean }; newlyCompleted: boolean; xpJustAwarded: number } | null = null
     let submitFailed = false
     if (authenticated) {
@@ -427,20 +503,39 @@ export function useProjectWorkspaceController(
       authenticated,
       isTransfer: false,
       locallyNew,
+      localSaveFailed,
       challengeXp: challenge.reward.xp,
       submitResult,
       submitFailed,
     })
     if (outcome.status !== 'complete') {
-      updateMilestone(challengeId, (current) => ({ ...current, phase: 'feedback', outcomes: checked.outcomes, teaching: outcome.teaching }))
+      updateMilestone(challengeId, (current) => ({
+        ...current,
+        phase: 'feedback',
+        outcomes: checked.outcomes,
+        evaluationSeq: seq,
+        evaluationStatus: 'evaluated',
+        blockedError: undefined,
+        isStale: false,
+        teaching: outcome.teaching,
+      }))
       return
     }
+    const persistenceNote = outcome.persistence === 'account'
+      ? 'Progress saved.'
+      : outcome.persistence === 'local'
+        ? 'Saved on this device.'
+        : 'All checks passed, though local storage could not be written.'
     updateMilestone(challengeId, (current) => ({
       ...current,
       phase: 'complete',
       outcomes: checked.outcomes,
+      evaluationSeq: seq,
+      evaluationStatus: 'evaluated',
+      blockedError: undefined,
+      isStale: false,
       completion: outcome.completion,
-      teaching: { key: 'milestone.complete', kind: 'complete', message: `Milestone complete: ${milestone.title}.` },
+      teaching: { key: 'milestone.complete', kind: 'complete', message: `Milestone complete: ${milestone.title}. ${persistenceNote}` },
     }))
   }, [challenge, currentUser.data, definition, log, milestone, milestoneState.hintsUsed, project.id, submitAttempt, sync, updateMilestone])
 

@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { CompletionToast } from './CompletionToast'
 import { DiagnosticsDock } from './DiagnosticsDock'
 import { EditorSurface, type EditorHandle } from './EditorSurface'
@@ -40,8 +40,8 @@ export function ChallengeWorkspace({
   const { state } = controller
   const returnTo = returnToOverride ?? `/learn/${trackId}/${sectionId}`
   const rail = usePaneResize(340, 260, 480, 'x')
-  const dock = usePaneResize(190, 120, 360, 'y')
-  const dockCollapsed = dock.size <= 128
+  const dock = usePaneResize(250, 140, 460, 'y', { storageKey: 'workspace-diagnostics-dock' })
+  const [dockCollapsed, setDockCollapsed] = useState(false)
 
   const reveal = () => {
     if (window.confirm('Showing the answer ends eligibility for a no-solution award on this attempt. You can still complete the challenge.')) {
@@ -49,7 +49,7 @@ export function ChallengeWorkspace({
     }
   }
 
-  const showDiagnosticBanner = state.phase === 'feedback' && state.teaching?.kind === 'diagnostic'
+  const invalidDiagnostic = state.observation.state === 'invalid' ? state.observation.diagnostic : undefined
 
   return (
     <div className="workspace-page">
@@ -85,16 +85,16 @@ export function ChallengeWorkspace({
             <span className="file-tab"><i aria-hidden="true">JS</i> main.js</span>
             <span className="editor-language">JavaScript</span>
           </div>
+          {invalidDiagnostic && (
+            <div className="editor-diagnostic-strip" role="status" aria-live="polite">
+              <strong>Line {invalidDiagnostic.line}, col {invalidDiagnostic.column}:</strong> {invalidDiagnostic.message}
+            </div>
+          )}
           <div className="editor-frame">
-            {showDiagnosticBanner && (
-              <div className="editor-diagnostic-banner" role="status" aria-live="polite">
-                {state.teaching!.message}
-              </div>
-            )}
             <EditorSurface
               ref={editor}
               source={state.source}
-              diagnostic={state.observation.state === 'invalid' ? state.observation.diagnostic : undefined}
+              diagnostic={invalidDiagnostic}
               onChange={controller.changeSource}
               onRun={() => void controller.run()}
               onCheck={() => void controller.check()}
@@ -106,30 +106,19 @@ export function ChallengeWorkspace({
             aria-orientation="horizontal"
             aria-label="Resize output panel"
             onPointerDown={dock.onPointerDown}
+            onKeyDown={dock.onKeyDown}
+            tabIndex={0}
           />
           <DiagnosticsDock
             challenge={challenge}
             state={state}
-            confirmed={controller.freshRun}
+            isStale={controller.isStale}
             height={dock.size}
             collapsed={dockCollapsed}
-            onToggleCollapse={() => dock.setSize(dockCollapsed ? 190 : 120)}
+            onToggleCollapse={() => setDockCollapsed((prev) => !prev)}
+            onExpand={() => setDockCollapsed(false)}
           />
           <MobileCodingRow onInsert={(value) => editor.current?.insert(value)} />
-          {challenge.evidence?.role === 'transfer' && state.phase !== 'complete' && (
-            <div className="transfer-exit">
-              <button
-                className="text-button danger-text"
-                onClick={() => {
-                  if (window.confirm('End this transfer attempt and record that you did not complete it?')) {
-                    controller.endTransferAttempt()
-                  }
-                }}
-              >
-                I'm stuck · end attempt
-              </button>
-            </div>
-          )}
           <WorkspaceActionDock
             state={state}
             freshRun={controller.freshRun}

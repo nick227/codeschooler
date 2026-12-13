@@ -45,7 +45,7 @@ export const APPROVED_MODELS: Record<string, ModelPrice> = {
 }
 
 const FEATURE_DEFAULTS: Record<AiFeature, Omit<FeaturePolicy, 'enabled' | 'model'>> = {
-  'interview-assessment': { promptVersion: 'assessment-1', consent: ['interview'], maxInputChars: 24_000, maxOutputTokens: 3_000, dailyQuota: 2, timeoutMs: 60_000, reasoningEffort: 'low' },
+  'interview-assessment': { promptVersion: 'assessment-2', consent: ['interview'], maxInputChars: 24_000, maxOutputTokens: 3_000, dailyQuota: 2, timeoutMs: 60_000, reasoningEffort: 'low' },
   'resume-analysis': { promptVersion: 'resume-analysis-1', consent: ['resume'], maxInputChars: 24_000, maxOutputTokens: 4_000, dailyQuota: 1, timeoutMs: 60_000, reasoningEffort: 'low' },
   'consultation-summary': { promptVersion: 'consultation-summary-1', consent: ['resume'], maxInputChars: 20_000, maxOutputTokens: 2_000, dailyQuota: 1, timeoutMs: 45_000, reasoningEffort: 'low' },
 }

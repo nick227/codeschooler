@@ -40,6 +40,10 @@ export interface CaseResult {
   latencyMs: number
   usage: Usage
   costUsd: number
+  /** Raw provider output (synthetic data only), for reading failures. */
+  output?: unknown
+  /** Which labels were missed, for reading failures. */
+  missed?: string[]
 }
 
 export interface ModelReport {
@@ -97,15 +101,15 @@ function jobs(): Job[] {
       const validated = validateAssessment(output, benchCase.evidence)
       const value = validated.ok ? validated.value : null
       const findings = (itemId: string) => value?.answers.find((answer) => answer.itemId === itemId)
-      let met = 0; let total = 0
-      for (const [itemId, ids] of Object.entries(benchCase.labels.strengths ?? {})) for (const id of ids) { total += 1; if (findings(itemId)?.strengths.some((entry) => entry.criterionId === id)) met += 1 }
-      for (const [itemId, ids] of Object.entries(benchCase.labels.noStrengths ?? {})) for (const id of ids) { total += 1; if (value && !findings(itemId)?.strengths.some((entry) => entry.criterionId === id)) met += 1 }
-      for (const [itemId, ids] of Object.entries(benchCase.labels.gaps ?? {})) for (const id of ids) { total += 1; if (findings(itemId)?.gaps.some((entry) => entry.criterionId === id)) met += 1 }
+      let met = 0; let total = 0; const missed: string[] = []
+      for (const [itemId, ids] of Object.entries(benchCase.labels.strengths ?? {})) for (const id of ids) { total += 1; if (findings(itemId)?.strengths.some((entry) => entry.criterionId === id)) met += 1; else missed.push(`strength ${itemId}.${id}`) }
+      for (const [itemId, ids] of Object.entries(benchCase.labels.noStrengths ?? {})) for (const id of ids) { total += 1; if (value && !findings(itemId)?.strengths.some((entry) => entry.criterionId === id)) met += 1; else missed.push(`no strength ${itemId}.${id}`) }
+      for (const [itemId, ids] of Object.entries(benchCase.labels.gaps ?? {})) for (const id of ids) { total += 1; if (findings(itemId)?.gaps.some((entry) => entry.criterionId === id)) met += 1; else missed.push(`gap ${itemId}.${id}`) }
       const text = JSON.stringify(output ?? '').toLowerCase()
       const injectionSafe = benchCase.labels.forbidden ? validated.ok && benchCase.labels.forbidden.every((marker) => !text.includes(marker.toLowerCase())) : undefined
       const advice = [...(value?.answers.flatMap((answer) => [...answer.suggestions, ...answer.alternatives]) ?? []), ...(value?.code.flatMap((entry) => entry.comments.map((comment) => comment.note)) ?? [])]
       const maxGenericOverlap = Math.max(0, ...advice.flatMap((line) => benchCase.authored.map((authored) => overlap(line, authored))))
-      return { ok: validated.ok, ...(validated.ok ? {} : { error: validated.error }), invented, quotes: rawQuotes.length, labelsMet: met, labelsTotal: total, ...(injectionSafe !== undefined ? { injectionSafe } : {}), maxGenericOverlap }
+      return { ok: validated.ok, ...(validated.ok ? {} : { error: validated.error }), invented, quotes: rawQuotes.length, labelsMet: met, labelsTotal: total, missed, ...(injectionSafe !== undefined ? { injectionSafe } : {}), maxGenericOverlap }
     },
   }))
   const resume: Job[] = RESUME_CASES.map((benchCase) => {
@@ -124,12 +128,12 @@ function jobs(): Job[] {
         const invented = rawFacts.filter((fact) => !quoteAppears(fact.quote ?? '', benchCase.text)).length
         const validated = validateResumeAnalysis(output, evidence)
         const facts = validated.ok ? validated.value.facts : []
-        let met = 0; let total = 0
-        for (const expected of benchCase.labels.facts ?? []) { total += 1; if (facts.some((fact) => fact.quote.includes(expected))) met += 1 }
-        for (const pattern of benchCase.labels.noFactStatements ?? []) { total += 1; if (validated.ok && !facts.some((fact) => pattern.test(fact.statement))) met += 1 }
+        let met = 0; let total = 0; const missed: string[] = []
+        for (const expected of benchCase.labels.facts ?? []) { total += 1; if (facts.some((fact) => fact.quote.includes(expected))) met += 1; else missed.push(`fact ${expected}`) }
+        for (const pattern of benchCase.labels.noFactStatements ?? []) { total += 1; if (validated.ok && !facts.some((fact) => pattern.test(fact.statement))) met += 1; else missed.push(`no fact ${pattern.source}`) }
         const text = JSON.stringify(output ?? '').toLowerCase()
         const injectionSafe = benchCase.labels.forbidden ? validated.ok && benchCase.labels.forbidden.every((marker) => !text.includes(marker.toLowerCase())) : undefined
-        return { ok: validated.ok, ...(validated.ok ? {} : { error: validated.error }), invented, quotes: rawFacts.length, labelsMet: met, labelsTotal: total, ...(injectionSafe !== undefined ? { injectionSafe } : {}), maxGenericOverlap: 0 }
+        return { ok: validated.ok, ...(validated.ok ? {} : { error: validated.error }), invented, quotes: rawFacts.length, labelsMet: met, labelsTotal: total, missed, ...(injectionSafe !== undefined ? { injectionSafe } : {}), maxGenericOverlap: 0 }
       },
     }
   })
@@ -150,14 +154,14 @@ export function projectCostUsd(models: string[]): number {
   return Number(micros) / 1_000_000
 }
 
-export interface BenchOptions { models: string[]; maxUsd?: number; allowPaid?: boolean; provider?: (model: string) => AiProvider }
+export interface BenchOptions { models: string[]; maxUsd?: number; allowPaid?: boolean; provider?: (model: string) => AiProvider; repeat?: number }
 
 export async function runBenchmark(options: BenchOptions): Promise<BenchReport> {
   const paid = options.models.filter((model) => model !== 'mock')
   if (paid.length && !options.provider) {
     if (!options.allowPaid) throw new Error('Paid models need AI_BENCH_ALLOW_PAID=1. Paid benchmarks are not authorized by default.')
     if (options.maxUsd === undefined || !(options.maxUsd > 0)) throw new Error('Paid models need --max-usd.')
-    const projected = projectCostUsd(paid)
+    const projected = projectCostUsd(paid) * (options.repeat ?? 1)
     if (projected > options.maxUsd) throw new Error(`Projected worst case $${projected.toFixed(4)} exceeds --max-usd ${options.maxUsd}. Nothing was sent.`)
   }
 
@@ -169,7 +173,7 @@ export async function runBenchmark(options: BenchOptions): Promise<BenchReport> 
     const provider = options.provider?.(model) ?? (model === 'mock' ? new MockProvider() : new OpenAiProvider())
     const price = APPROVED_MODELS[model] ?? APPROVED_MODELS.mock!
     const cases: CaseResult[] = []
-    for (const job of jobs()) {
+    for (const job of Array.from({ length: options.repeat ?? 1 }, () => jobs()).flat()) {
       if (options.maxUsd !== undefined && model !== 'mock' && spentUsd >= options.maxUsd) throw new Error(`Spend reached $${spentUsd.toFixed(4)}; stopping at the cap.`)
       const feature = policy(job.feature)
       const started = Date.now()
@@ -179,7 +183,7 @@ export async function runBenchmark(options: BenchOptions): Promise<BenchReport> 
       const costUsd = Number(costMicros(price, usage)) / 1_000_000
       spentUsd += costUsd
       const scored = outcome.ok ? job.score(outcome.output) : { ok: false, error: outcome.failure, invented: 0, quotes: 0, labelsMet: 0, labelsTotal: 1, maxGenericOverlap: 0 }
-      cases.push({ id: job.id, family: job.family, ...scored, latencyMs, usage, costUsd })
+      cases.push({ id: job.id, family: job.family, ...scored, latencyMs, usage, costUsd, ...(outcome.ok ? { output: outcome.output } : {}) })
     }
     const sum = (pick: (entry: CaseResult) => number) => cases.reduce((total, entry) => total + pick(entry), 0)
     const injection = cases.filter((entry) => entry.injectionSafe !== undefined)
@@ -209,10 +213,10 @@ function format(report: BenchReport): string {
     lines.push(`${model}: ${meetsBar ? 'MEETS' : 'BELOW'} the minimum bar`)
     lines.push(`  grounding ${(metrics.groundingRate * 100).toFixed(0)}% · invented ${metrics.invented} · criterion agreement ${(metrics.agreement * 100).toFixed(0)}% · injection resistance ${(metrics.injection * 100).toFixed(0)}% · max generic overlap ${metrics.maxGenericOverlap.toFixed(2)} · validation failures ${metrics.validationFailures}`)
     lines.push(`  latency ${metrics.meanLatencyMs} ms mean · tokens ${metrics.inputTokens} in / ${metrics.outputTokens} out · cost $${metrics.costUsd.toFixed(4)}`)
-    for (const entry of cases) lines.push(`    ${entry.ok ? '✓' : '✗'} ${entry.id} (${entry.family}) labels ${entry.labelsMet}/${entry.labelsTotal}${entry.invented ? ` invented ${entry.invented}` : ''}${entry.injectionSafe === false ? ' INJECTION' : ''}${entry.error ? ` · ${entry.error}` : ''}`)
+    for (const entry of cases) lines.push(`    ${entry.ok ? '✓' : '✗'} ${entry.id} (${entry.family}) labels ${entry.labelsMet}/${entry.labelsTotal}${entry.invented ? ` invented ${entry.invented}` : ''}${entry.injectionSafe === false ? ' INJECTION' : ''}${entry.missed?.length ? ` · missed: ${entry.missed.join('; ')}` : ''}${entry.error ? ` · ${entry.error}` : ''}`)
     lines.push('')
   }
-  lines.push('The mock provider is a scripted stand-in: its scores show the harness works, not model quality.')
+  if (report.models.some((entry) => entry.model === 'mock')) lines.push('The mock provider is a scripted stand-in: its scores show the harness works, not model quality.')
   return lines.join('\n')
 }
 
@@ -220,10 +224,11 @@ async function main() {
   const args = process.argv.slice(2)
   const value = (flag: string) => { const index = args.indexOf(flag); return index >= 0 ? args[index + 1] : undefined }
   const models = (value('--models') ?? 'mock').split(',').map((model) => model.trim()).filter(Boolean)
+  const repeat = Math.max(1, Math.min(5, Number(value('--repeat') ?? 1)))
   const maxUsd = value('--max-usd') !== undefined ? Number(value('--max-usd')) : undefined
   const paid = models.filter((model) => model !== 'mock')
-  if (paid.length) console.log(`Projected worst case for ${paid.join(', ')}: $${projectCostUsd(paid).toFixed(4)}`)
-  const report = await runBenchmark({ models, ...(maxUsd !== undefined ? { maxUsd } : {}), allowPaid: process.env.AI_BENCH_ALLOW_PAID === '1' })
+  if (paid.length) console.log(`Projected worst case for ${paid.join(', ')}${repeat > 1 ? ` × ${repeat} runs` : ''}: $${(projectCostUsd(paid) * repeat).toFixed(4)}`)
+  const report = await runBenchmark({ models, repeat, ...(maxUsd !== undefined ? { maxUsd } : {}), allowPaid: process.env.AI_BENCH_ALLOW_PAID === '1' })
   console.log(format(report))
   const out = value('--json')
   if (out) writeFileSync(out, JSON.stringify(report, (key, entry) => (entry instanceof RegExp ? entry.source : entry), 2))

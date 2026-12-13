@@ -1,6 +1,16 @@
 export { probesForChecks, checkCallExpression } from './probes'
-export { evaluateChecks, isComplete } from './evaluate'
-export type { CheckOutcome } from './evaluate'
+export {
+  describeCheckOperation,
+  describeCheckTitle,
+  evaluateChecks,
+  isComplete,
+} from './evaluate'
+export type {
+  CheckFailureReason,
+  CheckOutcome,
+  CheckOutcomeError,
+  CheckStatus,
+} from './evaluate'
 export { checkChallenge, checkProject, runChallenge, runProgram } from './run'
 export type { ChallengeCheckResult, ChallengeRunResult, CheckContext } from './run'
 export { matchQuestionAnswer, correctAnswerLabels, keyPointCoverage } from './questions'

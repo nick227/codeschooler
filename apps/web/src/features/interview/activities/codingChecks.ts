@@ -1,4 +1,4 @@
-import { checkChallenge } from '@code-trainer/evaluators'
+import { checkChallenge, describeCheckTitle } from '@code-trainer/evaluators'
 import { DEFAULT_RUNTIME_MANIFEST } from '@code-trainer/language-javascript'
 import type { InterviewItemData } from '@code-trainer/sdk'
 
@@ -13,6 +13,10 @@ export async function runBrowserChecks(challenge: Challenge, source: string) {
   })
   return {
     result,
-    checks: challenge.checks.map((check, index) => ({ label: check.label ?? `Check ${index + 1}`, passed: result.outcomes[index]?.passed ?? false })),
+    outcomes: result.outcomes,
+    checks: challenge.checks.map((check, index) => ({
+      label: result.outcomes[index]?.label ?? describeCheckTitle(check as never),
+      passed: result.outcomes[index]?.passed ?? false,
+    })),
   }
 }
