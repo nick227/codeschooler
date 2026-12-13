@@ -76,7 +76,11 @@ export function sectionMatches(item: ResolvedInterviewItem, section: BlueprintSe
   if (!item.seniority.includes(options.seniority)) return false
   const select = section.select
   if (select.formats && !select.formats.includes(item.format)) return false
-  if (select.kinds && (item.format !== 'choice' || !select.kinds.includes(item.kind ?? 'concept'))) return false
+  // Factual items count as concept questions for kind filters.
+  if (select.kinds) {
+    const kind = item.format === 'choice' ? item.kind ?? 'concept' : item.format === 'factual' ? 'concept' : undefined
+    if (!kind || !select.kinds.includes(kind)) return false
+  }
   if (select.subjects && !intersects(item.subjects, select.subjects)) return false
   if (select.languages && !intersects(item.languages, select.languages)) return false
   if (select.technologies && !intersects(item.technologies, select.technologies)) return false

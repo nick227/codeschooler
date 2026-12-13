@@ -24,15 +24,21 @@ export function coachSummary(evaluation: EvaluationLike): string {
   if (!coach) return ''
   const parts: string[] = []
   if (evaluation.result === 'skipped') parts.push('You skipped this one.')
+  else if (evaluation.result === 'answered') parts.push('Discussion questions are not graded.')
+  else if (evaluation.result === 'unrecognized') parts.push("We couldn't match this answer automatically, so it isn't marked wrong.")
   else if (evaluation.result === 'correct') parts.push('Correct.')
   else if (evaluation.result === 'partial') parts.push('Partly right.')
   else parts.push('Not quite.')
   if (coach.correctAnswer?.length && evaluation.result !== 'correct') parts.push(`The answer is ${coach.correctAnswer.join('; ')}.`)
   if (coach.checks?.length) parts.push(`${coach.checks.filter((check) => check.passed).length} of ${coach.checks.length} checks passed.`)
   if (coach.keyPoints?.length) {
-    const covered = coach.keyPoints.filter((point) => point.covered).length
-    const missing = coach.keyPoints.filter((point) => !point.covered).map((point) => point.point)
-    parts.push(`You covered ${covered} of ${coach.keyPoints.length} key points.${missing.length ? ` Missing: ${missing.join('; ')}.` : ''}`)
+    if (coach.keyPoints.every((point) => point.covered === undefined)) {
+      parts.push(`A strong answer covers: ${coach.keyPoints.map((point) => point.point).join('; ')}.`)
+    } else {
+      const covered = coach.keyPoints.filter((point) => point.covered).length
+      const missing = coach.keyPoints.filter((point) => !point.covered).map((point) => point.point)
+      parts.push(`You covered ${covered} of ${coach.keyPoints.length} key points.${missing.length ? ` Missing: ${missing.join('; ')}.` : ''}`)
+    }
   }
   if (coach.explanation) parts.push(sentence(coach.explanation))
   return parts.join(' ')

@@ -193,10 +193,28 @@ Interviews live under `content/interview/` (spec: `docs/25-interview-v2-spec.md`
 - **Formats.**
   - `choice`: with `kind: concept | interpretation | code-review` and an
     optional `code:` snippet.
+  - `factual`: a short question with one bounded answer (docs/27 §3.2),
+    in `content/interview/banks/factual.yaml`. It needs `answer.accepted`
+    (the first value is shown as the answer), optional `answer.incorrect`
+    values with `feedback`, and an `explanation`.
+    - `answer.match` opts into normalization: `case: sensitive` for code
+      tokens, `articles: true`, explicit lower-case `wrappers` such as
+      `"it returns"`, and `numeric: true`.
+    - Anything not matched is **unrecognized**: it isn't marked wrong and
+      never calls AI. List every common correct form you can; leave rare
+      alternatives unlisted rather than adding fuzzy rules.
+    - The gate rejects accepted values longer than six words, values that
+      are equal after normalization, and values that are both accepted and
+      incorrect. Use `when: correct | incorrect` for follow-ups.
+    - Add `factual` to a section's `formats` to let the planner pick them.
   - `coding`
-  - `short-response`: requires `keyPoints` (each with `terms`) and a
-    `modelAnswer`.
-  - `design`: `stages` of choice questions plus a `wrapUp`.
+  - `short-response`: a discussion question. It requires `keyPoints`
+    (each with `terms`) and a `modelAnswer`. Answers are **not graded**:
+    the review shows the key points as what interviewers look for, and
+    follow-ups can only use `when: answered`. The `terms` remain for older
+    keyword-scored sessions.
+  - `design`: `stages` of choice questions plus a `wrapUp`. Only the
+    stages are scored; the written wrap-up is ungraded.
 - **Teaching material.** Every choice answer needs an `explanation`. Add
   `hints:` and, where the defaults don't fit, `clarifications:`.
 - **Follow-ups.** `followUps:` fire deterministically, at most three per

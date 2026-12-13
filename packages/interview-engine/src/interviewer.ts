@@ -59,7 +59,7 @@ export const authoredInterviewer: InterviewerDialogue = {
     const acks = script.conversation.acknowledgements
     if (evaluation.result === 'skipped') return pick(acks.skipped, script.plan.seed, evaluation.itemId)
     if (!guided) return pick(acks.mock, script.plan.seed, evaluation.itemId)
-    return pick(acks[evaluation.result], script.plan.seed, evaluation.itemId)
+    return pick(acks[evaluation.result] ?? acks.mock, script.plan.seed, evaluation.itemId)
   },
   followUp: (line, item) => `${line} ${questionText(item)}`,
   outro: (script) => script.blueprint.outro,

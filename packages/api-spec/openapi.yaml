@@ -918,7 +918,7 @@ components:
       properties:
         id: { type: string }
         revision: { type: integer }
-        format: { type: string, enum: [choice, coding, short-response, design] }
+        format: { type: string, enum: [choice, factual, coding, short-response, design] }
         kind: { type: string, enum: [concept, interpretation, code-review] }
         subjects:
           type: array
@@ -1097,14 +1097,15 @@ components:
       properties:
         explanation: { type: string }
         correctAnswer: { type: array, items: { type: string } }
+        feedback: { type: string, description: Authored feedback for a known wrong factual answer. }
         keyPoints:
           type: array
           items:
             type: object
-            required: [point, covered]
+            required: [point]
             properties:
               point: { type: string }
-              covered: { type: boolean }
+              covered: { type: boolean, description: Present only on older answers scored by key terms. }
         misconceptions:
           type: array
           items:
@@ -1138,9 +1139,15 @@ components:
       required: [itemId, result, score, evaluatedBy]
       properties:
         itemId: { type: string }
-        result: { type: string, enum: [correct, partial, incorrect, skipped] }
+        result:
+          type: string
+          description: answered = ungraded discussion answer; unrecognized = a factual answer we couldn't match (never marked wrong).
+          enum: [correct, partial, incorrect, skipped, answered, unrecognized]
         score: { type: number }
-        evaluatedBy: { type: string, enum: [deterministic, authoritative, browser, keywords, none] }
+        evaluatedBy:
+          type: string
+          description: keywords appears only on older discussion answers; new ones are ungraded.
+          enum: [deterministic, authoritative, browser, keywords, ungraded, none]
         detail:
           type: object
           properties:
@@ -1217,6 +1224,8 @@ components:
         partial: { type: integer }
         incorrect: { type: integer }
         skipped: { type: integer }
+        discussed: { type: integer, description: Ungraded discussion answers (absent on older summaries). }
+        unrecognized: { type: integer, description: Factual answers we couldn't match (absent on older summaries). }
         hintsUsed: { type: integer }
         subjects:
           type: array

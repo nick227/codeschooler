@@ -1,0 +1,462 @@
+# Short factual questions (docs/27 §3.2). Each has one clear, bounded answer.
+# Matching is conservative: authored alternatives, optional case folding,
+# quotes and a final full stop. Anything else is "unrecognized", which is not
+# marked wrong. Legitimate alternatives we don't list (such as Expires for
+# caching) therefore come back as unrecognized rather than incorrect.
+id: bank-factual
+title: Short factual questions
+items:
+  - id: iq-fact-js-typeof-null
+    format: factual
+    subjects: [javascript-core]
+    languages: [javascript]
+    seniority: [junior, mid]
+    estMinutes: 1
+    interviewer: "Quick one: what does typeof null evaluate to in JavaScript?"
+    answer:
+      accepted: ["object"]
+      incorrect:
+        - {value: "null", feedback: "It's a long-standing quirk of the language: typeof null is \"object\", not \"null\"."}
+      match: {wrappers: ["it is", "it's", "it evaluates to", "it returns"]}
+    explanation: "typeof null returns \"object\", a bug kept since the first version of JavaScript for compatibility. Check for null with value === null."
+    hints:
+      - "It's a famous quirk: the answer is not \"null\"."
+
+  - id: iq-fact-js-const
+    format: factual
+    subjects: [functions-scope]
+    languages: [javascript]
+    seniority: [junior, mid]
+    estMinutes: 1
+    interviewer: "Which keyword declares a block-scoped variable that can't be reassigned?"
+    answer:
+      accepted: ["const"]
+      incorrect:
+        - {value: "let", feedback: "let is block-scoped too, but it can be reassigned."}
+        - {value: "var", feedback: "var is function-scoped and can be reassigned."}
+      match: {case: sensitive}
+    explanation: "const creates a block-scoped binding that can't be reassigned. The value itself can still change if it's an object or array."
+    hints:
+      - "It's one of let, const and var."
+
+  - id: iq-fact-js-indexof-missing
+    format: factual
+    subjects: [collections]
+    languages: [javascript]
+    seniority: [junior, mid]
+    estMinutes: 1
+    interviewer: "What does [1, 2, 3].indexOf(4) return?"
+    answer:
+      accepted: ["-1"]
+      incorrect:
+        - {value: "undefined", feedback: "indexOf returns -1 when the value isn't found, not undefined."}
+        - {value: "null", feedback: "indexOf returns -1 when the value isn't found, not null."}
+      match: {numeric: true}
+    explanation: "indexOf returns the first index of the value, or -1 when it isn't in the array. includes() is clearer when you only need true or false."
+    hints:
+      - "It's a number that can't be a real index."
+
+  - id: iq-fact-js-filter
+    format: factual
+    subjects: [collections]
+    languages: [javascript]
+    seniority: [junior, mid]
+    estMinutes: 1
+    interviewer: "Which array method returns a new array with only the elements that pass a test?"
+    answer:
+      accepted: ["filter", "filter()", ".filter", "Array.prototype.filter"]
+      incorrect:
+        - {value: "find", feedback: "find returns the first matching element, not an array."}
+        - {value: "map", feedback: "map transforms every element; it never removes any."}
+      match: {wrappers: ["the", "use"]}
+    explanation: "filter calls a predicate for each element and returns a new array of the elements where it returned true, leaving the original unchanged."
+    hints:
+      - "Its name describes keeping some elements and dropping others."
+
+  - id: iq-fact-js-no-return
+    format: factual
+    subjects: [functions-scope]
+    languages: [javascript]
+    seniority: [junior]
+    estMinutes: 1
+    interviewer: "What does a JavaScript function return if it has no return statement?"
+    answer:
+      accepted: ["undefined"]
+      incorrect:
+        - {value: "null", feedback: "Without a return statement a function returns undefined, not null."}
+      match: {case: sensitive, wrappers: ["it returns"]}
+    explanation: "A function without a return statement, or with a bare return, returns undefined."
+    hints:
+      - "It's the value of a variable that was declared but never assigned."
+
+  - id: iq-fact-js-strict-equality
+    format: factual
+    subjects: [javascript-core]
+    languages: [javascript]
+    seniority: [junior, mid]
+    estMinutes: 1
+    interviewer: "Which JavaScript operator checks equality without type coercion?"
+    answer:
+      accepted: ["==="]
+      incorrect:
+        - {value: "==", feedback: "== converts the operands to a common type before comparing."}
+    explanation: "=== compares type and value without converting either side, so 0 === '' is false while 0 == '' is true."
+    hints:
+      - "It has one more character than the coercing version."
+
+  - id: iq-fact-js-json-parse
+    format: factual
+    subjects: [javascript-core]
+    languages: [javascript]
+    seniority: [junior, mid]
+    estMinutes: 1
+    interviewer: "Which built-in function turns a JSON string into a JavaScript value?"
+    answer:
+      accepted: ["JSON.parse", "JSON.parse()"]
+      incorrect:
+        - {value: "JSON.stringify", feedback: "JSON.stringify goes the other way, from a value to a string."}
+        - {value: "JSON.stringify()", feedback: "JSON.stringify goes the other way, from a value to a string."}
+      match: {case: sensitive}
+    explanation: "JSON.parse converts a JSON string into objects, arrays and primitives. It throws a SyntaxError on invalid JSON, so wrap untrusted input in try/catch."
+    hints:
+      - "It's a method on the global JSON object."
+
+  - id: iq-fact-js-float-sum
+    format: factual
+    subjects: [javascript-core]
+    languages: [javascript]
+    seniority: [junior, mid]
+    estMinutes: 1
+    interviewer: "In JavaScript, what does 0.1 + 0.2 === 0.3 evaluate to?"
+    answer:
+      accepted: ["false"]
+      incorrect:
+        - {value: "true", feedback: "Floating-point rounding makes 0.1 + 0.2 equal 0.30000000000000004."}
+      match: {wrappers: ["it is", "it's", "it evaluates to"]}
+    explanation: "Numbers are IEEE 754 doubles, so 0.1 + 0.2 is 0.30000000000000004. Compare with a tolerance, or work in integer units such as cents."
+    hints:
+      - "Think about how binary floating point stores 0.1."
+
+  - id: iq-fact-js-promise-all
+    format: factual
+    subjects: [async]
+    languages: [javascript]
+    seniority: [junior, mid, senior]
+    estMinutes: 1
+    interviewer: "Which Promise method waits for every promise to fulfil, but rejects as soon as one rejects?"
+    answer:
+      accepted: ["Promise.all", "Promise.all()"]
+      incorrect:
+        - {value: "Promise.allSettled", feedback: "allSettled waits for every promise and never rejects early."}
+        - {value: "Promise.race", feedback: "race settles with whichever promise settles first, fulfilled or rejected."}
+        - {value: "Promise.any", feedback: "any fulfils with the first fulfilled promise and rejects only if all of them reject."}
+      match: {case: sensitive}
+    explanation: "Promise.all fulfils with an array of results in input order, or rejects with the first rejection. Use allSettled when you need every outcome."
+    hints:
+      - "It's the most commonly used of all, allSettled, race and any."
+
+  - id: iq-fact-dom-query-selector
+    format: factual
+    subjects: [dom]
+    languages: [javascript]
+    seniority: [junior, mid]
+    estMinutes: 1
+    interviewer: "Which DOM method returns the first element that matches a CSS selector?"
+    answer:
+      accepted: ["querySelector", "querySelector()", "document.querySelector", "document.querySelector()"]
+      incorrect:
+        - {value: "querySelectorAll", feedback: "querySelectorAll returns every match as a NodeList."}
+        - {value: "getElementById", feedback: "getElementById looks elements up by id only, not by any CSS selector."}
+      match: {case: sensitive}
+    explanation: "querySelector returns the first matching element, or null. querySelectorAll returns a static NodeList of every match."
+    hints:
+      - "Its plural sibling returns every match."
+
+  - id: iq-fact-dom-prevent-default
+    format: factual
+    subjects: [dom]
+    languages: [javascript]
+    seniority: [junior, mid]
+    estMinutes: 1
+    interviewer: "Which event method stops the browser's default action, such as following a link or submitting a form?"
+    answer:
+      accepted: ["preventDefault", "preventDefault()", "event.preventDefault", "event.preventDefault()", "e.preventDefault()"]
+      incorrect:
+        - {value: "stopPropagation", feedback: "stopPropagation stops the event bubbling; the default action still happens."}
+        - {value: "stopPropagation()", feedback: "stopPropagation stops the event bubbling; the default action still happens."}
+      match: {case: sensitive}
+    explanation: "event.preventDefault() cancels the browser's default behaviour. It doesn't stop the event from bubbling; that's stopPropagation()."
+    hints:
+      - "Its name says what it prevents."
+
+  - id: iq-fact-http-created
+    format: factual
+    subjects: [http-apis]
+    seniority: [junior, mid]
+    estMinutes: 1
+    interviewer: "Which HTTP status code means a request created a new resource?"
+    answer:
+      accepted: ["201", "201 Created"]
+      incorrect:
+        - {value: "200", feedback: "200 means OK; it doesn't say that anything was created."}
+        - {value: "204", feedback: "204 means success with no response body."}
+      match: {numeric: true}
+    explanation: "201 Created, usually with a Location header pointing at the new resource and often the resource in the body."
+    hints:
+      - "It's in the 2xx range, right after OK."
+
+  - id: iq-fact-http-too-many
+    format: factual
+    subjects: [http-apis]
+    seniority: [junior, mid, senior]
+    estMinutes: 1
+    interviewer: "Which HTTP status code tells a client it has sent too many requests?"
+    answer:
+      accepted: ["429", "429 Too Many Requests"]
+      incorrect:
+        - {value: "503", feedback: "503 means the service is unavailable, not that this client is over its limit."}
+        - {value: "403", feedback: "403 means the request is forbidden, not rate limited."}
+      match: {numeric: true}
+    explanation: "429 Too Many Requests, ideally with a Retry-After header so well-behaved clients know when to try again."
+    hints:
+      - "It's a 4xx code, because the client is the one that needs to slow down."
+
+  - id: iq-fact-http-unauthorized
+    format: factual
+    subjects: [http-apis, security]
+    seniority: [junior, mid]
+    estMinutes: 1
+    interviewer: "Which HTTP status code means the request needs valid authentication?"
+    answer:
+      accepted: ["401", "401 Unauthorized"]
+      incorrect:
+        - {value: "403", feedback: "403 Forbidden means the server knows who you are but won't allow the request."}
+      match: {numeric: true}
+    explanation: "401 means missing or invalid credentials. 403 means authenticated but not allowed."
+    hints:
+      - "Its name is confusingly \"Unauthorized\", though it's about authentication."
+
+  - id: iq-fact-http-cache-control
+    format: factual
+    subjects: [http-apis]
+    seniority: [mid, senior]
+    estMinutes: 1
+    interviewer: "Which modern HTTP response header tells browsers and CDNs how long they may cache a response?"
+    answer:
+      accepted: ["Cache-Control"]
+      incorrect:
+        - {value: "ETag", feedback: "ETag identifies a version for revalidation; it doesn't say how long to cache."}
+    explanation: "Cache-Control directives such as max-age, s-maxage, no-store and private control caching. ETag and Last-Modified support revalidation."
+    hints:
+      - "Its directives include max-age and no-store."
+
+  - id: iq-fact-sec-httponly
+    format: factual
+    subjects: [security]
+    seniority: [junior, mid, senior]
+    estMinutes: 1
+    interviewer: "Which cookie attribute stops JavaScript in the page from reading a cookie?"
+    answer:
+      accepted: ["HttpOnly"]
+      incorrect:
+        - {value: "Secure", feedback: "Secure only sends the cookie over HTTPS; scripts can still read it."}
+        - {value: "SameSite", feedback: "SameSite limits cross-site sending; scripts can still read the cookie."}
+    explanation: "HttpOnly hides the cookie from document.cookie, which limits what an XSS attack can steal. Session cookies should also be Secure and SameSite."
+    hints:
+      - "Its name says the cookie is for HTTP only."
+
+  - id: iq-fact-sql-having
+    format: factual
+    subjects: [databases]
+    languages: [sql]
+    seniority: [junior, mid]
+    estMinutes: 1
+    interviewer: "Which SQL clause filters groups after GROUP BY?"
+    answer:
+      accepted: ["HAVING", "HAVING clause"]
+      incorrect:
+        - {value: "WHERE", feedback: "WHERE filters rows before they are grouped, so it can't use aggregates."}
+        - {value: "WHERE clause", feedback: "WHERE filters rows before they are grouped, so it can't use aggregates."}
+      match: {articles: true}
+    explanation: "HAVING filters grouped results, so it can use aggregates such as COUNT(*) > 5. WHERE filters individual rows before grouping."
+    hints:
+      - "It isn't WHERE, which runs before grouping."
+
+  - id: iq-fact-sql-left-join
+    format: factual
+    subjects: [databases]
+    languages: [sql]
+    seniority: [junior, mid]
+    estMinutes: 1
+    interviewer: "Which join returns every row from the left table, with NULLs where the right table has no match?"
+    answer:
+      accepted: ["LEFT JOIN", "LEFT OUTER JOIN"]
+      incorrect:
+        - {value: "INNER JOIN", feedback: "An inner join drops rows that have no match."}
+        - {value: "RIGHT JOIN", feedback: "A right join keeps every row from the right table instead."}
+      match: {articles: true}
+    explanation: "LEFT (OUTER) JOIN keeps all rows from the left table and fills the right side with NULL when nothing matches."
+    hints:
+      - "Its name says which table keeps every row."
+
+  - id: iq-fact-py-set-len
+    format: factual
+    subjects: [language-features, collections]
+    languages: [python]
+    seniority: [junior, mid]
+    estMinutes: 1
+    interviewer: "In Python, what does len({1, 1, 2}) return?"
+    answer:
+      accepted: ["2"]
+      incorrect:
+        - {value: "3", feedback: "A set stores unique values, so the duplicate 1 is kept once."}
+      match: {numeric: true}
+    explanation: "{1, 1, 2} is a set literal, and sets keep unique values, so it holds {1, 2}."
+    hints:
+      - "Curly braces without key-value pairs make a set."
+
+  - id: iq-fact-py-generator
+    format: factual
+    subjects: [language-features]
+    languages: [python]
+    seniority: [junior, mid]
+    estMinutes: 1
+    interviewer: "Which Python keyword turns a function into a generator?"
+    answer:
+      accepted: ["yield"]
+      incorrect:
+        - {value: "return", feedback: "return ends the function; yield produces values lazily and pauses it."}
+        - {value: "async", feedback: "async makes a coroutine, not a generator."}
+      match: {case: sensitive}
+    explanation: "A function containing yield returns a generator, which produces values one at a time and pauses between them."
+    hints:
+      - "It hands back a value without finishing the function."
+
+  - id: iq-fact-ts-unknown
+    format: factual
+    subjects: [language-features]
+    languages: [typescript]
+    seniority: [junior, mid, senior]
+    estMinutes: 1
+    interviewer: "Which TypeScript type is the type-safe alternative to any for a value whose type you don't know yet?"
+    answer:
+      accepted: ["unknown"]
+      incorrect:
+        - {value: "never", feedback: "never is the type with no values, for code that can't happen."}
+        - {value: "object", feedback: "object excludes primitives; it doesn't describe an unknown value."}
+      match: {case: sensitive}
+    explanation: "unknown accepts any value but forces you to narrow it (typeof, instanceof, a type guard) before use, unlike any, which turns checking off."
+    hints:
+      - "You must narrow it before you can use it."
+
+  - id: iq-fact-java-final-class
+    format: factual
+    subjects: [language-features]
+    languages: [java]
+    seniority: [junior, mid]
+    estMinutes: 1
+    interviewer: "Which Java keyword stops a class from being subclassed?"
+    answer:
+      accepted: ["final"]
+      incorrect:
+        - {value: "static", feedback: "static makes a member belong to the class; it doesn't prevent subclassing."}
+        - {value: "private", feedback: "A top-level class can't be private; final is the keyword that stops subclassing."}
+      match: {case: sensitive}
+    explanation: "A final class can't be extended, as with String. Sealed classes (Java 17) restrict subclasses to a permitted list instead of forbidding them."
+    hints:
+      - "The same keyword makes a variable unassignable after initialization."
+
+  - id: iq-fact-algo-binary-search
+    format: factual
+    subjects: [complexity, algorithms]
+    seniority: [junior, mid]
+    estMinutes: 1
+    interviewer: "What is the time complexity of binary search on a sorted array?"
+    answer:
+      accepted: ["O(log n)", "O(logn)", "log n", "O(lg n)", "logarithmic"]
+      incorrect:
+        - {value: "O(n)", feedback: "Each step halves the range, so it's logarithmic, not linear."}
+        - {value: "O(1)", feedback: "It still has to halve the range repeatedly, so it isn't constant time."}
+    explanation: "Each comparison halves the remaining range, so a million items need about 20 steps: O(log n)."
+    hints:
+      - "How many times can you halve n before one item is left?"
+
+  - id: iq-fact-algo-hash-lookup
+    format: factual
+    subjects: [complexity]
+    seniority: [junior, mid]
+    estMinutes: 1
+    interviewer: "What is the average time complexity of looking up a key in a hash map?"
+    answer:
+      accepted: ["O(1)", "constant", "constant time"]
+      incorrect:
+        - {value: "O(log n)", feedback: "That's a balanced search tree; a hash map averages constant time."}
+        - {value: "O(n)", feedback: "O(n) is the worst case with many collisions, not the average."}
+    explanation: "Hashing jumps straight to a bucket, so lookups average O(1). Heavy collisions can degrade it towards O(n) in the worst case."
+    hints:
+      - "Hashing jumps straight to the right bucket."
+
+  - id: iq-fact-docker-list-containers
+    format: factual
+    subjects: [cloud-devops]
+    technologies: [docker]
+    seniority: [junior, mid]
+    estMinutes: 1
+    interviewer: "Which Docker command lists the running containers?"
+    answer:
+      accepted: ["docker ps", "docker container ls", "docker container list"]
+      incorrect:
+        - {value: "docker images", feedback: "docker images lists images, not containers."}
+        - {value: "docker image ls", feedback: "docker image ls lists images, not containers."}
+    explanation: "docker ps (or docker container ls) shows running containers; add -a to include stopped ones."
+    hints:
+      - "It shares its name with the Unix command for processes."
+
+  - id: iq-fact-test-tdd-first
+    format: factual
+    subjects: [testing]
+    seniority: [junior, mid]
+    estMinutes: 1
+    interviewer: "In test-driven development, what do you write first: the test or the code?"
+    answer:
+      accepted: ["test", "the test first", "write the test", "writing the test"]
+      incorrect:
+        - {value: "code", feedback: "In TDD the failing test comes first, then just enough code to pass it."}
+        - {value: "write the code", feedback: "In TDD the failing test comes first, then just enough code to pass it."}
+      match: {articles: true}
+    explanation: "Red, green, refactor: write a failing test, make it pass with the simplest code, then clean up with the test as a safety net."
+    hints:
+      - "The cycle is red, green, refactor."
+
+  - id: iq-fact-react-list-key
+    format: factual
+    subjects: [frameworks]
+    technologies: [react]
+    seniority: [junior, mid]
+    estMinutes: 1
+    interviewer: "Which prop should every item in a React list have so React can match items between renders?"
+    answer:
+      accepted: ["key"]
+      incorrect:
+        - {value: "id", feedback: "id is an ordinary prop; React matches list items by key."}
+        - {value: "ref", feedback: "ref gives access to a DOM node or instance; it doesn't identify list items."}
+      match: {case: sensitive}
+    explanation: "A stable, unique key (usually an id from the data, not the array index) lets React keep state and DOM nodes attached to the right item."
+    hints:
+      - "It's a special prop that React reads but your component never receives."
+
+  - id: iq-fact-node-fs
+    format: factual
+    subjects: [http-apis]
+    technologies: [nodejs]
+    seniority: [junior, mid]
+    estMinutes: 1
+    interviewer: "In Node.js, which built-in module reads and writes files?"
+    answer:
+      accepted: ["fs", "node:fs", "fs/promises", "node:fs/promises"]
+      incorrect:
+        - {value: "path", feedback: "path builds and parses file paths but doesn't read files."}
+      match: {case: sensitive}
+    explanation: "fs (or its promise API, fs/promises) reads and writes files. path only manipulates path strings."
+    hints:
+      - "Its name is short for file system."

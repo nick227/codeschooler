@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import type { InterviewEvaluation } from '@code-trainer/sdk'
 import { RichText } from './RichText'
 
-const RESULT_LABEL = { correct: 'Correct', partial: 'Partly right', incorrect: 'Not quite', skipped: 'Skipped' } as const
+const RESULT_LABEL = { correct: 'Correct', partial: 'Partly right', incorrect: 'Not quite', skipped: 'Skipped', answered: 'Discussed', unrecognized: 'Not matched' } as const
 
 /**
  * The Coach's teaching material for one answer: in the room during Guided
@@ -18,9 +18,12 @@ export function CoachFeedback({ evaluation, guided, compact = false }: { evaluat
     <section className={`interview-feedback interview-feedback--${evaluation.result}${compact ? ' is-compact' : ''}`} aria-label="Coach feedback">
       <p className="interview-feedback__result"><span className="interview-coach-label">Coach</span> {RESULT_LABEL[evaluation.result]}
         {evaluation.detail?.checksTotal ? ` · ${evaluation.detail.checksPassed ?? 0} of ${evaluation.detail.checksTotal} checks passed` : ''}
-        {evaluation.detail?.keyPointsTotal ? ` · ${evaluation.detail.keyPointsCovered ?? 0} of ${evaluation.detail.keyPointsTotal} key points mentioned` : ''}
+        {evaluation.detail?.keyPointsTotal ? ` · ${evaluation.detail.keyPointsCovered ?? 0} of ${evaluation.detail.keyPointsTotal} key points mentioned (scored by key terms in an earlier version)` : ''}
       </p>
-      {coach.correctAnswer?.length && evaluation.result !== 'correct' ? <p><strong>Answer:</strong> <RichText text={coach.correctAnswer.join('; ')} /></p> : null}
+      {evaluation.result === 'answered' ? <p className="interview-muted">Discussion questions aren't graded. Compare your answer with what interviewers look for below.</p> : null}
+      {evaluation.result === 'unrecognized' ? <p className="interview-muted">We couldn't match this answer automatically, so it isn't marked wrong. Compare it with the expected answer.</p> : null}
+      {coach.correctAnswer?.length && evaluation.result !== 'correct' ? <p><strong>{evaluation.result === 'unrecognized' ? 'Expected answer' : 'Answer'}:</strong> <RichText text={coach.correctAnswer.join('; ')} /></p> : null}
+      {coach.feedback ? <p><RichText text={coach.feedback} /></p> : null}
       {coach.explanation ? <p><RichText text={coach.explanation} /></p> : null}
       {coach.stages?.length ? (
         <ol className="interview-feedback__stages">
@@ -29,7 +32,12 @@ export function CoachFeedback({ evaluation, guided, compact = false }: { evaluat
           ))}
         </ol>
       ) : null}
-      {coach.keyPoints?.length ? (
+      {coach.keyPoints?.length && coach.keyPoints.every((point) => point.covered === undefined) ? (
+        <div className="interview-feedback__criteria">
+          <p><strong>What interviewers look for</strong></p>
+          <ul>{coach.keyPoints.map((point, index) => <li key={index}>{point.point}</li>)}</ul>
+        </div>
+      ) : coach.keyPoints?.length ? (
         <ul className="interview-checks">
           {coach.keyPoints.map((point, index) => <li key={index} className={point.covered ? 'is-passed' : 'is-failed'}>{point.covered ? 'Mentioned' : 'Missing'}: {point.point}</li>)}
         </ul>

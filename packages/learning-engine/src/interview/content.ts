@@ -7,6 +7,7 @@ import {
   InterviewConversationSchema,
   InterviewTaxonomySchema,
   type ChoiceKind,
+  type FactualAnswer,
   type Clarifications,
   type FollowUpCondition,
   type InterviewBank,
@@ -44,6 +45,9 @@ export interface ResolvedInterviewItem {
   code?: { language: string; source: string }
   question?: InterviewQuestion
   challengeId?: string
+  /** Factual items: authored answers and match rules (server-side only). */
+  factual?: FactualAnswer
+  explanation?: string
   keyPoints?: KeyPoint[]
   misconceptions?: Array<{ statement: string; correction: string }>
   modelAnswer?: string
@@ -145,6 +149,9 @@ export function resolveInterviewContent(): InterviewContent {
         question = stripQuestion(found.question)
       }
       return { ...base, kind: raw.kind, interviewer: raw.interviewer ?? question!.prompt, ...(raw.code ? { code: raw.code } : {}), question: question! }
+    }
+    if (raw.format === 'factual') {
+      return { ...base, interviewer: raw.interviewer, ...(raw.code ? { code: raw.code } : {}), factual: raw.answer, explanation: raw.explanation }
     }
     if (raw.format === 'coding') {
       const challengeId = raw.ref.slice('learn:'.length)

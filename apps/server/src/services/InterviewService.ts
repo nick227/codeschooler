@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { db, Prisma } from '@code-trainer/db'
-import { correctAnswerLabels, keyPointCoverage, matchQuestionAnswer } from '@code-trainer/evaluators'
+import { correctAnswerLabels, keyPointCoverage, matchFactualAnswer, matchQuestionAnswer } from '@code-trainer/evaluators'
 import {
   buildInterviewScript,
   getChallenge,
@@ -45,11 +45,14 @@ export interface InterviewResponseInput {
   skipped: boolean
 }
 export interface ConversationEntry { speaker: 'interviewer' | 'coach' | 'candidate' | 'event'; kind: string; text: string; itemId?: string; at: string }
-export type InterviewResult = 'correct' | 'partial' | 'incorrect' | 'skipped'
+/** `answered`: ungraded discussion answer. `unrecognized`: an unmatched factual answer, never marked wrong (docs/27 §3). */
+export type InterviewResult = 'correct' | 'partial' | 'incorrect' | 'skipped' | 'answered' | 'unrecognized'
 export interface InterviewCoaching {
   explanation?: string
   correctAnswer?: string[]
-  keyPoints?: Array<{ point: string; covered: boolean }>
+  feedback?: string
+  /** `covered` only for older answers that were scored by key terms. */
+  keyPoints?: Array<{ point: string; covered?: boolean }>
   misconceptions?: Array<{ statement: string; correction: string }>
   modelAnswer?: string
   stages?: Array<{ correct: boolean; correctAnswer: string[]; explanation: string }>
@@ -60,7 +63,7 @@ export interface InterviewEvaluation {
   itemId: string
   result: InterviewResult
   score: number
-  evaluatedBy: 'deterministic' | 'authoritative' | 'browser' | 'keywords' | 'none'
+  evaluatedBy: 'deterministic' | 'authoritative' | 'browser' | 'keywords' | 'ungraded' | 'none'
   detail: { checksPassed?: number; checksTotal?: number; checkResults?: boolean[]; keyPointsCovered?: number; keyPointsTotal?: number; error?: string }
   coach?: InterviewCoaching
   duplicate?: boolean
@@ -195,6 +198,10 @@ export class InterviewService {
       const correct = matchQuestionAnswer(item.question!, answer.selected ?? [])
       return { ...base, result: correct ? 'correct' : 'incorrect', score: correct ? 1 : 0, evaluatedBy: 'deterministic', detail: {} }
     }
+    if (item.format === 'factual') {
+      const judged = matchFactualAnswer(answer.text ?? '', item.factual!)
+      return { ...base, result: judged.outcome, score: judged.outcome === 'correct' ? 1 : 0, evaluatedBy: 'deterministic', detail: {} }
+    }
     if (item.format === 'coding') {
       const challenge = getChallenge(item.challengeId!)
       if (!challenge) throw { statusCode: 404, message: `Unknown challenge ${item.challengeId}` }
@@ -219,23 +226,22 @@ export class InterviewService {
         detail: { checksPassed: passed, checksTotal: total, checkResults: challenge.checks.map((_check, index) => checked.complete || (checked.outcomes[index]?.passed ?? false)), ...(checked.execution.error ? { error: checked.execution.error.message.slice(0, 300) } : {}) },
       }
     }
-    if (item.format === 'short-response') {
-      const coverage = keyPointCoverage(answer.text ?? '', item.keyPoints!)
-      const covered = coverage.filter(Boolean).length
-      const score = covered / coverage.length
-      return { ...base, result: resultForScore(score), score, evaluatedBy: 'keywords', detail: { keyPointsCovered: covered, keyPointsTotal: coverage.length } }
-    }
+    // Discussion answers are ungraded: no keyword score (docs/27 §3.3).
+    if (item.format === 'short-response') return { ...base, result: 'answered', score: 0, evaluatedBy: 'ungraded', detail: {} }
+    // Design items score their objective stages only; the written wrap-up is ungraded.
     const stages = item.stages!.map((stage, index) => matchQuestionAnswer(stage.question, answer.stageSelections?.[index] ?? []))
-    const coverage = keyPointCoverage(answer.text ?? '', item.wrapUp!.keyPoints)
-    const covered = coverage.filter(Boolean).length
-    const score = (stages.filter(Boolean).length + covered / coverage.length) / (stages.length + 1)
-    return { ...base, result: resultForScore(score), score, evaluatedBy: 'deterministic', detail: { keyPointsCovered: covered, keyPointsTotal: coverage.length } }
+    const score = stages.filter(Boolean).length / stages.length
+    return { ...base, result: resultForScore(score), score, evaluatedBy: 'deterministic', detail: {} }
   }
 
   /** Coach material: authored explanations, model answers and key points (no AI). */
   coachFor(item: ResolvedInterviewItem, input: InterviewResponseInput, evaluation: InterviewEvaluation): InterviewCoaching {
     if (item.format === 'choice') {
       return { explanation: item.question!.answer.explanation, correctAnswer: correctAnswerLabels(item.question!) }
+    }
+    if (item.format === 'factual') {
+      const judged = matchFactualAnswer(input.answer.text ?? '', item.factual!)
+      return { explanation: item.explanation!, correctAnswer: [item.factual!.accepted[0]!], ...(judged.feedback ? { feedback: judged.feedback } : {}) }
     }
     if (item.format === 'coding') {
       const challenge = getChallenge(item.challengeId!)!
@@ -249,22 +255,26 @@ export class InterviewService {
       }
     }
     const text = input.answer.text ?? ''
+    // Older answers were scored by key terms; keep showing what that score was based on.
+    const legacy = evaluation.detail.keyPointsTotal !== undefined
+    const points = (keyPoints: Array<{ point: string; terms: string[] }>) => {
+      const coverage = legacy ? keyPointCoverage(text, keyPoints) : []
+      return keyPoints.map((keyPoint, index) => (legacy ? { point: keyPoint.point, covered: coverage[index] ?? false } : { point: keyPoint.point }))
+    }
     if (item.format === 'short-response') {
-      const coverage = keyPointCoverage(text, item.keyPoints!)
       return {
-        keyPoints: item.keyPoints!.map((keyPoint, index) => ({ point: keyPoint.point, covered: coverage[index] ?? false })),
+        keyPoints: points(item.keyPoints!),
         misconceptions: item.misconceptions ?? [],
         modelAnswer: item.modelAnswer!,
       }
     }
-    const coverage = keyPointCoverage(text, item.wrapUp!.keyPoints)
     return {
       stages: item.stages!.map((stage, index) => ({
         correct: matchQuestionAnswer(stage.question, input.answer.stageSelections?.[index] ?? []),
         correctAnswer: correctAnswerLabels(stage.question),
         explanation: stage.question.answer.explanation,
       })),
-      keyPoints: item.wrapUp!.keyPoints.map((keyPoint, index) => ({ point: keyPoint.point, covered: coverage[index] ?? false })),
+      keyPoints: points(item.wrapUp!.keyPoints),
       modelAnswer: item.wrapUp!.modelAnswer,
     }
   }
@@ -273,13 +283,16 @@ export class InterviewService {
 
   summarize(plan: InterviewPlan, evaluations: Array<{ itemId: string; evaluation: InterviewEvaluation; hintsUsed: number }>) {
     const { taxonomy } = getInterviewContent()
-    const counts = { correct: 0, partial: 0, incorrect: 0, skipped: 0 }
+    const counts = { correct: 0, partial: 0, incorrect: 0, skipped: 0, discussed: 0, unrecognized: 0 }
     const subjects = new Map<string, { answered: number; score: number }>()
     let hintsUsed = 0
     for (const { itemId, evaluation, hintsUsed: hints } of evaluations) {
-      counts[evaluation.result] += 1
+      counts[evaluation.result === 'answered' ? 'discussed' : evaluation.result] += 1
       hintsUsed += hints
-      const subjectId = getInterviewItem(itemId)?.subjects[0]
+      const item = getInterviewItem(itemId)
+      // Subject scores use objective results only: no discussion or unmatched factual answers.
+      if (!item || item.format === 'short-response' || evaluation.result === 'answered' || evaluation.result === 'unrecognized') continue
+      const subjectId = item.subjects[0]
       if (!subjectId) continue
       const entry = subjects.get(subjectId) ?? { answered: 0, score: 0 }
       entry.answered += 1

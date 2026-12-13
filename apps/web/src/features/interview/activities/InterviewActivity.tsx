@@ -5,11 +5,12 @@ import type { InterviewEvaluation, InterviewItemData } from '@code-trainer/sdk'
 import { ChoiceQuestion, isQuestionAnswered } from './ChoiceQuestion'
 import { CodingActivity } from './CodingActivity'
 import { ResponseActivity } from './ResponseActivity'
+import { FactualActivity } from './FactualActivity'
 import { CodeBlock, RichText } from './RichText'
 import { CoachFeedback } from './CoachFeedback'
 
 const KIND_LABEL = { concept: 'Question', interpretation: 'Code interpretation', 'code-review': 'Code review' } as const
-const FORMAT_LABEL = { choice: 'Question', coding: 'Live coding', 'short-response': 'Discussion', design: 'System design' } as const
+const FORMAT_LABEL = { choice: 'Question', factual: 'Quick question', coding: 'Live coding', 'short-response': 'Discussion', design: 'System design' } as const
 
 export function itemLabel(item: Pick<InterviewItemData, 'format' | 'kind'>) {
   return item.format === 'choice' ? KIND_LABEL[item.kind ?? 'concept'] : FORMAT_LABEL[item.format]
@@ -62,7 +63,7 @@ export function InterviewActivity({ sessionId, item, phase, busy, guided, evalua
   const answer = (): AnswerLike | undefined => {
     if (item.format === 'choice') return item.question && isQuestionAnswered(item.question, selected) ? { selected } : undefined
     if (item.format === 'coding') return source.trim() ? { source } : undefined
-    if (item.format === 'short-response') return text.trim() ? { text: text.trim(), inputMode } : undefined
+    if (item.format === 'short-response' || item.format === 'factual') return text.trim() ? { text: text.trim(), inputMode } : undefined
     return inWrapUp && text.trim() ? { stageSelections, text: text.trim(), inputMode } : undefined
   }
   const ready = answer()
@@ -114,6 +115,10 @@ export function InterviewActivity({ sessionId, item, phase, busy, guided, evalua
 
       {item.format === 'coding' ? (
         <CodingActivity sessionId={sessionId} item={item} disabled={disabled} onDraft={onDraftSource} onSubmit={submit} onActivity={onActivity} />
+      ) : null}
+
+      {item.format === 'factual' ? (
+        <FactualActivity value={text} onChange={setText} onSubmit={submit} disabled={disabled} voice={asking ? voiceInput?.(setVoiceText, text) : undefined} />
       ) : null}
 
       {item.format === 'short-response' ? (

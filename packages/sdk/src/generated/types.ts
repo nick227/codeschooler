@@ -1226,7 +1226,7 @@ export interface components {
             id: string;
             revision: number;
             /** @enum {string} */
-            format: "choice" | "coding" | "short-response" | "design";
+            format: "choice" | "factual" | "coding" | "short-response" | "design";
             /** @enum {string} */
             kind?: "concept" | "interpretation" | "code-review";
             subjects: string[];
@@ -1333,9 +1333,12 @@ export interface components {
         InterviewCoaching: {
             explanation?: string;
             correctAnswer?: string[];
+            /** @description Authored feedback for a known wrong factual answer. */
+            feedback?: string;
             keyPoints?: {
                 point: string;
-                covered: boolean;
+                /** @description Present only on older answers scored by key terms. */
+                covered?: boolean;
             }[];
             misconceptions?: {
                 statement: string;
@@ -1355,11 +1358,17 @@ export interface components {
         };
         InterviewEvaluation: {
             itemId: string;
-            /** @enum {string} */
-            result: "correct" | "partial" | "incorrect" | "skipped";
+            /**
+             * @description answered = ungraded discussion answer; unrecognized = a factual answer we couldn't match (never marked wrong).
+             * @enum {string}
+             */
+            result: "correct" | "partial" | "incorrect" | "skipped" | "answered" | "unrecognized";
             score: number;
-            /** @enum {string} */
-            evaluatedBy: "deterministic" | "authoritative" | "browser" | "keywords" | "none";
+            /**
+             * @description keywords appears only on older discussion answers; new ones are ungraded.
+             * @enum {string}
+             */
+            evaluatedBy: "deterministic" | "authoritative" | "browser" | "keywords" | "ungraded" | "none";
             detail?: {
                 checksPassed?: number;
                 checkResults?: boolean[];
@@ -1408,6 +1417,10 @@ export interface components {
             partial: number;
             incorrect: number;
             skipped: number;
+            /** @description Ungraded discussion answers (absent on older summaries). */
+            discussed?: number;
+            /** @description Factual answers we couldn't match (absent on older summaries). */
+            unrecognized?: number;
             hintsUsed: number;
             subjects: components["schemas"]["InterviewSubjectResult"][];
             recommendations: components["schemas"]["InterviewRecommendation"][];

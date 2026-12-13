@@ -74,6 +74,7 @@ async function answerCurrent(page: Page) {
     await expect(page.locator('.interview-checks .is-passed').first()).toBeVisible()
   }
   if (item.format === 'short-response') await activity.locator('textarea').fill(answer.text!)
+  if (item.format === 'factual') await activity.locator('.interview-response--factual input').fill(answer.text!)
   if (item.format === 'design') {
     for (let stage = 0; stage < item.stages!.length; stage++) {
       await answerChoice(page, activity, item.stages![stage]!.question.type, answer.stageSelections![stage]!)
@@ -148,7 +149,11 @@ test.describe('Interview V2', () => {
 
     await page.getByRole('link', { name: 'View review' }).click()
     await expect(page.getByRole('heading', { name: /review$/ })).toBeVisible({ timeout: 30_000 })
-    await expect(page.locator('.interview-stats .is-correct dd')).toHaveText(String(answered.length))
+    // Discussion answers are ungraded (docs/27 §3.3); everything else was answered correctly.
+    const discussed = answered.filter((id) => items.get(id)!.format === 'short-response').length
+    expect(discussed).toBeGreaterThan(0)
+    await expect(page.locator('.interview-stats .is-correct dd')).toHaveText(String(answered.length - discussed))
+    await expect(page.locator('.interview-stats div', { hasText: 'Discussed' }).locator('dd')).toHaveText(String(discussed))
     await expect(page.getByText(/practice only/)).toBeVisible()
     await page.getByRole('button', { name: 'Why is this the answer?' }).first().click()
     await expect(page.locator('.interview-coach-thread__turn').first()).toContainText('Coach')

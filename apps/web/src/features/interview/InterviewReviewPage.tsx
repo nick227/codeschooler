@@ -11,7 +11,7 @@ import { interviewStore, isLocalSessionId } from './interviewStore'
 import { Transcript } from './InterviewRoomPage'
 import { formatInterviewDate } from './useInterviewHistory'
 
-const RESULT_LABEL = { correct: 'Correct', partial: 'Partly right', incorrect: 'Not quite', skipped: 'Skipped' } as const
+const RESULT_LABEL = { correct: 'Correct', partial: 'Partly right', incorrect: 'Not quite', skipped: 'Skipped', answered: 'Discussed', unrecognized: 'Not matched' } as const
 const COACH_TOPICS: Array<{ topic: CoachTopic; label: string }> = [
   { topic: 'why', label: 'Why is this the answer?' },
   { topic: 'stronger', label: 'Show a stronger answer' },
@@ -109,8 +109,10 @@ export function InterviewReviewPage() {
           <dl className="interview-stats">
             <div><dt>Answered</dt><dd>{summary.answered} of {summary.total}</dd></div>
             <div className="is-correct"><dt>Correct</dt><dd>{summary.correct}</dd></div>
-            <div className="is-partial"><dt>Partly right</dt><dd>{summary.partial}</dd></div>
+            {summary.partial ? <div className="is-partial"><dt>Partly right</dt><dd>{summary.partial}</dd></div> : null}
             <div className="is-incorrect"><dt>Not quite</dt><dd>{summary.incorrect}</dd></div>
+            {summary.discussed ? <div><dt>Discussed</dt><dd>{summary.discussed}</dd></div> : null}
+            {summary.unrecognized ? <div><dt>Not matched</dt><dd>{summary.unrecognized}</dd></div> : null}
             <div><dt>Skipped</dt><dd>{summary.skipped}</dd></div>
             <div><dt>Hints used</dt><dd>{summary.hintsUsed}</dd></div>
           </dl>

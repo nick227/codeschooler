@@ -20,6 +20,7 @@ function correctAnswer(itemId: string) {
     return { selected: 'correctOptionIds' in answer ? answer.correctOptionIds : 'value' in answer ? [String(answer.value)] : 'orderedItemIds' in answer ? answer.orderedItemIds : answer.pairs.map((pair) => `${pair.leftId}:${pair.rightId}`) }
   }
   if (item.format === 'coding') return { source: getChallenge(item.challengeId!)!.authoring.acceptedSolutions[0]!.source }
+  if (item.format === 'factual') return { text: item.factual!.accepted[0]! }
   if (item.format === 'short-response') return { text: item.keyPoints!.map((point) => point.terms[0]).join(', and ') }
   return { stageSelections: item.stages!.map((stage) => ('correctOptionIds' in stage.question.answer ? stage.question.answer.correctOptionIds : [])), text: item.wrapUp!.keyPoints.map((point) => point.terms[0]).join(', and ') }
 }

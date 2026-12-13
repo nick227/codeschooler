@@ -1,4 +1,4 @@
-import type { InterviewQuestion, InterviewLength, Seniority } from '@code-trainer/content-schema'
+import { normalizeFactual, type FactualAnswer, type InterviewQuestion, type InterviewLength, type Seniority } from '@code-trainer/content-schema'
 import type { GateFinding } from '../gateFindings'
 import { loadCategories } from '../loader'
 import { getChallenge, getQuizSet, listSections } from '../queries'
@@ -86,6 +86,27 @@ export function followUpProblems(parent: ResolvedInterviewItem, child: ResolvedI
   return problems
 }
 
+/** Longest bounded factual answer, in words. Longer answers belong in discussion questions. */
+export const FACTUAL_MAX_WORDS = 6
+
+/** Problems in a factual item's answer key (docs/27 §3.2). */
+export function factualProblems(answer: FactualAnswer): string[] {
+  const problems: string[] = []
+  const accepted = new Map<string, string>()
+  for (const value of answer.accepted) {
+    const normal = normalizeFactual(value, answer.match)
+    if (!normal) problems.push(`accepted answer "${value}" is empty after normalization`)
+    if (accepted.has(normal)) problems.push(`accepted answers "${accepted.get(normal)}" and "${value}" are the same after normalization`)
+    accepted.set(normal, value)
+    if (value.trim().split(/\s+/).length > FACTUAL_MAX_WORDS) problems.push(`accepted answer "${value}" is longer than ${FACTUAL_MAX_WORDS} words; make it a discussion question`)
+  }
+  for (const entry of answer.incorrect) {
+    const normal = normalizeFactual(entry.value, answer.match)
+    if (accepted.has(normal)) problems.push(`"${entry.value}" is listed as both accepted and incorrect`)
+  }
+  return problems
+}
+
 function conditionProblem(parent: ResolvedInterviewItem, when: string): string | undefined {
   if (when.startsWith('selected:')) {
     const optionId = when.slice('selected:'.length)
@@ -94,7 +115,8 @@ function conditionProblem(parent: ResolvedInterviewItem, when: string): string |
   }
   if ((when === 'passed' || when === 'failed') && parent.format !== 'coding') return `${when} applies only to coding items`
   if ((when === 'correct' || when === 'incorrect') && parent.format === 'coding') return `use passed/failed for coding items`
-  if (when === 'partial' && parent.format === 'choice') return 'choice answers are never partial'
+  if (when === 'partial' && (parent.format === 'choice' || parent.format === 'factual')) return `${parent.format} answers are never partial`
+  if ((when === 'correct' || when === 'incorrect' || when === 'partial') && parent.format === 'short-response') return 'discussion answers are ungraded; use answered'
   return undefined
 }
 
@@ -135,6 +157,8 @@ export function runInterviewGate(): GateFinding[] {
     }
     const questions = [item.question, ...(item.stages ?? []).map((stage) => stage.question)].filter(Boolean) as InterviewQuestion[]
     for (const question of questions) for (const problem of questionKeyProblems(question)) findings.push(error(item.id, 'Question answer keys must be consistent', 'Fix the options or answer', problem))
+    if (item.factual) for (const problem of factualProblems(item.factual)) findings.push(error(item.id, 'Factual answers must be bounded and unambiguous', 'Fix accepted:/incorrect: or make it a discussion question', problem))
+    if (item.format === 'factual' && !item.explanation?.trim()) findings.push(error(item.id, 'Factual items explain their answer', 'Add explanation:'))
     for (const followUp of item.followUps) {
       const problem = conditionProblem(item, followUp.when)
       if (problem) findings.push(error(item.id, 'Follow-up conditions must fit the item format', 'Fix the when: condition', problem))

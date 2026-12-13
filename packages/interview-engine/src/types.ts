@@ -1,8 +1,9 @@
 // Minimal structural types the orchestrator needs. The SDK's generated
 // InterviewScript satisfies them, so this package has no dependencies.
 
-export type InterviewFormat = 'choice' | 'coding' | 'short-response' | 'design'
-export type InterviewResult = 'correct' | 'partial' | 'incorrect' | 'skipped'
+export type InterviewFormat = 'choice' | 'factual' | 'coding' | 'short-response' | 'design'
+/** `answered`: an ungraded discussion answer. `unrecognized`: a factual answer we couldn't match (never marked wrong). */
+export type InterviewResult = 'correct' | 'partial' | 'incorrect' | 'skipped' | 'answered' | 'unrecognized'
 export type Speaker = 'interviewer' | 'coach' | 'candidate' | 'event'
 
 export interface ConversationEntry {
@@ -44,7 +45,7 @@ export interface InterviewScriptLike {
   blueprint: { title: string; interviewer: { name: string; title: string }; intro: string[]; outro: string[] }
   sections: Array<{ id: string; title: string; intro?: string }>
   conversation: {
-    acknowledgements: Record<'mock' | 'correct' | 'partial' | 'incorrect' | 'skipped', string[]>
+    acknowledgements: Record<'mock' | 'correct' | 'partial' | 'incorrect' | 'skipped', string[]> & { answered?: string[]; unrecognized?: string[] }
     repeatPrefix: string
     noMoreHints: string
     hintsOff: string
@@ -65,7 +66,8 @@ export interface AnswerLike {
 export interface CoachingLike {
   explanation?: string
   correctAnswer?: string[]
-  keyPoints?: Array<{ point: string; covered: boolean }>
+  /** `covered` is present only on older, keyword-scored answers. */
+  keyPoints?: Array<{ point: string; covered?: boolean }>
   misconceptions?: Array<{ statement: string; correction: string }>
   modelAnswer?: string
   stages?: Array<{ correct: boolean; correctAnswer: string[]; explanation: string }>

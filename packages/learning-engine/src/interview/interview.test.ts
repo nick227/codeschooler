@@ -17,6 +17,8 @@ import {
   similarity,
   DUPLICATE_PROMPT_SIMILARITY,
   toPublicInterviewItem,
+  factualProblems,
+  FACTUAL_MAX_WORDS,
 } from './index'
 
 const options = { blueprintId: 'interview-frontend-javascript', seniority: 'mid', length: 'standard', mode: 'mock', hints: true } as const
@@ -135,7 +137,7 @@ describe('learner-safe interview script (ADR 0002)', () => {
       for (const length of ['short', 'standard', 'long'] as const) {
         const script = buildInterviewScript(planInterview({ ...options, length, seed }))
         const keys = keysDeep(script.steps)
-        for (const forbidden of ['answer', 'correctOptionIds', 'explanation', 'keyPoints', 'modelAnswer', 'misconceptions', 'hints', 'authoring']) {
+        for (const forbidden of ['answer', 'correctOptionIds', 'explanation', 'keyPoints', 'modelAnswer', 'misconceptions', 'hints', 'authoring', 'factual', 'accepted', 'incorrect']) {
           assert.ok(!keys.has(forbidden), `${forbidden} leaked into the script`)
         }
       }
@@ -258,5 +260,41 @@ describe('interview relevance', () => {
       assert.ok(items.get(id)?.retired, id)
       assert.ok(toPublicInterviewItem(item(id)).question, id)
     }
+  })
+})
+
+describe('factual questions (docs/27 §3.2)', () => {
+  const factualItems = [...getInterviewContent().items.values()].filter((item) => item.format === 'factual')
+
+  it('ships bounded, unambiguous factual items', () => {
+    assert.ok(factualItems.length >= 20, `only ${factualItems.length} factual items`)
+    for (const item of factualItems) {
+      assert.deepEqual(factualProblems(item.factual!), [], item.id)
+      assert.ok(item.explanation, `${item.id} needs an explanation`)
+    }
+  })
+
+  it('reports duplicate, overlapping and unbounded answers', () => {
+    const match = { case: 'insensitive' as const, articles: true, wrappers: [], numeric: false }
+    assert.match(factualProblems({ accepted: ['HAVING', 'having'], incorrect: [], match }).join(), /same after normalization/)
+    assert.match(factualProblems({ accepted: ['the test', 'test'], incorrect: [], match }).join(), /same after normalization/)
+    assert.match(factualProblems({ accepted: ['201'], incorrect: [{ value: '201' }], match }).join(), /both accepted and incorrect/)
+    assert.match(factualProblems({ accepted: ['one two three four five six seven'], incorrect: [], match }).join(), new RegExp(`longer than ${FACTUAL_MAX_WORDS} words`))
+  })
+
+  it('plans factual items in concept sections, never in code review', () => {
+    const seen = new Set<string>()
+    for (let i = 0; i < 40; i++) {
+      const plan = planInterview({ ...options, length: 'long', seniority: 'junior', seed: `factual-${i}` })
+      for (const step of plan.steps) {
+        const item = getInterviewItem(step.itemId)!
+        if (item.format === 'factual') {
+          seen.add(item.id)
+          assert.notEqual(step.sectionId, 'code-review')
+          assert.ok(item.languages.every((language) => language === 'javascript'), item.id)
+        }
+      }
+    }
+    assert.ok(seen.size > 0, 'no factual items were planned for a junior frontend interview')
   })
 })

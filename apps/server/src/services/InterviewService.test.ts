@@ -20,6 +20,7 @@ function correctAnswer(itemId: string): InterviewResponseInput {
     // An accepted solution passes every check in the browser too.
     return { ...base, answer: { source: challenge.authoring.acceptedSolutions[0]!.source, checks: challenge.checks.map(() => true) } }
   }
+  if (item.format === 'factual') return { ...base, answer: { text: item.factual!.accepted[0]!, inputMode: 'text' } }
   if (item.format === 'short-response') return { ...base, answer: { text: item.keyPoints!.map((point) => point.terms[0]).join(' and '), inputMode: 'text' } }
   return {
     ...base,
@@ -85,19 +86,46 @@ describe('interview judgment (I05/I07)', () => {
     expect(fail.coach?.checks?.some((check) => !check.passed)).toBe(true)
   })
 
-  it('scores short responses by key-point coverage and returns the model answer', async () => {
-    const full = await interviews.evaluate(correctAnswer('iq-fe-short-event-delegation'), true, 'authoritative')
-    expect(full).toMatchObject({ result: 'correct', evaluatedBy: 'keywords', detail: { keyPointsCovered: 3, keyPointsTotal: 3 } })
-    const partial = await interviews.evaluate({ ...correctAnswer('iq-fe-short-event-delegation'), answer: { text: 'I would add one listener on the parent element.' } }, true, 'authoritative')
-    expect(partial.result).toBe('incorrect')
-    expect(partial.coach?.keyPoints?.filter((point) => point.covered)).toHaveLength(1)
-    expect(partial.coach?.modelAnswer).toMatch(/bubbling/)
+  it('leaves discussion answers ungraded and shows the criteria without a keyword score', async () => {
+    const answer = await interviews.evaluate(correctAnswer('iq-fe-short-event-delegation'), true, 'authoritative')
+    expect(answer).toMatchObject({ result: 'answered', score: 0, evaluatedBy: 'ungraded', detail: {} })
+    // Even an answer that names every key term gets no grade.
+    const short = await interviews.evaluate({ ...correctAnswer('iq-fe-short-event-delegation'), answer: { text: 'One listener on the parent.' } }, true, 'authoritative')
+    expect(short.result).toBe('answered')
+    expect(short.coach?.keyPoints?.length).toBeGreaterThan(0)
+    expect(short.coach?.keyPoints?.every((point) => point.covered === undefined)).toBe(true)
+    expect(short.coach?.modelAnswer).toMatch(/bubbling/)
   })
 
-  it('scores design stages and the wrap-up', async () => {
-    const result = await interviews.evaluate(correctAnswer('iq-fe-design-infinite-feed'), true, 'authoritative')
-    expect(result.result).toBe('correct')
-    expect(result.coach?.stages?.every((stage) => stage.correct)).toBe(true)
+  it('keeps explaining older keyword-scored answers as they were scored', () => {
+    const item = getInterviewItem('iq-fe-short-event-delegation')!
+    const input = { ...correctAnswer(item.id), answer: { text: 'I would add one listener on the parent element.' } }
+    const legacy = { itemId: item.id, result: 'incorrect' as const, score: 1 / 3, evaluatedBy: 'keywords' as const, detail: { keyPointsCovered: 1, keyPointsTotal: 3 } }
+    const coach = interviews.coachFor(item, input, legacy)
+    expect(coach.keyPoints?.filter((point) => point.covered)).toHaveLength(1)
+    expect(coach.keyPoints?.filter((point) => point.covered === false)).toHaveLength(2)
+  })
+
+  it('judges factual answers as correct, incorrect or unrecognized, never guessing', async () => {
+    const base = correctAnswer('iq-fact-http-created')
+    expect(await interviews.evaluate({ ...base, answer: { text: '201 Created.' } }, true, 'authoritative')).toMatchObject({ result: 'correct', score: 1, evaluatedBy: 'deterministic', coach: { correctAnswer: ['201'] } })
+    const wrong = await interviews.evaluate({ ...base, answer: { text: '200' } }, true, 'authoritative')
+    expect(wrong).toMatchObject({ result: 'incorrect', score: 0 })
+    expect(wrong.coach?.feedback).toMatch(/200 means OK/)
+    const unknown = await interviews.evaluate({ ...base, answer: { text: 'the one for created things' } }, true, 'authoritative')
+    expect(unknown).toMatchObject({ result: 'unrecognized', score: 0, coach: { correctAnswer: ['201'] } })
+    expect(unknown.coach?.explanation).toMatch(/Created/)
+  })
+
+  it('excludes discussion and unrecognized answers from subject scores', () => {
+    const plan = interviews.plan({ ...options, length: 'standard' })
+    const summary = interviews.summarize(plan, [
+      { itemId: 'iq-fact-http-created', evaluation: { itemId: 'iq-fact-http-created', result: 'unrecognized', score: 0, evaluatedBy: 'deterministic', detail: {} }, hintsUsed: 0 },
+      { itemId: 'iq-fs-short-rest-design', evaluation: { itemId: 'iq-fs-short-rest-design', result: 'answered', score: 0, evaluatedBy: 'ungraded', detail: {} }, hintsUsed: 0 },
+      { itemId: 'iq-fact-http-too-many', evaluation: { itemId: 'iq-fact-http-too-many', result: 'correct', score: 1, evaluatedBy: 'deterministic', detail: {} }, hintsUsed: 0 },
+    ])
+    expect(summary).toMatchObject({ correct: 1, discussed: 1, unrecognized: 1, incorrect: 0 })
+    expect(summary.subjects).toEqual([expect.objectContaining({ subjectId: 'http-apis', answered: 1, score: 1 })])
   })
 
   it('records skips without judging them', async () => {

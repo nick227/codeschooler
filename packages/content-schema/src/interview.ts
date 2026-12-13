@@ -10,7 +10,7 @@ export const InterviewLengthSchema = z.enum(['short', 'standard', 'long'])
 export type InterviewLength = z.infer<typeof InterviewLengthSchema>
 export const InterviewModeSchema = z.enum(['guided', 'mock'])
 export type InterviewMode = z.infer<typeof InterviewModeSchema>
-export const InterviewFormatSchema = z.enum(['choice', 'coding', 'short-response', 'design'])
+export const InterviewFormatSchema = z.enum(['choice', 'factual', 'coding', 'short-response', 'design'])
 export type InterviewFormat = z.infer<typeof InterviewFormatSchema>
 export const ChoiceKindSchema = z.enum(['concept', 'interpretation', 'code-review'])
 export type ChoiceKind = z.infer<typeof ChoiceKindSchema>
@@ -87,6 +87,39 @@ const ShortResponseShape = {
   modelAnswer: line,
 }
 
+/**
+ * Short factual answers (docs/27 §3.2). Matching is conservative and authored:
+ * no fuzzy matching. Anything that matches neither `accepted` nor `incorrect`
+ * is "unrecognized", which is never marked wrong.
+ */
+export const FactualMatchSchema = z.object({
+  /** 'sensitive' for identifiers, keywords and code such as const, null or NaN. */
+  case: z.enum(['insensitive', 'sensitive']).default('insensitive'),
+  /** Strip one leading article (a, an, the). */
+  articles: z.boolean().default(false),
+  /** Exact lower-case lead-in phrases to strip, e.g. "it is", "the answer is". */
+  wrappers: z.array(z.string().min(2).regex(/^[a-z' ]+$/, 'wrappers are lower-case words')).default([]),
+  /** Compare numerically when both sides are numbers (201 = 201.0). */
+  numeric: z.boolean().default(false),
+}).strict()
+export type FactualMatch = z.infer<typeof FactualMatchSchema>
+
+export const FactualAnswerSchema = z.object({
+  accepted: z.array(z.string().min(1).max(120)).min(1),
+  incorrect: z.array(z.object({ value: z.string().min(1).max(120), feedback: line.optional() }).strict()).default([]),
+  match: FactualMatchSchema.default({}),
+}).strict()
+export type FactualAnswer = z.infer<typeof FactualAnswerSchema>
+
+const FactualShape = {
+  ...ItemTagsShape,
+  format: z.literal('factual'),
+  interviewer: line,
+  code: CodeSnippetSchema.optional(),
+  answer: FactualAnswerSchema,
+  explanation: line,
+}
+
 const CodingShape = {
   ...ItemTagsShape,
   format: z.literal('coding'),
@@ -120,6 +153,7 @@ function choiceRefine(item: { question?: unknown; ref?: string }, ctx: z.Refinem
 // Follow-up items are complete items without their own follow-ups (one level).
 export const FollowUpItemSchema = z.discriminatedUnion('format', [
   z.object(ChoiceItemShape).strict(),
+  z.object(FactualShape).strict(),
   z.object(ShortResponseShape).strict(),
   z.object(CodingShape).strict(),
 ]).superRefine((item, ctx) => { if (item.format === 'choice') choiceRefine(item, ctx) })
@@ -137,6 +171,7 @@ const followUps = { followUps: z.array(FollowUpSchema).max(3).default([]) }
 
 export const InterviewItemSchema = z.discriminatedUnion('format', [
   z.object({ ...ChoiceItemShape, ...followUps }).strict(),
+  z.object({ ...FactualShape, ...followUps }).strict(),
   z.object({ ...ShortResponseShape, ...followUps }).strict(),
   z.object({ ...CodingShape, ...followUps }).strict(),
   z.object({ ...DesignShape, ...followUps }).strict(),
@@ -210,9 +245,14 @@ export const InterviewConversationSchema = z.object({
     partial: lines,
     incorrect: lines,
     skipped: lines,
+    /** Ungraded discussion answers (Guided mode); defaults to the mock lines. */
+    answered: lines.optional(),
+    /** Factual answers we couldn't match; defaults to the mock lines. */
+    unrecognized: lines.optional(),
   }).strict(),
   clarifications: z.object({
     choice: ClarificationsSchema.required(),
+    factual: ClarificationsSchema.required(),
     coding: ClarificationsSchema.required(),
     'short-response': ClarificationsSchema.required(),
     design: ClarificationsSchema.required(),
