@@ -38,15 +38,15 @@ test.describe('Projects V2 workspace', () => {
     await expect(preview.locator('#tip-form')).toBeVisible()
     await expect(page.locator('.project-preview__frame')).toHaveAttribute('sandbox', 'allow-scripts allow-forms')
 
-    await page.getByRole('button', { name: 'Check milestone' }).click()
+    await page.getByRole('button', { name: 'Submit', exact: true }).click()
     await expect(page.locator('.project-checks li.is-failed').first()).toBeVisible()
 
     const solution = fixture.solutionFiles.find((file) => file.path === '/js/calc.js')!
     await replaceEditor(page, solution.content)
-    await page.getByRole('button', { name: 'Check milestone' }).click()
+    await page.getByRole('button', { name: 'Submit', exact: true }).click()
     await expect(page.locator('.project-feedback.is-complete')).toBeVisible()
     await expect(page.locator('.project-step.is-done')).toHaveCount(1)
-    await page.getByRole('button', { name: /Next milestone/ }).click()
+    await page.getByRole('button', { name: 'Next milestone' }).click()
     await expect(page.locator('.project-header__title p')).toContainText('Milestone 2 of 5')
   })
 
@@ -57,7 +57,7 @@ test.describe('Projects V2 workspace', () => {
       'try { console.log(String(parent.document.cookie)); } catch (error) { console.warn("blocked:" + error.name); }',
       'try { localStorage.setItem("k", "v"); console.log("storage shim " + localStorage.getItem("k")); } catch (error) { console.warn("storage " + error.name); }',
     ].join('\n'))
-    await page.getByRole('button', { name: /Run app/ }).click()
+    await page.getByRole('button', { name: 'Run', exact: true }).click()
     const consoleBody = page.locator('.project-console__body')
     await expect(consoleBody).toContainText('hello from the app')
     await expect(consoleBody).toContainText('blocked:SecurityError')
@@ -70,6 +70,8 @@ test.describe('Projects V2 workspace', () => {
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.locator('.project-editor-tab.is-active')).toContainText('helpers.js')
 
+    // Row actions appear on hover or keyboard focus, like a desktop file tree.
+    await page.locator('.project-tree__row', { hasText: 'helpers.js' }).hover()
     await page.getByRole('button', { name: 'Rename /js/helpers.js' }).click()
     await page.getByLabel('Rename /js/helpers.js').fill('/js/util.js')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
@@ -95,4 +97,17 @@ test.describe('Projects V2 workspace', () => {
     await replaceEditor(page, 'export function calculateTotal(bill, tipRate) {\n  return bill +;\n}\n')
     await expect(page.locator('.project-diagnostic')).toContainText('/js/calc.js:2:')
   })
+})
+
+test('file actions are reachable by keyboard without taking space from file names', async ({ page }) => {
+  await stubApi(page)
+  await page.goto(`/projects/v2/${fixture.project.id}`)
+  const row = page.locator('.project-tree__row', { hasText: 'calc.js' })
+  const name = row.locator('.project-tree__name')
+  expect(await name.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+  const rename = page.getByRole('button', { name: 'Rename /js/calc.js' })
+  const actions = row.locator('.project-tree__actions')
+  await expect(actions).toHaveCSS('opacity', '0')
+  await rename.focus()
+  await expect(actions).toHaveCSS('opacity', '1')
 })

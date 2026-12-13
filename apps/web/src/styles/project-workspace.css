@@ -343,6 +343,7 @@
 }
 
 .project-tree__name {
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -364,6 +365,7 @@
 .project-tree__kind.is-json { color: #116b57; }
 
 .project-tree__focus {
+  flex: 0 0 auto;
   padding: 0 0.3rem;
   background: var(--soft-blue);
   color: var(--blueprint-dark);
@@ -371,20 +373,29 @@
   text-transform: uppercase;
 }
 
-.project-tree__modified { color: var(--blueprint); font-size: 9px; }
+.project-tree__modified { flex: 0 0 auto; color: var(--blueprint); font-size: 9px; }
 
 .project-tree__actions {
+  /* Overlay the row end on hover/focus so hidden actions never take width
+     from the file name. */
+  position: absolute;
+  inset: 0 0 0 auto;
   display: flex;
+  align-items: center;
   gap: 0.1rem;
-  padding-right: 0.3rem;
+  padding: 0 0.3rem 0 0.5rem;
+  background: #e9ede7;
   opacity: 0;
+  pointer-events: none;
 }
 
+.project-tree__row.is-active .project-tree__actions { background: var(--color-active-surface); }
+
 .project-tree__row:hover .project-tree__actions,
-.project-tree__row:focus-within .project-tree__actions { opacity: 1; }
+.project-tree__row:focus-within .project-tree__actions { opacity: 1; pointer-events: auto; }
 
 @media (hover: none) {
-  .project-tree__actions { opacity: 1; }
+  .project-tree__actions { position: static; background: transparent; opacity: 1; pointer-events: auto; }
 }
 
 .project-tree__actions button {

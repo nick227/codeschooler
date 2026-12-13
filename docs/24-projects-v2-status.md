@@ -164,3 +164,24 @@ Interview V2 can reuse the following without changes:
 
 The interim Interview landing page and the `/interview/:id` redirects are
 stable. No Projects work blocks it.
+
+## Close-out (P20)
+
+- **Catalog:** restored the shared two-column catalog (`CatalogLayout`):
+  categories on the left; compact project rows on the right with the build
+  summary, difficulty, milestone progress, simulated-server badge and
+  distinctive technologies; Start / Continue (deep link to the next
+  milestone) / Review; project progress full width below. The card
+  components and `projects-catalog.css` are removed. `CatalogItemRow` gains
+  optional `description` and `statusLabel` props (Learn rows unchanged).
+- **Terminology:** the workspace uses Run / Submit / Next like Learn
+  ("Submit again" re-verifies a passed milestone after further edits).
+- **Usability fix:** hidden file-tree actions took width from file names.
+  They now overlay the row on hover or keyboard focus, and stay inline on
+  touch screens.
+- **Decisions recorded:** retired-challenge aliases approved. Read-only
+  recovery for the five aliased legacy drafts and persistent virtual databases
+  are deferred. No further runtime expansion.
+- **Follow-up (content):** the CRUD Application's starter layout uses two
+  columns that overflow in a narrow preview pane. A responsive rule in its
+  `styles.css` is a small curriculum edit for a later content pass.

@@ -174,17 +174,17 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
           <div className="workspace-splitter is-horizontal" role="separator" aria-orientation="horizontal" aria-label="Resize console" tabIndex={0} onPointerDown={consolePane.onPointerDown} onKeyDown={consolePane.onKeyDown} />
           <ProjectConsole entries={controller.consoleEntries} height={consolePane.size} onClear={controller.clearConsole} />
           <div className="action-dock project-action-dock" aria-label="Project actions">
-            <span className="project-action-dock__hint">Ctrl/⌘ + Enter runs · Ctrl/⌘ + Shift + Enter checks</span>
+            <span className="project-action-dock__hint">Ctrl/⌘ + Enter runs · Ctrl/⌘ + Shift + Enter submits</span>
             <div className="primary-actions">
               <button type="button" className="action-btn secondary-button" onClick={() => controller.run()}>
-                <span aria-hidden="true">▶</span> Run app
+                <span aria-hidden="true">▶</span> Run
               </button>
               <button type="button" className={`action-btn ${complete ? 'secondary-button' : 'primary-button'}`} onClick={() => void controller.check()} disabled={checking}>
-                {checking ? 'Checking…' : complete ? 'Check again' : 'Check milestone'}
+                {checking ? 'Submitting…' : complete ? 'Submit again' : 'Submit'}
               </button>
               {nextIndex !== null ? (
-                <button type="button" className={`action-btn ${complete ? 'primary-button' : 'secondary-button'}`} disabled={!complete} onClick={() => controller.selectMilestone(nextIndex)} title={complete ? undefined : 'Pass this milestone to continue'}>
-                  Next milestone <span aria-hidden="true">→</span>
+                <button type="button" className={`action-btn ${complete ? 'primary-button' : 'secondary-button'}`} disabled={!complete} onClick={() => controller.selectMilestone(nextIndex)} title={complete ? undefined : 'Pass this milestone to continue'} aria-label={complete ? 'Next milestone' : 'Next milestone — pass this milestone first'}>
+                  Next <span aria-hidden="true">→</span>
                 </button>
               ) : (
                 <Link className={`action-btn ${complete ? 'primary-button' : 'secondary-button'}`} to="/projects" aria-disabled={!complete}>

@@ -394,7 +394,7 @@ export function useProjectWorkspaceController(
       const teaching = checked.execution.success
         ? teachingForIncompleteCheck({ challenge, source, outcomes: checked.outcomes, freshRun: true, runRequired: false, executionSuccess: true })
         : { key: 'check.runtime-error', kind: 'diagnostic' as const, message: `Your code threw an error while being checked: ${checked.execution.error?.message ?? 'unknown error'}` }
-      if (!checked.execution.success && checked.execution.error?.message) log('error', `Check: ${checked.execution.error.message}`)
+      if (!checked.execution.success && checked.execution.error?.message) log('error', `Submit: ${checked.execution.error.message}`)
       updateMilestone(challengeId, (current) => ({ ...current, phase: 'feedback', outcomes: checked.outcomes, teaching }))
       return
     }

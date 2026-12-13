@@ -7,13 +7,18 @@ const STAGE_WORD: Record<ProgressStage, string> = {
   completed: 'Completed',
 }
 
-export function CatalogItemRow({ to, title, meta, stage = 'not_started' }: {
+export function CatalogItemRow({ to, title, meta, description, statusLabel, stage = 'not_started' }: {
   to: string
   title: string
   meta?: string
+  /** One-line summary; Projects use it, Learn rows stay title-only. */
+  description?: string
+  /** Overrides the stage word (Projects say "Review" for finished work). */
+  statusLabel?: string
   stage?: ProgressStage
 }) {
-  const aria = meta ? `${title}, ${meta}, ${STAGE_WORD[stage]}` : `${title}, ${STAGE_WORD[stage]}`
+  const status = statusLabel ?? STAGE_WORD[stage]
+  const aria = [title, meta, status].filter(Boolean).join(', ')
   return (
     <li>
       <Link to={to} className={`catalog-item-link is-${stage}`} aria-label={aria}>
@@ -24,9 +29,10 @@ export function CatalogItemRow({ to, title, meta, stage = 'not_started' }: {
         </svg>
         <span className="item-copy ui-stack">
           <strong>{title}</strong>
+          {description ? <span className="item-description">{description}</span> : null}
           {meta ? <span className="item-meta">{meta}</span> : null}
         </span>
-        <span className="item-status">{STAGE_WORD[stage]}</span>
+        <span className="item-status">{status}</span>
       </Link>
     </li>
   )

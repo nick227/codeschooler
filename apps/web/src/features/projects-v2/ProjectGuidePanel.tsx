@@ -125,9 +125,9 @@ export function ProjectGuidePanel({ controller }: { controller: ProjectWorkspace
 
 function CheckResults({ controller }: { controller: ProjectWorkspaceController }) {
   const { milestoneState } = controller
-  if (milestoneState.phase === 'checking') return <p className="rail-quiet">Checking your project…</p>
+  if (milestoneState.phase === 'checking') return <p className="rail-quiet">Submitting your project…</p>
   if (milestoneState.outcomes.length === 0 && !milestoneState.teaching) {
-    return <p className="rail-quiet">Use Check milestone when you are ready. The checks run your whole project.</p>
+    return <p className="rail-quiet">Use Run to try your app, then Submit when you are ready. Submitting checks your whole project.</p>
   }
   return (
     <section aria-label="Check results" className="ui-stack">
