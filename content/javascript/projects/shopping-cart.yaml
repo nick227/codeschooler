@@ -1,267 +1,272 @@
 id: js-project-shopping-cart
-revision: 1
+revision: 2
 category: engineering.architecture
 title: Shopping Cart
 description: >-
-  Assemble cart operations — add lines, compute totals with injected pricing,
-  and format a receipt.
-skills:
-  - javascript.service_layers
-  - javascript.dependency_direction
-  - javascript.arrays
-  - javascript.objects
-  - javascript.functions
-  - javascript.strings
+  Build a small shop: products load from JSON, cart rules work in whole cents
+  and never mutate state, the checkout receives its pricing strategy instead
+  of hard-coding discounts, and the page keeps lines, totals and promo codes
+  in sync.
+skills: [javascript.service_layers, javascript.dependency_direction, javascript.arrays, javascript.objects, javascript.functions, javascript.strings, javascript.array_methods, javascript.dom_events, javascript.dom_selection, javascript.modules_boundaries]
+application:
+  kind: application
+  difficulty: medium
+  technologies: [html, css, javascript, json, modules]
+  buildSummary: A product list and cart with quantities, totals in cents, and promo codes.
+  outcomes:
+    - Money is stored as whole cents and formatted only for display.
+    - Cart rules return new carts, so every change is easy to reason about.
+    - The checkout depends on a pricing strategy, not on specific discounts.
+    - Quantities and promo codes update the totals immediately.
+  tree: shopping-cart
+  entry:
+    html: /index.html
+    js: /js/main.js
+    css: [/styles.css]
+  runtime:
+    network: false
+    storage: false
+    timers: false
+    dom: true
+    virtualApi: false
+  defaultOpen: [/js/cart.js, /js/pricing.js, /js/main.js, /data/products.json]
 milestones:
   - id: js-project-cart-add
-    revision: 1
-    title: Add Line Items
-    summary: Append a product line to the cart array.
+    revision: 2
+    title: Add to Cart
+    summary: Add products to a cart without changing the old cart.
+    focusPaths: [/js/cart.js]
+    evaluate: /__checks__/rules.js
+    requirements:
+      - addItem(cart, product) appends a line { id, name, priceCents, qty 1 } for a new product.
+      - Adding a product that is already in the cart increases that line's qty instead.
+      - The original cart array and its lines are never changed.
+    solutionNotes: >-
+      Treating the cart as immutable makes every change a new value: the old
+      cart stays exactly as it was, which is what lets the UI compare,
+      undo or re-render safely. map() copies the matching line with a higher
+      qty using object spread; a new product is appended with array spread.
+      Only the fields the cart needs are copied from the product.
     challenge:
       id: js-project-cart-add-001
-      revision: 1
+      revision: 2
       language: javascript
-      title: Add To Cart
+      title: Add to Cart
       instruction: >-
-        Complete `addItem(cart, item)` so it returns a new array with `item`
-        appended. Do not mutate the original cart.
-      starterCode: |
-        function addItem(cart, item) {
-          // Return a new cart array including item
-        }
-      skills: [javascript.arrays, javascript.functions]
-      guidance: guided
+        Products come from `data/products.json` and prices are whole cents
+        (`450` is $4.50). In `js/cart.js`, complete `addItem(cart, product)`:
+        return a new cart where a new product is appended with `qty: 1`, or an
+        existing line has its `qty` increased. Do not change the cart you
+        receive.
+      skills: [javascript.arrays, javascript.objects, javascript.array_methods]
+      guidance: supported
       checks:
-        - {type: functionExists, name: addItem}
-        - type: functionReturns
-          name: addItem
-          args:
-            - [{ id: "a", price: 2 }]
-            - { id: "b", price: 5 }
-          value: [{ id: "a", price: 2 }, { id: "b", price: 5 }]
-        - type: functionReturns
-          name: addItem
-          args:
-            - []
-            - { id: "x", price: 1 }
-          value: [{ id: "x", price: 1 }]
+        - {type: functionReturns, name: addTwice, args: [], value: [{id: tea, name: Green tea, priceCents: 450, qty: 2}], label: Adding the same product twice makes qty 2}
+        - {type: functionReturns, name: addTwoProducts, args: [], value: ["tea:1", "coffee:1"], label: Different products get their own lines}
+        - {type: functionReturns, name: addLeavesCartAlone, args: [], value: {before: 1, after: 2, sameArray: false}, label: The previous cart is left unchanged}
       hints:
         - level: 1
-          message: Build a new array from the existing cart.
+          message: >-
+            Understand: two cases — the product is new, or it is already in the
+            cart. Either way you return a new array instead of editing the old
+            one.
         - level: 2
-          message: Use concat or the spread operator.
+          message: >-
+            Approach: `cart.find((line) => line.id === product.id)` tells you
+            which case you are in. For an existing line, `map` the cart and copy
+            the matching line with `{ ...line, qty: line.qty + 1 }`.
         - level: 3
-          message: "return cart.concat([item]);"
-        - level: 4
-          message: |
-            function addItem(cart, item) {
-              return cart.concat([item]);
-            }
+          message: >-
+            Implement: for a new product return
+            `[...cart, { id: product.id, name: product.name, priceCents: product.priceCents, qty: 1 }]`.
       reward: {xp: 30}
-      requiresRun: false
       runtime: &workerRuntime
         environment: worker
         timeoutMs: 2000
         maxOutputBytes: 16384
         capabilities: {network: false, storage: false, timers: false, dom: false}
-      authoring:
-        referenceSolution: |
-          function addItem(cart, item) {
-            return cart.concat([item]);
-          }
-        acceptedSolutions:
-          - name: spread
-            source: |
-              function addItem(cart, item) {
-                return [...cart, item];
-              }
-        rejectedSolutions:
-          - name: replaces cart
-            source: |
-              function addItem(cart, item) {
-                return [item];
-              }
+    fixtures:
+      rejected:
+        - name: increments the existing line in place
+          files:
+            - path: /js/cart.js
+              content: |
+                export function addItem(cart, product) {
+                  const existing = cart.find((line) => line.id === product.id);
+                  if (existing) {
+                    existing.qty += 1;
+                    return [...cart];
+                  }
+                  return [...cart, { id: product.id, name: product.name, priceCents: product.priceCents, qty: 1 }];
+                }
+                export function subtotalCents() { return 0; }
+                export function setQuantity(cart) { return cart; }
 
   - id: js-project-cart-total
-    revision: 1
-    title: Injected Checkout Total
-    summary: Sum prices through an injected pricing collaborator.
+    revision: 2
+    title: Price the Cart
+    summary: Compute the subtotal and let a pricing strategy decide the total.
+    focusPaths: [/js/cart.js, /js/pricing.js]
+    evaluate: /__checks__/rules.js
+    requirements:
+      - subtotalCents(cart) sums priceCents × qty.
+      - percentOff(percent) returns a strategy whose apply(cents) takes that percentage off, rounded to whole cents.
+      - createCartCheckout(pricing) returns { subtotal(cart), total(cart) } and total uses whichever strategy it was given.
+    solutionNotes: >-
+      The checkout depends on an interface — "something with apply(cents)" —
+      instead of knowing about specific discounts. That is dependency
+      injection: percentOff, a flat discount, or a test double all work
+      without editing createCartCheckout. Rounding once, at the end, keeps the
+      total in whole cents.
     challenge:
       id: js-project-cart-total-002
-      revision: 1
+      revision: 2
       language: javascript
-      title: Cart Total
+      title: Price the Cart
       instruction: >-
-        Complete `createCartCheckout(pricing)` so `total(cart)` sums `item.price`
-        then returns `pricing.apply(sum)`. Keep `demoCartTotal()` as written.
-      starterCode: |
-        function createCartCheckout(pricing) {
-          // Return { total(cart) }
-        }
-
-        function demoCartTotal() {
-          const checkout = createCartCheckout({
-            apply(sum) { return sum + 1; },
-          });
-          return checkout.total([{ price: 4 }, { price: 6 }]);
-        }
-      skills: [javascript.dependency_direction, javascript.service_layers, javascript.functions, javascript.arrays]
+        Complete `subtotalCents(cart)` in `js/cart.js`. In `js/pricing.js`,
+        complete `percentOff(percent)` (a strategy object with
+        `apply(cents)`, rounded with `Math.round`) and
+        `createCartCheckout(pricing)`, whose `total(cart)` passes the subtotal
+        to `pricing.apply`. The checkout must work with any strategy it is
+        given.
+      skills: [javascript.service_layers, javascript.dependency_direction, javascript.functions, javascript.array_methods]
       guidance: supported
       checks:
-        - {type: functionExists, name: createCartCheckout}
-        - {type: functionExists, name: demoCartTotal}
-        - {type: functionReturns, name: demoCartTotal, args: [], value: 11}
+        - {type: functionReturns, name: sampleSubtotal, args: [], value: 1275, label: Two teas and a coffee cost 1275 cents}
+        - {type: functionReturns, name: discounted, args: [10, 1000], value: 900, label: 10% off $10.00 is $9.00}
+        - {type: functionReturns, name: discounted, args: [15, 999], value: 849, label: Discounts round to whole cents}
+        - {type: functionReturns, name: injectedPricing, args: [], value: {subtotal: 1275, total: 1175}, label: The checkout uses the strategy it is given}
       hints:
         - level: 1
-          message: Close over pricing.
+          message: >-
+            Understand: the checkout should not know what kind of discount is
+            running. It just asks the strategy it was given to turn a subtotal
+            into a total.
         - level: 2
-          message: Sum item.price values first.
+          message: >-
+            Approach: `reduce` the cart into a sum of `priceCents * qty`. A
+            strategy is an object literal `{ apply: (cents) => ... }`, and the
+            checkout's `total` calls `pricing.apply(subtotalCents(cart))`.
         - level: 3
-          message: Return pricing.apply(sum).
-        - level: 4
-          message: |
-            function createCartCheckout(pricing) {
-              return {
-                total(cart) {
-                  let sum = 0;
-                  for (const item of cart) sum += item.price;
-                  return pricing.apply(sum);
-                },
-              };
-            }
-
-            function demoCartTotal() {
-              const checkout = createCartCheckout({
-                apply(sum) { return sum + 1; },
-              });
-              return checkout.total([{ price: 4 }, { price: 6 }]);
-            }
-      reward: {xp: 40}
-      requiresRun: false
+          message: >-
+            Implement: `return { apply: (cents) => Math.round((cents * (100 - percent)) / 100) };`
+            for percentOff.
+      reward: {xp: 35}
       runtime: *workerRuntime
-      authoring:
-        referenceSolution: |
-          function createCartCheckout(pricing) {
-            return {
-              total(cart) {
-                let sum = 0;
-                for (const item of cart) sum += item.price;
-                return pricing.apply(sum);
-              },
-            };
-          }
-
-          function demoCartTotal() {
-            const checkout = createCartCheckout({
-              apply(sum) { return sum + 1; },
-            });
-            return checkout.total([{ price: 4 }, { price: 6 }]);
-          }
-        acceptedSolutions:
-          - name: reduce
-            source: |
-              function createCartCheckout(pricing) {
-                return {
-                  total(cart) {
-                    const sum = cart.reduce((acc, item) => acc + item.price, 0);
-                    return pricing.apply(sum);
-                  },
-                };
-              }
-
-              function demoCartTotal() {
-                const checkout = createCartCheckout({
-                  apply(sum) { return sum + 1; },
-                });
-                return checkout.total([{ price: 4 }, { price: 6 }]);
-              }
-        rejectedSolutions:
-          - name: ignores pricing
-            source: |
-              function createCartCheckout(pricing) {
-                return {
-                  total(cart) {
-                    let sum = 0;
-                    for (const item of cart) sum += item.price;
-                    return sum;
-                  },
-                };
-              }
-
-              function demoCartTotal() {
-                const checkout = createCartCheckout({
-                  apply(sum) { return sum + 1; },
-                });
-                return checkout.total([{ price: 4 }, { price: 6 }]);
-              }
 
   - id: js-project-cart-receipt
-    revision: 1
-    title: Format Receipt
-    summary: Turn cart lines into receipt strings.
+    revision: 2
+    title: Show the Cart
+    summary: Wire the Add buttons and render the cart lines and totals.
+    focusPaths: [/js/receipt.js, /js/main.js]
+    evaluate: /__checks__/app.js
+    requirements:
+      - lineText(line) returns "qty × name — line total", for example "2 × Green tea — $9.00".
+      - Clicking a product's Add button adds it to the cart.
+      - renderCart shows the lines, the formatted subtotal and total, and hides "Your cart is empty." when there are lines.
+    solutionNotes: >-
+      One click listener on #products handles every Add button through
+      closest('.add'), and looks the product up by its data-id rather than
+      trusting text on the page. main.js only changes `cart` and calls
+      update(); renderCart turns the current cart and checkout into what the
+      page shows, so totals can never drift from the lines.
     challenge:
       id: js-project-cart-receipt-003
-      revision: 1
+      revision: 2
       language: javascript
-      title: Receipt Lines
+      title: Show the Cart
       instruction: >-
-        Complete `receiptLines(cart)` so each `{ name, price }` becomes
-        `"name: $price"`.
-      starterCode: |
-        function receiptLines(cart) {
-          // Return ["name: $price", ...]
-        }
-      skills: [javascript.arrays, javascript.objects, javascript.strings, javascript.functions]
+        In `js/receipt.js`, complete `lineText(line)` and `renderCart(elements, cart, checkout)`
+        (use the provided `createLine` and `formatCents`). In `js/main.js`, add
+        one click listener on `#products` that finds the product for the
+        clicked `.add` button and adds it to the cart. Try it in the preview.
+      skills: [javascript.dom_events, javascript.dom_selection, javascript.strings]
       guidance: supported
       checks:
-        - {type: functionExists, name: receiptLines}
-        - type: functionReturns
-          name: receiptLines
-          args:
-            - [{ name: "Tea", price: 3 }, { name: "Bun", price: 2 }]
-          value: ["Tea: $3", "Bun: $2"]
-        - type: functionReturns
-          name: receiptLines
-          args:
-            - []
-          value: []
+        - {type: functionReturns, name: lineText, args: [{id: bagel, name: Bagel, priceCents: 250, qty: 3}], value: "3 × Bagel — $7.50", label: "A line shows qty, name and line total"}
+        - {type: functionReturns, name: emptyCart, args: [], value: {lines: [], subtotal: "$0.00", total: "$0.00", emptyShown: true}, label: A new cart says it is empty}
+        - {type: functionReturns, name: addingProducts, args: [], value: {lines: ["2 × Green tea — $9.00", "1 × Coffee — $3.75"], subtotal: "$12.75", total: "$12.75", emptyShown: false}, label: Add buttons fill the cart and totals}
       hints:
         - level: 1
-          message: Map each line to a string.
+          message: >-
+            Understand: the page has two jobs here — react to Add clicks, and
+            redraw the cart from data. Keep them apart: listeners change data,
+            renderCart draws it.
         - level: 2
-          message: 'name + ": $" + price'
+          message: >-
+            Approach: in the listener, `event.target.closest('.add')` finds the
+            button, `button.dataset.id` names the product, and
+            `catalog.find(...)` gets it. In renderCart, use `replaceChildren`
+            and `checkout.subtotal(cart)` / `checkout.total(cart)`.
         - level: 3
-          message: Return a new array of those strings.
-        - level: 4
-          message: |
-            function receiptLines(cart) {
-              const lines = [];
-              for (const item of cart) {
-                lines.push(item.name + ": $" + item.price);
-              }
-              return lines;
-            }
-      reward: {xp: 30}
-      requiresRun: false
-      runtime: *workerRuntime
-      authoring:
-        referenceSolution: |
-          function receiptLines(cart) {
-            const lines = [];
-            for (const item of cart) {
-              lines.push(item.name + ": $" + item.price);
-            }
-            return lines;
-          }
-        acceptedSolutions:
-          - name: map template
-            source: |
-              function receiptLines(cart) {
-                return cart.map((item) => `${item.name}: $${item.price}`);
-              }
-        rejectedSolutions:
-          - name: name only
-            source: |
-              function receiptLines(cart) {
-                return cart.map((item) => item.name);
-              }
+          message: >-
+            Implement: `elements.lines.replaceChildren(...cart.map(createLine)); elements.empty.hidden = cart.length > 0;`
+            plus `formatCents` for both totals.
+      reward: {xp: 40}
+      runtime: &domRuntime
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities: {network: false, storage: false, timers: false, dom: true}
+
+  - id: js-project-cart-promo
+    revision: 1
+    title: Quantities and Promo Codes
+    summary: Change quantities in the cart and apply discount codes.
+    focusPaths: [/index.html, /js/cart.js, /js/pricing.js, /js/main.js]
+    evaluate: /__checks__/app.js
+    requirements:
+      - setQuantity(cart, id, qty) changes a line's qty and removes it at 0, without changing the input.
+      - The − and + buttons on each line change its quantity; removing the last line shows the empty message again.
+      - index.html has a form#promo-form with input#promo-code and a submit button, and a p#promo-message.
+      - pricingForCode(code, promos) accepts known codes in any case (blank means no discount) and rejects unknown ones with "unknown-code".
+      - A valid code updates the total and says "CODE applied."; an unknown code says "\"code\" is not a valid code." and leaves the total alone.
+    solutionNotes: >-
+      Applying a code does not touch the cart: it builds a new checkout with a
+      different strategy and the same render code shows the new total. That
+      is the payoff of milestone 2. Codes come from data/promos.json, so
+      adding a promotion is a data change. Quantity buttons reuse one
+      delegated listener and setQuantity, so the cart rules stay the single
+      source of truth.
+    challenge:
+      id: js-project-cart-promo-004
+      revision: 1
+      language: javascript
+      title: Quantities and Promo Codes
+      instruction: >-
+        Complete `setQuantity` in `js/cart.js` and `pricingForCode` in
+        `js/pricing.js`. Add a promo form to the cart in `index.html`
+        (`form#promo-form`, `input#promo-code`, a submit button, and
+        `p#promo-message`). In `js/main.js`, handle the `−` / `+` buttons
+        (`data-id`, `data-change`) and the promo form: a valid code replaces
+        `checkout` with one using the code's strategy.
+      skills: [javascript.dependency_direction, javascript.dom_events, javascript.objects, javascript.strings]
+      guidance: independent
+      checks:
+        - {type: functionReturns, name: quantityChanges, args: [], value: {set: ["tea:5", "coffee:1"], removed: [tea], original: [2, 1]}, label: setQuantity changes or removes a line}
+        - {type: functionReturns, name: codeResult, args: [save10], value: {ok: true, onTenDollars: 900}, label: Codes work in any case}
+        - {type: functionReturns, name: codeResult, args: [""], value: {ok: true, onTenDollars: 1000}, label: A blank code means no discount}
+        - {type: functionReturns, name: codeResult, args: [nope], value: {ok: false, error: unknown-code}, label: Unknown codes are rejected}
+        - {type: functionReturns, name: plusAndMinus, args: [], value: {lines: ["2 × Green tea — $9.00"], subtotal: "$9.00", total: "$9.00", emptyShown: false}, label: − and + change quantities}
+        - {type: functionReturns, name: removingLastLine, args: [], value: {lines: [], subtotal: "$0.00", total: "$0.00", emptyShown: true}, label: Removing the last line empties the cart}
+        - {type: functionReturns, name: promoApplied, args: [], value: {lines: ["2 × Green tea — $9.00", "1 × Coffee — $3.75"], subtotal: "$12.75", total: "$11.48", emptyShown: false, message: SAVE10 applied.}, label: A valid code lowers the total}
+        - {type: functionReturns, name: unknownPromo, args: [], value: {total: "$9.00", message: "\"FREESTUFF\" is not a valid code."}, label: An unknown code is explained}
+        - {type: functionReturns, name: promoKeepsApplyingAfterChanges, args: [], value: "$4.50", label: The discount follows later cart changes}
+      hints:
+        - level: 1
+          message: >-
+            Understand: quantities change the cart; codes change the pricing
+            strategy. Neither listener draws anything — both end with update().
+        - level: 2
+          message: >-
+            Approach: for − / +, find the line by `data-id` and call
+            `setQuantity(cart, id, line.qty + Number(button.dataset.change))`.
+            For codes, normalise with `trim().toUpperCase()` and look it up with
+            `Object.prototype.hasOwnProperty.call(promos, code)`.
+        - level: 3
+          message: >-
+            Implement: on a valid code `checkout = createCartCheckout(result.pricing);`
+            then set the message and call `update()`.
+      reward: {xp: 50}
+      runtime: *domRuntime

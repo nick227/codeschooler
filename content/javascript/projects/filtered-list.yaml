@@ -1,448 +1,254 @@
 id: js-project-filtered-list
-revision: 2
+revision: 3
 category: javascript.collections
 title: Search Interface
 description: >-
-  Build a tiny search pipeline — keep active records, match a query, format
-  labels, and assemble the results a list UI would show.
-skills:
-  - javascript.arrays
-  - javascript.objects
-  - javascript.functions
-  - javascript.strings
-  - javascript.conditionals
-  - javascript.array_methods
+  Build a live team directory search: people load from JSON, pure filter
+  functions narrow them down, a view module renders results, and the entry
+  module keeps the search box, an active-only toggle, the result count and
+  the empty state in sync.
+skills: [javascript.arrays, javascript.objects, javascript.functions, javascript.strings, javascript.conditionals, javascript.array_methods, javascript.dom_events, javascript.dom_selection, javascript.modules_boundaries]
+application:
+  kind: application
+  difficulty: easy
+  technologies: [html, css, javascript, json, modules]
+  buildSummary: A live directory search with filters, result counts, and an empty state.
+  outcomes:
+    - Filters are pure functions that never change the list they receive.
+    - Results update on every keystroke and when the active-only toggle changes.
+    - The page always says how many people match and explains an empty result.
+  tree: search-interface
+  entry:
+    html: /index.html
+    js: /js/main.js
+    css: [/styles.css]
+  runtime:
+    network: false
+    storage: false
+    timers: false
+    dom: true
+    virtualApi: false
+  defaultOpen: [/js/filters.js, /data/people.json, /js/main.js]
 milestones:
   - id: js-project-filtered-list-active
-    revision: 2
-    title: Keep Active Items
-    summary: Filter a list of records down to active ones.
+    revision: 3
+    title: Keep Active People
+    summary: Filter the directory down to active people.
+    focusPaths: [/js/filters.js]
+    evaluate: /__checks__/rules.js
+    requirements:
+      - activeItems(items) returns only the items whose active property is true.
+      - The input array is not changed and a new array is returned.
+    solutionNotes: >-
+      Array.prototype.filter builds a new array from the items whose callback
+      returns true, so the original list is untouched. Comparing with
+      `=== true` keeps records with a missing or odd active value out, which
+      is the safe default for a directory.
     challenge:
       id: js-project-filter-active-001
-      revision: 2
+      revision: 3
       language: javascript
-      title: Keep Active Items
+      title: Keep Active People
       instruction: >-
-        Complete `activeItems(items)` so it returns only the objects in `items`
-        where `active` is true. Do not mutate the input array.
-      starterCode: |
-        function activeItems(items) {
-          // Return items where active === true
-        }
-      skills: [javascript.arrays, javascript.objects, javascript.functions, javascript.conditionals, javascript.array_methods]
+        People come from `data/people.json`. In `js/filters.js`, complete
+        `activeItems(items)` so it returns a new array containing only the
+        people whose `active` is `true`, without changing the input.
+      skills: [javascript.arrays, javascript.array_methods, javascript.functions]
       guidance: supported
       checks:
-        - {type: functionExists, name: activeItems}
-        - type: functionReturns
-          name: activeItems
-          args:
-            - [{ id: 1, active: true }, { id: 2, active: false }, { id: 3, active: true }]
-          value: [{ id: 1, active: true }, { id: 3, active: true }]
-        - type: functionReturns
-          name: activeItems
-          args:
-            - [{ id: 9, active: false }]
-          value: []
+        - {type: functionReturns, name: activeIds, args: [], value: [1, 3], label: Only active people are kept}
+        - {type: functionReturns, name: activeLeavesInputAlone, args: [], value: {inputLength: 3, isNewArray: true}, label: The input list is left unchanged}
       hints:
         - level: 1
           message: >-
-            Understand: the search UI only lists records still marked active.
-            Build a new array of keepers; leave the original list alone.
+            Understand: filtering keeps some items and drops the rest. The rule
+            here is a single property — `active` must be `true`.
         - level: 2
           message: >-
-            Approach: walk each item and keep it when `item.active` is true.
-            `filter` is a good fit.
+            Approach: `items.filter(callback)` returns a brand-new array with
+            the items for which the callback returns true.
         - level: 3
-          message: 'Implement: `return items.filter((item) => item.active);`'
-        - level: 4
-          message: |
-            Solution:
-
-            function activeItems(items) {
-              return items.filter((item) => item.active === true);
-            }
-      reward: {xp: 35}
-      requiresRun: false
+          message: 'Implement: `return items.filter((item) => item.active === true);`'
+      reward: {xp: 25}
       runtime: &workerRuntime
         environment: worker
         timeoutMs: 2000
         maxOutputBytes: 16384
         capabilities: {network: false, storage: false, timers: false, dom: false}
-      authoring:
-        referenceSolution: |
-          function activeItems(items) {
-            return items.filter((item) => item.active === true);
-          }
-        acceptedSolutions:
-          - name: for loop
-            source: |
-              function activeItems(items) {
-                const result = [];
-                for (const item of items) {
-                  if (item.active) result.push(item);
-                }
-                return result;
-              }
-        rejectedSolutions:
-          - name: returns inactive
-            source: |
-              function activeItems(items) {
-                return items.filter((item) => !item.active);
-              }
 
   - id: js-project-filtered-list-query
-    revision: 1
+    revision: 2
     title: Match the Query
-    summary: Keep items whose name contains the search text.
+    summary: Match a search query against names and roles.
+    focusPaths: [/js/filters.js]
+    evaluate: /__checks__/rules.js
+    requirements:
+      - itemsMatchingQuery(items, query) keeps items whose name or role contains the query.
+      - Matching ignores letter case and spaces around the query.
+      - A blank query keeps every item.
+    solutionNotes: >-
+      Normalising once — trim and lowercase the query — means every comparison
+      is simple. includes() checks for a substring, so "eng" finds both
+      "Engineer" and "Engineering Manager". Returning a copy for a blank query
+      keeps the contract "always a new array" without special cases for the
+      caller.
     challenge:
       id: js-project-filter-query-003
-      revision: 1
+      revision: 2
       language: javascript
       title: Match the Query
       instruction: >-
-        Complete `itemsMatchingQuery(items, query)` so it returns items whose
-        `name` contains `query` case-insensitively. An empty query matches every
-        item. Keep `demoQuery()` as written.
-      starterCode: |
-        function itemsMatchingQuery(items, query) {
-          // Case-insensitive name includes query; empty query → all items
-        }
-
-        function demoQuery() {
-          const items = [
-            { id: 1, name: "Ada" },
-            { id: 2, name: "Lin" },
-            { id: 3, name: "Alan" },
-          ];
-          return itemsMatchingQuery(items, "a").map((item) => item.id);
-        }
-      skills: [javascript.arrays, javascript.objects, javascript.strings, javascript.functions, javascript.conditionals, javascript.array_methods]
+        In `js/filters.js`, complete `itemsMatchingQuery(items, query)`. Keep
+        people whose `name` or `role` contains the query, ignoring case and
+        surrounding spaces. A blank query keeps everyone.
+      skills: [javascript.strings, javascript.array_methods, javascript.conditionals]
       guidance: supported
       checks:
-        - {type: functionExists, name: itemsMatchingQuery}
-        - {type: functionExists, name: demoQuery}
-        - {type: functionReturns, name: demoQuery, args: [], value: [1, 3]}
-        - type: functionReturns
-          name: itemsMatchingQuery
-          args:
-            - [{ id: 1, name: "Ada" }, { id: 2, name: "Lin" }]
-            - ""
-          value: [{ id: 1, name: "Ada" }, { id: 2, name: "Lin" }]
+        - {type: functionReturns, name: matchingIds, args: [engineer], value: [1, 3], label: "\"engineer\" matches roles"}
+        - {type: functionReturns, name: matchingIds, args: ["  TURING "], value: [2], label: Case and spaces are ignored}
+        - {type: functionReturns, name: matchingIds, args: [""], value: [1, 2, 3], label: A blank query keeps everyone}
+        - {type: functionReturns, name: matchingIds, args: [zz], value: [], label: A query with no match returns nobody}
       hints:
         - level: 1
           message: >-
-            Understand: search boxes filter by substring. Empty text means "show
-            everything"; otherwise match names ignoring letter case.
+            Understand: people type in any case, with stray spaces. Compare a
+            cleaned-up query with lowercase versions of each name and role.
         - level: 2
           message: >-
-            Approach: if query is empty, return a shallow copy of items. Else
-            compare `name.toLowerCase()` with `query.toLowerCase()` via includes.
+            Approach: `const needle = query.trim().toLowerCase();` — if it is
+            empty, return a copy of the list. Otherwise filter with
+            `includes(needle)` on the lowercased name or role.
         - level: 3
           message: >-
-            Implement: `items.filter((item) => item.name.toLowerCase().includes(query.toLowerCase()))`
-            after the empty-query early return.
-        - level: 4
-          message: |
-            Solution:
-
-            function itemsMatchingQuery(items, query) {
-              if (query === "") return items.slice();
-              const needle = query.toLowerCase();
-              return items.filter((item) => item.name.toLowerCase().includes(needle));
-            }
-
-            function demoQuery() {
-              const items = [
-                { id: 1, name: "Ada" },
-                { id: 2, name: "Lin" },
-                { id: 3, name: "Alan" },
-              ];
-              return itemsMatchingQuery(items, "a").map((item) => item.id);
-            }
-      reward: {xp: 40}
-      requiresRun: false
+            Implement: `return items.filter((item) => item.name.toLowerCase().includes(needle) || item.role.toLowerCase().includes(needle));`
+      reward: {xp: 30}
       runtime: *workerRuntime
-      authoring:
-        referenceSolution: |
-          function itemsMatchingQuery(items, query) {
-            if (query === "") return items.slice();
-            const needle = query.toLowerCase();
-            return items.filter((item) => item.name.toLowerCase().includes(needle));
-          }
-
-          function demoQuery() {
-            const items = [
-              { id: 1, name: "Ada" },
-              { id: 2, name: "Lin" },
-              { id: 3, name: "Alan" },
-            ];
-            return itemsMatchingQuery(items, "a").map((item) => item.id);
-          }
-        acceptedSolutions:
-          - name: indexOf
-            source: |
-              function itemsMatchingQuery(items, query) {
-                if (!query) return items.slice();
-                const needle = query.toLowerCase();
-                return items.filter((item) => item.name.toLowerCase().indexOf(needle) !== -1);
-              }
-
-              function demoQuery() {
-                const items = [
-                  { id: 1, name: "Ada" },
-                  { id: 2, name: "Lin" },
-                  { id: 3, name: "Alan" },
-                ];
-                return itemsMatchingQuery(items, "a").map((item) => item.id);
-              }
-        rejectedSolutions:
-          - name: exact name only
-            source: |
-              function itemsMatchingQuery(items, query) {
-                if (query === "") return items.slice();
-                const needle = query.toLowerCase();
-                return items.filter((item) => item.name.toLowerCase() === needle);
-              }
-
-              function demoQuery() {
-                const items = [
-                  { id: 1, name: "Ada" },
-                  { id: 2, name: "Lin" },
-                  { id: 3, name: "Alan" },
-                ];
-                return itemsMatchingQuery(items, "a").map((item) => item.id);
-              }
 
   - id: js-project-filtered-list-labels
-    revision: 2
-    title: Format Labels
-    summary: Turn records into display strings.
+    revision: 3
+    title: Show the Results
+    summary: Format each person and render the result list.
+    focusPaths: [/js/format.js, /js/view.js]
+    evaluate: /__checks__/app.js
+    requirements:
+      - itemLabel(item) returns "Name (#id) · Role".
+      - renderResults(list, labels) replaces the list with one <li> per label.
+      - The page lists every person when it loads.
+    solutionNotes: >-
+      format.js turns data into words and view.js turns words into elements;
+      neither knows about the other. replaceChildren swaps the whole list in
+      one step, so re-rendering after every keystroke never leaves stale or
+      duplicated rows behind.
     challenge:
       id: js-project-filter-labels-002
-      revision: 2
+      revision: 3
       language: javascript
-      title: Format Labels
+      title: Show the Results
       instruction: >-
-        Complete `itemLabels(items)` so it returns an array of strings like
-        `"Ada (#1)"` from objects shaped `{ id, name }`.
-      starterCode: |
-        function itemLabels(items) {
-          // Return ["Name (#id)", ...]
-        }
-      skills: [javascript.arrays, javascript.objects, javascript.strings, javascript.functions, javascript.array_methods]
+        In `js/format.js`, complete `itemLabel(item)` so it returns text like
+        `Ada Lovelace (#1) · Engineer`. In `js/view.js`, complete
+        `renderResults(list, labels)` so the `<ul id="results">` shows one
+        `<li>` per label, replacing anything already there.
+      skills: [javascript.strings, javascript.dom_selection, javascript.arrays]
       guidance: supported
       checks:
-        - {type: functionExists, name: itemLabels}
-        - type: functionReturns
-          name: itemLabels
-          args:
-            - [{ id: 1, name: "Ada" }, { id: 2, name: "Lin" }]
-          value: ["Ada (#1)", "Lin (#2)"]
-        - type: functionReturns
-          name: itemLabels
-          args:
-            - []
-          value: []
+        - {type: functionReturns, name: labelFor, args: [0], value: "Ada Lovelace (#1) · Engineer", label: "A person is labelled with name, id and role"}
+        - {type: functionReturns, name: initialResults, args: [], value: ["Ada Lovelace (#1) · Engineer", "Alan Turing (#2) · Researcher", "Grace Hopper (#3) · Engineering Manager"], label: The page lists everyone on load}
+        - {type: functionReturns, name: renderTwice, args: [], value: [c], label: Rendering again replaces the old rows}
       hints:
         - level: 1
           message: >-
-            Understand: each row in the results list needs a human-readable label
-            combining name and id.
+            Understand: two small jobs — build a string from an object, and
+            turn a list of strings into list items.
         - level: 2
           message: >-
-            Approach: map each item to `name + " (#" + id + ")"` (template literals
-            are fine).
+            Approach: a template literal builds the label. For the list, map
+            each label to a new `<li>` with `textContent`, then hand them all
+            to `list.replaceChildren(...)`.
         - level: 3
-          message: 'Implement: `return items.map((item) => item.name + " (#" + item.id + ")");`'
-        - level: 4
-          message: |
-            Solution:
-
-            function itemLabels(items) {
-              return items.map((item) => item.name + " (#" + item.id + ")");
-            }
+          message: >-
+            Implement: `return \`${item.name} (#${item.id}) · ${item.role}\`;` and
+            `list.replaceChildren(...labels.map((label) => { const li = document.createElement('li'); li.textContent = label; return li; }));`
       reward: {xp: 35}
-      requiresRun: false
-      runtime: *workerRuntime
-      authoring:
-        referenceSolution: |
-          function itemLabels(items) {
-            return items.map((item) => item.name + " (#" + item.id + ")");
-          }
-        acceptedSolutions:
-          - name: for loop
-            source: |
-              function itemLabels(items) {
-                const labels = [];
-                for (const item of items) {
-                  labels.push(item.name + " (#" + item.id + ")");
+      runtime: &domRuntime
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities: {network: false, storage: false, timers: false, dom: true}
+    fixtures:
+      rejected:
+        - name: appends instead of replacing
+          files:
+            - path: /js/view.js
+              content: |
+                export function renderResults(list, labels) {
+                  for (const label of labels) {
+                    const item = document.createElement('li');
+                    item.textContent = label;
+                    list.appendChild(item);
+                  }
                 }
-                return labels;
-              }
-        rejectedSolutions:
-          - name: name only
-            source: |
-              function itemLabels(items) {
-                return items.map((item) => item.name);
-              }
+                export function renderCount(element, shown, total) {
+                  element.textContent = `${shown} of ${total} people`;
+                }
+                export function renderEmpty(element) {
+                  element.hidden = true;
+                }
 
   - id: js-project-filtered-list-results
-    revision: 1
-    title: Assemble Search Results
-    summary: Active + query + labels into one results list.
+    revision: 2
+    title: Live Search
+    summary: Combine the filters and react to typing and the toggle.
+    focusPaths: [/js/filters.js, /js/main.js, /js/view.js]
+    evaluate: /__checks__/app.js
+    requirements:
+      - searchResults(items, { query, activeOnly }) applies the active filter (when asked) and then the query.
+      - Typing in #search and toggling #active-only update the results immediately.
+      - "#result-count reads \"N of TOTAL people\"."
+      - With no matches, #empty shows No people match "query". and hides again when results return.
+    solutionNotes: >-
+      searchResults composes the two filters you already trust instead of
+      re-implementing them. main.js owns one state object; each listener
+      updates one field of it and calls the same update(), so the list, count
+      and empty message can never disagree. The empty message repeats the
+      trimmed query so people can see what they searched for.
     challenge:
       id: js-project-filter-results-004
-      revision: 1
+      revision: 2
       language: javascript
-      title: Assemble Search Results
+      title: Live Search
       instruction: >-
-        Complete `searchResultLabels(items, query)` so it (1) keeps active items,
-        (2) applies the case-insensitive name query, (3) returns label strings
-        like `"Ada (#1)"`. Keep the helper stubs and `demoSearchResults()` as written.
-      starterCode: |
-        function activeItems(items) {
-          return items.filter((item) => item.active === true);
-        }
-
-        function itemsMatchingQuery(items, query) {
-          if (query === "") return items.slice();
-          const needle = query.toLowerCase();
-          return items.filter((item) => item.name.toLowerCase().includes(needle));
-        }
-
-        function itemLabels(items) {
-          return items.map((item) => item.name + " (#" + item.id + ")");
-        }
-
-        function searchResultLabels(items, query) {
-          // Pipe active → query → labels
-        }
-
-        function demoSearchResults() {
-          const items = [
-            { id: 1, name: "Ada", active: true },
-            { id: 2, name: "Grace", active: false },
-            { id: 3, name: "Alan", active: true },
-          ];
-          return searchResultLabels(items, "a");
-        }
-      skills: [javascript.arrays, javascript.objects, javascript.strings, javascript.functions, javascript.array_methods]
-      guidance: supported
+        Complete `searchResults(items, { query, activeOnly })` in
+        `js/filters.js` by combining `activeItems` and `itemsMatchingQuery`.
+        In `js/main.js`, update `state.query` on the search box's `input`
+        event and `state.activeOnly` on the checkbox's `change` event, then
+        call `update()`. Finish `renderEmpty` in `js/view.js` so an empty
+        result explains itself.
+      skills: [javascript.functions, javascript.dom_events, javascript.objects, javascript.strings]
+      guidance: independent
       checks:
-        - {type: functionExists, name: searchResultLabels}
-        - {type: functionExists, name: demoSearchResults}
-        - {type: functionReturns, name: demoSearchResults, args: [], value: ["Ada (#1)", "Alan (#3)"]}
+        - {type: functionReturns, name: searchIds, args: [engineer, true], value: [1, 3], label: Active engineers are found}
+        - {type: functionReturns, name: searchIds, args: [researcher, true], value: [], label: Inactive people are hidden when asked}
+        - {type: functionReturns, name: searchIds, args: [researcher, false], value: [2], label: Everyone is searched by default}
+        - {type: functionReturns, name: typingFilters, args: [], value: {results: ["Ada Lovelace (#1) · Engineer", "Grace Hopper (#3) · Engineering Manager"], count: 2 of 3 people, empty: ""}, label: Typing filters the list and the count}
+        - {type: functionReturns, name: activeOnlyFilters, args: [], value: {results: ["Ada Lovelace (#1) · Engineer", "Grace Hopper (#3) · Engineering Manager"], count: 2 of 3 people, empty: ""}, label: The toggle hides inactive people}
+        - {type: functionReturns, name: combinedFilters, args: [], value: ["Ada Lovelace (#1) · Engineer", "Grace Hopper (#3) · Engineering Manager"], label: The query and toggle work together}
+        - {type: functionReturns, name: noMatches, args: [], value: {results: [], count: 0 of 3 people, empty: "No people match \"zz\"."}, label: An empty result explains itself}
+        - {type: functionReturns, name: clearingShowsAll, args: [], value: {results: ["Ada Lovelace (#1) · Engineer", "Alan Turing (#2) · Researcher", "Grace Hopper (#3) · Engineering Manager"], count: 3 of 3 people, empty: ""}, label: Clearing the search brings everyone back}
       hints:
         - level: 1
           message: >-
-            Understand: a search UI composes steps — hide inactive rows, apply the
-            query, then format what remains for display.
+            Understand: the filters already work on their own; this milestone
+            connects them to the page. One state object describes what the
+            person asked for, and update() redraws everything from it.
         - level: 2
           message: >-
-            Approach: call the provided helpers in order. Do not re-implement them
-            inside `searchResultLabels`.
+            Approach: in searchResults, start from `activeOnly ? activeItems(items) : items`
+            and pass that to itemsMatchingQuery. In main.js, add an `input`
+            listener on `#search` and a `change` listener on `#active-only`.
         - level: 3
           message: >-
-            Implement: `return itemLabels(itemsMatchingQuery(activeItems(items), query));`
-        - level: 4
-          message: |
-            Solution:
-
-            function searchResultLabels(items, query) {
-              const active = activeItems(items);
-              const matched = itemsMatchingQuery(active, query);
-              return itemLabels(matched);
-            }
-
-            Grace is inactive, so Ada and Alan remain after the "a" query.
+            Implement: `app.querySelector('#search').addEventListener('input', (event) => { state.query = event.target.value; update(); });`
+            and the same pattern with `event.target.checked` for the checkbox.
       reward: {xp: 45}
-      requiresRun: false
-      runtime: *workerRuntime
-      authoring:
-        referenceSolution: |
-          function activeItems(items) {
-            return items.filter((item) => item.active === true);
-          }
-
-          function itemsMatchingQuery(items, query) {
-            if (query === "") return items.slice();
-            const needle = query.toLowerCase();
-            return items.filter((item) => item.name.toLowerCase().includes(needle));
-          }
-
-          function itemLabels(items) {
-            return items.map((item) => item.name + " (#" + item.id + ")");
-          }
-
-          function searchResultLabels(items, query) {
-            return itemLabels(itemsMatchingQuery(activeItems(items), query));
-          }
-
-          function demoSearchResults() {
-            const items = [
-              { id: 1, name: "Ada", active: true },
-              { id: 2, name: "Grace", active: false },
-              { id: 3, name: "Alan", active: true },
-            ];
-            return searchResultLabels(items, "a");
-          }
-        acceptedSolutions:
-          - name: stepwise locals
-            source: |
-              function activeItems(items) {
-                return items.filter((item) => item.active === true);
-              }
-
-              function itemsMatchingQuery(items, query) {
-                if (query === "") return items.slice();
-                const needle = query.toLowerCase();
-                return items.filter((item) => item.name.toLowerCase().includes(needle));
-              }
-
-              function itemLabels(items) {
-                return items.map((item) => item.name + " (#" + item.id + ")");
-              }
-
-              function searchResultLabels(items, query) {
-                const active = activeItems(items);
-                const matched = itemsMatchingQuery(active, query);
-                return itemLabels(matched);
-              }
-
-              function demoSearchResults() {
-                const items = [
-                  { id: 1, name: "Ada", active: true },
-                  { id: 2, name: "Grace", active: false },
-                  { id: 3, name: "Alan", active: true },
-                ];
-                return searchResultLabels(items, "a");
-              }
-        rejectedSolutions:
-          - name: skips active filter
-            source: |
-              function activeItems(items) {
-                return items.filter((item) => item.active === true);
-              }
-
-              function itemsMatchingQuery(items, query) {
-                if (query === "") return items.slice();
-                const needle = query.toLowerCase();
-                return items.filter((item) => item.name.toLowerCase().includes(needle));
-              }
-
-              function itemLabels(items) {
-                return items.map((item) => item.name + " (#" + item.id + ")");
-              }
-
-              function searchResultLabels(items, query) {
-                return itemLabels(itemsMatchingQuery(items, query));
-              }
-
-              function demoSearchResults() {
-                const items = [
-                  { id: 1, name: "Ada", active: true },
-                  { id: 2, name: "Grace", active: false },
-                  { id: 3, name: "Alan", active: true },
-                ];
-                return searchResultLabels(items, "a");
-              }
+      runtime: *domRuntime

@@ -1,328 +1,274 @@
 id: js-project-expense-tracker
-revision: 1
+revision: 2
 category: engineering.data
 title: Expense Tracker
 description: >-
-  Track spending with a small ledger — add expenses, total by category, and
-  format a summary line.
-skills:
-  - javascript.arrays
-  - javascript.objects
-  - javascript.functions
-  - javascript.numbers
-  - javascript.arithmetic
-  - javascript.strings
-  - javascript.array_methods
+  Build a personal expense tracker: raw form input is parsed and validated
+  into whole-cent entries, reports total spending by category, the page shows
+  a live list and summary, and the ledger survives a reload.
+skills: [javascript.arrays, javascript.objects, javascript.functions, javascript.numbers, javascript.arithmetic, javascript.strings, javascript.array_methods, javascript.defensive_coding, javascript.error_handling, javascript.dom_events, javascript.dom_selection, javascript.modules_boundaries]
+application:
+  kind: application
+  difficulty: medium
+  technologies: [html, css, javascript, modules, local storage]
+  buildSummary: An expense log with validation, category totals, deletion, and saved data.
+  outcomes:
+    - Form input is parsed into validated entries before it reaches the ledger.
+    - Money is stored as whole cents, so totals add up exactly.
+    - The list, category totals and grand total always agree.
+    - Expenses can be deleted and are remembered between visits.
+  tree: expense-tracker
+  entry:
+    html: /index.html
+    js: /js/main.js
+    css: [/styles.css]
+  runtime:
+    network: false
+    storage: local
+    timers: false
+    dom: true
+    virtualApi: false
+  defaultOpen: [/js/ledger.js, /js/totals.js, /js/main.js, /js/view.js]
 milestones:
   - id: js-project-expense-tracker-add
-    revision: 1
-    title: Add an Expense
-    summary: Append a ledger entry without mutating the original list.
+    revision: 2
+    title: Record an Expense
+    summary: Validate raw form values and add them to the ledger.
+    focusPaths: [/js/ledger.js]
+    evaluate: /__checks__/rules.js
+    requirements:
+      - parseExpense returns { ok true, entry } with a trimmed description and the amount in whole cents.
+      - A blank description, an amount that is not above 0, or an unknown category returns the matching error code.
+      - addExpense(ledger, entry) returns a new ledger with the entry appended and the next id.
+    solutionNotes: >-
+      Parsing sits at the edge of the app: everything after it can trust that
+      entries are valid. Number("") is 0 and Number("abc") is NaN, so the
+      blank string is treated as missing and Number.isFinite rejects NaN and
+      Infinity together. Math.round(dollars * 100) fixes binary rounding
+      (19.99 * 100 is 1998.9999…). Ids come from the largest existing id so
+      deleting never causes duplicates.
     challenge:
       id: js-project-expense-add-001
-      revision: 1
+      revision: 2
       language: javascript
-      title: Add an Expense
+      title: Record an Expense
       instruction: >-
-        Complete `addExpense(ledger, entry)` so it returns a new array with
-        `entry` appended. Do not mutate `ledger`. Keep `demoAddExpense()` as written.
-      starterCode: |
-        function addExpense(ledger, entry) {
-          // Return a new ledger including entry
-        }
-
-        function demoAddExpense() {
-          const original = [{ id: 1, category: "food", amount: 12 }];
-          const next = addExpense(original, { id: 2, category: "transit", amount: 3 });
-          return [next.length, original.length, next[1].category];
-        }
-      skills: [javascript.arrays, javascript.objects, javascript.functions]
+        In `js/ledger.js`, complete `parseExpense({ description, amount, category })`
+        so it turns raw form values into `{ ok: true, entry: { description, cents, category } }`
+        or one of the error results described in the comments. Then complete
+        `addExpense(ledger, entry)` so it returns a new ledger with the entry
+        appended and the next id.
+      skills: [javascript.numbers, javascript.defensive_coding, javascript.objects, javascript.arrays]
       guidance: supported
       checks:
-        - {type: functionExists, name: addExpense}
-        - {type: functionExists, name: demoAddExpense}
-        - {type: functionReturns, name: demoAddExpense, args: [], value: [2, 1, "transit"]}
+        - {type: functionReturns, name: parseExpense, args: [{description: " Lunch ", amount: "12.5", category: food}], value: {ok: true, entry: {description: Lunch, cents: 1250, category: food}}, label: Valid input becomes a whole-cent entry}
+        - {type: functionReturns, name: parseExpense, args: [{description: Book, amount: "19.99", category: fun}], value: {ok: true, entry: {description: Book, cents: 1999, category: fun}}, label: Cents are rounded correctly}
+        - {type: functionReturns, name: parseExpense, args: [{description: "  ", amount: "5", category: food}], value: {ok: false, error: missing-description}, label: A blank description is refused}
+        - {type: functionReturns, name: parseExpense, args: [{description: Snack, amount: "", category: food}], value: {ok: false, error: invalid-amount}, label: A missing amount is refused}
+        - {type: functionReturns, name: parseExpense, args: [{description: Snack, amount: "-3", category: food}], value: {ok: false, error: invalid-amount}, label: A negative amount is refused}
+        - {type: functionReturns, name: parseExpense, args: [{description: Vet, amount: "40", category: pets}], value: {ok: false, error: invalid-category}, label: An unknown category is refused}
+        - {type: functionReturns, name: addToSample, args: [], value: {added: {id: 4, description: Movie, cents: 1400, category: fun}, length: 4, inputLength: 3}, label: addExpense appends with the next id}
+        - {type: functionReturns, name: addToEmpty, args: [], value: [{id: 1, description: Coffee, cents: 350, category: food}], label: The first expense gets id 1}
       hints:
         - level: 1
           message: >-
-            Understand: ledgers should stay immutable at the array level so undo
-            and history stay simple. Return a new array.
+            Understand: form values are always strings and may be blank or
+            nonsense. parseExpense is the gatekeeper — it either returns a
+            clean entry or explains what is wrong.
         - level: 2
           message: >-
-            Approach: copy `ledger` and append `entry` with spread or `concat`.
+            Approach: check the fields in order and return early. Treat a blank
+            amount string as missing (Number("") is 0), then use
+            `Number.isFinite(dollars) && dollars > 0`. Convert with
+            `Math.round(dollars * 100)`.
         - level: 3
-          message: 'Implement: `return ledger.concat([entry]);`'
-        - level: 4
-          message: |
-            Solution:
-
-            function addExpense(ledger, entry) {
-              return ledger.concat([entry]);
-            }
-
-            function demoAddExpense() {
-              const original = [{ id: 1, category: "food", amount: 12 }];
-              const next = addExpense(original, { id: 2, category: "transit", amount: 3 });
-              return [next.length, original.length, next[1].category];
-            }
-      reward: {xp: 30}
-      requiresRun: false
+          message: >-
+            Implement addExpense: `const id = ledger.reduce((max, item) => Math.max(max, item.id), 0) + 1; return [...ledger, { id, ...entry }];`
+      reward: {xp: 35}
       runtime: &workerRuntime
         environment: worker
         timeoutMs: 2000
         maxOutputBytes: 16384
         capabilities: {network: false, storage: false, timers: false, dom: false}
-      authoring:
-        referenceSolution: |
-          function addExpense(ledger, entry) {
-            return ledger.concat([entry]);
-          }
-
-          function demoAddExpense() {
-            const original = [{ id: 1, category: "food", amount: 12 }];
-            const next = addExpense(original, { id: 2, category: "transit", amount: 3 });
-            return [next.length, original.length, next[1].category];
-          }
-        acceptedSolutions:
-          - name: spread
-            source: |
-              function addExpense(ledger, entry) {
-                return [...ledger, entry];
-              }
-
-              function demoAddExpense() {
-                const original = [{ id: 1, category: "food", amount: 12 }];
-                const next = addExpense(original, { id: 2, category: "transit", amount: 3 });
-                return [next.length, original.length, next[1].category];
-              }
-        rejectedSolutions:
-          - name: mutates with push
-            source: |
-              function addExpense(ledger, entry) {
-                ledger.push(entry);
-                return ledger;
-              }
-
-              function demoAddExpense() {
-                const original = [{ id: 1, category: "food", amount: 12 }];
-                const next = addExpense(original, { id: 2, category: "transit", amount: 3 });
-                return [next.length, original.length, next[1].category];
-              }
+    fixtures:
+      rejected:
+        - name: stores dollars without converting to cents
+          files:
+            - path: /js/ledger.js
+              content: |
+                import { CATEGORIES } from './categories.js';
+                export function parseExpense({ description, amount, category }) {
+                  const text = String(description ?? '').trim();
+                  if (text === '') return { ok: false, error: 'missing-description' };
+                  const dollars = Number(amount);
+                  if (!Number.isFinite(dollars) || dollars <= 0) return { ok: false, error: 'invalid-amount' };
+                  if (!CATEGORIES.some((item) => item.id === category)) return { ok: false, error: 'invalid-category' };
+                  return { ok: true, entry: { description: text, cents: dollars, category } };
+                }
+                export function addExpense(ledger, entry) {
+                  const id = ledger.reduce((max, item) => Math.max(max, item.id), 0) + 1;
+                  return [...ledger, { id, ...entry }];
+                }
+                export function removeExpense(ledger) { return ledger; }
 
   - id: js-project-expense-tracker-total
-    revision: 1
+    revision: 2
     title: Total by Category
-    summary: Sum amounts for one spending category.
+    summary: Report spending per category and overall.
+    focusPaths: [/js/totals.js]
+    evaluate: /__checks__/rules.js
+    requirements:
+      - totalForCategory(ledger, category) sums the cents in that category (0 when none).
+      - totalsByCategory(ledger) returns an object with every category id, including those with 0.
+      - grandTotal(ledger) sums every entry.
+    solutionNotes: >-
+      filter then reduce reads like the sentence "the entries in this
+      category, added up". totalsByCategory builds from CATEGORIES rather
+      than from the entries, so categories with no spending still appear with
+      0 — a report should not silently drop rows. Because everything is in
+      cents, the sums are exact integers.
     challenge:
       id: js-project-expense-total-002
-      revision: 1
+      revision: 2
       language: javascript
       title: Total by Category
       instruction: >-
-        Complete `totalForCategory(ledger, category)` so it returns the sum of
-        `amount` for entries whose `category` matches. Empty matches return `0`.
-      starterCode: |
-        function totalForCategory(ledger, category) {
-          // Sum amounts for the category
-        }
-      skills: [javascript.arrays, javascript.objects, javascript.numbers, javascript.arithmetic, javascript.functions, javascript.array_methods]
+        In `js/totals.js`, complete `totalForCategory(ledger, category)`,
+        `totalsByCategory(ledger)` (one key for every category in
+        `CATEGORIES`, even when it is 0) and `grandTotal(ledger)`. All amounts
+        are whole cents.
+      skills: [javascript.array_methods, javascript.arithmetic, javascript.objects]
       guidance: supported
       checks:
-        - {type: functionExists, name: totalForCategory}
-        - type: functionReturns
-          name: totalForCategory
-          args:
-            - [{ category: "food", amount: 12 }, { category: "transit", amount: 3 }, { category: "food", amount: 8 }]
-            - food
-          value: 20
-        - type: functionReturns
-          name: totalForCategory
-          args:
-            - [{ category: "food", amount: 12 }]
-            - travel
-          value: 0
+        - {type: functionReturns, name: categoryTotal, args: [food], value: 5560, label: Food totals 5560 cents}
+        - {type: functionReturns, name: categoryTotal, args: [housing], value: 0, label: A category with no expenses totals 0}
+        - {type: functionReturns, name: allTotals, args: [], value: {food: 5560, transport: 275, housing: 0, fun: 0}, label: Every category appears in the report}
+        - {type: functionReturns, name: sampleGrandTotal, args: [], value: 5835, label: The grand total adds every entry}
       hints:
         - level: 1
           message: >-
-            Understand: budgets ask “how much did I spend on food?” — filter then
-            sum, or fold once.
+            Understand: each report is "pick some entries, add up their cents".
+            The category report should list every category, not just the ones
+            that have spending.
         - level: 2
           message: >-
-            Approach: keep a running total; add `entry.amount` when categories match.
+            Approach: `ledger.filter(...).reduce((sum, entry) => sum + entry.cents, 0)`.
+            For the report, loop over `CATEGORIES` and reuse totalForCategory.
         - level: 3
           message: >-
-            Implement: `return ledger.filter(...).reduce((sum, e) => sum + e.amount, 0)`.
-        - level: 4
-          message: |
-            Solution:
-
-            function totalForCategory(ledger, category) {
-              let total = 0;
-              for (const entry of ledger) {
-                if (entry.category === category) total += entry.amount;
-              }
-              return total;
-            }
+            Implement: `for (const category of CATEGORIES) totals[category.id] = totalForCategory(ledger, category.id);`
       reward: {xp: 35}
-      requiresRun: false
       runtime: *workerRuntime
-      authoring:
-        referenceSolution: |
-          function totalForCategory(ledger, category) {
-            let total = 0;
-            for (const entry of ledger) {
-              if (entry.category === category) total += entry.amount;
-            }
-            return total;
-          }
-        acceptedSolutions:
-          - name: filter reduce
-            source: |
-              function totalForCategory(ledger, category) {
-                return ledger
-                  .filter((entry) => entry.category === category)
-                  .reduce((sum, entry) => sum + entry.amount, 0);
-              }
-        rejectedSolutions:
-          - name: counts entries
-            source: |
-              function totalForCategory(ledger, category) {
-                return ledger.filter((entry) => entry.category === category).length;
-              }
 
   - id: js-project-expense-tracker-summary
-    revision: 1
-    title: Format Summary
-    summary: Turn category totals into a display line.
+    revision: 2
+    title: Show the Summary
+    summary: Add expenses from the form and render the list and totals.
+    focusPaths: [/js/view.js, /js/main.js]
+    evaluate: /__checks__/app.js
+    requirements:
+      - expenseSummary(label, cents) returns "Label $amount", for example "Food $12.50".
+      - Submitting valid values adds a row, clears the description and amount, and updates every total.
+      - Invalid values show a message in #form-error and add nothing; the message hides after a valid submit.
+      - "\"No expenses yet.\" shows only while the ledger is empty."
+    solutionNotes: >-
+      The submit handler runs the same pipeline every time: parse, then either
+      explain the error or add the entry and redraw. renderExpenses and
+      renderSummary both read the same ledger, so the list and the totals
+      cannot disagree. Clearing the inputs after a successful add makes the
+      next entry quick; the category stays selected because people often add
+      several of the same kind.
     challenge:
       id: js-project-expense-summary-003
-      revision: 1
+      revision: 2
       language: javascript
-      title: Format Summary
+      title: Show the Summary
       instruction: >-
-        Complete `expenseSummary(ledger, category)` so it returns a string
-        `category: $total` using `totalForCategory`. Keep the helper and
-        `demoSummary()` as written.
-      starterCode: |
-        function totalForCategory(ledger, category) {
-          let total = 0;
-          for (const entry of ledger) {
-            if (entry.category === category) total += entry.amount;
-          }
-          return total;
-        }
-
-        function expenseSummary(ledger, category) {
-          // Return "category: $total"
-        }
-
-        function demoSummary() {
-          const ledger = [
-            { category: "food", amount: 12 },
-            { category: "food", amount: 8 },
-            { category: "transit", amount: 3 },
-          ];
-          return expenseSummary(ledger, "food");
-        }
-      skills: [javascript.strings, javascript.functions, javascript.arrays, javascript.objects, javascript.numbers]
+        In `js/view.js`, complete `expenseSummary`, `renderExpenses` and
+        `renderSummary`. In `js/main.js`, handle the form's submit: parse the
+        three fields with `parseExpense`, show `MESSAGES[error]` in
+        `#form-error` when invalid, otherwise add the entry, hide the error,
+        clear the description and amount, and call `update()`.
+      skills: [javascript.dom_events, javascript.dom_selection, javascript.strings]
       guidance: supported
       checks:
-        - {type: functionExists, name: expenseSummary}
-        - {type: functionExists, name: demoSummary}
-        - {type: functionReturns, name: demoSummary, args: [], value: "food: $20"}
+        - {type: functionReturns, name: expenseSummary, args: [Food, 1250], value: "Food: $12.50", label: A summary line shows label and amount}
+        - {type: functionReturns, name: emptyTracker, args: [], value: {rows: [], totals: ["Food: $0.00", "Transport: $0.00", "Housing: $0.00", "Fun: $0.00"], grand: "Total: $0.00", emptyShown: true, error: ""}, label: A new tracker shows zero totals}
+        - {type: functionReturns, name: addingExpenses, args: [], value: {rows: ["Lunch — $12.50 (Food)", "Bus pass — $30.00 (Transport)"], totals: ["Food: $12.50", "Transport: $30.00", "Housing: $0.00", "Fun: $0.00"], grand: "Total: $42.50", emptyShown: false, error: "", cleared: ""}, label: Adding expenses updates the list and totals}
+        - {type: functionReturns, name: invalidAmount, args: [], value: {rows: [], totals: ["Food: $0.00", "Transport: $0.00", "Housing: $0.00", "Fun: $0.00"], grand: "Total: $0.00", emptyShown: true, error: Enter an amount above $0.}, label: An invalid amount is explained}
+        - {type: functionReturns, name: recoversAfterError, args: [], value: {first: Describe the expense., after: {rows: ["Tea — $3.20 (Food)"], totals: ["Food: $3.20", "Transport: $0.00", "Housing: $0.00", "Fun: $0.00"], grand: "Total: $3.20", emptyShown: false, error: ""}}, label: The error hides after a valid expense}
       hints:
         - level: 1
           message: >-
-            Understand: the tracker UI shows one category summary line built from
-            the total helper you already have.
+            Understand: main.js decides what happens on submit; view.js only
+            draws the ledger. After any change, update() redraws both panels.
         - level: 2
           message: >-
-            Approach: call `totalForCategory`, then concatenate category, `: $`,
-            and the total.
+            Approach: read `#description`, `#amount` and `#category` values and
+            pass them to parseExpense. In the view, use `replaceChildren` and
+            loop over `CATEGORIES` so every category gets a summary row.
         - level: 3
-          message: 'Implement: `return category + ": $" + totalForCategory(ledger, category);`'
-        - level: 4
-          message: |
-            Solution:
+          message: >-
+            Implement: on success `error.hidden = true; ledger = addExpense(ledger, result.entry);`
+            then clear the two inputs and call `update()`.
+      reward: {xp: 40}
+      runtime: &domRuntime
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities: {network: false, storage: false, timers: false, dom: true}
 
-            function expenseSummary(ledger, category) {
-              return category + ": $" + totalForCategory(ledger, category);
-            }
-
-            function demoSummary() {
-              const ledger = [
-                { category: "food", amount: 12 },
-                { category: "food", amount: 8 },
-                { category: "transit", amount: 3 },
-              ];
-              return expenseSummary(ledger, "food");
-            }
-      reward: {xp: 30}
-      requiresRun: false
-      runtime: *workerRuntime
-      authoring:
-        referenceSolution: |
-          function totalForCategory(ledger, category) {
-            let total = 0;
-            for (const entry of ledger) {
-              if (entry.category === category) total += entry.amount;
-            }
-            return total;
-          }
-
-          function expenseSummary(ledger, category) {
-            return category + ": $" + totalForCategory(ledger, category);
-          }
-
-          function demoSummary() {
-            const ledger = [
-              { category: "food", amount: 12 },
-              { category: "food", amount: 8 },
-              { category: "transit", amount: 3 },
-            ];
-            return expenseSummary(ledger, "food");
-          }
-        acceptedSolutions:
-          - name: template literal
-            source: |
-              function totalForCategory(ledger, category) {
-                return ledger
-                  .filter((entry) => entry.category === category)
-                  .reduce((sum, entry) => sum + entry.amount, 0);
-              }
-
-              function expenseSummary(ledger, category) {
-                return `${category}: $${totalForCategory(ledger, category)}`;
-              }
-
-              function demoSummary() {
-                const ledger = [
-                  { category: "food", amount: 12 },
-                  { category: "food", amount: 8 },
-                  { category: "transit", amount: 3 },
-                ];
-                return expenseSummary(ledger, "food");
-              }
-        rejectedSolutions:
-          - name: omits dollar sign
-            source: |
-              function totalForCategory(ledger, category) {
-                let total = 0;
-                for (const entry of ledger) {
-                  if (entry.category === category) total += entry.amount;
-                }
-                return total;
-              }
-
-              function expenseSummary(ledger, category) {
-                return category + ": " + totalForCategory(ledger, category);
-              }
-
-              function demoSummary() {
-                const ledger = [
-                  { category: "food", amount: 12 },
-                  { category: "food", amount: 8 },
-                  { category: "transit", amount: 3 },
-                ];
-                return expenseSummary(ledger, "food");
-              }
+  - id: js-project-expense-tracker-persist
+    revision: 1
+    title: Delete and Remember
+    summary: Delete expenses and keep the ledger between visits.
+    focusPaths: [/js/ledger.js, /js/storage.js, /js/main.js]
+    evaluate: /__checks__/app.js
+    requirements:
+      - removeExpense(ledger, id) returns a new ledger without that entry.
+      - Clicking a row's Delete button removes it and updates the totals.
+      - saveLedger stores JSON under STORAGE_KEY; loadLedger returns [] for missing, broken or invalid data.
+      - mountTracker loads from storage when given one and saves after every change.
+    solutionNotes: >-
+      Saving lives in update(), the one place every change already passes
+      through, so no listener can forget it. loadLedger treats saved data as
+      untrusted: it might be hand-edited or from an older version, so every
+      entry is validated with the same rules parseExpense enforces. The
+      preview keeps storage in memory; it resets when the preview reloads.
+    challenge:
+      id: js-project-expense-persist-004
+      revision: 1
+      language: javascript
+      title: Delete and Remember
+      instruction: >-
+        Complete `removeExpense` in `js/ledger.js` and `saveLedger` /
+        `loadLedger` in `js/storage.js`. In `js/main.js`, start from
+        `loadLedger(storage)` when a storage object is given, save inside
+        `update()`, and add one click listener on the list that deletes the
+        entry whose `.delete` button was clicked.
+      skills: [javascript.error_handling, javascript.defensive_coding, javascript.dom_events, javascript.array_methods]
+      guidance: independent
+      checks:
+        - {type: functionReturns, name: removeFromSample, args: [2], value: {ids: [1, 3], inputLength: 3}, label: removeExpense returns a new ledger}
+        - {type: functionReturns, name: deletingRow, args: [], value: {rows: ["Bus — $2.75 (Transport)"], totals: ["Food: $0.00", "Transport: $2.75", "Housing: $0.00", "Fun: $0.00"], grand: "Total: $2.75", emptyShown: false, error: ""}, label: Delete removes a row and updates totals}
+        - {type: functionReturns, name: savesJson, args: [], value: [{id: 7, description: Book, cents: 1999, category: fun}], label: The ledger is saved as JSON}
+        - {type: functionReturns, name: survivesRemount, args: [], value: {rows: ["Concert — $45.99 (Fun)"], totals: ["Food: $0.00", "Transport: $0.00", "Housing: $0.00", "Fun: $45.99"], grand: "Total: $45.99", emptyShown: false, error: ""}, label: Expenses come back after a reload}
+        - {type: functionReturns, name: corruptStorage, args: [], value: {loaded: [], page: []}, label: Invalid saved entries are ignored}
+        - {type: functionReturns, name: brokenJson, args: [], value: [], label: Broken saved JSON is ignored}
+      hints:
+        - level: 1
+          message: >-
+            Understand: deleting is one more change that goes through update().
+            Storage is just another output of update(), and loading is input
+            that must be checked like form input.
+        - level: 2
+          message: >-
+            Approach: `ledger.filter((entry) => entry.id !== id)` removes. In
+            loadLedger, `getItem` may return null; wrap `JSON.parse` in
+            try/catch and validate every entry before trusting the array.
+        - level: 3
+          message: >-
+            Implement in main.js: `let ledger = storage ? loadLedger(storage) : initial;`
+            and `if (storage) saveLedger(storage, ledger);` at the end of update().
+      reward: {xp: 45}
+      runtime: *domRuntime
