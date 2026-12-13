@@ -37,17 +37,17 @@ const ARCHETYPES: Record<Pillar, Record<string, string>> = {
   },
 }
 
-const DEST: Record<Pillar, (id: string) => string> = {
-  learn: (id) => join(ROOT, 'content/javascript/learn/sections', `${id}.yaml`),
-  projects: (id) => join(ROOT, 'content/javascript/projects', `${id}.yaml`),
-  interview: (id) => join(ROOT, 'content/javascript/learn/leetcode', `${id}.yaml`),
-  knowledge: (id) => join(ROOT, 'content/knowledge/javascript', `${id}.yaml`),
+const DEST: Record<Pillar, (contentRoot: string, id: string) => string> = {
+  learn: (contentRoot, id) => join(contentRoot, 'javascript/learn/sections', `${id}.yaml`),
+  projects: (contentRoot, id) => join(contentRoot, 'javascript/projects', `${id}.yaml`),
+  interview: (contentRoot, id) => join(contentRoot, 'javascript/learn/leetcode', `${id}.yaml`),
+  knowledge: (contentRoot, id) => join(contentRoot, 'knowledge/javascript', `${id}.yaml`),
 }
 
 function usage(message?: string): never {
   if (message) console.error(`Error: ${message}\n`)
   console.error(`Usage:
-  pnpm content:new <pillar> --archetype <name> --id <id> --module <module-id> [--title <title>] [--force]
+  pnpm content:new <pillar> --archetype <name> --id <id> --module <module-id> [--title <title>] [--content-root <dir>] [--force]
 
 Pillars: learn | projects | interview | knowledge
 Module meaning: learn=section id, projects/knowledge=category id, interview=pattern id
@@ -75,6 +75,7 @@ function main() {
   const id = argValue(argv, '--id')
   const moduleId = argValue(argv, '--module')
   const title = argValue(argv, '--title') ?? id
+  const contentRoot = resolve(argValue(argv, '--content-root') ?? join(ROOT, 'content'))
   const force = argv.includes('--force')
 
   if (!archetype) usage('--archetype is required')
@@ -87,7 +88,7 @@ function main() {
   const templatePath = join(TEMPLATES, pillar, templateName)
   if (!existsSync(templatePath)) usage(`missing template ${relative(ROOT, templatePath)}`)
 
-  const outPath = DEST[pillar](pillar === 'learn' ? moduleId : id)
+  const outPath = DEST[pillar](contentRoot, pillar === 'learn' ? moduleId : id)
   if (existsSync(outPath) && !force) {
     console.error(`Refusing to overwrite ${relative(ROOT, outPath)} (pass --force)`)
     process.exit(1)
@@ -100,7 +101,7 @@ function main() {
   const rendered = fill(readFileSync(templatePath, 'utf8')).replace(/^# archetype: .*$/m, `# archetype: ${archetype}`)
 
   const treeTemplate = join(dirname(templatePath), 'tree')
-  const treeOut = join(ROOT, 'content/javascript/projects/trees', id)
+  const treeOut = join(contentRoot, 'javascript/projects/trees', id)
   if (pillar === 'projects' && existsSync(treeTemplate)) {
     if (existsSync(treeOut) && !force) {
       console.error(`Refusing to overwrite ${relative(ROOT, treeOut)} (pass --force)`)

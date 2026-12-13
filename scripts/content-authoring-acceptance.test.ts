@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'child_process'
-import { existsSync, rmSync, unlinkSync } from 'fs'
+import { mkdtempSync, readFileSync, rmSync } from 'fs'
+import { tmpdir } from 'os'
 import { join, resolve } from 'path'
 import test from 'node:test'
 import { load as parseYaml } from 'js-yaml'
-import { readFileSync } from 'fs'
 import {
   InterviewProblemSchema,
   ProjectSchema,
@@ -28,29 +28,27 @@ function readYaml(path: string): unknown {
 }
 
 test('content:new scaffolds parse for all four pillars', () => {
-  const learnPath = join(ROOT, 'content/javascript/learn/sections/zz-e2e-learn.yaml')
-  const projectPath = join(ROOT, 'content/javascript/projects/zz-e2e-project.yaml')
-  const interviewPath = join(ROOT, 'content/javascript/learn/leetcode/zz-e2e-interview.yaml')
-  const knowledgePath = join(ROOT, 'content/knowledge/javascript/zz-e2e-knowledge.yaml')
+  const tempContentRoot = mkdtempSync(join(tmpdir(), 'ct-authoring-'))
+  const learnPath = join(tempContentRoot, 'javascript/learn/sections/zz-e2e-learn.yaml')
+  const projectPath = join(tempContentRoot, 'javascript/projects/zz-e2e-project.yaml')
+  const interviewPath = join(tempContentRoot, 'javascript/learn/leetcode/zz-e2e-interview.yaml')
+  const knowledgePath = join(tempContentRoot, 'knowledge/javascript/zz-e2e-knowledge.yaml')
 
   try {
-    runNew(['learn', '--archetype', 'implementation', '--id', 'zz-e2e-lesson', '--module', 'zz-e2e-learn', '--title', 'E2E Learn'])
-    runNew(['projects', '--archetype', 'greenfield', '--id', 'zz-e2e-project', '--module', 'javascript.fundamentals', '--title', 'E2E Project'])
-    runNew(['interview', '--archetype', 'coding-problem', '--id', 'zz-e2e-interview', '--module', 'hash-map', '--title', 'E2E Interview'])
-    runNew(['knowledge', '--archetype', 'concept-assessment', '--id', 'zz-e2e-knowledge', '--module', 'javascript.fundamentals', '--title', 'E2E Knowledge'])
+    runNew(['learn', '--archetype', 'implementation', '--id', 'zz-e2e-lesson', '--module', 'zz-e2e-learn', '--title', 'E2E Learn', '--content-root', tempContentRoot])
+    runNew(['projects', '--archetype', 'greenfield', '--id', 'zz-e2e-project', '--module', 'javascript.fundamentals', '--title', 'E2E Project', '--content-root', tempContentRoot])
+    runNew(['interview', '--archetype', 'coding-problem', '--id', 'zz-e2e-interview', '--module', 'hash-map', '--title', 'E2E Interview', '--content-root', tempContentRoot])
+    runNew(['knowledge', '--archetype', 'concept-assessment', '--id', 'zz-e2e-knowledge', '--module', 'javascript.fundamentals', '--title', 'E2E Knowledge', '--content-root', tempContentRoot])
 
     SectionSchema.parse(readYaml(learnPath))
     // Projects scaffold as a complete multi-file application that already
     // passes structural validation (tree, overlays, checks, hint ladder).
-    const project = ProjectSchema.parse(prepareApplicationProjectRaw(readYaml(projectPath)))
+    const project = ProjectSchema.parse(prepareApplicationProjectRaw(readYaml(projectPath), tempContentRoot))
     assert.equal(project.application?.kind, 'application')
     assert.deepEqual(validateApplicationProject(project), [])
     InterviewProblemSchema.parse(readYaml(interviewPath))
     QuizSetSchema.parse(readYaml(knowledgePath))
   } finally {
-    for (const path of [learnPath, projectPath, interviewPath, knowledgePath]) {
-      if (existsSync(path)) unlinkSync(path)
-    }
-    rmSync(join(ROOT, 'content/javascript/projects/trees/zz-e2e-project'), { recursive: true, force: true })
+    rmSync(tempContentRoot, { recursive: true, force: true })
   }
 })

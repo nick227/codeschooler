@@ -96,6 +96,44 @@ test('DOM runtime uses an opaque sandbox, CSP, caps, and tears down', async ({ p
   expect(result.remaining).toBe(0)
 })
 
+test('DOM runtime produces enriched snapshots, non-cloneable safety, errors, and isolated per-test logs', async ({ page }) => {
+  await page.goto('/')
+  const domRunnerUrl = `/@fs${fileURLToPath(new URL('../../../packages/language-javascript/src/domRunner.ts', import.meta.url))}`
+  const evaluatorsUrl = `/@fs${fileURLToPath(new URL('../../../packages/evaluators/src/index.ts', import.meta.url))}`
+  const outcomes = await page.evaluate(async ({ domUrl, evalUrl }) => {
+    const { executeDom } = await import(domUrl)
+    const { evaluateChecks, probesForChecks } = await import(evalUrl)
+    const checks = [
+      { type: 'outputEquals', value: 'top' },
+      { type: 'functionReturns', name: 'fn', args: [1], value: 1 },
+      { type: 'functionReturns', name: 'fn', args: [2], value: 2 },
+      { type: 'functionReturns', name: 'fn', args: [3], value: 3 },
+    ]
+    const source = `
+      console.log('top');
+      function fn(n) {
+        console.log('case', n);
+        if (n === 1) return undefined;
+        if (n === 2) throw new TypeError('dom boom');
+        return function inner() {};
+      }
+    `
+    const execution = await executeDom(source, {
+      timeoutMs: 2000,
+      maxOutputBytes: 4096,
+      capabilities: { dom: true },
+      probes: probesForChecks(checks),
+    })
+    return { executionLogs: execution.logs, outcomes: evaluateChecks(checks, execution) }
+  }, { domUrl: domRunnerUrl, evalUrl: evaluatorsUrl })
+
+  expect(outcomes.executionLogs).toEqual(['top'])
+  expect(outcomes.outcomes[0]).toMatchObject({ status: 'passed', passed: true })
+  expect(outcomes.outcomes[1]).toMatchObject({ status: 'failed', actual: { kind: 'undefined' }, logs: ['case 1'] })
+  expect(outcomes.outcomes[2]).toMatchObject({ status: 'error', error: { name: 'TypeError', message: 'TypeError: dom boom' }, logs: ['case 2'] })
+  expect(outcomes.outcomes[3]).toMatchObject({ status: 'failed', actual: { kind: 'function', name: 'inner' }, logs: ['case 3'] })
+})
+
 test('creating an account merges local progress once without sending XP', async ({ page }) => {
   await page.route('**/auth/me', (route) => route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'Unauthorized' }) }))
   await page.route('**/auth/register', (route) => route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ data: { id: 'u1', email: 'learner@example.com', displayName: 'Learner', createdAt: new Date().toISOString() } }) }))

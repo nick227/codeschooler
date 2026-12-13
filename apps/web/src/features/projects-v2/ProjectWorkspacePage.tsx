@@ -84,7 +84,7 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
   const guide = usePaneResize(320, 240, 460, 'x', { storageKey: 'project-guide' })
   const files = usePaneResize(280, 160, 340, 'x', { storageKey: 'project-files' })
   const preview = usePaneResize(380, 260, 900, 'x', { invert: true, storageKey: 'project-preview' })
-  const consolePane = usePaneResize(150, 72, 360, 'y', { storageKey: 'project-console' })
+  const consolePane = usePaneResize(240, 72, 360, 'y', { storageKey: 'project-console' })
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>('code')
   const [output, setOutput] = useState<'results' | 'console' | null>(null)
   const previousCheck = useRef('')
@@ -97,7 +97,20 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
     previousCheck.current = `${milestone.id}:${milestoneState.phase}`
   }, [milestone.id, milestoneState.phase])
   const failedCount = milestoneState.outcomes.filter((outcome) => !outcome.passed).length
-  const resultLabel = milestoneState.phase === 'checking' ? 'Submitting…' : failedCount ? `${failedCount} failed` : milestoneState.phase === 'complete' ? 'Passed' : milestoneState.phase === 'feedback' ? 'Needs attention' : milestoneState.outcomes.length ? 'Previous checks' : ''
+  const blocked = milestoneState.evaluationStatus === 'blocked-runtime'
+  const resultLabel = milestoneState.phase === 'checking'
+    ? 'Submitting…'
+    : blocked
+      ? 'Blocked'
+      : failedCount
+        ? `${failedCount} failed${milestoneState.isStale ? ' (outdated)' : ''}`
+        : milestoneState.phase === 'complete'
+          ? 'Passed'
+          : milestoneState.phase === 'feedback'
+            ? 'Needs attention'
+            : milestoneState.outcomes.length
+              ? (milestoneState.isStale ? 'Previous checks (outdated)' : 'Previous checks')
+              : ''
   const [expanded, setExpanded] = useState(false)
   const { root, bounds, filesOpen, guideHidden, previewHidden, setPreference } = useProjectLayout(expanded)
   const setFilesOpen = (value: boolean) => setPreference('filesOpen', value)
@@ -264,7 +277,7 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
         </div>
           <div className="action-dock project-action-dock" aria-label="Project actions">
             <div className="project-output-actions">
-              <button type="button" className={`text-button${failedCount || milestoneState.phase === 'feedback' ? ' has-failure' : ''}`} data-output="results" aria-controls="project-output-results" aria-expanded={output === 'results'} onClick={() => setOutput(output === 'results' ? null : 'results')}>Results{resultLabel ? ` · ${resultLabel}` : ''}</button>
+              <button type="button" className={`text-button${failedCount || blocked || milestoneState.phase === 'feedback' ? ' has-failure' : ''}`} data-output="results" aria-controls="project-output-results" aria-expanded={output === 'results'} onClick={() => setOutput(output === 'results' ? null : 'results')}>Results{resultLabel ? ` · ${resultLabel}` : ''}</button>
               <button type="button" className="text-button" data-output="console" aria-controls="project-output-console" aria-expanded={output === 'console'} onClick={() => setOutput(output === 'console' ? null : 'console')}>Console ({controller.consoleEntries.length}){lastError ? ' · errors' : ''}</button>
               <span className="sr-only" role="status">{resultLabel}</span>
             </div>

@@ -40,7 +40,7 @@ export function ChallengeWorkspace({
   const { state } = controller
   const returnTo = returnToOverride ?? `/learn/${trackId}/${sectionId}`
   const rail = usePaneResize(340, 260, 480, 'x')
-  const dock = usePaneResize(250, 140, 460, 'y', { storageKey: 'workspace-diagnostics-dock' })
+  const dock = usePaneResize(310, 140, 520, 'y', { storageKey: 'workspace-diagnostics-dock' })
   const [dockCollapsed, setDockCollapsed] = useState(false)
 
   const reveal = () => {

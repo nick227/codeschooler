@@ -57,8 +57,8 @@ function readDirectoryFiles(root: string, mountAt = '/'): ProjectFile[] {
   return files.sort((left, right) => left.path.localeCompare(right.path))
 }
 
-export function readProjectTree(treeName: string): ProjectTree {
-  const root = join(CONTENT_ROOT, PROJECT_TREES_DIR, treeName)
+export function readProjectTree(treeName: string, contentRoot = CONTENT_ROOT): ProjectTree {
+  const root = join(contentRoot, PROJECT_TREES_DIR, treeName)
   if (!existsSync(root)) throw new Error(`Project tree "${treeName}" not found at content/${PROJECT_TREES_DIR}/${treeName}`)
   const solutionsRoot = join(root, 'solutions')
   const solutions: Record<string, ProjectFile[]> = {}
@@ -79,10 +79,10 @@ type RawRecord = Record<string, unknown>
 const isRecord = (value: unknown): value is RawRecord => typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /** Raw-YAML pass for application projects: load trees and inject derived challenge fields before Zod parsing. */
-export function prepareApplicationProjectRaw(raw: unknown): unknown {
+export function prepareApplicationProjectRaw(raw: unknown, contentRoot = CONTENT_ROOT): unknown {
   if (!isRecord(raw) || !isRecord(raw.application) || typeof raw.application.tree !== 'string') return raw
   const application = raw.application as RawRecord
-  const tree = readProjectTree(application.tree as string)
+  const tree = readProjectTree(application.tree as string, contentRoot)
   const runtime = isRecord(application.runtime) ? application.runtime : {}
   const entry = isRecord(application.entry) ? application.entry : {}
   const definition: ProjectRuntimeDefinition = {

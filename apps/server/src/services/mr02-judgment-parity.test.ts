@@ -4,7 +4,8 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { Challenge } from '@code-trainer/content-schema'
-import { checkCallExpression, probesForChecks } from '@code-trainer/evaluators'
+import { checkCallExpression, evaluateChecks, probesForChecks } from '@code-trainer/evaluators'
+import { buildProgram, type ExecutionResult } from '@code-trainer/language-javascript'
 import { AuthoritativeEvaluationService } from './AuthoritativeEvaluationService'
 
 const functionReturnsChallenge = {
@@ -74,5 +75,80 @@ describe('MR02 Judgment parity (server authority)', () => {
   it('Submission Judgment uses authored Checks only — authoring fixtures stay private', () => {
     expect(functionReturnsChallenge.checks).toHaveLength(1)
     expect(functionReturnsChallenge).toHaveProperty('authoring')
+  })
+
+  it('produces identical enriched outcomes, errors, and isolated per-test logs across browser Worker wrap and QuickJS authority', async () => {
+    const parityChallenge = {
+      ...functionReturnsChallenge,
+      id: 'mr02-enriched-parity',
+      checks: [
+        { type: 'outputEquals' as const, value: 'top' },
+        { type: 'functionReturns' as const, name: 'countKeys', args: [{ a: 1, b: 2 }], value: 2 },
+        { type: 'functionReturns' as const, name: 'countKeys', args: [null], value: 0 },
+        { type: 'functionReturns' as const, name: 'countKeys', args: [{}], value: 0 },
+      ],
+    } as Challenge
+
+    const runBrowserWrap = async (source: string) => {
+      const program = buildProgram(source, probesForChecks(parityChallenge.checks), {
+        maxOutputBytes: parityChallenge.runtime.maxOutputBytes,
+      })
+      const fn = new Function(program) as () => Promise<{
+        logs: string[]
+        probes: ExecutionResult['probes']
+        outputTruncated: boolean
+        runtimeError?: string
+      }>
+      const raw = await fn()
+      const execution: ExecutionResult = {
+        success: raw.runtimeError === undefined,
+        logs: raw.logs,
+        probes: raw.probes,
+        durationMs: 0,
+        outputTruncated: raw.outputTruncated,
+        ...(raw.runtimeError ? { error: { message: raw.runtimeError, raw: raw.runtimeError } } : {}),
+      }
+      return { execution, outcomes: evaluateChecks(parityChallenge.checks, execution) }
+    }
+
+    // 1. Wrong return value (string vs number), thrown TypeError, undefined, and isolated per-test logs
+    const sourceA = `
+      console.log("top");
+      function countKeys(obj) {
+        console.log("arg:", JSON.stringify(obj));
+        if (obj === null) throw new TypeError("cannot read null");
+        if (Object.keys(obj).length === 2) return "2";
+        return undefined;
+      }
+    `
+    const serverA = await service.check(sourceA, parityChallenge)
+    const browserA = await runBrowserWrap(sourceA)
+
+    expect(serverA.execution.logs).toEqual(['top'])
+    expect(browserA.execution.logs).toEqual(['top'])
+    expect(serverA.outcomes).toEqual(browserA.outcomes)
+    expect(serverA.outcomes[0]).toMatchObject({ status: 'passed', passed: true })
+    expect(serverA.outcomes[1]).toMatchObject({
+      status: 'failed',
+      passed: false,
+      failureReason: 'wrong-value',
+      expected: { kind: 'number', value: 2 },
+      actual: { kind: 'string', value: '2' },
+      logs: ['arg: {"a":1,"b":2}'],
+    })
+    expect(serverA.outcomes[2]).toMatchObject({
+      status: 'error',
+      passed: false,
+      failureReason: 'runtime-error',
+      error: { name: 'TypeError', message: 'TypeError: cannot read null' },
+      logs: ['arg: null'],
+    })
+    expect(serverA.outcomes[3]).toMatchObject({
+      status: 'failed',
+      passed: false,
+      failureReason: 'wrong-value',
+      actual: { kind: 'undefined' },
+      logs: ['arg: {}'],
+    })
   })
 })

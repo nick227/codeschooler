@@ -28,7 +28,7 @@ export function DiagnosticsDock({
   challenge,
   state,
   isStale = false,
-  height = 250,
+  height = 310,
   collapsed = false,
   onToggleCollapse,
   onExpand,

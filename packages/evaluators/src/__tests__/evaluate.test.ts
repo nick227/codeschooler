@@ -128,6 +128,29 @@ describe('evaluator registry', () => {
     expect(outcomes[0]?.passed).toBe(false)
   })
 
+  it('keeps per-test logs isolated from outputEquals and from other test cases', () => {
+    const checks: ChallengeCheck[] = [
+      { type: 'outputEquals', value: 'top' },
+      { type: 'functionReturns', name: 'double', args: [2], value: 4 },
+      { type: 'functionReturns', name: 'double', args: [3], value: 6 },
+    ]
+    const outcomes = evaluateChecks(
+      checks,
+      execution({
+        logs: ['top'],
+        probes: {
+          'typeof double': { ok: true, value: 'function' },
+          'double(2)': { ok: true, value: 3, snapshot: snapshotValue(3), logs: ['in 2'] },
+          'double(3)': { ok: true, value: 6, snapshot: snapshotValue(6), logs: ['in 3'] },
+        },
+      }),
+    )
+    expect(outcomes[0]).toMatchObject({ status: 'passed', passed: true })
+    expect(outcomes[0]?.logs).toBeUndefined()
+    expect(outcomes[1]).toMatchObject({ status: 'failed', logs: ['in 2'] })
+    expect(outcomes[2]).toMatchObject({ status: 'passed', logs: ['in 3'] })
+  })
+
   it('never completes an empty evaluator set', () => {
     expect(isComplete([])).toBe(false)
   })
