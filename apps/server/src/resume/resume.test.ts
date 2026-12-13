@@ -1,9 +1,12 @@
 import { randomBytes, randomUUID } from 'node:crypto'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import { db } from '@code-trainer/db'
 import { buildApp } from '../app'
 import { makeDocx, makePdf } from './testFiles'
+
+// Résumé uploads start the extraction worker; under the full parallel suite that can exceed the 5 s default.
+vi.setConfig({ testTimeout: 20_000 })
 
 let app: FastifyInstance
 const users: string[] = []

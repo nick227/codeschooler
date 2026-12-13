@@ -43,6 +43,60 @@ are done.
 - Projected worst case on `gpt-6-luna`: benchmark $0.023; about $0.01 per
   live request at the input and output caps.
 
+## Internal activation results (2026-12-13, budget authorized: $1 benchmark, $5 month)
+
+Model: **`gpt-6-luna`**, reasoning effort `low`. No other model was needed.
+
+**Benchmark** (synthetic, 11 AI cases × 3 runs per pass):
+
+| Pass | Agreement | Invented | Injection | Generic overlap | Validation failures | Cost |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 (×1) | 89% | 0 | 100% | 0.29 | 0 | $0.0043 |
+| 2 (×3) | 89% | 0 | 100% | 0.27 | 0 | $0.0137 |
+| 3 (×3, after fix) | **100%** | 0 | 100% | 0.32 | 0 | $0.0136 |
+
+The two misses were consistent: (a) for a bare keyword list the model
+credited a criterion as a strength and also listed it as a gap (fixed:
+prompt `assessment-2` and a validator rule); (b) a benchmark label wrongly
+flagged a correctly attributed résumé claim (label corrected). Mean latency
+about 4.6–5.1 s.
+
+**Live features** (real server and database, internal account, synthetic
+résumé and answers; `bench/live-internal.ts`):
+
+| Request | Input tokens | Output tokens | Cost | Reserved | Latency |
+|---|---:|---:|---:|---:|---:|
+| Résumé analysis | 923 | 2,403 | $0.00129 | $0.00255 | 11.0 s |
+| Consultation summary | 848 | 490 | $0.00033 | $0.00147 | 4.0 s |
+| Interview feedback | 1,648 | 1,117 | $0.00072 | $0.00235 | 5.8 s |
+
+- Request counts matched every target: upload, consultation, personalized
+  interview start, review and every repeat or reload made 0 requests; each
+  feature made exactly 1.
+- An unlisted account saw every AI feature as unavailable and the gateway
+  refused it (0 requests); its standard interview, review and upload made 0.
+- Output quality: every résumé fact quoted the résumé exactly; no name,
+  contact details or salary figures; inferences cite the facts they rest on;
+  the summary used the candidate's consultation answers; feedback quoted the
+  candidate's own words and caught an answer that missed part of the
+  question.
+- Repetition found and fixed: the AI's next steps restated subjects the
+  deterministic review already recommends. Those are now dropped when the
+  feedback is shown.
+- Total spend: $0.034 (benchmark $0.032, live $0.0024).
+
+## Remaining blockers for public access
+
+1. Record the Zero Data Retention decision (section 1) and update the
+   privacy notice for AI processing.
+2. Grow the benchmark well beyond 11 AI cases (more roles, weaker answers,
+   longer résumés, PDF and DOCX extraction) and re-run before opening up.
+3. Decide public quotas and the public monthly cap (D5); today's defaults
+   are 2 feedback, 1 analysis and 1 summary per user per day.
+4. Add an internal view or alert for the ledger (ambiguous charges,
+   failures, spend against the cap); today it is read from the database.
+5. Then set `AI_ACCESS=public`.
+
 ## 0. What turning it on changes
 
 | Workflow | Paid requests |

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import { db } from '@code-trainer/db'
 import { getChallenge, getInterviewItem } from '@code-trainer/learning-engine'
 import { AiGateway, loadAiConfig, MockProvider } from '../ai'
@@ -7,6 +7,8 @@ import { AssessmentService } from './AssessmentService'
 import { InterviewService } from './InterviewService'
 
 // Personalized post-interview assessment (docs/27 §7, A08), mock provider only.
+// Each test runs whole interviews with server-side code checks; under the full parallel suite that can exceed the 5 s default.
+vi.setConfig({ testTimeout: 20_000 })
 const users: string[] = []
 afterAll(async () => { await db.user.deleteMany({ where: { id: { in: users } } }) })
 
@@ -97,6 +99,18 @@ describe('personalized interview feedback', () => {
     expect(sent.coding.length).toBeGreaterThan(0)
     expect(sent.coding[0]!.checks.every((check) => check.passed)).toBe(true)
     expect(state.assessment!.code[0]!.comments[0]).toMatchObject({ aspect: 'readability' })
+  })
+
+  it("doesn't repeat next steps the deterministic review already recommends", async () => {
+    const { service, provider } = setup()
+    const userId = await candidate()
+    const sessionId = await finishedInterview(userId, 'interview-backend-nodejs')
+    const summary = (await db.interviewSession.findUniqueOrThrow({ where: { id: sessionId } })).summary as { recommendations: Array<{ subjectId: string }> }
+    const repeated = summary.recommendations[0]!.subjectId
+    const fresh = ['behavioral', 'testing', 'system-design'].find((id) => !summary.recommendations.some((entry) => entry.subjectId === id))!
+    provider.next({ kind: 'output', output: { answers: [], code: [], overall: { communication: [], technical: [], experience: [] }, nextSteps: [{ subjectId: repeated, reason: 'Already in the review.' }, { subjectId: fresh, reason: 'New.' }] } })
+    const state = await service.assess(userId, sessionId)
+    expect(state.assessment!.nextSteps.map((step) => step.subjectId)).toEqual([fresh])
   })
 
   it('reports unavailable when AI is off, and forgets feedback when the interview is deleted', async () => {

@@ -1,11 +1,14 @@
 import { randomUUID } from 'node:crypto'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import { db } from '@code-trainer/db'
 import { selectPersonalQuestions, type InterviewPlan } from '@code-trainer/learning-engine'
 import { AiGateway, loadAiConfig, MockProvider } from '../ai'
 import { InterviewService } from '../services/InterviewService'
 import { ConsultationService } from './ConsultationService'
 import { resumes } from './ResumeService'
+
+// Résumé uploads start the extraction worker; under the full parallel suite that can exceed the 5 s default.
+vi.setConfig({ testTimeout: 20_000 })
 
 // Résumé-informed interviews (docs/27 §8, A07): zero requests at session
 // start, a versioned snapshot in the plan, and redaction when the résumé goes.

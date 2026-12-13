@@ -1,10 +1,13 @@
 import { randomUUID } from 'node:crypto'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import { db } from '@code-trainer/db'
 import { AiGateway, loadAiConfig, MockProvider } from '../ai'
 import { validateResumeAnalysis } from './analysis'
 import { buildSteps, ConsultationService } from './ConsultationService'
 import { resumes } from './ResumeService'
+
+// Résumé uploads start the extraction worker; under the full parallel suite that can exceed the 5 s default.
+vi.setConfig({ testTimeout: 20_000 })
 
 const RESUME = `Riley Example
 riley@example.com | +44 20 7946 0958

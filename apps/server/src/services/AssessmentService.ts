@@ -108,7 +108,7 @@ export class AssessmentService {
     return { evidence, questions, includesResume }
   }
 
-  private view(value: Assessment, createdAt: Date, demo: boolean, evidence: AssessmentEvidence, questions: Map<string, string>): AssessmentView {
+  private view(value: Assessment, createdAt: Date, demo: boolean, evidence: AssessmentEvidence, questions: Map<string, string>, alreadyRecommended: Set<string> = new Set()): AssessmentView {
     const ids = [...questions.keys()]
     const order = (id: string) => (ids.indexOf(id) + ids.length + 1) % (ids.length + 1)
     const criteria = new Map(evidence.discussion.map((entry) => [entry.itemId, new Map(entry.criteria.map((criterion) => [criterion.id, criterion.point]))]))
@@ -126,7 +126,8 @@ export class AssessmentService {
       })),
       code: value.code.map((entry) => ({ itemId: entry.itemId, task: questions.get(entry.itemId) ?? entry.itemId, comments: entry.comments })),
       overall: value.overall,
-      nextSteps: value.nextSteps.map((step) => ({ ...subjectLinks(step.subjectId), reason: step.reason })),
+      // Subjects the deterministic review already recommends aren't repeated here.
+      nextSteps: value.nextSteps.filter((step) => !alreadyRecommended.has(step.subjectId)).map((step) => ({ ...subjectLinks(step.subjectId), reason: step.reason })),
     }
   }
 
@@ -144,7 +145,7 @@ export class AssessmentService {
       dailyQuota: gateway.policy('interview-assessment').dailyQuota,
       ineligible: session.status !== 'COMPLETED' ? 'not-completed' : evidence.discussion.length + evidence.coding.length === 0 ? 'nothing-to-assess' : null,
       includesResume,
-      assessment: cached ? this.view(cached.value, cached.createdAt, demo, evidence, questions) : null,
+      assessment: cached ? this.view(cached.value, cached.createdAt, demo, evidence, questions, new Set(((session.summary as { recommendations?: Array<{ subjectId: string }> } | null)?.recommendations ?? []).map((entry) => entry.subjectId))) : null,
     }
   }
 
