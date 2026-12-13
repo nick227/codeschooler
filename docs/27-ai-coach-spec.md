@@ -1,8 +1,9 @@
 # 27 — AI integration: revised specification (A01)
 
-Status: **approved direction, implementation in progress.** Paid AI stays
+Status: **A01–A09 implemented; A10 acceptance in progress.** Paid AI stays
 disabled. No paid request, benchmark or real-candidate transmission happens
-without explicit authorization (§11).
+without explicit authorization. Activation steps:
+[`28-ai-activation-checklist.md`](28-ai-activation-checklist.md).
 
 This replaces the first I15 draft of this document (commit `9e71155`). The
 decisions below come from the product review of that draft.
@@ -225,7 +226,11 @@ feature service ──▶ AiGateway.run(feature, user, evidence) ──▶ AiPro
 - a `reasoning.effort` setting per feature
 
 Prompts are a stable instruction block followed by delimited untrusted data,
-which keeps the shared prefix cacheable by the provider.
+which keeps the shared prefix cacheable by the provider. The gateway renders
+the evidence into the input itself (a task sentence, then the JSON inside
+`<candidate_data>` delimiters, with any delimiter text in candidate data
+removed), so the size limit and budget reservation measure exactly what is
+sent.
 
 **MockProvider** returns scripted, deterministic structured output derived
 from the input:
@@ -469,7 +474,7 @@ regardless of volume.
 
 ---
 
-## 11. Evaluation and benchmark (prepared, not run)
+## 11. Evaluation and benchmark (built, paid runs not executed)
 
 A synthetic dataset (`apps/server/bench/`) with labelled cases. No real
 candidate data is used.

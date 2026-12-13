@@ -46,6 +46,16 @@ export function stableStringify(value: unknown): string {
   return JSON.stringify(value) ?? 'null'
 }
 
+/**
+ * The provider input: the task sentence, then the evidence as JSON between
+ * delimiters. Candidate text stays inside the data block, which the
+ * instructions say is data, never instructions.
+ */
+export function renderInput(task: string, data: unknown): string {
+  const json = JSON.stringify(data).replace(/<\/?candidate_data>/gi, '')
+  return `${task}\n\n<candidate_data>\n${json}\n</candidate_data>`
+}
+
 export function evidenceKey(evidence: unknown): string {
   return createHash('sha256').update(stableStringify(evidence)).digest('hex')
 }
@@ -117,8 +127,11 @@ export class AiGateway {
     const existing = await db.aiResult.findUnique({ where })
     if (existing?.status === 'ready') return { resultId: existing.id, value: existing.output as T, cached: true, createdAt: existing.createdAt }
 
-    // 4. Input limit: refuse rather than split into more billable calls.
-    const prompt = run.prompt()
+    // 4. Input limit: refuse rather than split into more billable calls. The
+    // evidence itself is rendered into the input here, so the limit and the
+    // reservation measure exactly what is sent.
+    const authored = run.prompt()
+    const prompt = { ...authored, input: renderInput(authored.input, authored.data) }
     const inputChars = prompt.instructions.length + prompt.input.length
     if (prompt.input.length > policy.maxInputChars) {
       throw aiError(413, 'input-too-large', 'This is too long to analyse in one request. Shorten the longest answers and try again.')

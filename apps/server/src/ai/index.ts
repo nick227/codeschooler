@@ -2,7 +2,7 @@ import { AiGateway } from './gateway'
 import { AI_FEATURES, type ConsentScope } from './types'
 
 export * from './types'
-export { AiGateway, evidenceKey, stableStringify } from './gateway'
+export { AiGateway, evidenceKey, renderInput, stableStringify } from './gateway'
 export { loadAiConfig } from './config'
 export { registerMockScript, MockProvider } from './providers/mock'
 
