@@ -28,3 +28,17 @@ describe('keyPointCoverage', () => {
     expect(keyPointCoverage('', points)).toEqual([false, false])
   })
 })
+
+describe('authored interview answers', () => {
+  it('every model answer satisfies its own key-point checklist', async () => {
+    const { getInterviewContent } = await import('@code-trainer/learning-engine')
+    const uncovered: string[] = []
+    for (const item of getInterviewContent().items.values()) {
+      const pairs = item.format === 'short-response' ? [[item.keyPoints!, item.modelAnswer!] as const] : item.format === 'design' ? [[item.wrapUp!.keyPoints, item.wrapUp!.modelAnswer] as const] : []
+      for (const [points, answer] of pairs) {
+        keyPointCoverage(answer, points).forEach((covered, index) => { if (!covered) uncovered.push(`${item.id}: ${points[index]!.point}`) })
+      }
+    }
+    expect(uncovered).toEqual([])
+  })
+})

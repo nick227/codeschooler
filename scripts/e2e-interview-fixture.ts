@@ -1,7 +1,7 @@
 /**
  * Real interview server behaviour for stubbed Playwright specs.
  *   fixture <blueprintId> <seniority> <length> <mode>  → catalog, a deterministic script and correct answers
- *   evaluate | hint | review                           → reads the request body from stdin
+ *   plan | evaluate | hint | review                    → reads the request body from stdin
  * Planning, Judgment (including the QuickJS authority) and review come from
  * the same InterviewService the API uses; nothing touches the database.
  */
@@ -27,6 +27,7 @@ function correctAnswer(itemId: string) {
 async function main() {
   if (command === 'fixture') {
     const [blueprintId, seniority, length, mode] = args as [string, 'mid', 'short', 'mock']
+    if (!blueprintId) return void process.stdout.write(JSON.stringify({ catalog: service.catalog() }))
     // First seed whose plan has a coding item, a written answer and a follow-up that fires on a correct answer.
     for (let seed = 0; seed < 500; seed++) {
       const plan = planInterview({ blueprintId, seniority, length, mode, hints: true, seed: `e2e-${seed}` })
@@ -42,6 +43,7 @@ async function main() {
     throw new Error('no suitable seed')
   }
   const body = input()
+  if (command === 'plan') return void process.stdout.write(JSON.stringify(service.script(service.plan(body))))
   if (command === 'evaluate') return void process.stdout.write(JSON.stringify(await service.evaluate(body.response, body.coach)))
   if (command === 'hint') return void process.stdout.write(JSON.stringify(service.hint(body.itemId, body.level)))
   if (command === 'review') return void process.stdout.write(JSON.stringify(await service.reviewLocal(body)))

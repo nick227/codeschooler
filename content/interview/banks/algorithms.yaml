@@ -1,0 +1,324 @@
+id: bank-algorithms
+title: Algorithms and complexity interview items
+items:
+  - id: iq-algo-complexity-nested
+    format: choice
+    kind: interpretation
+    subjects: [complexity]
+    languages: [javascript]
+    seniority: [junior, mid, senior]
+    interviewer: "What's the time complexity of this function?"
+    code:
+      language: javascript
+      source: |
+        function hasPairWithSum(nums, target) {
+          for (let i = 0; i < nums.length; i++) {
+            for (let j = i + 1; j < nums.length; j++) {
+              if (nums[i] + nums[j] === target) return true
+            }
+          }
+          return false
+        }
+    question:
+      type: multiple-choice
+      prompt: What is the worst-case time complexity?
+      options:
+        - {id: n2, label: "O(n²)"}
+        - {id: n, label: "O(n)"}
+        - {id: nlogn, label: "O(n log n)"}
+        - {id: one, label: "O(1)"}
+      answer:
+        correctOptionIds: [n2]
+        explanation: "Every pair is compared once: about n²/2 comparisons, which is O(n²)."
+    hints:
+      - "How many pairs does the inner loop visit in total?"
+    followUps:
+      - when: correct
+        line: "Good. Could we do better?"
+        item:
+          id: iq-algo-pair-sum-faster
+          format: choice
+          kind: concept
+          subjects: [algorithms]
+          seniority: [junior, mid, senior]
+          interviewer: "How would you make that pair-sum check linear?"
+          question:
+            type: multiple-choice
+            prompt: Which change makes it O(n)?
+            options:
+              - {id: set, label: "Walk once, checking a Set for target − current before adding current"}
+              - {id: sort, label: "Sort first, then use the nested loops"}
+              - {id: break, label: "Break out of the inner loop earlier"}
+            answer:
+              correctOptionIds: [set]
+              explanation: "Set lookups are O(1) on average, so one pass is enough. Sorting plus two pointers also works, in O(n log n)."
+          hints:
+            - "What do you need to remember about the numbers you've already seen?"
+
+  - id: iq-algo-binary-search
+    format: choice
+    kind: concept
+    subjects: [algorithms, complexity]
+    seniority: [junior, mid]
+    interviewer: "When can you use binary search, and how fast is it?"
+    question:
+      type: multiple-choice
+      prompt: What does binary search require, and what is its complexity?
+      options:
+        - {id: sorted, label: "Sorted (or monotonic) data; O(log n)"}
+        - {id: any, label: "Any array; O(log n)"}
+        - {id: sorted-n, label: "Sorted data; O(n)"}
+      answer:
+        correctOptionIds: [sorted]
+        explanation: "Each comparison discards half the remaining range, which only works when order tells you which half to keep."
+    hints:
+      - "Each step throws away half the candidates. What makes that safe?"
+
+  - id: iq-algo-sliding-window
+    format: choice
+    kind: concept
+    subjects: [algorithms]
+    seniority: [mid, senior, staff]
+    interviewer: "Find the length of the longest substring without repeating characters. Which technique fits best?"
+    question:
+      type: multiple-choice
+      prompt: Which technique solves this in linear time?
+      options:
+        - {id: window, label: "A sliding window with a map of last-seen positions"}
+        - {id: brute, label: "Check every substring"}
+        - {id: dp, label: "A 2D dynamic-programming table"}
+        - {id: sort, label: "Sort the characters first"}
+      answer:
+        correctOptionIds: [window]
+        explanation: "Grow the window to the right, and when a character repeats, jump the left edge past its last position. Each index moves forward at most once."
+    hints:
+      - "Keep a range that is always valid, and adjust its left edge when it breaks."
+
+  - id: iq-algo-bfs-shortest
+    format: choice
+    kind: concept
+    subjects: [algorithms]
+    seniority: [mid, senior, staff]
+    interviewer: "In a grid maze where every move costs the same, what finds the fewest moves to the exit?"
+    question:
+      type: multiple-choice
+      prompt: Which algorithm finds the shortest path in an unweighted grid?
+      options:
+        - {id: bfs, label: "Breadth-first search"}
+        - {id: dfs, label: "Depth-first search"}
+        - {id: greedy, label: "Always step towards the exit"}
+      answer:
+        correctOptionIds: [bfs]
+        explanation: "BFS explores in rings of equal distance, so the first time it reaches the exit is via a shortest path. DFS can find a long path first."
+    hints:
+      - "Which search visits everything one step away before anything two steps away?"
+
+  - id: iq-algo-dp-recognise
+    format: choice
+    kind: concept
+    subjects: [algorithms]
+    seniority: [mid, senior, staff]
+    interviewer: "What's the signal that a problem is a good fit for dynamic programming?"
+    question:
+      type: multiple-select
+      prompt: Which properties suggest dynamic programming? Select all that apply.
+      options:
+        - {id: overlap, label: "Overlapping subproblems that a naive recursion solves repeatedly"}
+        - {id: optimal, label: "Optimal substructure: the best answer is built from best answers to smaller problems"}
+        - {id: sorted, label: "The input is sorted"}
+        - {id: graph, label: "The input is a graph"}
+      answer:
+        correctOptionIds: [overlap, optimal]
+        explanation: "Memoising overlapping subproblems turns exponential recursion into polynomial time, and optimal substructure makes the recurrence correct."
+    hints:
+      - "Think of naive recursive Fibonacci."
+
+  - id: iq-algo-heap-topk
+    format: choice
+    kind: concept
+    subjects: [algorithms, complexity]
+    seniority: [mid, senior, staff]
+    interviewer: "You need the 10 largest values from a stream of millions. What's an efficient approach?"
+    question:
+      type: multiple-choice
+      prompt: How do you keep the top k of a large stream?
+      options:
+        - {id: minheap, label: "A min-heap of size k, replacing the smallest when a bigger value arrives"}
+        - {id: sortall, label: "Store everything and sort at the end"}
+        - {id: maxheap, label: "A max-heap of every value"}
+      answer:
+        correctOptionIds: [minheap]
+        explanation: "The heap never exceeds k items, so each value costs O(log k) and memory stays O(k)."
+    hints:
+      - "You only need to remember k values at any time."
+
+  - id: iq-algo-review-includes
+    format: choice
+    kind: code-review
+    subjects: [complexity]
+    languages: [javascript]
+    seniority: [junior, mid, senior]
+    interviewer: "This dedupe helper is slow on large lists. What's your review comment?"
+    code:
+      language: javascript
+      source: |
+        function unique(items) {
+          const result = []
+          for (const item of items) {
+            if (!result.includes(item)) result.push(item)
+          }
+          return result
+        }
+    question:
+      type: multiple-choice
+      prompt: What would you suggest?
+      options:
+        - {id: set, label: "includes() scans the array each time, so this is O(n²); track seen values in a Set"}
+        - {id: foreach, label: "Use forEach instead of for…of"}
+        - {id: fine, label: "It's already O(n)"}
+      answer:
+        correctOptionIds: [set]
+        explanation: "result.includes is linear, inside a linear loop. A Set gives O(1) membership checks, or simply [...new Set(items)]."
+    hints:
+      - "What does includes() cost?"
+
+  - id: iq-algo-review-sort-numbers
+    format: choice
+    kind: code-review
+    subjects: [collections, algorithms]
+    languages: [javascript]
+    seniority: [junior, mid]
+    interviewer: "A test fails: [10, 9, 1].sort() didn't give [1, 9, 10]. What's going on?"
+    code:
+      language: javascript
+      source: |
+        const scores = [10, 9, 1]
+        scores.sort()
+        console.log(scores)
+    question:
+      type: multiple-choice
+      prompt: Why is the order wrong, and what is the fix?
+      options:
+        - {id: compare, label: "Default sort compares strings; pass (a, b) => a - b"}
+        - {id: reverse, label: "sort() is descending; call reverse()"}
+        - {id: copy, label: "sort() doesn't change the array; use the return value"}
+      answer:
+        correctOptionIds: [compare]
+        explanation: "Without a comparator, sort converts values to strings, so '10' comes before '9'. It also sorts in place."
+    hints:
+      - "How does '10' compare to '9' as text?"
+
+  - id: iq-algo-interpret-recursion
+    format: choice
+    kind: interpretation
+    subjects: [algorithms, functions-scope]
+    languages: [javascript]
+    seniority: [junior, mid]
+    interviewer: "What does this log?"
+    code:
+      language: javascript
+      source: |
+        function f(n) {
+          if (n <= 1) return 1
+          return n * f(n - 1)
+        }
+        console.log(f(4))
+    question:
+      type: predict-output
+      prompt: What is logged?
+      options:
+        - {id: twenty-four, label: "24"}
+        - {id: ten, label: "10"}
+        - {id: four, label: "4"}
+        - {id: stack, label: "A stack overflow error"}
+      answer:
+        correctOptionIds: [twenty-four]
+        explanation: "f is factorial: 4 × 3 × 2 × 1 = 24. The base case stops the recursion at 1."
+    hints:
+      - "Write out f(4) = 4 × f(3) and keep going."
+
+  - id: iq-algo-interpret-memo
+    format: choice
+    kind: interpretation
+    subjects: [algorithms, complexity]
+    languages: [javascript]
+    seniority: [mid, senior]
+    interviewer: "What's the time complexity of fib(n) with this cache?"
+    code:
+      language: javascript
+      source: |
+        const memo = new Map()
+        function fib(n) {
+          if (n < 2) return n
+          if (memo.has(n)) return memo.get(n)
+          const value = fib(n - 1) + fib(n - 2)
+          memo.set(n, value)
+          return value
+        }
+    question:
+      type: multiple-choice
+      prompt: What is the time complexity?
+      options:
+        - {id: n, label: "O(n)"}
+        - {id: exp, label: "O(2ⁿ)"}
+        - {id: n2, label: "O(n²)"}
+      answer:
+        correctOptionIds: [n]
+        explanation: "Each n from 2 to n is computed once and then read from the cache, so the work is linear."
+    hints:
+      - "How many times is fib(k) actually computed for each k?"
+
+  - id: iq-algo-short-approach
+    format: short-response
+    subjects: [algorithms]
+    seniority: [junior, mid, senior, staff]
+    estMinutes: 3
+    interviewer: "Walk me through how you approach a coding problem you haven't seen before."
+    keyPoints:
+      - {point: "Clarify the problem, inputs and edge cases with examples", terms: [clarif, question, example, edge case, input, constraint]}
+      - {point: "Start with a simple or brute-force solution", terms: [brute, simple, naive, straightforward, first solution, working solution]}
+      - {point: "Analyse complexity and optimise", terms: [complexity, big o, optimi, faster, improve]}
+      - {point: "Test with cases, including edge cases", terms: [test, walk through, dry run, trace, verify]}
+    modelAnswer: >-
+      I restate the problem and ask about input size and edge cases, working
+      through a small example. Then I get a straightforward solution working
+      and state its complexity, look for a better data structure or pattern
+      to optimise it, and finally walk through test cases, including empty
+      and boundary inputs.
+    hints:
+      - "Think about what you do before, during and after writing code."
+
+  - id: iq-algo-short-tradeoff
+    format: short-response
+    subjects: [complexity]
+    seniority: [mid, senior, staff]
+    estMinutes: 3
+    interviewer: "Give me an example of trading memory for speed, and when you wouldn't."
+    keyPoints:
+      - {point: "A concrete example (hash map / set lookup, memoisation, cache, index)", terms: [hash, map, set, memo, cache, index, lookup table]}
+      - {point: "Faster time at the cost of extra space", terms: [space, memory, faster, time, o(n)]}
+      - {point: "When not to (memory limits, small inputs, data that changes)", terms: [limit, small, constrain, stale, embedded, mobile, not worth]}
+    modelAnswer: >-
+      Using a Set to check for duplicates turns an O(n²) scan into O(n) time
+      at the cost of O(n) memory; memoisation does the same for repeated
+      calculations. I wouldn't when memory is tight, when inputs are tiny
+      and the simple version is clearer, or when cached data goes stale.
+    hints:
+      - "Think of a data structure that makes lookups O(1)."
+
+  - id: iq-algo-short-big-o
+    format: short-response
+    subjects: [complexity]
+    seniority: [junior, mid]
+    estMinutes: 3
+    interviewer: "In your own words, what does Big O notation tell us?"
+    keyPoints:
+      - {point: "How cost grows as input size grows", terms: [grow, input size, scale, as n, increases]}
+      - {point: "Usually the worst case, ignoring constants", terms: [worst, upper bound, constant, drop, dominant]}
+      - {point: "An example such as O(1), O(n) or O(n²)", terms: ["o(1)", "o(n)", "o(n²)", "o(n^2)", "o(log n)", linear, quadratic, constant time]}
+    modelAnswer: >-
+      Big O describes how an algorithm's time or memory grows as the input
+      grows, usually as an upper bound on the worst case, ignoring constant
+      factors. A loop over the input is O(n); comparing every pair is O(n²).
+    hints:
+      - "It's about growth, not exact milliseconds."

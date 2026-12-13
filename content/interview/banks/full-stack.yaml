@@ -1,0 +1,437 @@
+id: bank-full-stack
+title: Full stack interview items (HTTP, data, security)
+items:
+  # ── HTTP and APIs ───────────────────────────────────────────────────────
+  - id: iq-fs-idempotency-keys
+    format: choice
+    kind: concept
+    subjects: [http-apis]
+    seniority: [mid, senior, staff]
+    interviewer: "A payments endpoint occasionally charges customers twice when the mobile app retries on a flaky connection. Which approach best prevents duplicate transactions?"
+    question:
+      type: multiple-choice
+      prompt: Which approach best prevents duplicate API transactions?
+      options:
+        - {id: throttle, label: "Client-side request throttling"}
+        - {id: idempotency, label: "Idempotency keys stored with a database uniqueness constraint"}
+        - {id: timeout, label: "Increasing the request timeout"}
+        - {id: cache, label: "Caching every API response"}
+      answer:
+        correctOptionIds: [idempotency]
+        explanation: >-
+          The client sends the same idempotency key with every retry of one
+          logical request. The server records the key with a unique constraint,
+          so a retry finds the existing result instead of charging again.
+          Throttling and longer timeouts reduce retries but cannot stop them.
+    hints:
+      - "Retries will always happen. How can the server recognise a retry?"
+    followUps:
+      - when: correct
+        line: "Right. One detail on that."
+        item:
+          id: iq-fs-idempotency-replay
+          format: choice
+          kind: concept
+          subjects: [http-apis]
+          seniority: [mid, senior, staff]
+          interviewer: "A retry arrives with a key the server has already completed. What should it return?"
+          question:
+            type: multiple-choice
+            prompt: What should the server return for a completed idempotency key?
+            options:
+              - {id: stored, label: "The stored response from the first attempt"}
+              - {id: conflict, label: "409 Conflict, so the client knows it was a duplicate"}
+              - {id: rerun, label: "Run the charge again and return the new result"}
+            answer:
+              correctOptionIds: [stored]
+              explanation: >-
+                Returning the original response makes the retry
+                indistinguishable from the first success, which is what the
+                client needs. A 409 forces every client to handle a special
+                case for what was actually a success.
+          hints:
+            - "From the client's point of view, did the request succeed?"
+
+  - id: iq-fs-status-created
+    format: choice
+    kind: concept
+    subjects: [http-apis]
+    seniority: [junior, mid]
+    interviewer: "A POST to /tasks successfully creates a new task. What's the most appropriate response?"
+    question:
+      type: multiple-choice
+      prompt: What should a successful POST that creates a resource return?
+      options:
+        - {id: created, label: "201 Created, with the new task and a Location header"}
+        - {id: ok, label: "200 OK with an empty body"}
+        - {id: accepted, label: "202 Accepted"}
+        - {id: nocontent, label: "204 No Content"}
+      answer:
+        correctOptionIds: [created]
+        explanation: "201 tells the client a resource now exists, and Location says where. 202 means the work was only queued."
+    hints:
+      - "Something new now exists on the server."
+
+  - id: iq-fs-status-401-403
+    format: choice
+    kind: concept
+    subjects: [http-apis, security]
+    seniority: [junior, mid, senior]
+    interviewer: "A signed-in user asks for another customer's invoice. Should the API answer 401 or 403?"
+    question:
+      type: multiple-choice
+      prompt: A signed-in user requests a resource they may not access. Which status fits?
+      options:
+        - {id: forbidden, label: "403 Forbidden: we know who you are, and you can't have this"}
+        - {id: unauthorized, label: "401 Unauthorized: sign in again"}
+        - {id: badrequest, label: "400 Bad Request"}
+      answer:
+        correctOptionIds: [forbidden]
+        explanation: >-
+          401 means the request isn't authenticated at all. 403 means the
+          caller is known but not allowed. Some APIs return 404 instead so they
+          don't reveal that the invoice exists.
+    hints:
+      - "Is the problem who they are, or what they're allowed to do?"
+
+  - id: iq-fs-put-patch
+    format: choice
+    kind: concept
+    subjects: [http-apis]
+    seniority: [junior, mid]
+    interviewer: "What's the difference between PUT and PATCH when updating a user's profile?"
+    question:
+      type: multiple-choice
+      prompt: How do PUT and PATCH differ?
+      options:
+        - {id: replace, label: "PUT replaces the whole resource; PATCH changes only the fields sent"}
+        - {id: same, label: "They are interchangeable names for the same thing"}
+        - {id: create, label: "PUT can only create; PATCH can only update"}
+      answer:
+        correctOptionIds: [replace]
+        explanation: "PUT sends the full new representation and is idempotent. PATCH sends a partial change."
+    hints:
+      - "Think about what happens to fields you leave out."
+
+  - id: iq-fs-pagination
+    format: choice
+    kind: concept
+    subjects: [http-apis, databases]
+    seniority: [mid, senior, staff]
+    interviewer: "Our activity feed uses ?page=40&size=20 and users report duplicated and skipped items while new activity streams in. What would you change?"
+    question:
+      type: multiple-choice
+      prompt: Which pagination fixes duplicates and skips in a fast-changing list?
+      options:
+        - {id: cursor, label: "Cursor pagination: return items after the last seen (created_at, id)"}
+        - {id: bigger, label: "Increase the page size to 100"}
+        - {id: cache, label: "Cache each page for five minutes"}
+      answer:
+        correctOptionIds: [cursor]
+        explanation: >-
+          Offsets shift when rows are inserted, so pages overlap or skip.
+          A cursor anchors to the last item seen, and with an index on the
+          cursor columns it also stays fast deep into the list.
+    hints:
+      - "What happens to page 40 when ten new items are inserted at the top?"
+
+  # ── Data ────────────────────────────────────────────────────────────────
+  - id: iq-fs-transaction
+    format: choice
+    kind: concept
+    subjects: [databases]
+    seniority: [junior, mid, senior]
+    interviewer: "Transferring money means debiting one account and crediting another. How do you make sure we never do only half?"
+    question:
+      type: multiple-choice
+      prompt: How do you guarantee both updates happen or neither does?
+      options:
+        - {id: transaction, label: "Run both updates in one database transaction"}
+        - {id: order, label: "Always run the credit first"}
+        - {id: retry, label: "Retry the second update until it succeeds"}
+      answer:
+        correctOptionIds: [transaction]
+        explanation: "A transaction is atomic: if anything fails, both changes roll back together."
+    hints:
+      - "Which database feature gives you all-or-nothing?"
+
+  - id: iq-fs-index-choice
+    format: choice
+    kind: concept
+    subjects: [databases, complexity]
+    seniority: [mid, senior, staff]
+    interviewer: "This query is slow on a large table: SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC LIMIT 20. Which index helps most?"
+    code:
+      language: sql
+      source: |
+        SELECT * FROM orders
+        WHERE user_id = ?
+        ORDER BY created_at DESC
+        LIMIT 20;
+    question:
+      type: multiple-choice
+      prompt: Which index serves this query best?
+      options:
+        - {id: composite, label: "A composite index on (user_id, created_at)"}
+        - {id: created, label: "An index on created_at only"}
+        - {id: two, label: "Two separate indexes, one on each column"}
+      answer:
+        correctOptionIds: [composite]
+        explanation: >-
+          The composite index finds the user's rows and already has them in
+          date order, so the database reads just 20 entries and skips the sort.
+    hints:
+      - "The index can filter and sort at the same time if the columns are in the right order."
+
+  - id: iq-fs-review-n-plus-one
+    format: choice
+    kind: code-review
+    subjects: [databases, complexity]
+    languages: [javascript]
+    seniority: [mid, senior]
+    interviewer: "This endpoint gets slow as customers add orders. What would you say in review?"
+    code:
+      language: javascript
+      source: |
+        const orders = await db.query('SELECT * FROM orders WHERE user_id = ?', [userId])
+        for (const order of orders) {
+          order.items = await db.query('SELECT * FROM items WHERE order_id = ?', [order.id])
+        }
+        return orders
+    question:
+      type: multiple-choice
+      prompt: What's the main problem?
+      options:
+        - {id: nplusone, label: "N+1 queries: load all items in one query (WHERE order_id IN …) or a join"}
+        - {id: await, label: "await inside a loop is a syntax error"}
+        - {id: star, label: "SELECT * is the only problem"}
+      answer:
+        correctOptionIds: [nplusone]
+        explanation: "One query per order means 101 round trips for 100 orders. Fetch the items in a single query and group them in memory."
+    hints:
+      - "Count how many queries run for a customer with 100 orders."
+
+  - id: iq-fs-review-sql-injection
+    format: choice
+    kind: code-review
+    subjects: [security, databases]
+    languages: [javascript]
+    seniority: [junior, mid, senior]
+    interviewer: "Here's a search handler from a pull request. What would you flag?"
+    code:
+      language: javascript
+      source: |
+        app.get('/users', async (req, res) => {
+          const sql = "SELECT * FROM users WHERE name = '" + req.query.name + "'"
+          res.json(await db.query(sql))
+        })
+    question:
+      type: multiple-choice
+      prompt: What's the most important issue?
+      options:
+        - {id: injection, label: "SQL injection: use a parameterised query"}
+        - {id: async, label: "The handler should not be async"}
+        - {id: json, label: "res.json should be res.send"}
+      answer:
+        correctOptionIds: [injection]
+        explanation: "Input like ' OR '1'='1 changes the query itself. Parameters keep data separate from SQL."
+    hints:
+      - "What if name contains a quote?"
+
+  - id: iq-fs-review-password-storage
+    format: choice
+    kind: code-review
+    subjects: [security]
+    languages: [javascript]
+    seniority: [mid, senior, staff]
+    interviewer: "This is how the new sign-up flow stores passwords. Is it okay?"
+    code:
+      language: javascript
+      source: |
+        import { createHash } from 'node:crypto'
+        const hash = createHash('sha256').update(password).digest('hex')
+        await db.users.insert({ email, passwordHash: hash })
+    question:
+      type: multiple-choice
+      prompt: What should change?
+      options:
+        - {id: slow, label: "Use a slow, salted password hash such as bcrypt, scrypt or Argon2"}
+        - {id: fine, label: "Nothing: SHA-256 can't be reversed"}
+        - {id: encrypt, label: "Encrypt the password with AES so it can be recovered"}
+      answer:
+        correctOptionIds: [slow]
+        explanation: >-
+          SHA-256 is fast and unsalted, so leaked hashes fall to precomputed
+          tables and GPU guessing. Password hashes should be deliberately slow
+          and salted per user. Passwords should never be recoverable.
+    hints:
+      - "How quickly can an attacker try guesses against a fast hash?"
+
+  # ── Security ────────────────────────────────────────────────────────────
+  - id: iq-fs-cors
+    format: choice
+    kind: concept
+    subjects: [security, http-apis]
+    seniority: [junior, mid, senior]
+    interviewer: "A teammate says CORS will stop attackers calling our API with curl. Is that right?"
+    question:
+      type: multiple-choice
+      prompt: What does CORS actually control?
+      options:
+        - {id: browser, label: "Whether a browser lets a page from another origin read the response"}
+        - {id: server, label: "Which clients can reach the server at all"}
+        - {id: auth, label: "It replaces authentication"}
+      answer:
+        correctOptionIds: [browser]
+        explanation: "CORS is enforced by browsers for cross-origin pages. curl and servers ignore it, so the API still needs authentication."
+    hints:
+      - "Who enforces CORS, the server or the browser?"
+
+  - id: iq-fs-csrf
+    format: choice
+    kind: concept
+    subjects: [security]
+    seniority: [mid, senior, staff]
+    interviewer: "Our app authenticates with a session cookie. What protects a POST /transfer endpoint from cross-site request forgery?"
+    question:
+      type: multiple-select
+      prompt: Which measures defend against CSRF? Select all that apply.
+      options:
+        - {id: samesite, label: "SameSite=Lax or Strict on the session cookie"}
+        - {id: token, label: "A CSRF token checked on state-changing requests"}
+        - {id: https, label: "Serving the site over HTTPS"}
+        - {id: get, label: "Switching the endpoint to GET"}
+      answer:
+        correctOptionIds: [samesite, token]
+        explanation: >-
+          SameSite stops the browser attaching the cookie to most cross-site
+          requests, and a token proves the request came from your own page.
+          HTTPS protects the connection but not against forged requests, and
+          state changes should never be GETs.
+    hints:
+      - "The attack works because the browser attaches the cookie automatically."
+
+  # ── Discussion ──────────────────────────────────────────────────────────
+  - id: iq-fs-short-rest-design
+    format: short-response
+    subjects: [http-apis]
+    seniority: [junior, mid, senior]
+    estMinutes: 3
+    interviewer: "How would you design the REST endpoints for a to-do list, including marking an item done?"
+    keyPoints:
+      - {point: "Resource-based URLs such as /todos and /todos/:id", terms: ["/todos", resource, noun, ":id", "/{id}"]}
+      - {point: "HTTP methods map to actions (GET, POST, PATCH/PUT, DELETE)", terms: [get, post, patch, put, delete]}
+      - {point: "Meaningful status codes and validation errors", terms: ["201", "404", "400", status, validation, "422"]}
+    misconceptions:
+      - {statement: "Use verbs in URLs like /markTodoDone", correction: "Prefer resources and methods: PATCH /todos/42 with {done: true}."}
+    modelAnswer: >-
+      I'd model todos as a resource: GET /todos to list, POST /todos to create
+      (201 with the new item), GET /todos/:id, PATCH /todos/:id with
+      {"done": true} to mark it done, and DELETE /todos/:id. Invalid input
+      gets a 400 or 422 with field errors, and unknown ids get 404.
+    hints:
+      - "Start with the resource, then map each action to an HTTP method."
+
+  - id: iq-fs-short-session-vs-token
+    format: short-response
+    subjects: [security, http-apis]
+    seniority: [mid, senior, staff]
+    estMinutes: 3
+    interviewer: "Compare server-side sessions with stateless tokens like JWTs for a web app's sign-in."
+    keyPoints:
+      - {point: "Sessions keep state on the server and are easy to revoke", terms: [server, store, revoke, invalidate, session id]}
+      - {point: "Stateless tokens carry signed claims and scale without a lookup", terms: [signed, claims, stateless, no lookup, scale]}
+      - {point: "Tokens are hard to revoke early, so keep them short-lived", terms: [revoc, expire, short-lived, refresh, blocklist, denylist]}
+    misconceptions:
+      - {statement: "JWTs are encrypted, so they can hold secrets", correction: "A typical JWT is only signed; anyone can read its payload."}
+    modelAnswer: >-
+      A session stores state on the server and gives the browser an opaque id
+      in an HttpOnly cookie, so logging out or revoking access is immediate.
+      A JWT carries signed claims, so services can verify it without a
+      lookup, but it can't easily be revoked before it expires, so it should
+      be short-lived with a refresh flow. For a typical web app, cookie
+      sessions are simpler and safer.
+    hints:
+      - "Think about what happens when you need to log a user out everywhere right now."
+
+  - id: iq-fs-short-normalisation
+    format: short-response
+    subjects: [databases]
+    seniority: [junior, mid, senior]
+    estMinutes: 3
+    interviewer: "What does it mean to normalise a database schema, and when might you denormalise?"
+    keyPoints:
+      - {point: "Store each fact once to avoid duplication and update anomalies", terms: [once, duplicat, anomal, redundan, single place, one place]}
+      - {point: "Split data into related tables joined by keys", terms: [foreign key, join, related table, separate table, key]}
+      - {point: "Denormalise deliberately for read performance", terms: [read, performance, faster, reporting, denormal, cache]}
+    modelAnswer: >-
+      Normalising means each fact lives in one place, with related data in
+      separate tables linked by foreign keys, so updates can't leave copies
+      out of sync. I'd denormalise deliberately when reads dominate, for
+      example a precomputed order total or a reporting table, and accept the
+      cost of keeping the copy up to date.
+    hints:
+      - "What goes wrong if a customer's address is copied onto every order row?"
+
+  - id: iq-fs-short-caching
+    format: short-response
+    subjects: [architecture, http-apis]
+    seniority: [mid, senior, staff]
+    estMinutes: 3
+    interviewer: "A product page is read thousands of times a second but changes a few times a day. How would you cache it, and what's the risk?"
+    keyPoints:
+      - {point: "Cache close to readers (CDN, HTTP cache headers or an application cache)", terms: [cdn, cache-control, redis, memcache, http cache, edge]}
+      - {point: "Expire or invalidate on change", terms: [ttl, expire, invalidat, purge, evict]}
+      - {point: "The risk is serving stale data", terms: [stale, out of date, outdated, consisten]}
+    modelAnswer: >-
+      I'd cache the rendered page or API response at a CDN with Cache-Control
+      headers, plus an application cache like Redis behind it. A TTL bounds
+      staleness, and an update to the product purges the key. The risk is
+      stale data, so prices and stock might need a shorter TTL or a separate
+      uncached call.
+    hints:
+      - "Where can the cache live, and how does it learn the page changed?"
+
+  - id: iq-fs-design-url-shortener
+    format: design
+    subjects: [system-design, http-apis, databases]
+    seniority: [mid, senior, staff]
+    estMinutes: 8
+    interviewer: "Let's design a URL shortener: users submit a long URL and get a short link that redirects."
+    stages:
+      - interviewer: "How would you generate the short codes?"
+        question:
+          type: multiple-choice
+          prompt: How should short codes be generated?
+          options:
+            - {id: counter, label: "Encode a unique id (database sequence or id service) in base62"}
+            - {id: hash, label: "Take the first 4 characters of an MD5 of the URL, without collision checks"}
+            - {id: random-short, label: "Random 3-character strings"}
+          answer:
+            correctOptionIds: [counter]
+            explanation: "Encoding a unique id guarantees no collisions; truncated hashes and very short random codes collide quickly."
+      - interviewer: "Redirects outnumber new links a thousand to one. How do you serve them fast?"
+        question:
+          type: multiple-choice
+          prompt: How do you keep redirects fast?
+          options:
+            - {id: cache, label: "Cache code → URL in memory or Redis in front of the database, keyed by code"}
+            - {id: scan, label: "Scan the links table for each request"}
+            - {id: client, label: "Send the whole mapping to every client"}
+          answer:
+            correctOptionIds: [cache]
+            explanation: "Lookups by code are tiny and read-heavy, which suits a key-value cache with the database as the source of truth."
+    wrapUp:
+      interviewer: "Summarise the design and one trade-off."
+      keyPoints:
+        - {point: "Unique id encoded in base62", terms: [base62, base 62, unique id, sequence, counter]}
+        - {point: "Read-heavy path served from a cache", terms: [cache, redis, memory, cdn]}
+        - {point: "A trade-off (301 vs 302 analytics, guessable codes, expiry)", terms: ["301", "302", analytics, guess, enumerat, expir, trade-off, tradeoff]}
+      modelAnswer: >-
+        Store links with a unique id and encode it in base62 for the code.
+        Redirects look up the code in a cache backed by the database. One
+        trade-off: sequential ids make codes guessable, so private links need
+        random codes; another is that a 301 is cached by browsers, which
+        breaks click analytics, so many shorteners use 302.
+    hints:
+      - "Think about writes (creating codes) and reads (redirects) separately."

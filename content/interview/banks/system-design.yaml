@@ -1,0 +1,363 @@
+id: bank-system-design
+title: System design and architecture interview items
+items:
+  # ── Fundamentals ────────────────────────────────────────────────────────
+  - id: iq-sd-queue
+    format: choice
+    kind: concept
+    subjects: [system-design, architecture]
+    seniority: [mid, senior, staff]
+    interviewer: "Sign-up takes eight seconds because we generate a welcome PDF and send an email inside the request. What would you change?"
+    question:
+      type: multiple-choice
+      prompt: How do you keep slow side effects out of the request?
+      options:
+        - {id: queue, label: "Publish a job to a queue and let a worker generate and send in the background"}
+        - {id: timeout, label: "Raise the HTTP timeout"}
+        - {id: thread, label: "Start the work in a setTimeout on the web server and hope it finishes"}
+      answer:
+        correctOptionIds: [queue]
+        explanation: >-
+          A durable queue decouples the slow work: the request returns once
+          the job is recorded, workers retry failures, and you can scale
+          workers separately. Fire-and-forget on the web server loses work on
+          restarts.
+    hints:
+      - "Does the user need the PDF before the sign-up response?"
+
+  - id: iq-sd-cache-aside
+    format: choice
+    kind: concept
+    subjects: [system-design]
+    seniority: [mid, senior, staff]
+    interviewer: "With a cache-aside pattern, what happens on a cache miss?"
+    question:
+      type: multiple-choice
+      prompt: How does cache-aside handle a read miss?
+      options:
+        - {id: load, label: "The application reads the database, stores the result in the cache with a TTL, and returns it"}
+        - {id: cache-loads, label: "The cache itself queries the database"}
+        - {id: error, label: "The request fails until the cache is warmed"}
+      answer:
+        correctOptionIds: [load]
+        explanation: "In cache-aside the application owns both reads: check the cache, fall back to the database, then populate the cache. Writes update the database and invalidate the key."
+    hints:
+      - "In cache-aside, who talks to the database?"
+
+  - id: iq-sd-stateless
+    format: choice
+    kind: concept
+    subjects: [system-design]
+    seniority: [mid, senior]
+    interviewer: "We want to add more web servers behind a load balancer. What makes that easy?"
+    question:
+      type: multiple-choice
+      prompt: What lets you scale web servers horizontally?
+      options:
+        - {id: stateless, label: "Stateless servers, with sessions and files in shared stores"}
+        - {id: sticky, label: "Keeping each user's session in that server's memory"}
+        - {id: bigger, label: "A bigger single server"}
+      answer:
+        correctOptionIds: [stateless]
+        explanation: "If any server can handle any request, the load balancer can add or remove servers freely. In-memory sessions tie users to one machine."
+    hints:
+      - "What happens to a user's session if their server is removed?"
+
+  - id: iq-sd-replica-lag
+    format: choice
+    kind: concept
+    subjects: [system-design, databases]
+    seniority: [mid, senior, staff]
+    interviewer: "After moving reads to replicas, users sometimes don't see the comment they just posted. Why, and what's a fix?"
+    question:
+      type: multiple-choice
+      prompt: What's happening, and how do you fix it?
+      options:
+        - {id: lag, label: "Replication lag; read the user's own recent writes from the primary"}
+        - {id: lost, label: "The replica lost the write; turn off replicas"}
+        - {id: cache, label: "The browser cache; add a version query string"}
+      answer:
+        correctOptionIds: [lag]
+        explanation: "Replicas apply writes asynchronously, so a read right after a write can be stale. Read-your-writes routing sends that user's reads to the primary for a short window."
+    hints:
+      - "Replicas receive changes a moment after the primary does."
+
+  - id: iq-sd-cap
+    format: choice
+    kind: concept
+    subjects: [system-design]
+    seniority: [senior, staff]
+    interviewer: "During a network partition between two data centres, what does a system have to choose between?"
+    question:
+      type: multiple-choice
+      prompt: During a partition, what is the trade-off?
+      options:
+        - {id: cap, label: "Consistency (refuse or delay some requests) or availability (answer, possibly with stale data)"}
+        - {id: speed, label: "Speed or cost"}
+        - {id: none, label: "Nothing, if the database is good enough"}
+      answer:
+        correctOptionIds: [cap]
+        explanation: "When nodes can't talk, a system either rejects requests to stay consistent or keeps serving and reconciles later. Without a partition, the trade-off is latency against consistency."
+    hints:
+      - "Think about a bank balance versus a like counter."
+
+  - id: iq-sd-monolith
+    format: choice
+    kind: concept
+    subjects: [architecture]
+    seniority: [mid, senior, staff]
+    interviewer: "A team of six is starting a new product. Someone proposes twelve microservices from day one. What's your view?"
+    question:
+      type: multiple-choice
+      prompt: What would you recommend?
+      options:
+        - {id: modular, label: "A modular monolith with clear boundaries, splitting services out when there's a real need"}
+        - {id: micro, label: "Microservices from the start, because they always scale better"}
+        - {id: none, label: "No structure at all until it hurts"}
+      answer:
+        correctOptionIds: [modular]
+        explanation: "Microservices buy independent deployment and scaling at the cost of network calls, distributed data and operations work. A small team usually moves faster with one deployable and good module boundaries."
+    hints:
+      - "What does each service cost to build, deploy and debug?"
+
+  - id: iq-sd-review-retry-storm
+    format: choice
+    kind: code-review
+    subjects: [architecture, errors-debugging]
+    languages: [javascript]
+    seniority: [senior, staff]
+    interviewer: "This client wrapper took down the inventory service during an outage. What would you change?"
+    code:
+      language: javascript
+      source: |
+        async function getStock(id) {
+          for (;;) {
+            try {
+              return await fetch(`/inventory/${id}`).then((r) => r.json())
+            } catch {
+              // try again immediately
+            }
+          }
+        }
+    question:
+      type: multiple-choice
+      prompt: What makes this dangerous, and what is the fix?
+      options:
+        - {id: backoff, label: "Unbounded instant retries; add a timeout, capped retries with exponential backoff and jitter"}
+        - {id: then, label: "Mixing await and then()"}
+        - {id: template, label: "The template string"}
+      answer:
+        correctOptionIds: [backoff]
+        explanation: "When the service struggles, every client hammers it in a tight loop and it can't recover. Bounded retries with backoff and jitter, plus a circuit breaker, give it room."
+    hints:
+      - "Picture a thousand clients running this during an outage."
+
+  # ── Design scenarios ────────────────────────────────────────────────────
+  - id: iq-sd-design-rate-limiter
+    format: design
+    subjects: [system-design, http-apis]
+    seniority: [mid, senior, staff]
+    estMinutes: 8
+    interviewer: "Let's design rate limiting for a public API: each key gets 100 requests a minute, across many API servers."
+    stages:
+      - interviewer: "Which algorithm would you use?"
+        question:
+          type: multiple-choice
+          prompt: Which rate-limiting algorithm fits?
+          options:
+            - {id: bucket, label: "Token bucket (or sliding window counter): allows short bursts, enforces the average"}
+            - {id: fixed, label: "A fixed window that resets on the minute, with no other handling"}
+            - {id: sleep, label: "Sleep each request for 600 ms"}
+          answer:
+            correctOptionIds: [bucket]
+            explanation: "Token buckets and sliding windows avoid the double burst a fixed window allows at its boundary."
+      - interviewer: "There are twenty API servers. Where does the count live?"
+        question:
+          type: multiple-choice
+          prompt: Where should counters live across many servers?
+          options:
+            - {id: redis, label: "A shared fast store such as Redis, with atomic increments and expiry"}
+            - {id: local, label: "In each server's memory"}
+            - {id: sql, label: "A row per request in the main SQL database"}
+          answer:
+            correctOptionIds: [redis]
+            explanation: "Per-server counters let a client get 20× the limit. A shared store with atomic operations keeps one count per key."
+    wrapUp:
+      interviewer: "Summarise the design, including what the client sees when limited."
+      keyPoints:
+        - {point: "Token bucket or sliding window per key", terms: [token bucket, sliding window, bucket, window]}
+        - {point: "Shared atomic counters (Redis)", terms: [redis, shared, atomic, central]}
+        - {point: "429 with Retry-After / rate-limit headers", terms: ["429", retry-after, too many requests, ratelimit, header]}
+      modelAnswer: >-
+        Each API key gets a token bucket stored in Redis and updated
+        atomically, so all servers share one limit. When the bucket is empty
+        the API returns 429 Too Many Requests with Retry-After and rate-limit
+        headers. If Redis is unavailable, we fail open for a short time
+        rather than block every request.
+    hints:
+      - "Choose an algorithm, then decide where its state lives."
+
+  - id: iq-sd-design-notifications
+    format: design
+    subjects: [system-design]
+    seniority: [senior, staff]
+    estMinutes: 8
+    interviewer: "Design a notification system that sends email, push and in-app messages when events happen across the product."
+    stages:
+      - interviewer: "How do product services hand events to the notification system?"
+        question:
+          type: multiple-choice
+          prompt: How should services send notification events?
+          options:
+            - {id: queue, label: "Publish events to a durable queue or log that the notification service consumes"}
+            - {id: direct, label: "Each service calls the email and push providers directly"}
+            - {id: db, label: "Services write to the notification service's database tables"}
+          answer:
+            correctOptionIds: [queue]
+            explanation: "A queue decouples producers, absorbs spikes and allows retries; direct calls spread provider logic and failures across every service."
+      - interviewer: "Workers sometimes crash after sending but before acknowledging. How do you avoid duplicate emails?"
+        question:
+          type: multiple-choice
+          prompt: How do you prevent duplicate sends with at-least-once delivery?
+          options:
+            - {id: dedupe, label: "Give each notification an id and record sends, skipping ids already sent"}
+            - {id: exactly, label: "Configure the queue for exactly-once delivery and trust it"}
+            - {id: ignore, label: "Accept duplicates"}
+          answer:
+            correctOptionIds: [dedupe]
+            explanation: "Queues deliver at least once, so consumers must be idempotent: a notification id plus a sent record turns redelivery into a no-op."
+    wrapUp:
+      interviewer: "Summarise the design and how you'd respect user preferences."
+      keyPoints:
+        - {point: "Events through a durable queue to notification workers", terms: [queue, kafka, sqs, log, worker, consumer]}
+        - {point: "Idempotent sends with notification ids", terms: [idempot, dedup, notification id, sent record, duplicate]}
+        - {point: "User preferences and channels (opt-out, quiet hours, batching)", terms: [preference, opt, quiet hours, digest, batch, channel]}
+      modelAnswer: >-
+        Services publish events to a queue. Notification workers look up the
+        user's preferences, render templates per channel and call providers,
+        recording each notification id so redelivered messages aren't sent
+        twice. Preferences cover opt-outs per channel, quiet hours and digest
+        batching, and failed sends retry with backoff.
+    hints:
+      - "Separate producing events, deciding what to send, and sending it."
+
+  - id: iq-sd-design-uploads
+    format: design
+    subjects: [system-design, http-apis]
+    seniority: [mid, senior, staff]
+    estMinutes: 8
+    interviewer: "Users need to upload videos up to 2 GB. Let's design the upload path."
+    stages:
+      - interviewer: "Should the files go through our API servers?"
+        question:
+          type: multiple-choice
+          prompt: How should large files be uploaded?
+          options:
+            - {id: presigned, label: "Directly to object storage with short-lived pre-signed URLs, in resumable chunks"}
+            - {id: api, label: "As one request body through the API servers"}
+            - {id: base64, label: "Base64-encoded inside a JSON request"}
+          answer:
+            correctOptionIds: [presigned]
+            explanation: "Pre-signed uploads keep large bodies off the API tier, and multipart uploads can resume after a dropped connection."
+      - interviewer: "After upload, videos need transcoding, which takes minutes. How do you handle that?"
+        question:
+          type: multiple-choice
+          prompt: How do you process uploads?
+          options:
+            - {id: async, label: "A storage event queues a transcoding job; the client polls or is notified when it's ready"}
+            - {id: sync, label: "Transcode inside the upload request"}
+            - {id: client, label: "Make the browser transcode before uploading"}
+          answer:
+            correctOptionIds: [async]
+            explanation: "Long-running work belongs in background jobs, with a status the client can check."
+    wrapUp:
+      interviewer: "Summarise the flow and one security concern."
+      keyPoints:
+        - {point: "Pre-signed, resumable uploads to object storage", terms: [pre-signed, presigned, signed url, object storage, s3, multipart, resum]}
+        - {point: "Asynchronous processing with a job queue and status", terms: [queue, job, worker, async, status, background]}
+        - {point: "A security concern (size/type limits, scanning, expiry, access control)", terms: [size limit, content type, scan, malware, expir, permission, access control, validate]}
+      modelAnswer: >-
+        The API authorises the upload and returns pre-signed multipart URLs, so
+        the browser sends chunks straight to object storage and can resume.
+        A storage event enqueues transcoding, and the video's status moves
+        from processing to ready. For security, the signed URLs expire
+        quickly, size and content type are enforced, and files are scanned
+        before they're served.
+    hints:
+      - "Keep big bytes away from your API servers."
+
+  # ── Discussion ──────────────────────────────────────────────────────────
+  - id: iq-sd-short-requirements
+    format: short-response
+    subjects: [system-design]
+    seniority: [mid, senior, staff]
+    estMinutes: 3
+    interviewer: "When you're asked to design a system, what do you do before drawing any boxes?"
+    keyPoints:
+      - {point: "Clarify functional requirements and scope", terms: [requirement, scope, feature, use case, functional]}
+      - {point: "Non-functional requirements: scale, latency, availability, consistency", terms: [scale, latency, availability, consisten, non-functional, throughput, sla]}
+      - {point: "Rough estimates (users, requests per second, storage)", terms: [estimat, back of the envelope, requests per second, qps, rps, storage, users]}
+    modelAnswer: >-
+      I clarify what the system must do and what's out of scope, then the
+      non-functional needs: expected scale, latency targets, availability and
+      how consistent data must be. A quick estimate of users, requests per
+      second and storage tells me which parts need special care before I
+      sketch the architecture.
+    hints:
+      - "What do you need to know to judge whether a design is good?"
+
+  - id: iq-sd-short-resilience
+    format: short-response
+    subjects: [architecture, errors-debugging]
+    seniority: [mid, senior, staff]
+    estMinutes: 3
+    interviewer: "Our checkout calls a tax service that sometimes takes 30 seconds to answer. How would you protect checkout?"
+    keyPoints:
+      - {point: "Timeouts on the call", terms: [timeout, deadline]}
+      - {point: "Limited retries with backoff", terms: [retr, backoff, jitter]}
+      - {point: "Circuit breaker or fallback behaviour", terms: [circuit breaker, fallback, degrade, default, cached]}
+    modelAnswer: >-
+      Put a short timeout on the call, retry a limited number of times with
+      exponential backoff and jitter, and wrap it in a circuit breaker so we
+      stop calling while it's unhealthy. Then decide a fallback, such as a
+      cached or estimated tax with reconciliation later, so checkout keeps
+      working.
+    hints:
+      - "Think timeouts, retries and what to do when the dependency is down."
+
+  - id: iq-sd-short-consistency
+    format: short-response
+    subjects: [system-design, databases]
+    seniority: [senior, staff]
+    estMinutes: 3
+    interviewer: "Explain strong versus eventual consistency, with an example where each is the right choice."
+    keyPoints:
+      - {point: "Strong: every read sees the latest write", terms: [latest write, always see, immediately, linearizab, strong]}
+      - {point: "Eventual: replicas converge over time, reads may be stale", terms: [eventual, converge, stale, over time, lag]}
+      - {point: "Examples (balances or inventory vs likes, feeds or analytics)", terms: [balance, payment, inventory, stock, like, feed, view count, analytics]}
+    modelAnswer: >-
+      Strong consistency means a read always reflects the latest successful
+      write; eventual consistency lets replicas lag but converge. Account
+      balances and stock reservations need strong consistency, while like
+      counts, feeds and analytics can be eventually consistent in exchange
+      for lower latency and higher availability.
+    hints:
+      - "Where would a stale read actually hurt someone?"
+
+  - id: iq-sd-short-observability
+    format: short-response
+    subjects: [architecture, practices]
+    seniority: [mid, senior, staff]
+    estMinutes: 3
+    interviewer: "A new service is going to production next week. What would you put in place so you can tell if it's healthy?"
+    keyPoints:
+      - {point: "Metrics such as latency, error rate and traffic", terms: [metric, latency, error rate, throughput, traffic, saturation, p99]}
+      - {point: "Structured logs and distributed traces", terms: [log, trac, correlation id, request id]}
+      - {point: "Alerts on symptoms / SLOs and dashboards", terms: [alert, slo, sli, dashboard, on-call, page]}
+    modelAnswer: >-
+      Metrics for request rate, error rate and latency percentiles, structured
+      logs with request ids, and traces across service calls. On top of that,
+      dashboards and alerts on user-facing symptoms tied to SLOs, so on-call
+      gets paged for real problems, not noise.
+    hints:
+      - "How would you find out about a problem before users tell you?"

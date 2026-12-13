@@ -1,0 +1,690 @@
+# Conceptual and code-reading items for languages without an executable
+# runtime here (docs/25 §0): no live coding, only reading and reasoning.
+id: bank-languages
+title: TypeScript, Python, Java and SQL interview items
+items:
+  # ── TypeScript ──────────────────────────────────────────────────────────
+  - id: iq-ts-unknown-any
+    format: choice
+    kind: concept
+    subjects: [language-features]
+    languages: [typescript]
+    seniority: [junior, mid, senior]
+    interviewer: "In TypeScript, what's the practical difference between unknown and any?"
+    question:
+      type: multiple-choice
+      prompt: How do unknown and any differ?
+      options:
+        - {id: narrow, label: "unknown must be narrowed before use; any switches type checking off"}
+        - {id: same, label: "They're aliases"}
+        - {id: runtime, label: "unknown is checked at runtime; any isn't"}
+      answer:
+        correctOptionIds: [narrow]
+        explanation: "You can assign anything to both, but unknown forces a type check (typeof, a type guard or validation) before you use it, so it's the safe choice for untrusted input."
+    hints:
+      - "Which one lets you call value.foo() without complaint?"
+
+  - id: iq-ts-structural
+    format: choice
+    kind: concept
+    subjects: [language-features]
+    languages: [typescript]
+    seniority: [junior, mid, senior]
+    interviewer: "TypeScript's type system is described as structural. What does that mean?"
+    question:
+      type: multiple-choice
+      prompt: What does structural typing mean?
+      options:
+        - {id: shape, label: "Types are compatible when their shapes match, regardless of their names"}
+        - {id: names, label: "Types are compatible only if one explicitly extends the other"}
+        - {id: runtime, label: "Types are checked against object structure at runtime"}
+      answer:
+        correctOptionIds: [shape]
+        explanation: "An object with the right properties satisfies an interface without declaring it. Java and C# are nominal by contrast."
+    hints:
+      - "Does a value need to say 'implements User' to be used as a User?"
+
+  - id: iq-ts-runtime-erasure
+    format: choice
+    kind: concept
+    subjects: [language-features, security]
+    languages: [typescript]
+    seniority: [junior, mid, senior]
+    interviewer: "An API handler types its body as CreateUser. Does that protect us from bad input?"
+    question:
+      type: multiple-choice
+      prompt: Do TypeScript types validate data at runtime?
+      options:
+        - {id: erased, label: "No: types are erased at compile time, so validate input with a schema (for example Zod)"}
+        - {id: yes, label: "Yes: TypeScript rejects bodies that don't match"}
+        - {id: strict, label: "Only with strict mode enabled"}
+      answer:
+        correctOptionIds: [erased]
+        explanation: "The compiled JavaScript has no types. Anything crossing a trust boundary needs runtime validation; a schema library can also produce the static type."
+    hints:
+      - "What does the compiled JavaScript contain?"
+
+  - id: iq-ts-generics
+    format: choice
+    kind: concept
+    subjects: [language-features]
+    languages: [typescript]
+    seniority: [junior, mid, senior]
+    interviewer: "Why would you write function first<T>(items: T[]): T | undefined instead of using any?"
+    question:
+      type: multiple-choice
+      prompt: What does the generic parameter give you?
+      options:
+        - {id: link, label: "The return type is tied to the input type, so callers keep precise types"}
+        - {id: speed, label: "Generics make the function faster"}
+        - {id: runtime, label: "It checks the array contents at runtime"}
+      answer:
+        correctOptionIds: [link]
+        explanation: "first(['a']) returns string | undefined. With any, the caller loses all type information."
+    hints:
+      - "What type does first([1, 2]) return in each version?"
+
+  - id: iq-ts-narrowing
+    format: choice
+    kind: interpretation
+    subjects: [language-features]
+    languages: [typescript]
+    seniority: [junior, mid, senior]
+    interviewer: "Does this compile, and why?"
+    code:
+      language: typescript
+      source: |
+        function len(value: string | string[]) {
+          if (typeof value === 'string') return value.length
+          return value.join('').length
+        }
+    question:
+      type: multiple-choice
+      prompt: What does the compiler make of this?
+      options:
+        - {id: ok, label: "It compiles: typeof narrows value to string, and to string[] after the return"}
+        - {id: error, label: "Error: join doesn't exist on string | string[]"}
+        - {id: cast, label: "It needs value as string[] to compile"}
+      answer:
+        correctOptionIds: [ok]
+        explanation: "Control-flow analysis narrows the union in each branch, so no casts are needed."
+    hints:
+      - "What does TypeScript know about value after the if returns?"
+
+  - id: iq-ts-discriminated
+    format: choice
+    kind: interpretation
+    subjects: [language-features]
+    languages: [typescript]
+    seniority: [mid, senior, junior]
+    interviewer: "What's the purpose of the never assignment in this switch?"
+    code:
+      language: typescript
+      source: |
+        type Shape = { kind: 'circle'; r: number } | { kind: 'square'; size: number }
+        function area(shape: Shape) {
+          switch (shape.kind) {
+            case 'circle': return Math.PI * shape.r ** 2
+            case 'square': return shape.size ** 2
+            default: {
+              const unreachable: never = shape
+              return unreachable
+            }
+          }
+        }
+    question:
+      type: multiple-choice
+      prompt: What does the never line do?
+      options:
+        - {id: exhaustive, label: "It fails to compile if a new Shape kind is added but not handled"}
+        - {id: runtime, label: "It throws at runtime for unknown shapes"}
+        - {id: nothing, label: "Nothing; it's dead code"}
+      answer:
+        correctOptionIds: [exhaustive]
+        explanation: "If every kind is handled, shape is never in the default branch. Add a 'triangle' kind and the assignment stops compiling, pointing at the missing case."
+    hints:
+      - "What type is shape in the default branch today?"
+
+  - id: iq-ts-review-non-null
+    format: choice
+    kind: code-review
+    subjects: [language-features, errors-debugging]
+    languages: [typescript]
+    seniority: [junior, mid, senior]
+    interviewer: "What would you say about this change in review?"
+    code:
+      language: typescript
+      source: |
+        const user = users.find((u) => u.id === id)!
+        sendEmail(user.email)
+    question:
+      type: multiple-choice
+      prompt: What's the concern?
+      options:
+        - {id: assert, label: "The ! hides a real case: find can return undefined, so handle the not-found path"}
+        - {id: arrow, label: "Arrow functions can't be used in find"}
+        - {id: fine, label: "Nothing, ! is how you tell TypeScript the value is there"}
+      answer:
+        correctOptionIds: [assert]
+        explanation: "The non-null assertion silences the compiler without making the value exist. A missing user becomes a runtime crash instead of a handled error."
+    hints:
+      - "What does find return when nothing matches?"
+
+  - id: iq-ts-short-adoption
+    format: short-response
+    subjects: [language-features]
+    languages: [typescript]
+    seniority: [junior, mid, senior]
+    estMinutes: 3
+    interviewer: "What does TypeScript give a team, and what doesn't it do?"
+    keyPoints:
+      - {point: "Catches type errors before running and documents intent", terms: [compile, before run, catch, document, earlier, error]}
+      - {point: "Better tooling: autocomplete and safe refactoring", terms: [autocomplete, intellisense, refactor, tooling, editor]}
+      - {point: "No runtime checks; types are erased", terms: [runtime, erased, validate, no checks at runtime, compile time only]}
+    modelAnswer: >-
+      TypeScript catches many mistakes before the code runs, documents the
+      shape of data, and makes editors much better at autocomplete and
+      refactoring. It doesn't check anything at runtime because types are
+      erased, so external data still needs validation.
+    hints:
+      - "Think about compile time versus runtime."
+
+  # ── Python ──────────────────────────────────────────────────────────────
+  - id: iq-py-mutable-default
+    format: choice
+    kind: interpretation
+    subjects: [language-features]
+    languages: [python]
+    seniority: [junior, mid, senior]
+    interviewer: "What does this Python code print?"
+    code:
+      language: python
+      source: |
+        def add(item, items=[]):
+            items.append(item)
+            return items
+
+        add(1)
+        print(add(2))
+    question:
+      type: predict-output
+      prompt: What is printed?
+      options:
+        - {id: both, label: "[1, 2]"}
+        - {id: two, label: "[2]"}
+        - {id: error, label: "An error"}
+      answer:
+        correctOptionIds: [both]
+        explanation: "Default values are evaluated once, when the function is defined, so every call shares the same list. Use items=None and create a list inside."
+    hints:
+      - "When is the default list created?"
+
+  - id: iq-py-comprehension
+    format: choice
+    kind: interpretation
+    subjects: [language-features]
+    languages: [python]
+    seniority: [junior, mid, senior]
+    interviewer: "What does this produce?"
+    code:
+      language: python
+      source: |
+        print([n * n for n in range(5) if n % 2 == 0])
+    question:
+      type: predict-output
+      prompt: What is printed?
+      options:
+        - {id: evens, label: "[0, 4, 16]"}
+        - {id: odds, label: "[1, 9]"}
+        - {id: all, label: "[0, 1, 4, 9, 16]"}
+      answer:
+        correctOptionIds: [evens]
+        explanation: "range(5) is 0 to 4; the filter keeps 0, 2 and 4, which square to 0, 4 and 16."
+    hints:
+      - "Filter first, then square."
+
+  - id: iq-py-is-equals
+    format: choice
+    kind: interpretation
+    subjects: [language-features]
+    languages: [python]
+    seniority: [junior, mid, senior]
+    interviewer: "What do these two comparisons print?"
+    code:
+      language: python
+      source: |
+        a = [1, 2]
+        b = [1, 2]
+        print(a == b, a is b)
+    question:
+      type: predict-output
+      prompt: What is printed?
+      options:
+        - {id: tf, label: "True False"}
+        - {id: tt, label: "True True"}
+        - {id: ff, label: "False False"}
+      answer:
+        correctOptionIds: [tf]
+        explanation: "== compares values; is compares identity. These are two separate lists with equal contents."
+    hints:
+      - "One operator compares contents, the other compares objects."
+
+  - id: iq-py-gil
+    format: choice
+    kind: concept
+    subjects: [language-features]
+    languages: [python]
+    seniority: [mid, senior, junior]
+    interviewer: "In CPython, you speed up a CPU-heavy image filter with threads and see no gain. Why?"
+    question:
+      type: multiple-choice
+      prompt: Why don't threads speed up CPU-bound Python code in CPython?
+      options:
+        - {id: gil, label: "The global interpreter lock lets only one thread run Python bytecode at a time; use processes"}
+        - {id: slow, label: "Python threads are emulated in software"}
+        - {id: io, label: "Threads only work for network code"}
+      answer:
+        correctOptionIds: [gil]
+        explanation: "Threads still help I/O-bound work because the lock is released while waiting. CPU-bound work needs multiprocessing or native extensions. Free-threaded CPython builds are changing this."
+    hints:
+      - "What does the GIL stand for?"
+
+  - id: iq-py-generators
+    format: choice
+    kind: concept
+    subjects: [language-features]
+    languages: [python]
+    seniority: [junior, mid, senior]
+    interviewer: "Why might you write a generator with yield to read a 10 GB log file?"
+    question:
+      type: multiple-choice
+      prompt: What's the advantage of a generator here?
+      options:
+        - {id: lazy, label: "It produces lines one at a time, so memory stays small"}
+        - {id: faster, label: "It reads the disk faster"}
+        - {id: parallel, label: "It processes lines in parallel"}
+      answer:
+        correctOptionIds: [lazy]
+        explanation: "A generator is lazy: each line is read and processed when requested, instead of loading the whole file into a list."
+    hints:
+      - "Would the whole file fit in memory?"
+
+  - id: iq-py-context-manager
+    format: choice
+    kind: concept
+    subjects: [language-features, errors-debugging]
+    languages: [python]
+    seniority: [junior, mid, senior]
+    interviewer: "What does a with statement guarantee when you open a file?"
+    question:
+      type: multiple-choice
+      prompt: What does with open(...) as f guarantee?
+      options:
+        - {id: close, label: "The file is closed when the block exits, even if an exception is raised"}
+        - {id: lock, label: "No other process can open the file"}
+        - {id: errors, label: "Errors inside the block are suppressed"}
+      answer:
+        correctOptionIds: [close]
+        explanation: "The context manager's __exit__ always runs, like a finally block, so resources are released."
+    hints:
+      - "Think of it as a try/finally you don't have to write."
+
+  - id: iq-py-review-except
+    format: choice
+    kind: code-review
+    subjects: [language-features, errors-debugging]
+    languages: [python]
+    seniority: [junior, mid, senior]
+    interviewer: "What would you flag in this code?"
+    code:
+      language: python
+      source: |
+        try:
+            charge(order)
+        except:
+            pass
+    question:
+      type: multiple-choice
+      prompt: What's the problem?
+      options:
+        - {id: bare, label: "A bare except swallows every error silently; catch specific exceptions and log or handle them"}
+        - {id: pass, label: "pass is invalid inside except"}
+        - {id: fine, label: "Nothing, the charge is optional"}
+      answer:
+        correctOptionIds: [bare]
+        explanation: "Failed charges disappear without a trace, and even KeyboardInterrupt is caught. Catch the exceptions you expect and record failures."
+    hints:
+      - "What happens when the charge fails?"
+
+  - id: iq-py-short-lists-tuples
+    format: short-response
+    subjects: [language-features]
+    languages: [python]
+    seniority: [junior, mid, senior]
+    estMinutes: 3
+    interviewer: "When would you use a tuple instead of a list in Python?"
+    keyPoints:
+      - {point: "Tuples are immutable; lists are mutable", terms: [immutable, mutable, cannot change, can't change]}
+      - {point: "Tuples suit fixed records of related values", terms: [fixed, record, coordinate, pair, return multiple, structure]}
+      - {point: "Tuples are hashable, so they can be dictionary keys or set members", terms: [hashable, dict key, dictionary key, set, key]}
+    modelAnswer: >-
+      A tuple is immutable, so I use it for a fixed record like a coordinate
+      or for returning several values, while lists hold collections that
+      grow or change. Because tuples of hashable values are hashable, they
+      can also be dictionary keys or set members.
+    hints:
+      - "Think about mutability and what that allows."
+
+  # ── Java ────────────────────────────────────────────────────────────────
+  - id: iq-java-string-equals
+    format: choice
+    kind: interpretation
+    subjects: [language-features]
+    languages: [java]
+    seniority: [junior, mid, senior]
+    interviewer: "What does this Java code print?"
+    code:
+      language: java
+      source: |
+        String a = new String("hi");
+        String b = new String("hi");
+        System.out.println((a == b) + " " + a.equals(b));
+    question:
+      type: predict-output
+      prompt: What is printed?
+      options:
+        - {id: ft, label: "false true"}
+        - {id: tt, label: "true true"}
+        - {id: tf, label: "true false"}
+      answer:
+        correctOptionIds: [ft]
+        explanation: "== compares references and these are two objects; equals compares the characters."
+    hints:
+      - "== on objects compares references."
+
+  - id: iq-java-hashcode
+    format: choice
+    kind: concept
+    subjects: [language-features, collections]
+    languages: [java]
+    seniority: [junior, mid, senior]
+    interviewer: "You override equals on a Point class but not hashCode. What breaks?"
+    question:
+      type: multiple-choice
+      prompt: What goes wrong?
+      options:
+        - {id: hash, label: "Equal points can land in different HashMap buckets, so lookups and HashSet dedupe fail"}
+        - {id: compile, label: "It won't compile"}
+        - {id: nothing, label: "Nothing; hashCode is only for printing"}
+      answer:
+        correctOptionIds: [hash]
+        explanation: "The contract is that equal objects have equal hash codes. Hash-based collections use hashCode to find the bucket before calling equals."
+    hints:
+      - "How does a HashMap find the right bucket?"
+
+  - id: iq-java-checked
+    format: choice
+    kind: concept
+    subjects: [language-features, errors-debugging]
+    languages: [java]
+    seniority: [junior, mid, senior]
+    interviewer: "What's the difference between checked and unchecked exceptions in Java?"
+    question:
+      type: multiple-choice
+      prompt: How do checked and unchecked exceptions differ?
+      options:
+        - {id: compiler, label: "Checked exceptions must be caught or declared with throws; unchecked (RuntimeException) need not be"}
+        - {id: speed, label: "Unchecked exceptions are faster"}
+        - {id: fatal, label: "Unchecked exceptions always stop the program"}
+      answer:
+        correctOptionIds: [compiler]
+        explanation: "The compiler enforces handling of checked exceptions such as IOException. Unchecked ones usually signal programming errors, like NullPointerException."
+    hints:
+      - "Which ones does the compiler force you to handle?"
+
+  - id: iq-java-immutability
+    format: choice
+    kind: concept
+    subjects: [language-features]
+    languages: [java]
+    seniority: [junior, mid, senior]
+    interviewer: "Why are immutable objects popular in Java services?"
+    question:
+      type: multiple-select
+      prompt: What are the benefits of immutable objects? Select all that apply.
+      options:
+        - {id: threads, label: "They are safe to share between threads without locking"}
+        - {id: reason, label: "They're easier to reason about and safe as map keys"}
+        - {id: memory, label: "They always use less memory"}
+      answer:
+        correctOptionIds: [threads, reason]
+        explanation: "Immutable objects can't change after construction, so sharing is safe and their hash codes stay stable. They can cost extra allocations, not less memory."
+    hints:
+      - "What can't happen to an object that never changes?"
+
+  - id: iq-java-integer-cache
+    format: choice
+    kind: interpretation
+    subjects: [language-features]
+    languages: [java]
+    seniority: [mid, senior, junior]
+    interviewer: "A teammate's test fails only for large IDs. What does this print?"
+    code:
+      language: java
+      source: |
+        Integer a = 1000;
+        Integer b = 1000;
+        System.out.println(a == b);
+    question:
+      type: predict-output
+      prompt: What is printed?
+      options:
+        - {id: prints-false, label: "false (usually)"}
+        - {id: prints-true, label: "true"}
+        - {id: error, label: "A compile error"}
+      answer:
+        correctOptionIds: [prints-false]
+        explanation: "Boxed Integers are objects; == compares references. Values from -128 to 127 are cached, which is why small IDs 'work'. Use equals or compare ints."
+    hints:
+      - "Integer is a class, not a primitive."
+
+  - id: iq-java-review-resources
+    format: choice
+    kind: code-review
+    subjects: [language-features, errors-debugging]
+    languages: [java]
+    seniority: [junior, mid, senior]
+    interviewer: "This code slowly runs the server out of file handles. What would you change?"
+    code:
+      language: java
+      source: |
+        BufferedReader reader = new BufferedReader(new FileReader(path));
+        String first = reader.readLine();
+        return first;
+    question:
+      type: multiple-choice
+      prompt: What's the fix?
+      options:
+        - {id: twr, label: "Use try-with-resources so the reader is always closed"}
+        - {id: gc, label: "Call System.gc() afterwards"}
+        - {id: static, label: "Make the reader static"}
+      answer:
+        correctOptionIds: [twr]
+        explanation: "The reader is never closed. try (BufferedReader reader = …) { … } closes it even when an exception is thrown."
+    hints:
+      - "Who closes the reader?"
+
+  - id: iq-java-short-interface-abstract
+    format: short-response
+    subjects: [language-features, architecture]
+    languages: [java]
+    seniority: [junior, mid, senior]
+    estMinutes: 3
+    interviewer: "When would you choose an interface over an abstract class in Java?"
+    keyPoints:
+      - {point: "A class can implement many interfaces but extend one class", terms: [multiple, many interfaces, extend one, single inheritance, only one]}
+      - {point: "Interfaces define a contract or capability", terms: [contract, capabilit, behaviour, behavior, what it can do]}
+      - {point: "Abstract classes share state or implementation", terms: [state, field, shared code, implementation, constructor, share]}
+    modelAnswer: >-
+      I reach for an interface to describe a capability or contract, since a
+      class can implement many interfaces and default methods cover simple
+      shared behaviour. An abstract class fits when related classes share
+      state, constructors or a partial implementation, because a class can
+      only extend one.
+    hints:
+      - "Think about inheritance limits and shared state."
+
+  # ── SQL ─────────────────────────────────────────────────────────────────
+  - id: iq-sql-left-join
+    format: choice
+    kind: interpretation
+    subjects: [databases]
+    languages: [sql]
+    seniority: [junior, mid, senior]
+    interviewer: "Three customers exist; only one has orders, and she has two. How many rows does this return?"
+    code:
+      language: sql
+      source: |
+        SELECT c.name, o.id
+        FROM customers c
+        LEFT JOIN orders o ON o.customer_id = c.id;
+    question:
+      type: predict-output
+      prompt: How many rows are returned?
+      options:
+        - {id: four, label: "4"}
+        - {id: two, label: "2"}
+        - {id: three, label: "3"}
+      answer:
+        correctOptionIds: [four]
+        explanation: "Two rows for the customer with two orders, plus one row each (with NULL order id) for the two customers without orders."
+    hints:
+      - "A LEFT JOIN keeps every customer, even without matches."
+
+  - id: iq-sql-having
+    format: choice
+    kind: concept
+    subjects: [databases]
+    languages: [sql]
+    seniority: [junior, mid, senior]
+    interviewer: "You want customers with more than five orders. Where does the condition go?"
+    question:
+      type: multiple-choice
+      prompt: Where do you filter on an aggregate like COUNT(*)?
+      options:
+        - {id: having, label: "In HAVING, after GROUP BY"}
+        - {id: where, label: "In WHERE"}
+        - {id: order, label: "In ORDER BY"}
+      answer:
+        correctOptionIds: [having]
+        explanation: "WHERE filters rows before grouping; HAVING filters groups after aggregation: GROUP BY customer_id HAVING COUNT(*) > 5."
+    hints:
+      - "The count only exists after grouping."
+
+  - id: iq-sql-null
+    format: choice
+    kind: interpretation
+    subjects: [databases]
+    languages: [sql]
+    seniority: [junior, mid, senior]
+    interviewer: "Why does this query return no rows, even though some users have no phone number?"
+    code:
+      language: sql
+      source: |
+        SELECT * FROM users WHERE phone = NULL;
+    question:
+      type: multiple-choice
+      prompt: What's wrong?
+      options:
+        - {id: isnull, label: "Comparing with = NULL is never true; use IS NULL"}
+        - {id: quotes, label: "NULL needs quotes"}
+        - {id: index, label: "phone needs an index"}
+      answer:
+        correctOptionIds: [isnull]
+        explanation: "NULL means unknown, so phone = NULL evaluates to unknown, never true. IS NULL is the correct test."
+    hints:
+      - "What is NULL = NULL in SQL?"
+
+  - id: iq-sql-window
+    format: choice
+    kind: concept
+    subjects: [databases]
+    languages: [sql]
+    seniority: [mid, senior, junior]
+    interviewer: "You need each order alongside the customer's running total. Which SQL feature fits?"
+    question:
+      type: multiple-choice
+      prompt: Which feature computes a running total per customer?
+      options:
+        - {id: window, label: "A window function: SUM(amount) OVER (PARTITION BY customer_id ORDER BY created_at)"}
+        - {id: group, label: "GROUP BY customer_id"}
+        - {id: distinct, label: "SELECT DISTINCT"}
+      answer:
+        correctOptionIds: [window]
+        explanation: "Window functions aggregate over related rows while keeping each row; GROUP BY collapses them."
+    hints:
+      - "You want to keep every order row."
+
+  - id: iq-sql-review-select-star
+    format: choice
+    kind: code-review
+    subjects: [databases, complexity]
+    languages: [sql]
+    seniority: [junior, mid, senior]
+    interviewer: "This report query scans the whole table every time. What would you suggest?"
+    code:
+      language: sql
+      source: |
+        SELECT * FROM events
+        WHERE YEAR(created_at) = 2026;
+    question:
+      type: multiple-choice
+      prompt: Why can't it use the index on created_at, and what's the fix?
+      options:
+        - {id: sargable, label: "Wrapping the column in a function hides it from the index; use a range: created_at >= '2026-01-01' AND created_at < '2027-01-01'"}
+        - {id: star, label: "SELECT * prevents all index use"}
+        - {id: year, label: "YEAR() is not valid SQL"}
+      answer:
+        correctOptionIds: [sargable]
+        explanation: "An index on created_at can serve a range on the raw column but not an expression on it. Selecting only needed columns also helps."
+    hints:
+      - "Can an index on created_at look up YEAR(created_at)?"
+
+  - id: iq-sql-isolation
+    format: choice
+    kind: concept
+    subjects: [databases]
+    languages: [sql]
+    seniority: [junior, mid, senior]
+    interviewer: "Two requests read stock = 1 and both sell the last item. What prevents this?"
+    question:
+      type: multiple-choice
+      prompt: How do you prevent overselling the last item?
+      options:
+        - {id: atomic, label: "An atomic conditional update (UPDATE … SET stock = stock - 1 WHERE id = ? AND stock > 0) or SELECT … FOR UPDATE"}
+        - {id: read, label: "Read the stock twice before writing"}
+        - {id: app, label: "Check stock in JavaScript before saving"}
+      answer:
+        correctOptionIds: [atomic]
+        explanation: "Read-then-write races. A conditional update or row lock makes check and decrement one step; zero affected rows means it sold out."
+    hints:
+      - "The check and the write must happen as one operation."
+
+  - id: iq-sql-short-index-tradeoff
+    format: short-response
+    subjects: [databases]
+    languages: [sql]
+    seniority: [junior, mid, senior]
+    estMinutes: 3
+    interviewer: "Indexes speed up reads. Why not index every column?"
+    keyPoints:
+      - {point: "Every index slows writes (inserts, updates, deletes)", terms: [write, insert, update, delete, slower writes, maintain]}
+      - {point: "Indexes use storage and memory", terms: [storage, space, memory, disk]}
+      - {point: "Index for real query patterns (selective columns, composites)", terms: [query pattern, selective, composite, where clause, workload, explain]}
+    modelAnswer: >-
+      Each index has to be updated on every insert, update and delete, and it
+      takes disk and memory. Indexes on columns no query filters or sorts by
+      are pure cost, so I index for the actual query patterns, check them
+      with EXPLAIN, and prefer selective or composite indexes.
+    hints:
+      - "What does the database do to every index when a row changes?"

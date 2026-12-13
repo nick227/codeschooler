@@ -46,7 +46,7 @@ export function seededRandom(seed: string): () => number {
   }
 }
 
-function shuffle<T>(values: T[], random: () => number): T[] {
+export function shuffle<T>(values: T[], random: () => number): T[] {
   const copy = [...values]
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1))

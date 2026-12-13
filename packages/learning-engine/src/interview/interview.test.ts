@@ -9,6 +9,7 @@ import {
   questionKeyProblems,
   runInterviewGate,
   seededRandom,
+  getInterviewItem,
 } from './index'
 
 const options = { blueprintId: 'interview-frontend-javascript', seniority: 'mid', length: 'standard', mode: 'mock', hints: true } as const
@@ -140,5 +141,33 @@ describe('learner-safe interview script (ADR 0002)', () => {
       assert.ok(step.item.clarifications.clarify && step.item.clarifications.example && step.item.clarifications.constraints)
       if (step.item.format === 'coding') assert.ok(step.item.challenge?.checks.length)
     }
+  })
+})
+
+describe('answer option order (projection)', () => {
+  it('shuffles options per plan, deterministically, and never starts an ordering question solved', () => {
+    const blueprints = [...getInterviewContent().blueprints.values()]
+    let firstIsCorrect = 0
+    let total = 0
+    for (const blueprint of blueprints) {
+      for (let seed = 0; seed < 4; seed++) {
+        const { shortfall: _shortfall, ...plan } = planInterview({ blueprintId: blueprint.id, seniority: blueprint.seniority[0]!, length: 'long', mode: 'mock', hints: true, seed: `order-${seed}`, ...(blueprint.customSubjects ? { subjects: [blueprint.customSubjects[0]!] } : {}) })
+        const script = buildInterviewScript(plan)
+        assert.deepEqual(buildInterviewScript(plan), script, 'same plan, same order')
+        for (const step of script.steps) {
+          const authored = getInterviewItem(step.item.id)!
+          const question = step.item.question as { options?: Array<{ id: string }>; items?: Array<{ id: string }> } | undefined
+          const answer = authored.question?.answer as { correctOptionIds?: string[]; orderedItemIds?: string[] } | undefined
+          if (question?.options && answer?.correctOptionIds && authored.question!.type !== 'true-false') {
+            total++
+            if (answer.correctOptionIds.includes(question.options[0]!.id)) firstIsCorrect++
+            assert.deepEqual([...question.options.map((option) => option.id)].sort(), [...(authored.question as { options: Array<{ id: string }> }).options.map((option) => option.id)].sort())
+          }
+          if (question?.items && answer?.orderedItemIds) assert.notDeepEqual(question.items.map((entry) => entry.id), answer.orderedItemIds)
+        }
+      }
+    }
+    assert.ok(total > 100)
+    assert.ok(firstIsCorrect / total < 0.6, `correct option first in ${firstIsCorrect} of ${total}`)
   })
 })

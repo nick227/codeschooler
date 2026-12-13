@@ -302,7 +302,7 @@ export class InterviewService {
         const response = byItem.get(itemId)
         const evaluation = evaluations.get(itemId)
         return [{
-          item: toPublicInterviewItem(item),
+          item: toPublicInterviewItem(item, plan.seed),
           sectionTitle: sectionTitle(step.sectionId),
           ...(itemId !== step.itemId ? { followUpOf: step.itemId } : {}),
           ...(response ? { response } : {}),

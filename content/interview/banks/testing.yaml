@@ -1,0 +1,250 @@
+id: bank-testing
+title: Testing interview items
+items:
+  - id: iq-test-pyramid
+    format: choice
+    kind: concept
+    subjects: [testing]
+    seniority: [junior, mid, senior]
+    interviewer: "How would you balance unit, integration and end-to-end tests in a typical web app?"
+    question:
+      type: multiple-choice
+      prompt: Which balance does the test pyramid recommend?
+      options:
+        - {id: pyramid, label: "Many fast unit tests, fewer integration tests, a few end-to-end tests"}
+        - {id: e2e, label: "Mostly end-to-end tests, because they are the most realistic"}
+        - {id: equal, label: "Equal numbers of each"}
+      answer:
+        correctOptionIds: [pyramid]
+        explanation: "Unit tests are fast and pinpoint failures; end-to-end tests catch wiring problems but are slow and brittle, so keep them for key journeys."
+    hints:
+      - "Think about speed and how precisely a failure points at the bug."
+
+  - id: iq-test-mock-when
+    format: choice
+    kind: concept
+    subjects: [testing]
+    seniority: [mid, senior, staff]
+    interviewer: "When is replacing a dependency with a mock or fake a good idea in a unit test?"
+    question:
+      type: multiple-select
+      prompt: When does a test double make sense? Select all that apply.
+      options:
+        - {id: slow, label: "The dependency is slow or calls the network (payments, email)"}
+        - {id: nondeterministic, label: "It's non-deterministic, like the clock or randomness"}
+        - {id: pure, label: "It's a small pure function in the same module"}
+        - {id: always, label: "Always: every collaborator should be mocked"}
+      answer:
+        correctOptionIds: [slow, nondeterministic]
+        explanation: "Doubles isolate slow, external or non-deterministic dependencies. Mocking pure helpers just couples tests to implementation details."
+    hints:
+      - "What makes a test slow or flaky?"
+
+  - id: iq-test-review-missing-await
+    format: choice
+    kind: code-review
+    subjects: [testing, async]
+    languages: [javascript]
+    seniority: [junior, mid, senior]
+    interviewer: "This test always passes, even when fetchUser is broken. Why?"
+    code:
+      language: javascript
+      source: |
+        test('loads the user', () => {
+          fetchUser(1).then((user) => {
+            expect(user.name).toBe('Ada')
+          })
+        })
+    question:
+      type: multiple-choice
+      prompt: What's wrong with the test?
+      options:
+        - {id: await, label: "The promise isn't returned or awaited, so the test ends before the assertion runs"}
+        - {id: tobe, label: "toBe should be toEqual"}
+        - {id: id, label: "The id should be a string"}
+      answer:
+        correctOptionIds: [await]
+        explanation: "The test function returns before the promise settles. Make it async and await fetchUser, or return the promise."
+    hints:
+      - "When does the test runner decide this test is finished?"
+
+  - id: iq-test-review-shared-state
+    format: choice
+    kind: code-review
+    subjects: [testing]
+    languages: [javascript]
+    seniority: [junior, mid, senior]
+    interviewer: "These tests pass alone but fail when run together in a different order. What would you change?"
+    code:
+      language: javascript
+      source: |
+        const cart = new Cart()
+        test('adds an item', () => {
+          cart.add('apple')
+          expect(cart.count()).toBe(1)
+        })
+        test('starts empty', () => {
+          expect(cart.count()).toBe(0)
+        })
+    question:
+      type: multiple-choice
+      prompt: What's the fix?
+      options:
+        - {id: fresh, label: "Create a fresh Cart for each test (inside the test or in beforeEach)"}
+        - {id: order, label: "Make sure 'starts empty' always runs first"}
+        - {id: retry, label: "Retry failing tests automatically"}
+      answer:
+        correctOptionIds: [fresh]
+        explanation: "Shared mutable state couples the tests. Each test should arrange its own state so order never matters."
+    hints:
+      - "What state do the two tests share?"
+
+  - id: iq-test-review-clock
+    format: choice
+    kind: code-review
+    subjects: [testing]
+    languages: [javascript]
+    seniority: [mid, senior, staff]
+    interviewer: "This test fails every night just after midnight. How would you make it reliable?"
+    code:
+      language: javascript
+      source: |
+        function isWeekend() {
+          const day = new Date().getDay()
+          return day === 0 || day === 6
+        }
+        test('weekday banner', () => {
+          expect(isWeekend()).toBe(false)
+        })
+    question:
+      type: multiple-choice
+      prompt: What change makes this testable?
+      options:
+        - {id: inject, label: "Pass the date (or a clock) in, so the test can supply a fixed day"}
+        - {id: skip, label: "Skip the test on weekends"}
+        - {id: utc, label: "Use getUTCDay instead"}
+      answer:
+        correctOptionIds: [inject]
+        explanation: "The function reads the real clock, so the result depends on when the test runs. Injecting the date makes it deterministic; fake timers are an alternative."
+    hints:
+      - "The function has a hidden input."
+
+  - id: iq-test-tdd-cycle
+    format: choice
+    kind: concept
+    subjects: [testing]
+    seniority: [junior, mid]
+    interviewer: "What's the order of steps in test-driven development?"
+    question:
+      type: ordering
+      prompt: Put the TDD cycle in order.
+      items:
+        - {id: red, label: "Write a failing test"}
+        - {id: green, label: "Write just enough code to pass it"}
+        - {id: refactor, label: "Refactor while the tests stay green"}
+      answer:
+        orderedItemIds: [red, green, refactor]
+        explanation: "Red, green, refactor: the failing test proves it can fail, the simplest code makes it pass, then you tidy safely."
+    hints:
+      - "It's often called red, green, refactor."
+
+  - id: iq-test-interpret-equality
+    format: choice
+    kind: interpretation
+    subjects: [testing, javascript-core]
+    languages: [javascript]
+    seniority: [junior, mid]
+    interviewer: "Why does this assertion fail?"
+    code:
+      language: javascript
+      source: |
+        expect(parseTags('a,b')).toBe(['a', 'b'])
+        // parseTags returns ['a', 'b']
+    question:
+      type: multiple-choice
+      prompt: Why does the test fail even though the values match?
+      options:
+        - {id: identity, label: "toBe checks identity; two different arrays are never ===, so use toEqual"}
+        - {id: order, label: "Arrays are unordered in assertions"}
+        - {id: strings, label: "'a' and 'b' need double quotes"}
+      answer:
+        correctOptionIds: [identity]
+        explanation: "toBe uses Object.is. Arrays and objects need a deep comparison such as toEqual or toStrictEqual."
+    hints:
+      - "Is [1] === [1] in JavaScript?"
+
+  - id: iq-test-flaky
+    format: choice
+    kind: concept
+    subjects: [testing, errors-debugging]
+    seniority: [mid, senior, staff]
+    interviewer: "Which of these commonly make tests flaky?"
+    question:
+      type: multiple-select
+      prompt: Which are common causes of flaky tests? Select all that apply.
+      options:
+        - {id: timing, label: "Fixed sleeps and timing assumptions"}
+        - {id: order, label: "Tests depending on run order or shared state"}
+        - {id: network, label: "Real network calls"}
+        - {id: names, label: "Long test names"}
+      answer:
+        correctOptionIds: [timing, order, network]
+        explanation: "Flakiness comes from non-determinism: timing, shared state and external systems. Wait for conditions instead of sleeping."
+    hints:
+      - "Look for anything that can differ between two runs."
+
+  - id: iq-test-short-what-to-test
+    format: short-response
+    subjects: [testing]
+    seniority: [junior, mid, senior]
+    estMinutes: 3
+    interviewer: "You've written a function that applies discount codes to a cart. What would you test?"
+    keyPoints:
+      - {point: "The normal case (a valid code changes the total correctly)", terms: [valid, happy path, normal, correct total, applies]}
+      - {point: "Invalid or expired codes", terms: [invalid, expired, unknown, wrong code, error]}
+      - {point: "Edge cases such as empty carts, zero totals, rounding or stacking", terms: [empty, zero, rounding, negative, stack, boundary, edge]}
+    modelAnswer: >-
+      I'd test the happy path, where a valid code reduces the total by the
+      right amount, then invalid, expired and unknown codes, and edge cases:
+      an empty cart, a discount larger than the total (never negative),
+      rounding to cents, and whether codes can stack.
+    hints:
+      - "Think happy path, failures, then boundaries."
+
+  - id: iq-test-short-unit-integration
+    format: short-response
+    subjects: [testing]
+    seniority: [junior, mid, senior]
+    estMinutes: 3
+    interviewer: "What's the difference between a unit test and an integration test, and why do you want both?"
+    keyPoints:
+      - {point: "Unit tests check one piece in isolation", terms: [isolat, single, one function, one unit, small piece]}
+      - {point: "Integration tests check pieces working together (database, API)", terms: [together, combin, database, real, api, interact]}
+      - {point: "Unit tests are fast and precise; integration tests catch wiring problems", terms: [fast, precise, wiring, contract, confidence, slower]}
+    modelAnswer: >-
+      A unit test checks one function or module in isolation, so it's fast
+      and points straight at the bug. An integration test runs several parts
+      together, such as a route with a real database, and catches mistakes
+      in how they connect. Units give fast feedback; integration gives
+      confidence that the pieces fit.
+    hints:
+      - "Think about scope and speed."
+
+  - id: iq-test-short-legacy
+    format: short-response
+    subjects: [testing, practices]
+    seniority: [mid, senior, staff]
+    estMinutes: 3
+    interviewer: "You inherit a large module with no tests and need to change it. How do you start?"
+    keyPoints:
+      - {point: "Write characterisation tests capturing current behaviour", terms: [characteri, current behaviour, current behavior, snapshot, golden, pin down]}
+      - {point: "Introduce seams to isolate dependencies", terms: [seam, inject, extract, wrap, isolate]}
+      - {point: "Make small, incremental changes under test", terms: [small, increment, step by step, refactor, gradual]}
+    modelAnswer: >-
+      First I pin down what it does today with characterisation tests around
+      the area I'm changing, even if the behaviour looks odd. Then I add seams,
+      such as extracting a function or injecting a dependency, so the code can
+      be tested in isolation, and make the change in small steps with the
+      tests green throughout.
+    hints:
+      - "Before changing behaviour, you need to know what the behaviour is."

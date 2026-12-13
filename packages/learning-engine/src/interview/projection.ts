@@ -2,7 +2,7 @@ import type { InterviewQuestion } from '@code-trainer/content-schema'
 import { getChallenge } from '../queries'
 import { toLearnerSafeChallenge, type LearnerSafeChallenge } from '../challengeProjection'
 import { getInterviewBlueprint, getInterviewContent, getInterviewItem, type ResolvedInterviewItem } from './content'
-import type { InterviewPlan } from './planner'
+import { seededRandom, shuffle, type InterviewPlan } from './planner'
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, Extract<keyof T, K>> : never
 export type PublicInterviewQuestion = DistributiveOmit<InterviewQuestion, 'answer'>
@@ -45,9 +45,27 @@ export interface InterviewScript {
   steps: PublicInterviewStep[]
 }
 
-function publicQuestion(question: InterviewQuestion): PublicInterviewQuestion {
-  const { answer: _answer, ...rest } = question
-  return rest
+/**
+ * Authors usually write the correct option first, so the projection shuffles
+ * options, ordering items and matching choices. The order is seeded by the
+ * plan and item, so the room and the review always agree, and Judgment is
+ * unaffected because answers are option ids.
+ */
+function publicQuestion(question: InterviewQuestion, seed: string | undefined): PublicInterviewQuestion {
+  const { answer, ...rest } = question
+  if (seed === undefined) return rest
+  const random = seededRandom(seed)
+  const mixed = { ...rest } as PublicInterviewQuestion & { options?: Array<{ id: string }>; items?: Array<{ id: string }>; right?: Array<{ id: string }> }
+  if (mixed.options && question.type !== 'true-false') mixed.options = shuffle(mixed.options, random)
+  if (mixed.right) mixed.right = shuffle(mixed.right, random)
+  if (mixed.items) {
+    const solved = 'orderedItemIds' in answer ? answer.orderedItemIds : []
+    let order = shuffle(mixed.items, random)
+    // Never start an ordering question already solved.
+    if (order.length > 1 && order.every((entry, index) => entry.id === solved[index])) order = [...order.slice(1), order[0]!]
+    mixed.items = order
+  }
+  return mixed
 }
 
 export function hintsFor(item: ResolvedInterviewItem): string[] {
@@ -56,7 +74,9 @@ export function hintsFor(item: ResolvedInterviewItem): string[] {
   return []
 }
 
-export function toPublicInterviewItem(item: ResolvedInterviewItem): PublicInterviewItem {
+/** `seed` (normally the plan seed) shuffles answer options; omit it to keep authored order. */
+export function toPublicInterviewItem(item: ResolvedInterviewItem, seed?: string): PublicInterviewItem {
+  const questionSeed = (suffix: string) => (seed === undefined ? undefined : `${seed}:${item.id}:${suffix}`)
   const defaults = getInterviewContent().conversation.clarifications[item.format]
   const challenge = item.challengeId ? getChallenge(item.challengeId) : undefined
   return {
@@ -68,9 +88,9 @@ export function toPublicInterviewItem(item: ResolvedInterviewItem): PublicInterv
     estMinutes: item.estMinutes,
     interviewer: item.interviewer,
     ...(item.code ? { code: item.code } : {}),
-    ...(item.question ? { question: publicQuestion(item.question) } : {}),
+    ...(item.question ? { question: publicQuestion(item.question, questionSeed('question')) } : {}),
     ...(challenge ? { challenge: toLearnerSafeChallenge(challenge) } : {}),
-    ...(item.stages ? { stages: item.stages.map((stage) => ({ interviewer: stage.interviewer, question: publicQuestion(stage.question) })) } : {}),
+    ...(item.stages ? { stages: item.stages.map((stage, index) => ({ interviewer: stage.interviewer, question: publicQuestion(stage.question, questionSeed(`stage-${index}`)) })) } : {}),
     ...(item.wrapUp ? { wrapUp: { interviewer: item.wrapUp.interviewer } } : {}),
     clarifications: {
       clarify: item.clarifications.clarify ?? defaults.clarify,
@@ -89,7 +109,7 @@ export function buildInterviewScript(plan: InterviewPlan): InterviewScript {
   const item = (id: string) => {
     const found = getInterviewItem(id)
     if (!found) throw new Error(`Unknown interview item ${id}`)
-    return toPublicInterviewItem(found)
+    return toPublicInterviewItem(found, plan.seed)
   }
   return {
     plan,
