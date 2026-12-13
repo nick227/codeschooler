@@ -79,7 +79,7 @@ type MobilePanel = 'guide' | 'code' | 'preview'
 function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceController }) {
   const { project, milestone, milestoneIndex, milestoneState, snapshot } = controller
   const guide = usePaneResize(320, 240, 460, 'x', { storageKey: 'project-guide' })
-  const files = usePaneResize(210, 160, 340, 'x', { storageKey: 'project-files' })
+  const files = usePaneResize(280, 160, 340, 'x', { storageKey: 'project-files' })
   const preview = usePaneResize(380, 260, 900, 'x', { invert: true, storageKey: 'project-preview' })
   const consolePane = usePaneResize(150, 72, 360, 'y', { storageKey: 'project-console' })
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>('code')

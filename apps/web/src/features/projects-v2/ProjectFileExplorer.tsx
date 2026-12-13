@@ -164,13 +164,13 @@ export function ProjectFileExplorer(props: Props) {
             type="button"
             className="project-tree__open"
             style={{ paddingLeft: `${8 + depth * 14}px` }}
+            title={node.path}
             aria-current={node.path === activePath ? 'true' : undefined}
             onClick={() => onOpen(node.path)}
           >
-            <span className={`project-tree__kind is-${fileKind(node.path).toLowerCase()}`}>{fileKind(node.path)}</span>
             <span className="project-tree__name">{node.name}</span>
-            {focused ? <span className="project-tree__focus" title="Work on this file for the current milestone">focus</span> : null}
-            {modifiedPaths.has(node.path) ? <span className="project-tree__modified" title="Changed from the starter" aria-label="modified">●</span> : null}
+            {focused ? <span className="sr-only" title="Work on this file for the current milestone">For this milestone</span> : null}
+            {modifiedPaths.has(node.path) ? <span className="project-tree__modified" title="Changed from the starter" aria-label="changed from starter">●</span> : null}
           </button>
           <div className="project-tree__actions">
             {starterPaths.has(node.path) && modifiedPaths.has(node.path) ? (
@@ -214,6 +214,10 @@ export function ProjectFileExplorer(props: Props) {
           <button type="button" onClick={() => startCreate('file')}>New file</button>
           <button type="button" onClick={() => startCreate('folder')}>New folder</button>
         </div>
+      </div>
+      <div className="project-file-focus" aria-label="Files for this milestone">
+        <p>For this milestone</p>
+        {focusPaths.map((path) => <button key={path} type="button" disabled={!paths.includes(path)} onClick={() => onOpen(path)}>{path}{!paths.includes(path) ? ' (unavailable)' : ''}</button>)}
       </div>
       <ul className="project-tree">
         {draft?.mode === 'create' && draft.parent === '' ? renderInput(0, 'New path', 'root:create') : null}

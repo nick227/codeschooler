@@ -1,5 +1,4 @@
 import { basename } from '@code-trainer/project-runtime'
-import { fileKind } from './ProjectFileExplorer'
 
 interface Props {
   openPaths: string[]
@@ -15,9 +14,8 @@ export function ProjectEditorTabs({ openPaths, activePath, modifiedPaths, onSele
       {openPaths.map((path) => (
         <div key={path} className={`project-editor-tab${path === activePath ? ' is-active' : ''}`} title={path}>
           <button type="button" role="tab" aria-selected={path === activePath} onClick={() => onSelect(path)}>
-            <span className={`project-tree__kind is-${fileKind(path).toLowerCase()}`}>{fileKind(path)}</span>
-            {basename(path)}
-            {modifiedPaths.has(path) ? <span className="project-editor-tab__dot" aria-label="modified">●</span> : null}
+            {openPaths.some((other) => other !== path && basename(other) === basename(path)) ? path : basename(path)}
+            {modifiedPaths.has(path) ? <span className="project-editor-tab__dot" aria-label="changed from starter" title="Changed from starter; see save status above">●</span> : null}
           </button>
           {openPaths.length > 1 ? (
             <button type="button" className="project-editor-tab__close" aria-label={`Close ${basename(path)}`} onClick={() => onClose(path)}>

@@ -56,10 +56,11 @@ export function toRuntimeDefinition(project: PublicProject): ProjectRuntimeDefin
   }
 }
 
-function starterSnapshot(project: PublicProject): ProjectSnapshot {
+function starterSnapshot(project: PublicProject, milestoneIndex: number): ProjectSnapshot {
   const application = project.application!
   const vfs = new VirtualFileSystem(application.files)
-  const open = application.defaultOpen.filter((path) => vfs.has(path))
+  const focus = project.milestones[milestoneIndex]?.focusPaths.filter((path) => vfs.has(path)) ?? []
+  const open = focus.length ? focus : application.defaultOpen.filter((path) => vfs.has(path))
   const openPaths = open.length > 0 ? open : [application.files[0]!.path]
   return vfs.toSnapshot({ projectId: project.id, contentRevision: project.revision, openPaths, activePath: openPaths[0]! })
 }
@@ -71,7 +72,7 @@ export function useProjectWorkspaceController(
   isMilestoneComplete: (challengeId: string) => boolean,
 ) {
   const definition = useMemo(() => toRuntimeDefinition(project), [project])
-  const starter = useMemo(() => starterSnapshot(project), [project])
+  const starter = useMemo(() => starterSnapshot(project, initialMilestoneIndex), [project, initialMilestoneIndex])
   const starterFiles = useMemo(() => new Map(project.application!.files.map((file) => [file.path, file.content])), [project])
   const currentUser = useCurrentUser()
   const userId = currentUser.data?.id ?? null

@@ -188,3 +188,7 @@ UX01 approved for UX02–UX07 with refinements: preserve existing tabs/drafts, o
 ### UX02 — geometry and navigation
 
 Three primary regions replace the permanent file column. Horizontal milestones adapt to a labeled selector in constrained containers. Files is an editor-owned drawer. The workspace-wide action bar stays visible at desktop and phone sizes. Guide/preview collapse and temporary expansion use CSS visibility rather than remounting stateful surfaces; optional full-workspace expansion is Projects-only. No shared styles or shell width variables changed. Chrome screenshots at 1440, 1280, 1024 and 390 were inspected: the editor is approximately 714px at 1440, and all three actions fit on phone. Typecheck passed; existing workspace browser scenarios were adapted to the explicit Files control.
+
+### UX03 — focused files and editor tabs
+
+Fresh workspace snapshots open only the selected milestone's existing focus files, falling back to authored defaults. Local and reconciled account drafts retain their own tabs and active file. The drawer groups milestone files above the complete management tree. Removed redundant type badges; duplicate tab basenames show paths. Changed-file dots explicitly mean “changed from starter”, independently of save status. A browser regression covers fresh milestone deep links versus returning learner tabs; existing management/recovery scenarios remain in place.

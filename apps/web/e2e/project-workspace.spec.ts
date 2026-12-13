@@ -116,3 +116,15 @@ test('file actions are reachable by keyboard without taking space from file name
   await rename.focus()
   await expect(actions).toHaveCSS('opacity', '1')
 })
+
+test('fresh deep links open milestone files, while returning drafts keep learner tabs', async ({ page }) => {
+  await stubApi(page)
+  await page.goto(`/projects/v2/${fixture.project.id}?milestone=4`)
+  await expect(page.locator('.project-editor-tab.is-active')).toContainText('receipt.js')
+  await expect(page.locator('.project-editor-tab')).toHaveCount(2)
+  await page.getByRole('button', { name: 'Files', exact: true }).click()
+  await page.locator('.project-tree__open', { hasText: 'index.html' }).click()
+  await page.reload()
+  await expect(page.locator('.project-editor-tab.is-active')).toContainText('index.html')
+  await expect(page.locator('.project-editor-tab')).toHaveCount(3)
+})
