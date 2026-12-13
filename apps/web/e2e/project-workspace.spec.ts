@@ -30,7 +30,7 @@ test.describe('Projects V2 workspace', () => {
   test.beforeEach(async ({ page }) => {
     await stubApi(page)
     await page.goto(`/projects/v2/${fixture.project.id}`)
-    await expect(page.locator('.project-tree')).toBeVisible()
+    await expect(page.locator('.cm-content')).toBeVisible()
   })
 
   test('runs the multi-file app in an opaque preview and checks the whole project', async ({ page }) => {
@@ -47,11 +47,13 @@ test.describe('Projects V2 workspace', () => {
     await expect(page.locator('.project-feedback.is-complete')).toBeVisible()
     await expect(page.locator('.project-step.is-done')).toHaveCount(1)
     await page.getByRole('button', { name: 'Next milestone' }).click()
-    await expect(page.locator('.project-header__title p')).toContainText('Milestone 2 of 5')
+    await expect(page.locator('.project-guide__title').first()).toHaveText('Validate the Inputs')
   })
 
   test('learner code cannot reach the application shell and console output is relayed', async ({ page }) => {
+    await page.getByRole('button', { name: 'Files', exact: true }).click()
     await page.locator('.project-tree__open', { hasText: 'main.js' }).click()
+    await page.getByRole('button', { name: 'Close files', exact: true }).click()
     await replaceEditor(page, [
       "console.log('hello from the app');",
       'try { console.log(String(parent.document.cookie)); } catch (error) { console.warn("blocked:" + error.name); }',
@@ -65,6 +67,7 @@ test.describe('Projects V2 workspace', () => {
   })
 
   test('manages files inline and keeps drafts across reloads with reset and restore', async ({ page }) => {
+    await page.getByRole('button', { name: 'Files', exact: true }).click()
     await page.getByRole('button', { name: 'New file', exact: true }).click()
     await page.getByLabel('New path').fill('/js/helpers.js')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
@@ -84,6 +87,7 @@ test.describe('Projects V2 workspace', () => {
     await page.getByRole('button', { name: 'Cancel' }).click()
 
     await page.reload()
+    await page.getByRole('button', { name: 'Files', exact: true }).click()
     await expect(page.locator('.project-tree__name', { hasText: 'util.js' })).toBeVisible()
 
     await page.getByRole('button', { name: 'Reset project' }).click()
@@ -102,6 +106,7 @@ test.describe('Projects V2 workspace', () => {
 test('file actions are reachable by keyboard without taking space from file names', async ({ page }) => {
   await stubApi(page)
   await page.goto(`/projects/v2/${fixture.project.id}`)
+  await page.getByRole('button', { name: 'Files', exact: true }).click()
   const row = page.locator('.project-tree__row', { hasText: 'calc.js' })
   const name = row.locator('.project-tree__name')
   expect(await name.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)

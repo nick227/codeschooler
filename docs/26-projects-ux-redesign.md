@@ -180,3 +180,11 @@ PLAYWRIGHT_BASE_URL=http://127.0.0.1:5178 pnpm --filter web exec playwright test
 ```
 
 The generator uses installed Playwright browsers; the Chrome executable is optional and must be supplied explicitly. Prisma generation creates local client artifacts only; no schema or database operation is performed. Capture scripts are review utilities under docs and do not modify application behavior.
+
+## Implementation log
+
+UX01 approved for UX02–UX07 with refinements: preserve existing tabs/drafts, open focus files only for fresh workspaces, keep hints direct, collapse every secondary panel, preserve mounted editor/preview state, and maintain outer width. No further routine design approval is required.
+
+### UX02 — geometry and navigation
+
+Three primary regions replace the permanent file column. Horizontal milestones adapt to a labeled selector in constrained containers. Files is an editor-owned drawer. The workspace-wide action bar stays visible at desktop and phone sizes. Guide/preview collapse and temporary expansion use CSS visibility rather than remounting stateful surfaces; optional full-workspace expansion is Projects-only. No shared styles or shell width variables changed. Chrome screenshots at 1440, 1280, 1024 and 390 were inspected: the editor is approximately 714px at 1440, and all three actions fit on phone. Typecheck passed; existing workspace browser scenarios were adapted to the explicit Files control.

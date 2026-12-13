@@ -18,38 +18,12 @@ export function RichText({ text }: { text: string }) {
 
 export function ProjectGuidePanel({ controller }: { controller: ProjectWorkspaceController }) {
   const [tab, setTab] = useState<GuideTab>('milestone')
-  const { project, milestone, milestoneIndex, milestoneState, challenge } = controller
+  const { project, milestone, milestoneState, challenge } = controller
   const application = project.application!
   const completedCount = project.milestones.filter((item) => controller.isMilestoneComplete(item.challengeId)).length
 
   return (
     <aside className="project-guide" aria-label="Project guide">
-      <div className="project-guide__progress">
-        <span>{completedCount} of {project.milestones.length} milestones</span>
-        <div className="project-guide__bar" aria-hidden="true">
-          <span style={{ width: `${(completedCount / project.milestones.length) * 100}%` }} />
-        </div>
-      </div>
-      <ol className="project-steps" aria-label="Milestones">
-        {project.milestones.map((item, index) => {
-          const done = controller.isMilestoneComplete(item.challengeId)
-          return (
-            <li key={item.id}>
-              <button
-                type="button"
-                className={`project-step${index === milestoneIndex ? ' is-current' : ''}${done ? ' is-done' : ''}`}
-                aria-current={index === milestoneIndex ? 'step' : undefined}
-                onClick={() => controller.selectMilestone(index)}
-              >
-                <span className="project-step__marker" aria-hidden="true">{done ? '✓' : index + 1}</span>
-                <span className="project-step__title">{item.title}</span>
-                {done ? <span className="sr-only">(completed)</span> : null}
-              </button>
-            </li>
-          )
-        })}
-      </ol>
-
       <div className="rail-tabs" role="tablist" aria-label="Guide sections">
         {([['milestone', 'Milestone'], ['hints', 'Hints'], ['overview', 'Project']] as const).map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} className={`rail-tab ${tab === id ? 'is-active' : ''}`} onClick={() => setTab(id)}>
@@ -61,7 +35,6 @@ export function ProjectGuidePanel({ controller }: { controller: ProjectWorkspace
       <div className="project-guide__panel" role="tabpanel">
         {tab === 'milestone' && (
           <div className="ui-stack">
-            <p className="project-guide__eyebrow">Milestone {milestoneIndex + 1}</p>
             <h2 className="project-guide__title">{milestone.title}</h2>
             {challenge ? <p className="problem-instruction"><RichText text={challenge.instruction} /></p> : null}
             {milestone.requirements.length > 0 && (
