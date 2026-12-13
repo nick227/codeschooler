@@ -128,3 +128,35 @@ test('fresh deep links open milestone files, while returning drafts keep learner
   await expect(page.locator('.project-editor-tab.is-active')).toContainText('index.html')
   await expect(page.locator('.project-editor-tab')).toHaveCount(3)
 })
+
+test('instruction links open files on phone and hints require explicit requests', async ({ page }) => {
+  await stubApi(page)
+  let requests = 0
+  await page.route('**/assistant/hint', async (route) => {
+    requests++
+    const body = route.request().postDataJSON() as { previousHintLevel: number; userRequestedReveal: boolean }
+    const level = body.previousHintLevel + 1
+    if (level === 4) expect(body.userRequestedReveal).toBe(true)
+    await route.fulfill({ json: { data: { level, message: level === 4 ? 'Worked solution\n\nExample solution and explanation.' : `Hint ${level}: inspect \`js/calc.js\`.` } } })
+  })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(`/projects/v2/${fixture.project.id}`)
+  await page.getByRole('tab', { name: 'Guide', exact: true }).click()
+  await page.locator('.project-inline-file').first().click()
+  await expect(page.locator('.cm-content')).toBeVisible()
+  await expect(page.locator('.cm-content')).toBeFocused()
+  await page.getByRole('tab', { name: 'Guide', exact: true }).click()
+  await page.getByRole('tab', { name: 'Hints & solution' }).click()
+  expect(requests).toBe(0)
+  await page.getByRole('button', { name: 'Show first hint' }).click()
+  await expect(page.locator('.project-hint')).toHaveCount(1)
+  for (let count = 2; count <= 3; count++) {
+    await page.getByRole('button', { name: 'Next hint', exact: true }).click()
+    await expect(page.locator('.project-hint')).toHaveCount(count)
+  }
+  await page.getByRole('button', { name: 'Show worked solution' }).click()
+  expect(requests).toBe(3)
+  await page.getByRole('button', { name: 'Show it', exact: true }).click()
+  await expect(page.locator('.project-hint__solution')).toContainText('Example solution and explanation.')
+  expect(requests).toBe(4)
+})

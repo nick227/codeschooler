@@ -143,7 +143,12 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
         className="project-workspace-layout"
         style={{ ['--guide-w' as string]: `${guide.size}px`, ['--files-w' as string]: `${files.size}px`, ['--preview-w' as string]: `${preview.size}px` }}
       >
-        <div className="project-pane is-guide"><ProjectGuidePanel controller={controller} /></div>
+        <div className="project-pane is-guide"><ProjectGuidePanel controller={controller} onOpen={(path) => {
+          controller.openPath(path)
+          setMobilePanel('code')
+          setFocus(null)
+          requestAnimationFrame(() => document.querySelector<HTMLElement>('.project-editor-host .cm-content')?.focus())
+        }} /></div>
         <Splitter label="Resize guide" resize={guide} />
         <section className="project-pane is-editor project-editor-column" aria-label="Code editor">
           <div className="project-editor-toolbar">

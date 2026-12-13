@@ -192,3 +192,7 @@ Three primary regions replace the permanent file column. Horizontal milestones a
 ### UX03 — focused files and editor tabs
 
 Fresh workspace snapshots open only the selected milestone's existing focus files, falling back to authored defaults. Local and reconciled account drafts retain their own tabs and active file. The drawer groups milestone files above the complete management tree. Removed redundant type badges; duplicate tab basenames show paths. Changed-file dots explicitly mean “changed from starter”, independently of save status. A browser regression covers fresh milestone deep links versus returning learner tabs; existing management/recovery scenarios remain in place.
+
+### UX04 — instructional presentation
+
+The active objective stays above direct Milestone / Hints & solution / Project tabs. Instructions and requirements now use readable typography and intentional spacing; the authored text is unchanged. Exact existing file references open the file and switch a phone to Code. Missing focus files are visibly unavailable. Hint text, explanations and worked-solution confirmation remain intact. Opening the hints tab makes no request. Keyboard tab navigation uses roving focus; a browser scenario verifies phone file links and the explicit four-step hint/reveal sequence.
