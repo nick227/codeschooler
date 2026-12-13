@@ -72,7 +72,8 @@ Architecture consolidation (MR01–10) — shared Judgment, learner-safe Challen
 - [x] Opaque-origin DOM sandbox and server QuickJS authority
 - [x] Shared Judgment (`packages/evaluators`) + learner-safe Challenge projection
 - [x] Pedagogical findings (gate + batch), Attempt lifecycle, sandbox wrap, `test:architecture`
+- [x] Projects V2: multi-file workspace, project drafts, application catalog, `virtual:server`, ten applications, thin projects retired into Learn, audit rules, browser/security acceptance (docs/24)
 
 ## Last Session Summary
 
-Finished architecture consolidation MR06–10: unified pedagogical findings; extracted client Attempt lifecycle; shared Worker/QuickJS sandbox wrap (DOM iframe remains host adapter); added `pnpm test:architecture`; documented Execution/Judgment/Submission in GLOSSARY + ADRs + CLAUDE. Curriculum expansion resumes on the content pipeline (`docs/AUTHORING.md`) without reopening these seams.
+Completed Projects V2 (P7–P19, docs/24 release report): ten multi-file applications authored as `content/javascript/projects/trees/` (starter, cumulative solution overlays, checks), including three on the in-browser `virtual:server` simulation (API Dashboard, Authentication, CRUD). Thin legacy projects moved into Learn with alias-based continuity (`legacyLocations`, `GET /legacy/locations/{id}`). V2 is the only Projects experience; the flag and single-file project route are gone. Interview V2 is the next initiative.

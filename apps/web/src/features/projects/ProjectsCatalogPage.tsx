@@ -4,7 +4,6 @@ import { useModeCatalog } from '@code-trainer/sdk'
 import { AppShell } from '../../components/AppShell'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { useCompletionMap } from '../progress/useCompletionMap'
-import { isProjectsV2Enabled } from '../projects-v2/projectsV2Flag'
 import type { ModeCatalogItem } from '../projects-v2/projectTypes'
 
 type CardStatus = 'not-started' | 'in-progress' | 'completed'
@@ -60,10 +59,7 @@ export function ProjectsCatalogPage() {
         <div className="projects-catalog__grid">
           {items.map((item) => {
             const progress = summarizeProjectProgress(item, (id) => getProgress(id).stage)
-            const v2 = isProjectsV2Enabled() && item.kind === 'application'
-            const href = v2
-              ? `/projects/v2/${item.id}${progress.status === 'in-progress' ? `?milestone=${progress.nextMilestone}` : ''}`
-              : `/projects/${item.challengeId ?? item.id}`
+            const href = `/projects/v2/${item.id}${progress.status === 'in-progress' ? `?milestone=${progress.nextMilestone}` : ''}`
             return (
               <article key={item.id} className={`project-card is-${progress.status}`} aria-labelledby={`project-${item.id}`}>
                 <div className="project-card__meta">

@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { AppShell } from '../../components/AppShell'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { CatalogItemRow } from '../../components/CatalogItemRow'
@@ -8,9 +8,7 @@ import { CatalogLayout } from '../../components/CatalogLayout'
 import { topicDisplayName } from '../../utils/topicLabels'
 import { aggregateProgress } from '../progress/progressStatus'
 import { useCompletionMap } from '../progress/useCompletionMap'
-import { ChallengeWorkspace } from '../workspace/ChallengeWorkspace'
-import type { PublicChallenge } from '../workspace/workspace.types'
-import { modeCompletePath, modeItemWorkspacePath } from '../completion/resolveModuleContinue'
+import { modeItemWorkspacePath } from '../completion/resolveModuleContinue'
 import { resolveModeTopic } from './resolveModeTopic'
 
 type Mode = 'project' | 'interview' | 'knowledge'
@@ -146,43 +144,5 @@ export function ModeCatalogPage({ mode }: { mode: Mode }) {
         ) : null}
       </CatalogLayout>
     </AppShell>
-  )
-}
-
-export function ModeChallengePage({ mode }: { mode: Exclude<Mode, 'knowledge'> }) {
-  const { challengeId } = useParams()
-  const routeBase = mode === 'project' ? 'projects' : mode
-  const challenge = useQuery({
-    queryKey: ['challenge', challengeId], enabled: Boolean(challengeId),
-    queryFn: async () => {
-      const response = await fetch(`${API_URL}/challenges/${challengeId}`)
-      if (!response.ok) throw new Error('Challenge unavailable')
-      return (await response.json() as { data: PublicChallenge }).data
-    },
-  })
-
-  const catalog = useQuery({
-    queryKey: ['mode', mode],
-    queryFn: async () => {
-      const response = await fetch(`${API_URL}/modes/${mode === 'project' ? 'projects' : mode}`, { credentials: 'include' })
-      if (!response.ok) throw new Error('Mode catalog unavailable')
-      return (await response.json() as { data: ModeProjection }).data
-    },
-  })
-
-  const catalogItem = catalog.data?.items.find((item) => item.challengeId === challengeId || item.id === challengeId)
-
-  if (challenge.isLoading) return <div className="workspace-loading"><LoadingState label="Preparing your editor…" /></div>
-  if (!challenge.data || !challengeId) return <div className="workspace-loading"><ErrorState message="This challenge could not be loaded." retry={() => void challenge.refetch()} /></div>
-
-  return (
-    <ChallengeWorkspace
-      challenge={challenge.data}
-      trackId={mode}
-      sectionId=""
-      backLabel={mode === 'project' ? 'Projects' : 'Interview'}
-      returnToOverride={`/${routeBase}`}
-      continueTo={modeCompletePath(mode, catalogItem?.id ?? challengeId)}
-    />
   )
 }

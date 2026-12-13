@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQueries } from '@tanstack/react-query'
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { getApiClient, useProject } from '@code-trainer/sdk'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { useCompletionMap } from '../progress/useCompletionMap'
@@ -13,7 +13,6 @@ import { ProjectEditorTabs } from './ProjectEditorTabs'
 import { ProjectFileExplorer } from './ProjectFileExplorer'
 import { ProjectGuidePanel } from './ProjectGuidePanel'
 import { ProjectPreviewPane } from './ProjectPreviewPane'
-import { isProjectsV2Enabled } from './projectsV2Flag'
 import type { PublicProject } from './projectTypes'
 import { useProjectWorkspaceController, type ProjectWorkspaceController } from './useProjectWorkspaceController'
 
@@ -38,7 +37,6 @@ export function ProjectWorkspacePage() {
     return map
   }, [challengeQueries])
 
-  if (!isProjectsV2Enabled()) return <Navigate to="/projects" replace />
   if (project.isLoading || challengeQueries.some((query) => query.isLoading)) {
     return <div className="workspace-loading"><LoadingState label="Preparing project workspace…" /></div>
   }
@@ -46,8 +44,8 @@ export function ProjectWorkspacePage() {
     return <div className="workspace-loading"><ErrorState message="This project could not be loaded." retry={() => void project.refetch()} /></div>
   }
   if (project.data.kind !== 'application' || !project.data.application) {
-    const first = project.data.milestones[0]
-    return <Navigate to={first ? `/projects/${first.challengeId}` : '/projects'} replace />
+    // The content gate only ships application projects; never bounce to a removed route.
+    return <div className="workspace-loading"><ErrorState message="This project is not available in the workspace." /></div>
   }
   if (milestones.some((milestone) => !challengesById[milestone.challengeId])) {
     return (
