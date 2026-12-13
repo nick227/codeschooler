@@ -8,6 +8,11 @@
 import { readFileSync } from 'node:fs'
 import { buildInterviewScript, getChallenge, getInterviewItem, planInterview } from '@code-trainer/learning-engine'
 import { InterviewService } from '../apps/server/src/services/InterviewService'
+import { MockProvider } from '../apps/server/src/ai/providers/mock'
+import { resumeAnalysisInput, validateResumeAnalysis } from '../apps/server/src/resume/analysis'
+import { buildSteps, findings } from '../apps/server/src/resume/ConsultationService'
+import { redactResume } from '../apps/server/src/resume/redact'
+import { getInterviewContent } from '@code-trainer/learning-engine'
 
 const service = new InterviewService()
 const [command, ...args] = process.argv.slice(2)
@@ -42,6 +47,28 @@ async function main() {
       return
     }
     throw new Error('no suitable seed')
+  }
+  if (command === 'consultation') {
+    // A consultation built by the real analysis contract, mock provider and agenda builder.
+    const resume = 'Riley Example\nriley@example.com\nFull Stack Developer, Example Health (2021 - present)\nBuilt a patient booking app in TypeScript and React used by 40 clinics.\nResponsible for the Node.js API.'
+    const preview = redactResume(resume)
+    const outcome = await new MockProvider().generate({ feature: 'resume-analysis', model: 'mock', instructions: '', input: '', data: resumeAnalysisInput(preview.text), schemaName: 'resume_analysis', schema: {}, maxOutputTokens: 1, reasoningEffort: 'low', timeoutMs: 1000 })
+    if (!outcome.ok) throw new Error('mock analysis failed')
+    const validated = validateResumeAnalysis(outcome.output, { sha256: 'x', version: 1, text: preview.text })
+    if (!validated.ok) throw new Error(validated.error)
+    const { consultation, taxonomy } = getInterviewContent()
+    return void process.stdout.write(JSON.stringify({
+      preview,
+      analysis: {
+        findings: findings(validated.value, {}),
+        roles: validated.value.roles.map((role) => ({ ...role, title: taxonomy.roles.find((entry) => entry.id === role.roleId)!.title })),
+        subjects: validated.value.subjects.map((subject) => ({ ...subject, title: taxonomy.subjects.find((entry) => entry.id === subject.subjectId)!.title })),
+        questions: validated.value.questions.map(({ id, text, factId }) => ({ id, text, factId })),
+      },
+      personalizedSteps: buildSteps(validated.value, {}),
+      generalSteps: buildSteps(null, {}),
+      content: consultation,
+    }))
   }
   const body = input()
   if (command === 'plan') return void process.stdout.write(JSON.stringify(service.script(service.plan(body))))

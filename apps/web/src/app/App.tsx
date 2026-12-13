@@ -16,6 +16,7 @@ const InterviewCatalogPage = lazy(() => import('../features/interview/InterviewC
 const InterviewSetupPage = lazy(() => import('../features/interview/InterviewSetupPage').then((module) => ({ default: module.InterviewSetupPage })))
 const InterviewRoomPage = lazy(() => import('../features/interview/InterviewRoomPage').then((module) => ({ default: module.InterviewRoomPage })))
 const InterviewReviewPage = lazy(() => import('../features/interview/InterviewReviewPage').then((module) => ({ default: module.InterviewReviewPage })))
+const ResumeConsultationPage = lazy(() => import('../features/interview/resume/ResumeConsultationPage').then((module) => ({ default: module.ResumeConsultationPage })))
 const InterviewHistoryPage = lazy(() => import('../features/interview/InterviewHistoryPage').then((module) => ({ default: module.InterviewHistoryPage })))
 const LegacyRedirectPage = lazy(() => import('../features/legacy/LegacyRedirectPage').then((module) => ({ default: module.LegacyRedirectPage })))
 const KnowledgeQuizPage = lazy(() => import('../features/knowledge/KnowledgeQuizPage').then((module) => ({ default: module.KnowledgeQuizPage })))
@@ -57,6 +58,7 @@ export function App() {
         <Route path="/interview/room/:sessionId" element={<InterviewRoomPage />} />
         <Route path="/interview/review/:sessionId" element={<InterviewReviewPage />} />
         <Route path="/interview/history" element={<InterviewHistoryPage />} />
+        <Route path="/interview/resume" element={<ResumeConsultationPage />} />
         <Route path="/interview/:itemId/complete" element={<LegacyRedirectPage source="interview" />} />
         <Route path="/interview/:challengeId" element={<LegacyRedirectPage source="interview" />} />
         <Route path="/knowledge" element={<ModeCatalogPage mode="knowledge" />} />

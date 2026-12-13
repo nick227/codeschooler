@@ -51,6 +51,7 @@ model User {
   aiRequests     AiRequest[]
   aiResults      AiResult[]
   resume         Resume?
+  resumeConsultation ResumeConsultation?
 }
 
 model Session {
@@ -576,6 +577,26 @@ model Resume {
   edits     Json?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// The candidate's current résumé consultation (docs/27 §6.4). Deleted with the
+// résumé. Holds the transcript and answers only; no scores exist.
+model ResumeConsultation {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  resumeVersion Int
+  // active | completed
+  status        String   @db.VarChar(16)
+  // Whether the agenda came from an AI analysis or the authored general topics.
+  personalized  Boolean
+  steps         Json
+  transcript    Json
+  answers       Json
+  currentIndex  Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

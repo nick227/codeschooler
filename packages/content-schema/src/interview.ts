@@ -324,3 +324,30 @@ export const InterviewBlueprintSchema = z.object({
   sections: z.array(BlueprintSectionSchema).min(1),
 }).strict()
 export type InterviewBlueprint = z.infer<typeof InterviewBlueprintSchema>
+
+// ── Résumé consultation (docs/27 §6.4) ──────────────────────────────────────
+
+/** Consultation topics, in the order the consultant walks them. */
+export const CONSULTATION_TOPICS = ['experience', 'expertise', 'strengths', 'evidence', 'roles', 'preparation', 'compensation'] as const
+export const ConsultationTopicIdSchema = z.enum(CONSULTATION_TOPICS)
+export type ConsultationTopicId = z.infer<typeof ConsultationTopicIdSchema>
+
+export const ConsultationContentSchema = z.object({
+  consultant: z.object({ name: line, title: line }).strict(),
+  intro: lines,
+  /** Said when there is no AI analysis: the consultation still runs on authored questions. */
+  generalIntro: lines,
+  outro: lines,
+  acknowledgements: z.array(line).min(1),
+  topics: z.array(z.object({
+    id: ConsultationTopicIdSchema,
+    title: line,
+    /** The consultant's opening line for the topic. */
+    transition: line,
+    /** Asked when the analysis has no personalized question for this topic. */
+    question: line,
+    /** Authored guidance shown after the candidate answers. Never generated. */
+    guidance: z.array(line).min(1),
+  }).strict()).min(1),
+}).strict()
+export type ConsultationContent = z.infer<typeof ConsultationContentSchema>

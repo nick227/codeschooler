@@ -1,4 +1,4 @@
-import { normalizeFactual, type FactualAnswer, type InterviewQuestion, type InterviewLength, type Seniority } from '@code-trainer/content-schema'
+import { CONSULTATION_TOPICS, normalizeFactual, type FactualAnswer, type InterviewQuestion, type InterviewLength, type Seniority } from '@code-trainer/content-schema'
 import type { GateFinding } from '../gateFindings'
 import { loadCategories } from '../loader'
 import { getChallenge, getQuizSet, listSections } from '../queries'
@@ -7,7 +7,7 @@ import { inScope, planInterview } from './planner'
 
 const FILE = 'content/interview'
 /** Route words under /interview/ that item ids may never shadow. */
-export const RESERVED_INTERVIEW_SEGMENTS = ['setup', 'room', 'review', 'history', 'local'] as const
+export const RESERVED_INTERVIEW_SEGMENTS = ['setup', 'room', 'review', 'history', 'local', 'resume'] as const
 const LENGTHS: InterviewLength[] = ['short', 'standard', 'long']
 /** Plans depend on the seed, so the coverage dry run tries several. */
 const GATE_SEEDS = Array.from({ length: 16 }, (_, index) => `gate-${index}`)
@@ -150,6 +150,12 @@ export function runInterviewGate(): GateFinding[] {
   const subjects = new Set(taxonomy.subjects.map((subject) => subject.id))
   const languages = new Map(taxonomy.languages.map((language) => [language.id, language]))
   const technologies = new Set(taxonomy.technologies.map((technology) => technology.id))
+
+  const consultationTopics = content.consultation.topics.map((topic) => topic.id)
+  for (const topic of CONSULTATION_TOPICS) {
+    if (!consultationTopics.includes(topic)) findings.push(error('consultation', 'The consultation covers every topic', 'Add the topic to consultation.yaml', topic))
+  }
+  if (new Set(consultationTopics).size !== consultationTopics.length) findings.push(error('consultation', 'Consultation topics appear once', 'Remove the duplicate topic'))
 
   for (const subject of taxonomy.subjects) {
     for (const category of subject.categories) if (!categoryIds.has(category)) findings.push(error(subject.id, 'Subject categories must exist', 'Use a categories.yaml id', category))

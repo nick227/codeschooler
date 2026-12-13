@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useDeleteResume, useResume, useUploadResume } from '@code-trainer/sdk'
 
 const ACCEPT = '.pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain'
@@ -17,7 +18,7 @@ function toBase64(file: File): Promise<string> {
  * The compact résumé control on the Interview catalog (docs/27 §6.1). Signed-in
  * candidates only. Uploading stores extracted text privately and never calls AI.
  */
-export function ResumeControl({ consultationHref }: { consultationHref?: string }) {
+export function ResumeControl({ consultationHref = '/interview/resume' }: { consultationHref?: string }) {
   const resume = useResume(true)
   const upload = useUploadResume()
   const remove = useDeleteResume()
@@ -48,7 +49,7 @@ export function ResumeControl({ consultationHref }: { consultationHref?: string 
           <span className="resume-control__file" title={`Uploaded ${new Date(info.uploadedAt).toLocaleDateString()}`}>
             <span className="resume-control__label">Résumé</span> {info.filename}
           </span>
-          {consultationHref ? <a className="text-button" href={consultationHref}>Résumé consultation</a> : null}
+          <Link className="text-button" to={consultationHref}>Résumé consultation</Link>
           <span className="resume-control__actions">
             {confirming ? (
               <>

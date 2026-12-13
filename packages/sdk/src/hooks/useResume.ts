@@ -37,3 +37,41 @@ export function useDeleteResume() {
     onSuccess: () => { client.setQueryData(RESUME_KEY, null); void client.invalidateQueries({ queryKey: ['ai'] }) },
   })
 }
+
+export type ConsultationOverview = Schemas['ConsultationOverview']
+export type ConsultationStep = Schemas['ConsultationStep']
+export type ResumeFinding = Schemas['ResumeFinding']
+
+const CONSULTATION_KEY = ['resume', 'consultation'] as const
+
+/** Consultation state, the redacted preview and AI availability. Never calls AI. */
+export function useConsultation(enabled: boolean) {
+  return useQuery({
+    queryKey: CONSULTATION_KEY,
+    enabled,
+    queryFn: async () => unwrap(await getApiClient().GET('/resume/consultation')).data,
+  })
+}
+
+/** Imperative consultation API. Only `analyze` and `summarize` can make an AI request, and only when called. */
+export const consultationApi = {
+  analyze: async () => unwrap(await getApiClient().POST('/resume/analysis')).data,
+  editFinding: async (findingId: string, body: { dismissed?: boolean; correction?: string | null }) =>
+    unwrap(await getApiClient().PUT('/resume/findings/{findingId}', { params: { path: { findingId } }, body })).data,
+  start: async () => unwrap(await getApiClient().POST('/resume/consultation')).data,
+  save: async (body: { transcript: Schemas['InterviewConversationEntry'][]; answers: Record<string, string>; currentIndex: number; completed?: boolean }) => {
+    const { response } = await getApiClient().PUT('/resume/consultation', { body })
+    if (!response.ok) throw new Error('The consultation could not be saved.')
+  },
+  summarize: async () => unwrap(await getApiClient().POST('/resume/consultation/summary')).data,
+  grantConsent: async () => unwrap(await getApiClient().PUT('/ai/consent/{scope}', { params: { path: { scope: 'resume' } } })).data,
+  revokeConsent: async () => unwrap(await getApiClient().DELETE('/ai/consent/{scope}', { params: { path: { scope: 'resume' } } })).data,
+}
+
+export function useConsultationMutation<T extends unknown[]>(fn: (...args: T) => Promise<ConsultationOverview | void>) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (args: T) => fn(...args),
+    onSuccess: (data) => { if (data) client.setQueryData(CONSULTATION_KEY, data); else void client.invalidateQueries({ queryKey: CONSULTATION_KEY }) },
+  })
+}

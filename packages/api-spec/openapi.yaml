@@ -1401,6 +1401,140 @@ components:
         filename: { type: string, minLength: 1, maxLength: 255 }
         contentType: { type: string, maxLength: 120 }
         data: { type: string, description: 'The file as base64, up to 2 MB decoded.', maxLength: 2800000 }
+    ResumeFinding:
+      type: object
+      required: [id, group, statement, source, dismissed]
+      properties:
+        id: { type: string }
+        group: { type: string, enum: [fact, inference, opportunity] }
+        kind: { type: string }
+        statement: { type: string }
+        quote: { type: string, description: Words from the résumé that support the finding. }
+        basis: { type: string }
+        source: { type: string, enum: [documented, clarification, inference], description: 'documented: in the résumé; clarification: corrected by the candidate; inference: an AI interpretation.' }
+        dismissed: { type: boolean }
+        correction: { type: string }
+
+    ConsultationStep:
+      type: object
+      required: [topic, title, transition, evidence, question, guidance]
+      properties:
+        topic: { type: string, enum: [experience, expertise, strengths, evidence, roles, preparation, compensation] }
+        title: { type: string }
+        transition: { type: string }
+        observation: { type: string }
+        evidence: { type: array, items: { type: string } }
+        question: { type: string }
+        guidance: { type: array, items: { type: string } }
+
+    ConsultationOverview:
+      type: object
+      required: [resume, preview, ai, analysis, consultation]
+      properties:
+        resume:
+          oneOf:
+            - $ref: '#/components/schemas/ResumeInfo'
+            - type: 'null'
+        preview:
+          description: Exactly what an analysis would send, after redaction.
+          oneOf:
+            - type: object
+              required: [text, removed]
+              properties:
+                text: { type: string }
+                removed:
+                  type: object
+                  required: [name, emails, phones, urls, addresses]
+                  properties:
+                    name: { type: integer }
+                    emails: { type: integer }
+                    phones: { type: integer }
+                    urls: { type: integer }
+                    addresses: { type: integer }
+            - type: 'null'
+        ai:
+          type: object
+          required: [available, consent, usedToday, dailyQuota]
+          properties:
+            available: { type: boolean }
+            consent: { type: boolean }
+            usedToday: { type: integer }
+            dailyQuota: { type: integer }
+        analysis:
+          oneOf:
+            - type: object
+              required: [createdAt, demo, findings, roles, subjects, questions]
+              properties:
+                createdAt: { type: string, format: date-time }
+                demo: { type: boolean, description: Produced by the scripted mock provider, not a real model. }
+                findings: { type: array, items: { $ref: '#/components/schemas/ResumeFinding' } }
+                roles:
+                  type: array
+                  items:
+                    type: object
+                    required: [roleId, title, reason]
+                    properties:
+                      roleId: { type: string }
+                      title: { type: string }
+                      reason: { type: string }
+                      interviewId: { type: string }
+                subjects:
+                  type: array
+                  items:
+                    type: object
+                    required: [subjectId, title, reason]
+                    properties:
+                      subjectId: { type: string }
+                      title: { type: string }
+                      reason: { type: string }
+                questions:
+                  type: array
+                  items:
+                    type: object
+                    required: [id, text, factId]
+                    properties:
+                      id: { type: string }
+                      text: { type: string }
+                      factId: { type: string }
+            - type: 'null'
+        consultation:
+          oneOf:
+            - type: object
+              required: [status, personalized, consultant, intro, outro, acknowledgements, steps, transcript, answers, currentIndex, summary]
+              properties:
+                status: { type: string, enum: [active, completed] }
+                personalized: { type: boolean }
+                consultant:
+                  type: object
+                  required: [name, title]
+                  properties:
+                    name: { type: string }
+                    title: { type: string }
+                intro: { type: array, items: { type: string } }
+                outro: { type: array, items: { type: string } }
+                acknowledgements: { type: array, items: { type: string } }
+                steps: { type: array, items: { $ref: '#/components/schemas/ConsultationStep' } }
+                transcript: { type: array, items: { $ref: '#/components/schemas/InterviewConversationEntry' } }
+                answers: { type: object, additionalProperties: { type: string } }
+                currentIndex: { type: integer }
+                summary:
+                  oneOf:
+                    - type: object
+                      required: [highlights, clarifications, nextSteps]
+                      properties:
+                        highlights: { type: array, items: { type: string } }
+                        clarifications: { type: array, items: { type: string } }
+                        nextSteps:
+                          type: array
+                          items:
+                            type: object
+                            required: [subjectId, title, reason]
+                            properties:
+                              subjectId: { type: string }
+                              title: { type: string }
+                              reason: { type: string }
+                    - type: 'null'
+            - type: 'null'
 paths:
   /admin/content:
     get:
@@ -2563,3 +2697,114 @@ paths:
       tags: [resume]
       responses:
         '204': { description: Deleted }
+  /resume/consultation:
+    get:
+      operationId: getConsultation
+      summary: Résumé consultation state, the redacted preview and AI availability. Never calls AI.
+      tags: [resume]
+      responses:
+        '200':
+          description: Consultation overview
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ConsultationOverview' }
+    post:
+      operationId: startConsultation
+      summary: Start or restart the consultation. The agenda is built without AI.
+      tags: [resume]
+      responses:
+        '200':
+          description: Consultation overview
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ConsultationOverview' }
+    put:
+      operationId: saveConsultation
+      summary: Save the consultation transcript and answers
+      tags: [resume]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [transcript, answers, currentIndex]
+              properties:
+                transcript: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/InterviewConversationEntry' } }
+                answers: { type: object, additionalProperties: { type: string, maxLength: 4000 } }
+                currentIndex: { type: integer, minimum: 0 }
+                completed: { type: boolean }
+      responses:
+        '204': { description: Saved }
+  /resume/analysis:
+    post:
+      operationId: analyzeResume
+      summary: The one explicit AI analysis of the résumé (needs résumé consent). Reuses a stored result for an unchanged résumé.
+      tags: [resume]
+      responses:
+        '200':
+          description: Consultation overview with the analysis
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ConsultationOverview' }
+  /resume/findings/{findingId}:
+    parameters:
+      - name: findingId
+        in: path
+        required: true
+        schema: { type: string, maxLength: 20 }
+    put:
+      operationId: editResumeFinding
+      summary: Correct or dismiss an analysis finding
+      tags: [resume]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                dismissed: { type: boolean }
+                correction:
+                  oneOf:
+                    - { type: string, maxLength: 500 }
+                    - type: 'null'
+      responses:
+        '200':
+          description: Consultation overview
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ConsultationOverview' }
+  /resume/consultation/summary:
+    post:
+      operationId: summarizeConsultation
+      summary: The optional personalized summary of a finished consultation (1 AI request)
+      tags: [resume]
+      responses:
+        '200':
+          description: Consultation overview with the summary
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ConsultationOverview' }

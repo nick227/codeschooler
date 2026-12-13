@@ -731,6 +731,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/resume/consultation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Résumé consultation state, the redacted preview and AI availability. Never calls AI. */
+        get: operations["getConsultation"];
+        /** Save the consultation transcript and answers */
+        put: operations["saveConsultation"];
+        /** Start or restart the consultation. The agenda is built without AI. */
+        post: operations["startConsultation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/resume/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The one explicit AI analysis of the résumé (needs résumé consent). Reuses a stored result for an unchanged résumé. */
+        post: operations["analyzeResume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/resume/findings/{findingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                findingId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Correct or dismiss an analysis finding */
+        put: operations["editResumeFinding"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/resume/consultation/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The optional personalized summary of a finished consultation (1 AI request) */
+        post: operations["summarizeConsultation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1560,6 +1632,103 @@ export interface components {
             contentType?: string;
             /** @description The file as base64, up to 2 MB decoded. */
             data: string;
+        };
+        ResumeFinding: {
+            id: string;
+            /** @enum {string} */
+            group: "fact" | "inference" | "opportunity";
+            kind?: string;
+            statement: string;
+            /** @description Words from the résumé that support the finding. */
+            quote?: string;
+            basis?: string;
+            /**
+             * @description documented: in the résumé; clarification: corrected by the candidate; inference: an AI interpretation.
+             * @enum {string}
+             */
+            source: "documented" | "clarification" | "inference";
+            dismissed: boolean;
+            correction?: string;
+        };
+        ConsultationStep: {
+            /** @enum {string} */
+            topic: "experience" | "expertise" | "strengths" | "evidence" | "roles" | "preparation" | "compensation";
+            title: string;
+            transition: string;
+            observation?: string;
+            evidence: string[];
+            question: string;
+            guidance: string[];
+        };
+        ConsultationOverview: {
+            resume: components["schemas"]["ResumeInfo"] | null;
+            /** @description Exactly what an analysis would send, after redaction. */
+            preview: {
+                text: string;
+                removed: {
+                    name: number;
+                    emails: number;
+                    phones: number;
+                    urls: number;
+                    addresses: number;
+                };
+            } | null;
+            ai: {
+                available: boolean;
+                consent: boolean;
+                usedToday: number;
+                dailyQuota: number;
+            };
+            analysis: {
+                /** Format: date-time */
+                createdAt: string;
+                /** @description Produced by the scripted mock provider */
+                demo: boolean;
+                findings: components["schemas"]["ResumeFinding"][];
+                roles: {
+                    roleId: string;
+                    title: string;
+                    reason: string;
+                    interviewId?: string;
+                }[];
+                subjects: {
+                    subjectId: string;
+                    title: string;
+                    reason: string;
+                }[];
+                questions: {
+                    id: string;
+                    text: string;
+                    factId: string;
+                }[];
+            } | null;
+            consultation: {
+                /** @enum {string} */
+                status: "active" | "completed";
+                personalized: boolean;
+                consultant: {
+                    name: string;
+                    title: string;
+                };
+                intro: string[];
+                outro: string[];
+                acknowledgements: string[];
+                steps: components["schemas"]["ConsultationStep"][];
+                transcript: components["schemas"]["InterviewConversationEntry"][];
+                answers: {
+                    [key: string]: string;
+                };
+                currentIndex: number;
+                summary: {
+                    highlights: string[];
+                    clarifications: string[];
+                    nextSteps: {
+                        subjectId: string;
+                        title: string;
+                        reason: string;
+                    }[];
+                } | null;
+            } | null;
         };
     };
     responses: never;
@@ -3078,6 +3247,154 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getConsultation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Consultation overview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ConsultationOverview"];
+                    };
+                };
+            };
+        };
+    };
+    saveConsultation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    transcript: components["schemas"]["InterviewConversationEntry"][];
+                    answers: {
+                        [key: string]: string;
+                    };
+                    currentIndex: number;
+                    completed?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    startConsultation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Consultation overview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ConsultationOverview"];
+                    };
+                };
+            };
+        };
+    };
+    analyzeResume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Consultation overview with the analysis */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ConsultationOverview"];
+                    };
+                };
+            };
+        };
+    };
+    editResumeFinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                findingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    dismissed?: boolean;
+                    correction?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Consultation overview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ConsultationOverview"];
+                    };
+                };
+            };
+        };
+    };
+    summarizeConsultation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Consultation overview with the summary */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ConsultationOverview"];
+                    };
+                };
             };
         };
     };

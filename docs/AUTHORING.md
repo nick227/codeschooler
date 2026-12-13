@@ -222,6 +222,13 @@ Interviews live under `content/interview/` (spec: `docs/25-interview-v2-spec.md`
       so AI feedback never has to regenerate general advice.
     - Behavioral questions live in `banks/behavioral.yaml` (subjects
       `introductions` and `behavioral`) and carry no language tags.
+- **Résumé consultation.** `content/interview/consultation.yaml` holds the
+  consultant, intro lines (personalized and general), acknowledgements and
+  one entry per topic (experience, expertise, strengths, evidence, roles,
+  preparation, compensation): a transition, a general question and the
+  guidance shown after each answer. The gate requires every topic exactly
+  once. Guidance is authored only, never generated; compensation guidance
+  must not quote salary figures.
   - `design`: `stages` of choice questions plus a `wrapUp`. Only the
     stages are scored; the written wrap-up is ungraded.
 - **Teaching material.** Every choice answer needs an `explanation`. Add

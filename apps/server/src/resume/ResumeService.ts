@@ -76,16 +76,19 @@ export class ResumeService {
       ? db.resume.update({ where: { userId }, data: { ...data, ...(changed ? { version: existing.version + 1, edits: Prisma.DbNull } : {}) } })
       : db.resume.create({ data: { userId, ...data } })
     ).catch(sanitized)
+    // A consultation belongs to the résumé it discussed.
+    if (changed) await db.resumeConsultation.deleteMany({ where: { userId } })
     return toInfo(row)
   }
 
   /**
    * Deletes the résumé and everything derived from it (docs/27 §6.5): its
-   * analyses and summaries. Later MRs extend this to consultations and
-   * résumé-informed interview context. AiRequest accounting rows hold no
+   * analyses, summaries and consultation. A07 extends this to résumé-informed
+   * interview context. AiRequest accounting rows hold no
    * content and are kept.
    */
   async delete(userId: string): Promise<void> {
+    await db.resumeConsultation.deleteMany({ where: { userId } })
     await db.resume.deleteMany({ where: { userId } })
     await aiGateway().forget(userId, ['resume-analysis', 'consultation-summary'])
   }

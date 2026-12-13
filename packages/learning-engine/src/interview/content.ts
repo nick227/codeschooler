@@ -9,6 +9,8 @@ import {
   type ChoiceKind,
   type FactualAnswer,
   type Coaching,
+  type ConsultationContent,
+  ConsultationContentSchema,
   type Clarifications,
   type FollowUpCondition,
   type InterviewBank,
@@ -67,6 +69,7 @@ export interface ResolvedInterviewItem {
 export interface InterviewContent {
   taxonomy: InterviewTaxonomy
   conversation: InterviewConversation
+  consultation: ConsultationContent
   banks: InterviewBank[]
   blueprints: InterviewBlueprint[]
   items: Map<string, ResolvedInterviewItem>
@@ -90,6 +93,9 @@ export function loadInterviewTaxonomy(): InterviewTaxonomy {
 export function loadInterviewConversation(): InterviewConversation {
   return InterviewConversationSchema.parse(readYaml('conversation.yaml'))
 }
+export function loadConsultationContent(): ConsultationContent {
+  return ConsultationContentSchema.parse(readYaml('consultation.yaml'))
+}
 export function loadInterviewBanks(): InterviewBank[] {
   return yamlFiles('banks').map((file) => InterviewBankSchema.parse(readYaml(`banks/${file}`)))
 }
@@ -112,6 +118,7 @@ function kindForQuestion(question: Pick<Question, 'type'>): ChoiceKind {
 export function resolveInterviewContent(): InterviewContent {
   const taxonomy = loadInterviewTaxonomy()
   const conversation = loadInterviewConversation()
+  const consultation = loadConsultationContent()
   const banks = loadInterviewBanks()
   const blueprints = loadInterviewBlueprints()
   const items = new Map<string, ResolvedInterviewItem>()
@@ -221,7 +228,7 @@ export function resolveInterviewContent(): InterviewContent {
       }
     }
   }
-  return { taxonomy, conversation, banks, blueprints, items, problems }
+  return { taxonomy, conversation, consultation, banks, blueprints, items, problems }
 }
 
 /** Resolve through the shared Knowledge cache so interview items always match Knowledge content. */
