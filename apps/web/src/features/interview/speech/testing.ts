@@ -11,6 +11,7 @@ export class NullSpeechOutput implements SpeechOutput {
 
 export class NullSpeechInput implements SpeechInput {
   readonly kind = 'none' as const
+  supported() { return false }
   async capability() { return { available: false, local: false } }
   startTurn(): Promise<TurnResult> { return Promise.reject(new Error('Speech recognition is not available.')) }
   stopTurn() { /* nothing to stop */ }
@@ -38,6 +39,7 @@ export class FakeSpeechInput implements SpeechInput {
   readonly kind = 'fake' as const
   private finish?: () => void
   constructor(private readonly control: FakeSpeechControl) {}
+  supported() { return true }
   async capability() { return { available: true, local: this.control.local } }
   startTurn(_lang: string, onInterim: (text: string) => void): Promise<TurnResult> {
     return new Promise((resolve) => {

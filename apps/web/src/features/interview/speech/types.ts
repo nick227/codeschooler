@@ -35,6 +35,9 @@ export class SpeechInputError extends Error {
 
 export interface SpeechInput {
   readonly kind: 'browser' | 'none' | 'fake'
+  /** Cheap check with no side effects: does this browser offer recognition at all? */
+  supported(): boolean
+  /** Full check, including on-device availability. Run only once the candidate opts into voice answers. */
   capability(lang: string): Promise<SpeechInputCapability>
   /** Downloads an on-device language pack. Must run from a user gesture. */
   install?(lang: string): Promise<boolean>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { ConversationEntry } from '@code-trainer/interview-engine'
 import type { VoiceRoomIntegration } from '../InterviewRoomPage'
 import { speechProviders } from './providers'
-import { SpeechInputError, type SpeechHandle, type SpeechInputCapability, type VoiceInfo } from './types'
+import { SpeechInputError, type SpeechHandle, type SpeechInput, type SpeechInputCapability, type VoiceInfo } from './types'
 import { loadVoiceSettings, saveVoiceSettings, type VoiceSettings } from './voiceSettings'
 
 const LANG = 'en-US'
@@ -13,7 +13,6 @@ function useBrowserVoice({ entries, enabled }: { entries: ConversationEntry[]; e
   const { output, input } = speechProviders()
   const [settings, setSettingsState] = useState<VoiceSettings>(loadVoiceSettings)
   const [voices, setVoices] = useState<VoiceInfo[]>()
-  const [recognition, setRecognition] = useState<SpeechInputCapability>()
   const [speaking, setSpeaking] = useState(false)
   const [recording, setRecording] = useState<Recording>({ status: 'idle' })
   // Lines already in the transcript when the room opened are never re-read on resume.
@@ -27,9 +26,9 @@ function useBrowserVoice({ entries, enabled }: { entries: ConversationEntry[]; e
   useEffect(() => {
     let cancelled = false
     void output.capability().then((result) => { if (!cancelled) setVoices(result.available ? result.voices : []) })
-    void input.capability(LANG).then((result) => { if (!cancelled) setRecognition(result) })
     return () => { cancelled = true }
-  }, [output, input])
+  }, [output])
+  const recognition = useRecognition(input, settings.answerByVoice)
 
   const stopSpeaking = useCallback(() => {
     queue.current = []
@@ -85,7 +84,7 @@ function useBrowserVoice({ entries, enabled }: { entries: ConversationEntry[]; e
     stopSpeaking()
     setRecording({ status: 'recording', interim: '' })
     try {
-      const result = await input.startTurn(LANG, (interim) => setRecording({ status: 'recording', interim }), { local: Boolean(recognition?.local) })
+      const result = await input.startTurn(LANG, (interim) => setRecording({ status: 'recording', interim }), { local: Boolean(recognition.result?.local) })
       setRecording({ status: 'idle' })
       if (result.text) onText(existing.trim() ? `${existing.trim()} ${result.text}` : result.text)
       else setRecording({ status: 'error', message: "I didn't catch anything. Try again, or type your answer." })
@@ -94,7 +93,7 @@ function useBrowserVoice({ entries, enabled }: { entries: ConversationEntry[]; e
     }
   }, [input, recognition, stopSpeaking])
 
-  const recognitionAvailable = Boolean(recognition?.available)
+  const recognitionAvailable = Boolean(recognition.result?.available)
   const micOn = recording.status === 'recording'
 
   const controls: ReactNode = (
@@ -113,23 +112,23 @@ function useBrowserVoice({ entries, enabled }: { entries: ConversationEntry[]; e
   )
 
   const settingsPanel: ReactNode = (
-    <VoiceSettingsFields settings={settings} onChange={setSettings} voices={voices} recognition={recognition} />
+    <VoiceSettingsFields settings={settings} onChange={setSettings} voices={voices} supported={input.supported()} recognition={recognition.result} />
   )
 
   const answerInput = settings.answerByVoice && recognitionAvailable
     ? (onText: (text: string) => void, existing: string) => (
       <VoiceAnswerControl
         recording={recording}
-        recognition={recognition!}
+        recognition={recognition.result!}
         noticeAccepted={Boolean(settings.remoteNoticeAccepted)}
         onStart={() => {
-          if (!recognition!.local && !settings.remoteNoticeAccepted) setRecording({ status: 'notice' })
+          if (!recognition.result!.local && !settings.remoteNoticeAccepted) setRecording({ status: 'notice' })
           else void beginTurn(onText, existing)
         }}
         onAcceptNotice={() => { setSettings({ remoteNoticeAccepted: true }); void beginTurn(onText, existing) }}
         onDecline={() => setRecording({ status: 'idle' })}
         onStop={() => input.stopTurn()}
-        onInstall={input.install ? async () => { if (await input.install!(LANG)) setRecognition(await input.capability(LANG)) } : undefined}
+        onInstall={input.install ? async () => { if (await input.install!(LANG)) recognition.refresh() } : undefined}
       />
     )
     : undefined
@@ -178,10 +177,13 @@ function VoiceAnswerControl({ recording, recognition, onStart, onAcceptNotice, o
 }
 
 /** Shared by the setup page and the room's Settings tab. */
-export function VoiceSettingsFields({ settings, onChange, voices, recognition }: {
+export function VoiceSettingsFields({ settings, onChange, voices, supported, recognition }: {
   settings: VoiceSettings
   onChange: (patch: Partial<VoiceSettings>) => void
   voices: VoiceInfo[] | undefined
+  /** The browser offers recognition at all. */
+  supported: boolean
+  /** Full capability, known only after the candidate opted into voice answers. */
   recognition: SpeechInputCapability | undefined
 }) {
   const english = (voices ?? []).filter((voice) => voice.lang.toLowerCase().startsWith('en'))
@@ -210,17 +212,32 @@ export function VoiceSettingsFields({ settings, onChange, voices, recognition }:
         </label>
       ) : null}
       <label>
-        <input type="checkbox" checked={settings.answerByVoice && Boolean(recognition?.available)} disabled={!recognition?.available} onChange={(event) => onChange({ answerByVoice: event.target.checked })} />
+        <input type="checkbox" checked={settings.answerByVoice && supported} disabled={!supported} onChange={(event) => onChange({ answerByVoice: event.target.checked })} />
         Answer discussion questions by voice
       </label>
       <p className="interview-muted">
-        {recognition === undefined ? 'Checking speech recognition…'
-          : !recognition.available ? 'Speech recognition is not available in this browser. Typing works for every question.'
-            : recognition.local ? 'Speech is recognised on this device. The microphone opens only when you press Answer by voice, and audio is never stored.'
+        {!supported ? 'Speech recognition is not available in this browser. Typing works for every question.'
+          : !settings.answerByVoice ? 'Turn this on to answer by speaking. The microphone opens only when you press Answer by voice.'
+            : recognition === undefined ? 'Checking speech recognition…'
+              : recognition.local ? 'Speech is recognised on this device. The microphone opens only when you press Answer by voice, and audio is never stored.'
               : 'The microphone opens only when you press Answer by voice. Your browser may use its own online speech service; Code Trainer never receives or stores audio. You can edit the text before submitting.'}
       </p>
     </div>
   )
+}
+
+/** Full recognition capability, checked only once voice answers are switched on. */
+function useRecognition(input: SpeechInput, wanted: boolean) {
+  const [result, setResult] = useState<SpeechInputCapability>()
+  const [version, setVersion] = useState(0)
+  useEffect(() => {
+    if (!wanted || !input.supported()) { setResult(undefined); return }
+    let cancelled = false
+    void input.capability(LANG).then((next) => { if (!cancelled) setResult(next) })
+    return () => { cancelled = true }
+  }, [input, wanted, version])
+  const refresh = useCallback(() => setVersion((value) => value + 1), [])
+  return { result, refresh }
 }
 
 /** Shared state for the setup page. */
@@ -228,15 +245,14 @@ export function useVoiceSetup() {
   const { output, input } = speechProviders()
   const [settings, setSettingsState] = useState<VoiceSettings>(loadVoiceSettings)
   const [voices, setVoices] = useState<VoiceInfo[]>()
-  const [recognition, setRecognition] = useState<SpeechInputCapability>()
   useEffect(() => {
     let cancelled = false
     void output.capability().then((result) => { if (!cancelled) setVoices(result.available ? result.voices : []) })
-    void input.capability(LANG).then((result) => { if (!cancelled) setRecognition(result) })
     return () => { cancelled = true }
-  }, [output, input])
+  }, [output])
+  const recognition = useRecognition(input, settings.answerByVoice)
   const onChange = useCallback((patch: Partial<VoiceSettings>) => setSettingsState((previous) => { const next = { ...previous, ...patch }; saveVoiceSettings(next); return next }), [])
-  return { settings, onChange, voices, recognition }
+  return { settings, onChange, voices, supported: input.supported(), recognition: recognition.result }
 }
 
 export const browserVoice: VoiceRoomIntegration = { useVoice: useBrowserVoice }

@@ -85,6 +85,8 @@ export class BrowserSpeechInput implements SpeechInput {
   readonly kind = 'browser' as const
   private active?: Recognition
 
+  supported() { return Boolean(recognitionConstructor()) }
+
   async capability(lang: string): Promise<SpeechInputCapability> {
     const Constructor = recognitionConstructor()
     if (!Constructor) return { available: false, local: false }
