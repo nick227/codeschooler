@@ -469,6 +469,212 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/interview/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Interview collections in the shared catalog shape */
+        get: operations["getInterviewCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/interview/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Plan an on-device (anonymous) interview. Nothing is stored. */
+        post: operations["createInterviewPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/interview/evaluations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Evaluate one on-device response. Nothing is stored; no XP, mastery or progress. */
+        post: operations["evaluateInterviewResponse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/interview/hints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Next authored hint for an interview item */
+        post: operations["getInterviewHint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/interview/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Re-evaluate an on-device session and return its review */
+        post: operations["reviewLocalInterview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/interview/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Interview history for the signed-in candidate */
+        get: operations["listInterviewSessions"];
+        put?: never;
+        /** Start a saved interview session */
+        post: operations["createInterviewSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/interview/sessions/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save an on-device session to the account after re-evaluating it */
+        post: operations["importInterviewSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/interview/sessions/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Session, script, recorded responses and conversation */
+        get: operations["getInterviewSession"];
+        put?: never;
+        post?: never;
+        /** Delete a session with its responses and conversation */
+        delete: operations["deleteInterviewSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/interview/sessions/{sessionId}/responses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record and evaluate one response. Idempotent per item. */
+        post: operations["recordInterviewResponse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/interview/sessions/{sessionId}/transcript": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save the conversation record and position */
+        put: operations["saveInterviewTranscript"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/interview/sessions/{sessionId}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish the session and compute its summary */
+        post: operations["completeInterviewSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/interview/sessions/{sessionId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Review with explanations, model answers and the conversation */
+        get: operations["getInterviewReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -914,6 +1120,328 @@ export interface components {
             /** Format: date-time */
             deprecatedAt?: string | null;
             replacementSkillId?: string | null;
+        };
+        InterviewOptions: {
+            blueprintId: string;
+            /** @enum {string} */
+            seniority: "junior" | "mid" | "senior" | "staff";
+            /** @enum {string} */
+            length: "short" | "standard" | "long";
+            /** @enum {string} */
+            mode: "guided" | "mock";
+            hints: boolean;
+            subjects?: string[];
+        };
+        InterviewNamed: {
+            id: string;
+            title: string;
+        };
+        InterviewCollection: {
+            id: string;
+            revision: number;
+            title: string;
+            summary: string;
+            /** @enum {string} */
+            collectionType: "role" | "language" | "technology" | "subject" | "custom";
+            collectionId: string;
+            collectionTitle: string;
+            seniority: ("junior" | "mid" | "senior" | "staff")[];
+            questionCounts: {
+                short: number;
+                standard: number;
+                long: number;
+            };
+            minutes?: {
+                short: number;
+                standard: number;
+                long: number;
+            };
+            formats: string[];
+            executable: boolean;
+            interviewer: {
+                name: string;
+                title: string;
+            };
+            customSubjects?: components["schemas"]["InterviewNamed"][];
+        };
+        InterviewCatalog: {
+            collections: components["schemas"]["InterviewCollection"][];
+        };
+        InterviewOption: {
+            id: string;
+            label: string;
+        };
+        /** @description Learner-safe interview question. Answers and explanations stay server-side. */
+        InterviewQuestion: {
+            prompt: string;
+            /** @enum {string} */
+            type: "multiple-choice" | "multiple-select" | "predict-output" | "identify-bug" | "choose-better-implementation" | "true-false" | "ordering" | "matching";
+            options?: components["schemas"]["InterviewOption"][];
+            items?: components["schemas"]["InterviewOption"][];
+            left?: components["schemas"]["InterviewOption"][];
+            right?: components["schemas"]["InterviewOption"][];
+        };
+        InterviewCode: {
+            language: string;
+            source: string;
+        };
+        InterviewItem: {
+            id: string;
+            revision: number;
+            /** @enum {string} */
+            format: "choice" | "coding" | "short-response" | "design";
+            /** @enum {string} */
+            kind?: "concept" | "interpretation" | "code-review";
+            subjects: string[];
+            estMinutes: number;
+            interviewer: string;
+            code?: components["schemas"]["InterviewCode"];
+            question?: components["schemas"]["InterviewQuestion"];
+            challenge?: components["schemas"]["Challenge"];
+            stages?: {
+                interviewer: string;
+                question: components["schemas"]["InterviewQuestion"];
+            }[];
+            wrapUp?: {
+                interviewer: string;
+            };
+            clarifications: {
+                clarify: string;
+                example: string;
+                constraints: string;
+            };
+            hintCount: number;
+        };
+        InterviewPlan: {
+            blueprintId: string;
+            blueprintRevision: number;
+            seed: string;
+            options: components["schemas"]["InterviewOptions"];
+            steps: {
+                index: number;
+                sectionId: string;
+                itemId: string;
+                itemRevision: number;
+                followUps: {
+                    when: string;
+                    line?: string;
+                    itemId: string;
+                    itemRevision: number;
+                }[];
+            }[];
+        };
+        InterviewScript: {
+            plan: components["schemas"]["InterviewPlan"];
+            blueprint: {
+                id: string;
+                revision: number;
+                title: string;
+                interviewer: {
+                    name: string;
+                    title: string;
+                };
+                intro: string[];
+                outro: string[];
+            };
+            sections: {
+                id: string;
+                title: string;
+                intro?: string;
+            }[];
+            conversation: {
+                acknowledgements: {
+                    mock: string[];
+                    correct: string[];
+                    partial: string[];
+                    incorrect: string[];
+                    skipped: string[];
+                };
+                repeatPrefix: string;
+                noMoreHints: string;
+                hintsOff: string;
+            };
+            steps: {
+                index: number;
+                sectionId: string;
+                item: components["schemas"]["InterviewItem"];
+                followUps: {
+                    when: string;
+                    line: string;
+                    item: components["schemas"]["InterviewItem"];
+                }[];
+            }[];
+        };
+        InterviewAnswer: {
+            selected?: string[];
+            source?: string;
+            text?: string;
+            /** @enum {string} */
+            inputMode?: "text" | "voice";
+            edited?: boolean;
+            stageSelections?: string[][];
+        };
+        InterviewResponseInput: {
+            itemId: string;
+            answer: components["schemas"]["InterviewAnswer"];
+            hintsUsed: number;
+            durationMs: number;
+            skipped: boolean;
+        };
+        InterviewEvaluationInput: {
+            response: components["schemas"]["InterviewResponseInput"];
+            coach: boolean;
+        };
+        InterviewCoaching: {
+            explanation?: string;
+            correctAnswer?: string[];
+            keyPoints?: {
+                point: string;
+                covered: boolean;
+            }[];
+            misconceptions?: {
+                statement: string;
+                correction: string;
+            }[];
+            modelAnswer?: string;
+            stages?: {
+                correct: boolean;
+                correctAnswer: string[];
+                explanation: string;
+            }[];
+            checks?: {
+                label: string;
+                passed: boolean;
+            }[];
+            learnHref?: string;
+        };
+        InterviewEvaluation: {
+            itemId: string;
+            /** @enum {string} */
+            result: "correct" | "partial" | "incorrect" | "skipped";
+            score: number;
+            /** @enum {string} */
+            evaluatedBy: "deterministic" | "authoritative" | "keywords" | "none";
+            detail?: {
+                checksPassed?: number;
+                checkResults?: boolean[];
+                checksTotal?: number;
+                keyPointsCovered?: number;
+                keyPointsTotal?: number;
+                error?: string;
+            };
+            coach?: components["schemas"]["InterviewCoaching"];
+            duplicate?: boolean;
+        };
+        InterviewConversationEntry: {
+            /** @enum {string} */
+            speaker: "interviewer" | "coach" | "candidate" | "event";
+            kind: string;
+            text: string;
+            itemId?: string;
+            at: string;
+        };
+        InterviewTranscriptInput: {
+            transcript: components["schemas"]["InterviewConversationEntry"][];
+            currentIndex?: number;
+        };
+        InterviewSubjectResult: {
+            subjectId: string;
+            title: string;
+            answered: number;
+            score: number;
+        };
+        InterviewRecommendation: {
+            subjectId: string;
+            title: string;
+            learn: {
+                title: string;
+                href: string;
+            }[];
+            knowledge: {
+                title: string;
+                href: string;
+            }[];
+        };
+        InterviewSummary: {
+            total: number;
+            answered: number;
+            correct: number;
+            partial: number;
+            incorrect: number;
+            skipped: number;
+            hintsUsed: number;
+            subjects: components["schemas"]["InterviewSubjectResult"][];
+            recommendations: components["schemas"]["InterviewRecommendation"][];
+        };
+        InterviewSession: {
+            id: string;
+            blueprintId: string;
+            blueprintRevision: number;
+            title: string;
+            options: components["schemas"]["InterviewOptions"];
+            /** @enum {string} */
+            status: "active" | "completed";
+            currentIndex: number;
+            answered: number;
+            total: number;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: date-time */
+            completedAt?: string;
+            summary?: components["schemas"]["InterviewSummary"];
+        };
+        InterviewRecordedResponse: {
+            itemId: string;
+            answer: components["schemas"]["InterviewAnswer"];
+            hintsUsed: number;
+            durationMs: number;
+            skipped: boolean;
+            evaluation: components["schemas"]["InterviewEvaluation"];
+        };
+        InterviewSessionDetail: {
+            session: components["schemas"]["InterviewSession"];
+            script: components["schemas"]["InterviewScript"];
+            responses: components["schemas"]["InterviewRecordedResponse"][];
+            transcript: components["schemas"]["InterviewConversationEntry"][];
+        };
+        /** @description An on-device (anonymous) session, sent for review or to save to an account. The server re-evaluates every response. */
+        InterviewLocalInput: {
+            plan: components["schemas"]["InterviewPlan"];
+            responses: components["schemas"]["InterviewResponseInput"][];
+            transcript: components["schemas"]["InterviewConversationEntry"][];
+            completed: boolean;
+            startedAt?: string;
+        };
+        InterviewReview: {
+            sessionId?: string;
+            title: string;
+            interviewer: {
+                name: string;
+                title: string;
+            };
+            options: components["schemas"]["InterviewOptions"];
+            startedAt?: string;
+            completedAt?: string;
+            summary: components["schemas"]["InterviewSummary"];
+            steps: {
+                item: components["schemas"]["InterviewItem"];
+                sectionTitle: string;
+                followUpOf?: string;
+                response?: components["schemas"]["InterviewResponseInput"];
+                evaluation?: components["schemas"]["InterviewEvaluation"];
+            }[];
+            transcript: components["schemas"]["InterviewConversationEntry"][];
+        };
+        InterviewHintInput: {
+            itemId: string;
+            level: number;
+        };
+        InterviewHint: {
+            hint: string;
+            level: number;
+            remaining: number;
         };
     };
     responses: never;
@@ -1909,6 +2437,377 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["AssistantHintResponse"];
+                    };
+                };
+            };
+        };
+    };
+    getInterviewCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Interview collections */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InterviewCatalog"];
+                    };
+                };
+            };
+        };
+    };
+    createInterviewPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterviewOptions"];
+            };
+        };
+        responses: {
+            /** @description Learner-safe interview script */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InterviewScript"];
+                    };
+                };
+            };
+        };
+    };
+    evaluateInterviewResponse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterviewEvaluationInput"];
+            };
+        };
+        responses: {
+            /** @description Evaluation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InterviewEvaluation"];
+                    };
+                };
+            };
+        };
+    };
+    getInterviewHint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterviewHintInput"];
+            };
+        };
+        responses: {
+            /** @description Hint */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InterviewHint"];
+                    };
+                };
+            };
+        };
+    };
+    reviewLocalInterview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterviewLocalInput"];
+            };
+        };
+        responses: {
+            /** @description Review */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InterviewReview"];
+                    };
+                };
+            };
+        };
+    };
+    listInterviewSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sessions, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InterviewSession"][];
+                    };
+                };
+            };
+        };
+    };
+    createInterviewSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterviewOptions"];
+            };
+        };
+        responses: {
+            /** @description New session */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InterviewSessionDetail"];
+                    };
+                };
+            };
+        };
+    };
+    importInterviewSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterviewLocalInput"];
+            };
+        };
+        responses: {
+            /** @description Saved session */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InterviewSession"];
+                    };
+                };
+            };
+        };
+    };
+    getInterviewSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Session detail */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InterviewSessionDetail"];
+                    };
+                };
+            };
+        };
+    };
+    deleteInterviewSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            deleted: boolean;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    recordInterviewResponse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterviewResponseInput"];
+            };
+        };
+        responses: {
+            /** @description Duplicate response; the original evaluation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InterviewEvaluation"];
+                    };
+                };
+            };
+            /** @description Evaluation */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InterviewEvaluation"];
+                    };
+                };
+            };
+        };
+    };
+    saveInterviewTranscript: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterviewTranscriptInput"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            saved: boolean;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    completeInterviewSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterviewTranscriptInput"];
+            };
+        };
+        responses: {
+            /** @description Completed session */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InterviewSession"];
+                    };
+                };
+            };
+        };
+    };
+    getInterviewReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Review */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InterviewReview"];
                     };
                 };
             };

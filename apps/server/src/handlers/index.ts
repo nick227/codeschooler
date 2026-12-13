@@ -5,3 +5,4 @@ export * from './assistant'
 export * from './knowledge'
 export * from './admin-content'
 
+export * from './interview'

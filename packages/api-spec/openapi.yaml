@@ -804,6 +804,529 @@ components:
         deprecatedAt: { type: string, format: date-time, nullable: true }
         replacementSkillId: { type: string, nullable: true }
 
+    InterviewOptions:
+      type: object
+      additionalProperties: false
+      required: [blueprintId, seniority, length, mode, hints]
+      properties:
+        blueprintId: { type: string, maxLength: 128 }
+        seniority: { type: string, enum: [junior, mid, senior, staff] }
+        length: { type: string, enum: [short, standard, long] }
+        mode: { type: string, enum: [guided, mock] }
+        hints: { type: boolean }
+        subjects:
+          type: array
+          maxItems: 20
+          items: { type: string, maxLength: 64 }
+
+    InterviewNamed:
+      type: object
+      required: [id, title]
+      properties:
+        id: { type: string }
+        title: { type: string }
+
+    InterviewCollection:
+      type: object
+      required: [id, revision, title, summary, collectionType, collectionId, collectionTitle, seniority, questionCounts, formats, executable, interviewer]
+      properties:
+        id: { type: string }
+        revision: { type: integer }
+        title: { type: string }
+        summary: { type: string }
+        collectionType: { type: string, enum: [role, language, technology, subject, custom] }
+        collectionId: { type: string }
+        collectionTitle: { type: string }
+        seniority:
+          type: array
+          items: { type: string, enum: [junior, mid, senior, staff] }
+        questionCounts:
+          type: object
+          required: [short, standard, long]
+          properties:
+            short: { type: integer }
+            standard: { type: integer }
+            long: { type: integer }
+        minutes:
+          type: object
+          required: [short, standard, long]
+          properties:
+            short: { type: integer }
+            standard: { type: integer }
+            long: { type: integer }
+        formats:
+          type: array
+          items: { type: string }
+        executable: { type: boolean }
+        interviewer:
+          type: object
+          required: [name, title]
+          properties:
+            name: { type: string }
+            title: { type: string }
+        customSubjects:
+          type: array
+          items: { $ref: '#/components/schemas/InterviewNamed' }
+
+    InterviewCatalog:
+      type: object
+      required: [collections]
+      properties:
+        collections:
+          type: array
+          items: { $ref: '#/components/schemas/InterviewCollection' }
+
+    InterviewOption:
+      type: object
+      required: [id, label]
+      properties:
+        id: { type: string }
+        label: { type: string }
+
+    InterviewQuestion:
+      description: Learner-safe interview question. Answers and explanations stay server-side.
+      type: object
+      required: [prompt, type]
+      properties:
+        prompt: { type: string }
+        type:
+          type: string
+          enum: [multiple-choice, multiple-select, predict-output, identify-bug, choose-better-implementation, true-false, ordering, matching]
+        options:
+          type: array
+          items: { $ref: '#/components/schemas/InterviewOption' }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/InterviewOption' }
+        left:
+          type: array
+          items: { $ref: '#/components/schemas/InterviewOption' }
+        right:
+          type: array
+          items: { $ref: '#/components/schemas/InterviewOption' }
+
+    InterviewCode:
+      type: object
+      required: [language, source]
+      properties:
+        language: { type: string }
+        source: { type: string }
+
+    InterviewItem:
+      type: object
+      required: [id, revision, format, subjects, estMinutes, interviewer, clarifications, hintCount]
+      properties:
+        id: { type: string }
+        revision: { type: integer }
+        format: { type: string, enum: [choice, coding, short-response, design] }
+        kind: { type: string, enum: [concept, interpretation, code-review] }
+        subjects:
+          type: array
+          items: { type: string }
+        estMinutes: { type: number }
+        interviewer: { type: string }
+        code: { $ref: '#/components/schemas/InterviewCode' }
+        question: { $ref: '#/components/schemas/InterviewQuestion' }
+        challenge: { $ref: '#/components/schemas/Challenge' }
+        stages:
+          type: array
+          items:
+            type: object
+            required: [interviewer, question]
+            properties:
+              interviewer: { type: string }
+              question: { $ref: '#/components/schemas/InterviewQuestion' }
+        wrapUp:
+          type: object
+          required: [interviewer]
+          properties:
+            interviewer: { type: string }
+        clarifications:
+          type: object
+          required: [clarify, example, constraints]
+          properties:
+            clarify: { type: string }
+            example: { type: string }
+            constraints: { type: string }
+        hintCount: { type: integer }
+
+    InterviewPlan:
+      type: object
+      additionalProperties: false
+      required: [blueprintId, blueprintRevision, seed, options, steps]
+      properties:
+        blueprintId: { type: string, maxLength: 128 }
+        blueprintRevision: { type: integer }
+        seed: { type: string, maxLength: 128 }
+        options: { $ref: '#/components/schemas/InterviewOptions' }
+        steps:
+          type: array
+          maxItems: 60
+          items:
+            type: object
+            additionalProperties: false
+            required: [index, sectionId, itemId, itemRevision, followUps]
+            properties:
+              index: { type: integer }
+              sectionId: { type: string, maxLength: 128 }
+              itemId: { type: string, maxLength: 200 }
+              itemRevision: { type: integer }
+              followUps:
+                type: array
+                maxItems: 3
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [when, itemId, itemRevision]
+                  properties:
+                    when: { type: string, maxLength: 64 }
+                    line: { type: string, maxLength: 500 }
+                    itemId: { type: string, maxLength: 200 }
+                    itemRevision: { type: integer }
+
+    InterviewScript:
+      type: object
+      required: [plan, blueprint, sections, conversation, steps]
+      properties:
+        plan: { $ref: '#/components/schemas/InterviewPlan' }
+        blueprint:
+          type: object
+          required: [id, revision, title, interviewer, intro, outro]
+          properties:
+            id: { type: string }
+            revision: { type: integer }
+            title: { type: string }
+            interviewer:
+              type: object
+              required: [name, title]
+              properties:
+                name: { type: string }
+                title: { type: string }
+            intro: { type: array, items: { type: string } }
+            outro: { type: array, items: { type: string } }
+        sections:
+          type: array
+          items:
+            type: object
+            required: [id, title]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              intro: { type: string }
+        conversation:
+          type: object
+          required: [acknowledgements, repeatPrefix, noMoreHints, hintsOff]
+          properties:
+            acknowledgements:
+              type: object
+              required: [mock, correct, partial, incorrect, skipped]
+              properties:
+                mock: { type: array, items: { type: string } }
+                correct: { type: array, items: { type: string } }
+                partial: { type: array, items: { type: string } }
+                incorrect: { type: array, items: { type: string } }
+                skipped: { type: array, items: { type: string } }
+            repeatPrefix: { type: string }
+            noMoreHints: { type: string }
+            hintsOff: { type: string }
+        steps:
+          type: array
+          items:
+            type: object
+            required: [index, sectionId, item, followUps]
+            properties:
+              index: { type: integer }
+              sectionId: { type: string }
+              item: { $ref: '#/components/schemas/InterviewItem' }
+              followUps:
+                type: array
+                items:
+                  type: object
+                  required: [when, line, item]
+                  properties:
+                    when: { type: string }
+                    line: { type: string }
+                    item: { $ref: '#/components/schemas/InterviewItem' }
+
+    InterviewAnswer:
+      type: object
+      additionalProperties: false
+      properties:
+        selected:
+          type: array
+          maxItems: 40
+          items: { type: string, maxLength: 200 }
+        source: { type: string, maxLength: 100000 }
+        text: { type: string, maxLength: 4000 }
+        inputMode: { type: string, enum: [text, voice] }
+        edited: { type: boolean }
+        stageSelections:
+          type: array
+          maxItems: 10
+          items:
+            type: array
+            maxItems: 40
+            items: { type: string, maxLength: 200 }
+
+    InterviewResponseInput:
+      type: object
+      additionalProperties: false
+      required: [itemId, answer, hintsUsed, durationMs, skipped]
+      properties:
+        itemId: { type: string, maxLength: 200 }
+        answer: { $ref: '#/components/schemas/InterviewAnswer' }
+        hintsUsed: { type: integer, minimum: 0, maximum: 20 }
+        durationMs: { type: integer, minimum: 0, maximum: 86400000 }
+        skipped: { type: boolean }
+
+    InterviewEvaluationInput:
+      type: object
+      additionalProperties: false
+      required: [response, coach]
+      properties:
+        response: { $ref: '#/components/schemas/InterviewResponseInput' }
+        coach: { type: boolean }
+
+    InterviewCoaching:
+      type: object
+      properties:
+        explanation: { type: string }
+        correctAnswer: { type: array, items: { type: string } }
+        keyPoints:
+          type: array
+          items:
+            type: object
+            required: [point, covered]
+            properties:
+              point: { type: string }
+              covered: { type: boolean }
+        misconceptions:
+          type: array
+          items:
+            type: object
+            required: [statement, correction]
+            properties:
+              statement: { type: string }
+              correction: { type: string }
+        modelAnswer: { type: string }
+        stages:
+          type: array
+          items:
+            type: object
+            required: [correct, correctAnswer, explanation]
+            properties:
+              correct: { type: boolean }
+              correctAnswer: { type: array, items: { type: string } }
+              explanation: { type: string }
+        checks:
+          type: array
+          items:
+            type: object
+            required: [label, passed]
+            properties:
+              label: { type: string }
+              passed: { type: boolean }
+        learnHref: { type: string }
+
+    InterviewEvaluation:
+      type: object
+      required: [itemId, result, score, evaluatedBy]
+      properties:
+        itemId: { type: string }
+        result: { type: string, enum: [correct, partial, incorrect, skipped] }
+        score: { type: number }
+        evaluatedBy: { type: string, enum: [deterministic, authoritative, keywords, none] }
+        detail:
+          type: object
+          properties:
+            checksPassed: { type: integer }
+            checkResults: { type: array, items: { type: boolean } }
+            checksTotal: { type: integer }
+            keyPointsCovered: { type: integer }
+            keyPointsTotal: { type: integer }
+            error: { type: string }
+        coach: { $ref: '#/components/schemas/InterviewCoaching' }
+        duplicate: { type: boolean }
+
+    InterviewConversationEntry:
+      type: object
+      additionalProperties: false
+      required: [speaker, kind, text, at]
+      properties:
+        speaker: { type: string, enum: [interviewer, coach, candidate, event] }
+        kind: { type: string, maxLength: 40 }
+        text: { type: string, maxLength: 4000 }
+        itemId: { type: string, maxLength: 200 }
+        at: { type: string, maxLength: 40 }
+
+    InterviewTranscriptInput:
+      type: object
+      additionalProperties: false
+      required: [transcript]
+      properties:
+        transcript:
+          type: array
+          maxItems: 600
+          items: { $ref: '#/components/schemas/InterviewConversationEntry' }
+        currentIndex: { type: integer, minimum: 0, maximum: 60 }
+
+    InterviewSubjectResult:
+      type: object
+      required: [subjectId, title, answered, score]
+      properties:
+        subjectId: { type: string }
+        title: { type: string }
+        answered: { type: integer }
+        score: { type: number }
+
+    InterviewRecommendation:
+      type: object
+      required: [subjectId, title, learn, knowledge]
+      properties:
+        subjectId: { type: string }
+        title: { type: string }
+        learn:
+          type: array
+          items:
+            type: object
+            required: [title, href]
+            properties:
+              title: { type: string }
+              href: { type: string }
+        knowledge:
+          type: array
+          items:
+            type: object
+            required: [title, href]
+            properties:
+              title: { type: string }
+              href: { type: string }
+
+    InterviewSummary:
+      type: object
+      required: [total, answered, correct, partial, incorrect, skipped, hintsUsed, subjects, recommendations]
+      properties:
+        total: { type: integer }
+        answered: { type: integer }
+        correct: { type: integer }
+        partial: { type: integer }
+        incorrect: { type: integer }
+        skipped: { type: integer }
+        hintsUsed: { type: integer }
+        subjects:
+          type: array
+          items: { $ref: '#/components/schemas/InterviewSubjectResult' }
+        recommendations:
+          type: array
+          items: { $ref: '#/components/schemas/InterviewRecommendation' }
+
+    InterviewSession:
+      type: object
+      required: [id, blueprintId, blueprintRevision, title, options, status, currentIndex, answered, total, startedAt, updatedAt]
+      properties:
+        id: { type: string }
+        blueprintId: { type: string }
+        blueprintRevision: { type: integer }
+        title: { type: string }
+        options: { $ref: '#/components/schemas/InterviewOptions' }
+        status: { type: string, enum: [active, completed] }
+        currentIndex: { type: integer }
+        answered: { type: integer }
+        total: { type: integer }
+        startedAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        completedAt: { type: string, format: date-time }
+        summary: { $ref: '#/components/schemas/InterviewSummary' }
+
+    InterviewRecordedResponse:
+      type: object
+      required: [itemId, answer, hintsUsed, durationMs, skipped, evaluation]
+      properties:
+        itemId: { type: string }
+        answer: { $ref: '#/components/schemas/InterviewAnswer' }
+        hintsUsed: { type: integer }
+        durationMs: { type: integer }
+        skipped: { type: boolean }
+        evaluation: { $ref: '#/components/schemas/InterviewEvaluation' }
+
+    InterviewSessionDetail:
+      type: object
+      required: [session, script, responses, transcript]
+      properties:
+        session: { $ref: '#/components/schemas/InterviewSession' }
+        script: { $ref: '#/components/schemas/InterviewScript' }
+        responses:
+          type: array
+          items: { $ref: '#/components/schemas/InterviewRecordedResponse' }
+        transcript:
+          type: array
+          items: { $ref: '#/components/schemas/InterviewConversationEntry' }
+
+    InterviewLocalInput:
+      description: An on-device (anonymous) session, sent for review or to save to an account. The server re-evaluates every response.
+      type: object
+      additionalProperties: false
+      required: [plan, responses, transcript, completed]
+      properties:
+        plan: { $ref: '#/components/schemas/InterviewPlan' }
+        responses:
+          type: array
+          maxItems: 80
+          items: { $ref: '#/components/schemas/InterviewResponseInput' }
+        transcript:
+          type: array
+          maxItems: 600
+          items: { $ref: '#/components/schemas/InterviewConversationEntry' }
+        completed: { type: boolean }
+        startedAt: { type: string, maxLength: 40 }
+
+    InterviewReview:
+      type: object
+      required: [title, interviewer, options, summary, steps, transcript]
+      properties:
+        sessionId: { type: string }
+        title: { type: string }
+        interviewer:
+          type: object
+          required: [name, title]
+          properties:
+            name: { type: string }
+            title: { type: string }
+        options: { $ref: '#/components/schemas/InterviewOptions' }
+        startedAt: { type: string }
+        completedAt: { type: string }
+        summary: { $ref: '#/components/schemas/InterviewSummary' }
+        steps:
+          type: array
+          items:
+            type: object
+            required: [item, sectionTitle]
+            properties:
+              item: { $ref: '#/components/schemas/InterviewItem' }
+              sectionTitle: { type: string }
+              followUpOf: { type: string }
+              response: { $ref: '#/components/schemas/InterviewResponseInput' }
+              evaluation: { $ref: '#/components/schemas/InterviewEvaluation' }
+        transcript:
+          type: array
+          items: { $ref: '#/components/schemas/InterviewConversationEntry' }
+
+    InterviewHintInput:
+      type: object
+      additionalProperties: false
+      required: [itemId, level]
+      properties:
+        itemId: { type: string, maxLength: 200 }
+        level: { type: integer, minimum: 1, maximum: 10 }
+
+    InterviewHint:
+      type: object
+      required: [hint, level, remaining]
+      properties:
+        hint: { type: string }
+        level: { type: integer }
+        remaining: { type: integer }
+
 paths:
   /admin/content:
     get:
@@ -1575,3 +2098,300 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: '#/components/schemas/AssistantHintResponse' }
+  /interview/catalog:
+    get:
+      operationId: getInterviewCatalog
+      summary: Interview collections in the shared catalog shape
+      security: []
+      tags: [interview]
+      responses:
+        '200':
+          description: Interview collections
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/InterviewCatalog' }
+  /interview/plans:
+    post:
+      operationId: createInterviewPlan
+      summary: Plan an on-device (anonymous) interview. Nothing is stored.
+      security: []
+      tags: [interview]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InterviewOptions' }
+      responses:
+        '201':
+          description: Learner-safe interview script
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/InterviewScript' }
+  /interview/evaluations:
+    post:
+      operationId: evaluateInterviewResponse
+      summary: Evaluate one on-device response. Nothing is stored; no XP, mastery or progress.
+      security: []
+      tags: [interview]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InterviewEvaluationInput' }
+      responses:
+        '200':
+          description: Evaluation
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/InterviewEvaluation' }
+  /interview/hints:
+    post:
+      operationId: getInterviewHint
+      summary: Next authored hint for an interview item
+      security: []
+      tags: [interview]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InterviewHintInput' }
+      responses:
+        '200':
+          description: Hint
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/InterviewHint' }
+  /interview/reviews:
+    post:
+      operationId: reviewLocalInterview
+      summary: Re-evaluate an on-device session and return its review
+      security: []
+      tags: [interview]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InterviewLocalInput' }
+      responses:
+        '200':
+          description: Review
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/InterviewReview' }
+  /interview/sessions:
+    get:
+      operationId: listInterviewSessions
+      summary: Interview history for the signed-in candidate
+      tags: [interview]
+      responses:
+        '200':
+          description: Sessions, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/InterviewSession' } }
+    post:
+      operationId: createInterviewSession
+      summary: Start a saved interview session
+      tags: [interview]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InterviewOptions' }
+      responses:
+        '201':
+          description: New session
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/InterviewSessionDetail' }
+  /interview/sessions/import:
+    post:
+      operationId: importInterviewSession
+      summary: Save an on-device session to the account after re-evaluating it
+      tags: [interview]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InterviewLocalInput' }
+      responses:
+        '201':
+          description: Saved session
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/InterviewSession' }
+  /interview/sessions/{sessionId}:
+    get:
+      operationId: getInterviewSession
+      summary: Session, script, recorded responses and conversation
+      tags: [interview]
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 64 }
+      responses:
+        '200':
+          description: Session detail
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/InterviewSessionDetail' }
+    delete:
+      operationId: deleteInterviewSession
+      summary: Delete a session with its responses and conversation
+      tags: [interview]
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 64 }
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object, required: [deleted], properties: { deleted: { type: boolean } } }
+  /interview/sessions/{sessionId}/responses:
+    post:
+      operationId: recordInterviewResponse
+      summary: Record and evaluate one response. Idempotent per item.
+      tags: [interview]
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 64 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InterviewResponseInput' }
+      responses:
+        '200':
+          description: Duplicate response; the original evaluation
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/InterviewEvaluation' }
+        '201':
+          description: Evaluation
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/InterviewEvaluation' }
+  /interview/sessions/{sessionId}/transcript:
+    put:
+      operationId: saveInterviewTranscript
+      summary: Save the conversation record and position
+      tags: [interview]
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 64 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InterviewTranscriptInput' }
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object, required: [saved], properties: { saved: { type: boolean } } }
+  /interview/sessions/{sessionId}/complete:
+    post:
+      operationId: completeInterviewSession
+      summary: Finish the session and compute its summary
+      tags: [interview]
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 64 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InterviewTranscriptInput' }
+      responses:
+        '200':
+          description: Completed session
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/InterviewSession' }
+  /interview/sessions/{sessionId}/review:
+    get:
+      operationId: getInterviewReview
+      summary: Review with explanations, model answers and the conversation
+      tags: [interview]
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 64 }
+      responses:
+        '200':
+          description: Review
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/InterviewReview' }

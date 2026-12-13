@@ -1,0 +1,185 @@
+import { randomUUID } from 'node:crypto'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { db } from '@code-trainer/db'
+import { getChallenge, getInterviewContent, getInterviewItem, type InterviewPlan } from '@code-trainer/learning-engine'
+import { InterviewService, type InterviewResponseInput } from './InterviewService'
+
+const interviews = new InterviewService()
+const options = { blueprintId: 'interview-frontend-javascript', seniority: 'mid', length: 'short', mode: 'mock', hints: true } as const
+
+function correctAnswer(itemId: string): InterviewResponseInput {
+  const item = getInterviewItem(itemId)!
+  const base = { itemId, hintsUsed: 0, durationMs: 1000, skipped: false }
+  if (item.format === 'choice') {
+    const answer = item.question!.answer
+    const selected = 'correctOptionIds' in answer ? answer.correctOptionIds : 'value' in answer ? [String(answer.value)] : 'orderedItemIds' in answer ? answer.orderedItemIds : answer.pairs.map((pair) => `${pair.leftId}:${pair.rightId}`)
+    return { ...base, answer: { selected } }
+  }
+  if (item.format === 'coding') return { ...base, answer: { source: getChallenge(item.challengeId!)!.authoring.acceptedSolutions[0]!.source } }
+  if (item.format === 'short-response') return { ...base, answer: { text: item.keyPoints!.map((point) => point.terms[0]).join(' and '), inputMode: 'text' } }
+  return {
+    ...base,
+    answer: {
+      stageSelections: item.stages!.map((stage) => ('correctOptionIds' in stage.question.answer ? stage.question.answer.correctOptionIds : [])),
+      text: item.wrapUp!.keyPoints.map((point) => point.terms[0]).join(' and '),
+    },
+  }
+}
+
+async function curriculumCounts(userId: string) {
+  const where = { userId }
+  return {
+    progress: await db.progress.count({ where }),
+    xp: await db.xPEvent.count({ where }),
+    attempts: await db.attempt.count({ where }),
+    drafts: await db.draft.count({ where }),
+    projectDrafts: await db.projectDraft.count({ where }),
+    questionAttempts: await db.questionAttempt.count({ where }),
+    evidence: await db.learningEvidence.count({ where }),
+    mastery: await db.masteryRecord.count({ where }),
+  }
+}
+
+describe('interview judgment (I05/I07)', () => {
+  it('evaluates choice answers deterministically and coaches only on request', async () => {
+    const right = await interviews.evaluate(correctAnswer('iq-fe-event-loop-order'), false)
+    expect(right).toMatchObject({ result: 'correct', score: 1, evaluatedBy: 'deterministic' })
+    expect(right.coach).toBeUndefined()
+    const wrong = await interviews.evaluate({ ...correctAnswer('iq-fe-event-loop-order'), answer: { selected: ['abcd'] } }, true)
+    expect(wrong).toMatchObject({ result: 'incorrect', coach: { correctAnswer: ['A D C B'] } })
+    expect(wrong.coach?.explanation).toMatch(/microtask/)
+  })
+
+  it('evaluates referenced Learn coding challenges in the QuickJS authority', async () => {
+    const itemId = 'learn:js-array-filter-evens-121'
+    const pass = await interviews.evaluate(correctAnswer(itemId), true)
+    expect(pass).toMatchObject({ result: 'correct', evaluatedBy: 'authoritative' })
+    expect(pass.coach?.checks?.every((check) => check.passed)).toBe(true)
+    expect(pass.coach?.learnHref).toMatch(/^\/learn\/.+\/js-array-filter-evens-121$/)
+    const rejected = getChallenge('js-array-filter-evens-121')!.authoring.rejectedSolutions[0]!.source
+    const fail = await interviews.evaluate({ ...correctAnswer(itemId), answer: { source: rejected } }, true)
+    expect(fail.result).not.toBe('correct')
+    expect(fail.coach?.checks?.some((check) => !check.passed)).toBe(true)
+  })
+
+  it('scores short responses by key-point coverage and returns the model answer', async () => {
+    const full = await interviews.evaluate(correctAnswer('iq-fe-short-event-delegation'), true)
+    expect(full).toMatchObject({ result: 'correct', evaluatedBy: 'keywords', detail: { keyPointsCovered: 3, keyPointsTotal: 3 } })
+    const partial = await interviews.evaluate({ ...correctAnswer('iq-fe-short-event-delegation'), answer: { text: 'I would add one listener on the parent element.' } }, true)
+    expect(partial.result).toBe('incorrect')
+    expect(partial.coach?.keyPoints?.filter((point) => point.covered)).toHaveLength(1)
+    expect(partial.coach?.modelAnswer).toMatch(/bubbling/)
+  })
+
+  it('scores design stages and the wrap-up', async () => {
+    const result = await interviews.evaluate(correctAnswer('iq-fe-design-infinite-feed'), true)
+    expect(result.result).toBe('correct')
+    expect(result.coach?.stages?.every((stage) => stage.correct)).toBe(true)
+  })
+
+  it('records skips without judging them', async () => {
+    expect(await interviews.evaluate({ ...correctAnswer('iq-fe-event-loop-order'), skipped: true, answer: {} }, false)).toMatchObject({ result: 'skipped', evaluatedBy: 'none' })
+  })
+
+  it('serves authored hints one level at a time', () => {
+    expect(interviews.hint('iq-fe-event-loop-order', 1)).toEqual({ hint: 'Separate the synchronous lines from the callbacks.', level: 1, remaining: 1 })
+    expect(interviews.hint('iq-fe-event-loop-order', 9)).toMatchObject({ level: 2, remaining: 0 })
+    expect(interviews.hint('learn:js-array-filter-evens-121', 1).hint.length).toBeGreaterThan(0)
+  })
+})
+
+describe('anonymous interviews store nothing', () => {
+  it('plans a learner-safe script and reviews a local session', async () => {
+    const script = interviews.script(interviews.plan(options))
+    expect(JSON.stringify(script.steps)).not.toMatch(/correctOptionIds|modelAnswer|keyPoints|"explanation"/)
+    const responses = script.plan.steps.map((step) => correctAnswer(step.itemId))
+    const review = await interviews.reviewLocal({ plan: script.plan, responses, transcript: [], completed: true })
+    expect(review.summary).toMatchObject({ total: script.plan.steps.length, answered: script.plan.steps.length, incorrect: 0 })
+    expect(review.steps.every((step) => step.evaluation.coach)).toBe(true)
+  })
+
+  it('rejects tampered plans', async () => {
+    const plan = interviews.plan(options)
+    const unknownItem: InterviewPlan = { ...plan, steps: [{ ...plan.steps[0]!, itemId: 'iq-made-up' }] }
+    await expect(interviews.reviewLocal({ plan: unknownItem, responses: [], transcript: [], completed: false })).rejects.toMatchObject({ statusCode: 400 })
+    const followUp = [...getInterviewContent().items.values()].find((item) => item.followUpOf)!
+    const smuggled = await interviews.reviewLocal({ plan, responses: [correctAnswer(followUp.id)], transcript: [], completed: false }).catch((error) => error)
+    if (!plan.steps.some((step) => step.followUps.some((entry) => entry.itemId === followUp.id))) expect(smuggled).toMatchObject({ statusCode: 400 })
+  })
+})
+
+describe('saved interview sessions (I05)', () => {
+  let userId = ''
+  let otherUserId = ''
+  let before: Awaited<ReturnType<typeof curriculumCounts>>
+
+  beforeAll(async () => {
+    userId = (await db.user.create({ data: { email: `interview-${randomUUID()}@example.test`, passwordHash: 'x', displayName: 'Candidate' } })).id
+    otherUserId = (await db.user.create({ data: { email: `interview-${randomUUID()}@example.test`, passwordHash: 'x', displayName: 'Other' } })).id
+    before = await curriculumCounts(userId)
+  })
+
+  afterAll(async () => {
+    await db.interviewSession.deleteMany({ where: { userId: { in: [userId, otherUserId] } } })
+    await db.user.deleteMany({ where: { id: { in: [userId, otherUserId] } } })
+  })
+
+  it('runs a full mock interview without touching curriculum records', async () => {
+    const detail = await interviews.createSession(userId, options)
+    expect(detail.session).toMatchObject({ status: 'active', answered: 0, total: detail.script.plan.steps.length })
+    for (const step of detail.script.plan.steps) {
+      const evaluation = await interviews.recordResponse(userId, detail.session.id, correctAnswer(step.itemId))
+      expect(evaluation.coach, 'mock interviews defer coaching to the review').toBeUndefined()
+    }
+    const duplicate = await interviews.recordResponse(userId, detail.session.id, correctAnswer(detail.script.plan.steps[0]!.itemId))
+    expect(duplicate.duplicate).toBe(true)
+    await interviews.saveTranscript(userId, detail.session.id, [{ speaker: 'interviewer', kind: 'question', text: 'Hello', at: new Date().toISOString() }], 2)
+    const done = await interviews.complete(userId, detail.session.id, [{ speaker: 'interviewer', kind: 'outro', text: 'Thanks', at: new Date().toISOString() }])
+    expect(done).toMatchObject({ status: 'completed', summary: { incorrect: 0, skipped: 0 } })
+    await expect(interviews.recordResponse(userId, detail.session.id, correctAnswer(detail.script.plan.steps[0]!.itemId))).rejects.toMatchObject({ statusCode: 409 })
+
+    const review = await interviews.review(userId, detail.session.id)
+    expect(review.steps.length).toBeGreaterThanOrEqual(detail.script.plan.steps.length)
+    expect(review.steps.every((step) => step.evaluation.coach)).toBe(true)
+    expect(review.transcript).toHaveLength(1)
+
+    expect(await curriculumCounts(userId)).toEqual(before)
+  })
+
+  it('coaches during guided interviews', async () => {
+    const detail = await interviews.createSession(userId, { ...options, mode: 'guided' })
+    const evaluation = await interviews.recordResponse(userId, detail.session.id, correctAnswer(detail.script.plan.steps[0]!.itemId))
+    expect(evaluation.coach).toBeDefined()
+  })
+
+  it('accepts responses only for plan items', async () => {
+    const detail = await interviews.createSession(userId, options)
+    const outside = [...getInterviewContent().items.keys()].find((id) => !detail.script.plan.steps.some((step) => step.itemId === id || step.followUps.some((followUp) => followUp.itemId === id)))!
+    await expect(interviews.recordResponse(userId, detail.session.id, correctAnswer(outside))).rejects.toMatchObject({ statusCode: 400 })
+  })
+
+  it('keeps sessions private to their owner', async () => {
+    const detail = await interviews.createSession(userId, options)
+    await expect(interviews.getSession(otherUserId, detail.session.id)).rejects.toMatchObject({ statusCode: 404 })
+    await expect(interviews.deleteSession(otherUserId, detail.session.id)).rejects.toMatchObject({ statusCode: 404 })
+    await expect(interviews.recordResponse(otherUserId, detail.session.id, correctAnswer(detail.script.plan.steps[0]!.itemId))).rejects.toMatchObject({ statusCode: 404 })
+  })
+
+  it('imports a local session after re-evaluating it on the server', async () => {
+    const script = interviews.script(interviews.plan(options))
+    const responses = script.plan.steps.map((step, index) => index === 0 ? { ...correctAnswer(step.itemId), skipped: true, answer: {} } : correctAnswer(step.itemId))
+    const session = await interviews.importLocal(userId, { plan: script.plan, responses, transcript: [], completed: true, startedAt: new Date(Date.now() - 60_000).toISOString() })
+    expect(session).toMatchObject({ status: 'completed', summary: { skipped: 1 } })
+    const history = await interviews.listSessions(userId)
+    expect(history[0]!.id).toBeDefined()
+    expect(history.some((entry) => entry.id === session.id)).toBe(true)
+    expect(await curriculumCounts(userId)).toEqual(before)
+  })
+
+  it('deletes a session with its responses', async () => {
+    const detail = await interviews.createSession(userId, options)
+    await interviews.recordResponse(userId, detail.session.id, correctAnswer(detail.script.plan.steps[0]!.itemId))
+    await interviews.deleteSession(userId, detail.session.id)
+    expect(await db.interviewResponse.count({ where: { sessionId: detail.session.id } })).toBe(0)
+  })
+})

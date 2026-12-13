@@ -46,6 +46,7 @@ model User {
   telemetry      TelemetryEvent[]
   mergeReceipts  MergeReceipt[]
   questionAttempts QuestionAttempt[]
+  interviewSessions InterviewSession[]
 }
 
 model Session {
@@ -425,3 +426,55 @@ model ContentGeneration {
   revisions ContentRevision[]
 }
 
+
+// Interview V2 (docs/25 §4). Practice records only: interview writes never
+// touch Progress, XPEvent, Attempt, Draft, ProjectDraft, QuestionAttempt,
+// LearningEvidence or MasteryRecord.
+enum InterviewStatus {
+  ACTIVE
+  COMPLETED
+}
+
+model InterviewSession {
+  id                String          @id @default(cuid())
+  userId            String
+  blueprintId       String
+  blueprintRevision Int
+  options           Json
+  plan              Json
+  status            InterviewStatus @default(ACTIVE)
+  currentIndex      Int             @default(0)
+  transcript        Json
+  summary           Json?
+  startedAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  completedAt       DateTime?
+
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  responses InterviewResponse[]
+
+  @@index([userId, startedAt])
+}
+
+// One evaluated response per plan item (follow-ups included). Raw audio is
+// never stored; spoken answers arrive as edited text.
+model InterviewResponse {
+  id           String   @id @default(cuid())
+  sessionId    String
+  itemId       String
+  itemRevision Int
+  format       String
+  answer       Json
+  skipped      Boolean  @default(false)
+  result       String
+  score        Float
+  evaluatedBy  String
+  detail       Json
+  hintsUsed    Int      @default(0)
+  durationMs   Int
+  createdAt    DateTime @default(now())
+
+  session InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, itemId])
+}
