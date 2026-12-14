@@ -14,7 +14,7 @@ export function matchQuestionAnswer(question: AnyQuestion, selected: readonly st
   if ('correctOptionIds' in answer) expected = [...answer.correctOptionIds].sort()
   else if ('value' in answer) expected = [String(answer.value)]
   else if ('orderedItemIds' in answer) { expected = answer.orderedItemIds; orderMatters = true }
-  else expected = answer.pairs.map((pair) => `${pair.leftId}:${pair.rightId}`)
+  else expected = answer.pairs.map((pair) => `${pair.leftId}:${pair.rightId}`).sort()
   const actual = orderMatters ? [...selected] : [...selected].sort()
   return expected.length === actual.length && expected.every((value, index) => value === actual[index])
 }
@@ -29,6 +29,21 @@ export function expectedSelection(question: AnyQuestion): string[] {
   if ('value' in answer) return [String(answer.value)]
   if ('orderedItemIds' in answer) return [...answer.orderedItemIds]
   return answer.pairs.map((pair) => `${pair.leftId}:${pair.rightId}`)
+}
+
+/**
+ * The authored notes a learner should read after answering: one for each
+ * choice they picked and each correct choice (so a wrong answer also explains
+ * the right one), or every row of a matching question. Empty when the
+ * question has no answer-specific feedback.
+ */
+export function answerFeedback(question: AnyQuestion, selected: readonly string[]): Record<string, string> {
+  const answer = question.answer as Question['answer'] & { feedback?: Record<string, string> }
+  const notes = answer.feedback ?? {}
+  const keys = 'pairs' in answer
+    ? answer.pairs.map((pair) => pair.leftId)
+    : 'orderedItemIds' in answer ? [] : [...new Set([...selected, ...expectedSelection(question)])]
+  return Object.fromEntries(keys.flatMap((key) => notes[key] ? [[key, notes[key]!] as const] : []))
 }
 
 /** Labels of the correct answer, for review and coaching. */

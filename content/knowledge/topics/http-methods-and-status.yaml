@@ -1,0 +1,257 @@
+id: http-methods-and-status
+revision: 1
+category: engineering.http
+order: 1
+title: "HTTP methods and status codes"
+summary: >-
+  Every web request names what it wants to do, and every response says how it went. Learn to read
+  both, choose the right ones, and handle them in client code.
+skills: [javascript.http_methods, javascript.http_status, javascript.error_handling]
+
+sections:
+  - id: the-exchange
+    title: "One request, one response"
+    body: |-
+      HTTP is a conversation with a fixed shape. A client, such as a browser, a phone app or your own `fetch` call, sends a request. The server sends back exactly one response. Then the exchange is over. The server keeps no memory of it unless the application stores something, which is why HTTP is called stateless.
+
+      A request starts with a line that names a method, a path and the protocol version. Headers follow, one `Name: value` pair per line, describing things like which site is being asked and what format the client accepts. A blank line ends the headers, and an optional body carries data such as a submitted form.
+
+      The response mirrors that shape. Its first line holds a three-digit status code and a short reason phrase. Headers describe the body, and the body holds the representation itself: an HTML page, some JSON, an image. Almost everything in this topic is about the two most important words in the exchange: the method in the first line of the request and the status code in the first line of the response.
+    terms:
+      - term: "Method"
+        definition: "The verb in the request line, such as `GET` or `POST`. It states the client's intent."
+      - term: "Status code"
+        definition: "The three-digit number in the response's first line. It states the outcome."
+      - term: "Header"
+        definition: "A `Name: value` line of metadata, such as `Content-Type: application/json`."
+      - term: "Body"
+        definition: "The optional payload after the headers: form data in a request, a page or JSON in a response."
+    figure:
+      kind: annotated-code
+      caption: "A request for one article and the response that answers it, as they travel over the wire."
+      language: http
+      lines:
+        - {text: "GET /articles/17 HTTP/1.1", note: "Request line: method, path, protocol", tone: concept}
+        - {text: "Host: blog.example.com", note: "Headers: which site, which formats"}
+        - {text: "Accept: application/json"}
+        - {text: ""}
+        - {text: "HTTP/1.1 200 OK", note: "Status line: the outcome", tone: success}
+        - {text: "Content-Type: application/json", note: "Describes the body that follows"}
+        - {text: ""}
+        - {text: "{\"id\":17,\"title\":\"Why GET is safe\"}", note: "Body: the article itself"}
+
+  - id: methods
+    title: "Methods state intent"
+    body: |-
+      The method tells the server, and everything between client and server, what kind of operation the request is. `GET` reads. `POST` creates something or triggers an action. `PUT` replaces a resource with the complete version in the body. `PATCH` changes part of one. `DELETE` removes one.
+
+      Two properties matter more than the names. A safe method promises not to change anything on the server. Only `GET` (and its body-less sibling `HEAD`) is safe, which is why browsers prefetch links, crawlers follow them and caches store their responses without asking. An idempotent method may change things, but sending it twice leaves the server in the same state as sending it once.
+
+      These promises are the reason the choice matters. If a link that deletes a post is a plain `GET`, a search engine crawling your site will delete it. If a payment is a `GET`, a browser might repeat it from history. Pick the method by what the request does, not by whether it happens to carry data.
+    terms:
+      - term: "Safe"
+        definition: "Does not change server state. Anyone may repeat or prefetch it."
+      - term: "Idempotent"
+        definition: "Repeating the request leaves the server in the same state as sending it once."
+    figure:
+      kind: table
+      caption: "The five methods you will use most, and the promises each one makes."
+      columns: ["Method", "Typical use", "Safe", "Idempotent"]
+      rows:
+        - ["GET", "Read a resource or a list", "yes", "yes"]
+        - ["POST", "Create a resource, run an action", "no", "no"]
+        - ["PUT", "Replace a resource completely", "no", "yes"]
+        - ["PATCH", "Change some fields of a resource", "no", "no"]
+        - ["DELETE", "Remove a resource", "no", "yes"]
+    check: http-method-intent-002
+
+  - id: retries
+    title: "Why idempotency decides what you can retry"
+    body: |-
+      Networks fail in an awkward way: a client can send a request, the server can complete it, and the reply can be lost on the way back. From the client's side, a request that timed out may or may not have happened.
+
+      Retrying is only harmless when the method is idempotent. A second `PUT /users/42` with the same full record writes the same values again. A second `DELETE /posts/9` finds the post already gone. But a second `POST /orders` creates a second order. That is why payment and ordering APIs accept an idempotency key: the client sends the same unique key on every retry, and the server returns the first result instead of acting twice.
+    example:
+      title: "Sending each request twice"
+      code:
+        language: javascript
+        source: |-
+          const orders = []
+          const users = { 42: { name: 'Ada' } }
+
+          // POST /orders adds an order; PUT /users/:id replaces the user.
+          function postOrder(order) { orders.push(order) }
+          function putUser(id, user) { users[id] = user }
+
+          // The first replies are lost, so the client retries both.
+          postOrder({ item: 'book' })
+          postOrder({ item: 'book' })
+          putUser(42, { name: 'Ada Lovelace' })
+          putUser(42, { name: 'Ada Lovelace' })
+
+          console.log(orders.length)
+          console.log(users[42].name)
+      output: |-
+        2
+        Ada Lovelace
+      walkthrough: >-
+        The repeated `POST` stored the book order twice, so the customer pays for two. The repeated
+        `PUT` wrote the same record over itself, and user 42 ends up exactly as one request would have
+        left them. Before a client retries automatically, it should know which of the two it is
+        dealing with.
+    check: http-method-001
+
+  - id: status-classes
+    title: "The first digit carries the meaning"
+    body: |-
+      There are dozens of status codes, but you rarely need to memorize them, because the first digit groups them into five classes. A client that understands only the class still makes the right broad decision: use the body, follow a redirect, fix the request, or wait and try again.
+
+      The most useful line to draw is between 4xx and 5xx. A 4xx code says the request itself is the problem: it was malformed, unauthenticated, not allowed, or aimed at something that does not exist. Sending the same request again will fail the same way. A 5xx code says the server failed while the request may have been fine, so a later retry can succeed.
+    figure:
+      kind: bands
+      caption: "Status classes from 100 to 599. Read the first digit before anything else."
+      bands:
+        - {label: "1xx", title: "Informational", description: "The request was received and is still being handled.", examples: ["101 Switching Protocols"], tone: info}
+        - {label: "2xx", title: "Success", description: "The request worked. Use the body, if there is one.", examples: ["200 OK", "201 Created", "204 No Content"], tone: success}
+        - {label: "3xx", title: "Redirection", description: "Look elsewhere. The Location header says where.", examples: ["301 Moved Permanently", "304 Not Modified"], tone: redirect}
+        - {label: "4xx", title: "Client error", description: "The request was wrong. Change it before sending again.", examples: ["400 Bad Request", "404 Not Found", "409 Conflict"], tone: client-error}
+        - {label: "5xx", title: "Server error", description: "The server failed. Retrying later may work.", examples: ["500 Internal Server Error", "503 Service Unavailable"], tone: server-error}
+    check: http-status-class-001
+
+  - id: choosing-status
+    title: "Choosing the precise code"
+    body: |-
+      Inside each class, a precise code gives the client something to act on. `201 Created` with a `Location` header tells the client where its new resource lives. `204 No Content` says the work is done and there is deliberately nothing to read. `409 Conflict` says the request clashed with the current state, such as an edit to an out-of-date version, so reloading is the fix.
+
+      The pair that is confused most often is 401 and 403. Despite its name, `401 Unauthorized` means unauthenticated: the server does not know who you are, and logging in may fix it. `403 Forbidden` means the server knows exactly who you are and the answer is still no. The order of the checks in a handler follows from that: first establish who is asking, then whether the thing exists, then whether this person may touch it.
+    terms:
+      - term: "401 Unauthorized"
+        definition: "No valid credentials. The client should log in and try again."
+      - term: "403 Forbidden"
+        definition: "Valid credentials, but no permission. Logging in again will not help."
+    figure:
+      kind: table
+      caption: "Common situations and the code that describes each one."
+      columns: ["Situation", "Code", "What the client does next"]
+      rows:
+        - ["A new resource was created", "201", "Read its address from the Location header"]
+        - ["Done, nothing to send back", "204", "Update the screen without reading a body"]
+        - ["The input failed validation", "400 or 422", "Show the problems next to the fields"]
+        - ["Nobody is logged in", "401", "Ask the user to log in"]
+        - ["Logged in, not permitted", "403", "Explain that access is not allowed"]
+        - ["The resource does not exist", "404", "Show a not-found state"]
+        - ["The server crashed", "500", "Show an error and report it"]
+        - ["The server is overloaded or down", "503", "Wait for Retry-After, then retry"]
+    example:
+      title: "A handler that checks in the right order"
+      code:
+        language: javascript
+        source: |-
+          function editArticle(user, article) {
+            if (!user) return { status: 401, body: 'Log in first' }
+            if (!article) return { status: 404, body: 'No such article' }
+            if (article.authorId !== user.id) return { status: 403, body: 'Not your article' }
+            return { status: 200, body: article }
+          }
+
+          const ada = { id: 1 }
+          const draft = { authorId: 2, title: 'Draft' }
+
+          console.log(editArticle(null, draft).status)
+          console.log(editArticle(ada, draft).status)
+          console.log(editArticle(ada, undefined).status)
+      output: |-
+        401
+        403
+        404
+      walkthrough: >-
+        With no user the handler stops at 401 before revealing anything about the article. Ada is
+        logged in but did not write the draft, so she gets 403. A missing article is 404. Some APIs
+        deliberately answer 404 instead of 403 so that strangers cannot learn that a private resource
+        exists; that is a privacy choice, not a different meaning.
+    check: http-status-002
+
+  - id: client-side
+    title: "Handling responses in the browser"
+    body: |-
+      In the browser, `fetch` reports two very different kinds of failure in two different ways. If no response arrives at all, because the network is down or the request was blocked, the promise rejects and your `catch` runs. If any response arrives, including 404 and 500, the promise resolves. The status is on `response.status`, and `response.ok` is true only for 200 through 299.
+
+      So a client needs both checks: `catch` for "we could not reach the server" and `response.ok` for "the server said no". Interfaces then model the request honestly as three states: loading while waiting, success once a 2xx body is read, and error with a message the user can act on. Never show success before the response has arrived.
+    example:
+      title: "Three outcomes, three messages"
+      code:
+        language: javascript
+        source: |-
+          async function loadTitle(request) {
+            try {
+              const response = await request()
+              if (!response.ok) return `Could not load (status ${response.status})`
+              const article = await response.json()
+              return `Loaded: ${article.title}`
+            } catch {
+              return 'You appear to be offline'
+            }
+          }
+
+          // Stand-ins for fetch, so the example runs anywhere.
+          const reply = (status, body) => async () => ({
+            status, ok: status >= 200 && status < 300, json: async () => body,
+          })
+          const offline = async () => { throw new TypeError('Failed to fetch') }
+
+          ;(async () => {
+            console.log(await loadTitle(reply(200, { title: 'Why GET is safe' })))
+            console.log(await loadTitle(reply(404, null)))
+            console.log(await loadTitle(offline))
+          })()
+      output: |-
+        Loaded: Why GET is safe
+        Could not load (status 404)
+        You appear to be offline
+      walkthrough: >-
+        The 404 never reaches `catch`: the request completed, so the `response.ok` check is what
+        catches it. Only the offline case throws. Remove the `ok` check and the 404 would try to read
+        `null.title` and fail with a confusing error far from its cause.
+    check: http-dashboard-003
+
+misconceptions:
+  - belief: "`fetch` throws when the server returns 404 or 500."
+    reality: "It resolves with the response. Only network failures reject the promise."
+    fix: "Check `response.ok` (or `response.status`) before reading the body, and keep `catch` for connection problems."
+    code:
+      language: javascript
+      source: |-
+        const response = await fetch('/api/articles/17')
+        if (!response.ok) throw new Error(`Request failed: ${response.status}`)
+        const article = await response.json()
+  - belief: "A `GET` link is a fine way to delete or buy something."
+    reality: "Browsers prefetch, crawlers follow and caches replay `GET` requests, because `GET` promises to be safe."
+    fix: "Use `DELETE` or `POST` for anything that changes data, sent from a button or form, never from a plain link."
+  - belief: "401 means the user is not allowed to see the page."
+    reality: "401 means the server does not know who the user is. Not allowed is 403."
+    fix: "Return 401 when credentials are missing or invalid, and 403 when a known user lacks permission."
+  - belief: "Returning 200 with `{ \"error\": \"...\" }` in the body is good enough."
+    reality: "Caches, monitoring, retry logic and every `response.ok` check read the status, not your JSON."
+    fix: "Send the status that matches the outcome, and put the human-readable detail in the body as well."
+
+takeaways:
+  - "The method states intent; only `GET` is safe, and `GET`, `PUT` and `DELETE` are idempotent."
+  - "Retry automatically only what is idempotent, or use an idempotency key."
+  - "Read the first digit of a status first: 2xx use it, 3xx follow it, 4xx fix the request, 5xx try later."
+  - "401 asks who you are; 403 knows and refuses."
+  - "`fetch` rejects only when there is no response; check `response.ok` for everything else."
+
+questions:
+  - http-method-intent-002
+  - http-method-001
+  - http-status-class-001
+  - http-status-002
+  - http-dashboard-003
+  - http-fetch-reject-006
+  - http-created-007
+  - http-classify-005
+  - http-error-default-004
+
+related:
+  learn: [js-http-method-084, js-http-status-085]
+  projects: [js-project-http-toolkit, js-project-crud-app]

@@ -186,6 +186,37 @@ Knowledge questions and Interview items follow one presentation standard.
   ```` ```js ```` fenced block. A project's worked solution shows each file
   as a block captioned with its path (```` ```js js/main.js ````).
 
+## Knowledge topics
+
+Knowledge is a library of topics: one subject per page, written to be read
+without answering anything (docs/33). A topic lives in
+`content/knowledge/topics/<id>.yaml` (schema:
+`packages/content-schema/src/knowledgeTopic.ts`) and has, in order:
+
+- **sections**, each a few paragraphs of `body` (blank lines separate them;
+  `inline code` is allowed), optional key `terms`, an optional `figure`
+  (`anatomy`, `annotated-code`, `bands` or `table`) and an optional worked
+  `example` whose `output` the gate runs and compares;
+- an optional `check`: one question id asked right after that section;
+- `misconceptions` (the tempting belief, what is true, what to do instead),
+  `takeaways`, and `related` Learn challenges and Projects.
+
+Write the sections first, then the questions. Every question in `questions`
+must be answerable from the topic's own text. Questions still live in quiz-set
+files under `content/knowledge/javascript/`; a topic references them by id, so
+evidence, revisions and completion work as they always have. A quiz set whose
+questions are all taught by topics is hidden from the catalog.
+
+Every question a topic teaches with needs answer-specific `feedback` in its
+`answer`: one note per option (or `"true"` and `"false"`, or one per matching
+row) saying why that choice is right or what it gets wrong. The learner sees
+the note for their choice and for the correct answer the moment they answer.
+`content:validate` fails a topic question without it.
+
+Write questions about situations developers actually meet, in plain words.
+Each distractor should be a mistake a real person makes, and its feedback
+should correct that mistake. Avoid puzzles whose difficulty is in the wording.
+
 ## Knowledge question quality
 
 A Knowledge question should teach as well as test. `content:gate` enforces the

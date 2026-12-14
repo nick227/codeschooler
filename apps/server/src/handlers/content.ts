@@ -34,7 +34,7 @@ export async function getMode(request: any, reply: any) {
   if (request.params.mode === 'knowledge') {
     const user = await optionalUser(request)
     if (user) {
-      const completedIds = new Set(await knowledgeService.listCompletedQuizSetIds(user.id))
+      const completedIds = new Set(await knowledgeService.listCompletedKnowledgeIds(user.id))
       return reply.send({
         data: {
           ...catalog,
@@ -44,6 +44,10 @@ export async function getMode(request: any, reply: any) {
     }
   }
   return reply.send({ data: catalog })
+}
+
+export async function getKnowledgeTopic(request: any, reply: any) {
+  return reply.send({ data: contentService.getKnowledgeTopic(request.params.topicId) })
 }
 
 export async function getQuizSet(request: any, reply: any) {

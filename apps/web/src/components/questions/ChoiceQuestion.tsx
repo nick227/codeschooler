@@ -16,6 +16,12 @@ export interface SelectableQuestion {
 /** After grading: the correct selection, in the same format as `value`. */
 export interface QuestionReview {
   expected: string[]
+  /** Answer-specific notes keyed like the selection (option id, 'true'/'false', matching left id), shown under that answer. */
+  feedback?: Record<string, string>
+}
+
+function AnswerNote({ text }: { text?: string }) {
+  return text ? <span className="question-note"><RichText text={text} code="inline" /></span> : null
 }
 
 const TRUE_FALSE: QuestionOption[] = [{ id: 'true', label: 'True' }, { id: 'false', label: 'False' }]
@@ -98,6 +104,7 @@ export function ChoiceQuestion({ question, value, onChange, disabled, showPrompt
                   {right.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
                 </select>
                 {review && chosen !== expected ? <span className="question-tag question-tag--answer">Correct: {rightLabel(expected)}</span> : null}
+                <AnswerNote text={review?.feedback?.[entry.id]} />
               </label>
             )
           })}
@@ -136,6 +143,7 @@ export function ChoiceQuestion({ question, value, onChange, disabled, showPrompt
             />
             <span className="question-option__label"><RichText text={option.label} /></span>
             {tag}
+            <AnswerNote text={review?.feedback?.[option.id]} />
           </label>
         )
       })}

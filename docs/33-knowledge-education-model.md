@@ -1,9 +1,27 @@
 # Knowledge as an interactive textbook (MR3 proposal, for review)
 
-Status: **proposal, not implemented.** MR1 (quiz presentation) and MR2 (content
-audit, docs/32) are merged. This document audits how Knowledge is organized,
-proposes the educational model, and works one topic through end to end. A
-curriculum-wide migration starts only after this model is approved.
+Status: **Web & HTTP pilot built, awaiting hands-on review.** The decisions in
+section 7 were approved (fold problem reviews into concept topics; inline checks
+count toward completion; prerequisites are recommendations; no separate studied
+tracking; Web & HTTP first). Product review then changed the interaction:
+
+- **No submission step.** Each question is checked when it is answered (one
+  pick, or every matching row filled; multiple-select and ordering keep a
+  per-question Check answer). There is no score panel and no full retake; any
+  question can be tried again on its own.
+- **Answer-specific feedback.** `answer.feedback` holds one note per choice. The
+  learner sees the note for their choice and for the correct answer inside the
+  question, followed by the key idea (the existing `explanation`). Topic
+  questions must have it (`content:validate`).
+- **Questions rewritten for realism.** The Web & HTTP questions were reviewed
+  for plain wording, real situations and plausible distractors; two changed
+  meaning and moved to revision 2 (`http-dashboard-003`,
+  `http-error-default-004`).
+- Quiz-set pages use the same instant, per-question interaction.
+- The topic API is `GET /knowledge-topics/{topicId}`; the page is
+  `/knowledge/topics/:topicId`.
+
+The rest of this document is the original proposal.
 
 ## 1. Audit: what Knowledge is today
 

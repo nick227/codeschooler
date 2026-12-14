@@ -10,6 +10,7 @@ import {
   ProjectSchema,
   InterviewProblemSchema,
   QuizSetSchema,
+  KnowledgeTopicSchema,
   type Skill,
   type CurriculumCategory,
   type Track,
@@ -17,6 +18,7 @@ import {
   type Project,
   type InterviewProblem,
   type QuizSet,
+  type KnowledgeTopic,
 } from '@code-trainer/content-schema'
 import { CONTENT_ROOT } from './contentPaths'
 import { buildLeetCodeSection } from './leetcodeCatalog'
@@ -84,6 +86,12 @@ export function loadAllInterviewProblems(): InterviewProblem[] {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
     throw error
   }
+}
+
+export function loadAllKnowledgeTopics(): KnowledgeTopic[] {
+  return listYamlFiles('knowledge/topics')
+    .map((file) => KnowledgeTopicSchema.parse(readYaml(`knowledge/topics/${file}`)))
+    .sort((a, b) => a.category.localeCompare(b.category) || a.order - b.order)
 }
 
 export function loadAllQuizSets(): QuizSet[] {

@@ -1,9 +1,10 @@
-import type { CurriculumCategory, Challenge, InterviewProblem, Project, Question, QuizSet, Section, Skill, Track } from '@code-trainer/content-schema'
+import type { CurriculumCategory, Challenge, InterviewProblem, KnowledgeTopic, Project, Question, QuizSet, Section, Skill, Track } from '@code-trainer/content-schema'
 import { validateApplicationProject } from './projectApplications'
 import {
   loadAllInterviewProblems,
   loadAllProjects,
   loadAllQuizSets,
+  loadAllKnowledgeTopics,
   loadAllSections,
   loadAllTracks,
   loadCategories,
@@ -18,6 +19,8 @@ export interface ContentCatalog {
   projects: Project[]
   interviewProblems: InterviewProblem[]
   quizSets: QuizSet[]
+  /** Knowledge topics (docs/33); optional so fixtures that predate topics stay valid. */
+  knowledgeTopics?: KnowledgeTopic[]
 }
 
 function duplicates(values: string[]): string[] {
@@ -195,6 +198,11 @@ export function validateCatalog(catalog: ContentCatalog): string[] {
   }
 
   function validateQuestion(question: Question, quiz: QuizSet) {
+    const feedbackKeys = Object.keys(('feedback' in question.answer ? question.answer.feedback : undefined) ?? {})
+    const feedbackTargets = feedbackTargetIds(question)
+    for (const key of feedbackKeys) {
+      if (!feedbackTargets.includes(key)) errors.push(`Question "${question.id}" has feedback for unknown choice "${key}"`)
+    }
     for (const skillId of question.skills) {
       if (!skillIds.has(skillId)) errors.push(`Question "${question.id}" references missing skill "${skillId}"`)
     }
@@ -241,6 +249,8 @@ export function validateCatalog(catalog: ContentCatalog): string[] {
     for (const question of quiz.questions) validateQuestion(question, quiz)
   }
 
+  validateKnowledgeTopics(catalog, challenges, errors)
+
   const transfers = challenges.filter((challenge) => challenge.evidence?.role === 'transfer')
   for (const transfer of transfers) {
     const sequenceId = transfer.evidence?.sequenceId
@@ -264,6 +274,60 @@ export function validateCatalog(catalog: ContentCatalog): string[] {
   return errors
 }
 
+/** The ids answer-specific feedback is keyed by: options, 'true'/'false', or matching rows. */
+export function feedbackTargetIds(question: Question): string[] {
+  if ('options' in question) return question.options.map((option) => option.id)
+  if (question.type === 'true-false') return ['true', 'false']
+  if ('left' in question) return question.left.map((item) => item.id)
+  return []
+}
+
+function validateKnowledgeTopics(catalog: ContentCatalog, challenges: Challenge[], errors: string[]) {
+  const topics = catalog.knowledgeTopics ?? []
+  const topicIds = new Set(topics.map((topic) => topic.id))
+  const categoryIds = new Set(catalog.categories.map((category) => category.id))
+  const skillIds = new Set(catalog.skills.map((skill) => skill.id))
+  const challengeIds = new Set(challenges.map((challenge) => challenge.id))
+  const projectIds = new Set(catalog.projects.map((project) => project.id))
+  const questions = new Map(catalog.quizSets.flatMap((quiz) => quiz.questions.map((question) => [question.id, question] as const)))
+
+  reportDuplicates('knowledge topic', topics.map((topic) => topic.id), errors)
+  for (const quizId of catalog.quizSets.map((quiz) => quiz.id)) {
+    if (topicIds.has(quizId)) errors.push(`Knowledge topic "${quizId}" reuses a quiz set id; catalog progress keys must be unique`)
+  }
+  reportDuplicates('question taught by more than one topic (question id)', topics.flatMap((topic) => topic.questions), errors)
+
+  for (const topic of topics) {
+    const where = `Knowledge topic "${topic.id}"`
+    if (!categoryIds.has(topic.category)) errors.push(`${where} references missing category "${topic.category}"`)
+    for (const skillId of topic.skills) if (!skillIds.has(skillId)) errors.push(`${where} references missing skill "${skillId}"`)
+    reportDuplicates(`section in ${where}`, topic.sections.map((section) => section.id), errors)
+    reportDuplicates(`question in ${where}`, topic.questions, errors)
+    for (const questionId of topic.questions) {
+      const question = questions.get(questionId)
+      if (!question) { errors.push(`${where} references missing question "${questionId}"`); continue }
+      // A topic teaches with every answer: each choice explains itself when picked.
+      const feedback = ('feedback' in question.answer ? question.answer.feedback : undefined) ?? {}
+      const unexplained = feedbackTargetIds(question).filter((key) => !feedback[key])
+      if (unexplained.length) errors.push(`${where} teaches with question "${questionId}", which has no feedback for ${unexplained.map((key) => `"${key}"`).join(', ')}`)
+      for (const skillId of question.skills) {
+        if (!topic.skills.includes(skillId)) errors.push(`${where} teaches question "${questionId}" whose skill "${skillId}" is not among the topic's skills`)
+      }
+    }
+    const checks = topic.sections.flatMap((section) => section.check ? [section.check] : [])
+    reportDuplicates(`inline check in ${where}`, checks, errors)
+    for (const check of checks) if (!topic.questions.includes(check)) errors.push(`${where} checks question "${check}", which is not in its questions list`)
+    if (checks.length === topic.questions.length) errors.push(`${where} needs at least one question left for practice after its inline checks`)
+    for (const prerequisite of topic.prerequisites) {
+      if (prerequisite === topic.id || !topicIds.has(prerequisite)) errors.push(`${where} recommends missing or self prerequisite "${prerequisite}"`)
+    }
+    for (const challengeId of topic.related.learn) if (!challengeIds.has(challengeId)) errors.push(`${where} links missing Learn challenge "${challengeId}"`)
+    for (const projectId of topic.related.projects) if (!projectIds.has(projectId)) errors.push(`${where} links missing project "${projectId}"`)
+    if (!topic.sections.some((section) => section.example)) errors.push(`${where} needs at least one worked example`)
+    if (!topic.sections.some((section) => section.figure)) errors.push(`${where} needs at least one figure`)
+  }
+}
+
 export function loadAndValidateCatalog(): { catalog: ContentCatalog; errors: string[] } {
   const catalog = {
     skills: loadSkills(),
@@ -273,6 +337,7 @@ export function loadAndValidateCatalog(): { catalog: ContentCatalog; errors: str
     projects: loadAllProjects(),
     interviewProblems: loadAllInterviewProblems(),
     quizSets: loadAllQuizSets(),
+    knowledgeTopics: loadAllKnowledgeTopics(),
   }
   return { catalog, errors: validateCatalog(catalog) }
 }
@@ -292,7 +357,7 @@ function main() {
     0,
   )
   console.log(
-    `✓ Content valid — ${catalog.skills.length} skills, ${catalog.tracks.length} track(s), ${challengeCount} Learn challenge(s), ${catalog.projects.length} project(s), ${catalog.interviewProblems.length} interview problem(s), ${catalog.quizSets.length} quiz set(s)`,
+    `✓ Content valid — ${catalog.skills.length} skills, ${catalog.tracks.length} track(s), ${challengeCount} Learn challenge(s), ${catalog.projects.length} project(s), ${catalog.interviewProblems.length} interview problem(s), ${catalog.quizSets.length} quiz set(s), ${catalog.knowledgeTopics?.length ?? 0} knowledge topic(s)`,
   )
 }
 

@@ -6,6 +6,7 @@ import {
   getChallengePublic,
   getProjectPublic,
   getQuizSetPublic,
+  getKnowledgeTopicPublic,
   listModeItems,
   readChallengeMeta,
   resolveLearnLocation,
@@ -21,6 +22,12 @@ export class ContentService {
       throw { statusCode: 404, message: 'Mode not found' }
     }
     return listModeItems(mode as ContentMode)
+  }
+
+  getKnowledgeTopic(id: string) {
+    const topic = getKnowledgeTopicPublic(id)
+    if (!topic) throw { statusCode: 404, message: 'Knowledge topic not found' }
+    return topic
   }
 
   getQuizSet(id: string) {

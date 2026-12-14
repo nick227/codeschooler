@@ -25,6 +25,8 @@ interface ModeItem {
   progression?: 'intro' | 'standard' | 'transfer' | 'advanced'
   skills?: string[]
   completed?: boolean
+  /** Knowledge: a taught topic page rather than a practice set. */
+  kind?: 'application' | 'legacy' | 'topic'
 }
 
 interface ModeProjection {
@@ -125,7 +127,9 @@ export function ModeCatalogPage({ mode }: { mode: Mode }) {
               : getProgress(completionKey)
             const meta = mode === 'interview' && item.difficulty
               ? [item.difficulty, item.progression].filter(Boolean).join(' · ')
-              : undefined
+              : mode === 'knowledge'
+                ? (item.kind === 'topic' ? 'Topic · read and practice' : 'Practice set')
+                : undefined
 
             return (
               <CatalogItemRow
@@ -133,6 +137,7 @@ export function ModeCatalogPage({ mode }: { mode: Mode }) {
                 to={modeItemWorkspacePath(mode, item)}
                 title={item.title}
                 meta={meta}
+                description={mode === 'knowledge' && item.kind === 'topic' ? item.summary : undefined}
                 stage={progress.stage}
               />
             )

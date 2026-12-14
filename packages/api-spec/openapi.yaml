@@ -31,6 +31,11 @@ components:
       name: quizSetId
       required: true
       schema: { type: string }
+    KnowledgeTopicId:
+      in: path
+      name: topicId
+      required: true
+      schema: { type: string }
     ChallengeId:
       in: path
       name: challengeId
@@ -409,8 +414,9 @@ components:
           enum: [knowledge, concept-check]
         completed: { type: boolean }
         kind:
+          description: Projects application or legacy; Knowledge topic (a taught page) or absent for a practice set.
           type: string
-          enum: [application, legacy]
+          enum: [application, legacy, topic]
         technologies:
           type: array
           items: { type: string }
@@ -580,6 +586,140 @@ components:
             properties:
               id: { type: string }
               label: { type: string }
+
+    KnowledgeLink:
+      type: object
+      additionalProperties: false
+      required: [id, title, path]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        path: { type: string }
+
+    KnowledgeFigureTone:
+      type: string
+      enum: [neutral, concept, info, success, redirect, client-error, server-error]
+
+    KnowledgeFigure:
+      description: >-
+        A visual reference. kind selects which of the other fields are present:
+        anatomy (segments), annotated-code (language, lines), bands (bands) or
+        table (columns, rows).
+      type: object
+      additionalProperties: false
+      required: [kind, caption]
+      properties:
+        kind: { type: string, enum: [anatomy, annotated-code, bands, table] }
+        caption: { type: string }
+        language: { type: string }
+        segments:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [text, tone]
+            properties:
+              text: { type: string }
+              label: { type: string }
+              note: { type: string }
+              tone: { $ref: '#/components/schemas/KnowledgeFigureTone' }
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [text, tone]
+            properties:
+              text: { type: string }
+              note: { type: string }
+              tone: { $ref: '#/components/schemas/KnowledgeFigureTone' }
+        bands:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [label, title, description, examples, tone]
+            properties:
+              label: { type: string }
+              title: { type: string }
+              description: { type: string }
+              examples: { type: array, items: { type: string } }
+              tone: { $ref: '#/components/schemas/KnowledgeFigureTone' }
+        columns: { type: array, items: { type: string } }
+        rows:
+          type: array
+          items: { type: array, items: { type: string } }
+
+    PublicKnowledgeTopic:
+      description: >-
+        One Knowledge topic page (docs/33). It references existing questions by
+        id, so their revisions, evidence and completion rules are unchanged.
+      type: object
+      additionalProperties: false
+      required: [id, revision, category, order, title, summary, prerequisites, skills, sections, misconceptions, takeaways, questions, related]
+      properties:
+        id: { type: string }
+        revision: { type: integer, minimum: 1 }
+        category: { type: string }
+        order: { type: integer, minimum: 1 }
+        title: { type: string }
+        summary: { type: string }
+        prerequisites: { type: array, items: { $ref: '#/components/schemas/KnowledgeLink' } }
+        skills: { type: array, items: { type: string } }
+        sections:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, title, body, terms]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              body: { type: string }
+              terms:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [term, definition]
+                  properties:
+                    term: { type: string }
+                    definition: { type: string }
+              figure: { $ref: '#/components/schemas/KnowledgeFigure' }
+              example:
+                type: object
+                additionalProperties: false
+                required: [title, code, walkthrough]
+                properties:
+                  title: { type: string }
+                  code: { $ref: '#/components/schemas/CodeSnippet' }
+                  output: { type: string }
+                  walkthrough: { type: string }
+              check: { type: string, description: Question id asked as "Check yourself" after the section }
+        misconceptions:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [belief, reality, fix]
+            properties:
+              belief: { type: string }
+              reality: { type: string }
+              fix: { type: string }
+              code: { $ref: '#/components/schemas/CodeSnippet' }
+        takeaways: { type: array, items: { type: string } }
+        questions:
+          description: Every question the topic teaches with, in authored order; answers omitted.
+          type: array
+          items: { $ref: '#/components/schemas/PublicQuestion' }
+        related:
+          type: object
+          additionalProperties: false
+          required: [learn, projects]
+          properties:
+            learn: { type: array, items: { $ref: '#/components/schemas/KnowledgeLink' } }
+            projects: { type: array, items: { $ref: '#/components/schemas/KnowledgeLink' } }
+        next: { $ref: '#/components/schemas/KnowledgeLink' }
 
     PublicQuizSet:
       type: object
@@ -2317,6 +2457,26 @@ paths:
                 properties:
                   data: { $ref: '#/components/schemas/PublicQuizSet' }
 
+  /knowledge-topics/{topicId}:
+    get:
+      operationId: getKnowledgeTopic
+      security: []
+      tags: [content]
+      parameters:
+        - $ref: '#/components/parameters/KnowledgeTopicId'
+      responses:
+        '200':
+          description: >-
+            Learner-safe Knowledge topic: teaching sections plus the questions it
+            teaches with, without answers or explanations.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/PublicKnowledgeTopic' }
+
   /knowledge/answers:
     post:
       operationId: submitKnowledgeAnswer
@@ -2349,6 +2509,13 @@ paths:
                           'leftId:rightId' pairs), revealed only after an answer.
                         type: array
                         items: { type: string }
+                      feedback:
+                        description: >-
+                          Answer-specific notes keyed like the selection (option
+                          id, 'true'/'false', or matching left id): the learner's
+                          choices and the correct ones. Empty when none are authored.
+                        type: object
+                        additionalProperties: { type: string }
                       duplicate: { type: boolean }
         '201':
           description: Answer graded against private canonical content
@@ -2371,6 +2538,13 @@ paths:
                           'leftId:rightId' pairs), revealed only after an answer.
                         type: array
                         items: { type: string }
+                      feedback:
+                        description: >-
+                          Answer-specific notes keyed like the selection (option
+                          id, 'true'/'false', or matching left id): the learner's
+                          choices and the correct ones. Empty when none are authored.
+                        type: object
+                        additionalProperties: { type: string }
                       duplicate: { type: boolean }
 
   /auth/register:

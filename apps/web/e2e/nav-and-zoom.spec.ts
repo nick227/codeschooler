@@ -106,21 +106,31 @@ async function assertSharedHeaderFits(page: Page, width: number, signedIn = fals
 
   const header = page.locator('.site-header')
   await expectWithinViewport(header.getByRole('link', { name: /Code Trainer/i }), 'Brand', width)
-  for (const linkName of ['Learn', 'Projects', 'Interview', 'Knowledge']) {
-    await expectWithinViewport(header.getByRole('link', { name: linkName, exact: true }), `Nav link ${linkName}`, width)
+  const mobile = width <= 860
+  if (mobile) {
+    expect((await header.boundingBox())!.height).toBe(68)
+    await expectWithinViewport(header.getByRole('link', { name: /view profile/i }), 'Avatar', width)
+    await header.getByRole('button', { name: 'Open navigation' }).click()
   }
-  await expectWithinViewport(header.getByRole('link', { name: /Profile|Ada Lovelace/ }), 'Profile link', width)
+  const navigation = mobile ? page.getByRole('dialog', { name: 'Explore Code Trainer' }) : header
+  for (const linkName of ['Learn', 'Projects', 'Interview', 'Knowledge']) {
+    await expectWithinViewport(navigation.getByRole('link', { name: new RegExp(`^${linkName}`) }), `Nav link ${linkName}`, width)
+  }
   await expectWithinViewport(
-    header.getByRole('button', { name: signedIn ? 'Sign out' : 'Save progress', exact: true }),
-    signedIn ? 'Sign out' : 'Save progress',
-    width,
+    navigation.getByRole('button', { name: signedIn ? 'Sign out' : 'Save progress', exact: true }),
+    signedIn ? 'Sign out' : 'Save progress', width,
   )
+  if (mobile) {
+    await page.keyboard.press('Escape')
+    await expect(navigation).not.toBeVisible()
+    await expect(header.getByRole('button', { name: 'Open navigation' })).toBeFocused()
+  }
 }
 
 const WORKSPACES = [
   { name: 'Projects', url: `/projects/v2/${projectFixture.project.id}`, ready: '.cm-content' },
   { name: 'Learn', url: '/learn/javascript-fundamentals/getting-started/js-create-variable-004', ready: '.cm-content' },
-  { name: 'Knowledge', url: '/knowledge/quiz/variables-concept-check', ready: 'button:has-text("Check answers")' },
+  { name: 'Knowledge', url: '/knowledge/quiz/variables-concept-check', ready: '.kq' },
   { name: 'Interview', url: '/interview', ready: '.interview-catalog, .catalog-layout' },
 ]
 
@@ -137,8 +147,8 @@ for (const workspace of WORKSPACES) {
     }
 
     await page.setViewportSize({ width: 720, height: 900 })
-    const brand = page.locator('.site-header .brand')
-    await brand.focus()
+    await page.getByRole('button', { name: 'Open navigation' }).click()
+    await expect(page.getByRole('button', { name: 'Close navigation' })).toBeFocused()
     const reached: string[] = []
     for (let i = 0; i < 8; i++) {
       await page.keyboard.press('Tab')
@@ -147,6 +157,12 @@ for (const workspace of WORKSPACES) {
     for (const label of ['Learn', 'Projects', 'Interview', 'Knowledge', 'Save progress']) {
       expect(reached.some((text) => text.includes(label)), `Tab order should reach ${label}`).toBe(true)
     }
+    const drawer = page.getByRole('dialog', { name: 'Explore Code Trainer' })
+    await expect(drawer.locator('[aria-current="page"]')).toContainText(workspace.name)
+    expect(await drawer.evaluate((el) => el.contains(document.activeElement))).toBe(true)
+    await drawer.getByRole('link', { name: /^Knowledge/ }).click()
+    await expect(drawer).not.toBeVisible()
+    await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden')
   })
 }
 
@@ -168,3 +184,41 @@ test('Projects preserves outer-width preference at 720px and keeps signed-in aut
   await page.setViewportSize({ width: 720, height: 900 })
   await assertSharedHeaderFits(page, 720, true)
 })
+
+
+test('mobile drawer releases authentication and closes when switching to desktop', async ({ page }) => {
+  await stubWorkspaces(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/interview')
+  await page.getByRole('button', { name: 'Open navigation' }).click()
+  await page.getByRole('button', { name: 'Save progress', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Explore Code Trainer' })).not.toBeVisible()
+  const auth = page.getByRole('dialog', { name: 'Save your progress' })
+  await expect(auth).toBeVisible()
+  await auth.getByLabel('Email').fill('learner@example.com')
+  await auth.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Open navigation' })).toBeFocused()
+  await page.getByRole('button', { name: 'Open navigation' }).click()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect(page.getByRole('dialog', { name: 'Explore Code Trainer' })).not.toBeVisible()
+  await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden')
+  await expect(page.locator('.site-header nav')).toBeVisible()
+})
+
+
+for (const allowed of [false, true]) {
+  test(`mobile Studio navigation respects content-studio capability: ${allowed}`, async ({ page }) => {
+    await stubWorkspaces(page, true)
+    await page.route('**/auth/me', (route) => route.fulfill({ json: { data: {
+      id: 'u1', email: 'ada@example.com', displayName: 'Ada Lovelace', role: 'learner',
+      capabilities: allowed ? ['content-studio'] : [],
+    } } }))
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/interview')
+    await expect(page.getByRole('link', { name: 'Ada Lovelace: view profile' })).toBeVisible()
+    await page.getByRole('button', { name: 'Open navigation' }).click()
+    const studio = page.getByRole('dialog').getByRole('link', { name: 'Studio' })
+    if (allowed) await expect(studio).toBeVisible()
+    else await expect(studio).toHaveCount(0)
+  })
+}

@@ -196,6 +196,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/knowledge-topics/{topicId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getKnowledgeTopic"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/knowledge/answers": {
         parameters: {
             query?: never;
@@ -1086,8 +1102,11 @@ export interface components {
             /** @enum {string} */
             purpose?: "knowledge" | "concept-check";
             completed?: boolean;
-            /** @enum {string} */
-            kind?: "application" | "legacy";
+            /**
+             * @description Projects application or legacy; Knowledge topic (a taught page) or absent for a practice set.
+             * @enum {string}
+             */
+            kind?: "application" | "legacy" | "topic";
             technologies?: string[];
             milestoneCount?: number;
             /** @description Challenge id per milestone, in order (project progress). */
@@ -1171,6 +1190,83 @@ export interface components {
                 id: string;
                 label: string;
             }[];
+        };
+        KnowledgeLink: {
+            id: string;
+            title: string;
+            path: string;
+        };
+        /** @enum {string} */
+        KnowledgeFigureTone: "neutral" | "concept" | "info" | "success" | "redirect" | "client-error" | "server-error";
+        /** @description A visual reference. kind selects which of the other fields are present: anatomy (segments), annotated-code (language, lines), bands (bands) or table (columns, rows). */
+        KnowledgeFigure: {
+            /** @enum {string} */
+            kind: "anatomy" | "annotated-code" | "bands" | "table";
+            caption: string;
+            language?: string;
+            segments?: {
+                text: string;
+                label?: string;
+                note?: string;
+                tone: components["schemas"]["KnowledgeFigureTone"];
+            }[];
+            lines?: {
+                text: string;
+                note?: string;
+                tone: components["schemas"]["KnowledgeFigureTone"];
+            }[];
+            bands?: {
+                label: string;
+                title: string;
+                description: string;
+                examples: string[];
+                tone: components["schemas"]["KnowledgeFigureTone"];
+            }[];
+            columns?: string[];
+            rows?: string[][];
+        };
+        /** @description One Knowledge topic page (docs/33). It references existing questions by id, so their revisions, evidence and completion rules are unchanged. */
+        PublicKnowledgeTopic: {
+            id: string;
+            revision: number;
+            category: string;
+            order: number;
+            title: string;
+            summary: string;
+            prerequisites: components["schemas"]["KnowledgeLink"][];
+            skills: string[];
+            sections: {
+                id: string;
+                title: string;
+                body: string;
+                terms: {
+                    term: string;
+                    definition: string;
+                }[];
+                figure?: components["schemas"]["KnowledgeFigure"];
+                example?: {
+                    title: string;
+                    code: components["schemas"]["CodeSnippet"];
+                    output?: string;
+                    walkthrough: string;
+                };
+                /** @description Question id asked as "Check yourself" after the section */
+                check?: string;
+            }[];
+            misconceptions: {
+                belief: string;
+                reality: string;
+                fix: string;
+                code?: components["schemas"]["CodeSnippet"];
+            }[];
+            takeaways: string[];
+            /** @description Every question the topic teaches with, in authored order; answers omitted. */
+            questions: components["schemas"]["PublicQuestion"][];
+            related: {
+                learn: components["schemas"]["KnowledgeLink"][];
+                projects: components["schemas"]["KnowledgeLink"][];
+            };
+            next?: components["schemas"]["KnowledgeLink"];
         };
         PublicQuizSet: {
             id: string;
@@ -2050,6 +2146,7 @@ export interface components {
     parameters: {
         Mode: "learn" | "projects" | "interview" | "knowledge";
         QuizSetId: string;
+        KnowledgeTopicId: string;
         ChallengeId: string;
         TrackId: string;
         SectionId: string;
@@ -2597,6 +2694,30 @@ export interface operations {
             };
         };
     };
+    getKnowledgeTopic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                topicId: components["parameters"]["KnowledgeTopicId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Learner-safe Knowledge topic: teaching sections plus the questions it teaches with, without answers or explanations. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PublicKnowledgeTopic"];
+                    };
+                };
+            };
+        };
+    };
     submitKnowledgeAnswer: {
         parameters: {
             query?: never;
@@ -2622,6 +2743,10 @@ export interface operations {
                             explanation: string;
                             /** @description The correct selection in the request's format (option ids, 'true'/'false', ordered item ids, or 'leftId:rightId' pairs), revealed only after an answer. */
                             expected: string[];
+                            /** @description Answer-specific notes keyed like the selection (option id, 'true'/'false', or matching left id): the learner's choices and the correct ones. Empty when none are authored. */
+                            feedback?: {
+                                [key: string]: string;
+                            };
                             duplicate: boolean;
                         };
                     };
@@ -2639,6 +2764,10 @@ export interface operations {
                             explanation: string;
                             /** @description The correct selection in the request's format (option ids, 'true'/'false', ordered item ids, or 'leftId:rightId' pairs), revealed only after an answer. */
                             expected: string[];
+                            /** @description Answer-specific notes keyed like the selection (option id, 'true'/'false', or matching left id): the learner's choices and the correct ones. Empty when none are authored. */
+                            feedback?: {
+                                [key: string]: string;
+                            };
                             duplicate: boolean;
                         };
                     };

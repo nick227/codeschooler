@@ -1,0 +1,206 @@
+id: web-and-http-practice
+revision: 1
+category: engineering.http
+title: "Web & HTTP Practice"
+description: >-
+  Questions taught by the Web & HTTP topics: handling responses, choosing status codes, reading
+  URLs, building query strings and ordering routes.
+mode: practice
+purpose: knowledge
+questions:
+  - id: http-classify-005
+    revision: 1
+    type: multiple-choice
+    prompt: >-
+      Two people edit the same article. When you save your edit, the server replies `409 Conflict`.
+      What should your app do?
+    skills: [javascript.http_status]
+    options:
+      - {id: retry, label: "Send the same save again until it succeeds"}
+      - {id: reload, label: "Load the latest version and let the user reapply their change"}
+      - {id: outage, label: "Tell the user the server is down and to try again later"}
+    answer:
+      correctOptionIds: [reload]
+      explanation: >-
+        409 means the request clashed with the current state of the resource: someone else saved first,
+        so your edit was based on an old version. It is a 4xx code, so the request has to change before
+        it can succeed, and the change it needs is the latest version.
+      feedback:
+        reload: "Your edit was based on an old copy. Showing the latest version lets the user merge their change instead of silently overwriting the other person's work."
+        retry: "409 is a 4xx code: the request itself is the problem. Sending it unchanged gets the same conflict every time."
+        outage: "The server is fine; it answered precisely. A 5xx would mean the server failed, but 409 says your edit conflicts with a newer version."
+
+  - id: http-fetch-reject-006
+    revision: 1
+    type: true-false
+    prompt: "A `fetch()` promise rejects when the server responds with status 500."
+    skills: [javascript.http_status, javascript.error_handling]
+    answer:
+      value: false
+      explanation: >-
+        `fetch` rejects only when no response arrives at all, for example when the network is down or
+        the request is blocked. A 500 is still a response, so the promise resolves with
+        `response.ok === false` and `response.status === 500`. Code that relies on `catch` alone treats
+        every server error as success; check `response.ok` before reading the body.
+      feedback:
+        "false": "A 500 is still a response, so the promise resolves and `response.ok` is `false`. Only a missing response, such as being offline, makes `fetch` reject."
+        "true": "This is the most common `fetch` surprise. The promise resolves for every response, 500 included; check `response.ok` to catch server errors, and keep `catch` for network failures."
+
+  - id: http-created-007
+    revision: 1
+    type: multiple-choice
+    prompt: >-
+      `POST /articles` succeeds and the server stores the new article as number 17. Which response
+      tells the client most precisely what happened?
+    skills: [javascript.http_status, javascript.http_methods]
+    options:
+      - {id: created, label: "201 Created with the header `Location: /articles/17`"}
+      - {id: no-content, label: "204 No Content with the new article in the body"}
+      - {id: ok-empty, label: "200 OK with an empty body"}
+    answer:
+      correctOptionIds: [created]
+      explanation: >-
+        201 says a new resource exists, and the Location header says where it lives, so the client can
+        link to it or fetch it without guessing the id. 200 with an empty body leaves the client
+        unable to find the article. 204 means "there is no body", so sending the article with it
+        contradicts the status.
+      feedback:
+        created: "201 says something new now exists, and `Location` says where. The client can open article 17 straight away."
+        no-content: "204 promises there is no body, so many clients will not even read one. Use it when the work is done and there is nothing to send back."
+        ok-empty: "200 says it worked, but the client cannot tell what was created or where to find it."
+
+  - id: http-url-parts-008
+    revision: 1
+    type: matching
+    prompt: "Match each part of `https://shop.example.com/products/42?sort=price#reviews` to its job."
+    skills: [javascript.query_strings, javascript.rest_routing]
+    left:
+      - {id: host, label: "`shop.example.com`"}
+      - {id: path, label: "`/products/42`"}
+      - {id: query, label: "`?sort=price`"}
+      - {id: fragment, label: "`#reviews`"}
+    right:
+      - {id: options, label: "Options for how to return the resource"}
+      - {id: browser, label: "A place in the page; never sent to the server"}
+      - {id: server, label: "Which server receives the request"}
+      - {id: resource, label: "Which resource on that server"}
+    answer:
+      pairs:
+        - {leftId: host, rightId: server}
+        - {leftId: path, rightId: resource}
+        - {leftId: query, rightId: options}
+        - {leftId: fragment, rightId: browser}
+      explanation: >-
+        The host picks the server and the path picks the resource on it, which is what a router
+        matches. The query adjusts the response for the same resource (sorted, filtered, paged). The
+        fragment stays in the browser: it scrolls to `id="reviews"` and is never part of the HTTP
+        request, so the server cannot read it.
+      feedback:
+        host: "The host decides which server the browser connects to."
+        path: "The path names one resource on that server: product 42. It is what the server's router matches."
+        query: "The query changes how the same product list or page comes back (sorted by price), without naming a different resource."
+        fragment: "The fragment never leaves the browser. It scrolls to the element with `id=\"reviews\"`."
+
+  - id: http-query-encode-009
+    revision: 1
+    type: multiple-choice
+    prompt: >-
+      Your search page builds its URL as `'/search?q=' + text`. Someone searches for `rock & roll`.
+      What does the server receive?
+    skills: [javascript.query_strings]
+    options:
+      - {id: intact, label: "`q` is `rock & roll`, because the browser encodes the text for you"}
+      - {id: split, label: "`q` is `rock `, plus an extra parameter named ` roll`"}
+      - {id: trimmed, label: "`q` is `rock&roll`, with the spaces removed"}
+    answer:
+      correctOptionIds: [split]
+      explanation: >-
+        In a query string `&` separates parameters, so `?q=rock & roll` reaches the server as
+        `q="rock "` plus a stray parameter. `URLSearchParams` encodes the value as `rock+%26+roll`, and
+        the server decodes it back to the original text. The same goes for `=`, `#`, `?` and non-ASCII
+        characters.
+      feedback:
+        split: "`&` is the separator between parameters, so it ends the value early. Building the query with `URLSearchParams` encodes it as `%26` and the text arrives intact."
+        intact: "The browser does encode spaces, but it leaves `&` alone, because `&` is meaningful in a query string. Encoding the value is your code's job."
+        trimmed: "Spaces are encoded, not removed. The real damage comes from `&`, which splits the value into two parameters."
+
+  - id: http-query-repeat-010
+    revision: 1
+    type: multiple-choice
+    prompt: >-
+      A product filter page loads with `?tag=js&tag=css`. Your code reads the tags with
+      `new URLSearchParams(location.search).get('tag')`. What does it get?
+    skills: [javascript.query_strings]
+    options:
+      - {id: joined, label: "`'js,css'`"}
+      - {id: all, label: "`['js', 'css']`"}
+      - {id: first, label: "`'js'`, the first value only"}
+    answer:
+      correctOptionIds: [first]
+      explanation: >-
+        `get` returns only the first value for a key, so a filter that allows several tags must use
+        `getAll`, which returns both as an array. The bug is easy to miss because the page still works
+        whenever only one tag is selected.
+      feedback:
+        first: "`get` always returns a single string: the first value. Use `getAll('tag')` to receive `['js', 'css']`."
+        all: "That is what `getAll` returns. `get` returns just the first value, so the `css` filter would be silently ignored."
+        joined: "`URLSearchParams` never joins repeated values. `get` returns the first one, and `getAll` returns them all as an array."
+
+  - id: http-route-order-011
+    revision: 1
+    type: multiple-choice
+    prompt: >-
+      A small router checks its routes in order: first `GET /users/:id`, then `GET /users/new`. What
+      happens to a request for `GET /users/new`?
+    skills: [javascript.rest_routing]
+    options:
+      - {id: wins, label: "`/users/new` wins because a fixed path always beats a parameter"}
+      - {id: shadowed, label: "`/users/:id` matches first, so the handler looks up a user with id `new`"}
+      - {id: method, label: "The router answers 405 Method Not Allowed"}
+    answer:
+      correctOptionIds: [shadowed]
+      explanation: >-
+        `:id` matches any single segment, including `new`, and an order-based router stops at the
+        first match. The fixed route is never reached. Put specific routes before parameter routes, or
+        use a router that ranks fixed segments first, as some frameworks do.
+      feedback:
+        shadowed: "`:id` matches any single segment, `new` included, and this router stops at the first match. Register `/users/new` before `/users/:id`."
+        wins: "Some frameworks do rank fixed segments first, but this router checks in order and stops at the first match, so `/users/:id` takes the request."
+        method: "405 means the path exists but not for this method. Here the method matches; the wrong route simply matched first."
+
+  - id: http-fragment-012
+    revision: 1
+    type: true-false
+    prompt: "The browser sends a URL's `#fragment` to the server as part of the request."
+    skills: [javascript.query_strings]
+    answer:
+      value: false
+      explanation: >-
+        The request line carries the path and query only. The fragment is handled by the browser, for
+        example to scroll to an element or by a single-page app's client-side router. Anything the
+        server must know belongs in the path, the query or the body.
+      feedback:
+        "false": "The fragment stays in the browser, where it scrolls to an element or drives a client-side router. The server only sees the path and query."
+        "true": "This one is false. The request line carries only the path and query, so a server never sees `#reviews`. Put anything the server needs in the path, query or body."
+
+  - id: http-query-number-013
+    revision: 1
+    type: multiple-choice
+    prompt: >-
+      A list page reads `const page = params.get('page')` from `?page=2`, then links to the next page
+      with `page + 1`. Which page does the link point to?
+    skills: [javascript.query_strings]
+    options:
+      - {id: three, label: "Page `3`"}
+      - {id: twenty-one, label: "Page `21`"}
+      - {id: nan, label: "Page `NaN`"}
+    answer:
+      correctOptionIds: [twenty-one]
+      explanation: >-
+        Every value in a query string is text, so `page` is the string `"2"`, and `"2" + 1` joins the
+        two into `"21"`. Convert with `Number(...)` first, and check the result, since `?page=abc`
+        would give `NaN`.
+      feedback:
+        twenty-one: "`page` is the string `\"2\"`, and `+` with a string joins text: `\"21\"`. Convert with `Number(params.get('page'))` before doing arithmetic."
+        three: "That is the intended result, but query values are strings. `\"2\" + 1` joins them into `\"21\"` unless you convert with `Number` first."
+        nan: "`NaN` comes from arithmetic that cannot produce a number, such as `\"abc\" * 1`. Here `+` with a string joins text instead, giving `\"21\"`."
