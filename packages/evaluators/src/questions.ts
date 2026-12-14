@@ -19,6 +19,18 @@ export function matchQuestionAnswer(question: AnyQuestion, selected: readonly st
   return expected.length === actual.length && expected.every((value, index) => value === actual[index])
 }
 
+/**
+ * The correct answer in the same shape `matchQuestionAnswer` accepts, so a
+ * review screen can mark the right options after the learner has answered.
+ */
+export function expectedSelection(question: AnyQuestion): string[] {
+  const answer = question.answer as Question['answer']
+  if ('correctOptionIds' in answer) return [...answer.correctOptionIds]
+  if ('value' in answer) return [String(answer.value)]
+  if ('orderedItemIds' in answer) return [...answer.orderedItemIds]
+  return answer.pairs.map((pair) => `${pair.leftId}:${pair.rightId}`)
+}
+
 /** Labels of the correct answer, for review and coaching. */
 export function correctAnswerLabels(question: InterviewQuestion | Question): string[] {
   const answer = question.answer as Question['answer']

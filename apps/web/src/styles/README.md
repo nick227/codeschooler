@@ -11,6 +11,7 @@
 - `shell.css`: application frame, navigation, and shared page frames.
 - `catalog.css`: the four learning catalogs, including selection, item states, and independent page progress.
 - `workspace.css`, `diagnostics.css`, `teaching.css`: activity layout/editor, diagnostics, and instruction panels respectively.
+- `question.css`: selection questions (`components/questions`) shared by Knowledge and Interview.
 - `home.css`, `auth.css`, `profile.css`, `studio.css`, `quiz.css`, `completion.css`, `feedback.css`: their named features.
 
 Studio owns its `studio-*` selectors. It must not depend on the learning catalog's navigation or row styles.

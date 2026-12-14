@@ -1,0 +1,50 @@
+import { randomUUID } from 'node:crypto'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { db } from '@code-trainer/db'
+import { getQuizSet } from '@code-trainer/learning-engine'
+import { KnowledgeService } from './KnowledgeService'
+
+describe('KnowledgeService', () => {
+  const service = new KnowledgeService()
+  let userId = ''
+
+  beforeAll(async () => {
+    const user = await db.user.create({ data: { email: `knowledge-${randomUUID()}@example.test`, passwordHash: 'x', displayName: 'Learner' } })
+    userId = user.id
+  })
+
+  afterAll(async () => {
+    await db.learningEvidence.deleteMany({ where: { userId } })
+    await db.questionAttempt.deleteMany({ where: { userId } })
+    await db.masteryRecord.deleteMany({ where: { userId } })
+    await db.user.delete({ where: { id: userId } })
+  })
+
+  it('reveals the correct selection, in request format, after an answer', () => {
+    const graded = service.grade({ questionId: 'http-status-class-001', selectedOptionIds: ['s200:client'], attemptId: 'grade-only-1', durationMs: 1 })
+    expect(graded.correct).toBe(false)
+    expect(graded.expected).toEqual(['s200:success', 's404:client', 's503:server'])
+  })
+
+  it('grades a whole quiz in parallel when its questions share skills', async () => {
+    const quiz = getQuizSet('http-status-comparison')!
+    const attempt = randomUUID()
+    const results = await Promise.all(quiz.questions.map((question) => service.submit(userId, {
+      questionId: question.id, selectedOptionIds: ['wrong'], attemptId: `${attempt}:${question.id}`, durationMs: 1,
+    })))
+    expect(results).toHaveLength(quiz.questions.length)
+
+    const skillUses = new Map<string, number>()
+    for (const skill of quiz.questions.flatMap((question) => question.skills)) skillUses.set(skill, (skillUses.get(skill) ?? 0) + 1)
+    const mastery = await db.masteryRecord.findMany({ where: { userId } })
+    expect(new Map(mastery.map((record) => [record.skillId, record.evidenceCount]))).toEqual(skillUses)
+  })
+
+  it('keeps the highest mastery score when a later answer is wrong', async () => {
+    const question = getQuizSet('http-status-comparison')!.questions.find((entry) => entry.id === 'http-method-intent-002')!
+    await service.submit(userId, { questionId: question.id, selectedOptionIds: ['get'], attemptId: randomUUID(), durationMs: 1 })
+    await service.submit(userId, { questionId: question.id, selectedOptionIds: ['post'], attemptId: randomUUID(), durationMs: 1 })
+    const record = await db.masteryRecord.findUniqueOrThrow({ where: { userId_skillId: { userId, skillId: question.skills[0]! } } })
+    expect(record.masteryScore).toBe(1)
+  })
+})
