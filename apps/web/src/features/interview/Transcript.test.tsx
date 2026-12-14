@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { ConversationEntry } from '@code-trainer/interview-engine'
 import { itemsWithCode, Transcript } from './InterviewRoomPage'
@@ -30,5 +30,40 @@ describe('Transcript', () => {
     expect(container.querySelectorAll('li')[1]).toHaveTextContent(/^Youcode on screen$/)
     expect(container.querySelectorAll('.code-reference')).toHaveLength(2)
     expect(container.querySelector('.code-block')).toBeNull()
+  })
+
+  it('omits repeated speaker labels on consecutive messages and respects scrolled-up reading position', () => {
+    const initial: ConversationEntry[] = [
+      { speaker: 'interviewer', kind: 'intro', text: 'Welcome.', at },
+      { speaker: 'interviewer', kind: 'question', text: 'First question?', at },
+    ]
+    const { container, rerender } = render(
+      <div data-testid="stream" style={{ height: '300px', overflowY: 'auto' }}>
+        <Transcript entries={initial} interviewerName="Sam" />
+      </div>,
+    )
+    expect(container.querySelectorAll('.interview-transcript__speaker')).toHaveLength(1)
+
+    const stream = screen.getByTestId('stream')
+    Object.defineProperty(stream, 'scrollHeight', { value: 1000, configurable: true })
+    Object.defineProperty(stream, 'clientHeight', { value: 300, configurable: true })
+    stream.scrollTop = 100
+    fireEvent.scroll(stream)
+
+    rerender(
+      <div data-testid="stream" style={{ height: '300px', overflowY: 'auto' }}>
+        <Transcript entries={[...initial, { speaker: 'candidate', kind: 'answer', text: 'My answer', at }]} interviewerName="Sam" />
+      </div>,
+    )
+    expect(stream.scrollTop).toBe(100)
+
+    stream.scrollTop = 680
+    fireEvent.scroll(stream)
+    rerender(
+      <div data-testid="stream" style={{ height: '300px', overflowY: 'auto' }}>
+        <Transcript entries={[...initial, { speaker: 'candidate', kind: 'answer', text: 'My answer', at }, { speaker: 'interviewer', kind: 'acknowledgement', text: 'Got it.', at }]} interviewerName="Sam" />
+      </div>,
+    )
+    expect(stream.scrollTop).toBe(1000)
   })
 })
