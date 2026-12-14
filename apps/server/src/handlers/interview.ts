@@ -43,10 +43,10 @@ export async function recordInterviewResponse(request: any, reply: any) {
   return reply.status(evaluation.duplicate ? 200 : 201).send({ data: evaluation })
 }
 export async function saveInterviewTranscript(request: any, reply: any) {
-  return reply.send({ data: await interviews.saveTranscript(userId(request), request.params.sessionId, request.body.transcript, request.body.currentIndex) })
+  return reply.send({ data: await interviews.saveTranscript(userId(request), request.params.sessionId, request.body.transcript, request.body.currentIndex, request.body.activeDurationMs) })
 }
 export async function completeInterviewSession(request: any, reply: any) {
-  return reply.send({ data: await interviews.complete(userId(request), request.params.sessionId, request.body.transcript) })
+  return reply.send({ data: await interviews.complete(userId(request), request.params.sessionId, request.body.transcript, request.body.activeDurationMs) })
 }
 export async function getInterviewReview(request: any, reply: any) {
   return reply.send({ data: await interviews.review(userId(request), request.params.sessionId) })

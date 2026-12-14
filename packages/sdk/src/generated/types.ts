@@ -1920,6 +1920,7 @@ export interface components {
         InterviewTranscriptInput: {
             transcript: components["schemas"]["InterviewConversationEntry"][];
             currentIndex?: number;
+            activeDurationMs?: number;
         };
         InterviewSubjectResult: {
             subjectId: string;
@@ -1963,6 +1964,7 @@ export interface components {
             /** @enum {string} */
             status: "active" | "completed";
             currentIndex: number;
+            activeDurationMs?: number;
             answered: number;
             total: number;
             /** Format: date-time */
@@ -1994,6 +1996,7 @@ export interface components {
             transcript: components["schemas"]["InterviewConversationEntry"][];
             completed: boolean;
             startedAt?: string;
+            activeDurationMs?: number;
         };
         InterviewReview: {
             sessionId?: string;

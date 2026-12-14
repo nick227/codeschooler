@@ -97,16 +97,46 @@ function useBrowserVoice({ entries, enabled }: { entries: ConversationEntry[]; e
   const micOn = recording.status === 'recording'
 
   const microphone: ReactNode = (
-    <p className="interview-tile__status">
+    <span className="interview-participant__status">
       <span className={`interview-status-dot${micOn ? ' is-recording' : ''}`} aria-hidden="true" />
-      {micOn ? 'Microphone on · recording your answer' : settings.answerByVoice && recognitionAvailable ? 'Microphone off · press Answer by voice to speak' : 'Microphone off · text answers'}
-    </p>
+      {micOn ? 'Microphone on · recording your answer' : settings.answerByVoice && recognitionAvailable ? 'Voice ready' : 'Text mode'}
+    </span>
   )
 
   const interviewerControls: ReactNode = voices?.length ? (
-    <div className="interview-voice" role="group" aria-label="Interviewer audio">
-      <button type="button" className="interview-tool" aria-pressed={!settings.speak} onClick={() => setSettings({ speak: !settings.speak })}>{settings.speak ? 'Mute interviewer' : 'Unmute interviewer'}</button>
-      {speaking ? <button type="button" className="interview-tool" onClick={stopSpeaking}>Stop speaking</button> : <button type="button" className="interview-tool" onClick={replay} disabled={!enabled}>Replay question</button>}
+    <div className="interview-voice interview-voice--compact" role="group" aria-label="Interviewer audio">
+      <button
+        type="button"
+        className="interview-icon-button"
+        aria-pressed={!settings.speak}
+        aria-label={settings.speak ? 'Mute interviewer' : 'Unmute interviewer'}
+        title={settings.speak ? 'Mute interviewer' : 'Unmute interviewer'}
+        onClick={() => setSettings({ speak: !settings.speak })}
+      >
+        {settings.speak ? <SpeakerOnIcon /> : <SpeakerOffIcon />}
+      </button>
+      {speaking ? (
+        <button
+          type="button"
+          className="interview-icon-button"
+          aria-label="Stop speaking"
+          title="Stop speaking"
+          onClick={stopSpeaking}
+        >
+          <StopIcon />
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="interview-icon-button"
+          aria-label="Replay question"
+          title="Replay question"
+          onClick={replay}
+          disabled={!enabled}
+        >
+          <ReplayIcon />
+        </button>
+      )}
     </div>
   ) : null
 
@@ -285,3 +315,38 @@ export function useVoiceSetup() {
 }
 
 export const browserVoice: VoiceRoomIntegration = { useVoice: useBrowserVoice }
+
+function SpeakerOnIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M2.5 6.2H5l3.3-2.7v9L5 9.8H2.5V6.2Z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+      <path d="M10.8 5.5a3.6 3.6 0 0 1 0 5M12.6 3.8a6 6 0 0 1 0 8.4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function SpeakerOffIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M2.5 6.2H5l3.3-2.7v9L5 9.8H2.5V6.2Z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+      <path d="m10.8 6 3 4m0-4-3 4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function ReplayIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M3.5 7.5A4.7 4.7 0 1 1 5 11.4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+      <path d="M3.3 4.3v3.3h3.3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function StopIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <rect x="4.2" y="4.2" width="7.6" height="7.6" rx="1.2" fill="currentColor" />
+    </svg>
+  )
+}

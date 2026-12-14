@@ -1,5 +1,7 @@
 # Integrated Projects UX acceptance — 2026-12-13
 
+**Current status:** the original blocker below is resolved. See the [December 14 stabilization verification](#stabilization-verification--december-14-2026) for final results and remaining limitations.
+
 ## Commit and isolation
 
 - UX01–UX07 pushed intact to `origin/projects/ux-redesign`, ending at `3fe5bc0`.
@@ -62,4 +64,22 @@ The [focused issue #9 correction plan](issue-9-correction-plan.md) recommends se
 
 - **Issue #9 resolved (PR #10 merged at `e77b702`):** QuickJS probes now await in authored order (`apps/server/src/services/AuthoritativeEvaluationService.ts`, `packages/language-javascript/src/sandboxWrap.ts`) and DOM sandbox execution includes `allow-forms` (with CSP `form-action 'none'`) plus off-screen rendered iframe handling in Gecko (`packages/language-javascript/src/domRunner.ts`). All **45/45** submitted-file application milestones pass in `apps/server/src/services/projectProbeOrdering.test.ts` (including Auth 8/8 and CRUD 7/7), and `apps/web/e2e/project-probe-parity.spec.ts` passes in both Chromium and Firefox. Remote `main` CI [run 49205982172](https://github.com/nick227/codeschooler/actions/runs/49205982172) passed (`10m22s`).
 - **Issue #7 resolved:** Shared header navigation and authentication controls (`Brand`, `Learn`, `Projects`, `Interview`, `Knowledge`, `Profile`, `Save progress` / `Sign out`) wrap cleanly without horizontal overflow at `1440px`, `720px`, `390px`, and `320px` while preserving keyboard Tab navigation and the Projects outer-width preference (`apps/web/e2e/nav-and-zoom.spec.ts`).
-- **Issue #8 resolved:** Real Chromium (`151.0.7922.34`) and Firefox (`153.0`) native `100%` and `200%` zoom acceptance verified across Projects, Learn, Knowledge, and Interview, including `AuthDialog` portal fix and short-viewport zoom compaction. See [zoom-acceptance.md](zoom-acceptance.md).
+- **Issue #8 resolved:** Real Chromium (`151.0.7922.34`) and Firefox (`153.0`) device-scaled `100%` and `200%` equivalent acceptance verified (actual native page zoom is recorded in the later addendum) across Projects, Learn, Knowledge, and Interview, including `AuthDialog` portal fix and short-viewport zoom compaction. See [zoom-acceptance.md](zoom-acceptance.md).
+
+
+## Stabilization verification — December 14, 2026
+
+This addendum supersedes the historical blocker and zoom limitations above. Verification uses `projects/stabilization-verification` in a separate worktree based on committed main **ce2aa2e**, which contains PRs [#10](https://github.com/nick227/codeschooler/pull/10) (merge **e77b702**) and [#14](https://github.com/nick227/codeschooler/pull/14) (merge **5e821ee**). Both merge CI runs passed: [#10 CI](https://github.com/nick227/codeschooler/actions/runs/49205982172), [#14 CI](https://github.com/nick227/codeschooler/actions/runs/49209829550). Subsequent committed main also passed [CI 49221173649](https://github.com/nick227/codeschooler/actions/runs/49221173649).
+
+- The focused authority/security suite passes **61 tests**, including all **45** submitted-file milestones, complete Auth and CRUD sets, concurrent submissions, pending/rejected promises, limits, source-once behavior, snapshots, console capture and incorrect solutions. Checks, expected results and execution budgets remain unchanged.
+- Earlier isolated real-HTTP acceptance after the sequential-probe correction passed **45/45 authenticated submissions**, authenticated draft save/restore into a fresh browser context, and Tip Calculator UI submission. Visual-only workspace interactions produced **zero additional backend requests** after draft debounce settled. This means a real local server/database, not deployed production. Final Auth/CRUD browser parity after the DOM iframe correction uses API fixtures plus real QuickJS, not a new deployed authenticated UI run.
+- Native page zoom was previously mislabeled: PR #14 used device scaling. The corrected harness now tests headed Chrome **159.0.8154.58** and Firefox **153.0** with actual keyboard zoom and physical pointer input on an isolated X11 display. All four feature areas pass at 100% and 200%; actual screenshots were reviewed. See the [native zoom report and gallery](zoom-acceptance.md#actual-native-page-zoom--committed-main-ce2aa2e).
+- One preliminary Firefox CRUD parity attempt failed in the QuickJS subprocess before browser evaluation. Five direct repeats passed. The initial failed attempt is retained here; no timeout or expectation was changed to hide it. The final full suite passed both Auth/CRUD parity cases in both browsers.
+- No production code is changed by this verification update. Claude's active checkout, uncommitted mastery changes, environment and services remain untouched. Tests use independent ports, fixtures and processes with paid AI disabled.
+
+Evidence: [before/after UX gallery](../review.html), [all-ten-app integrated gallery](gallery.html), [native zoom screenshots and measurements](zoom-acceptance.md).
+
+Remaining limitations: deployed authentication/cookies/account persistence, hosted AI and speech providers, physical touch, screen readers, other operating systems and zoom above 200% were not tested. Existing bundle-size advisories remain outside scope. The opaque preview iframe cannot forward Escape to the shell; visible restore controls remain available.
+
+
+Final local **`pnpm check`: PASS (exit 0)** on `ce2aa2e` plus this verification-only update: all curriculum gates, SDK drift, typecheck, lint, unit tests, builds and **130 browser tests (5.3 minutes)**. Unit results include 610 server passes (15 existing skips), 97 web, 733 evaluator, 59 JavaScript runtime, 18 project runtime and 76 learning-engine tests. All ten application previews, browser/QuickJS parity, navigation, keyboard access and state-preserving visual controls pass. An initial full-check invocation lacked `DATABASE_URL`; the completed rerun used a fresh disposable database on the isolated test instance. No execution/test timeouts or expectations were increased.
