@@ -15,8 +15,10 @@ import { getInterviewContent } from './interview/content'
  * - Knowledge questions and Interview items: an inline or bare program is an
  *   error. Answer options and explanations may use a ```fenced``` block (an
  *   option cannot carry its own `code` field); prompts and spoken lines may not.
- * - Learn and Projects instructions and hints: an inline program is a warning,
- *   because the workspace hint ladder owns their presentation.
+ * - Projects instructions and hints: an inline program is an error (project
+ *   hints render through the shared RichText).
+ * - Learn instructions and hints: still a warning until the Learn hint ladder
+ *   renders fenced blocks and the remaining Learn hints are migrated.
  */
 
 type Rule = 'spoken' | 'written'
@@ -88,7 +90,7 @@ function interviewFindings(): GateFinding[] {
   }))
 }
 
-function challengeFindings(challenge: Challenge): GateFinding[] {
+function challengeFindings(challenge: Challenge, severity: GateFinding['severity']): GateFinding[] {
   const texts = [
     { path: 'instruction', text: challenge.instruction },
     ...challenge.hints.map((hint, index) => ({ path: `hints[${index}].message`, text: hint.message })),
@@ -96,7 +98,7 @@ function challengeFindings(challenge: Challenge): GateFinding[] {
   return texts.flatMap(({ path, text }) => splitProse(text)
     .flatMap((segment) => segment.kind === 'inline' && isEmbeddedProgram(segment.code) ? [{ path, kind: 'inline' as const, code: segment.code }] : [])
     .map((problem): GateFinding => ({
-      concern: 'pedagogical', severity: 'warning', itemId: challenge.id,
+      concern: 'pedagogical', severity, itemId: challenge.id,
       requirement: 'Programs in instructions and hints read better as code blocks',
       action: 'Write the program as a multi-line ```fenced``` block',
       detail: describe(problem),
@@ -104,14 +106,15 @@ function challengeFindings(challenge: Challenge): GateFinding[] {
 }
 
 export function runInlineCodeGate(catalog: ContentCatalog): GateFinding[] {
-  const challenges = [
+  const learn = [
     ...catalog.sections.flatMap((section) => section.lessons.flatMap((lesson) => lesson.challenges)),
-    ...catalog.projects.flatMap((project) => project.milestones.map((milestone) => milestone.challenge)),
     ...catalog.interviewProblems.map((problem) => problem.challenge),
   ]
+  const projects = catalog.projects.flatMap((project) => project.milestones.map((milestone) => milestone.challenge))
   return [
     ...catalog.quizSets.flatMap(questionFindings),
     ...interviewFindings(),
-    ...challenges.flatMap(challengeFindings),
+    ...projects.flatMap((challenge) => challengeFindings(challenge, 'error')),
+    ...learn.flatMap((challenge) => challengeFindings(challenge, 'warning')),
   ]
 }

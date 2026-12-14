@@ -23,9 +23,12 @@ describe('Transcript', () => {
     const entries: ConversationEntry[] = [
       { speaker: 'interviewer', kind: 'question', text: 'What does this print? `function add(a, b) { return a + b; } console.log(add(2, 3));`', itemId: 'knowledge:functions-return-001', at },
     ]
+    entries.push({ speaker: 'candidate', kind: 'answer', text: 'let timer; return (...args) => { clearTimeout(timer); timer = setTimeout(() => fn(...args), ms) }', itemId: 'iq-fe-review-debounce', at })
     const { container } = render(<Transcript entries={entries} interviewerName="Sam" codeItemIds={new Set(['knowledge:functions-return-001'])} />)
     expect(container.querySelector('li')).toHaveTextContent('What does this print? code on screen')
-    expect(container.querySelectorAll('.code-reference')).toHaveLength(1)
+    // The old debounce answer was a bare program (the option label before it became a fenced block).
+    expect(container.querySelectorAll('li')[1]).toHaveTextContent(/^Youcode on screen$/)
+    expect(container.querySelectorAll('.code-reference')).toHaveLength(2)
     expect(container.querySelector('.code-block')).toBeNull()
   })
 })

@@ -6,6 +6,7 @@ import { runInlineCodeGate } from './inlineCodeFindings'
 import { loadAndValidateCatalog, type ContentCatalog } from './validate'
 import { getQuizSetPublic } from './queries'
 import { getInterviewItem, toPublicInterviewItem } from './interview'
+import { cumulativeSolutionFiles } from './projectApplications'
 
 const { catalog } = loadAndValidateCatalog()
 
@@ -48,9 +49,13 @@ describe('code presentation gate', () => {
     assert.deepEqual(errorsFor(quizWith({ prompt: 'Which is right?', options: [{ id: 'a', label: '```js\nlet timer\nreturn () => {\n  clearTimeout(timer)\n}\n```' }, { id: 'b', label: 'Neither' }] })), [])
   })
 
-  it('reports Learn and Projects hint programs as warnings, never errors', () => {
-    const learn = runInlineCodeGate({ ...catalog, quizSets: [] }).filter((finding) => !finding.file?.startsWith('content/interview'))
-    assert.ok(learn.length > 0)
+  it('fails a Projects hint that writes a program inline; Learn hints are still warnings', () => {
+    const project = catalog.projects[0]!
+    const milestone = project.milestones[0]!
+    const broken = { ...milestone, challenge: { ...milestone.challenge, hints: [...milestone.challenge.hints, { level: 2 as const, message: 'Implement: `const a = items.length; const b = a * 2; return b;`' }] } }
+    const projectFindings = runInlineCodeGate({ ...catalog, quizSets: [], sections: [], interviewProblems: [], projects: [{ ...project, milestones: [broken] }] })
+    assert.deepEqual(projectFindings.filter((finding) => finding.itemId === milestone.challenge.id).map((finding) => finding.severity), ['error'])
+    const learn = runInlineCodeGate({ ...catalog, quizSets: [], projects: [] }).filter((finding) => !finding.file?.startsWith('content/interview'))
     assert.ok(learn.every((finding) => finding.severity === 'warning'))
   })
 })
@@ -71,5 +76,20 @@ describe('Knowledge code in Interview', () => {
     const projected = toPublicInterviewItem(item)
     assert.deepEqual(projected.code, item.code)
     assert.equal('code' in (projected.question as object), false)
+  })
+})
+
+describe('Projects hints and worked solutions', () => {
+  it('show every solution file as a fenced block labelled with its path, content unchanged', () => {
+    for (const project of catalog.projects) {
+      project.milestones.forEach((milestone, index) => {
+        const level4 = milestone.challenge.hints.find((hint) => hint.level === 4)
+        if (!level4) return
+        const fences = [...level4.message.matchAll(/```(\w+) (\S+)\n([\s\S]*?)\n```/g)].map((match) => ({ path: match[2]!, content: match[3]! }))
+        assert.ok(fences.length > 0, `${milestone.challenge.id} worked solution has no code blocks`)
+        const files = new Map(cumulativeSolutionFiles(project, index).map((file) => [file.path, file.content.trimEnd()]))
+        for (const fence of fences) assert.equal(fence.content, files.get(fence.path), `${milestone.challenge.id} ${fence.path}`)
+      })
+    }
   })
 })

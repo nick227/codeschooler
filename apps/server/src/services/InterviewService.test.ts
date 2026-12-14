@@ -161,6 +161,43 @@ describe('anonymous interviews store nothing', () => {
   })
 })
 
+/** The labels a saved choice answer shows in the review (option ids → current labels). */
+function chosenLabels(item: { question?: object }, answer: InterviewResponseInput['answer']) {
+  const options = (item.question as { options?: Array<{ id: string; label: string }> } | undefined)?.options
+  return (answer.selected ?? []).map((id) => options?.find((option) => option.id === id)?.label ?? id).join('; ')
+}
+
+describe('reopened interviews after the code presentation migration', () => {
+  // A session saved before Knowledge code moved into code fields: the transcript
+  // still holds the old one-line program; responses hold option ids only.
+  it('shows current code and maps saved answers to the same choices and results', async () => {
+    const itemIds = ['knowledge:functions-return-001', 'iq-fe-review-debounce']
+    const base = interviews.plan(options)
+    const plan: InterviewPlan = { ...base, steps: itemIds.map((itemId, index) => ({ index, sectionId: base.steps[0]!.sectionId, itemId, itemRevision: getInterviewItem(itemId)!.revision, followUps: [] })) }
+    const responses = itemIds.map((itemId) => correctAnswer(itemId))
+    const evaluations = new Map(await Promise.all(responses.map(async (response) => [response.itemId, await interviews.evaluate(response, true, 'browser', plan)] as const)))
+    const transcript = [
+      { speaker: 'interviewer' as const, kind: 'question', text: 'What does this print? `function add(a, b) { return a + b; } console.log(add(2, 3));`', itemId: itemIds[0], at: '2026-11-01T10:00:00.000Z' },
+      { speaker: 'candidate' as const, kind: 'answer', text: 'let timer; return (...args) => { clearTimeout(timer); timer = setTimeout(() => fn(...args), ms) }', itemId: itemIds[1], at: '2026-11-01T10:01:00.000Z' },
+    ]
+    const review = interviews.buildReview(plan, responses, evaluations, transcript)
+
+    const [knowledge, debounce] = review.steps
+    expect(knowledge!.item.interviewer).toBe('What does this print?')
+    expect(knowledge!.item.code?.source).toBe('function add(a, b) {\n  return a + b;\n}\nconsole.log(add(2, 3));')
+    expect(knowledge!.item.question).not.toHaveProperty('code')
+    for (const step of review.steps) {
+      // Content kept its revision, so the saved answer is judged against the same question.
+      expect(plan.steps.find((entry) => entry.itemId === step.item.id)!.itemRevision).toBe(step.item.revision)
+      expect(step.evaluation.result).toBe('correct')
+      expect(chosenLabels(step.item, step.response!.answer)).toBe(step.evaluation.coach!.correctAnswer!.join('; '))
+    }
+    expect(chosenLabels(knowledge!.item, knowledge!.response!.answer)).toBe('5')
+    expect(chosenLabels(debounce!.item, debounce!.response!.answer)).toMatch(/^```js\nlet timer\nreturn \(\.\.\.args\) => \{/)
+    expect(review.transcript).toEqual(transcript)
+  })
+})
+
 describe('saved interview sessions (I05)', () => {
   let userId = ''
   let otherUserId = ''

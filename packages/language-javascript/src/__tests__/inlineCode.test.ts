@@ -16,6 +16,11 @@ describe('splitProse', () => {
     expect(splitProse('```\nlet x = `a`\n```')).toEqual([{ kind: 'fence', code: 'let x = `a`' }])
   })
 
+  it('reads a label after the language, such as a file path', () => {
+    expect(splitProse('```js js/calc.js\nexport const a = 1\n```')).toEqual([{ kind: 'fence', code: 'export const a = 1', language: 'js', label: 'js/calc.js' }])
+    expect(splitProse('Run ```x()``` now')).toEqual([{ kind: 'text', text: 'Run ' }, { kind: 'fence', code: 'x()' }, { kind: 'text', text: ' now' }])
+  })
+
   it('leaves text without code alone', () => {
     expect(splitProse('Plain words.')).toEqual([{ kind: 'text', text: 'Plain words.' }])
   })
