@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { ConversationEntry } from '@code-trainer/interview-engine'
 import { interviewApi, useCurrentUser, type InterviewEvaluation, type InterviewItemData } from '@code-trainer/sdk'
 import { AppShell } from '../../components/AppShell'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { InterviewActivity } from './activities/InterviewActivity'
-import { CodeBlock, containsCodeBlock, RichText } from '../../components/code'
+import { containsCodeBlock, RichText } from '../../components/code'
+import { usePaneResize } from '../workspace/usePaneResize'
 import { formatActiveDuration } from './activeTimer'
 import { interviewStore } from './interviewStore'
 import { browserVoice } from './speech/useBrowserVoice'
@@ -28,11 +29,37 @@ const SPEAKER_CLASS: Record<ConversationEntry['speaker'], string> = { interviewe
  * generated replies) becomes a pointer.
  */
 export function Transcript({ entries, interviewerName, codeItemIds }: { entries: ConversationEntry[]; interviewerName: string; codeItemIds?: ReadonlySet<string> }) {
+  const listRef = useRef<HTMLOListElement>(null)
   const end = useRef<HTMLLIElement>(null)
-  useEffect(() => { end.current?.scrollIntoView?.({ block: 'nearest' }) }, [entries.length])
+  const stickToBottom = useRef(true)
+  const previousLength = useRef(entries.length)
+
+  useEffect(() => {
+    const container = listRef.current?.parentElement
+    if (!container) return
+    const updateStickiness = () => {
+      stickToBottom.current = container.scrollHeight - container.scrollTop - container.clientHeight <= 64
+    }
+    updateStickiness()
+    container.addEventListener('scroll', updateStickiness, { passive: true })
+    return () => container.removeEventListener('scroll', updateStickiness)
+  }, [])
+
+  useEffect(() => {
+    const grew = entries.length > previousLength.current
+    previousLength.current = entries.length
+    if (!stickToBottom.current) return
+    const container = listRef.current?.parentElement
+    if (container && container.scrollHeight > container.clientHeight) {
+      container.scrollTop = container.scrollHeight
+    } else if (grew) {
+      end.current?.scrollIntoView?.({ block: 'nearest' })
+    }
+  }, [entries.length])
+
   const speakerName = (entry: ConversationEntry) => entry.speaker === 'interviewer' ? interviewerName : entry.speaker === 'coach' ? 'Coach' : entry.speaker === 'candidate' ? 'You' : ''
   return (
-    <ol className="interview-transcript" aria-label="Transcript">
+    <ol ref={listRef} className="interview-transcript" aria-label="Transcript">
       {entries.map((entry, index) => (
         <li key={index} className={SPEAKER_CLASS[entry.speaker]}>
           {entry.speaker !== 'event' && entries[index - 1]?.speaker !== entry.speaker ? <span className="interview-transcript__speaker">{speakerName(entry)}</span> : null}
@@ -62,7 +89,14 @@ export function InterviewerTile({ name, title, status, caption, controls }: { na
   )
 }
 
-type PanelTab = 'transcript' | 'code' | 'settings'
+function SettingsGearIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M6.8 1.5h2.4l.4 1.6c.4.1.8.3 1.2.5l1.4-.8 1.7 1.7-.8 1.4c.2.4.4.8.5 1.2l1.6.4v2.4l-1.6.4c-.1.4-.3.8-.5 1.2l.8 1.4-1.7 1.7-1.4-.8c-.4.2-.8.4-1.2.5l-.4 1.6H6.8l-.4-1.6c-.4-.1-.8-.3-1.2-.5l-1.4.8-1.7-1.7.8-1.4c-.2-.4-.4-.8-.5-1.2l-1.6-.4V6.8l1.6-.4c.1-.4.3-.8.5-1.2l-.8-1.4 1.7-1.7 1.4.8c.4-.2.8-.4 1.2-.5l.4-1.6Z" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" />
+      <circle cx="8" cy="8" r="2.2" stroke="currentColor" strokeWidth="1.25" />
+    </svg>
+  )
+}
 
 export function InterviewRoomPage({ voice = browserVoice }: { voice?: VoiceRoomIntegration }) {
   const { sessionId = '' } = useParams()
@@ -89,12 +123,19 @@ const SENIORITY_LABEL: Record<string, string> = { junior: 'Junior', mid: 'Mid-le
 
 const noVoice: VoiceRoomIntegration['useVoice'] = () => ({ interviewerControls: null, settings: <p className="interview-muted">This interview is text only.</p> })
 
+const DEFAULT_CONVERSATION_WIDTH = 430
+const MIN_CONVERSATION_WIDTH = 300
+const MAX_CONVERSATION_WIDTH = 620
+
 function Room({ sessionId, room, voice }: { sessionId: string; room: InterviewRoomController; voice?: VoiceRoomIntegration }) {
   const { loaded, item, actions, busy, guided, progress } = room
   const { script, state } = loaded!
   const navigate = useNavigate()
   const user = useCurrentUser()
-  const [tab, setTab] = useState<PanelTab>('transcript')
+  const conversationPane = usePaneResize(DEFAULT_CONVERSATION_WIDTH, MIN_CONVERSATION_WIDTH, MAX_CONVERSATION_WIDTH, 'x', { storageKey: 'interview-conversation' })
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const settingsButtonRef = useRef<HTMLButtonElement>(null)
+  const settingsPopoverRef = useRef<HTMLDivElement>(null)
   const [controlBar, setControlBar] = useState<HTMLDivElement | null>(null)
   const [confirmEnd, setConfirmEnd] = useState(false)
   const [saving, setSaving] = useState<'idle' | 'saving' | 'failed'>('idle')
@@ -102,12 +143,33 @@ function Room({ sessionId, room, voice }: { sessionId: string; room: InterviewRo
   const elapsed = formatActiveDuration(room.activeDurationMs)
   const interviewer = script.blueprint.interviewer
   const voiceState = (voice?.useVoice ?? noVoice)({ entries: state.transcript, enabled: state.phase !== 'not-started' })
-  const lastInterviewerLine = [...state.transcript].reverse().find((entry) => entry.speaker === 'interviewer')?.text
   const codeItemIds = useMemo(() => itemsWithCode(script.steps.flatMap((step) => [step.item, ...step.followUps.map((followUp) => followUp.item)])), [script])
-  const lastCode = useMemo(() => Object.entries(state.answers).reverse().find(([, answer]) => answer.source)?.[1].source, [state.answers])
   const evaluation = item ? state.evaluations[item.id] as InterviewEvaluation | undefined : undefined
   const isLast = Boolean(state.current && state.current.stepIndex === script.steps.length - 1 && (state.current.followUp || !script.steps[state.current.stepIndex]!.followUps.length))
   const status = voiceState.status ?? (state.phase === 'evaluating' ? 'Reviewing your answer' : state.phase === 'asking' ? 'Listening' : complete ? 'Finished' : state.phase === 'not-started' ? 'Ready' : 'Waiting')
+  const statusClass = status.toLowerCase().replace(/[^a-z]+/g, '-')
+
+  useEffect(() => {
+    if (!settingsOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSettingsOpen(false)
+        settingsButtonRef.current?.focus()
+      }
+    }
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null
+      if (!target) return
+      if (settingsPopoverRef.current?.contains(target) || settingsButtonRef.current?.contains(target)) return
+      setSettingsOpen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown)
+    }
+  }, [settingsOpen])
 
   async function saveToAccount() {
     const stored = interviewStore.load(sessionId)
@@ -130,8 +192,9 @@ function Room({ sessionId, room, voice }: { sessionId: string; room: InterviewRo
   }
 
   const started = state.phase !== 'not-started'
+  const candidateName = user.data?.displayName ?? 'You'
   return (
-    <div className="interview-page interview-room">
+    <div className="interview-page interview-room interview-room--meeting">
       <header className="interview-room__bar">
         <div className="interview-room__title">
           <h1>{script.blueprint.title}</h1>
@@ -149,31 +212,85 @@ function Room({ sessionId, room, voice }: { sessionId: string; room: InterviewRo
         ) : null}
       </header>
 
-      <div className="interview-room__stage">
-        <aside className="interview-room__side" aria-label="Participants and transcript">
-          <InterviewerTile name={interviewer.name} title={interviewer.title} status={status} caption={lastInterviewerLine} controls={voiceState.interviewerControls} />
-          <section className="interview-tile interview-tile--candidate" aria-label="You">
-            <div className="interview-tile__identity">
-              <span className="interview-avatar interview-avatar--candidate" aria-hidden="true">{initials(user.data?.displayName ?? 'You')}</span>
-              <span><strong>{user.data?.displayName ?? 'You'}</strong><span>Candidate</span></span>
+      <div
+        className="interview-room__stage interview-room__stage--meeting"
+        style={{ '--interview-conversation-width': `${conversationPane.size}px` } as CSSProperties}
+      >
+        <aside className="interview-conversation" aria-label="Conversation">
+          <header className="interview-conversation__header">
+            <div className="interview-conversation__interviewer">
+              <span className={`interview-avatar${statusClass === 'speaking' ? ' is-speaking' : ''}`} aria-hidden="true">{initials(interviewer.name)}</span>
+              <div className="interview-conversation__identity">
+                <strong>{interviewer.name}</strong>
+                <span>{interviewer.title}</span>
+              </div>
+              <span className={`interview-presence is-${statusClass}`}><span className="interview-status-dot" aria-hidden="true" />{status}</span>
             </div>
-            {voiceState.microphone ?? <p className="interview-tile__status"><span className="interview-status-dot" aria-hidden="true" />Microphone off · text answers</p>}
-          </section>
-          <div className="interview-panel">
-            <div className="interview-panel__tabs" role="tablist" aria-label="Interview panels">
-              {(['transcript', 'code', 'settings'] as const).map((value) => (
-                <button key={value} type="button" role="tab" id={`interview-tab-${value}`} aria-selected={tab === value} aria-controls={`interview-panel-${value}`} className={tab === value ? 'is-active' : ''} onClick={() => setTab(value)}>
-                  {value === 'transcript' ? 'Transcript' : value === 'code' ? 'Code' : 'Settings'}
-                </button>
-              ))}
+            <div className="interview-conversation__actions">
+              {voiceState.interviewerControls}
+              <button
+                ref={settingsButtonRef}
+                type="button"
+                className="interview-icon-button"
+                aria-label="Interview settings"
+                aria-expanded={settingsOpen}
+                aria-haspopup="dialog"
+                aria-controls="interview-settings-popover"
+                title="Interview settings"
+                onClick={() => setSettingsOpen((open) => !open)}
+              >
+                <SettingsGearIcon />
+              </button>
             </div>
-            <div className="interview-panel__body" role="tabpanel" id={`interview-panel-${tab}`} aria-labelledby={`interview-tab-${tab}`}>
-              {tab === 'transcript' ? <Transcript entries={state.transcript} interviewerName={interviewer.name} codeItemIds={codeItemIds} /> : null}
-              {tab === 'code' ? (lastCode ? <CodeBlock source={lastCode} language="javascript" label="Your last submission" /> : <p className="interview-muted">Code you submit appears here.</p>) : null}
-              {tab === 'settings' ? voiceState.settings : null}
-            </div>
+            {settingsOpen ? (
+              <div ref={settingsPopoverRef} id="interview-settings-popover" className="interview-settings-popover" role="dialog" aria-label="Interview settings">
+                <div className="interview-settings-popover__header">
+                  <strong>Settings</strong>
+                  <button
+                    type="button"
+                    className="interview-icon-button"
+                    aria-label="Close settings"
+                    onClick={() => {
+                      setSettingsOpen(false)
+                      settingsButtonRef.current?.focus()
+                    }}
+                  >
+                    <span aria-hidden="true">×</span>
+                  </button>
+                </div>
+                {voiceState.settings}
+              </div>
+            ) : null}
+          </header>
+
+          <div className="interview-conversation__stream">
+            {state.transcript.length > 0 ? (
+              <Transcript entries={state.transcript} interviewerName={interviewer.name} codeItemIds={codeItemIds} />
+            ) : (
+              <p className="interview-conversation__empty">The conversation starts when you begin the interview.</p>
+            )}
           </div>
+
+          <footer className="interview-conversation__participant" aria-label="You">
+            <span className="interview-avatar interview-avatar--candidate" aria-hidden="true">{initials(candidateName)}</span>
+            <span className="interview-participant__name">{candidateName}</span>
+            {voiceState.microphone ?? <span className="interview-participant__status"><span className="interview-status-dot" aria-hidden="true" />Text mode</span>}
+          </footer>
         </aside>
+
+        <div
+          className="interview-room__splitter"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize conversation panel"
+          aria-valuemin={MIN_CONVERSATION_WIDTH}
+          aria-valuemax={MAX_CONVERSATION_WIDTH}
+          aria-valuenow={Math.round(conversationPane.size)}
+          tabIndex={0}
+          onPointerDown={conversationPane.onPointerDown}
+          onKeyDown={conversationPane.onKeyDown}
+          onDoubleClick={() => conversationPane.setSize(DEFAULT_CONVERSATION_WIDTH)}
+        />
 
         <main className="interview-room__activity" aria-label="Activity">
           {state.phase === 'not-started' ? (

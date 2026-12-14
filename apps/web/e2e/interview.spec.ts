@@ -220,12 +220,49 @@ test.describe('Interview V2', () => {
     await page.getByRole('button', { name: 'Start interview' }).click()
     await page.getByRole('button', { name: 'Start interview' }).click()
     await expect(page.locator('.interview-activity')).toBeVisible()
-    const [side, stage, bar] = await Promise.all(['.interview-room__side', '.interview-room__activity', '.interview-room__controls'].map((selector) => page.locator(selector).boundingBox()))
-    expect(stage!.width).toBeGreaterThan(side!.width * 2)
-    expect(bar!.width).toBeGreaterThan(side!.width + stage!.width)
+
+    // Two primary surfaces: resizable conversation (~30-35% default) and activity; no Code/Settings tabs or duplicate caption.
+    await expect(page.getByRole('tab', { name: 'Code' })).toHaveCount(0)
+    await expect(page.getByRole('tab', { name: 'Settings' })).toHaveCount(0)
+    await expect(page.locator('.interview-tile__caption')).toHaveCount(0)
+    const [conversation, stage, bar, participant] = await Promise.all([
+      '.interview-conversation',
+      '.interview-room__activity',
+      '.interview-room__controls',
+      '.interview-conversation__participant',
+    ].map((selector) => page.locator(selector).boundingBox()))
+    const ratio = conversation!.width / (conversation!.width + stage!.width)
+    expect(ratio).toBeGreaterThanOrEqual(0.28)
+    expect(ratio).toBeLessThanOrEqual(0.38)
+    expect(participant!.height).toBeLessThanOrEqual(64)
+    expect(bar!.width).toBeGreaterThan(conversation!.width + stage!.width)
     // The control bar sits at the bottom of the window without scrolling.
     expect(bar!.y + bar!.height).toBeLessThanOrEqual(900)
     expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true)
+
+    // Keyboard splitter resize persists across reload.
+    const splitter = page.getByRole('separator', { name: 'Resize conversation panel' })
+    await splitter.focus()
+    await page.keyboard.press('ArrowRight')
+    const widened = (await page.locator('.interview-conversation').boundingBox())!.width
+    expect(widened).toBeGreaterThan(conversation!.width)
+    await page.keyboard.press('ArrowLeft')
+    const narrowed = (await page.locator('.interview-conversation').boundingBox())!.width
+    expect(narrowed).toBeLessThan(widened)
+    await page.keyboard.press('Shift+ArrowRight')
+    const persistedWidth = (await page.locator('.interview-conversation').boundingBox())!.width
+    await page.reload()
+    await expect(page.locator('.interview-activity')).toBeVisible()
+    expect(Math.round((await page.locator('.interview-conversation').boundingBox())!.width)).toBe(Math.round(persistedWidth))
+
+    // Settings live in a compact popover that closes with Escape.
+    const settingsBtn = page.getByRole('button', { name: 'Interview settings' })
+    await settingsBtn.click()
+    const settingsDialog = page.getByRole('dialog', { name: 'Interview settings' })
+    await expect(settingsDialog).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(settingsDialog).toHaveCount(0)
+
     await expect(page.locator('.interview-room__controls').getByRole('button', { name: 'Clarify' })).toBeVisible()
     await expect(page.locator('.interview-room__controls').getByRole('button', { name: 'Submit', exact: true })).toBeVisible()
   })
