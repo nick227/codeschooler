@@ -7,7 +7,8 @@ import { useCompletionMap } from '../progress/useCompletionMap'
 import { usePaneResize } from '../workspace/usePaneResize'
 import { CompletionToast } from '../workspace/CompletionToast'
 import type { PublicChallenge } from '../workspace/workspace.types'
-import { useProjectLayout } from './useProjectLayout'
+import { useProjectLayout, type PreviewMode } from './useProjectLayout'
+import { useDetachedPreview } from './useDetachedPreview'
 import { projectTabKeys } from './projectTabKeys'
 import { ProjectResults } from './ProjectResults'
 import { ProjectConsole } from './ProjectConsole'
@@ -113,9 +114,26 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
               ? (milestoneState.isStale ? 'Previous checks (outdated)' : 'Previous checks')
               : ''
 
-  const { root, bounds, filesOpen, previewHidden, setPreference } = useProjectLayout(false)
-  const setFilesOpen = (value: boolean) => setPreference('filesOpen', value)
-  const setPreviewHidden = (value: boolean) => setPreference('previewHidden', value)
+  const { root, bounds, filesOpen, previewMode, setFilesOpen, setPreviewMode } = useProjectLayout(false)
+  const detached = useDetachedPreview({
+    projectId: project.id,
+    projectTitle: project.title,
+    active: previewMode === 'detached',
+    preview: controller.preview,
+    onMessage: controller.onPreviewMessage,
+    onLoaded: controller.onPreviewLoaded,
+    onClose: () => setPreviewMode('docked'),
+  })
+  const handlePreviewModeChange = (next: PreviewMode) => {
+    if (next === 'detached') {
+      const opened = detached.openWindow()
+      setPreviewMode(opened ? 'detached' : 'docked')
+      return
+    }
+    setPreviewMode(next)
+  }
+  const previewHidden = previewMode === 'hidden' || previewMode === 'detached'
+  const previewFull = previewMode === 'full'
   const mode = bounds.width < 700 ? 'single' : bounds.width < Math.max(1200, guide.size + (previewHidden ? 0 : preview.size) + 460) ? 'split' : 'wide'
   const activePanel = mode === 'split' && mobilePanel === 'guide' ? 'code' : mobilePanel
   const closeFiles = () => { setFilesOpen(false); requestAnimationFrame(() => root.current?.querySelector<HTMLButtonElement>('[aria-controls="project-files"]')?.focus()) }
@@ -140,7 +158,7 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
           event.stopPropagation()
         }
       }}
-      className={`workspace-page project-workspace-page show-${activePanel}${previewHidden ? ' preview-hidden' : ''}`}
+      className={`workspace-page project-workspace-page show-${activePanel}${previewHidden ? ' preview-hidden' : ''}${previewFull ? ' preview-full' : ''}`}
     >
       <CompletionToast completion={milestoneState.phase === 'complete' ? milestoneState.completion : undefined} />
       <header className="project-header">
@@ -151,14 +169,19 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
         <ProjectMilestones controller={controller} />
         <div className="project-header__actions">
           <SyncBadge status={controller.syncStatus} authenticated={controller.authenticated} />
-          <button
-            type="button"
-            className="text-button project-preview-toggle"
-            aria-pressed={!previewHidden}
-            onClick={() => setPreviewHidden(!previewHidden)}
-          >
-            {previewHidden ? 'Show preview' : 'Hide preview'}
-          </button>
+          <label className="project-preview-select">
+            <span>Preview</span>
+            <select
+              aria-label="Preview"
+              value={previewMode}
+              onChange={(event) => handlePreviewModeChange(event.target.value as PreviewMode)}
+            >
+              <option value="docked">Docked</option>
+              <option value="detached">Separate window</option>
+              <option value="full">Full width</option>
+              <option value="hidden">Hidden</option>
+            </select>
+          </label>
           <button
             type="button"
             className="text-button"
@@ -283,7 +306,8 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
         <Splitter label="Resize preview" resize={preview} min={260} max={900} />
         <div className="project-pane is-preview" id="project-pane-preview" role="tabpanel" aria-label="Preview">
           <ProjectPreviewPane
-            preview={controller.preview}
+            projectTitle={project.title}
+            preview={previewMode === 'detached' ? null : controller.preview}
             status={controller.previewStatus}
             stale={controller.previewStale}
             virtualApi={controller.definition.capabilities.virtualApi}
