@@ -1,10 +1,11 @@
 /* global process, console, fetch, setTimeout, URL, window, document, navigator */
 /**
- * Verifies real Chromium and Firefox native zoom (100% and 200%) across
+ * Verifies headed Chrome/Chromium and Firefox native page zoom (100% and 200%) across
  * Projects, Learn, Knowledge and Interview for Issue #8.
  *
  * Run from repo root via:
- *   pnpm --filter web exec node ../../docs/projects-ux/integration/verify-browser-zoom.mjs
+ *   DISPLAY=:98 CHROME_EXECUTABLE=/path/to/chrome ZOOM_JSON_OUT=native-zoom-results.json node docs/projects-ux/integration/verify-browser-zoom.mjs
+ * Requires a dedicated X11 display (e.g. Xvfb), xwininfo, Python 3 with Pillow, libX11 and libXtst.
  */
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
@@ -18,7 +19,7 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(here, '../../..')
 const requireFromWeb = createRequire(path.join(repoRoot, 'apps/web/package.json'))
 const { chromium, firefox } = requireFromWeb('@playwright/test')
-const assetsDir = path.join(here, 'assets/zoom')
+const assetsDir = path.join(here, 'assets/native-zoom')
 mkdirSync(assetsDir, { recursive: true })
 
 const webCheckout = path.join(repoRoot, 'apps/web/')
@@ -148,10 +149,32 @@ async function measureOverflowAndNav(page) {
   })
 }
 
+// Browser automation protocols mis-map pointer/screenshot coordinates at native
+// page zoom. Use the dedicated X11 display for physical input and capture.
+async function nativeClick(page, locator, atStart = false) {
+  await locator.scrollIntoViewIfNeeded()
+  const point = await locator.evaluate((el, start) => {
+    const r = el.getBoundingClientRect()
+    const scroller = el.closest('.cm-scroller')?.getBoundingClientRect()
+    const x = start ? Math.max(r.left, (scroller?.left ?? r.left) + 60) + 10 : r.left + r.width / 2
+    const y = start ? r.top + 8 : r.top + r.height / 2
+    return { x, y, hit: el.contains(document.elementFromPoint(x, y)), target: document.elementFromPoint(x, y)?.outerHTML.slice(0, 200), dpr: window.devicePixelRatio, height: window.innerHeight }
+  }, atStart)
+  assert.ok(point.hit, `Native click target must be unobstructed in CSS coordinates: ${JSON.stringify(point)}`)
+  const y = Math.round(1000 - point.height * point.dpr + point.y * point.dpr)
+  execFileSync('python3', [path.join(here, 'native-zoom-key.py'), 'click', page.nativeWindowId, String(Math.round(point.x * point.dpr)), String(y)])
+  await page.waitForTimeout(150)
+}
+
+async function nativeScreenshot(options) {
+  execFileSync('python3', ['-c', 'from PIL import ImageGrab; import os,sys; ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).save(sys.argv[1])', options.path])
+}
+
 async function testEditorTyping(page, selector, expectedText) {
   const frameBox = await page.locator('.editor-frame').first().boundingBox()
   const line = page.locator(`${selector} .cm-line`).first()
-  await line.click()
+  // Click the visible start of a long source line, not its offscreen midpoint.
+  await nativeClick(page, line, true)
   const editor = page.locator(selector).first()
   const before = await editor.innerText()
   const focused = await editor.evaluate((el) => el === document.activeElement || el.contains(document.activeElement))
@@ -195,21 +218,52 @@ async function checkBoxInViewport(locator) {
 }
 
 async function launchBrowserAtZoom(kind, zoomFactor) {
-  if (kind === 'chromium') {
-    const w = Math.round(1440 / zoomFactor)
-    const h = Math.round(900 / zoomFactor)
-    const browser = await chromium.launch({ args: [`--force-device-scale-factor=${zoomFactor}`, `--window-size=${w},${h}`] })
+  assert.ok(process.env.DISPLAY, 'A dedicated DISPLAY is required for native keyboard zoom')
+  const env = { ...process.env, MOZ_ENABLE_WAYLAND: '0', GDK_BACKEND: 'x11' }
+  delete env.MOZ_HEADLESS
+  const browser = await (kind === 'chromium' ? chromium : firefox).launch({
+    headless: false,
+    env,
+    ...(kind === 'chromium' && process.env.CHROME_EXECUTABLE ? { executablePath: process.env.CHROME_EXECUTABLE } : {}),
+  })
+  try {
     const context = await browser.newContext({ viewport: null })
     const page = await context.newPage()
-    return { browser, page, w, h }
+    page.setDefaultTimeout(15_000)
+    await stubPage(page)
+    await page.goto(`${baseURL}/projects/v2/${projectFixture.project.id}`)
+    await page.locator('.cm-content').first().waitFor()
+    await page.bringToFront()
+    await page.waitForTimeout(400)
+    const tree = execFileSync('xwininfo', ['-root', '-tree'], { encoding: 'utf8', env })
+    const line = tree.split('\n').find((entry) => kind === 'chromium' ? /"(Google-chrome|Chromium)"/.test(entry) : entry.includes('"Navigator"'))
+    const windowId = line?.trim().split(' ')[0]
+    assert.match(windowId ?? '', /^0x[0-9a-f]+$/i, `Cannot identify ${kind} window on dedicated display`)
+    page.nativeWindowId = windowId
+    const shortcut = (key, resize = false) => execFileSync('python3', [path.join(here, 'native-zoom-key.py'), key, windowId, ...(resize ? ['1440', '1000'] : [])], { env })
+    shortcut('0', true)
+    await page.waitForTimeout(300)
+    const dimensions = async () => {
+      const pixels = execFileSync('xwininfo', ['-id', windowId], { encoding: 'utf8', env })
+      return { ...await page.evaluate(() => ({ dpr: window.devicePixelRatio, width: window.innerWidth, height: window.innerHeight, outerWidth: window.outerWidth, outerHeight: window.outerHeight })), windowPixels: { width: Number(pixels.match(/Width: (\d+)/)?.[1]), height: Number(pixels.match(/Height: (\d+)/)?.[1]) } }
+    }
+    const baseline = await dimensions()
+    assert.equal(baseline.dpr, 1, 'Baseline must use ordinary 100% browser scaling')
+    let presses = 0
+    while ((await dimensions()).dpr < zoomFactor - 0.01 && presses < 20) {
+      shortcut('equal')
+      presses++
+      await page.waitForTimeout(150)
+    }
+    const zoomed = await dimensions()
+    assert.ok(Math.abs(zoomed.dpr - zoomFactor) < 0.01, 'Native keyboard shortcut did not reach requested page zoom')
+    assert.deepEqual(zoomed.windowPixels, baseline.windowPixels, 'Native X11 browser window must keep its physical size')
+    assert.ok(Math.abs(zoomed.width * zoomFactor - baseline.width) <= 2, 'Page zoom must reflow CSS width in the unchanged browser window')
+    return { browser, page, nativeZoom: { method: 'X11/XTest Ctrl+0, then Ctrl+=', presses, baseline, zoomed } }
+  } catch (error) {
+    await browser.close()
+    throw error
   }
-  const w = Math.round(1440 / zoomFactor)
-  const h = Math.round(900 / zoomFactor)
-  const browser = await firefox.launch({ firefoxUserPrefs: { 'layout.css.devPixelsPerPx': zoomFactor.toFixed(1) } })
-  const context = await browser.newContext({ viewport: null })
-  const page = await context.newPage()
-  await page.setViewportSize({ width: w, height: h })
-  return { browser, page, w, h }
 }
 
 async function runSuite() {
@@ -219,13 +273,13 @@ async function runSuite() {
     report.browsers[kind] = { zoomLevels: {} }
 
     for (const zoomFactor of [1, 2]) {
-      const { browser, page } = await launchBrowserAtZoom(kind, zoomFactor)
+      const { browser, page, nativeZoom } = await launchBrowserAtZoom(kind, zoomFactor)
       try {
-        await stubPage(page)
         const version = browser.version()
         const ua = await page.evaluate(() => navigator.userAgent)
         const workspaces = {}
 
+        console.log(`${kind} ${zoomFactor * 100}%: Projects`)
         // 1. Projects
         await page.goto(`${baseURL}/projects/v2/${projectFixture.project.id}`, { waitUntil: 'domcontentloaded' })
         await page.locator('.cm-content').first().waitFor({ state: 'visible', timeout: 20_000 })
@@ -242,17 +296,18 @@ async function runSuite() {
         let filesOverlay = null
         let authOverlay = null
         if (zoomFactor === 2) {
-          await page.screenshot({ path: path.join(assetsDir, `${kind}-200-projects.png`) })
-          await page.getByRole('button', { name: 'Files', exact: true }).click()
+          await nativeScreenshot({ path: path.join(assetsDir, `${kind}-200-projects.png`) })
+          await nativeClick(page, page.getByRole('button', { name: 'Files', exact: true }))
           const drawer = page.locator('.project-files-drawer, [role="dialog"], .project-files').first()
           await drawer.waitFor({ state: 'visible', timeout: 5000 })
           const drawerBox = await checkBoxInViewport(drawer)
-          await page.screenshot({ path: path.join(assetsDir, `${kind}-200-files-drawer.png`) })
+          await nativeScreenshot({ path: path.join(assetsDir, `${kind}-200-files-drawer.png`) })
           await page.keyboard.press('Escape')
           filesOverlay = { opened: true, box: drawerBox }
         }
         workspaces.projects = { layout: projLayout, actions: projActions, editor: projEditor, scroll: projScroll, filesOverlay }
 
+        console.log(`${kind} ${zoomFactor * 100}%: Learn`)
         // 2. Learn
         await page.goto(`${baseURL}/learn/javascript-fundamentals/getting-started/js-create-variable-004`, { waitUntil: 'domcontentloaded' })
         await page.locator('.cm-content').first().waitFor({ state: 'visible', timeout: 20_000 })
@@ -265,9 +320,9 @@ async function runSuite() {
         const learnEditor = await testEditorTyping(page, '.cm-content', '; /* z */')
         const learnScroll = await checkScrollability(page, '.instruction-rail, .workspace-rail')
         if (zoomFactor === 2) {
-          await page.screenshot({ path: path.join(assetsDir, `${kind}-200-learn.png`) })
+          await nativeScreenshot({ path: path.join(assetsDir, `${kind}-200-learn.png`) })
           // Test AuthDialog overlay at 200% zoom
-          await page.locator('.site-header').getByRole('button', { name: 'Save progress', exact: true }).click()
+          await nativeClick(page, page.locator('.site-header').getByRole('button', { name: 'Save progress', exact: true }))
           const dialog = page.locator('.auth-dialog')
           await dialog.waitFor({ state: 'visible', timeout: 5000 })
           const dialogMetrics = await page.evaluate(() => {
@@ -284,13 +339,14 @@ async function runSuite() {
               viewportH: window.innerHeight,
             }
           })
-          await page.screenshot({ path: path.join(assetsDir, `${kind}-200-auth-dialog.png`) })
-          await page.locator('.auth-close').click()
+          await nativeScreenshot({ path: path.join(assetsDir, `${kind}-200-auth-dialog.png`) })
+          await nativeClick(page, page.locator('.auth-close'))
           await dialog.waitFor({ state: 'hidden', timeout: 5000 })
           authOverlay = { opened: true, closed: true, metrics: dialogMetrics }
         }
         workspaces.learn = { layout: learnLayout, actions: learnActions, editor: learnEditor, scroll: learnScroll, authOverlay }
 
+        console.log(`${kind} ${zoomFactor * 100}%: Knowledge`)
         // 3. Knowledge
         await page.goto(`${baseURL}/knowledge/quiz/variables-concept-check`, { waitUntil: 'domcontentloaded' })
         await page.getByRole('button', { name: 'Check answers' }).waitFor({ state: 'visible', timeout: 20_000 })
@@ -298,9 +354,10 @@ async function runSuite() {
         const knowledgeLayout = await measureOverflowAndNav(page)
         const knowledgeActions = { checkAnswers: await checkBoxInViewport(page.getByRole('button', { name: 'Check answers' })) }
         const knowledgeScroll = await checkScrollability(page, null)
-        if (zoomFactor === 2) await page.screenshot({ path: path.join(assetsDir, `${kind}-200-knowledge.png`) })
+        if (zoomFactor === 2) await nativeScreenshot({ path: path.join(assetsDir, `${kind}-200-knowledge.png`) })
         workspaces.knowledge = { layout: knowledgeLayout, actions: knowledgeActions, scroll: knowledgeScroll }
 
+        console.log(`${kind} ${zoomFactor * 100}%: Interview`)
         // 4. Interview
         await page.goto(`${baseURL}/interview`, { waitUntil: 'domcontentloaded' })
         await page.locator('.interview-catalog, .catalog-layout').first().waitFor({ state: 'visible', timeout: 20_000 })
@@ -309,12 +366,12 @@ async function runSuite() {
         const firstSessionLink = page.locator('.catalog-item-link').first()
         const interviewActions = { startTopicLink: await checkBoxInViewport(firstSessionLink) }
         const interviewScroll = await checkScrollability(page, null)
-        if (zoomFactor === 2) await page.screenshot({ path: path.join(assetsDir, `${kind}-200-interview.png`) })
+        if (zoomFactor === 2) await nativeScreenshot({ path: path.join(assetsDir, `${kind}-200-interview.png`) })
         workspaces.interview = { layout: interviewLayout, actions: interviewActions, scroll: interviewScroll }
 
         report.browsers[kind].version = version
         report.browsers[kind].userAgent = ua
-        report.browsers[kind].zoomLevels[`${zoomFactor * 100}%`] = workspaces
+        report.browsers[kind].zoomLevels[`${zoomFactor * 100}%`] = { ...workspaces, nativeZoom }
 
         // Assertions for strict acceptance
         for (const [wsName, ws] of Object.entries(workspaces)) {
@@ -342,6 +399,7 @@ async function runSuite() {
     const z200 = data.zoomLevels['200%']
     console.log(`- ${kind} v${data.version}:`)
     for (const [ws, m] of Object.entries(z200)) {
+      if (ws === 'nativeZoom') continue
       console.log(`  * ${ws}: dpr=${m.layout.dpr}, viewport=${m.layout.innerWidth}x${m.layout.innerHeight}, overflow=${m.layout.horizontalOverflow}, headerH=${m.layout.headerHeight}px, scroll=${JSON.stringify(m.scroll)}`)
     }
   }
