@@ -1,7 +1,8 @@
-import { matchQuestionAnswer } from '@code-trainer/evaluators'
+import { expectedSelection, matchQuestionAnswer } from '@code-trainer/evaluators'
 import { db, Prisma } from '@code-trainer/db'
 import { getQuestionPrivate, listQuizSets } from '@code-trainer/learning-engine'
 import type { Question } from '@code-trainer/content-schema'
+import { recordMasteryEvidenceForSkills, withLockRetry } from './mastery'
 
 export interface AnswerInput {
   questionId: string
@@ -15,7 +16,7 @@ export class KnowledgeService {
   grade(input: AnswerInput) {
     const found = getQuestionPrivate(input.questionId)
     if (!found) throw { statusCode: 404, message: 'Question not found' }
-    return { correct: answerMatches(found.question, input.selectedOptionIds), explanation: found.question.answer.explanation, duplicate: false }
+    return { correct: answerMatches(found.question, input.selectedOptionIds), explanation: found.question.answer.explanation, expected: expectedSelection(found.question), duplicate: false }
   }
 
   async listCompletedQuizSetIds(userId: string): Promise<string[]> {
@@ -37,12 +38,12 @@ export class KnowledgeService {
     })
     if (existing) {
       if (existing.questionId !== input.questionId) throw { statusCode: 409, message: 'Attempt ID already used' }
-      return { correct: existing.correct, explanation: found.question.answer.explanation, duplicate: true }
+      return { correct: existing.correct, explanation: found.question.answer.explanation, expected: expectedSelection(found.question), duplicate: true }
     }
 
     const correct = answerMatches(found.question, input.selectedOptionIds)
     const result = correct ? (input.hintsUsed ?? 0) === 0 ? 'INDEPENDENT_SUCCESS' : 'HINTED_SUCCESS' : 'FAILED'
-    await db.$transaction(async (tx: Prisma.TransactionClient) => {
+    await withLockRetry(() => db.$transaction(async (tx: Prisma.TransactionClient) => {
       await tx.questionAttempt.create({
         data: {
           userId, attemptId: input.attemptId, questionId: input.questionId, quizSetId: found.quizSet.id,
@@ -56,17 +57,10 @@ export class KnowledgeService {
           hintsUsed: input.hintsUsed ?? 0, attempts: 1, occurredAt: new Date(), verified: true,
         },
       })
-      for (const skillId of found.question.skills) {
-        const current = await tx.masteryRecord.findUnique({ where: { userId_skillId: { userId, skillId } } })
-        const score = correct ? ((input.hintsUsed ?? 0) === 0 ? 1 : 0.8) : 0
-        await tx.masteryRecord.upsert({
-          where: { userId_skillId: { userId, skillId } },
-          create: { userId, skillId, masteryScore: score, evidenceCount: 1 },
-          update: { masteryScore: Math.max(current?.masteryScore ?? 0, score), evidenceCount: { increment: 1 } },
-        })
-      }
-    })
-    return { correct, explanation: found.question.answer.explanation, duplicate: false }
+      const score = correct ? ((input.hintsUsed ?? 0) === 0 ? 1 : 0.8) : 0
+      await recordMasteryEvidenceForSkills(tx, userId, found.question.skills, score)
+    }))
+    return { correct, explanation: found.question.answer.explanation, expected: expectedSelection(found.question), duplicate: false }
   }
 }
 

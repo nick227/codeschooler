@@ -44,10 +44,10 @@ async function answerChoice(page: Page, scope: ReturnType<Page['locator']>, type
   if (type === 'ordering') {
     for (let target = 0; target < selected.length; target++) {
       for (;;) {
-        const ids = await scope.locator('.interview-ordering li').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-id')))
+        const ids = await scope.locator('.question-ordering li').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-id')))
         const at = ids.indexOf(selected[target]!)
         if (at <= target) break
-        await scope.locator(`.interview-ordering li[data-id="${selected[target]}"]`).getByRole('button', { name: 'Move up' }).click()
+        await scope.locator(`.question-ordering li[data-id="${selected[target]}"]`).getByRole('button', { name: 'Move up' }).click()
       }
     }
   } else if (type === 'matching') {
@@ -56,7 +56,7 @@ async function answerChoice(page: Page, scope: ReturnType<Page['locator']>, type
       await scope.locator(`select[data-left-id="${left}"]`).selectOption(right!)
     }
   } else {
-    for (const id of selected) await scope.locator(`.interview-option input[value="${id}"]`).check()
+    for (const id of selected) await scope.locator(`.question-option input[value="${id}"]`).check()
   }
 }
 

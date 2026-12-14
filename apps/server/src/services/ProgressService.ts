@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { db, Prisma, type Attempt, type MasteryRecord, type Progress, type XPEvent } from '@code-trainer/db'
+import { recordMasteryEvidenceForSkills } from './mastery'
 import {
   getChallenge,
   LEGACY_CHALLENGE_ALIASES,
@@ -159,18 +160,8 @@ export class ProgressService {
           xpJustAwarded += amount
         }
 
-        for (const skillId of challenge.skills) {
-          const current = await tx.masteryRecord.findUnique({ where: { userId_skillId: { userId, skillId } } })
-          const evidenceScore = scoreForEvidence(kind, evidenceResult)
-          await tx.masteryRecord.upsert({
-            where: { userId_skillId: { userId, skillId } },
-            create: { userId, skillId, masteryScore: evidenceScore, evidenceCount: 1 },
-            update: {
-              masteryScore: Math.max(current?.masteryScore ?? 0, evidenceScore),
-              evidenceCount: { increment: 1 },
-            },
-          })
-        }
+        const evidenceScore = scoreForEvidence(kind, evidenceResult)
+        await recordMasteryEvidenceForSkills(tx, userId, challenge.skills, evidenceScore)
       }
 
       if (xpJustAwarded > 0) {

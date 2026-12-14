@@ -2620,6 +2620,8 @@ export interface operations {
                         data: {
                             correct: boolean;
                             explanation: string;
+                            /** @description The correct selection in the request's format (option ids, 'true'/'false', ordered item ids, or 'leftId:rightId' pairs), revealed only after an answer. */
+                            expected: string[];
                             duplicate: boolean;
                         };
                     };
@@ -2635,6 +2637,8 @@ export interface operations {
                         data: {
                             correct: boolean;
                             explanation: string;
+                            /** @description The correct selection in the request's format (option ids, 'true'/'false', ordered item ids, or 'leftId:rightId' pairs), revealed only after an answer. */
+                            expected: string[];
                             duplicate: boolean;
                         };
                     };
