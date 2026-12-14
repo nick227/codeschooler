@@ -15,27 +15,23 @@ challenge:
   level: 10
   difficultyScore: 65
   instruction: |
-    Given an array of intervals where intervals[i] = [starti, endi], merge all
-    overlapping intervals and return an array of the non-overlapping intervals
-    that cover the input exactly.
+    Given an array of `intervals` (`[start, end]`), merge all overlapping or endpoint-touching intervals and return an array of non-overlapping intervals covering the input.
 
-    Overlap rule (inclusive endpoints):
-    After sorting by start, two intervals overlap or touch when
-      next.start <= current.end
-    Then the merged end is max(current.end, next.end).
-    Touching counts: [1,4] and [4,5] merge to [1,5].
+    Do not mutate the caller's nested arrays — return fresh interval pairs.
 
-    Why sort first:
-    Without sorting, any pair might overlap and you lose the linear merge sweep.
-    Sorting by start makes "only compare against the last merged interval" correct.
+    Edge cases to handle:
+    - Empty input returns `[]`.
+    - Unsorted inputs must still merge properly.
+    - Fully nested intervals (such as `[1, 4]` and `[2, 3]`) collapse to `[1, 4]`.
 
-    Edge cases to respect:
-    - Empty input -> []
-    - Fully nested intervals, e.g. [1,4] and [2,3] -> [1,4]
-    - Unsorted starts must still merge correctly
-
-    Complete `mergeIntervals(intervals)`. Do not mutate the caller's arrays —
-    copy starts/ends you keep.
+    Complete `mergeIntervals(intervals)`.
+  examples:
+    - input: intervals = [[1, 3], [2, 6], [8, 10], [15, 18]]
+      output: '[[1, 6], [8, 10], [15, 18]]'
+      explanation: '`[1, 3]` and `[2, 6]` overlap and merge into `[1, 6]`.'
+    - input: intervals = [[1, 4], [4, 5]]
+      output: '[[1, 5]]'
+      explanation: Touching endpoints at `4` merge.
   starterCode: |
     function mergeIntervals(intervals) {
       // Sort by start, then merge overlaps/touches into a result list

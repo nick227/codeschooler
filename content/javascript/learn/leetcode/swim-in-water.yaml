@@ -15,29 +15,17 @@ challenge:
   level: 12
   difficultyScore: 75
   instruction: |
-    You are given an n x n integer grid where grid[r][c] is the elevation at
-    (r, c). You start at (0, 0) and must reach (n - 1, n - 1). You can swim to
-    any 4-direction neighbor. You can wait, and at time t you may stand on any
-    cell whose elevation is <= t. The time to swim a path is the maximum
-    elevation on that path (you must wait until t reaches that max). Return the
-    least possible time to reach the end.
+    You are given an `n x n` integer `grid` where `grid[r][c]` is the elevation at `(r, c)`. Starting at `(0, 0)`, you must reach `(n - 1, n - 1)` by moving 4-directionally.
 
-    Advanced Union-Find model:
-    1. Flatten cells and sort by ascending elevation
-    2. Add cells in that order; when a cell becomes available, union it with
-       any already-available 4-neighbor
-    3. The first elevation where find(start) === find(end) is the answer
-       (a path exists using only cells with elevation <= that value)
-
-    Why UF (not only Dijkstra):
-    Sorting + disjoint sets answers "when do start and end share a component
-    under a rising threshold" — a classic hard connectivity-with-cost pattern.
-
-    Examples:
-    - [[0,2],[1,3]] -> 3
-    - [[0,1,2,3,4],[24,23,22,21,5],[12,13,14,15,16],[11,17,18,19,20],[10,9,8,7,6]] -> 16
+    At time `t`, you may enter any cell whose elevation is `<= t` (you can move instantaneously across connected cells once reachable). Return the minimum time `t` required to reach `(n - 1, n - 1)`.
 
     Complete `swimInWater(grid)`.
+  examples:
+    - input: grid = [[0, 2], [1, 3]]
+      output: '3'
+      explanation: At `t = 3`, all cells have elevation `<= 3`, allowing a path to `(1, 1)`.
+    - input: grid = [[0, 1, 2, 3, 4], [24, 23, 22, 21, 5], [12, 13, 14, 15, 16], [11, 17, 18, 19, 20], [10, 9, 8, 7, 6]]
+      output: '16'
   starterCode: |
     function swimInWater(grid) {
       // Sort cells by elevation; UF until start reaches end

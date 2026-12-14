@@ -15,21 +15,25 @@ challenge:
   level: 11
   difficultyScore: 60
   instruction: |
-    Design a time-based key-value store:
+    Design a time-based key-value store created by `createTimeMap()` with two methods:
+    - `set(key, value, timestamp)`: stores `value` for `key` at `timestamp` (timestamps for a given `key` arrive strictly increasing).
+    - `get(key, timestamp)`: returns the value associated with the largest stored timestamp `<= timestamp` for `key`, or `""` if none exists.
 
-    createTimeMap() returns an object with:
-    - set(key, value, timestamp) — store the pair; timestamps for a key are
-      strictly increasing in calls
-    - get(key, timestamp) — return the value with the largest timestamp
-      <= the given timestamp; return "" if none exists
-
-    Teaching approach:
-    Map key -> array of {timestamp, value}. Because timestamps arrive sorted,
-    get can binary-search the rightmost entry with ts <= timestamp.
-
-    Keep `demoTimeMap()` as written (LeetCode sample).
+    Keep `demoTimeMap()` and `demoMissing()` as written.
 
     Complete `createTimeMap()`.
+  examples:
+    - label: Example
+      input: |
+        tm = createTimeMap()
+        tm.set("foo", "bar", 1)
+        tm.get("foo", 1)
+        tm.get("foo", 3)
+        tm.set("foo", "bar2", 4)
+        tm.get("foo", 4)
+        tm.get("foo", 5)
+      output: '["bar", "bar", "bar2", "bar2"]'
+      explanation: '`get("foo", 3)` returns `"bar"` from timestamp `1`, and `get("foo", 5)` returns `"bar2"` from timestamp `4`.'
   starterCode: |
     function createTimeMap() {
       // Map of key -> sorted [{timestamp, value}]

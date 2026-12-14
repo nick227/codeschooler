@@ -15,23 +15,17 @@ challenge:
   level: 10
   difficultyScore: 45
   instruction: |
-    You are climbing a staircase with n steps. Each move takes either 1 or 2
-    steps. Return how many distinct sequences reach the top.
+    You are climbing a staircase with `n` steps. Each move climbs either `1` or `2` steps.
 
-    Why the recurrence is exact:
-    The last move is either a single step from n-1, or a double step from n-2.
-    Those two cases never overlap, so
-      ways(n) = ways(n-1) + ways(n-2)
-    with ways(1) = 1 and ways(2) = 2.
-
-    This is the Fibonacci sequence shifted by indexing. Naive recursion without
-    memoization is exponential because the same subproblems recompute. Bottom-up
-    iteration (or memoized recursion) is O(N) time; keeping only the previous
-    two counts is O(1) extra space.
-
-    Examples: n=3 -> 3  (1+1+1, 1+2, 2+1); n=5 -> 8.
+    Return the number of distinct sequences of steps that reach the top.
 
     Complete `climbStairs(n)`.
+  examples:
+    - input: n = 3
+      output: '3'
+      explanation: 'Three sequences reach step 3: `1+1+1`, `1+2`, and `2+1`.'
+    - input: n = 5
+      output: '8'
   starterCode: |
     function climbStairs(n) {
       // ways(n) = ways(n-1) + ways(n-2); keep two rolling counts
@@ -47,6 +41,9 @@ challenge:
     - title: O(1)-Space Rolling State Variables
       summary: Replaces a full `dp` array with two sliding variables (`a`, `b`) updated in place each iteration.
       relevance: Advance `const next = a + b; a = b; b = next` up to `n` and return `b` in linear time and constant space.
+    - title: Why `climbStairs` Matches Shifted Fibonacci
+      summary: Because the final move to step `n` comes from either step `n - 1` or step `n - 2`, those disjoint cases add directly.
+      relevance: Iteration with two rolling counts solves the recurrence in `O(n)` time and `O(1)` space without exponential recomputation.
   guidance: independent
   checks:
     - {type: functionExists, name: climbStairs}

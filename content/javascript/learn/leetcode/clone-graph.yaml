@@ -15,30 +15,21 @@ challenge:
   level: 11
   difficultyScore: 65
   instruction: |
-    Each graph node is `{ val, neighbors }` where neighbors is an array of node
-    references. The graph is undirected and may contain cycles.
+    Given a reference to a node in a connected undirected graph (which may contain cycles), return a deep copy of the graph.
 
-    Return a deep copy of the graph starting from the given node: every original
-    node maps to a new object with the same val, and neighbor links point at
-    cloned nodes — never back at originals.
+    Each node has the shape `{ val, neighbors }`, where `neighbors` is an array of node references. Every node in the copy must be a newly allocated object with the same `val`, and every neighbor reference must point to cloned nodes rather than originals.
 
-    Why a Map is required:
-    Without memoization you either infinite-loop on cycles or create duplicate
-    clones for the same original. The Map from original -> clone is the visited
-    set and the wiring table.
-
-    Algorithm (DFS or BFS both work):
-    1. If node is null, return null
-    2. If Map already has node, return the stored clone
-    3. Create clone = { val: node.val, neighbors: [] }, store it in the Map
-    4. For each neighbor, push cloneGraph(neighbor) into clone.neighbors
-    5. Return clone
-
-    Keep the helpers below as written — `demoClone()` builds a 4-node square,
-    clones it, and returns a normalized adjacency snapshot only when the clone
-    is deep (no shared object identity with the original).
+    Keep the demo helpers as written — `demoClone()` clones a 4-node cycle and verifies that no original node references are shared.
 
     Complete `cloneGraph(node)`.
+  examples:
+    - label: Example 1
+      input: adjList = [[1, 3], [0, 2], [1, 3], [0, 2]] (4-node cycle)
+      output: '[[0, [1, 3]], [1, [0, 2]], [2, [1, 3]], [3, [0, 2]]]'
+      explanation: Produces a deep copy of all 4 nodes and their edges with no shared object identity.
+    - label: Example 2
+      input: node = null
+      output: 'null'
   starterCode: |
     function cloneGraph(node) {
       // Map original -> clone; DFS or BFS
@@ -107,6 +98,9 @@ challenge:
     - title: Null Guard & Deep-Clone Wiring
       summary: Returns `null` for an empty input and pushes cloned neighbor references rather than original node references into `clone.neighbors`.
       relevance: Satisfies `isDeepClone` inside `demoClone()` by guaranteeing no cloned node or neighbor shares object identity with the original graph.
+    - title: Why Cycle Graphs Require Memoization
+      summary: Without recording visited nodes in an `original -> clone` `Map`, undirected cycles cause infinite recursion or duplicate node objects.
+      relevance: Registering each clone in the `Map` before traversing neighbors keeps cyclic wiring finite and preserves shared graph structure.
   guidance: independent
   checks:
     - {type: functionExists, name: cloneGraph}

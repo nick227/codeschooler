@@ -15,30 +15,35 @@ challenge:
   level: 12
   difficultyScore: 75
   instruction: |
-    Design a structure that streams integers and can return the median at any
-    time.
+    Design a data structure that consumes a stream of integers and returns the median at any point.
 
-    createMedianFinder() returns an object with:
-    - addNum(num) — insert num into the stream
-    - findMedian() — return the median of all numbers so far
-      - If the count is odd, return the middle value
-      - If the count is even, return the average of the two middle values
-        (a float such as 1.5 is fine)
+    `createMedianFinder()` returns an object with:
+    - `addNum(num)`: inserts `num` into the stream.
+    - `findMedian()`: returns the median of all numbers inserted so far (the middle value when the count is odd, or the average of the two middle values when even).
 
-    Teaching goal — dual-half structure (not “store everything and sort on read”):
-    1. lo = lower half (max on top — largest of the small numbers)
-    2. hi = upper half (min on top — smallest of the large numbers)
-    3. After each insert, rebalance so lo.length === hi.length or
-       lo.length === hi.length + 1
-    4. Median is lo.top when odd count; average of lo.top and hi.top when even
-
-    In JavaScript you may simulate each half with a sorted array, as long as you
-    maintain two halves and rebalance. A single bag that sorts on every
-    findMedian() matches the numeric answers but misses the design skill.
-
-    Keep the demo helpers as written.
+    Maintain balanced lower and upper halves rather than sorting the entire collection on every read. Keep the demo helpers as written.
 
     Complete `createMedianFinder()`.
+  examples:
+    - label: Example 1
+      input: |
+        mf = createMedianFinder()
+        mf.addNum(1)
+        mf.addNum(2)
+        mf.findMedian()
+        mf.addNum(3)
+        mf.findMedian()
+      output: '[1.5, 2]'
+      explanation: After `[1, 2]` the median is `(1 + 2) / 2 = 1.5`; after adding `3` the median is `2`.
+    - label: Example 2
+      input: |
+        mf = createMedianFinder()
+        mf.addNum(6); mf.findMedian()
+        mf.addNum(10); mf.findMedian()
+        mf.addNum(2); mf.findMedian()
+        mf.addNum(6); mf.findMedian()
+        mf.addNum(5); mf.findMedian()
+      output: '[6, 8, 6, 6, 6]'
   starterCode: |
     function createMedianFinder() {
       // Dual heaps: lower max-half + upper min-half

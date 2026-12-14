@@ -15,19 +15,16 @@ challenge:
   level: 10
   difficultyScore: 55
   instruction: |
-    Given an array of strings, group the anagrams together.
-    Two strings are anagrams if they contain the same characters with the same
-    frequencies (order may differ).
+    Given an array of strings `strs`, group all anagrams together. Two strings are anagrams when they contain the exact same characters with the same frequencies.
 
-    Why this is a core hash-map interview:
-    Sorting each string into a key (or counting letters into a signature) turns
-    "are these anagrams?" into "do they share a map key?". That is the work-
-    reduction idea: pay once to normalize, then O(1) average grouping.
-
-    Order of groups and order inside a group do not matter for grading.
-    Keep `sortedGroups(strs)` which normalizes output for checks.
+    Order of groups and strings within each group does not matter; keep `sortedGroups(strs)` as written for grading.
 
     Complete `groupAnagrams(strs)`.
+  examples:
+    - input: strs = ["eat", "tea", "tan", "ate", "nat", "bat"]
+      output: '[["ate", "eat", "tea"], ["bat"], ["nat", "tan"]]'
+    - input: strs = [""]
+      output: '[[""]]'
   starterCode: |
     function groupAnagrams(strs) {
       // Map sorted-key -> list of originals
@@ -46,6 +43,9 @@ challenge:
     - title: Hash-Map Bucket Grouping (`Map<string, string[]>`)
       summary: Collects original strings into array buckets keyed by their canonical signature inside a `Map`.
       relevance: Initialize `groups.set(key, [])` on first sight of a key, push `word` into its bucket, and return `Array.from(groups.values())`.
+    - title: Work Reduction via Canonical Group Keys
+      summary: Normalizing each word into a canonical signature turns pairwise anagram checks into constant-time hash-map bucket lookups.
+      relevance: You pay the normalization cost once per string instead of comparing pairs across the input.
   guidance: independent
   checks:
     - {type: functionExists, name: groupAnagrams}
