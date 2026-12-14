@@ -15,26 +15,25 @@ challenge:
   level: 12
   difficultyScore: 75
   instruction: |
-    There is a new alien language with the English lowercase alphabet. You are
-    given a list of words sorted lexicographically by the alien language rules.
-    Derive the order of letters and return it as a string.
+    Given a list of `words` sorted lexicographically according to the rules of an alien alphabet (lowercase English letters), derive the order of letters and return it as a string.
 
     Rules:
-    - Compare consecutive words; the first differing characters give a directed
-      edge earlier -> later (precedence).
-    - If a longer word is a prefix of a shorter earlier word (e.g. "abc" before
-      "ab"), the order is invalid — return "".
-    - If the graph has a cycle, return "".
-    - When multiple orders are valid, return the lexicographically smallest
-      (Kahn's algorithm popping the smallest ready letter each time).
-    - Include every letter that appears in words, even if unconstrained.
-
-    Examples:
-    - ["wrt","wrf","er","ett","rftt"] -> "wertf"
-    - ["z","x"] -> "zx"
-    - ["z","x","z"] -> ""
+    - Compare consecutive words; the first differing character gives a directed precedence constraint (`earlier -> later`).
+    - Include every letter that appears in `words`, even if it has no ordering constraints.
+    - If a longer word appears before its own prefix (for example `"abc"` before `"ab"`), the order is invalid — return `""`.
+    - If the constraints contain a cycle, return `""`.
+    - When multiple valid orders exist, return the lexicographically smallest one.
 
     Complete `alienOrder(words)`.
+  examples:
+    - input: words = ["wrt", "wrf", "er", "ett", "rftt"]
+      output: '"wertf"'
+      explanation: Adjacent pairs yield `"t -> f"`, `"w -> e"`, `"r -> t"`, and `"e -> r"`.
+    - input: words = ["z", "x"]
+      output: '"zx"'
+    - input: words = ["z", "x", "z"]
+      output: '""'
+      explanation: Requires both `z -> x` and `x -> z`, forming a cycle.
   starterCode: |
     function alienOrder(words) {
       // Build precedence edges, then Kahn with sorted ready set

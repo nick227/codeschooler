@@ -15,26 +15,15 @@ challenge:
   level: 11
   difficultyScore: 60
   instruction: |
-    Given an array of meeting time intervals intervals[i] = [starti, endi],
-    return the minimum number of conference rooms required.
-
-    Sweep-line insight:
-    Sort all start times and all end times separately.
-    Scan starts in order. If a meeting starts before the earliest available end,
-    you need a new room (rooms++). Otherwise reuse that room (advance the end
-    pointer). The maximum rooms in use is not needed — the running count of
-    rooms allocated is the answer for this formulation (actually we track how
-    many rooms we've opened; when we reuse we don't open a new one).
-
-    Alternate: keep a min-heap of end times of ongoing meetings; for each
-    meeting sorted by start, pop ends <= start, then push this end; answer is
-    max heap size.
-
-    Examples:
-    - [[0,30],[5,10],[15,20]] -> 2
-    - [[7,10],[2,4]] -> 1
+    Given an array of meeting intervals `intervals[i] = [start, end]`, return the minimum number of conference rooms required so all meetings can run without conflict.
 
     Complete `minMeetingRooms(intervals)`.
+  examples:
+    - input: intervals = [[0, 30], [5, 10], [15, 20]]
+      output: '2'
+      explanation: '`[0, 30]` overlaps both `[5, 10]` and `[15, 20]`, while `[5, 10]` and `[15, 20]` can share one room.'
+    - input: intervals = [[7, 10], [2, 4]]
+      output: '1'
   starterCode: |
     function minMeetingRooms(intervals) {
       // Sort starts/ends or use a min-heap of end times
@@ -50,6 +39,9 @@ challenge:
     - title: Touching-Endpoint Reuse & Empty Guard
       summary: Treats `starts[s] === ends[e]` as non-overlapping and handles zero-interval inputs before indexing.
       relevance: Return `0` when `!intervals.length` and use strict `<` (`starts[s] < ends[e]`) so `[1, 5]` and `[5, 10]` share one room.
+    - title: Min-Heap Alternative to Two-Pointer Sweep
+      summary: Sorting intervals by start and tracking active meeting end times in a min-heap yields the peak concurrent room count.
+      relevance: Complements the separate start/end sweep-line approach when rooms must be tracked dynamically.
   guidance: independent
   checks:
     - {type: functionExists, name: minMeetingRooms}

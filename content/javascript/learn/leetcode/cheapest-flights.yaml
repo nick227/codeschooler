@@ -15,27 +15,17 @@ challenge:
   level: 12
   difficultyScore: 65
   instruction: |
-    There are n cities labeled 0..n-1. flights[i] = [from, to, price] are directed
-    edges. Return the cheapest price from src to dst with at most k stops
-    (at most k+1 edges). If impossible, return -1.
+    There are `n` cities labeled `0..n - 1`, connected by directed `flights` where `flights[i] = [from, to, price]`.
 
-    Why not plain Dijkstra alone:
-    The stop limit is a second constraint. Bellman-Ford / DP fits naturally:
-      prices[v] after using up to e edges
-
-    Algorithm:
-    1. dist = Array(n).fill(Infinity); dist[src] = 0
-    2. Repeat k+1 times: clone prev = dist.slice(); for each flight u->v with
-       cost w, if prev[u] + w < dist[v], update dist[v]
-    3. Return dist[dst] if finite else -1
-
-    Using a snapshot (prev) each round ensures each iteration adds at most one
-    more edge.
-
-    Example: n=4, flights=[[0,1,100],[1,2,100],[2,0,100],[1,3,600],[2,3,200]],
-    src=0, dst=3, k=1 -> 700
+    Return the cheapest price from `src` to `dst` using at most `k` stops (at most `k + 1` flights), or `-1` if no such route exists.
 
     Complete `findCheapestPrice(n, flights, src, dst, k)`.
+  examples:
+    - input: n = 4, flights = [[0, 1, 100], [1, 2, 100], [2, 0, 100], [1, 3, 600], [2, 3, 200]], src = 0, dst = 3, k = 1
+      output: '700'
+      explanation: The optimal route with at most 1 stop is `0 -> 1 -> 3` (`100 + 600 = 700`); `0 -> 1 -> 2 -> 3` costs `400` but uses 2 stops.
+    - input: n = 3, flights = [[0, 1, 100], [1, 2, 100], [0, 2, 500]], src = 0, dst = 2, k = 0
+      output: '500'
   starterCode: |
     function findCheapestPrice(n, flights, src, dst, k) {
       // Bellman-Ford for at most k+1 edges
@@ -51,6 +41,9 @@ challenge:
     - title: Unreachable Destination Sentinel Check (`Infinity -> -1`)
       summary: Converts an unrelaxed `Infinity` entry at the target node into the problem's unreachable sentinel after all rounds complete.
       relevance: 'Return `dist[dst] === Infinity ? -1 : dist[dst]` once all `k + 1` edge-relaxation rounds finish.'
+    - title: Why Stop Limits Favor Bellman-Ford Over Plain Dijkstra
+      summary: Plain Dijkstra greedily finalizes the lowest-cost path to a node and can discard a pricier path that uses fewer stops.
+      relevance: Running `k + 1` edge-relaxation rounds tracks the cheapest cost within the exact stop budget.
   guidance: independent
   checks:
     - {type: functionExists, name: findCheapestPrice}

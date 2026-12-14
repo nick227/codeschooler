@@ -16,27 +16,18 @@ challenge:
   difficultyScore: 40
   tags: [confidence-builder]
   instruction: |
-    There is an undirected unweighted graph with n vertices labeled 0..n-1.
-    edges[i] = [ui, vi] is a bi-directional edge. Return the length of the
-    shortest path from source to destination (number of edges), or -1 if none.
-    If source === destination, return 0.
+    You are given an unweighted undirected graph with `n` vertices labeled `0..n - 1` and edge list `edges` (`[u, v]`).
 
-    Shortest-path intro model (unweighted):
-    1. Build an adjacency list
-    2. BFS from source, tracking distance (or expanding level by level)
-    3. The first time you reach destination, that distance is shortest
-    4. If the queue empties first, return -1
-
-    Why BFS, not DFS:
-    In an unweighted graph, the first time BFS reaches a node is via a minimum
-    edge count. DFS may find a longer path first.
-
-    Examples:
-    - n=3, edges=[[0,1],[1,2]], source=0, destination=2 -> 2
-    - n=6, edges=[[0,1],[0,2],[3,5],[5,4],[4,3]], source=0, destination=5 -> -1
-    - n=1, edges=[], source=0, destination=0 -> 0
+    Return the shortest-path edge count from `source` to `destination`, or `-1` if no path exists (return `0` when `source === destination`).
 
     Complete `shortestPathLength(n, edges, source, destination)`.
+  examples:
+    - input: n = 3, edges = [[0, 1], [1, 2]], source = 0, destination = 2
+      output: '2'
+    - input: n = 6, edges = [[0, 1], [0, 2], [3, 5], [5, 4], [4, 3]], source = 0, destination = 5
+      output: '-1'
+    - input: n = 1, edges = [], source = 0, destination = 0
+      output: '0'
   starterCode: |
     function shortestPathLength(n, edges, source, destination) {
       // BFS from source; return edge distance or -1
@@ -52,6 +43,9 @@ challenge:
     - title: Mark-Visited-on-Enqueue (`seen[next] = true`)
       summary: Marks each neighbor as visited at the moment it is pushed onto the queue rather than when dequeued.
       relevance: Prevents duplicate queue entries and infinite cycles across undirected edges in `shortestPathLength`.
+    - title: Why BFS Beats DFS for Unweighted Shortest Paths
+      summary: BFS explores vertices in strictly increasing distance layers from `source`, so the first time `destination` is reached it is guaranteed to be via a minimum number of edges.
+      relevance: DFS can discover a longer winding path first before exploring shorter routes.
   guidance: independent
   checks:
     - {type: functionExists, name: shortestPathLength}

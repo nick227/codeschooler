@@ -15,23 +15,16 @@ challenge:
   level: 11
   difficultyScore: 60
   instruction: |
-    Given an integer array nums and an integer k, return the total number of
-    contiguous subarrays whose sum equals k.
-
-    Why prefix + map:
-    If prefix[j] - prefix[i] === k, then nums[i+1..j] sums to k.
-    Equivalently, while scanning rightward with running sum S, look up how many
-    earlier prefixes equal S - k. That count is how many subarrays end here.
-
-    Initialize the map with {0: 1} so a prefix that itself equals k is counted.
-
-    Negatives are allowed — sliding window of positive sums does not work here.
-
-    Examples:
-    - nums = [1,1,1], k = 2 -> 2
-    - nums = [1,2,3], k = 3 -> 2
+    Given an integer array `nums` (which may contain negative numbers and zeros) and an integer `k`, return the total number of contiguous subarrays whose elements sum to `k`.
 
     Complete `subarraySum(nums, k)`.
+  examples:
+    - input: nums = [1, 1, 1], k = 2
+      output: '2'
+      explanation: Subarrays `[1, 1]` at indices `0..1` and `1..2` both sum to `2`.
+    - input: nums = [1, 2, 3], k = 3
+      output: '2'
+      explanation: Subarrays `[1, 2]` and `[3]` both sum to `3`.
   starterCode: |
     function subarraySum(nums, k) {
       // Running sum + Map of prefix frequencies
@@ -44,6 +37,9 @@ challenge:
     - title: Prefix Frequency Map Seeded with `new Map([[0, 1]])`
       summary: Tracks how often each running prefix sum has occurred so far, initialized with sum `0` seen once for the empty prefix.
       relevance: Counts subarrays starting at index `0` that sum to `k` and inserts `sum` only after querying `sum - k` so empty subarrays are excluded.
+    - title: Why Sliding Window Fails With Negative Numbers
+      summary: When negative elements exist, expanding or shrinking a window no longer changes the window sum monotonically.
+      relevance: Prefix-sum frequencies handle arbitrary positive, zero, and negative values in `O(n)` time.
   guidance: independent
   checks:
     - {type: functionExists, name: subarraySum}
