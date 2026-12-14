@@ -198,8 +198,10 @@ subject decide a lesson's length, its sections and how many questions it asks.
   recommended reading order; nothing is locked. Every lesson is placed once.
 - **Lesson** (`content/knowledge/lessons/<id>.yaml`, schema
   `packages/content-schema/src/knowledgeLesson.ts`): `status` (`draft` is
-  hidden, `in-review` is visible for review, `published` may show approved
-  assets only), `summary`, `objectives` (what the reader will be able to do),
+  hidden; `in-review` and `published` are both readable, and `in-review`
+  just marks a lesson still being checked), `summary` (it is also the
+  lesson's description in the catalog, so make it say what the reader will
+  understand), `objectives` (what the reader will be able to do),
   `difficulty`, `technologies`, canonical `skills`, recommended
   `prerequisites`, an optional `hero` illustration, `sections`,
   `misconceptions`, `takeaways`, `reinforcement` questions and `related`
@@ -219,7 +221,9 @@ Write the reading first; it must stand on its own for someone who answers
 nothing. Then write questions from it: every question must be answerable from
 the lesson's text. Put most of them in `reinforcement` after the reading, and
 embed a `check` only where stopping to answer genuinely helps. A lesson needs
-explanatory prose, at least one visual and at least one question.
+explanatory prose and at least one question. There is no visual quota: use a
+visual wherever it explains something better than prose, and none where it
+would only decorate.
 
 Questions still live in quiz-set files under `content/knowledge/javascript/`
 and are referenced by id, so evidence, revisions and completion work as they
@@ -240,14 +244,21 @@ Prefer the data-driven visuals above whenever precision matters: they are
 exact, accessible, responsive and in the lesson's colours. Use an `image`
 when a picture explains something they cannot, such as an architecture or a
 journey through several systems. Register each file in
-`content/knowledge/assets/assets.yaml` with `alt` text that states the
-information shown, a `caption`, `provenance` (how it was made, by whom, and
-the tool for generated work), any `attribution`, and `review`. Only files in
-the registry are served. SVGs may not contain scripts, event handlers,
-`foreignObject` or outside references (`content:validate` checks). A person
-must check a generated or drawn image for technical accuracy and set
-`review.status: approved` (with reviewer and date) before a lesson that shows
-it can be `published`. No stock imagery or decoration.
+`content/knowledge/assets/assets.yaml` with:
+
+- `alt`: the information the picture shows, for screen readers;
+- `caption`: what to notice, shown under the picture;
+- `provenance`: how it was made, by whom, and the tool for generated work.
+  This is a record for the team and is never shown to readers;
+- `attribution`: only for work whose licence requires credit. It is the one
+  line shown beside the caption;
+- `review`: what curriculum QA found when checking it for technical
+  accuracy (labels, values, arrows and claims against the lesson's text).
+  It is a record, not a publishing gate.
+
+Only files in the registry are served. SVGs may not contain scripts, event
+handlers, `foreignObject` or outside references (`content:validate` checks).
+No stock imagery or decoration.
 
 ## Knowledge question quality
 

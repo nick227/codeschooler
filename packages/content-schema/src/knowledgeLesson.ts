@@ -133,7 +133,6 @@ export const KnowledgeBlockSchema = z.discriminatedUnion('kind', [
   AnatomyBlock, AnnotatedCodeBlock, BandsBlock, TableBlock, SequenceBlock, ChartBlock, ImageBlock,
 ])
 export type KnowledgeBlock = z.infer<typeof KnowledgeBlockSchema>
-export const VISUAL_BLOCK_KINDS = ['anatomy', 'annotated-code', 'bands', 'table', 'sequence', 'chart', 'image', 'comparison'] as const
 
 export const KnowledgeSectionSchema = z.object({
   id: slug,
@@ -155,7 +154,7 @@ export type LessonStatus = z.infer<typeof LessonStatusSchema>
 export const KnowledgeLessonSchema = z.object({
   id: slug,
   revision: z.number().int().positive(),
-  /** draft: hidden. in-review: visible for review, may use unreviewed assets. published: reviewed assets only. */
+  /** draft: hidden from readers. in-review and published: readable; in-review marks a lesson still being checked. */
   status: LessonStatusSchema,
   title: text,
   summary: text,
@@ -234,8 +233,12 @@ export const KnowledgeAssetSchema = z.object({
     source: z.string().url().optional(),
     created: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   }).strict(),
+  /** Credit a licence requires; shown under the image. Our own work needs none. */
   attribution: text.optional(),
-  /** Technical accuracy review. Published lessons may use approved assets only. */
+  /**
+   * Notes from curriculum QA on technical accuracy. A record, not a gate:
+   * any lesson may show any registered asset.
+   */
   review: z.object({
     status: z.enum(['unreviewed', 'approved', 'changes-requested']),
     reviewer: text.optional(),

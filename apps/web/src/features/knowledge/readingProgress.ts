@@ -88,6 +88,18 @@ export async function saveReading(lessonId: string, update: ReadingUpdate & { at
   return (await response.json() as { data: Reading }).data
 }
 
+/** Every lesson this signed-in reader has opened, most recently read first. */
+export async function fetchReadings(): Promise<Reading[]> {
+  const response = await fetch(`${API_URL}/knowledge-reading`, { credentials: 'include' })
+  if (!response.ok) throw new Error(`Reading activity unavailable (${response.status})`)
+  return (await response.json() as { data: { items: Reading[] } }).data.items
+}
+
+/** This device's reading records, most recently read first. */
+export function localReadingsByRecency(): Reading[] {
+  return localReadings().sort((a, b) => b.lastVisitedAt.localeCompare(a.lastVisitedAt))
+}
+
 export async function fetchLessonProgress(lessonId: string): Promise<LessonProgress> {
   const response = await fetch(`${API_URL}/knowledge-lessons/${encodeURIComponent(lessonId)}/progress`, { credentials: 'include' })
   if (!response.ok) throw new Error(`Progress unavailable (${response.status})`)

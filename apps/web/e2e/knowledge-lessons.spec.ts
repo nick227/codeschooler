@@ -120,3 +120,36 @@ test('reading is remembered on the device: marked read, and resumed where the re
   // Reading never completes a lesson: that takes answers.
   await expect(page.getByRole('heading', { name: 'Lesson complete' })).toHaveCount(0)
 })
+
+test('the catalog shows each lesson with its reading state and resumes at the right section', async ({ page }) => {
+  await mockLesson(page)
+  const catalogLesson = (id: string, title: string, topic: { id: string; title: string }) => ({
+    id, title, summary: `About ${title}.`, kind: 'lesson', topic: 'engineering.http', readingMinutes: 9, level: 'beginner',
+    technologies: ['HTTP/1.1'], lessonTopic: topic, sections: lesson.sections.map(({ id: sectionId, title: sectionTitle }) => ({ id: sectionId, title: sectionTitle })),
+  })
+  await page.unroute('**/modes/knowledge')
+  await page.route('**/modes/knowledge', (route) => route.fulfill({ json: { data: { mode: 'knowledge', title: 'Knowledge', items: [
+    catalogLesson('http-methods-and-status', 'HTTP methods and status codes', { id: 'http-messages', title: 'Requests and responses' }),
+    catalogLesson('urls-queries-and-routing', 'URLs, query strings and routing', { id: 'urls-and-routing', title: 'Addressing and routing' }),
+    { id: 'http-review', title: 'HTTP review', summary: 'Older questions.', topic: 'engineering.http' },
+  ] } } }))
+  await page.goto('/knowledge?topic=engineering.http')
+  await page.evaluate(() => localStorage.setItem('code-trainer:knowledge-reading:v1:http-methods-and-status', JSON.stringify({
+    lessonId: 'http-methods-and-status', revision: 1, position: 'retries', visits: 1, firstVisitedAt: '2026-12-14T09:00:00.000Z', lastVisitedAt: '2026-12-14T09:10:00.000Z',
+  })))
+  await page.reload()
+
+  await expect(page.getByRole('heading', { name: 'Requests and responses' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Practice sets' })).toBeVisible()
+  const started = page.getByRole('link', { name: /HTTP methods and status codes.*Stopped at section 2 of 3/ })
+  await expect(started).toContainText('9 min read · Beginner · HTTP/1.1')
+  await expect(page.getByRole('link', { name: /URLs, query strings and routing/ })).not.toContainText('Stopped')
+
+  const resume = page.getByRole('link', { name: /Pick up where you left off/ })
+  await expect(resume).toContainText('Section 2 of 3: What you can safely retry')
+  await resume.click()
+  await expect(page).toHaveURL(/\/knowledge\/lessons\/http-methods-and-status#retries$/)
+  await expect(page.locator('#retries')).toBeInViewport()
+  // Arriving at a section is already resuming: no second offer to do it.
+  await expect(page.getByRole('link', { name: /Continue where you left off/ })).toHaveCount(0)
+})

@@ -7,7 +7,8 @@ import { getInterviewContent } from './interview/content'
 
 /**
  * Learner-safe Knowledge lessons (docs/33). Questions lose their answers;
- * images become served assets with their alt text and credit; related ids
+ * images become served assets with their alt text (provenance and review stay
+ * in the registry; only a required attribution is shown); related ids
  * become titled links; the library supplies subject, topic and neighbours.
  */
 
@@ -22,8 +23,8 @@ export interface PublicKnowledgeAsset {
   height: number
   alt: string
   caption: string
-  /** Who made it and how, in one line: shown under the image. */
-  credit: string
+  /** Credit a licence requires, shown under the image. Absent for our own work. */
+  attribution?: string
 }
 
 type ImageBlock = Extract<KnowledgeBlock, { kind: 'image' }>
@@ -65,22 +66,10 @@ function lessonLink(lesson: KnowledgeLesson): PublicKnowledgeLink {
   return { id: lesson.id, title: lesson.title, path: knowledgeLessonPath(lesson.id) }
 }
 
-const KIND_NAMES: Record<KnowledgeAsset['kind'], string> = { illustration: 'Illustration', diagram: 'Diagram', chart: 'Chart', photo: 'Photograph' }
-
-/** One line for under the image: who made it, and how. */
-function credit(asset: KnowledgeAsset): string {
-  const { provenance } = asset
-  const kind = KIND_NAMES[asset.kind]
-  const how = provenance.method === 'generated' ? `${kind} by ${provenance.author}, generated with ${provenance.tool ?? 'a generative tool'}`
-    : provenance.method === 'licensed' ? `${kind} licensed from ${provenance.author}`
-    : `${kind} by ${provenance.author}`
-  return asset.attribution ? `${how}. ${asset.attribution}` : how
-}
-
 export function toPublicAsset(asset: KnowledgeAsset, caption = asset.caption): PublicKnowledgeAsset {
   return {
     id: asset.id, src: `/knowledge-assets/${asset.file}`, kind: asset.kind, width: asset.width, height: asset.height,
-    alt: asset.alt, caption, credit: credit(asset),
+    alt: asset.alt, caption, ...(asset.attribution ? { attribution: asset.attribution } : {}),
   }
 }
 

@@ -212,6 +212,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/knowledge-reading": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listKnowledgeReading"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/knowledge-lessons/{lessonId}/progress": {
         parameters: {
             query?: never;
@@ -1157,6 +1173,21 @@ export interface components {
             kind?: "application" | "legacy" | "lesson";
             /** @description Knowledge lessons: estimated minutes to read */
             readingMinutes?: number;
+            /**
+             * @description Knowledge lessons, how much the reader is assumed to know.
+             * @enum {string}
+             */
+            level?: "beginner" | "intermediate" | "advanced";
+            /** @description Knowledge lessons, the library topic that groups them inside a subject. */
+            lessonTopic?: {
+                id: string;
+                title: string;
+            };
+            /** @description Knowledge lessons, section titles in reading order. */
+            sections?: {
+                id: string;
+                title: string;
+            }[];
             technologies?: string[];
             milestoneCount?: number;
             /** @description Challenge id per milestone, in order (project progress). */
@@ -1248,7 +1279,7 @@ export interface components {
         };
         /** @enum {string} */
         KnowledgeFigureTone: "neutral" | "concept" | "info" | "success" | "redirect" | "client-error" | "server-error";
-        /** @description A reviewed-or-in-review illustration served from /knowledge-assets. */
+        /** @description An illustration served from /knowledge-assets. Provenance and review status stay in the content registry; only an attribution a licence requires reaches the reader. */
         KnowledgeAsset: {
             id: string;
             /** @description Server path; prefix with the API origin */
@@ -1259,7 +1290,7 @@ export interface components {
             height: number;
             alt: string;
             caption: string;
-            credit: string;
+            attribution?: string;
         };
         /** @description One piece of a lesson section. kind selects which fields are present: prose and heading (text); terms (items with term, definition); callout (tone, title, text); comparison (caption, items with title, tone, summary, points); example (title, code, output, walkthrough); check (question); anatomy (caption, segments); annotated-code (caption, language, lines); bands (caption, bands); table (caption, columns, rows); sequence (caption, participants, steps); chart (caption, summary, valueLabel, unit, bars); image (asset). */
         KnowledgeBlock: {
@@ -2865,6 +2896,30 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["PublicKnowledgeLesson"];
+                    };
+                };
+            };
+        };
+    };
+    listKnowledgeReading: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The signed-in learner's reading activity for every lesson they have opened, newest first. Reading is never understanding: question results come from answers only. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            items: components["schemas"]["KnowledgeReading"][];
+                        };
                     };
                 };
             };

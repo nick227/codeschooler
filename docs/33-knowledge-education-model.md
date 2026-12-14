@@ -1,6 +1,7 @@
 # Knowledge as an interactive textbook (MR3 proposal, for review)
 
-Status: **Web & HTTP pilot (lesson model) built, awaiting hands-on review.**
+Status: **Web & HTTP pilot approved; refinements done; migration planned in
+[docs/34](34-knowledge-curriculum-roadmap.md).**
 Approved decisions: fold problem reviews into concept lessons; embedded checks
 count toward completion; prerequisites are recommendations; Web & HTTP first.
 Product review then set the direction this pilot implements:
@@ -13,10 +14,12 @@ Product review then set the direction this pilot implements:
 - **Reading first, flexible structure.** A lesson is substantial reading;
   questions mostly follow it as reinforcement, and a `check` block embeds one
   only where it helps. No fixed distribution is enforced.
-- **Visuals are content.** Data-driven figures (anatomy, annotated listing,
-  bands, table, comparison, a sequence diagram the reader can step through, a
-  chart) plus registered image assets with alt text, provenance, attribution
-  and an accuracy review that gates publication.
+- **Visuals are content, used where they teach.** Data-driven figures
+  (anatomy, annotated listing, bands, table, comparison, a sequence diagram
+  the reader can step through, a chart) plus registered image assets with alt
+  text and caption. Provenance and QA review notes stay in the registry;
+  readers see only an attribution a licence requires. No visual quota and no
+  approval gate.
 - **Instant, answer-specific feedback.** Each question is checked when
   answered; `answer.feedback` explains each choice. No submission, score or
   full retake; any question can be tried again.
@@ -26,9 +29,15 @@ Product review then set the direction this pilot implements:
   (`QuestionAttempt`, `LearningEvidence`, mastery); completion still means
   every question answered correctly at its current revision. Guests keep
   reading on the device until they sign in.
+- **Catalog.** Each subject lists its lessons by library topic with summary,
+  reading time, level and technologies, and the reader's place in each
+  (blue) apart from whether every question is answered (green). "Pick up
+  where you left off" opens the last unfinished lesson at its section. The
+  subject rail and progress panel count answered questions only.
 - API: `GET /knowledge-lessons/{id}`, `GET /knowledge-lessons/{id}/progress`,
-  `PUT /knowledge-lessons/{id}/reading`, `GET /knowledge-assets/{file}`. Page:
-  `/knowledge/lessons/:lessonId`.
+  `PUT /knowledge-lessons/{id}/reading`, `GET /knowledge-reading`,
+  `GET /knowledge-assets/{file}`. Pages: `/knowledge?topic=<subject>`,
+  `/knowledge/lessons/:lessonId[#section]`.
 
 The rest of this document is the original proposal.
 

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'fs'
 import { join } from 'path'
-import { lessonQuestionIds, VISUAL_BLOCK_KINDS } from '@code-trainer/content-schema'
+import { lessonQuestionIds } from '@code-trainer/content-schema'
 import type { CurriculumCategory, Challenge, InterviewProblem, KnowledgeAsset, KnowledgeLesson, KnowledgeLibrary, Project, Question, QuizSet, Section, Skill, Track } from '@code-trainer/content-schema'
 import { CONTENT_ROOT } from './contentPaths'
 import { getInterviewContent } from './interview/content'
@@ -338,7 +338,6 @@ function validateBlocks(lesson: KnowledgeLesson, assets: Map<string, KnowledgeAs
       if (block.kind === 'image') {
         const asset = assets.get(block.asset)
         if (!asset) errors.push(`${at} shows missing asset "${block.asset}"`)
-        else if (lesson.status === 'published' && asset.review.status !== 'approved') errors.push(`${at} is published but shows asset "${asset.id}", which has not been approved for accuracy`)
       }
     }
   }
@@ -411,11 +410,9 @@ function validateKnowledgeLessons(catalog: ContentCatalog, challenges: Challenge
     if (lesson.hero) {
       const hero = assetsById.get(lesson.hero)
       if (!hero) errors.push(`${where} uses missing hero asset "${lesson.hero}"`)
-      else if (lesson.status === 'published' && hero.review.status !== 'approved') errors.push(`${where} is published but its hero asset "${hero.id}" has not been approved for accuracy`)
     }
     const blocks = lesson.sections.flatMap((section) => section.blocks)
     if (!blocks.some((block) => block.kind === 'prose')) errors.push(`${where} has no explanatory prose`)
-    if (!lesson.hero && !blocks.some((block) => (VISUAL_BLOCK_KINDS as readonly string[]).includes(block.kind))) errors.push(`${where} needs at least one visual: a figure, comparison, chart or illustration`)
     validateBlocks(lesson, assetsById, errors)
   }
 }

@@ -42,6 +42,14 @@ describe('ReadingService', () => {
     await expect(reading.record(userId, lessonId, { revision: 1, position: 'nowhere' })).rejects.toMatchObject({ statusCode: 400 })
   })
 
+  it('lists every lesson opened, most recently read first, and drops lessons that no longer exist', async () => {
+    await reading.record(userId, 'urls-queries-and-routing', { revision: 1, visits: 1, position: 'routing' })
+    await db.readingProgress.create({ data: { userId, lessonId: 'retired-lesson', lessonRevision: 1, visits: 1, firstVisitedAt: new Date(), lastVisitedAt: new Date() } })
+    const items = await reading.list(userId)
+    expect(items.map((item) => item.lessonId)).toEqual(['urls-queries-and-routing', lessonId])
+    expect(items[0]).toMatchObject({ position: 'routing', visits: 1 })
+  })
+
   it('reports understanding from answers only, including corrections', async () => {
     const before = await reading.progress(userId, lessonId)
     expect(before.reading?.visits).toBe(3)

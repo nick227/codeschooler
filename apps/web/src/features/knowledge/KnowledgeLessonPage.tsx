@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { useCurrentUser } from '@code-trainer/sdk'
 import { AppShell } from '../../components/AppShell'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
@@ -143,6 +143,17 @@ export function KnowledgeLessonPage() {
     else setReading(recordLocalReading(data.id, body))
   }, [data, signedIn])
 
+  // A link to a section (from the catalog's "Continue reading") lands there once the lesson has rendered.
+  const { hash } = useLocation()
+  const target = decodeURIComponent(hash.slice(1))
+  const landed = useRef('')
+  useEffect(() => {
+    if (!data || !target || landed.current === `${data.id}#${target}`) return
+    if (!data.sections.some((section) => section.id === target)) return
+    landed.current = `${data.id}#${target}`
+    requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView({ block: 'start' }))
+  }, [data, target])
+
   // Count one visit per opening, and offer to resume where the reader left off.
   useEffect(() => {
     if (!data || !userKnown || visited.current === data.id) return
@@ -150,10 +161,11 @@ export function KnowledgeLessonPage() {
     visited.current = data.id
     const before = signedIn ? progress.data?.reading : readLocalReading(data.id)
     const firstSection = data.sections[0]?.id
-    if (before?.position && before.position !== firstSection && data.sections.some((section) => section.id === before.position)) setResumeFrom(before.position)
+    const arrivedAtSection = data.sections.some((section) => section.id === target)
+    if (!arrivedAtSection && before?.position && before.position !== firstSection && data.sections.some((section) => section.id === before.position)) setResumeFrom(before.position)
     setReading(before)
     recordReading({ visits: 1 })
-  }, [data, userKnown, signedIn, progress.isFetched, progress.data, recordReading])
+  }, [data, userKnown, signedIn, progress.isFetched, progress.data, recordReading, target])
 
   // Follow the section being read, for the contents rail and for resuming later.
   useEffect(() => {
@@ -279,7 +291,7 @@ export function KnowledgeLessonPage() {
           {data.hero ? (
             <figure className="kl-hero__art">
               <div className="kl-hero__frame"><AssetImage asset={data.hero} eager /></div>
-              <figcaption><RichText text={data.hero.caption} code="inline" /> <span className="kf__credit">{data.hero.credit}</span></figcaption>
+              <figcaption><RichText text={data.hero.caption} code="inline" />{data.hero.attribution ? <span className="kf__credit">{data.hero.attribution}</span> : null}</figcaption>
             </figure>
           ) : null}
         </header>

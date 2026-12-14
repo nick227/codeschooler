@@ -20,3 +20,7 @@ export async function getKnowledgeLessonProgress(request: any, reply: any) {
 export async function recordKnowledgeReading(request: any, reply: any) {
   return reply.send({ data: await reading.record(request.user.id, request.params.lessonId, request.body as ReadingInput) })
 }
+
+export async function listKnowledgeReading(request: any, reply: any) {
+  return reply.send({ data: { items: await reading.list(request.user.id) } })
+}

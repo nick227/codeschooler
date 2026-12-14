@@ -13,7 +13,7 @@ export interface KnowledgeAsset {
   height: number
   alt: string
   caption: string
-  credit: string
+  attribution?: string
 }
 
 export type KnowledgeVisualData =
@@ -49,7 +49,7 @@ export function KnowledgeFigure({ figure, number }: { figure: KnowledgeVisualDat
       <figcaption className="kf__caption">
         <span className="kf__number">Figure {number}</span>
         <span className="kf__text"><RichText text={caption} code="inline" /></span>
-        {figure.kind === 'image' ? <span className="kf__credit">{figure.asset.credit}</span> : null}
+        {figure.kind === 'image' && figure.asset.attribution ? <span className="kf__credit">{figure.asset.attribution}</span> : null}
       </figcaption>
     </figure>
   )

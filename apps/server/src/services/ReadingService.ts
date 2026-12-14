@@ -84,6 +84,12 @@ export class ReadingService {
     return toReading(updated)
   }
 
+  /** Every lesson this learner has opened, most recently read first. Lessons since removed are left out. */
+  async list(userId: string) {
+    const rows = await db.readingProgress.findMany({ where: { userId }, orderBy: { lastVisitedAt: 'desc' } })
+    return rows.filter((row) => getKnowledgeLesson(row.lessonId)).map(toReading)
+  }
+
   /** Reading plus each question's state at its current revision, from answer evidence. */
   async progress(userId: string, lessonId: string) {
     const lesson = this.lessonOr404(lessonId)

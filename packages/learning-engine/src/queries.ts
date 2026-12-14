@@ -49,6 +49,12 @@ export interface PublicModeItem {
   kind?: 'application' | 'legacy' | 'lesson'
   /** Knowledge lessons: estimated minutes to read. */
   readingMinutes?: number
+  /** Knowledge lessons: how much the reader is assumed to know. */
+  level?: 'beginner' | 'intermediate' | 'advanced'
+  /** Knowledge lessons: the library topic that groups them inside a subject. */
+  lessonTopic?: { id: string; title: string }
+  /** Knowledge lessons: section titles, so a catalog can name where a reader stopped. */
+  sections?: Array<{ id: string; title: string }>
   technologies?: string[]
   milestoneCount?: number
   milestoneChallengeIds?: string[]
@@ -282,12 +288,12 @@ function quizSetIdsFoldedIntoLessons(): Set<string> {
 }
 
 /** Lessons in library order: subject, then topic, then the topic's lesson order. */
-function lessonsInLibraryOrder(): Array<{ lesson: KnowledgeLesson; subjectId: string }> {
+function lessonsInLibraryOrder(): Array<{ lesson: KnowledgeLesson; subjectId: string; topic: { id: string; title: string } }> {
   const lessons = new Map(listKnowledgeLessons().map((lesson) => [lesson.id, lesson]))
   return getCache().knowledgeLibrary.subjects.flatMap((subject) => subject.topics.flatMap((topic) =>
     topic.lessons.flatMap((lessonId) => {
       const lesson = lessons.get(lessonId)
-      return lesson ? [{ lesson, subjectId: subject.id }] : []
+      return lesson ? [{ lesson, subjectId: subject.id, topic: { id: topic.id, title: topic.title } }] : []
     })))
 }
 
@@ -370,7 +376,7 @@ export function listModeItems(mode: ContentMode): PublicModeCatalog {
     title: 'Knowledge',
     description: 'Study core software concepts, then reinforce them with practice.',
     items: [
-      ...lessonsInLibraryOrder().map(({ lesson, subjectId }) => ({
+      ...lessonsInLibraryOrder().map(({ lesson, subjectId, topic }) => ({
         id: lesson.id,
         title: lesson.title,
         summary: lesson.summary,
@@ -378,6 +384,9 @@ export function listModeItems(mode: ContentMode): PublicModeCatalog {
         skills: lesson.skills,
         technologies: lesson.technologies,
         readingMinutes: readingMinutes(lesson),
+        level: lesson.difficulty,
+        lessonTopic: topic,
+        sections: lesson.sections.map((section) => ({ id: section.id, title: section.title })),
         topic: subjectId,
       })),
       ...getCache().quizSets.filter((quiz) => !folded.has(quiz.id)).map((quiz) => {

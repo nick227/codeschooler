@@ -423,6 +423,26 @@ components:
           type: string
           enum: [application, legacy, lesson]
         readingMinutes: { type: integer, minimum: 1, description: 'Knowledge lessons: estimated minutes to read' }
+        level:
+          description: Knowledge lessons, how much the reader is assumed to know.
+          type: string
+          enum: [beginner, intermediate, advanced]
+        lessonTopic:
+          description: Knowledge lessons, the library topic that groups them inside a subject.
+          type: object
+          required: [id, title]
+          properties:
+            id: { type: string }
+            title: { type: string }
+        sections:
+          description: Knowledge lessons, section titles in reading order.
+          type: array
+          items:
+            type: object
+            required: [id, title]
+            properties:
+              id: { type: string }
+              title: { type: string }
         technologies:
           type: array
           items: { type: string }
@@ -607,10 +627,13 @@ components:
       enum: [neutral, concept, info, success, redirect, client-error, server-error]
 
     KnowledgeAsset:
-      description: A reviewed-or-in-review illustration served from /knowledge-assets.
+      description: >-
+        An illustration served from /knowledge-assets. Provenance and review
+        status stay in the content registry; only an attribution a licence
+        requires reaches the reader.
       type: object
       additionalProperties: false
-      required: [id, src, kind, width, height, alt, caption, credit]
+      required: [id, src, kind, width, height, alt, caption]
       properties:
         id: { type: string }
         src: { type: string, description: Server path; prefix with the API origin }
@@ -619,7 +642,7 @@ components:
         height: { type: integer }
         alt: { type: string }
         caption: { type: string }
-        credit: { type: string }
+        attribution: { type: string }
 
     KnowledgeBlock:
       description: >-
@@ -2611,6 +2634,30 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: '#/components/schemas/PublicKnowledgeLesson' }
+
+  /knowledge-reading:
+    get:
+      operationId: listKnowledgeReading
+      tags: [knowledge]
+      responses:
+        '200':
+          description: >-
+            The signed-in learner's reading activity for every lesson they have
+            opened, newest first. Reading is never understanding: question
+            results come from answers only.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/KnowledgeReading' }
 
   /knowledge-lessons/{lessonId}/progress:
     get:

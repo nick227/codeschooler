@@ -30,6 +30,8 @@ describe('Knowledge lesson API contract', () => {
     expect(lesson.related.interview.every((link) => link.path.startsWith('/interview/setup/'))).toBe(true)
     expect(lesson.hero?.src).toBe('/knowledge-assets/url-journey.svg')
     expect(lesson.hero?.alt.length).toBeGreaterThan(40)
+    // How an illustration was made stays in the registry; readers see the picture and its caption.
+    expect(JSON.stringify(lesson.hero)).not.toMatch(/"provenance"|"review"|"credit"|Claude/)
   })
 
   it('answers 404 for an unknown lesson', async () => {
@@ -60,5 +62,21 @@ describe('Knowledge lesson API contract', () => {
     expect(ids).not.toContain('http-status-comparison')
     expect(ids).not.toContain('web-and-http-review')
     expect(ids).not.toContain('web-and-http-practice')
+    expect(lessons[0]).toMatchObject({ level: 'beginner', lessonTopic: { id: 'http-messages', title: 'Requests and responses' } })
+    expect(lessons[0]!.sections!.map((section) => section.id)).toContain('status-classes')
+  })
+
+  it('keeps catalog metadata through the OpenAPI serializer', async () => {
+    app ??= await buildApp({ docs: false })
+    const response = await app.inject({ method: 'GET', url: '/modes/knowledge' })
+    const items = (response.json() as { data: { items: Array<Record<string, unknown>> } }).data.items
+    const served = items.find((item) => item.id === 'urls-queries-and-routing')
+    expect(served).toMatchObject({ kind: 'lesson', level: 'beginner', lessonTopic: { title: 'Addressing and routing' } })
+    expect((served?.sections as unknown[]).length).toBe(4)
+  })
+
+  it('lists reading activity only for a signed-in reader', async () => {
+    app ??= await buildApp({ docs: false })
+    expect((await app.inject({ method: 'GET', url: '/knowledge-reading' })).statusCode).toBe(401)
   })
 })
