@@ -3,20 +3,34 @@ import { CodeBlock, RichText } from '../../components/code'
 import { WorkspaceTabs } from '../workspace/WorkspaceTabs'
 import { PROJECT_CAPSTONES } from './projectCapstones'
 import { diffLines, projectSolutionFiles } from './projectSolution'
+import { findSymbolLocation } from './projectSymbols'
 import type { ProjectWorkspaceController } from './useProjectWorkspaceController'
 
 export type GuideTab = 'milestone' | 'hints' | 'solution'
 
-/** Authored prose through the shared RichText; inline references to existing VFS files open the file. */
-export function ProjectText({ text, paths = [], onOpen }: { text: string; paths?: string[]; onOpen?: (path: string) => void }) {
+/** Authored prose through the shared RichText; inline references to VFS files or symbols open them. */
+export function ProjectText({ text, paths = [], files = [], focusPaths = [], onOpen }: {
+  text: string
+  paths?: string[]
+  files?: ReadonlyArray<{ path: string; content: string }>
+  focusPaths?: readonly string[]
+  onOpen?: (path: string, line?: number) => void
+}) {
   return (
     <RichText
       text={text}
       renderInline={(label, key) => {
         const path = label.startsWith('/') ? label : `/${label}`
-        return paths.includes(path) && onOpen
-          ? <button key={key} type="button" className="project-inline-file" onClick={() => onOpen(path)} title={`Open ${path}`}><code>{label}</code></button>
-          : <code key={key}>{label}</code>
+        if (paths.includes(path) && onOpen) {
+          return <button key={key} type="button" className="project-inline-file" onClick={() => onOpen(path)} title={`Open ${path}`}><code>{label}</code></button>
+        }
+        if (onOpen && files.length > 0) {
+          const location = findSymbolLocation(files, focusPaths, label)
+          if (location) {
+            return <button key={key} type="button" className="project-inline-file" onClick={() => onOpen(location.path, location.line)} title={`Jump to ${location.path}:${location.line}`}><code>{label}</code></button>
+          }
+        }
+        return <code key={key}>{label}</code>
       }}
     />
   )
@@ -24,7 +38,7 @@ export function ProjectText({ text, paths = [], onOpen }: { text: string; paths?
 
 export function ProjectGuidePanel({ controller, onOpen, onLoadSolution }: {
   controller: ProjectWorkspaceController
-  onOpen: (path: string) => void
+  onOpen: (path: string, line?: number) => void
   onLoadSolution?: () => void
 }) {
   const [tab, setTab] = useState<GuideTab>('milestone')
@@ -60,7 +74,7 @@ export function ProjectGuidePanel({ controller, onOpen, onLoadSolution }: {
             {challenge ? (
               <section aria-label="Your task">
                 <h3 className="project-guide__heading">Your task</h3>
-                <p className="problem-instruction"><ProjectText text={challenge.instruction} paths={controller.filePaths} onOpen={onOpen} /></p>
+                <p className="problem-instruction"><ProjectText text={challenge.instruction} paths={controller.filePaths} files={controller.snapshot.files} focusPaths={milestone.focusPaths} onOpen={onOpen} /></p>
               </section>
             ) : null}
             {milestone.focusPaths.length > 0 && (
@@ -79,7 +93,7 @@ export function ProjectGuidePanel({ controller, onOpen, onLoadSolution }: {
               <section aria-label="Requirements">
                 <h3 className="project-guide__heading">Requirements</h3>
                 <ul className="project-requirements">
-                  {milestone.requirements.map((requirement) => <li key={requirement}><ProjectText text={requirement} paths={controller.filePaths} onOpen={onOpen} /></li>)}
+                  {milestone.requirements.map((requirement) => <li key={requirement}><ProjectText text={requirement} paths={controller.filePaths} files={controller.snapshot.files} focusPaths={milestone.focusPaths} onOpen={onOpen} /></li>)}
                 </ul>
               </section>
             )}
