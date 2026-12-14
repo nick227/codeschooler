@@ -6,7 +6,7 @@ import { ChoiceQuestion, isQuestionAnswered } from './ChoiceQuestion'
 import { CodingActivity } from './CodingActivity'
 import { ResponseActivity } from './ResponseActivity'
 import { FactualActivity } from './FactualActivity'
-import { CodeBlock, RichText } from './RichText'
+import { CodeBlock, RichText } from '../../../components/code'
 import { CoachFeedback } from './CoachFeedback'
 
 const KIND_LABEL = { concept: 'Question', interpretation: 'Code interpretation', 'code-review': 'Code review' } as const
@@ -107,7 +107,7 @@ export function InterviewActivity({ sessionId, item, phase, busy, guided, evalua
   return (
     <div className={`interview-activity interview-activity--${item.format}`} data-item-id={item.id}>
       {item.format !== 'coding' ? <h2 className="interview-activity__prompt"><RichText text={item.interviewer} /></h2> : null}
-      {item.code ? <CodeBlock source={item.code.source} /> : null}
+      {item.code ? <CodeBlock className="interview-activity__code" source={item.code.source} language={item.code.language} /> : null}
 
       {item.format === 'choice' && item.question ? (
         <ChoiceQuestion question={item.question} value={selected} onChange={setSelected} disabled={disabled} showPrompt={item.question.prompt !== item.interviewer} />

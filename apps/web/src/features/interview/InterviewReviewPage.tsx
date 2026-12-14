@@ -7,9 +7,9 @@ import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { CoachFeedback } from './activities/CoachFeedback'
 import { itemLabel } from './activities/InterviewActivity'
 import { PersonalFeedback } from './PersonalFeedback'
-import { CodeBlock, RichText } from './activities/RichText'
+import { CodeBlock, RichText } from '../../components/code'
 import { interviewStore, isLocalSessionId } from './interviewStore'
-import { Transcript } from './InterviewRoomPage'
+import { itemsWithCode, Transcript } from './InterviewRoomPage'
 import { formatInterviewDate } from './useInterviewHistory'
 
 const RESULT_LABEL = { correct: 'Correct', partial: 'Partly right', incorrect: 'Not quite', skipped: 'Skipped', answered: 'Discussed', unrecognized: 'Not matched' } as const
@@ -40,7 +40,7 @@ function CoachDiscussion({ step }: { step: ReviewStep }) {
       {thread.map((entry, index) => (
         <div key={index} className="interview-coach-thread__turn">
           <p className="is-candidate"><span>You</span>{entry.question}</p>
-          <p className="is-coach"><span>Coach</span><RichText text={entry.answer} /></p>
+          <div className="is-coach"><span>Coach</span><RichText text={entry.answer} /></div>
         </div>
       ))}
       <div className="interview-coach-thread__ask" role="group" aria-label="Ask the coach">
@@ -158,12 +158,12 @@ export function InterviewReviewPage() {
                   <span className={`interview-result interview-result--${step.evaluation?.result ?? 'skipped'}`}>{RESULT_LABEL[step.evaluation?.result ?? 'skipped']}</span>
                 </header>
                 <h3><RichText text={step.item.interviewer} /></h3>
-                {step.item.code ? <CodeBlock source={step.item.code.source} /> : null}
-                {step.item.challenge ? <p className="interview-muted"><RichText text={step.item.challenge.instruction} /></p> : null}
+                {step.item.code ? <CodeBlock source={step.item.code.source} language={step.item.code.language} /> : null}
+                {step.item.challenge ? <div className="interview-muted"><RichText text={step.item.challenge.instruction} /></div> : null}
                 {step.response && !step.response.skipped ? (
                   step.item.format === 'coding' && step.response.answer.source
-                    ? <CodeBlock source={step.response.answer.source} label="Your code" />
-                    : <p className="interview-review__answer"><strong>Your answer:</strong> <RichText text={describeAnswer(step.item as ScriptItem, step.response.answer)} />{step.response.answer.inputMode === 'voice' ? ' (spoken)' : ''}</p>
+                    ? <CodeBlock source={step.response.answer.source} language="javascript" label="Your code" />
+                    : <div className="interview-review__answer"><strong>Your answer:</strong> <RichText text={describeAnswer(step.item as ScriptItem, step.response.answer)} />{step.response.answer.inputMode === 'voice' ? ' (spoken)' : ''}</div>
                 ) : <p className="interview-review__answer interview-muted">{step.response?.skipped ? 'You skipped this question.' : 'Not answered.'}</p>}
                 {step.response?.hintsUsed ? <p className="interview-muted">Hints used: {step.response.hintsUsed}</p> : null}
                 {step.evaluation ? <CoachFeedback evaluation={step.evaluation} guided compact /> : null}
@@ -175,7 +175,7 @@ export function InterviewReviewPage() {
 
         <details className="interview-review__transcript">
           <summary>Full transcript</summary>
-          <Transcript entries={review.transcript} interviewerName={review.interviewer.name} />
+          <Transcript entries={review.transcript} interviewerName={review.interviewer.name} codeItemIds={itemsWithCode(review.steps.map((step) => step.item))} />
         </details>
       </div>
     </AppShell>

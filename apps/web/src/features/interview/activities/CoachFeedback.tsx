@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import type { InterviewEvaluation } from '@code-trainer/sdk'
-import { RichText } from './RichText'
+import { RichText } from '../../../components/code'
 
 const RESULT_LABEL = { correct: 'Correct', partial: 'Partly right', incorrect: 'Not quite', skipped: 'Skipped', answered: 'Discussed', unrecognized: 'Not matched' } as const
 
@@ -22,9 +22,9 @@ export function CoachFeedback({ evaluation, guided, compact = false }: { evaluat
       </p>
       {evaluation.result === 'answered' ? <p className="interview-muted">Discussion questions aren't graded. Compare your answer with what interviewers look for below.</p> : null}
       {evaluation.result === 'unrecognized' ? <p className="interview-muted">We couldn't match this answer automatically, so it isn't marked wrong. Compare it with the expected answer.</p> : null}
-      {coach.correctAnswer?.length && evaluation.result !== 'correct' ? <p><strong>{evaluation.result === 'unrecognized' ? 'Expected answer' : 'Answer'}:</strong> <RichText text={coach.correctAnswer.join('; ')} /></p> : null}
-      {coach.feedback ? <p><RichText text={coach.feedback} /></p> : null}
-      {coach.explanation ? <p><RichText text={coach.explanation} /></p> : null}
+      {coach.correctAnswer?.length && evaluation.result !== 'correct' ? <div className="interview-feedback__text"><strong>{evaluation.result === 'unrecognized' ? 'Expected answer' : 'Answer'}:</strong> <RichText text={coach.correctAnswer.join('; ')} /></div> : null}
+      {coach.feedback ? <div className="interview-feedback__text"><RichText text={coach.feedback} /></div> : null}
+      {coach.explanation ? <div className="interview-feedback__text"><RichText text={coach.explanation} /></div> : null}
       {coach.stages?.length ? (
         <ol className="interview-feedback__stages">
           {coach.stages.map((stage, index) => (
@@ -65,7 +65,7 @@ export function CoachFeedback({ evaluation, guided, compact = false }: { evaluat
           ) : null}
         </details>
       ) : null}
-      {coach.modelAnswer ? <details className="interview-feedback__model" open={!compact}><summary>Stronger answer</summary><p>{coach.modelAnswer}</p>
+      {coach.modelAnswer ? <details className="interview-feedback__model" open={!compact}><summary>Stronger answer</summary><div className="interview-feedback__text"><RichText text={coach.modelAnswer} /></div>
         {coach.guidance?.examples.map((example, index) => <p key={index}><strong>{example.label}:</strong> {example.answer}</p>)}
       </details> : null}
       {coach.guidance?.followUpQuestions.length ? (
