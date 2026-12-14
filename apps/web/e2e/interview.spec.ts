@@ -60,8 +60,8 @@ async function answerChoice(page: Page, scope: ReturnType<Page['locator']>, type
   }
 }
 
-/** Answers the question on screen correctly, the way a candidate would. */
-async function answerCurrent(page: Page) {
+/** Fills the current question on screen without submitting. */
+async function fillCurrent(page: Page) {
   const activity = page.locator('.interview-activity')
   const itemId = (await activity.getAttribute('data-item-id'))!
   const item = items.get(itemId)!
@@ -82,6 +82,12 @@ async function answerCurrent(page: Page) {
     }
     await activity.locator('textarea').fill(answer.text!)
   }
+  return itemId
+}
+
+/** Answers the question on screen correctly, the way a candidate would. */
+async function answerCurrent(page: Page) {
+  const itemId = await fillCurrent(page)
   await page.getByRole('button', { name: 'Submit', exact: true }).click()
   await expect(page.getByRole('button', { name: /^(Next|Finish interview)$/ })).toBeVisible({ timeout: 20_000 })
   return itemId
@@ -269,5 +275,70 @@ test.describe('Interview V2', () => {
     await expect(page.getByRole('button', { name: 'Unmute interviewer' })).toBeVisible()
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('code-trainer:interview-voice:v1') ?? '{}'))
     expect(stored).toMatchObject({ speak: false, answerByVoice: true, remoteNoticeAccepted: true })
+  })
+
+  test('shows submission failures beside Submit, preserves the answer, and retries cleanly', async ({ page }) => {
+    test.setTimeout(120_000)
+    await stubApi(page)
+    let failOnce = true
+    await page.route('**/interview/evaluations', (route) => {
+      if (route.request().method() === 'POST' && failOnce) {
+        failOnce = false
+        return route.fulfill({ status: 500, json: { error: 'Temporary server error' } })
+      }
+      return route.fallback()
+    })
+
+    await startInterview(page)
+    const itemId = await fillCurrent(page)
+    const item = items.get(itemId)!
+    const answer = fixture.answers[itemId]!
+    await page.getByRole('button', { name: 'Submit', exact: true }).click()
+
+    const inlineAlert = page.locator('.interview-controls__error[role="alert"]')
+    await expect(inlineAlert).toBeVisible()
+    await expect(inlineAlert.getByRole('button', { name: 'Retry' })).toBeVisible()
+    await expect(page.locator('.interview-transcript .is-event')).toHaveCount(0)
+    await expect(page.locator('.interview-transcript .is-candidate')).toHaveCount(0)
+
+    if (item.format === 'choice' && answer.selected?.[0] && item.question?.type !== 'ordering' && item.question?.type !== 'matching') {
+      await expect(page.locator(`.interview-activity .interview-option input[value="${answer.selected[0]}"]`)).toBeChecked()
+    } else if (item.format === 'factual') {
+      await expect(page.locator('.interview-activity .interview-response--factual input')).toHaveValue(answer.text!)
+    }
+
+    await inlineAlert.getByRole('button', { name: 'Retry' }).click()
+    await expect(page.getByRole('button', { name: /^(Next|Finish interview)$/ })).toBeVisible({ timeout: 20_000 })
+    await expect(inlineAlert).toHaveCount(0)
+    await expect(page.locator('.interview-transcript .is-candidate')).toHaveCount(1)
+  })
+
+  test('tracks active interview duration and excludes wall-clock time spent away', async ({ page }) => {
+    test.setTimeout(120_000)
+    await stubApi(page)
+    await page.goto('/interview/setup/interview-frontend-javascript')
+    await page.getByRole('radio', { name: /^Mid/ }).check()
+    await page.getByRole('radio', { name: /^Short/ }).check()
+    await page.getByRole('radio', { name: /^Mock interview/ }).check()
+    await page.getByRole('button', { name: 'Start interview' }).click()
+    await expect(page).toHaveURL(/\/interview\/room\/local-/)
+
+    const clock = page.locator('.interview-room__clock')
+    await expect(clock).toHaveText('0:00')
+    await page.getByRole('button', { name: 'Start interview' }).click()
+    await expect(clock).not.toHaveText('0:00', { timeout: 5_000 })
+
+    // Simulate a session started 6 hours ago; reloading must not jump to 360:xx.
+    await page.evaluate(() => {
+      const sixHoursAgo = new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString()
+      for (const key of Object.keys(localStorage)) {
+        if (!key.startsWith('code-trainer:interview:v1:session:')) continue
+        const stored = JSON.parse(localStorage.getItem(key)!)
+        stored.startedAt = sixHoursAgo
+        localStorage.setItem(key, JSON.stringify(stored))
+      }
+    })
+    await page.reload()
+    await expect(clock).toHaveText(/^0:0[1-9]$/)
   })
 })

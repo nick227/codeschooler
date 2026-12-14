@@ -84,6 +84,13 @@ export interface InterviewLocalInput {
   transcript: ConversationEntry[]
   completed: boolean
   startedAt?: string
+  activeDurationMs?: number
+}
+
+const MAX_ACTIVE_DURATION_MS = 86_400_000
+function clampActiveDuration(ms: number | undefined): number {
+  if (ms === undefined || !Number.isFinite(ms)) return 0
+  return Math.max(0, Math.min(MAX_ACTIVE_DURATION_MS, Math.round(ms)))
 }
 
 const MAX_TRANSCRIPT_BYTES = 256 * 1024
@@ -438,6 +445,7 @@ export class InterviewService {
       options: session.options as unknown as InterviewOptions,
       status: session.status === 'COMPLETED' ? 'completed' as const : 'active' as const,
       currentIndex: session.currentIndex,
+      activeDurationMs: session.activeDurationMs,
       answered: session.responses.filter((response) => !response.skipped).length,
       total: plan.steps.length,
       startedAt: session.startedAt.toISOString(),
@@ -511,24 +519,37 @@ export class InterviewService {
     return { ...evaluation, ...(options.mode === 'guided' ? { coach: this.coachFor(item, input, evaluation) } : {}), duplicate: false }
   }
 
-  async saveTranscript(userId: string, sessionId: string, transcript: ConversationEntry[], currentIndex?: number) {
+  async saveTranscript(userId: string, sessionId: string, transcript: ConversationEntry[], currentIndex?: number, activeDurationMs?: number) {
     const session = await this.owned(userId, sessionId)
     const plan = session.plan as unknown as InterviewPlan
+    const nextDuration = activeDurationMs !== undefined ? Math.max(session.activeDurationMs, clampActiveDuration(activeDurationMs)) : undefined
     await db.interviewSession.update({
       where: { id: session.id },
-      data: { transcript: capTranscript(transcript) as never, ...(currentIndex !== undefined ? { currentIndex: Math.min(currentIndex, plan.steps.length) } : {}) },
+      data: {
+        transcript: capTranscript(transcript) as never,
+        ...(currentIndex !== undefined ? { currentIndex: Math.min(currentIndex, plan.steps.length) } : {}),
+        ...(nextDuration !== undefined ? { activeDurationMs: nextDuration } : {}),
+      },
     })
     return { saved: true }
   }
 
-  async complete(userId: string, sessionId: string, transcript: ConversationEntry[]) {
+  async complete(userId: string, sessionId: string, transcript: ConversationEntry[], activeDurationMs?: number) {
     const session = await this.owned(userId, sessionId)
     const plan = session.plan as unknown as InterviewPlan
     if (session.status === 'COMPLETED') return this.sessionView(session)
+    const nextDuration = activeDurationMs !== undefined ? Math.max(session.activeDurationMs, clampActiveDuration(activeDurationMs)) : undefined
     const summary = this.summarize(plan, session.responses.map((response) => ({ itemId: response.itemId, evaluation: this.recorded(response).evaluation, hintsUsed: response.hintsUsed })))
     const updated = await db.interviewSession.update({
       where: { id: session.id },
-      data: { status: 'COMPLETED', completedAt: new Date(), currentIndex: plan.steps.length, summary: summary as never, transcript: capTranscript(transcript) as never },
+      data: {
+        status: 'COMPLETED',
+        completedAt: new Date(),
+        currentIndex: plan.steps.length,
+        summary: summary as never,
+        transcript: capTranscript(transcript) as never,
+        ...(nextDuration !== undefined ? { activeDurationMs: nextDuration } : {}),
+      },
       include: { responses: true },
     })
     return this.sessionView(updated)
@@ -574,6 +595,7 @@ export class InterviewService {
       data: {
         userId, blueprintId: input.plan.blueprintId, blueprintRevision: input.plan.blueprintRevision, options: input.plan.options as never, plan: input.plan as never,
         transcript: capTranscript(input.transcript) as never, startedAt,
+        activeDurationMs: clampActiveDuration(input.activeDurationMs),
         currentIndex: input.completed ? input.plan.steps.length : Math.min(input.responses.length, input.plan.steps.length),
         ...(input.completed ? { status: 'COMPLETED' as const, completedAt: new Date(), summary: this.summarize(input.plan, evaluations) as never } : {}),
         responses: { create: rows },

@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { AnswerLike, CandidateRequest } from '@code-trainer/interview-engine'
 import type { InterviewEvaluation, InterviewItemData } from '@code-trainer/sdk'
+import type { SubmitError } from '../useInterviewRoom'
 import { ChoiceQuestion, isQuestionAnswered } from './ChoiceQuestion'
 import { CodingActivity } from './CodingActivity'
 import { ResponseActivity } from './ResponseActivity'
@@ -26,7 +27,7 @@ function initialValue(item: InterviewItemData): string[] {
  * control bar. It reports a ready answer to the room; it never evaluates
  * anything itself.
  */
-export function InterviewActivity({ sessionId, item, phase, busy, guided, evaluation, isLast, hintsAllowed, hintsUsed, voiceInput, onRequest, onHint, onSkip, onSubmit, onNext, onActivity, onInterviewerLine, controlBar }: {
+export function InterviewActivity({ sessionId, item, phase, busy, guided, evaluation, isLast, hintsAllowed, hintsUsed, voiceInput, onRequest, onHint, onSkip, onSubmit, onNext, onActivity, onInterviewerLine, submitError, onClearSubmitError, controlBar }: {
   sessionId: string
   item: InterviewItemData
   phase: 'asking' | 'evaluating' | 'answered'
@@ -44,6 +45,8 @@ export function InterviewActivity({ sessionId, item, phase, busy, guided, evalua
   onNext: () => void
   onActivity: (text: string) => void
   onInterviewerLine: (text: string) => void
+  submitError?: SubmitError
+  onClearSubmitError?: () => void
   /** The room's anchored control bar; the actions render inline without it. */
   controlBar?: HTMLElement | null
 }) {
@@ -53,7 +56,15 @@ export function InterviewActivity({ sessionId, item, phase, busy, guided, evalua
   const [stage, setStage] = useState(0)
   const [stageSelections, setStageSelections] = useState<string[][]>([])
   const [inputMode, setInputMode] = useState<'text' | 'voice'>('text')
-  useEffect(() => { setSelected(initialValue(item)); setText(''); setStage(0); setStageSelections([]); setInputMode('text') }, [item])
+  const draftInitializedRef = useRef(false)
+  useEffect(() => {
+    draftInitializedRef.current = false
+    setSelected(initialValue(item))
+    setText('')
+    setStage(0)
+    setStageSelections([])
+    setInputMode('text')
+  }, [item])
 
   const asking = phase === 'asking'
   const disabled = !asking || busy
@@ -68,8 +79,14 @@ export function InterviewActivity({ sessionId, item, phase, busy, guided, evalua
   }
   const ready = answer()
   const submit = () => { const value = answer(); if (value && asking && !busy) onSubmit(value) }
-  const onDraftSource = useCallback((next: string) => setSource(next), [])
-  const setVoiceText = (next: string) => { setText(next); setInputMode('voice') }
+  const onDraftSource = useCallback((next: string) => {
+    setSource(next)
+    if (draftInitializedRef.current) onClearSubmitError?.()
+    else draftInitializedRef.current = true
+  }, [onClearSubmitError])
+  const updateSelected = (next: string[]) => { setSelected(next); onClearSubmitError?.() }
+  const updateText = (next: string) => { setText(next); onClearSubmitError?.() }
+  const setVoiceText = (next: string) => { setText(next); setInputMode('voice'); onClearSubmitError?.() }
 
   const continueStage = () => {
     const nextStage = stage + 1
@@ -92,6 +109,19 @@ export function InterviewActivity({ sessionId, item, phase, busy, guided, evalua
         ) : null}
       </div>
       <div className="interview-controls__main">
+        {asking && submitError ? (
+          <div className="interview-controls__error" role="alert">
+            <span>{submitError.message}</span>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => (submitError.kind === 'skip' ? onSkip() : submit())}
+              disabled={busy || (submitError.kind === 'submit' && !ready)}
+            >
+              Retry
+            </button>
+          </div>
+        ) : null}
         {asking ? (
           <>
             <button type="button" className="secondary-button" onClick={onSkip} disabled={busy}>Skip</button>
@@ -110,7 +140,7 @@ export function InterviewActivity({ sessionId, item, phase, busy, guided, evalua
       {item.code ? <CodeBlock className="interview-activity__code" source={item.code.source} language={item.code.language} /> : null}
 
       {item.format === 'choice' && item.question ? (
-        <ChoiceQuestion question={item.question} value={selected} onChange={setSelected} disabled={disabled} showPrompt={item.question.prompt !== item.interviewer} />
+        <ChoiceQuestion question={item.question} value={selected} onChange={updateSelected} disabled={disabled} showPrompt={item.question.prompt !== item.interviewer} />
       ) : null}
 
       {item.format === 'coding' ? (
@@ -118,11 +148,11 @@ export function InterviewActivity({ sessionId, item, phase, busy, guided, evalua
       ) : null}
 
       {item.format === 'factual' ? (
-        <FactualActivity value={text} onChange={setText} onSubmit={submit} disabled={disabled} voice={asking ? voiceInput?.(setVoiceText, text) : undefined} />
+        <FactualActivity value={text} onChange={updateText} onSubmit={submit} disabled={disabled} voice={asking ? voiceInput?.(setVoiceText, text) : undefined} />
       ) : null}
 
       {item.format === 'short-response' ? (
-        <ResponseActivity value={text} onChange={(next) => { setText(next) }} disabled={disabled} voice={asking ? voiceInput?.(setVoiceText, text) : undefined} />
+        <ResponseActivity value={text} onChange={updateText} disabled={disabled} voice={asking ? voiceInput?.(setVoiceText, text) : undefined} />
       ) : null}
 
       {item.format === 'design' ? (
@@ -135,14 +165,14 @@ export function InterviewActivity({ sessionId, item, phase, busy, guided, evalua
             <>
               <p className="interview-design__stage"><RichText text={stages[stage]!.interviewer} /></p>
               <ChoiceQuestion question={stages[stage]!.question} value={stageSelections[stage] ?? []} disabled={disabled} showPrompt={false}
-                onChange={(value) => setStageSelections((current) => { const next = [...current]; next[stage] = value; return next })} />
+                onChange={(value) => { setStageSelections((current) => { const next = [...current]; next[stage] = value; return next }); onClearSubmitError?.() }} />
               <div className="interview-design__continue">
                 <button type="button" className="secondary-button" disabled={disabled || !isQuestionAnswered(stages[stage]!.question, stageSelections[stage] ?? [])} onClick={continueStage}>Continue</button>
               </div>
             </>
           ) : null}
           {inWrapUp && item.wrapUp ? (
-            <ResponseActivity label={item.wrapUp.interviewer} value={text} onChange={setText} disabled={disabled} voice={asking ? voiceInput?.(setVoiceText, text) : undefined} />
+            <ResponseActivity label={item.wrapUp.interviewer} value={text} onChange={updateText} disabled={disabled} voice={asking ? voiceInput?.(setVoiceText, text) : undefined} />
           ) : null}
         </div>
       ) : null}
