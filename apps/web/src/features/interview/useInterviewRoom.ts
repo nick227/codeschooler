@@ -30,6 +30,7 @@ export function useInterviewRoom(sessionId: string) {
   const [loaded, setLoaded] = useState<Loaded>()
   const [error, setError] = useState<string>()
   const [submitError, setSubmitError] = useState<SubmitError>()
+  const [hintError, setHintError] = useState<string>()
   const [busy, setBusy] = useState(false)
   const stateRef = useRef<InterviewState>()
   const scriptRef = useRef<InterviewScript>()
@@ -44,6 +45,7 @@ export function useInterviewRoom(sessionId: string) {
     setLoaded(undefined)
     setError(undefined)
     setSubmitError(undefined)
+    setHintError(undefined)
     activeDurationRef.current = 0
     syncedLength.current = 0
     syncedDurationMs.current = 0
@@ -191,6 +193,7 @@ export function useInterviewRoom(sessionId: string) {
 
   useEffect(() => {
     setSubmitError(undefined)
+    setHintError(undefined)
   }, [item?.id])
 
   const evaluate = useCallback(async (input: InterviewResponseInput): Promise<InterviewEvaluation> => {
@@ -205,6 +208,7 @@ export function useInterviewRoom(sessionId: string) {
     const asked = state.askedAt[current.itemId]
     const currentItem = scriptRef.current ? itemFor(scriptRef.current, current) : undefined
     setSubmitError(undefined)
+    setHintError(undefined)
     setBusy(true)
     // Anonymous coding answers are checked here in the browser sandbox; signed-in
     // sessions are judged by the server's QuickJS authority instead.
@@ -249,8 +253,8 @@ export function useInterviewRoom(sessionId: string) {
   }, [local, sessionId])
 
   const actions = useMemo(() => ({
-    start: () => { setSubmitError(undefined); return apply({ type: 'start', at: now() }) },
-    request: (request: CandidateRequest) => apply({ type: 'request', request, at: now() }),
+    start: () => { setSubmitError(undefined); setHintError(undefined); return apply({ type: 'start', at: now() }) },
+    request: (request: CandidateRequest) => { setHintError(undefined); return apply({ type: 'request', request, at: now() }) },
     activity: (text: string) => apply({ type: 'activity', text, at: now() }),
     interviewerLine: (text: string) => apply({ type: 'interviewer-line', text, at: now() }),
     submit: (answer: AnswerLike) => respond(answer, false),
@@ -265,18 +269,19 @@ export function useInterviewRoom(sessionId: string) {
       if (!script.plan.options.hints) return void apply({ type: 'hint', hint: 'off', at: now() })
       const used = state.hintsUsed[current.itemId] ?? 0
       if (!target || used >= target.hintCount) return void apply({ type: 'hint', hint: 'none', at: now() })
+      setHintError(undefined)
       setBusy(true)
       try {
         const hint = await interviewApi.hint(current.itemId, used + 1)
         apply({ type: 'hint', hint: { text: hint.hint, remaining: hint.remaining }, at: now() })
       } catch {
-        apply({ type: 'activity', text: 'The hint could not be loaded. Try again.', at: now() })
+        setHintError('Could not load a hint. Try again.')
       } finally {
         setBusy(false)
       }
     },
-    next: async () => { setSubmitError(undefined); return finish(apply({ type: 'next', at: now() })) },
-    end: async () => { setSubmitError(undefined); return finish(apply({ type: 'end', at: now() })) },
+    next: async () => { setSubmitError(undefined); setHintError(undefined); return finish(apply({ type: 'next', at: now() })) },
+    end: async () => { setSubmitError(undefined); setHintError(undefined); return finish(apply({ type: 'end', at: now() })) },
   }), [apply, finish, respond])
 
   return {
@@ -284,6 +289,7 @@ export function useInterviewRoom(sessionId: string) {
     loaded,
     error,
     submitError,
+    hintError,
     busy,
     item,
     guided,

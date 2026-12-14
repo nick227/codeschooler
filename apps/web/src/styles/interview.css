@@ -397,8 +397,8 @@
 }
 
 .interview-conversation {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
   border-radius: var(--radius-md);
@@ -529,6 +529,7 @@
 }
 
 .interview-conversation__stream {
+  flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
   padding: var(--space-16);
@@ -537,11 +538,59 @@
 .interview-conversation__empty {
   margin: 0;
   color: var(--color-lede);
-  font-size: var(--text-14);
-  line-height: 1.5;
+  font-size: var(--text-15);
+  line-height: 1.58;
+}
+
+.interview-conversation__prompts {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  padding: var(--space-10) var(--space-16);
+  border-top: 1px solid var(--color-catalog-border);
+}
+
+.interview-conversation__error {
+  margin: 0;
+  width: 100%;
+  color: var(--color-error-text);
+  font-size: var(--text-13);
+}
+
+.interview-prompt-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 var(--space-10);
+  border: 1px solid var(--color-catalog-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  color: var(--color-catalog-text);
+  font: var(--weight-semibold) var(--text-13)/1 var(--font-body);
+  cursor: pointer;
+}
+
+.interview-prompt-chip:hover:not(:disabled) {
+  border-color: var(--blueprint);
+  background: var(--color-active-surface);
+  color: var(--blueprint);
+}
+
+.interview-prompt-chip:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+.interview-prompt-chip:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
 }
 
 .interview-conversation__participant {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: var(--space-10);
@@ -766,15 +815,16 @@
   padding: var(--space-16);
 }
 
-/* Transcript as a conversation: interviewer left, candidate right. */
+/* Transcript as a conversation: plain left-aligned interviewer text, candidate right bubble, restrained coach note. */
 .interview-transcript {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: var(--space-6);
+  gap: var(--space-8);
+  color: var(--ink);
   font-size: var(--text-15);
-  line-height: 1.5;
+  line-height: 1.58;
 }
 
 .interview-transcript li {
@@ -783,33 +833,54 @@
   gap: var(--space-4);
 }
 
-.interview-transcript li:has(.interview-transcript__speaker) { margin-top: var(--space-10); }
+.interview-transcript li:has(.interview-transcript__speaker) { margin-top: var(--space-14); }
 .interview-transcript li:first-child { margin-top: 0; }
 
 .interview-transcript__speaker {
   font-size: var(--text-13);
   font-weight: var(--weight-bold);
-  color: var(--color-catalog-muted);
+  color: var(--color-lede);
 }
 
 .interview-transcript__text {
-  max-width: 92%;
-  padding: var(--space-8) var(--space-12);
-  border-radius: 4px var(--radius-lg) var(--radius-lg) var(--radius-lg);
-  background: var(--color-idle-surface);
+  max-width: 100%;
   overflow-wrap: anywhere;
 }
 
 .interview-transcript .is-interviewer .interview-transcript__speaker { color: var(--blueprint); }
-
-.interview-transcript .is-candidate { justify-items: end; }
-.interview-transcript .is-candidate .interview-transcript__text {
-  border-radius: var(--radius-lg) 4px var(--radius-lg) var(--radius-lg);
-  background: var(--color-active-surface);
+.interview-transcript .is-interviewer .interview-transcript__text {
+  padding: 0;
+  background: transparent;
+  color: var(--ink);
 }
 
-.interview-transcript .is-coach .interview-transcript__speaker { color: var(--color-review-text); }
-.interview-transcript .is-coach .interview-transcript__text { border-left: 3px solid var(--color-review-border); border-radius: var(--radius-sm); background: var(--color-white); }
+.interview-transcript .is-candidate { justify-items: end; }
+.interview-transcript .is-candidate .interview-transcript__speaker { font-size: var(--text-12); }
+.interview-transcript .is-candidate .interview-transcript__text {
+  max-width: 88%;
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-md) 4px var(--radius-md) var(--radius-md);
+  background: var(--color-active-surface);
+  color: var(--ink);
+}
+
+.interview-transcript .is-coach .interview-transcript__speaker {
+  color: var(--color-review-text);
+  font-size: var(--text-12);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.interview-transcript .is-coach .interview-transcript__text {
+  max-width: 100%;
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--color-review-border);
+  border-left: 3px solid var(--color-review-text);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  color: var(--color-catalog-text);
+  font-size: var(--text-14);
+  line-height: 1.5;
+}
 
 .interview-transcript .is-event { justify-items: center; margin-block: var(--space-6); }
 .interview-transcript .is-event .interview-transcript__text { padding: 0; background: none; color: var(--color-catalog-muted); font-size: var(--text-13); text-align: center; }
@@ -1475,6 +1546,7 @@
   .interview-room__stage--meeting { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; }
   .interview-conversation__header { padding: var(--space-10) var(--space-12); }
   .interview-conversation__stream { max-height: 26vh; min-height: 96px; padding: var(--space-12); }
+  .interview-conversation__prompts { padding: var(--space-8) var(--space-12); }
   .interview-conversation__participant { padding: var(--space-8) var(--space-12); }
   .interview-settings-popover { right: var(--space-8); max-width: calc(100vw - 24px); }
   .interview-tile { padding: var(--space-12) var(--space-14); }

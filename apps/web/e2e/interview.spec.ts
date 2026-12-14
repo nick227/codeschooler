@@ -139,7 +139,20 @@ test.describe('Interview V2', () => {
     const answered: string[] = []
     for (let guard = 0; guard < 30; guard++) {
       if (await page.getByRole('heading', { name: 'Interview complete' }).isVisible()) break
+      const currentId = await page.locator('.interview-activity').getAttribute('data-item-id')
+      if (currentId && items.get(currentId)?.format === 'coding') {
+        const prompts = page.locator('.interview-conversation__prompts')
+        await expect(prompts.getByRole('button', { name: 'Clarify' })).toBeVisible()
+        await expect(prompts.getByRole('button', { name: 'Example' })).toBeVisible()
+        await expect(prompts.getByRole('button', { name: 'Constraints' })).toBeVisible()
+        await expect(prompts.getByRole('button', { name: /^Hint/ })).toBeVisible()
+        await expect(prompts.getByRole('button', { name: 'Repeat' })).toHaveCount(0)
+      }
       answered.push(await answerCurrent(page))
+      if (currentId && items.get(currentId)?.format === 'coding') {
+        await expect(page.locator('.interview-transcript')).not.toContainText('Ran the code')
+        await expect(page.locator('.interview-transcript')).not.toContainText('Submitted code')
+      }
       // Mock interviews defer the Coach to the review.
       await expect(page.locator('.interview-room__activity .interview-coach-label')).toHaveCount(0)
       await page.getByRole('button', { name: /^(Next|Finish interview)$/ }).click()
@@ -263,7 +276,8 @@ test.describe('Interview V2', () => {
     await page.keyboard.press('Escape')
     await expect(settingsDialog).toHaveCount(0)
 
-    await expect(page.locator('.interview-room__controls').getByRole('button', { name: 'Clarify' })).toBeVisible()
+    await expect(page.locator('.interview-conversation__prompts').getByRole('button', { name: 'Clarify' })).toBeVisible()
+    await expect(page.locator('.interview-room__controls').getByRole('button', { name: 'Clarify' })).toHaveCount(0)
     await expect(page.locator('.interview-room__controls').getByRole('button', { name: 'Submit', exact: true })).toBeVisible()
   })
 
@@ -285,6 +299,12 @@ test.describe('Interview V2', () => {
     const spoken = () => page.evaluate(() => (window as unknown as { __interviewFakeSpeech: { spoken: string[] } }).__interviewFakeSpeech.spoken)
     await expect.poll(async () => (await spoken()).join(' ')).toContain("Hi, I'm Alex")
     await expect(page.getByRole('button', { name: 'Mute interviewer' })).toBeVisible()
+
+    // Clarifying inserts the exchange into the conversation and speaks the interviewer's reply.
+    const beforeClarify = (await spoken()).length
+    await page.locator('.interview-conversation__prompts').getByRole('button', { name: 'Clarify' }).click()
+    await expect(page.locator('.interview-transcript')).toContainText('Could you clarify')
+    await expect.poll(async () => (await spoken()).length).toBeGreaterThan(beforeClarify)
 
     // Skip to the discussion question; choice and coding questions never offer voice.
     for (let guard = 0; guard < 10; guard++) {
