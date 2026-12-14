@@ -124,7 +124,12 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
     onLoaded: controller.onPreviewLoaded,
     onClose: () => setPreviewMode('docked'),
   })
-  const handlePreviewModeChange = (next: PreviewMode) => {
+  const handlePreviewModeChange = (next: PreviewMode | 'focus') => {
+    if (next === 'focus') {
+      const focused = detached.focusWindow()
+      setPreviewMode(focused ? 'detached' : 'docked')
+      return
+    }
     if (next === 'detached') {
       const opened = detached.openWindow()
       setPreviewMode(opened ? 'detached' : 'docked')
@@ -174,10 +179,11 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
             <select
               aria-label="Preview"
               value={previewMode}
-              onChange={(event) => handlePreviewModeChange(event.target.value as PreviewMode)}
+              onChange={(event) => handlePreviewModeChange(event.target.value as PreviewMode | 'focus')}
             >
               <option value="docked">Docked</option>
               <option value="detached">Separate window</option>
+              {previewMode === 'detached' ? <option value="focus">Bring window to front</option> : null}
               <option value="full">Full width</option>
               <option value="hidden">Hidden</option>
             </select>
