@@ -37,7 +37,8 @@ export function useWorkspaceController(challenge: PublicChallenge) {
   const sourceRef = useRef(initialSource(challenge))
   const activeChallengeIdRef = useRef(challenge.id)
   const hintPendingRef = useRef(false)
-  const hintLevelRef = useRef(0)
+  const storedHints = useRef(localDraftRepository.loadStudyHints(challenge.id, challenge.revision))
+  const hintLevelRef = useRef(Math.max(0, ...storedHints.current.map((hint) => hint.level)))
   const lastSettledEvalRef = useRef<EvaluationState>({ status: 'idle', seq: 0 })
   const [state, setState] = useState<WorkspaceViewState>(() => ({
     phase: 'editing',
@@ -48,9 +49,9 @@ export function useWorkspaceController(challenge: PublicChallenge) {
     outcomes: [],
     evaluation: { status: 'idle', seq: 0 },
     runtime: { visible: false, status: 'idle' },
-    hintLevel: 0,
-    hintsUsed: 0,
-    hints: [],
+    hintLevel: hintLevelRef.current,
+    hintsUsed: storedHints.current.length,
+    hints: storedHints.current,
     hintPending: false,
     saveStatus: 'idle',
   }))
@@ -552,9 +553,9 @@ export function useWorkspaceController(challenge: PublicChallenge) {
 
   const requestHint = useCallback(async (reveal = false) => {
     const isComplete = () => phaseRef.current === 'complete'
-    if (hintPendingRef.current || isComplete()) return
-    const currentLevel = hintLevelRef.current
-    if ((!reveal && currentLevel >= 3) || (reveal && currentLevel >= 4)) return
+    if (hintPendingRef.current || (isComplete() && !reveal)) return
+    const currentLevel = Math.max(0, ...state.hints.filter((hint) => hint.level < 4).map((hint) => hint.level))
+    if ((!reveal && currentLevel >= 3) || (reveal && state.hints.some((hint) => hint.level === 4))) return
 
     hintPendingRef.current = true
     setState((current) => ({ ...current, hintPending: true, hintError: undefined }))
@@ -570,16 +571,17 @@ export function useWorkspaceController(challenge: PublicChallenge) {
         userRequestedReveal: reveal,
       })
       if (!result) throw new Error('No hint response')
-      if (isComplete()) {
+      if (isComplete() && !reveal) {
         setState((current) => (current.hintPending ? { ...current, hintPending: false, hintError: undefined } : current))
         return
       }
       hintLevelRef.current = Math.max(hintLevelRef.current, result.level)
       setState((current) => {
-        if (current.phase === 'complete') {
+        if (current.phase === 'complete' && !reveal) {
           return { ...current, hintPending: false, hintError: undefined }
         }
         const nextHints = upsertRevealedHint(current.hints, { level: result.level, message: result.message })
+        localDraftRepository.saveStudyHints(challenge.id, challenge.revision, nextHints)
         return {
           ...current,
           hintLevel: Math.max(current.hintLevel, result.level),
@@ -600,7 +602,7 @@ export function useWorkspaceController(challenge: PublicChallenge) {
     } finally {
       hintPendingRef.current = false
     }
-  }, [assistantHint, challenge.id, state.outcomes, state.parseResult.diagnostic?.message, state.runtime.result?.error?.message])
+  }, [assistantHint, challenge.id, challenge.revision, state.hints, state.outcomes, state.parseResult.diagnostic?.message, state.runtime.result?.error?.message])
 
   const reset = useCallback(() => {
     persistBeforeAction()

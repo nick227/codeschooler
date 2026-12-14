@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from 'react'
+import { memo, useMemo } from 'react'
 import { CodeBlock, RichText } from '../../components/code'
 import {
   MAX_GUIDED_HINT_LEVEL,
@@ -33,105 +33,15 @@ const HintCard = memo(function HintCard({ hint }: { hint: RevealedHint }) {
   )
 })
 
-export function HintLadder({ state, onHint, onReveal }: {
+export function HintLadder({ state, onHint }: {
   state: WorkspaceViewState
   onHint: () => void
-  onReveal: () => void
 }) {
-  const [confirmReveal, setConfirmReveal] = useState(false)
-  const isComplete = state.phase === 'complete'
-  const hints = state.hints
-  const hintLevel = state.hintLevel
-  const nextLabel = hintLevel === 0 ? 'Show first hint' : 'Next hint'
-  const canRequestHint = hintLevel < MAX_GUIDED_HINT_LEVEL
-  const canRevealSolution = hintLevel >= MAX_GUIDED_HINT_LEVEL && hintLevel < SOLUTION_HINT_LEVEL
-
-  return (
-    <div className="hint-panel ui-stack">
-      {hints.length === 0 && !isComplete && (
-        <p className="rail-quiet">
-          Hints build step by step — from understanding the problem, to choosing an approach, to an explained solution.
-        </p>
-      )}
-
-      {hints.length > 0 && (
-        <ol className="hint-list" aria-live="polite" aria-label="Revealed hints">
-          {hints.map((hint) => (
-            <HintCard key={hint.level} hint={hint} />
-          ))}
-        </ol>
-      )}
-
-      {!isComplete && state.hintError && (
-        <p className="hint-error" role="alert">
-          {state.hintError}
-        </p>
-      )}
-
-      {isComplete && hints.length === 0 && (
-        <p className="rail-empty">Activity complete — you solved this without hints.</p>
-      )}
-      {isComplete && hints.length > 0 && (
-        <p className="rail-quiet">Activity complete — no further hints needed.</p>
-      )}
-
-      {!isComplete && (
-        <div className="hint-actions ui-stack">
-          {canRequestHint && (
-            <div className="ui-cluster">
-              <button
-                type="button"
-                className="text-button"
-                disabled={state.hintPending}
-                onClick={onHint}
-              >
-                {nextLabel}
-              </button>
-            </div>
-          )}
-
-          {canRevealSolution && !confirmReveal && (
-            <div className="ui-cluster">
-              <button
-                type="button"
-                className="text-button danger-text"
-                disabled={state.hintPending}
-                onClick={() => setConfirmReveal(true)}
-              >
-                Show worked solution
-              </button>
-            </div>
-          )}
-
-          {canRevealSolution && confirmReveal && (
-            <div className="hint-confirm ui-stack" role="region" aria-label="Confirm worked solution reveal">
-              <p className="rail-quiet">
-                Showing the worked solution ends eligibility for a no-solution award on this attempt. You can still complete the challenge.
-              </p>
-              <div className="ui-cluster">
-                <button
-                  type="button"
-                  className="text-button danger-text"
-                  disabled={state.hintPending}
-                  onClick={() => {
-                    setConfirmReveal(false)
-                    onReveal()
-                  }}
-                >
-                  Show solution
-                </button>
-                <button
-                  type="button"
-                  className="text-button"
-                  onClick={() => setConfirmReveal(false)}
-                >
-                  Not yet
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  )
+  const hints = state.hints.filter((hint) => hint.level < SOLUTION_HINT_LEVEL)
+  return <div className="hint-panel ui-stack">
+    <p className="rail-quiet">Hints support your own approach. For the complete implementation and explanation, open Solution.</p>
+    {hints.length > 0 && <ol className="hint-list" aria-live="polite" aria-label="Revealed hints">{hints.map((hint) => <HintCard key={hint.level} hint={hint} />)}</ol>}
+    {state.hintError && <p className="hint-error" role="alert">{state.hintError}</p>}
+    {Math.max(0, ...hints.map((hint) => hint.level)) < MAX_GUIDED_HINT_LEVEL && <button type="button" className="text-button" disabled={state.hintPending} onClick={onHint}>{hints.length ? 'Next hint' : 'Show first hint'}</button>}
+  </div>
 }

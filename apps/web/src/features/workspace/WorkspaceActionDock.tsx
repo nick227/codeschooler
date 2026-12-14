@@ -1,7 +1,6 @@
-import { Link } from 'react-router-dom'
 import type { WorkspaceViewState } from './workspace.types'
 
-export function WorkspaceActionDock({ state, continueTo, onRun, onCheck }: {
+export function WorkspaceActionDock({ state, onRun, onCheck }: {
   state: WorkspaceViewState
   freshRun?: boolean
   allPassed?: boolean
@@ -23,7 +22,7 @@ export function WorkspaceActionDock({ state, continueTo, onRun, onCheck }: {
           type="button"
           className="action-btn secondary-button"
           onClick={onRun}
-          disabled={running || checking || isComplete}
+          disabled={running || checking}
           title="Run (Ctrl or Command + Enter)"
         >
           <span aria-hidden="true">▶</span> {running ? 'Running…' : 'Run'}
@@ -43,27 +42,7 @@ export function WorkspaceActionDock({ state, continueTo, onRun, onCheck }: {
             {checking ? 'Submitting…' : 'Submit'}
           </button>
         )}
-        {isComplete ? (
-          <Link
-            id="next-challenge-btn"
-            className="primary-button next-btn action-btn"
-            to={continueTo}
-            aria-label="Continue to next lesson"
-          >
-            Next <span aria-hidden="true">→</span>
-          </Link>
-        ) : (
-          <button
-            id="next-challenge-btn"
-            type="button"
-            className="primary-button next-btn action-btn"
-            disabled
-            title="Complete this challenge to continue"
-            aria-label="Next challenge — complete this challenge first"
-          >
-            Next <span aria-hidden="true">→</span>
-          </button>
-        )}
+
       </div>
     </div>
   )
