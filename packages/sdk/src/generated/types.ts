@@ -1112,6 +1112,7 @@ export interface components {
             id: string;
             revision: number;
             prompt: string;
+            code?: components["schemas"]["CodeSnippet"];
             skills: string[];
             /** @enum {string} */
             type: "multiple-choice" | "multiple-select" | "predict-output" | "identify-bug" | "choose-better-implementation" | "true-false" | "ordering" | "matching";
@@ -1402,7 +1403,8 @@ export interface components {
             left?: components["schemas"]["InterviewOption"][];
             right?: components["schemas"]["InterviewOption"][];
         };
-        InterviewCode: {
+        /** @description A program shown as a read-only code block, shared by Knowledge questions and Interview items. The prompt stays conversational and refers to it; the source keeps its lines and indentation. */
+        CodeSnippet: {
             language: string;
             source: string;
         };
@@ -1416,7 +1418,7 @@ export interface components {
             subjects: string[];
             estMinutes: number;
             interviewer: string;
-            code?: components["schemas"]["InterviewCode"];
+            code?: components["schemas"]["CodeSnippet"];
             question?: components["schemas"]["InterviewQuestion"];
             challenge?: components["schemas"]["Challenge"];
             stages?: {

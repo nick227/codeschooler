@@ -2,6 +2,7 @@ import { FormEvent, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { AppShell } from '../../components/AppShell'
+import { CodeBlock, RichText } from '../../components/code'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { ModuleCompleteScreen } from '../completion/ModuleCompleteScreen'
 import { modeItemWorkspacePath, nextModeItemId } from '../completion/resolveModuleContinue'
@@ -9,7 +10,7 @@ import { localDraftRepository } from '../workspace/persistence/LocalDraftReposit
 import { localTelemetryRepository } from '../workspace/persistence/LocalTelemetryRepository'
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3001'
-type Question = { id: string; revision: number; type: string; prompt: string; skills: string[]; options?: Array<{ id: string; label: string }> }
+type Question = { id: string; revision: number; type: string; prompt: string; code?: { language: string; source: string }; skills: string[]; options?: Array<{ id: string; label: string }> }
 type Quiz = { id: string; revision: number; title: string; description: string; purpose: 'knowledge' | 'concept-check'; evidenceSequenceId?: string; questions: Question[] }
 
 interface CheckedAnswer {
@@ -182,13 +183,15 @@ export function KnowledgeQuizPage() {
             return (
               <fieldset key={question.id} className={isChecked ? (checkedAns?.correct ? 'quiz-question-passed' : 'quiz-question-failed') : ''}>
                 <legend>
-                  {question.prompt}
+                  <RichText text={question.prompt} />
                   {isChecked && (
                     <span className={`quiz-badge ${checkedAns?.correct ? 'badge-correct' : 'badge-incorrect'}`}>
                       {checkedAns?.correct ? '✓ Correct' : '✕ Incorrect'}
                     </span>
                   )}
                 </legend>
+
+                {question.code ? <CodeBlock className="quiz-question__code" source={question.code.source} language={question.code.language} /> : null}
 
                 <div className="quiz-options ui-stack">
                   {options.map((option) => {
@@ -205,7 +208,7 @@ export function KnowledgeQuizPage() {
                           checked={isSelected}
                           onChange={(e) => setSelectedAnswers((prev) => ({ ...prev, [question.id]: e.target.value }))}
                         />
-                        <span>{option.label}</span>
+                        <span><RichText text={option.label} /></span>
                       </label>
                     )
                   })}
@@ -214,7 +217,7 @@ export function KnowledgeQuizPage() {
                 {checkedAns?.explanation && (
                   <div className="quiz-explanation-box">
                     <strong>Explanation:</strong>
-                    <p>{checkedAns.explanation}</p>
+                    <div className="quiz-explanation-box__text"><RichText text={checkedAns.explanation} /></div>
                   </div>
                 )}
               </fieldset>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useInterviewAssessment, useRequestInterviewAssessment, type InterviewAssessment } from '@code-trainer/sdk'
+import { RichText } from '../../components/code'
 import { allowanceText } from './allowance'
 
 const ASPECT = { approach: 'Approach', 'edge-cases': 'Edge cases', readability: 'Readability' } as const
@@ -8,7 +9,8 @@ const ASPECT = { approach: 'Approach', 'edge-cases': 'Edge cases', readability: 
 /**
  * Personalized feedback on a completed, saved interview (docs/27 §7). One
  * explicit request; the deterministic review above never depends on it, and
- * when AI is off nothing here is shown.
+ * when AI is off nothing here is shown. Model-written notes go through
+ * RichText, so `inline code` and ```fenced``` blocks render as code.
  */
 export function PersonalFeedback({ sessionId }: { sessionId: string }) {
   const state = useInterviewAssessment(sessionId, true)
@@ -45,7 +47,7 @@ export function PersonalFeedback({ sessionId }: { sessionId: string }) {
 }
 
 function List({ title, items }: { title: string; items: string[] }) {
-  return items.length ? <div><h4>{title}</h4><ul>{items.map((item, index) => <li key={index}>{item}</li>)}</ul></div> : null
+  return items.length ? <div><h4>{title}</h4><ul>{items.map((item, index) => <li key={index}><RichText text={item} /></li>)}</ul></div> : null
 }
 
 function Feedback({ assessment }: { assessment: InterviewAssessment }) {
@@ -65,15 +67,15 @@ function Feedback({ assessment }: { assessment: InterviewAssessment }) {
       ) : null}
       {assessment.answers.map((answer) => (
         <article key={answer.itemId} className="interview-ai-feedback__item">
-          <h3>{answer.question}</h3>
+          <h3><RichText text={answer.question} /></h3>
           {answer.strengths.length ? (
-            <div><h4>What worked</h4><ul>{answer.strengths.map((entry, index) => <li key={index}><strong>{entry.criterion}.</strong> {entry.note}<blockquote>{entry.quote}</blockquote></li>)}</ul></div>
+            <div><h4>What worked</h4><ul>{answer.strengths.map((entry, index) => <li key={index}><strong>{entry.criterion}.</strong> <RichText text={entry.note} /><blockquote>{entry.quote}</blockquote></li>)}</ul></div>
           ) : null}
           {answer.gaps.length ? (
-            <div><h4>What was missing</h4><ul>{answer.gaps.map((entry, index) => <li key={index}><strong>{entry.criterion}.</strong> {entry.note}</li>)}</ul></div>
+            <div><h4>What was missing</h4><ul>{answer.gaps.map((entry, index) => <li key={index}><strong>{entry.criterion}.</strong> <RichText text={entry.note} /></li>)}</ul></div>
           ) : null}
           {answer.misconceptions.length ? (
-            <div><h4>Worth correcting</h4><ul>{answer.misconceptions.map((entry, index) => <li key={index}><blockquote>{entry.quote}</blockquote>{entry.correction}</li>)}</ul></div>
+            <div><h4>Worth correcting</h4><ul>{answer.misconceptions.map((entry, index) => <li key={index}><blockquote>{entry.quote}</blockquote><RichText text={entry.correction} /></li>)}</ul></div>
           ) : null}
           <List title="Try next time" items={answer.suggestions} />
           <List title="Other approaches" items={answer.alternatives} />
@@ -83,7 +85,7 @@ function Feedback({ assessment }: { assessment: InterviewAssessment }) {
         <article key={entry.itemId} className="interview-ai-feedback__item">
           <h3>{entry.task}</h3>
           <p className="interview-muted">Code review. Whether it works comes only from the checks above.</p>
-          <ul>{entry.comments.map((comment, index) => <li key={index}><strong>{ASPECT[comment.aspect]}.</strong> {comment.note}</li>)}</ul>
+          <ul>{entry.comments.map((comment, index) => <li key={index}><strong>{ASPECT[comment.aspect]}.</strong> <RichText text={comment.note} /></li>)}</ul>
         </article>
       ))}
       {assessment.nextSteps.length ? (

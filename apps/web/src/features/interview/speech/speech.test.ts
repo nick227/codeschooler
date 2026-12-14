@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BrowserSpeechInput } from './browser'
-import { speechChunks } from './chunking'
+import { speakableText, speechChunks } from './chunking'
 
 type Handlers = { onresult: ((event: unknown) => void) | null; onerror: ((event: { error: string }) => void) | null; onend: (() => void) | null }
 
@@ -33,6 +33,17 @@ describe('speech chunking', () => {
     const long = speechChunks(`${'word '.repeat(120)}end.`)
     expect(long.length).toBeGreaterThan(1)
     expect(long.every((chunk) => chunk.length <= 220)).toBe(true)
+  })
+
+  it('never reads a program aloud but keeps short programming terms', () => {
+    expect(speakableText('What does this print? `function add(a, b) { return a + b; } console.log(add(2, 3));`')).toBe('What does this print? (see the code on screen)')
+    expect(speakableText('Use `map`, not `forEach`, and check `items.length`.')).toBe('Use map, not forEach, and check items.length.')
+    expect(speakableText('Return `null` when `if (!input) return;` applies.')).toBe('Return null when if (!input) return; applies.')
+    expect(speakableText('Long: `Promise.resolve("hi").then((value) => console.log(value));`')).toBe('Long: (see the code on screen)')
+  })
+
+  it('stops at a code block cut off before its closing fence', () => {
+    expect(speakableText('Here is a fix: ```js\nconst a = 1;\nconst b = 2;')).toBe('Here is a fix: (see the code on screen)')
   })
 })
 

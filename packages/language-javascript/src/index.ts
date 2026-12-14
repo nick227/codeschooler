@@ -17,3 +17,5 @@ export type {
   ValueSnapshot,
 } from './types'
 export { DEFAULT_RUNTIME_MANIFEST } from './types'
+export { splitProse, isEmbeddedProgram, findEmbeddedPrograms } from './inlineCode'
+export type { ProseSegment } from './inlineCode'

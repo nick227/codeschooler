@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import type { InterviewQuestionData } from '@code-trainer/sdk'
-import { RichText } from './RichText'
+import { RichText } from '../../../components/code'
 
 /**
  * Selection renderer for every Knowledge question type, reused by choice,
@@ -15,7 +15,7 @@ export function ChoiceQuestion({ question, value, onChange, disabled, showPrompt
   showPrompt?: boolean
 }) {
   const name = useId()
-  const prompt = showPrompt ? <p className="interview-question__prompt"><RichText text={question.prompt} /></p> : null
+  const prompt = showPrompt ? <div className="interview-question__prompt"><RichText text={question.prompt} /></div> : null
 
   if (question.type === 'true-false') {
     return (
