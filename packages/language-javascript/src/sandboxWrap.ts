@@ -114,7 +114,7 @@ const console = {
 `
 }
 
-function probeStatements(prefix: string, probes: string[], awaitProbes: boolean, maxOutputBytes: number): string {
+function probeStatements(prefix: string, probes: string[], maxOutputBytes: number): string {
   const n = (name: string) => `${prefix}${name}`
   const probeLimit = Math.min(4096, maxOutputBytes)
   return probes
@@ -125,18 +125,8 @@ function probeStatements(prefix: string, probes: string[], awaitProbes: boolean,
         ${n('activeSink')} = ${n('probeSink')};
         try {
           let ${n('probeValue')} = ${expr};
-          ${awaitProbes
-            ? `if (${n('probeValue')} && typeof ${n('probeValue')}.then === "function") { ${n('probeValue')} = await ${n('probeValue')}; }
-          ${n('probes')}[${JSON.stringify(expr)}] = ${n('makeProbeSuccess')}(${n('probeValue')}, ${n('probeSink')});`
-            : `if (${n('probeValue')} && typeof ${n('probeValue')}.then === "function") {
-            ${n('probes')}[${JSON.stringify(expr)}] = { ok: false, error: "Promise did not settle before the time limit" };
-            ${n('probeValue')}.then(
-              (${n('settled')}) => { ${n('probes')}[${JSON.stringify(expr)}] = ${n('makeProbeSuccess')}(${n('settled')}, ${n('probeSink')}); },
-              (${n('rejected')}) => { ${n('probes')}[${JSON.stringify(expr)}] = ${n('makeProbeFailure')}(${n('rejected')}, ${n('probeSink')}); },
-            );
-          } else {
-            ${n('probes')}[${JSON.stringify(expr)}] = ${n('makeProbeSuccess')}(${n('probeValue')}, ${n('probeSink')});
-          }`}
+          if (${n('probeValue')} && typeof ${n('probeValue')}.then === "function") { ${n('probeValue')} = await ${n('probeValue')}; }
+          ${n('probes')}[${JSON.stringify(expr)}] = ${n('makeProbeSuccess')}(${n('probeValue')}, ${n('probeSink')});
         } catch (${n('probeErr')}) {
           ${n('probes')}[${JSON.stringify(expr)}] = ${n('makeProbeFailure')}(${n('probeErr')}, ${n('probeSink')});
         } finally {
@@ -177,7 +167,7 @@ const ${n('learnerLogs')} = ${n('learnerSink')}.logs.slice();
 const ${n('learnerOutputTruncated')} = ${n('learnerSink')}.truncated;
 ${n('activeSink')} = ${n('discardedSink')};
 const ${n('probes')} = {};
-${probeStatements(prefix, probeExpressions, true, maxOutputBytes)}
+${probeStatements(prefix, probeExpressions, maxOutputBytes)}
 return { logs: ${n('learnerLogs')}, probes: ${n('probes')}, outputTruncated: ${n('learnerOutputTruncated')} };
 } catch (${n('runtimeErr')}) {
   ${n('activeSink')} = ${n('discardedSink')};
@@ -193,10 +183,10 @@ return { logs: ${n('learnerLogs')}, probes: ${n('probes')}, outputTruncated: ${n
 }
 
 /**
- * QuickJS sync host — nonce-prefixed locals; no await (isolate is sync).
- * Evaluate as `(function () { ${program} })()`. Promise-valued probes record
- * their settled value once the host drains pending jobs
- * (`runtime.executePendingJobs`) before dumping the returned object.
+ * QuickJS sync host — source runs once, then an ordered async probe driver
+ * mutates the returned object as the host drains pending jobs. Synchronous
+ * probes finish immediately. The private pending flag prevents an unresolved
+ * promise from silently skipping the remaining checks or allowing completion.
  */
 export function buildSyncProgram(source: string, probeExpressions: string[], options: SandboxWrapOptions & { localPrefix: string }): string {
   const maxOutputBytes = clampBytes(options.maxOutputBytes)
@@ -212,8 +202,16 @@ const ${n('learnerLogs')} = ${n('learnerSink')}.logs.slice();
 const ${n('learnerOutputTruncated')} = ${n('learnerSink')}.truncated;
 ${n('activeSink')} = ${n('discardedSink')};
 const ${n('probes')} = {};
-${probeStatements(prefix, probeExpressions, false, maxOutputBytes)}
-return { logs: ${n('learnerLogs')}, probes: ${n('probes')}, outputTruncated: ${n('learnerOutputTruncated')} };
+const ${n('result')} = { logs: ${n('learnerLogs')}, probes: ${n('probes')}, outputTruncated: ${n('learnerOutputTruncated')}, probesPending: true };
+(async () => {
+  ${probeStatements(prefix, probeExpressions, maxOutputBytes)}
+  delete ${n('result')}.probesPending;
+})().catch((${n('driverErr')}) => {
+  ${n('activeSink')} = ${n('discardedSink')};
+  ${n('result')}.runtimeError = ${n('formatErrorMessage')}(${n('driverErr')}, true);
+  delete ${n('result')}.probesPending;
+});
+return ${n('result')};
 } catch (${n('runtimeErr')}) {
   ${n('activeSink')} = ${n('discardedSink')};
   return {

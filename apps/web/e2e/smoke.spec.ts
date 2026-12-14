@@ -96,8 +96,8 @@ test('DOM runtime uses an opaque sandbox, CSP, caps, and tears down', async ({ p
   }, runnerUrl)
   expect(result.execution.success, JSON.stringify(result)).toBe(true)
   expect(result.execution.logs).toEqual(['true undefined undefined undefined', 'TypeError'])
-  expect(result.frames.some((frame) => frame.sandbox === 'allow-scripts')).toBe(true)
-  expect(result.frames.some((frame) => frame.srcdoc.includes("default-src 'none'"))).toBe(true)
+  expect(result.frames.some((frame) => frame.sandbox === 'allow-scripts allow-forms')).toBe(true)
+  expect(result.frames.some((frame) => frame.srcdoc.includes("default-src 'none'") && frame.srcdoc.includes("form-action 'none'"))).toBe(true)
   expect(result.remaining).toBe(0)
 })
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildDomSandboxDocument } from '../domRunner'
+import { buildDomSandboxDocument, DOM_SANDBOX_FLAGS } from '../domRunner'
 
 describe('DOM sandbox document', () => {
   it('defaults to a restrictive CSP and safely embeds learner source', () => {
@@ -11,6 +11,9 @@ describe('DOM sandbox document', () => {
     expect(html).toContain("script-src 'unsafe-inline' 'unsafe-eval'")
     expect(html).toContain("connect-src 'none'")
     expect(html).toContain("object-src 'none'")
+    expect(html).toContain("form-action 'none'")
+    expect(DOM_SANDBOX_FLAGS).toBe('allow-scripts allow-forms')
+    expect(DOM_SANDBOX_FLAGS).not.toContain('allow-same-origin')
     expect(html).not.toContain('</script><script>parent.hacked')
     expect(html).toContain('\\u003c/script\\u003e')
   })

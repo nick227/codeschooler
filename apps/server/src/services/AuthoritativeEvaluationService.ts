@@ -62,13 +62,23 @@ export class AuthoritativeEvaluationService {
         evaluated.value.dispose()
         return this.resultForFailure(timedOut ? 'Execution timed out' : String(error?.message ?? error), timedOut, timeoutMs)
       }
+      // An interrupted promise job may reject rather than escape the queue.
+      // The single attempt deadline still applies to the entire probe driver.
+      if (Date.now() >= deadline) {
+        evaluated.value.dispose()
+        return this.resultForFailure('Execution timed out', true, timeoutMs)
+      }
       const dumped = context.dump(evaluated.value) as {
         logs?: string[]
         probes?: ExecutionResult['probes']
         outputTruncated?: boolean
         runtimeError?: string
+        probesPending?: boolean
       }
       evaluated.value.dispose()
+      if (dumped.probesPending) {
+        return this.resultForFailure('Probe promise did not settle; remaining checks were not run', false, Math.max(0, timeoutMs - (deadline - Date.now())))
+      }
       const execution: ExecutionResult = {
         success: dumped.runtimeError === undefined,
         logs: dumped.logs ?? [],
