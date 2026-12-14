@@ -27,6 +27,16 @@ lessons:
             // Return player.name + ": " + formatScore(player.score)
           }
         skills: [javascript.system_design_utility, javascript.functions, javascript.strings, javascript.objects]
+        references:
+          - title: Functional Decomposition via Helper Functions
+            summary: Splitting a sub-task into a dedicated helper function isolates formatting or validation rules behind a clear name and keeps the caller focused on high-level orchestration.
+            relevance: 'Extracting score zero-padding into `formatScore(score)` lets `formatPlayer(player)` combine `player.name` and the formatted score without mixing padding conditionals into the outer string assembly.'
+          - title: 'Leading-Zero Padding (`score < 10` or `String.prototype.padStart`)'
+            summary: 'Single-digit numbers can be coerced with `String(score)` and normalized to two characters using a `< 10` guard (`"0" + score`) or `String(score).padStart(2, "0")`.'
+            relevance: '`formatScore(score)` must turn `7` into `"07"` while leaving multi-digit values like `12` as `"12"`.'
+          - title: 'Object Property Access (`player.name`, `player.score`)'
+            summary: Dot notation reads named fields from a parameter object so a single record argument can carry multiple related attributes into a function.
+            relevance: '`formatPlayer(player)` reads `player.name` and passes `player.score` into `formatScore` to assemble the `"Name: SCORE"` output.'
         level: 12
         difficultyScore: 40
         tags: [design, decomposition]
@@ -39,13 +49,36 @@ lessons:
           - {type: functionReturns, name: formatPlayer, args: [{ name: "Ada", score: 7 }], value: "Ada: 07"}
         hints:
           - level: 1
-            message: formatScore should handle the padding rule by itself.
+            message: >-
+              Implement `formatScore(score)` to left-pad single-digit scores (`0`–`9`) with a leading
+              `"0"`, and `formatPlayer(player)` to return `"Name: SCORE"` using that helper. Extracting
+              formatting rules into a helper keeps `formatPlayer` focused on assembling the record.
           - level: 2
-            message: 'if (score < 10) return "0" + score;'
+            message: >-
+              In `formatScore(score)`, return `"0" + score` when `score < 10` and `String(score)`
+              otherwise (or `String(score).padStart(2, "0")`). In `formatPlayer(player)`, concatenate
+              `player.name + ": " + formatScore(player.score)`.
           - level: 3
-            message: formatPlayer should call formatScore.
+            message: |
+              Implement the two-digit padding rule in `formatScore` and call it from `formatPlayer`:
+              ```js
+              function formatScore(score) {
+                if (score < 10) return "0" + ___;
+                return String(___);
+              }
+
+              function formatPlayer(player) {
+                return player.name + ": " + ___;
+              }
+              ```
           - level: 4
             message: |
+              Isolating zero-padding inside `formatScore` converts `7` to `"07"` while passing `12`
+              through `String(score)` as `"12"`. `formatPlayer` delegates formatting to
+              `formatScore(player.score)` so `{ name: "Ada", score: 7 }` becomes `"Ada: 07"` without
+              duplicating padding logic.
+
+              ```js
               function formatScore(score) {
                 if (score < 10) return "0" + score;
                 return String(score);
@@ -54,6 +87,7 @@ lessons:
               function formatPlayer(player) {
                 return player.name + ": " + formatScore(player.score);
               }
+              ```
         reward: {xp: 40}
         requiresRun: false
         runtime: &workerRuntime
@@ -116,6 +150,16 @@ lessons:
             return [next.score, state.score, next !== state];
           }
         skills: [javascript.system_design_utility, javascript.objects, javascript.functions, javascript.es6_destructuring]
+        references:
+          - title: 'Shallow Object Cloning with Spread (`{ ...state }`)'
+            summary: Object spread syntax copies all enumerable own properties of an existing object into a brand-new object reference.
+            relevance: 'Returning `{ ...state, score: state.score + points }` preserves fields like `name` while ensuring `next !== state` is `true` and the original `state.score` stays untouched.'
+          - title: Property Override Order in Object Literals
+            summary: 'When an explicit key appears after `...state` in an object literal, the later key overwrites the copied property value in the newly created object.'
+            relevance: 'Placing `score: state.score + points` after `...state` updates only `score` in the returned state instead of mutating `state.score` in place.'
+          - title: Pure State Transition Functions
+            summary: 'A pure state updater computes the next state from `(state, delta)` and returns a new value rather than modifying shared references.'
+            relevance: '`demoBump()` checks that `state.score` remains `10` after `bumpScore(state, 5)` returns a separate object with `score: 15`.'
         level: 12
         difficultyScore: 45
         tags: [design, state, immutability]
@@ -127,13 +171,33 @@ lessons:
           - {type: functionReturns, name: bumpScore, args: [{ name: "Lin", score: 0 }, 3], value: { name: "Lin", score: 3 }}
         hints:
           - level: 1
-            message: Build a new object instead of assigning state.score.
+            message: >-
+              Complete `bumpScore(state, points)` so it returns a brand-new object with `score` increased
+              by `points` while leaving the original `state` unchanged. Returning a new object instead of
+              mutating in place prevents aliasing bugs when callers compare old and new snapshots.
           - level: 2
-            message: "return { ...state, score: state.score + points };"
+            message: >-
+              Use object spread `{ ...state, score: state.score + points }` so all other properties (such
+              as `name`) are copied onto a fresh object reference and `score` is overridden after the
+              spread.
           - level: 3
-            message: Keep other properties like name unchanged.
+            message: |
+              Shallow-clone `state` with spread and override `score` with the updated total:
+              ```js
+              function bumpScore(state, points) {
+                return {
+                  ...state,
+                  score: ___,
+                };
+              }
+              ```
           - level: 4
             message: |
+              Placing `score: state.score + points` after `...state` overwrites `score` only on the newly
+              allocated object while preserving `name` and leaving the caller's `state` untouched. As a
+              result, `demoBump()` sees `[15, 10, true]` (`next !== state`).
+
+              ```js
               function bumpScore(state, points) {
                 return {
                   ...state,
@@ -146,6 +210,7 @@ lessons:
                 const next = bumpScore(state, 5);
                 return [next.score, state.score, next !== state];
               }
+              ```
         reward: {xp: 45}
         requiresRun: false
         runtime: *workerRuntime
@@ -217,6 +282,13 @@ lessons:
             // Compose increment(double(n))
           }
         skills: [javascript.system_design_utility, javascript.functions]
+        references:
+          - title: 'Nested Function Composition (`f(g(x))`)'
+            summary: Passing the return value of an inner function directly as the argument to an outer function chains two transformations without duplicating either calculation.
+            relevance: '`doubleThenIncrement(n)` calls `double(n)` first and feeds its return value into `increment(...)` so `3` becomes `6` and then `7`.'
+          - title: Order of Evaluation in Function Composition
+            summary: 'In `outer(inner(x))`, `inner` executes first because its output is needed before `outer` can run, and non-commutative operations produce different results if swapped.'
+            relevance: 'Calling `increment(double(n))` rather than `double(increment(n))` is required so `n = 3` returns `7` instead of `8` and `n = 0` returns `1` instead of `2`.'
         level: 12
         difficultyScore: 30
         tags: [design, composition]
@@ -227,13 +299,30 @@ lessons:
           - {type: functionReturns, name: doubleThenIncrement, args: [0], value: 1}
         hints:
           - level: 1
-            message: Call double first, then pass that result to increment.
+            message: >-
+              Complete `doubleThenIncrement(n)` by composing the provided `double` and `increment` helpers
+              so it applies `double` first and `increment` second. Composing small pure functions reuses
+              existing logic instead of reimplementing arithmetic inline.
           - level: 2
-            message: "return increment(double(n));"
+            message: >-
+              Pass the result of `double(n)` directly as the argument to `increment(...)`. Because
+              composition of non-commutative steps depends on order, `double` must be the inner call and
+              `increment` the outer call.
           - level: 3
-            message: Do not reimplement the math inline if you can reuse the helpers.
+            message: |
+              Chain `double(n)` into `increment(...)` inside `doubleThenIncrement`:
+              ```js
+              function doubleThenIncrement(n) {
+                return increment(___);
+              }
+              ```
           - level: 4
             message: |
+              Evaluating `increment(double(n))` runs `double(n)` first (`3 -> 6`) and passes its output to
+              `increment` (`6 -> 7`), whereas swapping the order would yield `double(increment(3)) === 8`.
+              Zero (`0`) cleanly returns `0 * 2 + 1 = 1`.
+
+              ```js
               function double(n) {
                 return n * 2;
               }
@@ -245,6 +334,7 @@ lessons:
               function doubleThenIncrement(n) {
                 return increment(double(n));
               }
+              ```
         reward: {xp: 30}
         requiresRun: false
         runtime: *workerRuntime

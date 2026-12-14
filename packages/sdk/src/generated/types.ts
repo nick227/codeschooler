@@ -998,7 +998,38 @@ export interface components {
             /** @enum {string} */
             role: "guided-practice" | "transfer";
         };
+        ChallengeReference: {
+            title: string;
+            summary: string;
+            relevance?: string;
+        };
         Challenge: {
+            id: string;
+            revision: number;
+            /** @enum {string} */
+            language: "javascript";
+            title: string;
+            instruction: string;
+            starterCode: string;
+            skills: string[];
+            references?: components["schemas"]["ChallengeReference"][];
+            level?: number;
+            difficultyScore?: number;
+            tags?: string[];
+            /** @enum {string} */
+            guidance: "guided" | "supported" | "independent";
+            checks: components["schemas"]["ChallengeCheck"][];
+            reward: {
+                xp: number;
+                firstPassBonusXp?: number;
+                lowHintBonusXp?: number;
+            };
+            requiresRun: boolean;
+            runtime: components["schemas"]["RuntimeManifest"];
+            evidence?: components["schemas"]["LearningEvidence"];
+        };
+        /** @description Learner-safe Challenge projection for Interview mode; omits Learn-mode references. */
+        InterviewChallenge: {
             id: string;
             revision: number;
             /** @enum {string} */
@@ -1112,6 +1143,7 @@ export interface components {
             id: string;
             revision: number;
             prompt: string;
+            code?: components["schemas"]["CodeSnippet"];
             skills: string[];
             /** @enum {string} */
             type: "multiple-choice" | "multiple-select" | "predict-output" | "identify-bug" | "choose-better-implementation" | "true-false" | "ordering" | "matching";
@@ -1402,7 +1434,8 @@ export interface components {
             left?: components["schemas"]["InterviewOption"][];
             right?: components["schemas"]["InterviewOption"][];
         };
-        InterviewCode: {
+        /** @description A program shown as a read-only code block, shared by Knowledge questions and Interview items. The prompt stays conversational and refers to it; the source keeps its lines and indentation. */
+        CodeSnippet: {
             language: string;
             source: string;
         };
@@ -1416,9 +1449,9 @@ export interface components {
             subjects: string[];
             estMinutes: number;
             interviewer: string;
-            code?: components["schemas"]["InterviewCode"];
+            code?: components["schemas"]["CodeSnippet"];
             question?: components["schemas"]["InterviewQuestion"];
-            challenge?: components["schemas"]["Challenge"];
+            challenge?: components["schemas"]["InterviewChallenge"];
             stages?: {
                 interviewer: string;
                 question: components["schemas"]["InterviewQuestion"];

@@ -36,6 +36,16 @@ challenge:
       // BFS over one-letter mutations
     }
   skills: [javascript.algorithms_bfs, javascript.sets, javascript.strings, javascript.functions]
+  references:
+    - title: Unweighted Shortest-Path BFS (`[word, dist]`)
+      summary: Expands reachable words level by level from `[beginWord, 1]` and returns `dist` the first time `endWord` is dequeued.
+      relevance: Finds the minimum word count transformation sequence in `ladderLength(beginWord, endWord, wordList)` and returns `0` if `endWord` is not in `wordList`.
+    - title: Single-Character Alphabet Mutation (`'a'..'z'` per Index)
+      summary: Tries all 26 lowercase substitutions at each position `0..L-1` to generate neighbors instead of comparing against every remaining dictionary word.
+      relevance: Discovers valid one-letter transitions in `O(26 * L)` time per word via `words.has(next)`.
+    - title: Visit-and-Prune Dictionary Set (`words.delete(next)`)
+      summary: Removes each visited word from the dictionary `Set` immediately upon enqueueing it.
+      relevance: Prevents cycles and duplicate queue entries without maintaining a separate `visited` set.
   guidance: independent
   checks:
     - {type: functionExists, name: ladderLength}
@@ -45,15 +55,22 @@ challenge:
   hints:
     - level: 1
       message: >-
-        If endWord is not in the dictionary Set, return 0. BFS queue stores [word, distance].
+        `ladderLength(beginWord, endWord, wordList)` finds the minimum number of words in a chain from `beginWord` to `endWord` where consecutive words differ by one letter and every step after `beginWord` is in `wordList`. If `endWord` is absent from `wordList` or unreachable, return `0`.
     - level: 2
       message: >-
-        Start with [beginWord, 1]. Mark words used (delete from Set) when enqueueing.
+        Put `wordList` into `words = new Set(wordList)`, short-circuit if `!words.has(endWord)`, and run BFS from `[beginWord, 1]` because unweighted BFS finds the shortest word count first. Generate neighbors by mutating each character `'a'..'z'`, and call `words.delete(next)` on enqueue so visited words never cycle.
     - level: 3
-      message: >-
-        For each position, try 'a'..'z'; if the candidate is in the Set, enqueue with dist+1.
+      message: |
+        1. Create `words = new Set(wordList)`; return `0` if `!words.has(endWord)`.
+        2. Seed `queue = [[beginWord, 1]]` and call `words.delete(beginWord)`.
+        3. While `queue.length`, shift `[word, dist]` and return `dist` if `word === endWord`.
+        4. Split `chars = word.split("")`; for each index `i` and char code `97..122`, test `next = chars.join("")` in `words`, deleting and enqueueing `[next, dist + 1]`, then restore `chars[i]`.
+        5. Return `0` if the queue empties.
     - level: 4
       message: |
+        Treating each dictionary word as a unit-edge graph node, BFS reaches `endWord` in the fewest words when seeded at distance `1`, and checking `!words.has(endWord)` upfront rejects impossible targets immediately. Deleting each discovered word from `words` as soon as it is enqueued prevents cycles without a separate `visited` set, and restoring `chars[i]` after testing `'a'..'z'` keeps each index mutation independent. For `M = wordList.length` words of length `L`, neighbor generation takes `O(M * 26 * L^2)` worst-case time and `O(M * L)` space.
+
+        ```js
         function ladderLength(beginWord, endWord, wordList) {
           const words = new Set(wordList);
           if (!words.has(endWord)) return 0;
@@ -78,6 +95,7 @@ challenge:
           }
           return 0;
         }
+        ```
   reward: {xp: 65}
   requiresRun: false
   runtime: &workerRuntime

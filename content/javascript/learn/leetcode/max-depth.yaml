@@ -34,6 +34,13 @@ challenge:
       return maxDepth(root);
     }
   skills: [javascript.binary_trees, javascript.algorithms_dfs, javascript.algorithms_recursion]
+  references:
+    - title: Bottom-Up Height Recurrence (`1 + Math.max(left, right)`)
+      summary: Compute each subtree’s depth recursively and add `1` for the current node to the deeper of its left and right subtrees.
+      relevance: Directly computes the longest root-to-leaf node count in `maxDepth(root)`.
+    - title: Empty-Node Base Case (`if (!root) return 0`)
+      summary: Return `0` for `null` children so leaf nodes evaluate to `1 + Math.max(0, 0) = 1`.
+      relevance: Handles asymmetric branches and satisfies the `maxDepth(null) === 0` check.
   guidance: independent
   checks:
     - {type: functionExists, name: maxDepth}
@@ -42,13 +49,26 @@ challenge:
     - {type: functionReturns, name: maxDepth, args: [null], value: 0}
   hints:
     - level: 1
-      message: An empty tree has depth 0.
+      message: >-
+        `maxDepth(root)` counts nodes (not edges) along the longest root-to-leaf
+        path, keeping `demoDepth()` intact. An empty `null` tree has depth `0`,
+        while a single leaf node has depth `1`.
     - level: 2
-      message: Depth is 1 plus the larger of the left and right depths.
+      message: >-
+        Compute depth bottom-up with recursion: if `!root`, return `0`; otherwise
+        take `1 + Math.max(maxDepth(root.left), maxDepth(root.right))`. Adding
+        `1` for the current node combines the deeper child subtree
+        automatically.
     - level: 3
-      message: "return 1 + Math.max(maxDepth(root.left), maxDepth(root.right));"
+      message: |
+        1. Base case in `maxDepth(root)`: if `!root`, return `0`.
+        2. Return `1 + Math.max(maxDepth(root.left), maxDepth(root.right))`.
+        3. Keep `demoDepth()` unchanged below it.
     - level: 4
       message: |
+        Each node's height is one more than the maximum height of its left and right subtrees, so bottom-up recursion evaluates every leaf to `1 + Math.max(0, 0) = 1` and bubbles up the longest branch. The `!root` check cleanly handles asymmetric null children as well as `maxDepth(null) === 0`. Every node is visited once in `O(n)` time and `O(h)` call-stack space for tree height `h`.
+
+        ```js
         function maxDepth(root) {
           if (!root) return 0;
           return 1 + Math.max(maxDepth(root.left), maxDepth(root.right));
@@ -66,6 +86,7 @@ challenge:
           };
           return maxDepth(root);
         }
+        ```
   reward: {xp: 45}
   requiresRun: false
   runtime: &workerRuntime

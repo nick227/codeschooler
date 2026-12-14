@@ -27,6 +27,16 @@ challenge:
       return [sumRange(0, 2), sumRange(2, 5), sumRange(0, 5)];
     }
   skills: [javascript.algorithms_prefix_sums, javascript.arrays, javascript.functions]
+  references:
+    - title: 1-Offset Prefix Sum Array (`prefix = [0]`)
+      summary: Precomputes `prefix[i]` as the sum of the first `i` elements (`nums[0]..nums[i - 1]`) with a leading `0` sentinel.
+      relevance: Avoid special-casing `left === 0` during queries because `prefix[0]` is always `0`.
+    - title: "`O(1)` Inclusive Range Subtraction"
+      summary: Computes any contiguous subarray sum `nums[left]..nums[right]` via `prefix[right + 1] - prefix[left]`.
+      relevance: Answer every `sumRange(left, right)` call in constant time instead of re-looping from `left` to `right`.
+    - title: Closure Over Precomputed Prefix State
+      summary: Builds the `prefix` array once inside `createRangeSummer(nums)` and returns `sumRange` closing over it.
+      relevance: Keep `O(n)` preprocessing amortized across multiple queries like `[sumRange(0, 2), sumRange(2, 5), sumRange(0, 5)]`.
   guidance: independent
   checks:
     - {type: functionExists, name: createRangeSummer}
@@ -34,13 +44,21 @@ challenge:
     - {type: functionReturns, name: demoRange, args: [], value: [1, -1, -3]}
   hints:
     - level: 1
-      message: Build a prefix array where prefix[i] is the sum of the first i elements.
+      message: >-
+        `createRangeSummer(nums)` builds a query function `sumRange(left, right)` that returns the inclusive sum from `nums[left]` to `nums[right]` in `O(1)` time. Precomputing totals once avoids re-looping from `left` to `right` on every query.
     - level: 2
-      message: "sum(left, right) = prefix[right + 1] - prefix[left]"
+      message: >-
+        Build a `1`-offset `prefix` array seeded with `[0]` where `prefix[i]` sums the first `i` numbers. Closing over `prefix` lets `sumRange` return `prefix[right + 1] - prefix[left]` in `O(1)` without a `left === 0` branch.
     - level: 3
-      message: Return a closure that closes over the prefix array.
+      message: |
+        1. Initialize `prefix = [0]`.
+        2. For each `n` of `nums`, push `prefix[prefix.length - 1] + n` onto `prefix`.
+        3. Return `sumRange(left, right)` returning `prefix[right + 1] - prefix[left]`.
     - level: 4
       message: |
+        Using a leading `0` sentinel in `prefix` makes every inclusive query a single subtraction `prefix[right + 1] - prefix[left]`, treating `left === 0` and interior ranges identically. Precomputing `prefix` once inside the factory closure amortizes setup across any number of queries. Setup takes `O(n)` time and `O(n)` space, and each `sumRange` query runs in `O(1)`.
+
+        ```js
         function createRangeSummer(nums) {
           const prefix = [0];
           for (const n of nums) prefix.push(prefix[prefix.length - 1] + n);
@@ -53,6 +71,7 @@ challenge:
           const sumRange = createRangeSummer([-2, 0, 3, -5, 2, -1]);
           return [sumRange(0, 2), sumRange(2, 5), sumRange(0, 5)];
         }
+        ```
   reward: {xp: 50}
   requiresRun: false
   runtime: &workerRuntime

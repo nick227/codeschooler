@@ -6,6 +6,7 @@
 
 - `tokens.css`: shared colors, font roles, type sizes, spacing, radii, shadows, motion, and application width settings.
 - `base.css`: element defaults, focus visibility, and reduced motion.
+- `code.css`: static code blocks, inline code chips and code references (`components/code`), coloured with the editor palette tokens.
 - `primitives.css`: reusable inners (`ui-stack`, `ui-cluster`, `ui-field`, `ui-trace`, `sr-only`) and shared button treatments.
 - `shell.css`: application frame, navigation, and shared page frames.
 - `catalog.css`: the four learning catalogs, including selection, item states, and independent page progress.

@@ -21,6 +21,13 @@ challenge:
       // Monotonic deque of indices
     }
   skills: [javascript.algorithms_deque_window, javascript.algorithms_sliding_window, javascript.queues, javascript.arrays, javascript.functions]
+  references:
+    - title: Monotonic Decreasing Index Deque
+      summary: Maintains candidate indices in `deque` whose `nums` values strictly decrease from front to back by popping smaller-or-equal tail indices before pushing `i`.
+      relevance: Keeps `nums[deque[0]]` equal to the current window maximum in `O(N)` amortized time for `maxSlidingWindow(nums, k)`.
+    - title: Window-Expiry Front Eviction (`deque[0] <= i - k`)
+      summary: Removes the front index whenever it falls strictly to the left of the active window `[i - k + 1, i]`.
+      relevance: Evicts stale maxima from earlier windows before recording `nums[deque[0]]` once `i >= k - 1`.
   guidance: independent
   checks:
     - {type: functionExists, name: maxSlidingWindow}
@@ -29,13 +36,25 @@ challenge:
     - {type: functionReturns, name: maxSlidingWindow, args: [[9, 11], 2], value: [11]}
   hints:
     - level: 1
-      message: Keep deque indices in decreasing nums order from front to back.
+      message: >-
+        `maxSlidingWindow(nums, k)` returns the maximum of every contiguous slice of length `k` (`1 <= k <= nums.length`), including single-element windows (`k = 1`) and full-array windows (`k = nums.length`). Re-scanning all `k` items each step degrades to `O(N * k)`.
     - level: 2
-      message: Drop indices that fall out of the left edge of the window.
+      message: >-
+        Store candidate indices in a monotonic decreasing `deque` so `nums[deque[0]]` is always the active window maximum. Before pushing `i`, evict expired front indices (`deque[0] <= i - k`) and pop tail indices whose values are `<= nums[i]` since they can never become a future window max.
     - level: 3
-      message: The front of the deque is the current window maximum index.
+      message: |
+        1. Initialize `deque = []` and `out = []`.
+        2. For `i = 0` to `nums.length - 1`:
+           - While `deque.length && deque[0] <= i - k`, `deque.shift()`.
+           - While `deque.length && nums[deque[deque.length - 1]] <= nums[i]`, `deque.pop()`.
+           - `deque.push(i)`.
+           - If `i >= k - 1`, push `nums[deque[0]]` into `out`.
+        3. Return `out`.
     - level: 4
       message: |
+        Keeping `deque` strictly decreasing by `nums` value ensures the front index always points to the largest element inside `[i - k + 1, i]`, while popping elements `<= nums[i]` removes dominated candidates that will expire before `i`. Waiting until `i >= k - 1` before pushing to `out` skips partial leading windows and handles `k = 1` or `nums.length = 1` cleanly. Each index is pushed and popped at most once in `O(N)` algorithmic time and `O(k)` deque space (with `O(N)` output).
+
+        ```js
         function maxSlidingWindow(nums, k) {
           const deque = [];
           const out = [];
@@ -47,6 +66,7 @@ challenge:
           }
           return out;
         }
+        ```
   reward: {xp: 70}
   requiresRun: false
   runtime: &workerRuntime

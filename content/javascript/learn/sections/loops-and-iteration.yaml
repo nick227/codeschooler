@@ -24,6 +24,16 @@ lessons:
           - javascript.arrays
           - javascript.functions
           - javascript.arithmetic
+        references:
+          - title: For-Loop Index Traversal (`for (let i = 0; i < nums.length; i++)`)
+            summary: Steps an index `i` from `0` through `nums.length - 1` to visit every slot in an array sequentially.
+            relevance: Walk every position in `nums` from start to end so no number is skipped or read out of bounds.
+          - title: Running Total Accumulator (`let total = 0`)
+            summary: Holds a running sum initialized to the additive identity `0` before the loop starts and returned afterward.
+            relevance: Seed `total` at `0` so an empty `nums` array naturally returns `0` and each element adds cleanly.
+          - title: Element Indexing & Addition Assignment (`total += nums[i]`)
+            summary: Reads the element at index `i` with bracket notation and adds it into the accumulator in one step.
+            relevance: Combine each `nums[i]` into `total` on every iteration of `sumNumbers(nums)`.
         level: 4
         difficultyScore: 30
         tags:
@@ -55,13 +65,35 @@ lessons:
             value: 10
         hints:
           - level: 1
-            message: Start a total at 0, then add each element.
+            message: >-
+              `sumNumbers(nums)` needs to add every number in the `nums` array and return the total,
+              returning `0` when `nums` is empty. Initializing a `total` accumulator at `0` lets each
+              element be folded in one by one.
           - level: 2
-            message: for (let i = 0; i < nums.length; i++) { total += nums[i]; }
+            message: >-
+              Declare `let total = 0;`, walk indices `0` up to `i < nums.length` with a `for` loop,
+              add `nums[i]` to `total`, and return `total` after the loop. Avoid `i <= nums.length`
+              (off-by-one reads `undefined`, yielding `NaN`).
           - level: 3
-            message: Return total after the loop finishes.
+            message: |
+              Initialize `total` to `0`, loop over valid indices with `< nums.length`, and return `total`:
+
+              ```js
+              function sumNumbers(nums) {
+                let total = 0;
+                for (let i = 0; i < ___; i++) {
+                  total += ___;
+                }
+                return ___;
+              }
+              ```
           - level: 4
             message: |
+              Seeding `total` at `0` ensures `sumNumbers([])` returns `0` immediately because the loop
+              condition `0 < 0` is false. For non-empty arrays like `[1, 2, 3]` or `[10]`, stepping
+              `i` strictly below `nums.length` adds every element without reading out of bounds.
+
+              ```js
               function sumNumbers(nums) {
                 let total = 0;
                 for (let i = 0; i < nums.length; i++) {
@@ -69,6 +101,7 @@ lessons:
                 }
                 return total;
               }
+              ```
         reward:
           xp: 30
         requiresRun: false
@@ -124,6 +157,16 @@ lessons:
           - javascript.loops
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: While-Loop Condition (`while (n >= 0)`)
+            summary: Repeats a block as long as the condition evaluates to `true`, testing before each iteration.
+            relevance: Continue appending values and decrementing `n` (`n -= 1`) until `0` is included and `n` drops below `0`.
+          - title: Building Output with `Array.prototype.push()`
+            summary: Appends a value to the end of an array and grows it dynamically in iteration order.
+            relevance: Push each decreasing number onto `result` to produce `[start, ..., 0]` in descending order.
+          - title: Negative-Input Guard (`if (start < 0)`)
+            summary: Returns an empty array early when the starting bound fails the loop's valid range.
+            relevance: Handle negative `start` values immediately with `return []` rather than entering or bypassing the loop ambiguously.
         level: 4
         difficultyScore: 35
         tags:
@@ -154,13 +197,38 @@ lessons:
             value: []
         hints:
           - level: 1
-            message: Keep pushing the current value, then decrease it.
+            message: >-
+              `countdown(start)` builds an array from `start` down to `0` inclusive using a `while`
+              loop, or returns `[]` if `start` is negative. Guarding `start < 0` early avoids entering
+              or mis-initializing the countdown.
           - level: 2
-            message: Loop while the current value is greater than or equal to 0.
+            message: >-
+              Return `[]` if `start < 0`, then initialize `result = []` and `let n = start;`, and loop
+              `while (n >= 0)` pushing `n` and decrementing `n -= 1`. Using `n > 0` is an off-by-one
+              trap that omits `0`, and forgetting `n -= 1` causes an infinite loop.
           - level: 3
-            message: while (n >= 0) { result.push(n); n -= 1; }
+            message: |
+              Guard negative `start`, then push and decrement `n` while `n >= 0`:
+
+              ```js
+              function countdown(start) {
+                if (start < 0) return [];
+                const result = [];
+                let n = start;
+                while (n >= ___) {
+                  result.push(___);
+                  n -= ___;
+                }
+                return result;
+              }
+              ```
           - level: 4
             message: |
+              Returning `[]` when `start < 0` handles `-1` cleanly before creating any array. Using
+              `n >= 0` includes `0` for both `countdown(3)` (`[3, 2, 1, 0]`) and `countdown(0)`
+              (`[0]`), while `n -= 1` ensures the loop always terminates.
+
+              ```js
               function countdown(start) {
                 if (start < 0) return [];
                 const result = [];
@@ -171,6 +239,7 @@ lessons:
                 }
                 return result;
               }
+              ```
         reward:
           xp: 35
         requiresRun: false
@@ -237,6 +306,16 @@ lessons:
           - javascript.arrays
           - javascript.strings
           - javascript.functions
+        references:
+          - title: Value Iteration with `for...of`
+            summary: Iterates directly over each element of an iterable like an array without managing an index variable.
+            relevance: Read each `word` from `words` cleanly inside `joinWords(words)` without `i` or `words[i]`.
+          - title: Conditional Separator Insertion (`result.length > 0`)
+            summary: Checks whether output has already started before prepending a delimiter so no leading or trailing separator appears.
+            relevance: Insert `" "` only before words after the first so single-word inputs omit spaces and empty inputs return `""`.
+          - title: String Accumulator (`let result = ""`)
+            summary: Initializes an empty string and appends fragments with `+=` across loop iterations.
+            relevance: Build the joined sentence incrementally and ensure `joinWords([])` returns `""`.
         level: 4
         difficultyScore: 30
         tags:
@@ -263,13 +342,37 @@ lessons:
             value: ""
         hints:
           - level: 1
-            message: for (const word of words) walks each value.
+            message: >-
+              `joinWords(words)` must combine all strings in `words` with a single space between
+              adjacent words—no leading or trailing spaces—and return `""` for an empty array. Using
+              `for...of` lets you read each `word` directly without managing an index.
           - level: 2
-            message: Add a space before each word after the first.
+            message: >-
+              Start `let result = "";` and loop `for (const word of words)`. Before appending `word`,
+              append `" "` only when `result.length > 0` so you don't end up with `"hi there "` or
+              `" a"` on single-word inputs.
           - level: 3
-            message: return words.join(" ") also works if you build it yourself with for...of.
+            message: |
+              Build `result` with `for...of` and insert a space only after the first word has been
+              added:
+
+              ```js
+              function joinWords(words) {
+                let result = "";
+                for (const word of words) {
+                  if (result.length > ___) result += " ";
+                  result += ___;
+                }
+                return result;
+              }
+              ```
           - level: 4
             message: |
+              Starting `result` at `""` guarantees `joinWords([])` returns `""`. Guarding the space
+              with `result.length > 0` skips the separator on the first word (so `["a"]` returns `"a"`)
+              and inserts a single `" "` before every subsequent word (`["hi", "there"] -> "hi there"`).
+
+              ```js
               function joinWords(words) {
                 let result = "";
                 for (const word of words) {
@@ -278,6 +381,7 @@ lessons:
                 }
                 return result;
               }
+              ```
         reward:
           xp: 30
         requiresRun: false
@@ -335,6 +439,16 @@ lessons:
           - javascript.arrays
           - javascript.functions
           - javascript.conditionals
+        references:
+          - title: Early Loop Exit with `break`
+            summary: Terminates the enclosing loop immediately so later elements are not inspected once a match is found.
+            relevance: Stop scanning `nums` on the first even number so `found` is not overwritten by subsequent evens.
+          - title: Even-Number Remainder Check (`n % 2 === 0`)
+            summary: Uses the remainder operator `%` to test whether an integer divides evenly by `2`.
+            relevance: Identify each candidate in `nums` that qualifies as an even number before storing it and breaking.
+          - title: Default Not-Found Fallback (`let found = null`)
+            summary: Initializes the result variable to `null` before searching so unsuccessful scans return `null` automatically.
+            relevance: Return `null` when every value in `nums` is odd and the `if` branch never executes.
         level: 4
         difficultyScore: 35
         tags:
@@ -366,13 +480,38 @@ lessons:
             value: null
         hints:
           - level: 1
-            message: A number is even when n % 2 === 0.
+            message: >-
+              `findFirstEven(nums)` scans `nums` for the first number divisible by `2`, returning `null`
+              if every element is odd. Stopping the loop with `break` as soon as a match is found
+              prevents later even numbers from overwriting the first match.
           - level: 2
-            message: Store the match, then break.
+            message: >-
+              Initialize `let found = null;` and check `if (n % 2 === 0)` inside a `for...of` loop.
+              When it matches, set `found = n;` and immediately execute `break;`—forgetting `break`
+              returns the last even number (`6` instead of `4` on `[1, 3, 4, 6]`).
           - level: 3
-            message: if (n % 2 === 0) { found = n; break; }
+            message: |
+              Seed `found` as `null`, check parity with `%`, save the match, and `break`:
+
+              ```js
+              function findFirstEven(nums) {
+                let found = null;
+                for (const n of nums) {
+                  if (n % 2 === ___) {
+                    found = ___;
+                    ___;
+                  }
+                }
+                return found;
+              }
+              ```
           - level: 4
             message: |
+              Starting `found` at `null` ensures odd-only arrays like `[1, 3]` return `null`. When
+              `n % 2 === 0` first triggers, assigning `found = n` and calling `break` exits the loop
+              right away, returning `4` for `[1, 3, 4, 6]` and `2` for `[2, 4]`.
+
+              ```js
               function findFirstEven(nums) {
                 let found = null;
                 for (const n of nums) {
@@ -383,6 +522,7 @@ lessons:
                 }
                 return found;
               }
+              ```
         reward:
           xp: 35
         requiresRun: false
@@ -447,6 +587,16 @@ lessons:
           - javascript.arrays
           - javascript.arithmetic
           - javascript.functions
+        references:
+          - title: Odd-Number Remainder Check (`n % 2 !== 0`)
+            summary: Tests whether dividing `n` by `2` leaves a non-zero remainder, which holds for both positive and negative odd integers.
+            relevance: Distinguish odd values from even ones inside `countOdds(nums)` without missing negative odds.
+          - title: Counter Accumulator (`let count = 0`)
+            summary: Tracks how many elements satisfy a condition by incrementing a zero-initialized counter on each match.
+            relevance: Increment `count += 1` whenever `n` is odd and return `count` after scanning all items.
+          - title: Value Scanning with `for...of`
+            summary: Visits each element value in an array sequentially when element indices are not needed.
+            relevance: Inspect every `n` in `nums` directly to keep the odd-counting loop concise.
         level: 4
         difficultyScore: 25
         tags:
@@ -477,13 +627,35 @@ lessons:
             value: 0
         hints:
           - level: 1
-            message: Keep a running count starting at 0.
+            message: >-
+              `countOdds(nums)` counts how many elements in `nums` are odd, returning `0` when none
+              are odd or when `nums` is empty. Testing `n % 2 !== 0` identifies odd integers
+              accurately, including negative odd numbers.
           - level: 2
-            message: Increment when n % 2 !== 0.
+            message: >-
+              Initialize `let count = 0;`, iterate through `nums` with `for...of`, and increment
+              `count += 1` whenever `n % 2 !== 0`. Using `n % 2 === 1` fails for negative odds
+              (e.g., `-3 % 2` is `-1`), and forgetting `!== 0` counts evens instead.
           - level: 3
-            message: Loop with for...of or a classic for index loop.
+            message: |
+              Initialize `count` at `0`, scan each `n` of `nums`, and increment when `n % 2 !== 0`:
+
+              ```js
+              function countOdds(nums) {
+                let count = 0;
+                for (const n of nums) {
+                  if (n % 2 !== ___) count += ___;
+                }
+                return count;
+              }
+              ```
           - level: 4
             message: |
+              `let count = 0` ensures both `[2, 4]` and `[]` return `0` if no elements match. Checking
+              `n % 2 !== 0` increments `count` once per odd number, returning `3` for `[1, 2, 3, 4, 5]`
+              while handling negative odds safely too.
+
+              ```js
               function countOdds(nums) {
                 let count = 0;
                 for (const n of nums) {
@@ -491,6 +663,7 @@ lessons:
                 }
                 return count;
               }
+              ```
         reward:
           xp: 25
         requiresRun: false
@@ -544,6 +717,16 @@ lessons:
           - javascript.arrays
           - javascript.conditionals
           - javascript.functions
+        references:
+          - title: Skipping Iterations with `continue`
+            summary: Jumps immediately to the next iteration of the loop, bypassing any remaining statements in the current pass.
+            relevance: Skip adding non-positive numbers in `sumPositives(nums)` while continuing to check the rest of `nums`.
+          - title: Non-Positive Guard (`n <= 0`)
+            summary: Filters out both zero and negative numbers so only strictly positive values proceed.
+            relevance: Trigger `continue` whenever `n <= 0` so `0` and negative entries do not affect `total`.
+          - title: Guarded Accumulation (`total += n`)
+            summary: Updates the running sum only after early-skip guard clauses have passed.
+            relevance: Add `n` to a zero-initialized `total` after the `continue` check so arrays with no positives return `0`.
         level: 4
         difficultyScore: 30
         tags:
@@ -574,13 +757,36 @@ lessons:
             value: 5
         hints:
           - level: 1
-            message: Start total at 0.
+            message: >-
+              `sumPositives(nums)` sums only values strictly greater than `0`, ignoring `0` and negative
+              numbers via `continue`. When `continue` runs inside a loop, JavaScript skips the rest of
+              that iteration and moves on to the next element.
           - level: 2
-            message: if (n <= 0) continue;
+            message: >-
+              Initialize `let total = 0;` and loop `for (const n of nums)`. Put `if (n <= 0) continue;`
+              before `total += n;`—using `break` instead of `continue` exits the whole loop early on
+              the first negative number rather than skipping it.
           - level: 3
-            message: Add n to total only after the continue check.
+            message: |
+              Skip non-positive numbers with `continue`, then accumulate `total` below the guard:
+
+              ```js
+              function sumPositives(nums) {
+                let total = 0;
+                for (const n of nums) {
+                  if (n <= ___) ___;
+                  total += ___;
+                }
+                return total;
+              }
+              ```
           - level: 4
             message: |
+              `if (n <= 0) continue;` bypasses `-2` and `0` in `[1, -2, 3, 0, 4]` without exiting the
+              loop like `break` would. Only strictly positive numbers reach `total += n`, producing `8`
+              for mixed inputs and `0` for `[-1, -2]`.
+
+              ```js
               function sumPositives(nums) {
                 let total = 0;
                 for (const n of nums) {
@@ -589,6 +795,7 @@ lessons:
                 }
                 return total;
               }
+              ```
         reward:
           xp: 30
         requiresRun: false
@@ -644,6 +851,16 @@ lessons:
           - javascript.loops
           - javascript.arithmetic
           - javascript.functions
+        references:
+          - title: Multiplicative Identity Seed (`let product = 1`)
+            summary: Initializes a product accumulator to `1` rather than `0`, because multiplying by `0` collapses every subsequent product to `0`.
+            relevance: Start `product` at `1` so `productTo(1)` returns `1` and larger `n` multiply cleanly from `1 * 2 * ... * n`.
+          - title: Inclusive Upper-Bound Loop (`i <= n`)
+            summary: Uses `<=` in the loop condition so the final integer `n` itself is included in the iteration range.
+            relevance: Step `i` from `1` through `n` inclusive so `n` is multiplied into `product` instead of stopping at `n - 1`.
+          - title: Multiplication Assignment (`product *= i`)
+            summary: Multiplies a variable by the right-hand operand and stores the updated product back into the same binding.
+            relevance: Fold each factor `i` from `1` to `n` into `product` on each loop pass.
         level: 4
         difficultyScore: 25
         tags:
@@ -669,18 +886,39 @@ lessons:
             value: 120
         hints:
           - level: 1
-            message: Start a product at 1.
+            message: >-
+              `productTo(n)` computes the factorial product `1 * 2 * ... * n` for a positive integer
+              `n`. Unlike sums that start at `0`, a running product must start at `1` (the
+              multiplicative identity) so multiplying doesn't collapse to `0`.
           - level: 2
-            message: Loop i from 1 through n inclusive.
+            message: >-
+              Initialize `let product = 1;` and loop `i` from `1` through `i <= n`, multiplying
+              `product *= i` on each pass. Watch out for starting `product` at `0` (always returns `0`)
+              or using `i < n` (off-by-one omits multiplying by `n`).
           - level: 3
-            message: product *= i;
+            message: |
+              Seed `product` at `1`, run `for` from `1` to `n` inclusive, and multiply into `product`:
+
+              ```js
+              function productTo(n) {
+                let product = ___;
+                for (let i = 1; i <= ___; i++) product *= ___;
+                return product;
+              }
+              ```
           - level: 4
             message: |
+              Starting `product` at `1` returns `1` immediately when `n` is `1` and preserves the
+              product on every step. Using `i <= n` includes `n` itself, producing `24` for
+              `productTo(4)` and `120` for `productTo(5)`.
+
+              ```js
               function productTo(n) {
                 let product = 1;
                 for (let i = 1; i <= n; i++) product *= i;
                 return product;
               }
+              ```
         reward:
           xp: 25
         requiresRun: false
@@ -739,6 +977,16 @@ lessons:
           - javascript.arrays
           - javascript.functions
           - javascript.arithmetic
+        references:
+          - title: Zero-Initialized Total (`let total = 0`)
+            summary: Starts an accumulator at `0` before iterating so both normal and empty arrays yield valid sums.
+            relevance: Ensure `totalPoints([])` returns `0` and non-empty `scores` start summing from zero.
+          - title: Bounded Index Loop (`i < scores.length`)
+            summary: Uses strict `<` against `.length` so indices run from `0` to `scores.length - 1` without reading `undefined`.
+            relevance: Visit every score in `scores` safely without going past the final index.
+          - title: Accumulating Scores (`total += scores[i]`)
+            summary: Reads each element at position `i` and adds it to the running total on every step.
+            relevance: Sum all match points in `scores` into `total` before returning it after the loop.
         level: 4
         difficultyScore: 25
         tags:
@@ -768,20 +1016,34 @@ lessons:
         hints:
           - level: 1
             message: >-
-              Understand: walk every score and add it into a running total that starts at 0. An
-              empty list totals to 0.
+              `totalPoints(scores)` accumulates the sum of every number in `scores` using a loop,
+              returning `0` if `scores` is empty. Initializing `total` at `0` before iterating handles
+              empty, single-item, and multi-item arrays uniformly.
           - level: 2
             message: >-
-              Approach: use `for` or `for...of` to visit each element and add it to `total`, then
-              return `total`.
+              Declare `let total = 0;`, iterate with `for (let i = 0; i < scores.length; i++)` (or
+              `for...of`), add `scores[i]` into `total`, and return `total`. Don't use
+              `i <= scores.length` (adds `undefined` into `NaN`) or return `scores.length`.
           - level: 3
-            message: >-
-              Implement: initialize `total = 0`, loop `total += scores[i]` (or `for...of`), then
-              `return total`.
+            message: |
+              Initialize `total` to `0`, visit every index up to `scores.length`, and return `total`:
+
+              ```js
+              function totalPoints(scores) {
+                let total = 0;
+                for (let i = 0; i < ___; i++) {
+                  total += ___;
+                }
+                return ___;
+              }
+              ```
           - level: 4
             message: |
-              Solution:
+              `let total = 0` ensures `totalPoints([])` returns `0` without entering the loop. Using
+              `i < scores.length` visits every valid index from `0` to `scores.length - 1`, returning
+              `10` for `[2, 3, 5]` and `7` for `[7]`.
 
+              ```js
               function totalPoints(scores) {
                 let total = 0;
                 for (let i = 0; i < scores.length; i++) {
@@ -789,6 +1051,7 @@ lessons:
                 }
                 return total;
               }
+              ```
         reward:
           xp: 25
         requiresRun: false
@@ -850,6 +1113,16 @@ lessons:
           - javascript.loops
           - javascript.conditionals
           - javascript.functions
+        references:
+          - title: Even-Parity Test (`n % 2 === 0`)
+            summary: Evaluates to `true` whenever `n` is divisible by `2`, including `0` and negative even integers like `-2`.
+            relevance: Match `0`, `-2`, and positive evens in `countEvens(nums)` while excluding odd numbers.
+          - title: Counter Initialization (`let count = 0`)
+            summary: Establishes a numeric tally at `0` before scanning so zero matches produce `0`.
+            relevance: Increment `count += 1` on each even number and return `count` once the scan completes.
+          - title: Single-Pass `for...of` Scan
+            summary: Walks each value in the array once in `O(n)` time and `O(1)` extra space without allocating intermediate arrays.
+            relevance: Count matching evens in `nums` directly in one pass without creating a filtered copy.
         guidance: independent
         checks:
           - type: functionExists
@@ -878,13 +1151,35 @@ lessons:
             value: 3
         hints:
           - level: 1
-            message: Start a counter at 0 and increment when a value is even.
+            message: >-
+              `countEvens(nums)` counts how many integers in `nums` are even (`n % 2 === 0`),
+              including `0` and negative even numbers like `-2`. A single pass with `for...of` tallies
+              matches in constant extra space.
           - level: 2
-            message: A number is even when n % 2 === 0.
+            message: >-
+              Start `let count = 0;`, iterate `for (const n of nums)`, and run
+              `if (n % 2 === 0) count += 1;`, then return `count`. Make sure you check `=== 0` (not
+              `!== 0`, which counts odds) and return `count` after the loop finishes.
           - level: 3
-            message: if (n % 2 === 0) count += 1;
+            message: |
+              Tally even numbers in `count` across a `for...of` loop and return `count`:
+
+              ```js
+              function countEvens(nums) {
+                let count = 0;
+                for (const n of nums) {
+                  if (n % 2 === ___) count += ___;
+                }
+                return count;
+              }
+              ```
           - level: 4
             message: |
+              `n % 2 === 0` evaluates to `true` for positive evens, `0`, and negative evens like `-2`,
+              while skipping all odd values. Starting `count` at `0` returns `0` for `[1, 3, 5]`, `2`
+              for `[1, 2, 3, 4]`, and `3` for `[0, -2, 8]`.
+
+              ```js
               function countEvens(nums) {
                 let count = 0;
                 for (const n of nums) {
@@ -892,6 +1187,7 @@ lessons:
                 }
                 return count;
               }
+              ```
         reward:
           xp: 35
         requiresRun: false
@@ -956,6 +1252,16 @@ lessons:
           - javascript.loops
           - javascript.functions
           - javascript.comparisons
+        references:
+          - title: Seeding Best Value with `nums[0]`
+            summary: Initializes the running maximum to the first element instead of `0` so all-negative inputs are handled accurately.
+            relevance: Avoid returning `0` wrongly on arrays like `[-2, -8, -1]` by starting `best` at `nums[0]`.
+          - title: Remaining-Elements Loop (`let i = 1`)
+            summary: Begins indexing at `1` after seeding from index `0` so the first element is not redundantly compared against itself.
+            relevance: Compare `nums[i]` for `i` from `1` to `nums.length - 1` and work cleanly on single-element arrays.
+          - title: Running Maximum Update (`if (nums[i] > best)`)
+            summary: Replaces the tracked maximum only when a strictly larger candidate is encountered during the scan.
+            relevance: Update `best = nums[i]` whenever a later value beats the largest number seen so far.
         guidance: independent
         checks:
           - type: functionExists
@@ -983,13 +1289,36 @@ lessons:
             value: 9
         hints:
           - level: 1
-            message: Track the largest value seen so far while you loop.
+            message: >-
+              `maxValue(nums)` finds the largest number in a non-empty array `nums`, including arrays
+              containing only negative numbers. Seeding your running `best` from `nums[0]` instead of
+              `0` prevents `0` from beating all-negative inputs.
           - level: 2
-            message: Start with the first element, then compare each remaining value.
+            message: >-
+              Set `let best = nums[0];` and loop `i` from `1` while `i < nums.length`, updating
+              `if (nums[i] > best) best = nums[i];`. Avoid starting `best = 0` (fails `[-2, -8, -1]` by
+              returning `0`) or starting `i = 0` redundantly.
           - level: 3
-            message: if (nums[i] > best) best = nums[i];
+            message: |
+              Initialize `best` to the first element, scan indices from `1` onward, and update when
+              larger:
+
+              ```js
+              function maxValue(nums) {
+                let best = nums[___];
+                for (let i = 1; i < ___; i++) {
+                  if (nums[i] > ___) best = nums[i];
+                }
+                return best;
+              }
+              ```
           - level: 4
             message: |
+              Seeding `best = nums[0]` immediately handles single-element arrays like `[9]` (loop skips)
+              and negative-only arrays like `[-2, -8, -1]` (returns `-1`). Comparing each remaining
+              `nums[i] > best` updates `best` to `5` for `[3, 1, 4, 1, 5]`.
+
+              ```js
               function maxValue(nums) {
                 let best = nums[0];
                 for (let i = 1; i < nums.length; i++) {
@@ -997,6 +1326,7 @@ lessons:
                 }
                 return best;
               }
+              ```
         reward:
           xp: 35
         requiresRun: false
@@ -1078,6 +1408,16 @@ lessons:
         skills:
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: Reading Matrix Dimensions (`matrix.length` & `matrix[0].length`)
+            summary: Extracts row count `m` from the outer array length and column count `n` from the first row's length.
+            relevance: Determine the transposed dimensions `n x m` for rectangular and square inputs alike.
+          - title: Pre-Allocating an `n x m` Grid (`Array.from`)
+            summary: "Uses `Array.from({ length: n }, () => new Array(m))` so each of the `n` rows is a distinct array instance."
+            relevance: Create `n` independent rows of length `m` instead of sharing one row reference across all columns.
+          - title: Swapping Row & Column Indices (`result[c][r] = matrix[r][c]`)
+            summary: Maps each element at row `r`, column `c` in the source grid to row `c`, column `r` in the transposed grid.
+            relevance: Populate the new matrix with nested `r` and `c` loops while leaving the caller's `matrix` unmutated.
         guidance: independent
         checks:
           - type: functionExists
@@ -1128,13 +1468,42 @@ lessons:
               - - 1
         hints:
           - level: 1
-            message: m is matrix.length; n is matrix[0].length. Result has shape n x m.
+            message: >-
+              `transpose(matrix)` flips an `m x n` grid across its main diagonal into a brand-new
+              `n x m` matrix where `result[c][r] = matrix[r][c]`. Notice that rectangular inputs change
+              dimensions, and `matrix` must not be mutated.
           - level: 2
-            message: "Create result with Array.from({ length: n }, () => new Array(m))."
+            message: >-
+              Read `m = matrix.length` and `n = matrix[0].length`, allocate `result` with
+              `Array.from({ length: n }, () => new Array(m))`, then copy `matrix[r][c]` into
+              `result[c][r]` using nested loops. Avoid `new Array(n).fill(new Array(m))`, which shares
+              one row reference across every row.
           - level: 3
-            message: "Nested loops: result[c][r] = matrix[r][c]."
+            message: |
+              Allocate `n` independent rows of length `m`, then swap `[r][c]` into `[c][r]` with nested
+              loops:
+
+              ```js
+              function transpose(matrix) {
+                const m = matrix.length;
+                const n = matrix[0].length;
+                const result = Array.from({ length: ___ }, () => new Array(___));
+                for (let r = 0; r < m; r++) {
+                  for (let c = 0; c < n; c++) {
+                    result[___][___] = matrix[r][c];
+                  }
+                }
+                return result;
+              }
+              ```
           - level: 4
             message: |
+              `Array.from({ length: n }, () => new Array(m))` creates `n` distinct arrays of length `m`
+              so writes to one transposed row never alias another. Nested loops `r < m` and `c < n`
+              map `matrix[r][c]` to `result[c][r]`, handling `2x3`, `3x3`, and `1x1` matrices without
+              mutating `matrix`.
+
+              ```js
               function transpose(matrix) {
                 const m = matrix.length;
                 const n = matrix[0].length;
@@ -1146,6 +1515,7 @@ lessons:
                 }
                 return result;
               }
+              ```
         reward:
           xp: 40
         requiresRun: false

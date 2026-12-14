@@ -21,6 +21,16 @@ lessons:
         starterCode: |
           // Create p#msg, append to #preview-root, then log its textContent
         skills: [javascript.dom_selection, javascript.strings]
+        references:
+          - title: "Selecting a Container with `document.getElementById()`"
+            summary: "`document.getElementById(id)` returns the DOM element with a matching `id` attribute (without a `#` prefix), or `null` if absent."
+            relevance: Calling `document.getElementById("preview-root")` locates the `#preview-root` container where your new paragraph must be mounted.
+          - title: "Creating Nodes with `document.createElement()`"
+            summary: "`document.createElement(tag)` builds a new detached HTML element in memory whose `.id` and `.textContent` properties can be configured."
+            relevance: Creating `document.createElement("p")` lets you assign `p.id = "msg"` and `p.textContent = "Hello"` before insertion.
+          - title: "Mounting Nodes with `parent.appendChild()`"
+            summary: "`parent.appendChild(child)` inserts a created element as the last child of `parent` in the live DOM tree."
+            relevance: Calling `root.appendChild(p)` attaches `p#msg` to `#preview-root`, and `console.log(p.textContent)` prints `"Hello"`.
         level: 7
         difficultyScore: 35
         tags: [dom, createelement]
@@ -29,19 +39,38 @@ lessons:
           - {type: outputEquals, value: "Hello"}
         hints:
           - level: 1
-            message: Use document.createElement("p") and document.getElementById("preview-root").
+            message: >-
+              You need to build a `<p>` element with id `msg` and text `"Hello"`, mount it inside
+              `#preview-root`, and log its `textContent`. Nodes created with
+              `document.createElement("p")` stay detached in memory until appended to `#preview-root`.
           - level: 2
-            message: Set id and textContent, then appendChild.
+            message: >-
+              Select `#preview-root` using `document.getElementById("preview-root")` (no `#` prefix),
+              create `p` with `document.createElement("p")`, set `p.id = "msg"` and
+              `p.textContent = "Hello"`, call `root.appendChild(p)`, and log `p.textContent`.
           - level: 3
-            message: 'console.log(document.getElementById("msg").textContent);'
+            message: |
+              Select `#preview-root`, build and configure the `p` node, append it, and log:
+              ```js
+              const root = document.getElementById("preview-root");
+              const p = document.createElement("___");
+              p.id = "___";
+              p.textContent = "___";
+              root.appendChild(p);
+              console.log(p.textContent);
+              ```
           - level: 4
             message: |
+              `document.createElement("p")` constructs a detached paragraph node whose `.id` and `.textContent` are set before `root.appendChild(p)` mounts it inside `#preview-root`. Logging `p.textContent` prints `"Hello"`, matching the `outputEquals` check.
+
+              ```js
               const root = document.getElementById("preview-root");
               const p = document.createElement("p");
               p.id = "msg";
               p.textContent = "Hello";
               root.appendChild(p);
               console.log(p.textContent);
+              ```
         reward: {xp: 35}
         requiresRun: true
         runtime: &domRuntime
@@ -92,6 +121,13 @@ lessons:
         starterCode: |
           // Create #title, set textContent to Ready, log it
         skills: [javascript.dom_selection]
+        references:
+          - title: "Creating and Mounting Nodes (`createElement` + `appendChild`)"
+            summary: "`document.createElement(tag)` constructs a new element node and `parent.appendChild(node)` inserts it into an existing DOM container."
+            relevance: Because `#preview-root` starts empty, you must create an element with `id = "title"` and append it to `#preview-root`.
+          - title: "Updating Element Text via `.textContent`"
+            summary: Assigning `element.textContent = "..."` sets or replaces the plain text displayed inside a DOM node without HTML parsing.
+            relevance: Setting `title.textContent = "Ready"` updates the node's text so `console.log(title.textContent)` outputs `"Ready"`.
         level: 7
         difficultyScore: 30
         tags: [dom, textcontent]
@@ -100,19 +136,38 @@ lessons:
           - {type: outputEquals, value: "Ready"}
         hints:
           - level: 1
-            message: Create an element, give it id title, append it to preview-root.
+            message: >-
+              Because `#preview-root` starts empty, you must create an element with id `title`,
+              append it to `#preview-root`, ensure its `textContent` becomes `"Ready"`, and log
+              `"Ready"` to the console.
           - level: 2
-            message: Assign textContent = "Ready".
+            message: >-
+              Look up `#preview-root` with `document.getElementById("preview-root")`, create a
+              heading or paragraph with `document.createElement(...)`, set `title.id = "title"` and
+              `title.textContent = "Ready"`, append it to `root`, and call `console.log(title.textContent)`.
           - level: 3
-            message: console.log the same string after updating.
+            message: |
+              Create `#title`, set its text to `"Ready"`, mount it under `#preview-root`, and log it:
+              ```js
+              const root = document.getElementById("preview-root");
+              const title = document.createElement("h1");
+              title.id = "___";
+              title.textContent = "___";
+              root.appendChild(title);
+              console.log(title.textContent);
+              ```
           - level: 4
             message: |
+              Creating the element via `document.createElement("h1")`, setting `title.id = "title"` and `title.textContent = "Ready"`, and calling `root.appendChild(title)` mounts `#title` inside `#preview-root`. Logging `title.textContent` prints `"Ready"`, satisfying the `outputEquals` check.
+
+              ```js
               const root = document.getElementById("preview-root");
               const title = document.createElement("h1");
               title.id = "title";
               title.textContent = "Ready";
               root.appendChild(title);
               console.log(title.textContent);
+              ```
         reward: {xp: 30}
         requiresRun: true
         runtime: *domRuntime
@@ -155,6 +210,16 @@ lessons:
         starterCode: |
           // Wire a click handler, click once, then log #status text
         skills: [javascript.dom_selection, javascript.dom_events, javascript.functions]
+        references:
+          - title: "Attaching Click Handlers with `addEventListener(\"click\", fn)`"
+            summary: "`element.addEventListener(\"click\", handler)` registers a callback function that runs whenever a click event fires on that element."
+            relevance: Wiring a `"click"` listener on the button lets the callback update `status.textContent = "clicked"` when activated.
+          - title: "Programmatic Activation with `button.click()`"
+            summary: Calling `element.click()` synchronously dispatches a click event and triggers any click listeners already attached to the element.
+            relevance: Calling `button.click()` once after `addEventListener` runs the handler immediately so `console.log(status.textContent)` outputs `"clicked"`.
+          - title: "Building and Mounting Sibling Elements"
+            summary: Each `document.createElement()` call creates an independent DOM node that can be mounted to `#preview-root` with `appendChild()`.
+            relevance: Creating and appending both the `button` and `p#status` puts both elements in `#preview-root` for the interaction.
         level: 7
         difficultyScore: 45
         tags: [dom, events, click]
@@ -163,13 +228,36 @@ lessons:
           - {type: outputEquals, value: "clicked"}
         hints:
           - level: 1
-            message: Use addEventListener("click", handler).
+            message: >-
+              You need a `button` and a paragraph `#status` inside `#preview-root` so clicking the
+              button sets `status.textContent` to `"clicked"`. Calling `button.click()` runs the
+              click listener synchronously before `console.log`.
           - level: 2
-            message: Inside the handler, set status.textContent = "clicked".
+            message: >-
+              Create `button` and `status` (`p` with `status.id = "status"`), register
+              `button.addEventListener("click", ...)` to set `status.textContent = "clicked"`, append
+              both nodes to `root`, call `button.click()`, and log `status.textContent`.
           - level: 3
-            message: Call button.click() after the listener is attached.
+            message: |
+              Wire the click listener on `button`, mount both elements, trigger `button.click()`, and log:
+              ```js
+              const root = document.getElementById("preview-root");
+              const button = document.createElement("button");
+              const status = document.createElement("p");
+              status.id = "___";
+              button.addEventListener("click", function () {
+                status.textContent = "___";
+              });
+              root.appendChild(button);
+              root.appendChild(status);
+              button.___();
+              console.log(status.textContent);
+              ```
           - level: 4
             message: |
+              Registering `addEventListener("click", ...)` before invoking `button.click()` ensures the synthetic click runs the handler and updates `status.textContent` to `"clicked"`. Mounting both nodes under `#preview-root` and logging `status.textContent` outputs `"clicked"`.
+
+              ```js
               const root = document.getElementById("preview-root");
               const button = document.createElement("button");
               const status = document.createElement("p");
@@ -181,6 +269,7 @@ lessons:
               root.appendChild(status);
               button.click();
               console.log(status.textContent);
+              ```
         reward: {xp: 45}
         requiresRun: true
         runtime: *domRuntime
@@ -241,6 +330,13 @@ lessons:
         starterCode: |
           // Create button#go with text Go, append, log
         skills: [javascript.dom_selection, javascript.strings]
+        references:
+          - title: "Creating Buttons with `document.createElement(\"button\")`"
+            summary: "`document.createElement(\"button\")` creates a `<button>` element whose `.id` and `.textContent` properties configure its identity and label."
+            relevance: Setting `button.id = "go"` and `button.textContent = "Go"` creates the required `#go` button element.
+          - title: "Appending to `#preview-root` with `appendChild()`"
+            summary: "`document.getElementById(\"preview-root\")` selects the root container, and `root.appendChild(node)` inserts the new element into the page."
+            relevance: Appending `button` to `#preview-root` mounts it in the DOM, and `console.log(button.textContent)` logs `"Go"`.
         level: 7
         difficultyScore: 30
         tags: [dom, createelement]
@@ -249,19 +345,38 @@ lessons:
           - {type: outputEquals, value: "Go"}
         hints:
           - level: 1
-            message: Use document.createElement("button").
+            message: >-
+              You need to create a `<button>` element with id `go` and text `"Go"`, mount it inside
+              `#preview-root`, and log its `textContent`. Setting `.id` and `.textContent` without
+              `appendChild` leaves the button detached from the DOM.
           - level: 2
-            message: Set id to go and textContent to Go.
+            message: >-
+              Fetch `#preview-root` via `document.getElementById("preview-root")`, create `button`
+              with `document.createElement("button")`, set `button.id = "go"` and
+              `button.textContent = "Go"`, call `root.appendChild(button)`, and log `button.textContent`.
           - level: 3
-            message: Append to preview-root, then log textContent.
+            message: |
+              Create `button#go`, configure its label, append it to `#preview-root`, and log it:
+              ```js
+              const root = document.getElementById("preview-root");
+              const button = document.createElement("___");
+              button.id = "___";
+              button.textContent = "___";
+              root.appendChild(button);
+              console.log(button.textContent);
+              ```
           - level: 4
             message: |
+              `document.createElement("button")` constructs the `<button>` node, and assigning `.id = "go"` and `.textContent = "Go"` sets its identifier and label. Mounting it with `root.appendChild(button)` and logging `button.textContent` prints `"Go"`.
+
+              ```js
               const root = document.getElementById("preview-root");
               const button = document.createElement("button");
               button.id = "go";
               button.textContent = "Go";
               root.appendChild(button);
               console.log(button.textContent);
+              ```
         reward: {xp: 30}
         requiresRun: true
         runtime: *domRuntime
@@ -302,6 +417,13 @@ lessons:
         starterCode: |
           // Create div#card.panel, append, log className
         skills: [javascript.dom_selection, javascript.strings]
+        references:
+          - title: "Setting CSS Classes via `element.className`"
+            summary: The `.className` property reads or assigns an element's `class` attribute as a string (avoiding JavaScript's reserved `class` keyword).
+            relevance: Setting `card.className = "panel"` applies the `"panel"` class to `div#card`, and logging `card.className` outputs `"panel"`.
+          - title: "Creating Container `div` Nodes with `createElement(\"div\")`"
+            summary: "`document.createElement(\"div\")` builds a `<div>` element that can receive `.id` and `.className` before mounting with `appendChild()`."
+            relevance: Configuring `card.id = "card"` and appending `card` to `#preview-root` constructs the expected `div#card.panel` node.
         level: 7
         difficultyScore: 30
         tags: [dom, classname]
@@ -310,19 +432,38 @@ lessons:
           - {type: outputEquals, value: "panel"}
         hints:
           - level: 1
-            message: Create a div and set id card.
+            message: >-
+              You need a `div` with id `card` and CSS class `"panel"` appended to `#preview-root`,
+              followed by logging its `className`. Because `class` is a reserved keyword in
+              JavaScript, DOM elements expose that attribute as `.className`.
           - level: 2
-            message: 'Set className to "panel".'
+            message: >-
+              Select `#preview-root` via `document.getElementById("preview-root")`, build `card` with
+              `document.createElement("div")`, set `card.id = "card"` and `card.className = "panel"`,
+              append `card` to `root`, and call `console.log(card.className)`.
           - level: 3
-            message: Append, then log className.
+            message: |
+              Build `div#card`, assign its `className`, append it to `#preview-root`, and log `className`:
+              ```js
+              const root = document.getElementById("preview-root");
+              const card = document.createElement("___");
+              card.id = "___";
+              card.className = "___";
+              root.appendChild(card);
+              console.log(card.className);
+              ```
           - level: 4
             message: |
+              Setting `card.className = "panel"` assigns the HTML `class` attribute on the new `div#card` without clashing with JavaScript's `class` keyword. Appending `card` to `#preview-root` and logging `card.className` prints `"panel"`.
+
+              ```js
               const root = document.getElementById("preview-root");
               const card = document.createElement("div");
               card.id = "card";
               card.className = "panel";
               root.appendChild(card);
               console.log(card.className);
+              ```
         reward: {xp: 30}
         requiresRun: true
         runtime: *domRuntime
@@ -364,6 +505,13 @@ lessons:
         starterCode: |
           // Wire toggle button, click once, log label
         skills: [javascript.dom_selection, javascript.dom_events, javascript.conditionals]
+        references:
+          - title: "Toggling State Inside `addEventListener(\"click\", fn)`"
+            summary: A click listener can read the current DOM text (or a boolean flag) and switch between two values using a conditional or ternary (`? :`).
+            relevance: "Evaluating `label.textContent === \"off\" ? \"on\" : \"off\"` inside the click handler flips `#label` from `\"off\"` to `\"on\"` on click."
+          - title: "Initializing State Before Calling `button.click()`"
+            summary: Setting the initial `.textContent` and registering the listener before calling `button.click()` ensures the synthetic click sees the starting state.
+            relevance: Initializing `label.textContent = "off"`, appending both nodes to `#preview-root`, and calling `button.click()` once produces `"on"`.
         level: 7
         difficultyScore: 40
         tags: [dom, events, toggle]
@@ -372,13 +520,37 @@ lessons:
           - {type: outputEquals, value: "on"}
         hints:
           - level: 1
-            message: Start label text at off.
+            message: >-
+              You must create `#label` starting with `"off"` and a `button` so each click switches
+              `#label` between `"off"` and `"on"`. Calling `button.click()` once after wiring the
+              listener transitions `"off"` to `"on"`, which you then log.
           - level: 2
-            message: In the click handler, flip between off and on.
+            message: >-
+              Create `label` (`p` with `id = "label"`, `textContent = "off"`) and `button`, then in
+              `button.addEventListener("click", ...)` toggle `label.textContent` using
+              `label.textContent === "off" ? "on" : "off"`. Append both to `root`, call `button.click()`, and log `label.textContent`.
           - level: 3
-            message: Call button.click() once before logging.
+            message: |
+              Initialize `#label` to `"off"`, toggle its text in the click listener, click once, and log:
+              ```js
+              const root = document.getElementById("preview-root");
+              const label = document.createElement("p");
+              const button = document.createElement("button");
+              label.id = "label";
+              label.textContent = "___";
+              button.addEventListener("click", function () {
+                label.textContent = label.textContent === "off" ? "___" : "___";
+              });
+              root.appendChild(label);
+              root.appendChild(button);
+              button.click();
+              console.log(label.textContent);
+              ```
           - level: 4
             message: |
+              Initializing `label.textContent = "off"` before attaching the listener and calling `button.click()` ensures the handler reads `"off"` and flips it to `"on"`. Mounting both elements in `#preview-root` and logging `label.textContent` prints `"on"`.
+
+              ```js
               const root = document.getElementById("preview-root");
               const label = document.createElement("p");
               const button = document.createElement("button");
@@ -391,6 +563,7 @@ lessons:
               root.appendChild(button);
               button.click();
               console.log(label.textContent);
+              ```
         reward: {xp: 40}
         requiresRun: true
         runtime: *domRuntime
@@ -466,6 +639,13 @@ lessons:
           }
         skills:
           - javascript.dom_selection
+        references:
+          - title: "Appending Nodes to the Live DOM (`appendChild`)"
+            summary: Nodes created with `document.createElement()` stay detached in memory until `parent.appendChild(node)` mounts them into the document for `getElementById()` queries.
+            relevance: "`demoShowStatus()` re-queries `document.getElementById(\"status\")` after `renderStatus()`, so returning `\"idle\"` without appending `p#status` to `#preview-root` fails."
+          - title: "Setting `.id` and `.textContent` on Created Elements"
+            summary: Assigning `.id` makes an element discoverable via `document.getElementById()`, and `.textContent` sets the text read back from that element.
+            relevance: Setting `status.id = "status"` and `status.textContent = "idle"` ensures `demoShowStatus()` finds `#status` and reads `"idle"`.
         guidance: supported
         checks:
           - type: functionExists
@@ -479,20 +659,32 @@ lessons:
         hints:
           - level: 1
             message: >-
-              Understand: the grader does not trust console output alone. After your render function
-              runs, it looks up `#status` in the document and reads `textContent`.
+              `demoShowStatus()` calls `renderStatus()` and then queries `document.getElementById("status")`
+              from the live DOM to read `el.textContent`. Returning `"idle"` without creating and
+              appending `#status` inside `#preview-root` leaves `el` as `null`.
           - level: 2
             message: >-
-              Approach: create an element, set `id = "status"` and `textContent = "idle"`, append it
-              to `#preview-root`, and return the text you set.
+              Inside `renderStatus()`, select `#preview-root` with `document.getElementById("preview-root")`,
+              create a `p` node with `status.id = "status"` and `status.textContent = "idle"`, append
+              it with `root.appendChild(status)`, and return `status.textContent`.
           - level: 3
-            message: >-
-              Implement: `const root = document.getElementById("preview-root")`, then `createElement`,
-              assign fields, `appendChild`, `return status.textContent`.
+            message: |
+              Create `#status` with `"idle"`, mount it inside `#preview-root`, and return its text:
+              ```js
+              function renderStatus() {
+                const root = document.getElementById("preview-root");
+                const status = document.createElement("___");
+                status.id = "___";
+                status.textContent = "___";
+                root.appendChild(status);
+                return status.textContent;
+              }
+              ```
           - level: 4
             message: |
-              Solution:
+              Appending `status` (`p#status` with `textContent = "idle"`) to `#preview-root` mounts it into the live DOM so `demoShowStatus()` locates it via `document.getElementById("status")`. Returning `status.textContent` also satisfies direct callers, and `demoShowStatus()` returns `"idle"`.
 
+              ```js
               function renderStatus() {
                 const root = document.getElementById("preview-root");
                 const status = document.createElement("p");
@@ -507,6 +699,7 @@ lessons:
                 const el = document.getElementById("status");
                 return el ? el.textContent : null;
               }
+              ```
         reward:
           xp: 25
         requiresRun: true
@@ -593,19 +786,54 @@ lessons:
           - javascript.dom_selection
           - javascript.dom_events
           - javascript.strings
+        references:
+          - title: "Wiring a Click Listener on `button#go`"
+            summary: "`go.addEventListener(\"click\", handler)` binds a function to `#go` clicks so activating the button can update a sibling element's `.textContent`."
+            relevance: Setting `status.textContent = "ready"` inside the `#go` click handler transitions `#status` from `"idle"` to `"ready"`.
+          - title: "Triggering `go.click()` After Mounting and Wiring"
+            summary: Calling `element.click()` dispatches a click immediately in code so the updated DOM text can be logged right afterward.
+            relevance: Calling `go.click()` once after initializing `status.textContent = "idle"` and attaching the listener causes `console.log(status.textContent)` to output `"ready"`.
+          - title: "Creating Distinct Identified Elements (`#status` and `#go`)"
+            summary: Each element created via `document.createElement()` needs its own `.id` and `root.appendChild()` call to be mounted in `#preview-root`.
+            relevance: Building `p#status` and `button#go` and appending both to `#preview-root` wires up the interactive status panel.
         guidance: supported
         checks:
           - type: outputEquals
             value: ready
         hints:
           - level: 1
-            message: Give the button id go and update status.textContent in the listener.
+            message: >-
+              You need `#status` starting at `"idle"` and a button `#go` inside `#preview-root` so
+              clicking `#go` updates `#status` to `"ready"`. Calling `go.click()` once before
+              `console.log` fires the listener immediately.
           - level: 2
-            message: Set text to "ready" on click.
+            message: >-
+              Create `status` (`p` with `id = "status"`, `textContent = "idle"`) and `go` (`button`
+              with `id = "go"`), attach `go.addEventListener("click", ...)` to set
+              `status.textContent = "ready"`, append both to `root`, call `go.click()`, and log `status.textContent`.
           - level: 3
-            message: Call go.click() once before logging.
+            message: |
+              Build `#status` and `#go`, update `#status` inside `#go`'s click handler, click once, and log:
+              ```js
+              const root = document.getElementById("preview-root");
+              const status = document.createElement("p");
+              const go = document.createElement("button");
+              status.id = "status";
+              go.id = "go";
+              status.textContent = "___";
+              go.addEventListener("click", function () {
+                status.textContent = "___";
+              });
+              root.appendChild(status);
+              root.appendChild(go);
+              go.click();
+              console.log(status.textContent);
+              ```
           - level: 4
             message: |
+              Both `#status` (starting as `"idle"`) and `#go` are created, wired with `addEventListener("click", ...)`, and mounted into `#preview-root`. Calling `go.click()` synchronously runs the listener to set `status.textContent = "ready"`, so `console.log(status.textContent)` outputs `"ready"`.
+
+              ```js
               const root = document.getElementById("preview-root");
               const status = document.createElement("p");
               const go = document.createElement("button");
@@ -619,6 +847,7 @@ lessons:
               root.appendChild(go);
               go.click();
               console.log(status.textContent);
+              ```
         reward:
           xp: 35
         requiresRun: true

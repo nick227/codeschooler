@@ -38,6 +38,16 @@ challenge:
       // Transpose, then reverse each row; return matrix
     }
   skills: [javascript.arrays, javascript.functions]
+  references:
+    - title: Upper-Triangle Diagonal Transpose (`c > r`)
+      summary: Swaps `matrix[r][c]` with `matrix[c][r]` only for `c` from `r + 1` to `n - 1` so each off-diagonal pair is swapped once.
+      relevance: Flip rows into columns in place without double-swapping elements back to their starting positions.
+    - title: In-Place Row Reversal (`row.reverse()`)
+      summary: Reverses each row horizontally after transposing, turning `(c, r)` into the 90-degree clockwise coordinate `(c, n - 1 - r)`.
+      relevance: Complete the clockwise rotation in `O(1)` extra space following the transpose pass.
+    - title: In-Place Mutation & Return Contract
+      summary: Modifies the existing `matrix` nested arrays directly and returns `matrix` to satisfy caller checks.
+      relevance: Ensure both in-place state and the returned value match the expected rotated `n x n` grid.
   guidance: independent
   checks:
     - {type: functionExists, name: rotate}
@@ -47,15 +57,21 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Let n = matrix.length. First transpose along the main diagonal.
+        `rotate(matrix)` rotates an `n x n` square matrix 90 degrees clockwise in place and returns `matrix`. Each coordinate `(r, c)` moves to `(c, n - 1 - r)`, including `1 x 1` grids which stay unchanged.
     - level: 2
       message: >-
-        For r in 0..n-1 and c in r+1..n-1, swap matrix[r][c] and matrix[c][r].
+        Decompose the rotation into two in-place passes: first transpose along the main diagonal by swapping `matrix[r][c]` with `matrix[c][r]` only for `c > r` (so pairs are not swapped twice), then reverse each row horizontally.
     - level: 3
-      message: >-
-        Then for each row, reverse it in place (two pointers or Array.reverse).
+      message: |
+        1. Set `n = matrix.length`.
+        2. Loop `r` from `0..n - 1` and `c` from `r + 1..n - 1`: swap `matrix[r][c]` and `matrix[c][r]`.
+        3. Loop over each `row` in `matrix` and call `row.reverse()`.
+        4. Return `matrix`.
     - level: 4
       message: |
+        Transposing maps `(r, c)` to `(c, r)`, and reversing each row maps column `r` to `n - 1 - r`, landing every element at `(c, n - 1 - r)` in place. Restricting swaps to `c > r` prevents undoing earlier swaps, and `1 x 1` matrices skip the swap loop cleanly. Time complexity is `O(n^2)` and extra space is `O(1)`.
+
+        ```js
         function rotate(matrix) {
           const n = matrix.length;
           for (let r = 0; r < n; r++) {
@@ -68,6 +84,7 @@ challenge:
           for (const row of matrix) row.reverse();
           return matrix;
         }
+        ```
   reward: {xp: 50}
   requiresRun: false
   runtime: &workerRuntime

@@ -41,6 +41,16 @@ challenge:
       // Multi-source BFS from all rotten cells
     }
   skills: [javascript.algorithms_bfs, javascript.queues, javascript.arrays, javascript.functions]
+  references:
+    - title: Multi-Source BFS Queue Seeding
+      summary: Scans the grid once upfront to enqueue all initially rotten cells (`2`) as minute-0 sources while counting total fresh oranges (`1`).
+      relevance: Spread rot simultaneously from every starting `2` instead of running separate traversals per rotten cell.
+    - title: Level-Snapshot Minute Tick (`queue.length`)
+      summary: Snapshots `size = queue.length` at the start of each wave while `queue.length && fresh > 0`, infecting 4-directional fresh neighbors (`grid[nr][nc] = 2`, `fresh -= 1`) before incrementing `minutes`.
+      relevance: Measure exact elapsed minutes per wave and stop advancing `minutes` as soon as `fresh` reaches `0`.
+    - title: Zero-Fresh & Unreachable Guards
+      summary: Returns `0` immediately when no fresh oranges exist and `-1` if any fresh orange remains unreachable after BFS finishes.
+      relevance: Handle both `[[0, 2]]` (`0` minutes) and walled-off grids (`-1`) accurately.
   guidance: independent
   checks:
     - {type: functionExists, name: orangesRotting}
@@ -62,15 +72,24 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Scan the grid once: queue all 2s, count how many 1s exist.
+        `orangesRotting(grid)` returns the minimum minutes until every fresh orange (`1`) adjacent 4-directionally to a rotten orange (`2`) turns rotten, or `-1` if any `1` stays isolated. If there are zero fresh oranges initially, return `0`.
     - level: 2
       message: >-
-        While the queue is non-empty, process one full layer (queue.length snapshot).
+        Use multi-source BFS: enqueue all initial `2`s at minute `0` and count `fresh`. Snapshot `size = queue.length` each wave while `queue.length && fresh > 0` so simultaneous infections advance `minutes` by `1` per wave.
     - level: 3
-      message: >-
-        For each rotten cell, infect fresh neighbors (set to 2, enqueue, fresh--). After a non-empty infection layer, minutes++.
+      message: |
+        1. Scan `grid`: push `[r, c]` for every `2` into `queue` and count `fresh` (`1`s). If `fresh === 0`, return `0`.
+        2. Initialize `minutes = 0` and 4-directional offsets `dirs`.
+        3. While `queue.length && fresh > 0`:
+           - Process `size = queue.length` cells via `queue.shift()`.
+           - For each in-bounds neighbor with `grid[nr][nc] === 1`, set it to `2`, decrement `fresh`, and push `[nr, nc]`.
+           - Increment `minutes`.
+        4. Return `fresh === 0 ? minutes : -1`.
     - level: 4
       message: |
+        Seeding the queue with every initial `2` expands rot across the grid in parallel waves, so the minute count at each level matches the exact shortest distance from the nearest rotten source. Checking `fresh > 0` in the loop condition prevents counting an extra trailing minute after the last fresh orange rots, while returning `-1` catches unreachable islands. Time and space complexity are both `O(rows * cols)`.
+
+        ```js
         function orangesRotting(grid) {
           const rows = grid.length;
           const cols = grid[0].length;
@@ -103,6 +122,7 @@ challenge:
           }
           return fresh === 0 ? minutes : -1;
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

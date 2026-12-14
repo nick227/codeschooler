@@ -34,6 +34,16 @@ challenge:
       // Track farthest reachable index while scanning
     }
   skills: [javascript.algorithms_greedy, javascript.arrays, javascript.functions]
+  references:
+    - title: Greedy Farthest-Reach Tracking
+      summary: Maintain `farthest = Math.max(farthest, i + nums[i])` while scanning left to right to record the furthest reachable index.
+      relevance: Answers reachability in `canJump(nums)` in a single `O(N)` pass with `O(1)` extra space.
+    - title: Unreachable-Gap Early Return (`i > farthest`)
+      summary: Check `if (i > farthest) return false` before expanding `farthest` at index `i`.
+      relevance: Immediately detects dead-end zero traps such as `[3, 2, 1, 0, 4]` where index `4` cannot be crossed into.
+    - title: Single-Index Boundary (`[0]`)
+      summary: Starting at index `0` with `farthest = 0` passes `i > farthest` at `i = 0` and completes the loop when `nums.length === 1`.
+      relevance: Ensures `canJump([0])` returns `true` even though `nums[0]` allows zero forward steps.
   guidance: independent
   checks:
     - {type: functionExists, name: canJump}
@@ -44,15 +54,27 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Initialize farthest = 0. Loop i from 0 to nums.length-1 but stop if i > farthest.
+        In `canJump(nums)`, each `nums[i]` gives the maximum forward jump from
+        index `i` toward the last index. Zeros only block you when no prior
+        position reaches past them, and single-element `[0]` already succeeds.
     - level: 2
       message: >-
-        farthest = Math.max(farthest, i + nums[i]).
+        Greedily track `farthest`, the maximum index reachable from indices
+        `0..i`. Scan left to right: if `i > farthest`, index `i` is unreachable
+        so return `false`; otherwise update
+        `farthest = Math.max(farthest, i + nums[i])`.
     - level: 3
-      message: >-
-        Return farthest >= nums.length - 1 after (or during) the scan.
+      message: |
+        1. Initialize `let farthest = 0`.
+        2. Loop `i` from `0` to `nums.length - 1`:
+           - If `i > farthest`, return `false`.
+           - Update `farthest = Math.max(farthest, i + nums[i])`.
+        3. If the loop completes without hitting an unreachable index, return `true`.
     - level: 4
       message: |
+        All indices up to `farthest` are reachable because any intermediate position can be landed on with a shorter jump from a prior index. Checking `i > farthest` catches dead-end zero gaps such as `[3, 2, 1, 0, 4]`, while `[0]` passes at `i = 0` and immediately returns `true`. The greedy scan runs in `O(n)` time and `O(1)` extra space.
+
+        ```js
         function canJump(nums) {
           let farthest = 0;
           for (let i = 0; i < nums.length; i++) {
@@ -61,6 +83,7 @@ challenge:
           }
           return true;
         }
+        ```
   reward: {xp: 45}
   requiresRun: false
   runtime: &workerRuntime

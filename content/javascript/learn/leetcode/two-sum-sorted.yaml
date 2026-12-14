@@ -15,12 +15,19 @@ challenge:
   instruction: >-
     Complete `twoSumSorted(numbers, target)` to find two numbers such that they add up to `target`.
     Return the 0-based indices of the two numbers as an array `[index1, index2]`.
-    Since `numbers` is sorted in ascending order, use the Two Pointers technique to achieve $O(N)$ time complexity and $O(1)$ space.
+    Since `numbers` is sorted in ascending order, use the Two Pointers technique to achieve `O(N)` time complexity and `O(1)` space.
   starterCode: |
     function twoSumSorted(numbers, target) {
       // Use left and right inward pointers in O(N) time
     }
   skills: [javascript.arrays, javascript.algorithms_two_pointers, javascript.functions]
+  references:
+    - title: Inward Two-Pointer Scan (`left = 0`, `right = numbers.length - 1`)
+      summary: Initializes pointers at opposite ends of a sorted array and increments `left` when `sum < target` or decrements `right` when `sum > target`.
+      relevance: Finds the 0-based target pair in `twoSumSorted(numbers, target)` in `O(N)` time and `O(1)` extra space.
+    - title: Sorted-Pair Elimination Invariant
+      summary: Uses ascending order to prove that when `numbers[left] + numbers[right] < target`, `numbers[left]` cannot match any index `<= right` (and symmetrically for `right` when `> target`).
+      relevance: Guarantees no valid solution is skipped as the pointers converge toward `[index1, index2]`.
   guidance: independent
   checks:
     - type: functionExists
@@ -39,19 +46,24 @@ challenge:
       value: [0, 1]
   hints:
     - level: 1
-      message: Start with one pointer at index 0 (left) and another at numbers.length - 1 (right).
+      message: >-
+        Because `numbers` is already sorted ascending, `twoSumSorted(numbers, target)` does not need a hash map to find the 0-based pair `[index1, index2]`. Handle negative values and two-element arrays without pairing an index with itself.
     - level: 2
-      message: If numbers[left] + numbers[right] > target, decrement right. If sum < target, increment left.
+      message: >-
+        Place `left` at `0` and `right` at `numbers.length - 1` and squeeze inward in `O(N)` time and `O(1)` space. When `sum < target`, only advancing `left` can increase the sum; when `sum > target`, only retreating `right` can decrease it, and using `left < right` prevents reusing the same index.
     - level: 3
       message: |
-        let left = 0, right = numbers.length - 1;
-        while (left < right) {
-          const sum = numbers[left] + numbers[right];
-          if (sum === target) return [left, right];
-          if (sum < target) left++; else right--;
-        }
+        1. Set `left = 0`, `right = numbers.length - 1`.
+        2. While `left < right`:
+           - Compute `sum = numbers[left] + numbers[right]`.
+           - If `sum === target`, return `[left, right]`.
+           - If `sum < target`, increment `left`; else decrement `right`.
+        3. Return `[]` if no pair matches.
     - level: 4
       message: |
+        Sorted order guarantees monotonicity: if `numbers[left] + numbers[right] < target`, then `numbers[left]` paired with any element to the left of `right` is also too small, so `left` can safely advance without skipping any valid pair (and symmetrically for `right` when too large). The strict `left < right` condition handles negative numbers and two-element arrays while guaranteeing distinct indices and returning `[]` if unmatched. Time complexity is `O(N)` and space complexity is `O(1)`.
+
+        ```js
         function twoSumSorted(numbers, target) {
           let left = 0, right = numbers.length - 1;
           while (left < right) {
@@ -62,6 +74,7 @@ challenge:
           }
           return [];
         }
+        ```
   reward:
     xp: 50
   requiresRun: false

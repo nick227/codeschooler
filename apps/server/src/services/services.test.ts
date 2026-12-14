@@ -63,6 +63,8 @@ describe('deterministic hint ladder', () => {
       previousHintLevel: 1,
       userRequestedReveal: true,
     })
-    expect(hint).toEqual({ level: 4, message: 'const score = 10' })
+    expect(hint.level).toBe(4)
+    expect(hint.message).toContain('const score = 10')
+    expect(hint.message.replace('const score = 10', '').trim().length).toBeGreaterThan(40)
   })
 })

@@ -138,7 +138,7 @@ describe('learner-safe interview script (ADR 0002)', () => {
       for (const length of ['short', 'standard', 'long'] as const) {
         const script = buildInterviewScript(planInterview({ ...options, length, seed }))
         const keys = keysDeep(script.steps)
-        for (const forbidden of ['answer', 'correctOptionIds', 'explanation', 'keyPoints', 'modelAnswer', 'misconceptions', 'hints', 'authoring', 'factual', 'accepted', 'incorrect', 'coaching', 'purpose', 'recommendations']) {
+        for (const forbidden of ['answer', 'correctOptionIds', 'explanation', 'keyPoints', 'modelAnswer', 'misconceptions', 'hints', 'authoring', 'references', 'factual', 'accepted', 'incorrect', 'coaching', 'purpose', 'recommendations']) {
           assert.ok(!keys.has(forbidden), `${forbidden} leaked into the script`)
         }
       }

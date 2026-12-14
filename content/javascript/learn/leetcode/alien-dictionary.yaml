@@ -40,6 +40,16 @@ challenge:
       // Build precedence edges, then Kahn with sorted ready set
     }
   skills: [javascript.algorithms_topo_sort, javascript.graphs, javascript.strings, javascript.functions]
+  references:
+    - title: Adjacent-Pair First-Mismatch Edge Extraction
+      summary: Compares consecutive sorted words at their first differing character `a[j] !== b[j]` to infer a directed precedence edge `a[j] -> b[j]`.
+      relevance: Scan `words[i]` and `words[i + 1]` once per pair to populate the `Map` of `Set`s and `indegree` without double-counting duplicate edges.
+    - title: Invalid Prefix Violation Check (`a.length > b.length`)
+      summary: Detects contradictory lexicographical ordering when an earlier word is strictly longer than and starts with the next word.
+      relevance: If no mismatch occurs across `Math.min(a.length, b.length)` characters and `a.length > b.length`, return `""` immediately.
+    - title: Lex-Smallest Kahn's Topological Sort
+      summary: Repeatedly extracts the smallest in-degree-`0` node, appends it to the output, and decrements outgoing neighbors' in-degrees.
+      relevance: Keep `ready` sorted so `alienOrder` breaks ties alphabetically, and return `""` if `order.length !== indegree.size` due to a cycle.
   guidance: independent
   checks:
     - {type: functionExists, name: alienOrder}
@@ -49,16 +59,22 @@ challenge:
     - {type: functionReturns, name: alienOrder, args: [["abc", "ab"]], value: ""}
   hints:
     - level: 1
-      message: >-
-        Create a graph Map letter -> Set of later letters, and indegree for every unique letter.
+      message: "In `alienOrder(words)`, consecutive words constrain letter order at their first mismatch. Include every unique letter in `words`, and return `\"\"` for cycles or invalid prefixes like `\"abc\"` before `\"ab\"`."
     - level: 2
-      message: >-
-        For each consecutive pair, walk until a difference; add edge a->b once. Detect prefix violations.
+      message: "Testing permutations is factorial, so model precedence as a directed graph and run Kahn's topological sort. Build `graph` and `indegree` once per edge, then always pop the smallest ready letter from `ready` for lex-smallest output."
     - level: 3
-      message: >-
-        Kahn: seed a sorted list/queue of indegree-0 letters; always take the smallest; append to order.
+      message: |
+        1. Initialize `graph` (`Map<char, Set>`) and `indegree` (`Map<char, 0>`) for every character in `words`.
+        2. For each adjacent pair `(a, b)` in `words`:
+           - Scan up to `Math.min(a.length, b.length)`: on first `a[j] !== b[j]`, add `b[j]` to `graph.get(a[j])` if new, increment `indegree` of `b[j]`, mark `diff = true`, and `break`.
+           - If `!diff && a.length > b.length`, return `""`.
+        3. Seed `ready` with `indegree === 0` chars sorted ascending; while non-empty, shift `ch`, append to `order`, decrement neighbors' `indegree`, and insert newly zeroed chars into sorted `ready`.
+        4. Return `order.length === indegree.size ? order : ""`.
     - level: 4
       message: |
+        Each adjacent pair in a sorted dictionary gives at most one precedence edge at the first differing index, while a longer word preceding its own prefix contradicts lexicographical order and immediately returns `""`. Kahn's algorithm processes zero-in-degree letters in sorted order to break ties deterministically, and comparing `order.length === indegree.size` catches any cycle where remaining letters stay blocked. With `V` unique letters (`<= 26`) and `C` total characters across `words`, building the graph takes `O(C)` time and sorting `ready` takes `O(V^2 log V)` (constant bounded by alphabet size), using `O(V + E)` space.
+
+        ```js
         function alienOrder(words) {
           const graph = new Map();
           const indegree = new Map();
@@ -100,6 +116,7 @@ challenge:
           }
           return order.length === indegree.size ? order : "";
         }
+        ```
   reward: {xp: 70}
   requiresRun: false
   runtime: &workerRuntime

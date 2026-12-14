@@ -22,6 +22,16 @@ challenge:
       // Largest concatenation as a string
     }
   skills: [javascript.arrays, javascript.strings, javascript.functions, javascript.algorithms_sorting_strategy]
+  references:
+    - title: Concatenation Order Comparator (`b + a` vs. `a + b`)
+      summary: Convert numbers to strings and compare `b + a` against `a + b` (e.g., `(b + a).localeCompare(a + b)`) so the higher combined prefix comes first.
+      relevance: "Fixes numeric-sort failures such as `\"30\"` vs. `\"3\"`, placing `\"3\"` first because `\"330\" > \"303\"`."
+    - title: "Leading-Zero Collapse (`joined[0] === \"0\"`)"
+      summary: "After joining sorted strings, return `\"0\"` whenever the first character is `\"0\"` to strip redundant zeros."
+      relevance: "Ensures `largestNumber([0, 0])` returns `\"0\"` rather than `\"00\"`."
+    - title: String-Based Comparison (`nums.map(String)`)
+      summary: Keep values as strings throughout sorting and concatenation rather than converting large combined numbers back into `Number`.
+      relevance: "Preserves exact digit ordering for long outputs like `\"9534330\"` without integer overflow."
   guidance: independent
   checks:
     - {type: functionExists, name: largestNumber}
@@ -31,25 +41,32 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Understand: numeric sort is wrong — `"30"` before `"3"` loses to `"3"`
-        before `"30"` because `"330" > "303"`.
+        `largestNumber(nums)` arranges integers in `nums` into the largest
+        concatenated string. Standard numeric sorting fails (`"3"` must precede
+        `"30"` since `"330" > "303"`), and all-zero inputs like `[0, 0]` must
+        return `"0"`.
     - level: 2
       message: >-
-        Approach: sort string forms with comparator `(a, b) => (b + a).localeCompare(a + b)`,
-        join, then strip a leading all-zero result to `"0"`.
+        Convert `nums` to strings with `nums.map(String)` and sort by pairwise
+        concatenation `(b + a).localeCompare(a + b)` to avoid integer overflow.
+        After joining, check `joined[0] === "0"` to collapse leading zeros into
+        `"0"`.
     - level: 3
-      message: >-
-        Implement: map to strings, custom sort, join; if the joined string starts
-        with `"0"`, return `"0"`.
+      message: |
+        1. Map `nums` to strings and sort with `(a, b) => (b + a).localeCompare(a + b)`.
+        2. Join the sorted strings into `joined = parts.join("")`.
+        3. Return `joined[0] === "0" ? "0" : joined`.
     - level: 4
       message: |
-        Solution:
+        Comparing `b + a` against `a + b` defines a consistent ordering over digit strings and puts whichever string creates the larger combined prefix first without risking integer overflow. Because the largest leading digit comes first, `joined[0] === "0"` only holds when every element is `0`, safely collapsing `"00"` to `"0"`. Sorting `n` strings of average length `d` takes `O(d * n log n)` time and `O(n * d)` space.
 
+        ```js
         function largestNumber(nums) {
           const parts = nums.map(String).sort((a, b) => (b + a).localeCompare(a + b));
           const joined = parts.join("");
           return joined[0] === "0" ? "0" : joined;
         }
+        ```
   reward: {xp: 75}
   requiresRun: false
   runtime: &workerRuntime

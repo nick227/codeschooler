@@ -40,6 +40,16 @@ challenge:
       // Sort starts/ends or use a min-heap of end times
     }
   skills: [javascript.algorithms_intervals, javascript.algorithms_sorting_strategy, javascript.algorithms_heaps, javascript.functions]
+  references:
+    - title: Separate Start & End Sorted Arrays
+      summary: Extracts interval starts and ends into two independently sorted ascending arrays so room demand and room release events can be scanned in order.
+      relevance: Build sorted `starts` and `ends` arrays from `intervals` to track when meetings begin relative to when the earliest active meeting finishes.
+    - title: Two-Pointer Sweep-Line Allocation
+      summary: Advances a start pointer `s` against an end pointer `e`, allocating a new resource only when the next start precedes the earliest available end.
+      relevance: Increment `rooms` when `starts[s] < ends[e]`, and otherwise advance `e += 1` to reuse the room that just freed up.
+    - title: Touching-Endpoint Reuse & Empty Guard
+      summary: Treats `starts[s] === ends[e]` as non-overlapping and handles zero-interval inputs before indexing.
+      relevance: Return `0` when `!intervals.length` and use strict `<` (`starts[s] < ends[e]`) so `[1, 5]` and `[5, 10]` share one room.
   guidance: independent
   checks:
     - {type: functionExists, name: minMeetingRooms}
@@ -50,15 +60,24 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Build starts and ends arrays and sort each ascending.
+        In `minMeetingRooms(intervals)`, the minimum rooms needed equals the peak number of meetings overlapping at once. Return `0` for an empty array, and remember that touching endpoints like `[1, 5]` and `[5, 10]` can reuse the same room.
     - level: 2
       message: >-
-        Walk starts with index s; keep e pointing at the next freeing end.
+        Extract `starts` and `ends` into two ascending arrays and sweep with pointers `s` and `e`. When `starts[s] < ends[e]`, no room has freed yet so allocate `rooms += 1`; otherwise advance `e` to reuse the freed room.
     - level: 3
-      message: >-
-        If starts[s] < ends[e], rooms += 1; else e += 1. Then s += 1.
+      message: |
+        1. If `!intervals.length`, return `0`.
+        2. Build sorted ascending `starts` and `ends` arrays.
+        3. Initialize `rooms = 0` and `e = 0`.
+        4. For each `s` in `starts`:
+           - If `starts[s] < ends[e]`, increment `rooms`
+           - Else increment `e`
+        5. Return `rooms`.
     - level: 4
       message: |
+        Sorting start and end times separately turns room allocation into a chronological event sweep. Using strict `<` (`starts[s] < ends[e]`) lets back-to-back meetings reuse a room immediately, while `rooms` only grows when concurrent overlap exceeds existing capacity. Time complexity is `O(n log n)` for sorting and space complexity is `O(n)`.
+
+        ```js
         function minMeetingRooms(intervals) {
           if (!intervals.length) return 0;
           const starts = intervals.map((x) => x[0]).sort((a, b) => a - b);
@@ -71,6 +90,7 @@ challenge:
           }
           return rooms;
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

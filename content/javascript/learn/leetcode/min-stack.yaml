@@ -54,6 +54,16 @@ challenge:
       return [a, b, c];
     }
   skills: [javascript.stacks, javascript.functions]
+  references:
+    - title: Parallel Running-Minimum Stack
+      summary: Pairs the main value stack with an auxiliary `mins` stack that records the minimum value at or below each stack height.
+      relevance: Maintain `mins` inside `createMinStack()` so `getMin()` always reads the current minimum in `O(1)` without scanning `values`.
+    - title: Synchronized Push & Pop Invariant
+      summary: Pushes `Math.min(val, currentMin)` onto `mins` on every `push(val)` and pops both stacks together on every `pop()`.
+      relevance: Preserve historical minima when `-3` is popped in `demoMinStack()` so `getMin()` immediately reverts to `-2`.
+    - title: Closure-Encapsulated `O(1)` Accessors
+      summary: Stores `values` and `mins` in the factory closure and exposes `top()` and `getMin()` via tail-index lookups.
+      relevance: Return `values[values.length - 1]` and `mins[mins.length - 1]` directly to satisfy all four operations in constant time.
   guidance: independent
   checks:
     - {type: functionExists, name: createMinStack}
@@ -62,15 +72,21 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Keep values = [] and mins = []. On push, always push val onto values.
+        `createMinStack()` must support `push(val)`, `pop()`, `top()`, and `getMin()` in `O(1)` time. A single minimum variable breaks after `pop()` removes the current minimum because you cannot recover the earlier minimum without scanning.
     - level: 2
       message: >-
-        Also push Math.min(val, mins.at(-1) ?? val) onto mins (or equivalent).
+        Maintain two parallel stacks inside the closure: `values` for pushed items and `mins` for the running minimum at each stack height. On `push(val)`, compare `val` with the top of `mins` (or `val` when empty), and pop both stacks together.
     - level: 3
-      message: >-
-        pop removes from both arrays. top reads values.at(-1); getMin reads mins.at(-1).
+      message: |
+        1. Create `values = []` and `mins = []` inside `createMinStack()`.
+        2. In `push(val)`: push `val` to `values`, and push `Math.min(val, currentMin)` to `mins`.
+        3. In `pop()`: call `.pop()` on both `values` and `mins`.
+        4. Return the last element of `values` in `top()` and of `mins` in `getMin()`.
     - level: 4
       message: |
+        Storing the running minimum at every depth in `mins` preserves the exact minimum history before each push, so popping restores the previous minimum instantaneously. Handling an empty `mins` stack during `push` avoids `Infinity` comparisons on the first element. Every operation runs in `O(1)` time with `O(n)` total space.
+
+        ```js
         function createMinStack() {
           const values = [];
           const mins = [];
@@ -104,6 +120,7 @@ challenge:
           const c = stack.getMin();
           return [a, b, c];
         }
+        ```
   reward: {xp: 50}
   requiresRun: false
   runtime: &workerRuntime

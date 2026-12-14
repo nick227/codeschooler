@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { LEARNER_SAFE_CHALLENGE_ALLOWLIST } from '@code-trainer/learning-engine'
+import {
+  INTERVIEW_SAFE_CHALLENGE_ALLOWLIST,
+  LEARNER_SAFE_CHALLENGE_ALLOWLIST,
+} from '@code-trainer/learning-engine'
 import {
   challengeCheckEnumDrift,
+  interviewItemChallengeRef,
   loadSpec,
   missingChallengeOpenApiFields,
+  missingInterviewChallengeOpenApiFields,
   modeCatalogItemRef,
   schemaPropertyNames,
   sdkTypesSource,
@@ -18,6 +23,18 @@ describe('MR05 OpenAPI alignment', () => {
       expect(schemaPropertyNames(spec, 'Challenge')).toContain(field)
     }
     expect(spec.components.schemas.Challenge?.required).toContain('runtime')
+  })
+
+  it('declares InterviewChallenge without references, hints, or authoring and links it from InterviewItem', () => {
+    expect(missingInterviewChallengeOpenApiFields(spec)).toEqual([])
+    const interviewProps = schemaPropertyNames(spec, 'InterviewChallenge')
+    for (const field of INTERVIEW_SAFE_CHALLENGE_ALLOWLIST) {
+      expect(interviewProps).toContain(field)
+    }
+    expect(interviewProps).not.toContain('references')
+    expect(interviewProps).not.toContain('hints')
+    expect(interviewProps).not.toContain('authoring')
+    expect(interviewItemChallengeRef(spec)).toBe('#/components/schemas/InterviewChallenge')
   })
 
   it('keeps ChallengeCheck.type enum aligned with content-schema', () => {
@@ -43,6 +60,8 @@ describe('MR05 OpenAPI alignment', () => {
   it('keeps aligned shapes in generated SDK types', () => {
     const types = sdkTypesSource()
     expect(types).toContain('RuntimeManifest')
+    expect(types).toContain('ChallengeReference')
+    expect(types).toContain('InterviewChallenge')
     expect(types).toContain('environment: "worker" | "dom"')
     expect(types).toContain('ModeCatalogItem')
     expect(types).toContain('arrayEquals')

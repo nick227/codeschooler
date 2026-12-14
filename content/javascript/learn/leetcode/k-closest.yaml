@@ -43,6 +43,16 @@ challenge:
         .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     }
   skills: [javascript.algorithms_heaps, javascript.arrays, javascript.functions]
+  references:
+    - title: Squared Euclidean Distance (`x * x + y * y`)
+      summary: Compare points by `x * x + y * y` instead of taking `Math.sqrt(...)`, because squaring preserves distance ordering for non-negative lengths.
+      relevance: Ranks proximity to `(0, 0)` cleanly in `kClosest(points, k)` without floating-point square roots.
+    - title: Non-Mutating Distance Sort + `.slice(0, k)`
+      summary: Clone with `points.slice()`, sort ascending by squared distance, and take the first `k` entries.
+      relevance: Produces the `k` nearest points in `O(N log N)` time without mutating the input array.
+    - title: Size-`k` Max-Heap Eviction
+      summary: Maintain at most `k` closest points ordered by largest distance first and evict the farthest whenever size exceeds `k`.
+      relevance: Improves scaling to `O(N log k)` when `points` is large and `k` is small.
   guidance: independent
   checks:
     - {type: functionExists, name: kClosest}
@@ -53,15 +63,27 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Squared distance of [x, y] is x * x + y * y.
+        `kClosest(points, k)` returns the `k` points nearest `(0, 0)` without
+        mutating `points`, keeping `sortedKClosest(points, k)` intact. Comparing
+        squared distances `x * x + y * y` preserves order without `Math.sqrt`.
     - level: 2
       message: >-
-        Sort a copy of points by ascending squared distance, then slice(0, k).
+        Clone `points` with `.slice()`, sort ascending by
+        `a[0] * a[0] + a[1] * a[1] - (b[0] * b[0] + b[1] * b[1])`, and take
+        `.slice(0, k)`. (When `n` is large and `k` is small, a size-`k` max-heap
+        achieves `O(n log k)`.)
     - level: 3
-      message: >-
-        A size-k max-heap also works: if a new point is closer than the current farthest of k, replace it.
+      message: |
+        1. Inside `kClosest(points, k)`:
+           - Copy `points` via `points.slice()`.
+           - Sort with `(a, b) => a[0] * a[0] + a[1] * a[1] - (b[0] * b[0] + b[1] * b[1])`.
+           - Return `.slice(0, k)`.
+        2. Keep `sortedKClosest(points, k)` unchanged below it.
     - level: 4
       message: |
+        Because `Math.sqrt` is strictly increasing for non-negative values, ordering by squared Euclidean distance `x * x + y * y` gives the exact same closest `k` points without floating-point rounding. Copying with `.slice()` leaves `points` untouched and handles `k === points.length` cleanly. Sorting takes `O(n log n)` time and `O(n)` space for the copied array.
+
+        ```js
         function kClosest(points, k) {
           return points
             .slice()
@@ -74,6 +96,7 @@ challenge:
             .slice()
             .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

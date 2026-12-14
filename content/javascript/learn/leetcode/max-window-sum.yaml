@@ -21,6 +21,16 @@ challenge:
       // Fixed-size sliding window
     }
   skills: [javascript.algorithms_sliding_window, javascript.arrays, javascript.functions]
+  references:
+    - title: Seed Initial Window Sum
+      summary: Accumulates the first `k` elements in a single pass to initialize both the running window total and the best score.
+      relevance: Compute the sum of indices `0` through `k - 1` before sliding so the first valid subarray of size `k` sets the baseline `best`.
+    - title: Fixed-Size Sliding Window Transition
+      summary: Shifts a fixed-length window one step right in `O(1)` by adding the entering element and subtracting the leaving element.
+      relevance: Update `window += nums[i] - nums[i - k]` for `i` from `k` to `nums.length - 1` instead of re-summing `k` elements per position.
+    - title: Running Maximum Invariant
+      summary: Compares the current window aggregate against the best seen so far after every slide.
+      relevance: Check `if (window > best) best = window` on each shift so `maxWindowSum` captures peaks anywhere in `nums`, not just the initial window.
   guidance: independent
   checks:
     - {type: functionExists, name: maxWindowSum}
@@ -29,13 +39,24 @@ challenge:
     - {type: functionReturns, name: maxWindowSum, args: [[1, 4, 2, 10], 4], value: 17}
   hints:
     - level: 1
-      message: Sum the first k elements to seed the window.
+      message: >-
+        In `maxWindowSum(nums, k)`, every candidate subarray must contain `k` consecutive elements with `nums.length >= k` and `k >= 1`. Because elements may be negative or positive, initialize your best sum from the first real window rather than `0`.
     - level: 2
-      message: Slide by subtracting the leaving value and adding the entering value.
+      message: >-
+        Use a fixed-size sliding window instead of re-summing `k` items at each index. Once you seed `window` with indices `0` through `k - 1`, shifting right by one step only adds `nums[i]` and subtracts `nums[i - k]`.
     - level: 3
-      message: Track the maximum window sum as you slide.
+      message: |
+        1. Set `window = 0` and sum `nums[0..k - 1]`.
+        2. Initialize `best = window`.
+        3. For `i` from `k` to `nums.length - 1`:
+           - Update `window += nums[i] - nums[i - k]`
+           - Update `best` if `window > best`
+        4. Return `best`.
     - level: 4
       message: |
+        Adjacent windows of length `k` overlap in `k - 1` elements, so updating the sum in `O(1)` per step avoids nested loops. Seeding `best` from the first window handles all-negative arrays and `k === nums.length` cleanly. Time complexity is `O(n)` and extra space is `O(1)`.
+
+        ```js
         function maxWindowSum(nums, k) {
           let window = 0;
           for (let i = 0; i < k; i++) window += nums[i];
@@ -46,6 +67,7 @@ challenge:
           }
           return best;
         }
+        ```
   reward: {xp: 50}
   requiresRun: false
   runtime: &workerRuntime

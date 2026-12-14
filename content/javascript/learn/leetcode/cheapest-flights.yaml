@@ -41,6 +41,16 @@ challenge:
       // Bellman-Ford for at most k+1 edges
     }
   skills: [javascript.graphs, javascript.algorithms_dp, javascript.functions]
+  references:
+    - title: k+1 Round Bellman-Ford Edge Relaxation
+      summary: Relaxes every directed edge for `k + 1` iterations so paths are constrained to at most `k + 1` flights (`k` intermediate stops).
+      relevance: Run `for (let hops = 0; hops <= k; hops++)` over `flights` starting from `dist[src] = 0` and `Infinity` elsewhere.
+    - title: Per-Round Distance Snapshot (`prev = dist.slice()`)
+      summary: Reads costs from a frozen copy of the previous round's distances while writing updates into the current array.
+      relevance: Copy `prev = dist.slice()` each iteration so multiple flights cannot chain within the same hop and bypass the `k`-stop limit.
+    - title: Unreachable Destination Sentinel Check (`Infinity -> -1`)
+      summary: Converts an unrelaxed `Infinity` entry at the target node into the problem's unreachable sentinel after all rounds complete.
+      relevance: 'Return `dist[dst] === Infinity ? -1 : dist[dst]` once all `k + 1` edge-relaxation rounds finish.'
   guidance: independent
   checks:
     - {type: functionExists, name: findCheapestPrice}
@@ -49,16 +59,21 @@ challenge:
     - {type: functionReturns, name: findCheapestPrice, args: [3, [[0, 1, 100], [1, 2, 100], [0, 2, 500]], 0, 2, 0], value: 500}
   hints:
     - level: 1
-      message: >-
-        dist starts at Infinity except dist[src] = 0. You will relax edges k+1 times.
+      message: "In `findCheapestPrice(n, flights, src, dst, k)`, you want the minimum cost from `src` to `dst` using at most `k` stops (`k + 1` edges). Unreachable paths return `-1`, and `k = 0` allows only direct flights."
     - level: 2
-      message: >-
-        Each round copy prev = dist.slice() so updates use only prices from the previous hop count.
+      message: "Standard Dijkstra ignores hop limits and can discard a pricier path that uses fewer stops. Relaxing all edges `k + 1` times via Bellman-Ford from a frozen `prev = dist.slice()` snapshot caps each round to one extra flight."
     - level: 3
-      message: >-
-        For [u,v,w] in flights: if prev[u] + w < dist[v], set dist[v] = prev[u] + w.
+      message: |
+        1. Create `dist = new Array(n).fill(Infinity)` and set `dist[src] = 0`.
+        2. Repeat `hops` from `0` through `k`:
+           - Snapshot `prev = dist.slice()`.
+           - For each `[u, v, w]` in `flights`: if `prev[u] + w < dist[v]`, set `dist[v] = prev[u] + w`.
+        3. Return `dist[dst] === Infinity ? -1 : dist[dst]`.
     - level: 4
       message: |
+        Each iteration expands paths by at most one additional edge because updates read strictly from `prev` (the prior round's distances) instead of newly relaxed entries in `dist`. After `k + 1` rounds, `dist[dst]` holds the cheapest cost using at most `k` intermediate stops, and `Infinity` cleanly converts to `-1` when `dst` is unreachable within that budget. Time complexity is `O((k + 1) * E)` where `E = flights.length`, and space complexity is `O(n)` for `dist` and `prev`.
+
+        ```js
         function findCheapestPrice(n, flights, src, dst, k) {
           let dist = new Array(n).fill(Infinity);
           dist[src] = 0;
@@ -70,6 +85,7 @@ challenge:
           }
           return dist[dst] === Infinity ? -1 : dist[dst];
         }
+        ```
   reward: {xp: 60}
   requiresRun: false
   runtime: &workerRuntime

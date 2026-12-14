@@ -72,6 +72,13 @@ challenge:
       });
     }
   skills: [javascript.binary_trees, javascript.algorithms_dfs, javascript.algorithms_recursion, javascript.functions]
+  references:
+    - title: Structural Equality Helper (`isSame(a, b)`)
+      summary: Recursively verifies that two binary tree nodes share the same value and identical `left` and `right` subtrees down to matching `null` leaves.
+      relevance: Rejects partial matches in `isSubtree(root, subRoot)` such as a matching node value whose subtree has extra descendants.
+    - title: DFS Candidate Traversal
+      summary: Visits every node in `root` recursively and tests `isSame(node, subRoot)` at each candidate subtree root.
+      relevance: Checks whether `subRoot` appears anywhere inside `root` by short-circuiting with `isSubtree(root.left, subRoot) || isSubtree(root.right, subRoot)`.
   guidance: independent
   checks:
     - {type: functionExists, name: isSubtree}
@@ -82,15 +89,25 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Write isSame(a, b): true if both null; false if one null or vals differ; else recurse both sides.
+        `isSubtree(root, subRoot)` checks whether some node in `root` anchors a subtree matching `subRoot` in both node values and exact structure down to `null` leaves. A node with extra descendants under a matching value (like `2 -> 0` vs `2`) is not a match.
     - level: 2
       message: >-
-        isSubtree: if !root return !subRoot (or false when subRoot required). If isSame(root, subRoot) return true.
+        Separate structural comparison into `isSame(a, b)` and walk `root` with DFS, returning `true` if `isSame(root, subRoot)` holds or recursively in either child. Keep `!root` returning `false` as the base case before recursing into `root.left` and `root.right`.
     - level: 3
-      message: >-
-        Otherwise return isSubtree(root.left, subRoot) || isSubtree(root.right, subRoot).
+      message: |
+        1. Define `isSame(a, b)`:
+           - If `!a && !b`, return `true`.
+           - If `!a || !b || a.val !== b.val`, return `false`.
+           - Return `isSame(a.left, b.left) && isSame(a.right, b.right)`.
+        2. In `isSubtree(root, subRoot)`:
+           - If `!root`, return `false`.
+           - If `isSame(root, subRoot)`, return `true`.
+           - Return `isSubtree(root.left, subRoot) || isSubtree(root.right, subRoot)`.
     - level: 4
       message: |
+        `isSame(a, b)` enforces exact value and shape equality all the way to matching `null` leaves, preventing partial-subtree false positives. Walking `root` recursively tests every node as a candidate root and short-circuits on the first match while safely terminating on `null` branches. Worst-case time complexity is `O(|root| * |subRoot|)` and space complexity is `O(h_root + h_subRoot)` for the recursion call stack.
+
+        ```js
         function isSubtree(root, subRoot) {
           function isSame(a, b) {
             if (!a && !b) return true;
@@ -139,6 +156,7 @@ challenge:
             right: { val: 2, left: null, right: null },
           });
         }
+        ```
   reward: {xp: 45}
   requiresRun: false
   runtime: &workerRuntime

@@ -40,6 +40,16 @@ challenge:
       // Union all edges; compare find(source) and find(destination)
     }
   skills: [javascript.algorithms_union_find, javascript.graphs, javascript.functions]
+  references:
+    - title: Disjoint-Set `parent` Initialization
+      summary: Creates a `parent` array of length `n` where `parent[i] = i`, placing every vertex in its own singleton component.
+      relevance: "Seed `Array.from({ length: n }, (_, i) => i)` so even isolated nodes with empty `edges` have valid roots."
+    - title: Path-Compressing `find` & Edge `union`
+      summary: Walks `parent` pointers to the component root while flattening paths, and merges `[a, b]` endpoints by linking `parent[find(a)] = find(b)`.
+      relevance: Process every undirected edge in `edges` so all transitively connected vertices converge to the same root.
+    - title: Same-Root Reachability Query
+      summary: Checks whether two vertices belong to the same connected component by comparing their `find` roots.
+      relevance: Return `find(source) === find(destination)` to answer connectivity in near-constant time, including `source === destination`.
   guidance: independent
   checks:
     - {type: functionExists, name: validPath}
@@ -49,22 +59,21 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Understand: two nodes are connected if they share the same connected component.
-        Union-Find tracks that by giving every node a parent pointer and merging edges.
+        `validPath(n, edges, source, destination)` checks whether two vertices `0..n - 1` lie in the same connected component of an undirected graph. When `source === destination` or `edges` is empty on `n = 1`, the node is trivially reachable from itself.
     - level: 2
       message: >-
-        Approach: start each node as its own parent (`parent[i] = i`). `find(x)` walks to
-        the root (optionally compressing). For each edge `[a, b]`, union the roots. A path
-        exists when `find(source) === find(destination)`.
+        Use Union-Find by initializing `parent[i] = i` for all `n` nodes and writing a path-compressing `find(x)`. Unioning the roots of every `[a, b]` edge merges components so connectivity reduces to checking `find(source) === find(destination)`.
     - level: 3
-      message: >-
-        Implement: build `parent` with `Array.from({ length: n }, (_, i) => i)`. In
-        `find`, if `parent[x] !== x` recurse/compress. For each edge, set
-        `parent[find(a)] = find(b)`, then compare roots for source and destination.
+      message: |
+        1. Initialize `parent = Array.from({ length: n }, (_, i) => i)`.
+        2. Define `find(x)` to compress `parent[x] = find(parent[x])` when `parent[x] !== x`.
+        3. For each `[a, b]` in `edges`, link `parent[find(a)] = find(b)`.
+        4. Return `find(source) === find(destination)`.
     - level: 4
       message: |
-        Solution:
+        Every undirected edge merges two components under one representative root, and path compression keeps tree height near constant during lookups. Because every node starts as its own parent, `source === destination` with zero edges still returns `true`. Time complexity is `O((V + E) * alpha(V))` and space complexity is `O(V)`.
 
+        ```js
         function validPath(n, edges, source, destination) {
           const parent = Array.from({ length: n }, (_, i) => i);
           function find(x) {
@@ -76,6 +85,7 @@ challenge:
           }
           return find(source) === find(destination);
         }
+        ```
   reward: {xp: 40}
   requiresRun: false
   runtime: &workerRuntime

@@ -1,6 +1,17 @@
+import { createHash } from 'node:crypto'
+import { fileURLToPath } from 'node:url'
 import { defineConfig, devices } from '@playwright/test'
 
-const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:5173'
+/**
+ * Each checkout tests its own build. The default port is derived from this
+ * checkout's path, so separate worktrees (and a dev server on 5173) never
+ * share a server; Vite runs with --strictPort and a port that is taken fails
+ * the run instead of testing someone else's code. Reusing a running server is
+ * opt-in: PLAYWRIGHT_REUSE_SERVER=1 with PLAYWRIGHT_BASE_URL pointing at it.
+ */
+const checkout = fileURLToPath(new URL('.', import.meta.url))
+const checkoutPort = 5200 + (createHash('sha256').update(checkout).digest().readUInt16BE(0) % 700)
+const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://localhost:${checkoutPort}`
 const webURL = new URL(baseURL)
 
 export default defineConfig({
@@ -27,9 +38,9 @@ export default defineConfig({
   // The smoke test stubs API responses, so it proves the anonymous web flow
   // without requiring a database-backed server process.
   webServer: {
-    command: `pnpm --filter web exec vite --host ${webURL.hostname} --port ${webURL.port || '5173'}`,
+    command: `pnpm --filter web exec vite --host ${webURL.hostname} --port ${webURL.port || checkoutPort} --strictPort`,
     url: baseURL,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: process.env.PLAYWRIGHT_REUSE_SERVER === '1',
     stdout: 'ignore',
     stderr: 'pipe',
   },

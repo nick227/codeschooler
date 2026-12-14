@@ -23,6 +23,16 @@ lessons:
             // try / catch around JSON.parse
           }
         skills: [javascript.error_handling, javascript.functions]
+        references:
+          - title: "`try` / `catch` Error Boundary"
+            summary: A `try / catch` block runs risky statements inside `try` and transfers control to `catch` if an exception is thrown instead of crashing.
+            relevance: Wrapping the parse step in `try` lets `safeParse(text)` intercept invalid-JSON exceptions and return `null` from `catch`.
+          - title: "Parsing Strings with `JSON.parse()`"
+            summary: "`JSON.parse(text)` converts a valid JSON string into its JavaScript value and throws a `SyntaxError` when the text is malformed."
+            relevance: "Passing `text` to `JSON.parse(text)` parses objects like `'{\"a\":1}'` and arrays like `\"[1,2]\"`, while throwing on `\"not-json\"`."
+          - title: "Returning Directly from `try` and `catch`"
+            summary: Returning inside `try` exits immediately with the parsed result, while returning inside `catch` supplies a clean fallback value.
+            relevance: Using `return JSON.parse(text);` in `try` and `return null;` in `catch` handles both valid and invalid inputs cleanly.
         level: 8
         difficultyScore: 35
         tags: [errors, try-catch, json]
@@ -34,13 +44,32 @@ lessons:
           - {type: functionReturns, name: safeParse, args: ["[1,2]"], value: [1, 2]}
         hints:
           - level: 1
-            message: Wrap JSON.parse in try / catch.
+            message: >-
+              `safeParse(text)` receives a JSON string such as `'{"a":1}'`, `"[1,2]"`, or
+              `"not-json"`. Because `JSON.parse(text)` throws a `SyntaxError` on malformed input
+              instead of returning `null`, an unguarded call crashes the caller.
           - level: 2
-            message: Return null from the catch block.
+            message: >-
+              Wrap `JSON.parse(text)` in a `try / catch` block so control transfers to `catch`
+              whenever parsing throws. Return the parsed result directly inside `try`, and return
+              `null` inside `catch` as the safe fallback.
           - level: 3
-            message: "try { return JSON.parse(text); } catch { return null; }"
+            message: |
+              Guard `JSON.parse(text)` with `try` and return `null` in `catch`:
+              ```js
+              function safeParse(text) {
+                try {
+                  return ___;
+                } catch (error) {
+                  return ___;
+                }
+              }
+              ```
           - level: 4
             message: |
+              Placing `return JSON.parse(text);` inside `try` returns parsed objects (`{ a: 1 }`) and arrays (`[1, 2]`) immediately when `text` is valid JSON. When malformed input like `"not-json"` throws a `SyntaxError`, execution jumps to `catch (error)` and returns `null` instead of crashing.
+
+              ```js
               function safeParse(text) {
                 try {
                   return JSON.parse(text);
@@ -48,6 +77,7 @@ lessons:
                   return null;
                 }
               }
+              ```
         reward: {xp: 35}
         requiresRun: false
         runtime: &workerRuntime
@@ -107,6 +137,16 @@ lessons:
             return runOrMessage(function () { throw new Error("boom"); });
           }
         skills: [javascript.error_handling, javascript.functions]
+        references:
+          - title: "Binding Thrown Errors in `catch (error)`"
+            summary: Adding `(error)` after `catch` captures the thrown exception object so recovery code can inspect its properties.
+            relevance: "`runOrMessage(fn)` needs the `error` binding in `catch (error)` to read the failure message when `fn()` throws."
+          - title: "Reading `error.message` on `Error` Instances"
+            summary: Standard `Error` instances store the description passed to `new Error(...)` on their `.message` string property.
+            relevance: When `demoFailure()` throws `new Error("boom")`, returning `error.message` yields `"boom"` instead of a generic string.
+          - title: "Calling Callback Parameters (`fn()`)"
+            summary: A function passed as an argument can be invoked with `fn()` inside a `try` block to forward its return value on success.
+            relevance: Calling `return fn();` inside `try` executes the callback and returns `42` in `demoSuccess()` when nothing is thrown.
         level: 8
         difficultyScore: 40
         tags: [errors, try-catch, messages]
@@ -119,13 +159,33 @@ lessons:
           - {type: functionReturns, name: demoFailure, args: [], value: "boom"}
         hints:
           - level: 1
-            message: Call fn inside try, and read error.message in catch.
+            message: >-
+              `runOrMessage(fn)` accepts a zero-argument callback `fn` that either returns a value
+              (like `42` in `demoSuccess()`) or throws an `Error` (like `"boom"` in `demoFailure()`).
+              Your function should forward the return value on success or extract `error.message` on
+              failure.
           - level: 2
-            message: "catch (error) { return error.message; }"
+            message: >-
+              Invoke `fn()` inside a `try` block and return its value immediately if no error is
+              thrown. In `catch (error)`, bind the thrown exception object so you can read and return
+              its `.message` property rather than a hardcoded string.
           - level: 3
-            message: Keep the successful return path as return fn().
+            message: |
+              Invoke `fn()` inside `try` and capture `(error)` in `catch` to read its message:
+              ```js
+              function runOrMessage(fn) {
+                try {
+                  return ___();
+                } catch (error) {
+                  return error.___;
+                }
+              }
+              ```
           - level: 4
             message: |
+              `try` runs `fn()` and returns `42` directly in `demoSuccess()` when no exception occurs. In `demoFailure()`, `throw new Error("boom")` transfers control to `catch (error)`, where `error.message` evaluates to `"boom"`.
+
+              ```js
               function runOrMessage(fn) {
                 try {
                   return fn();
@@ -141,6 +201,7 @@ lessons:
               function demoFailure() {
                 return runOrMessage(function () { throw new Error("boom"); });
               }
+              ```
         reward: {xp: 40}
         requiresRun: false
         runtime: *workerRuntime
@@ -216,6 +277,16 @@ lessons:
             // Guard against divide by zero
           }
         skills: [javascript.defensive_coding, javascript.functions, javascript.conditionals, javascript.arithmetic]
+        references:
+          - title: "Zero-Divisor Guard Clause (`b === 0`)"
+            summary: A guard clause checks for invalid input at the top of a function and returns early before executing the main operation.
+            relevance: Checking `if (b === 0) return null;` upfront handles the zero-divisor check before computing `a / b`.
+          - title: "JavaScript Division (`/`) by Zero Semantics"
+            summary: Dividing by `0` in JavaScript evaluates to `Infinity`, `-Infinity`, or `NaN` rather than throwing an exception.
+            relevance: Because `a / 0` will not trigger a `try / catch`, `safeDivide(a, b)` must explicitly test `b === 0` first.
+          - title: "Preserving Valid Zero Numerators (`0 / b`)"
+            summary: Zero divided by any non-zero number evaluates to `0`, which is a valid result rather than an error condition.
+            relevance: Guarding only `b === 0` ensures `safeDivide(0, 5)` proceeds to `a / b` and returns `0` instead of `null`.
         level: 8
         difficultyScore: 25
         tags: [errors, defensive, guards]
@@ -227,17 +298,34 @@ lessons:
           - {type: functionReturns, name: safeDivide, args: [0, 5], value: 0}
         hints:
           - level: 1
-            message: Check b before dividing.
+            message: >-
+              `safeDivide(a, b)` divides `a` by `b`, but must return `null` whenever the divisor `b`
+              is `0`. Because JavaScript division by `0` evaluates to `Infinity`, `-Infinity`, or
+              `NaN` without throwing, `try / catch` will not catch it.
           - level: 2
-            message: "if (b === 0) return null;"
+            message: >-
+              Add a guard clause at the top of `safeDivide(a, b)` that checks `b === 0` and returns
+              `null` early before dividing. Guard only `b === 0` so valid zero numerators like
+              `safeDivide(0, 5)` still compute `a / b` and return `0`.
           - level: 3
-            message: "return a / b;"
+            message: |
+              Check `b === 0` with an early return before performing the division:
+              ```js
+              function safeDivide(a, b) {
+                if (___) return null;
+                return ___ / ___;
+              }
+              ```
           - level: 4
             message: |
+              Because dividing by `0` in JavaScript yields `Infinity` or `NaN` rather than throwing, an explicit `if (b === 0) return null;` guard handles `(10, 0)` safely. Any non-zero divisor proceeds to `return a / b;`, returning `5` for `(10, 2)` and `0` for `(0, 5)`.
+
+              ```js
               function safeDivide(a, b) {
                 if (b === 0) return null;
                 return a / b;
               }
+              ```
         reward: {xp: 25}
         requiresRun: false
         runtime: *workerRuntime
@@ -296,6 +384,13 @@ lessons:
             return [ok, bad];
           }
         skills: [javascript.error_handling, javascript.conditionals, javascript.functions]
+        references:
+          - title: "Throwing `Error` Instances (`throw new Error(...)`)"
+            summary: The `throw` statement halts execution and raises a `new Error(message)` whose `.message` property holds the provided text.
+            relevance: "`requirePositive(n)` must execute `throw new Error(\"must be positive\")` so `demoRequire()` catches `error.message === \"must be positive\"`."
+          - title: "Strict Positive-Range Guard (`!(n > 0)`)"
+            summary: Testing `!(n > 0)` (or returning early when `n > 0`) catches zero, negative numbers, and `NaN` in one guard.
+            relevance: Rejecting any `n` not strictly greater than `0` makes `requirePositive(-1)` throw while `requirePositive(3)` returns `3`.
         level: 8
         difficultyScore: 35
         tags: [errors, throw]
@@ -306,13 +401,29 @@ lessons:
           - {type: functionReturns, name: demoRequire, args: [], value: [3, "must be positive"]}
         hints:
           - level: 1
-            message: Check whether n > 0 before returning.
+            message: >-
+              `requirePositive(n)` validates that `n` is strictly greater than `0`, returning `n`
+              when valid (`3` in `demoRequire()`) and throwing an `Error` with `"must be positive"`
+              otherwise (`-1`). Values like `0` and `NaN` are also not positive.
           - level: 2
-            message: 'throw new Error("must be positive");'
+            message: >-
+              Test `!(n > 0)` in a guard clause—which catches negative numbers, `0`, and `NaN` in one
+              check—and execute `throw new Error("must be positive")` before returning `n`. Throwing a
+              real `Error` instance ensures `demoRequire()` can read `error.message`.
           - level: 3
-            message: Otherwise return n.
+            message: |
+              Throw an `Error` with the exact message when `n > 0` does not hold:
+              ```js
+              function requirePositive(n) {
+                if (!(___)) throw new Error("___");
+                return ___;
+              }
+              ```
           - level: 4
             message: |
+              Checking `!(n > 0)` rejects `-1` (as well as `0` and `NaN`) by throwing `new Error("must be positive")`, which `demoRequire()` catches to read `error.message`. Positive inputs like `3` bypass the guard and return `n`, producing `[3, "must be positive"]`.
+
+              ```js
               function requirePositive(n) {
                 if (!(n > 0)) throw new Error("must be positive");
                 return n;
@@ -334,6 +445,7 @@ lessons:
                 }
                 return [ok, bad];
               }
+              ```
         reward: {xp: 35}
         requiresRun: false
         runtime: *workerRuntime
@@ -428,6 +540,13 @@ lessons:
             ];
           }
         skills: [javascript.error_handling, javascript.functions]
+        references:
+          - title: "`try` / `catch` Fallback Value Pattern"
+            summary: Wrapping an operation in `try / catch` lets a helper return a caller-supplied default whenever an exception interrupts execution.
+            relevance: Calling `return fn();` in `try` and `return fallback;` in `catch` returns `7` on success and `99` on throw in `demoFallback()`.
+          - title: "Deferring Execution via Callback (`fn()`)"
+            summary: Accepting a function `fn` instead of a precomputed value defers execution until the helper invokes `fn()` inside `try`.
+            relevance: Because `() => { throw new Error("boom"); }` throws only when called, invoking `fn()` inside `try` lets `withFallback` catch it safely.
         level: 8
         difficultyScore: 35
         tags: [errors, try-catch, fallback]
@@ -438,13 +557,32 @@ lessons:
           - {type: functionReturns, name: demoFallback, args: [], value: [7, 99]}
         hints:
           - level: 1
-            message: Wrap fn() in try/catch.
+            message: >-
+              `withFallback(fn, fallback)` invokes a callback `fn` that may succeed (returning `7`
+              in `demoFallback()`) or throw (`new Error("boom")`). Deferring execution in `fn` lets
+              your helper intercept errors and return `fallback` instead of crashing.
           - level: 2
-            message: Return the successful result from try.
+            message: >-
+              Call `return fn();` inside a `try` block so a successful call passes its result right
+              back to the caller. In the `catch (error)` block, ignore the exception and return
+              `fallback` (`99` in `demoFallback()`).
           - level: 3
-            message: Return fallback from catch.
+            message: |
+              Invoke `fn()` inside `try` and return `fallback` from `catch`:
+              ```js
+              function withFallback(fn, fallback) {
+                try {
+                  return ___();
+                } catch (error) {
+                  return ___;
+                }
+              }
+              ```
           - level: 4
             message: |
+              Executing `fn()` inside `try` traps any exception thrown when the callback runs. In `demoFallback()`, `() => 7` returns `7` normally, whereas `() => { throw new Error("boom"); }` transfers control to `catch` and returns `fallback` (`99`), yielding `[7, 99]`.
+
+              ```js
               function withFallback(fn, fallback) {
                 try {
                   return fn();
@@ -459,6 +597,7 @@ lessons:
                   withFallback(() => { throw new Error("boom"); }, 99),
                 ];
               }
+              ```
         reward: {xp: 35}
         requiresRun: false
         runtime: *workerRuntime
@@ -526,6 +665,16 @@ lessons:
             return [safeLength("hi"), safeLength([1, 2, 3]), safeLength(null), safeLength(5)];
           }
         skills: [javascript.defensive_coding, javascript.functions, javascript.conditionals]
+        references:
+          - title: "Nullish Guard (`value == null`) Before Property Access"
+            summary: Checking `value == null` catches both `null` and `undefined` so you never read properties on nullish values (which throws a `TypeError`).
+            relevance: Returning `0` early when `value == null` prevents `safeLength(null)` from throwing when checking `value.length`.
+          - title: "Verifying Property Type (`typeof value.length === \"number\"`)"
+            summary: Strings and arrays expose a numeric `.length`, whereas accessing `.length` on a number primitive like `5` evaluates to `undefined`.
+            relevance: Checking `typeof value.length === "number"` returns `2` for `"hi"` and `3` for `[1, 2, 3]` while falling back to `0` for `5`.
+          - title: "Sequential Early-Return Defensive Guards"
+            summary: Ordering small precondition checks with early `return` statements keeps defensive functions flat and guarantees a safe default.
+            relevance: Combining the nullish guard, the `typeof` check, and a final `return 0;` handles every valid and invalid input branch.
         level: 8
         difficultyScore: 30
         tags: [errors, defensive]
@@ -536,13 +685,30 @@ lessons:
           - {type: functionReturns, name: demoSafeLength, args: [], value: [2, 3, 0, 0]}
         hints:
           - level: 1
-            message: Reject null and non-objects/strings early.
+            message: >-
+              `safeLength(value)` should return `value.length` for strings like `"hi"` and arrays
+              like `[1, 2, 3]`, and `0` for `null` or `5`. Reading `.length` on `null` throws a
+              `TypeError`, while `(5).length` evaluates to `undefined`.
           - level: 2
-            message: Check typeof value.length === "number".
+            message: >-
+              Use sequential early-return guards: first check `value == null` (catching both `null`
+              and `undefined`) and return `0` before accessing any property. Then check
+              `typeof value.length === "number"` to return `value.length`, falling back to `0`.
           - level: 3
-            message: Return 0 when length is missing.
+            message: |
+              Guard nullish inputs first, then verify `value.length` is a number before returning it:
+              ```js
+              function safeLength(value) {
+                if (value == null) return ___;
+                if (typeof value.length === "___") return value.length;
+                return ___;
+              }
+              ```
           - level: 4
             message: |
+              The `value == null` guard prevents a `TypeError` when `value` is `null` or `undefined` by returning `0` upfront. Checking `typeof value.length === "number"` returns `2` for `"hi"` and `3` for `[1, 2, 3]`, while `5` (whose `.length` is `undefined`) falls through to `return 0;`, giving `[2, 3, 0, 0]`.
+
+              ```js
               function safeLength(value) {
                 if (value == null) return 0;
                 if (typeof value.length === "number") return value.length;
@@ -552,6 +718,7 @@ lessons:
               function demoSafeLength() {
                 return [safeLength("hi"), safeLength([1, 2, 3]), safeLength(null), safeLength(5)];
               }
+              ```
         reward: {xp: 30}
         requiresRun: false
         runtime: *workerRuntime

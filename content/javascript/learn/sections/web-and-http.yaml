@@ -33,6 +33,13 @@ lessons:
             ];
           }
         skills: [javascript.http_methods, javascript.conditionals, javascript.strings]
+        references:
+          - title: 'HTTP Verb Semantic Grouping (`GET` / `POST` / `PUT` / `PATCH` / `DELETE`)'
+            summary: 'HTTP methods express request intent: `GET` retrieves resources, `POST`/`PUT`/`PATCH` create or modify state, `DELETE` removes resources, and metadata verbs like `OPTIONS` fall outside CRUD.'
+            relevance: '`methodIntent(method)` maps `"GET"` to `"read"`, groups `"POST"`, `"PUT"`, and `"PATCH"` as `"write"`, maps `"DELETE"` to `"delete"`, and defaults others like `"OPTIONS"` to `"other"`.'
+          - title: 'Multi-Case Branching (`switch` Fallthrough or `||` Guards)'
+            summary: Grouping equivalent string matches with logical OR (`||`) or `switch` case fallthrough routes multiple HTTP verbs to a single return value cleanly.
+            relevance: 'Sharing one branch for `"POST"`, `"PUT"`, and `"PATCH"` avoids duplicating the `"write"` return path.'
         level: 12
         difficultyScore: 30
         tags: [http, methods]
@@ -43,13 +50,34 @@ lessons:
           - {type: functionReturns, name: demoMethods, args: [], value: ["read", "write", "delete", "other"]}
         hints:
           - level: 1
-            message: Compare the method string with ===.
+            message: >-
+              Write `methodIntent(method)` to classify an HTTP verb string into its semantic intent:
+              `"read"`, `"write"`, `"delete"`, or `"other"`. Grouping verbs by effect reflects how REST
+              APIs distinguish safe retrieval from state-changing or unknown methods.
           - level: 2
-            message: Treat PUT and PATCH like POST for this drill.
+            message: >-
+              Use strict equality checks (`if` statements or a `switch` with fallthrough) against
+              `method`: map `"GET"` to `"read"`, combine `"POST"`, `"PUT"`, and `"PATCH"` with `||` to
+              return `"write"`, map `"DELETE"` to `"delete"`, and fall back to `"other"`.
           - level: 3
-            message: Return other when nothing matches.
+            message: |
+              Chain early returns for each verb group before the default fallback:
+              ```js
+              function methodIntent(method) {
+                if (method === "GET") return "read";
+                if (method === "POST" || ___ || ___) return "write";
+                if (method === "DELETE") return "delete";
+                return ___;
+              }
+              ```
           - level: 4
             message: |
+              Using strict `===` guards with early returns avoids nested `else` blocks and groups all
+              three mutating verbs (`POST`, `PUT`, `PATCH`) into one `"write"` branch. Any unrecognized or
+              metadata verb like `"OPTIONS"` falls through to `"other"`, producing `["read", "write",
+              "delete", "other"]` in `demoMethods()`.
+
+              ```js
               function methodIntent(method) {
                 if (method === "GET") return "read";
                 if (method === "POST" || method === "PUT" || method === "PATCH") return "write";
@@ -65,6 +93,7 @@ lessons:
                   methodIntent("OPTIONS"),
                 ];
               }
+              ```
         reward: {xp: 30}
         requiresRun: false
         runtime: &workerRuntime
@@ -155,6 +184,13 @@ lessons:
             return [statusClass(201), statusClass(404), statusClass(503), statusClass(100)];
           }
         skills: [javascript.http_status, javascript.conditionals, javascript.numbers]
+        references:
+          - title: 'HTTP Status Code Hundreds Classes (`2xx`, `4xx`, `5xx`)'
+            summary: 'HTTP status codes are grouped by hundreds class: `200`–`299` indicate success, `400`–`499` indicate client errors, `500`–`599` indicate server errors, and `1xx`/`3xx` cover informational or redirect responses.'
+            relevance: '`demoStatus()` tests `201`, `404`, `503`, and `100`, requiring range classification rather than checking only exact codes like `200` or `500`.'
+          - title: 'Inclusive Range Bounds (`>=` / `<=`) or `Math.floor(code / 100)`'
+            summary: Checking inclusive numeric bounds (`code >= 200 && code <= 299`) or dividing by `100` with `Math.floor` classifies every code in a status band uniformly.
+            relevance: 'Using `200..299`, `400..499`, and `500..599` ranges ensures `201` returns `"success"`, `503` returns `"server"`, and `100` falls through to `"other"`.'
         level: 12
         difficultyScore: 30
         tags: [http, status]
@@ -165,13 +201,34 @@ lessons:
           - {type: functionReturns, name: demoStatus, args: [], value: ["success", "client", "server", "other"]}
         hints:
           - level: 1
-            message: Compare code against range bounds.
+            message: >-
+              Implement `statusClass(code)` to categorize numeric HTTP status codes into `"success"`
+              (200–299), `"client"` (400–499), `"server"` (500–599), or `"other"`. Checking full hundreds
+              ranges is required because protocols define many codes within each band beyond `200`, `404`,
+              and `500`.
           - level: 2
-            message: "200 <= code && code <= 299"
+            message: >-
+              Test `code` against inclusive lower and upper bounds (`code >= 200 && code <= 299`, and
+              similarly for `400..499` and `500..599`), or compare `Math.floor(code / 100)`. Return early
+              on the matching range and default to `"other"` for `1xx`/`3xx` or out-of-range numbers.
           - level: 3
-            message: Do the same for 4xx and 5xx.
+            message: |
+              Check each inclusive range in order and return `"other"` at the end:
+              ```js
+              function statusClass(code) {
+                if (code >= 200 && code <= 299) return "success";
+                if (___ && ___) return "client";
+                if (___ && ___) return "server";
+                return "other";
+              }
+              ```
           - level: 4
             message: |
+              Testing inclusive `>=` and `<=` bounds handles every code in each status class—such as `201`
+              (`"success"`) and `503` (`"server"`)—without listing individual codes. Codes outside those
+              three bands, like `100` in `demoStatus()`, fall through cleanly to `"other"`.
+
+              ```js
               function statusClass(code) {
                 if (code >= 200 && code <= 299) return "success";
                 if (code >= 400 && code <= 499) return "client";
@@ -182,6 +239,7 @@ lessons:
               function demoStatus() {
                 return [statusClass(201), statusClass(404), statusClass(503), statusClass(100)];
               }
+              ```
         reward: {xp: 30}
         requiresRun: false
         runtime: *workerRuntime
@@ -246,6 +304,16 @@ lessons:
             return [parseQuery("a=1&b=2"), parseQuery(""), parseQuery("x=hi")];
           }
         skills: [javascript.query_strings, javascript.strings, javascript.objects, javascript.arrays]
+        references:
+          - title: 'Empty Query Guard (`if (!query) return {}`)'
+            summary: 'Splitting an empty string `""` produces `[""]` rather than `[]`, so an explicit empty-string guard prevents creating a bogus `{ "": undefined }` entry.'
+            relevance: '`demoQuery()` checks `parseQuery("")` returns `{}`, which requires returning early before splitting on `"&"`.'
+          - title: 'Two-Level Delimiter Splitting (`split("&")` then `split("=")`)'
+            summary: 'Query strings encode key-value pairs separated by `&`, with each pair''s key and value separated by `=`.'
+            relevance: 'Splitting `"a=1&b=2"` on `"&"` into `["a=1", "b=2"]` and each part on `"="` extracts each key and value string.'
+          - title: 'Dynamic Object Assembly (`result[key] = value` or `Object.fromEntries`)'
+            summary: 'Assigning computed property names (`result[key] = value`) or passing `[key, value]` pairs to `Object.fromEntries` builds a plain lookup object.'
+            relevance: 'Populating `{ a: "1", b: "2" }` from the split pairs produces the exact objects checked by `demoQuery()`.'
         level: 12
         difficultyScore: 40
         tags: [http, query]
@@ -256,13 +324,36 @@ lessons:
           - {type: functionReturns, name: demoQuery, args: [], value: [{ a: "1", b: "2" }, {}, { x: "hi" }]}
         hints:
           - level: 1
-            message: Return {} immediately when query is empty.
+            message: >-
+              Complete `parseQuery(query)` to turn an unencoded query string like `"a=1&b=2"` into a plain
+              `{ key: value }` object, returning `{}` when `query` is empty. Handling `""` up front
+              prevents splitting an empty string into a bogus empty-key entry.
           - level: 2
-            message: Split on & then each pair on =.
+            message: >-
+              Guard with `if (!query) return {}` first, then split `query` on `"&"` into pair strings.
+              Loop over those parts, split each pair on `"="` into `[key, val]`, and assign
+              `result[pieces[0]] = pieces[1]` before returning `result`.
           - level: 3
-            message: Assign result[key] = value for each pair.
+            message: |
+              Guard the empty-string edge case, then split twice (`"&"` then `"="`) to populate `result`:
+              ```js
+              function parseQuery(query) {
+                if (!query) return {};
+                const result = {};
+                for (const part of query.split("&")) {
+                  const pieces = part.split("=");
+                  result[___] = ___;
+                }
+                return result;
+              }
+              ```
           - level: 4
             message: |
+              Returning `{}` immediately on falsy `query` avoids `"".split("&")` producing `[""]`, which
+              would add an unwanted `"": undefined` property. Splitting each `&`-delimited pair on `"="`
+              populates `{ a: "1", b: "2" }` and `{ x: "hi" }` in `demoQuery()`.
+
+              ```js
               function parseQuery(query) {
                 if (!query) return {};
                 const result = {};
@@ -277,6 +368,7 @@ lessons:
               function demoQuery() {
                 return [parseQuery("a=1&b=2"), parseQuery(""), parseQuery("x=hi")];
               }
+              ```
         reward: {xp: 40}
         requiresRun: false
         runtime: *workerRuntime
@@ -349,6 +441,16 @@ lessons:
             ];
           }
         skills: [javascript.rest_routing, javascript.http_methods, javascript.arrays, javascript.functions]
+        references:
+          - title: 'Compound Route Predicate (`route.method === method && route.path === path`)'
+            summary: REST endpoints are uniquely identified by both HTTP verb and URL path, so matching only one field can dispatch to the wrong route.
+            relevance: 'In `demoRoute()`, both `GET /users` and `POST /users` share the same path, so `matchRoute` must compare both `route.method` and `route.path`.'
+          - title: 'First-Match Linear Search (`for...of` or `Array.prototype.find`)'
+            summary: Scanning the route table in order and returning on the first match respects route precedence without evaluating remaining entries.
+            relevance: 'Returning the matched `route` object lets `demoRoute()` read `.name` (`"list"` and `"create"`) directly.'
+          - title: 'Explicit Unmatched Fallback (`null`)'
+            summary: '`Array.prototype.find` returns `undefined` when nothing matches, so explicitly returning `null` (or `found || null`) provides a consistent not-found sentinel.'
+            relevance: '`matchRoute("DELETE", "/users", routes)` must return `null` when no route matches.'
         level: 12
         difficultyScore: 40
         tags: [http, rest, routing]
@@ -359,13 +461,35 @@ lessons:
           - {type: functionReturns, name: demoRoute, args: [], value: ["list", "create", null]}
         hints:
           - level: 1
-            message: Loop routes and compare method and path.
+            message: >-
+              Implement `matchRoute(method, path, routes)` to scan a route table and return the first
+              route object whose `method` and `path` both match, or `null` if none match. Checking both
+              fields is essential because REST endpoints frequently reuse the same path across different
+              HTTP verbs.
           - level: 2
-            message: Return the route object as soon as both fields match.
+            message: >-
+              Iterate through `routes` in order using `for...of` (or `routes.find(...)`) so earlier routes
+              keep priority. Return `route` immediately when `route.method === method && route.path ===
+              path`, and return `null` after the loop if no entry matched.
           - level: 3
-            message: Return null after the loop if nothing matched.
+            message: |
+              Scan `routes` linearly, short-circuit on the first compound match, and fall back to `null`:
+              ```js
+              function matchRoute(method, path, routes) {
+                for (const route of routes) {
+                  if (route.method === ___ && route.path === ___) return route;
+                }
+                return ___;
+              }
+              ```
           - level: 4
             message: |
+              Scanning `routes` from index `0` preserves route declaration order and returns the matching
+              object as soon as both `route.method` and `route.path` match, distinguishing `GET /users`
+              (`"list"`) from `POST /users` (`"create"`). Returning `null` after the loop guarantees
+              unmatched routes like `DELETE /users` yield `null` instead of `undefined`.
+
+              ```js
               function matchRoute(method, path, routes) {
                 for (const route of routes) {
                   if (route.method === method && route.path === path) return route;
@@ -385,6 +509,7 @@ lessons:
                   matchRoute("DELETE", "/users", routes),
                 ];
               }
+              ```
         reward: {xp: 40}
         requiresRun: false
         runtime: *workerRuntime

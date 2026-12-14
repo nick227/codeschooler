@@ -34,6 +34,16 @@ challenge:
       // Prefix left products, then multiply right products
     }
   skills: [javascript.algorithms_prefix_sums, javascript.arrays, javascript.functions]
+  references:
+    - title: Strict-Left Prefix Product Pass
+      summary: Sweeps left-to-right with a running `left` accumulator, writing `out[i] = left` before multiplying `left *= nums[i]`.
+      relevance: Store the product of all elements strictly before index `i` without including `nums[i]` itself.
+    - title: Strict-Right Suffix Product Pass
+      summary: Sweeps right-to-left with a running `right` accumulator, multiplying `out[i] *= right` before updating `right *= nums[i]`.
+      relevance: Combine each index's prefix product with the product of all elements strictly to its right in `O(n)` time and `O(1)` extra space.
+    - title: Division-Free Zero Safety
+      summary: Avoids computing a global product and dividing by `nums[i]`, which fails on zeros without extra zero-counting branches.
+      relevance: Produce `[0, 0, 9, 0, 0]` cleanly on `[-1, 1, 0, -3, 3]` because index `2` receives the left/right product around the zero.
   guidance: independent
   checks:
     - {type: functionExists, name: productExceptSelf}
@@ -42,15 +52,21 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Create an output array filled with 1s. First walk left->right writing prefix products.
+        `productExceptSelf(nums)` computes each index's product of all other elements in `O(n)` time without division. Dividing a global product breaks when `nums` has zeros, whereas splitting left and right products works uniformly.
     - level: 2
       message: >-
-        Keep left = 1; for i from 0..n-1 set out[i] = left then left *= nums[i].
+        Allocate `out` filled with `1`s and make two passes: first sweep left-to-right storing the running prefix product `left` before multiplying `left *= nums[i]`, then sweep right-to-left multiplying `out[i] *= right` before updating `right *= nums[i]`.
     - level: 3
-      message: >-
-        Then keep right = 1; for i from n-1..0 do out[i] *= right then right *= nums[i].
+      message: |
+        1. Set `n = nums.length`, `out = new Array(n).fill(1)`, and `left = 1`.
+        2. Loop `i` from `0` to `n - 1`: assign `out[i] = left`, then `left *= nums[i]`.
+        3. Set `right = 1` and loop `i` from `n - 1` down to `0`: multiply `out[i] *= right`, then `right *= nums[i]`.
+        4. Return `out`.
     - level: 4
       message: |
+        Writing `left` before multiplying `nums[i]` stores the strict prefix product excluding `i`, and multiplying by `right` on the reverse sweep folds in the strict suffix product. Because `nums[i]` is never included in its own slot and division is never used, single or multiple zeros produce exact answers automatically. Time complexity is `O(n)` and extra space (excluding `out`) is `O(1)`.
+
+        ```js
         function productExceptSelf(nums) {
           const n = nums.length;
           const out = new Array(n).fill(1);
@@ -66,6 +82,7 @@ challenge:
           }
           return out;
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

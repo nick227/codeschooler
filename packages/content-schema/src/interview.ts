@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { CodeSnippetSchema } from './code'
 import { InterviewQuestionSchema } from './question'
 
 // Interview V2 content (docs/25). Interviews are compositions of reusable bank
@@ -25,10 +26,6 @@ export const ClarificationsSchema = z.object({
 }).strict()
 export type Clarifications = z.infer<typeof ClarificationsSchema>
 
-export const CodeSnippetSchema = z.object({
-  language: id,
-  source: z.string().min(1),
-}).strict()
 
 /** An evaluation criterion of a discussion question (docs/27 §4). */
 export const KeyPointSchema = z.object({

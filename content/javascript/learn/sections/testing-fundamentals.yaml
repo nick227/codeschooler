@@ -32,6 +32,13 @@ lessons:
             ];
           }
         skills: [javascript.assertions, javascript.conditionals, javascript.functions]
+        references:
+          - title: 'Strict Equality Comparison (`===`)'
+            summary: The strict equality operator `===` checks that two operands have both the same type and value without performing implicit type coercion.
+            relevance: 'Returning `actual === expected` verifies `2 + 2 === 4`, `"a" === "b"` (`false`), and `null === null` (`true`) directly.'
+          - title: Boolean Assertion Predicate Design
+            summary: Unlike throwing assertions, a predicate assertion returns `true` or `false` so callers or test runners can collect pass/fail outcomes as data.
+            relevance: '`demoAssert()` collects the three return values into `[true, false, true]` rather than catching thrown exceptions.'
         level: 12
         difficultyScore: 25
         tags: [testing, assertions]
@@ -43,20 +50,30 @@ lessons:
         hints:
           - level: 1
             message: >-
-              Understand: an equality assertion reports whether the observed value matches
-              the expected one. This drill returns a boolean instead of throwing.
+              You need `assertEqual(actual, expected)` to report whether two values match exactly by
+              returning a boolean rather than throwing an error. Returning `true` or `false` lets callers
+              like `demoAssert()` collect and inspect every outcome as plain data.
           - level: 2
             message: >-
-              Approach: compare `actual` to `expected` with strict equality so type and
-              value both matter. `demoAssert` already exercises pass and fail cases.
+              Compare `actual` and `expected` using JavaScript's strict equality operator `===` instead of
+              loose `==` so both type and value must match without implicit coercion. Return the boolean
+              result directly from `assertEqual`.
           - level: 3
-            message: >-
-              Implement: `return actual === expected;`. You do not need to throw or build
-              a full test runner yet.
+            message: |
+              Fill in the strict comparison inside `assertEqual` while keeping `demoAssert()` unchanged:
+              ```js
+              function assertEqual(actual, expected) {
+                return ___ === ___;
+              }
+              ```
           - level: 4
             message: |
-              Solution:
+              Strict equality (`===`) compares both value and type with no implicit coercion, so `2 + 2
+              === 4` and `null === null` evaluate to `true` while `"a" === "b"` evaluates to `false`.
+              Returning the boolean directly keeps `assertEqual` a pure predicate that `demoAssert()` can
+              collect into `[true, false, true]`.
 
+              ```js
               function assertEqual(actual, expected) {
                 return actual === expected;
               }
@@ -68,6 +85,7 @@ lessons:
                   assertEqual(null, null),
                 ];
               }
+              ```
         reward: {xp: 25}
         requiresRun: false
         runtime: &workerRuntime
@@ -137,6 +155,13 @@ lessons:
             ];
           }
         skills: [javascript.assertions, javascript.objects, javascript.functions]
+        references:
+          - title: 'Structural vs. Reference Equality (`===`)'
+            summary: Two separately allocated objects or arrays with identical contents occupy different memory references, so `===` evaluates to `false` even when their data matches.
+            relevance: '`assertDeepEqual({ a: 1 }, { a: 1 })` and `assertDeepEqual([1, 2], [1, 2])` must return `true` where plain `===` would fail.'
+          - title: 'Serialization Comparison via `JSON.stringify`'
+            summary: '`JSON.stringify(value)` converts plain JSON-compatible objects and arrays into deterministic strings that can be compared by value with `===`.'
+            relevance: 'Comparing `JSON.stringify(actual) === JSON.stringify(expected)` yields `true` for matching structures and `false` for `{ a: 1 }` vs `{ a: 2 }`.'
         level: 12
         difficultyScore: 30
         tags: [testing, assertions, deep-equal]
@@ -147,13 +172,31 @@ lessons:
           - {type: functionReturns, name: demoDeep, args: [], value: [true, false, true]}
         hints:
           - level: 1
-            message: Serialize both values with JSON.stringify.
+            message: >-
+              Complete `assertDeepEqual(actual, expected)` so two separate objects or arrays with
+              identical contents count as equal. In JavaScript, `===` checks object identity in memory
+              rather than structure, so `{ a: 1 } === { a: 1 }` evaluates to `false`.
           - level: 2
-            message: Compare the two strings with ===.
+            message: >-
+              Convert both `actual` and `expected` into JSON strings with `JSON.stringify(...)`, then
+              compare the resulting strings using `===`. Serialization turns structural comparison into
+              plain string equality for JSON-safe objects and arrays.
           - level: 3
-            message: This is a teaching approximation, not a full deepEqual.
+            message: |
+              Serialize each argument and compare the two strings inside `assertDeepEqual`:
+              ```js
+              function assertDeepEqual(actual, expected) {
+                return JSON.stringify(___) === JSON.stringify(___);
+              }
+              ```
           - level: 4
             message: |
+              `JSON.stringify` produces deterministic text for plain objects and arrays with matching key
+              order, letting `===` compare their contents by value rather than memory reference. Note that
+              this teaching helper assumes JSON-compatible data and consistent key order, and returns
+              `[true, false, true]` in `demoDeep()`.
+
+              ```js
               function assertDeepEqual(actual, expected) {
                 return JSON.stringify(actual) === JSON.stringify(expected);
               }
@@ -165,6 +208,7 @@ lessons:
                   assertDeepEqual([1, 2], [1, 2]),
                 ];
               }
+              ```
         reward: {xp: 30}
         requiresRun: false
         runtime: *workerRuntime
@@ -237,6 +281,16 @@ lessons:
             return mock.calls;
           }
         skills: [javascript.mocks, javascript.functions, javascript.arrays]
+        references:
+          - title: 'Callable Spy Function with Attached Metadata (`mock.calls`)'
+            summary: Because JavaScript functions are first-class objects, properties like `.calls` can be attached directly to a function while still allowing it to be called normally.
+            relevance: '`demoMock()` invokes `mock("a", 1)` and `mock("b")` and then inspects `mock.calls` on the same callable reference.'
+          - title: 'Capturing Variadic Call Arguments (`(...args)` or `Array.from(arguments)`)'
+            summary: Using rest parameters `(...args)` or `Array.from(arguments)` turns every invocation's arguments into a real array.
+            relevance: 'Pushing `args` into `calls` on each call records `[["a", 1], ["b"]]` in invocation order without overwriting prior calls.'
+          - title: Closure-Shared Call Log
+            summary: 'Declaring `const calls = []` inside `createMock()` and assigning `mock.calls = calls` shares one array reference between the mock body and the public `.calls` property.'
+            relevance: 'Each invocation pushes onto the shared `calls` array so `mock.calls` immediately reflects all recorded calls while the mock returns `undefined`.'
         level: 12
         difficultyScore: 40
         tags: [testing, mocks]
@@ -247,13 +301,37 @@ lessons:
           - {type: functionReturns, name: demoMock, args: [], value: [["a", 1], ["b"]]}
         hints:
           - level: 1
-            message: Create an empty calls array and a function that pushes to it.
+            message: >-
+              Build `createMock()` to return a callable spy function that records every invocation's
+              arguments onto a `.calls` array property. Attaching `.calls` directly to the returned
+              function works because JavaScript functions are first-class objects that can hold
+              properties.
           - level: 2
-            message: Attach calls as a property on the function object.
+            message: >-
+              Create a closure-scoped `calls = []` array inside `createMock()`, define an inner `mock`
+              function that captures its arguments with `Array.from(arguments)` (or `...args`) and pushes
+              them into `calls`, attach `mock.calls = calls`, and return `mock`.
           - level: 3
-            message: "fn.calls = calls; return fn;"
+            message: |
+              Wire the shared `calls` array to both the inner function body and its `.calls` property:
+              ```js
+              function createMock() {
+                const calls = [];
+                function mock() {
+                  calls.push(___);
+                }
+                mock.calls = ___;
+                return mock;
+              }
+              ```
           - level: 4
             message: |
+              Declaring `calls` in `createMock()` and assigning `mock.calls = calls` shares one array
+              reference between the closure and the public property. Each invocation appends its argument
+              list as a nested array and implicitly returns `undefined`, so `demoMock()` observes `[["a",
+              1], ["b"]]`.
+
+              ```js
               function createMock() {
                 const calls = [];
                 function mock() {
@@ -269,6 +347,7 @@ lessons:
                 mock("b");
                 return mock.calls;
               }
+              ```
         reward: {xp: 40}
         requiresRun: false
         runtime: *workerRuntime
@@ -348,6 +427,13 @@ lessons:
             return greeter.greet("Ada");
           }
         skills: [javascript.test_seams, javascript.dependency_direction, javascript.functions]
+        references:
+          - title: 'Injectable Test Seam (`clock` Collaborator)'
+            summary: Injecting non-deterministic dependencies like time or randomness as a parameter creates a test seam where deterministic stubs can replace real system clocks.
+            relevance: '`createGreeter(clock)` accepts `{ now() { return "noon"; } }` in `demoSeam()` instead of reading `Date.now()` or hardcoding a time string.'
+          - title: 'Delegating Method Calls Inside Closures (`clock.now()`)'
+            summary: 'The returned object''s methods close over the injected dependency and invoke its interface (`clock.now()`) dynamically on each call.'
+            relevance: '`greet(name)` calls `clock.now()` to assemble `"Hi " + name + " @ " + clock.now()` (`"Hi Ada @ noon"`).'
         level: 12
         difficultyScore: 35
         tags: [testing, seams]
@@ -358,13 +444,36 @@ lessons:
           - {type: functionReturns, name: demoSeam, args: [], value: "Hi Ada @ noon"}
         hints:
           - level: 1
-            message: Close over the clock collaborator.
+            message: >-
+              Implement `createGreeter(clock)` so it returns an object with a `greet(name)` method that
+              formats `"Hi <name> @ <time>"` using the injected `clock`. Accepting `clock` as a parameter
+              creates a test seam so tests can supply a deterministic stub instead of real wall-clock
+              time.
           - level: 2
-            message: Call clock.now() when building the string.
+            message: >-
+              Return an object literal from `createGreeter(clock)` whose `greet(name)` method closes over
+              `clock`, invokes `clock.now()` dynamically on each call, and concatenates `"Hi " + name + "
+              @ " + clock.now()`.
           - level: 3
-            message: 'Return "Hi " + name + " @ " + clock.now()'
+            message: |
+              Return an object exposing `greet(name)` and delegate the timestamp lookup to `clock.now()`:
+              ```js
+              function createGreeter(clock) {
+                return {
+                  greet(name) {
+                    return "Hi " + ___ + " @ " + ___;
+                  },
+                };
+              }
+              ```
           - level: 4
             message: |
+              Closing over the injected `clock` parameter keeps `createGreeter` decoupled from global
+              clocks like `Date.now()` while calling `clock.now()` freshly on every `greet(name)`
+              invocation. In `demoSeam()`, the stub `{ now() { return "noon"; } }` produces `"Hi Ada @
+              noon"`.
+
+              ```js
               function createGreeter(clock) {
                 return {
                   greet(name) {
@@ -377,6 +486,7 @@ lessons:
                 const greeter = createGreeter({ now() { return "noon"; } });
                 return greeter.greet("Ada");
               }
+              ```
         reward: {xp: 35}
         requiresRun: false
         runtime: *workerRuntime
@@ -455,6 +565,13 @@ lessons:
           - javascript.test_seams
           - javascript.functions
           - javascript.arrays
+        references:
+          - title: 'Executable Test Descriptor Objects (`{ name, fn }`)'
+            summary: Representing each test case as an object pairing a label with a zero-argument function lets a runner iterate and execute a whole suite programmatically.
+            relevance: '`runTests(tests)` loops over `tests` and invokes `test.fn()` on every entry to determine whether each test passed or failed.'
+          - title: 'Pass/Fail Counter Aggregation (`{ passed, failed }`)'
+            summary: 'Maintaining separate counters (or reducing into `{ passed: 0, failed: 0 }`) tallies boolean outcomes across every case in the suite.'
+            relevance: '`demoRunner()` runs two tests returning `true` and one returning `false`, expecting `{ passed: 2, failed: 1 }`.'
         guidance: supported
         checks:
           - type: functionExists
@@ -469,13 +586,37 @@ lessons:
               failed: 1
         hints:
           - level: 1
-            message: Loop tests and call test.fn().
+            message: >-
+              Complete `runTests(tests)` to execute an array of `{ name, fn }` test descriptors and tally
+              how many pass versus fail in `{ passed, failed }`. Separating test cases into data objects
+              lets a single runner loop execute any suite uniformly.
           - level: 2
-            message: Increment passed when the result is true.
+            message: >-
+              Initialize `passed = 0` and `failed = 0`, iterate over `tests` with `for...of`, and invoke
+              `test.fn()` for each entry. Increment `passed` when the call returns `true` (or truthy
+              here), otherwise increment `failed`, and return `{ passed, failed }`.
           - level: 3
-            message: Otherwise increment failed.
+            message: |
+              Initialize both counters, invoke each `test.fn()`, and return the summary object:
+              ```js
+              function runTests(tests) {
+                let passed = 0;
+                let failed = 0;
+                for (const test of tests) {
+                  if (___) passed += 1;
+                  else ___ += 1;
+                }
+                return { passed, failed };
+              }
+              ```
           - level: 4
             message: |
+              Looping once over `tests` calls each `test.fn()` in order and tallies outcomes into two
+              independent counters, handling empty suites cleanly as `{ passed: 0, failed: 0 }`. Note that
+              checking `test.fn() === true` is even stricter if a non-boolean truthy value could be
+              returned, and `demoRunner()` returns `{ passed: 2, failed: 1 }`.
+
+              ```js
               function runTests(tests) {
                 let passed = 0;
                 let failed = 0;
@@ -493,6 +634,7 @@ lessons:
                   { name: "also", fn: () => true },
                 ]);
               }
+              ```
         reward:
           xp: 40
         requiresRun: false

@@ -1,5 +1,36 @@
 import { fileURLToPath } from 'node:url'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+
+async function mockCreateScoreRoutes(page: Page) {
+  await page.route('**/challenges/js-create-variable-004', async (route) => route.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({ data: {
+      id: 'js-create-variable-004', revision: 1, language: 'javascript', title: 'Create a Score',
+      instruction: 'Create a variable named score and give it the value 10.', starterCode: '',
+      skills: ['javascript.variables'],
+      references: [
+        {
+          title: 'Declaring a Variable with `const`',
+          summary: 'Creates a named binding in scope.',
+          relevance: 'Declare `score` and bind `10`.',
+        },
+      ],
+      guidance: 'guided', requiresRun: false,
+      checks: [{ type: 'variableExists', name: 'score' }, { type: 'variableEquals', name: 'score', value: 10 }],
+      reward: { xp: 20 },
+      runtime: {
+        environment: 'worker',
+        timeoutMs: 2000,
+        maxOutputBytes: 16384,
+        capabilities: { network: false, storage: false, timers: false, dom: false },
+      },
+    } }),
+  }))
+  await page.route('**/sections/getting-started', async (route) => route.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({ data: { id: 'getting-started', title: 'Getting Started', description: 'Start here.', lessons: [{ id: 'variables', title: 'Variables', summary: 'Store a value.', challenges: [{ id: 'js-create-variable-004', title: 'Create a Score' }] }] } }),
+  }))
+}
 
 test.beforeEach(async ({ context }) => {
   await context.route('**/auth/me', route => route.fulfill({ status: 401, json: { error: 'Unauthorized' } }))
@@ -7,20 +38,7 @@ test.beforeEach(async ({ context }) => {
 })
 
 test('visitor reaches the variables editor without signing in', async ({ page }) => {
-  await page.route('**/challenges/js-create-variable-004', async (route) => route.fulfill({
-    contentType: 'application/json',
-    body: JSON.stringify({ data: {
-      id: 'js-create-variable-004', revision: 1, language: 'javascript', title: 'Create a Score',
-      instruction: 'Create a variable named score and give it the value 10.', starterCode: '',
-      skills: ['javascript.variables'], guidance: 'guided', requiresRun: false,
-      checks: [{ type: 'variableExists', name: 'score' }, { type: 'variableEquals', name: 'score', value: 10 }],
-      reward: { xp: 20 },
-    } }),
-  }))
-  await page.route('**/sections/getting-started', async (route) => route.fulfill({
-    contentType: 'application/json',
-    body: JSON.stringify({ data: { id: 'getting-started', title: 'Getting Started', description: 'Start here.', lessons: [{ id: 'variables', title: 'Variables', summary: 'Store a value.', challenges: [{ id: 'js-create-variable-004', title: 'Create a Score' }] }] } }),
-  }))
+  await mockCreateScoreRoutes(page)
 
   await page.goto('/learn/javascript-fundamentals/getting-started/js-create-variable-004')
   await expect(page.getByRole('heading', { name: 'Create a Score' })).toBeVisible()
@@ -33,20 +51,7 @@ test('visitor reaches the variables editor without signing in', async ({ page })
 test('mobile keeps the goal, editor, symbols, and actions in document flow', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
   const page = await context.newPage()
-  await page.route('**/challenges/js-create-variable-004', async (route) => route.fulfill({
-    contentType: 'application/json',
-    body: JSON.stringify({ data: {
-      id: 'js-create-variable-004', revision: 1, language: 'javascript', title: 'Create a Score',
-      instruction: 'Create a variable named score and give it the value 10.', starterCode: '',
-      skills: ['javascript.variables'], guidance: 'guided', requiresRun: false,
-      checks: [{ type: 'variableExists', name: 'score' }, { type: 'variableEquals', name: 'score', value: 10 }],
-      reward: { xp: 20 },
-    } }),
-  }))
-  await page.route('**/sections/getting-started', async (route) => route.fulfill({
-    contentType: 'application/json',
-    body: JSON.stringify({ data: { id: 'getting-started', title: 'Getting Started', description: 'Start here.', lessons: [{ id: 'variables', title: 'Variables', summary: 'Store a value.', challenges: [{ id: 'js-create-variable-004', title: 'Create a Score' }] }] } }),
-  }))
+  await mockCreateScoreRoutes(page)
 
   await page.goto('/learn/javascript-fundamentals/getting-started/js-create-variable-004')
   const goal = page.getByRole('complementary', { name: 'Activity guide' })
@@ -91,8 +96,8 @@ test('DOM runtime uses an opaque sandbox, CSP, caps, and tears down', async ({ p
   }, runnerUrl)
   expect(result.execution.success, JSON.stringify(result)).toBe(true)
   expect(result.execution.logs).toEqual(['true undefined undefined undefined', 'TypeError'])
-  expect(result.frames.some((frame) => frame.sandbox === 'allow-scripts')).toBe(true)
-  expect(result.frames.some((frame) => frame.srcdoc.includes("default-src 'none'"))).toBe(true)
+  expect(result.frames.some((frame) => frame.sandbox === 'allow-scripts allow-forms')).toBe(true)
+  expect(result.frames.some((frame) => frame.srcdoc.includes("default-src 'none'") && frame.srcdoc.includes("form-action 'none'"))).toBe(true)
   expect(result.remaining).toBe(0)
 })
 
@@ -201,20 +206,7 @@ test('Knowledge renders answer-free quiz content and checks answers authoritativ
 })
 
 test('completion shows a toast while preserving editor focus and undo history', async ({ page }) => {
-  await page.route('**/challenges/js-create-variable-004', async (route) => route.fulfill({
-    contentType: 'application/json',
-    body: JSON.stringify({ data: {
-      id: 'js-create-variable-004', revision: 1, language: 'javascript', title: 'Create a Score',
-      instruction: 'Create a variable named score and give it the value 10.', starterCode: '',
-      skills: ['javascript.variables'], guidance: 'guided', requiresRun: false,
-      checks: [{ type: 'variableExists', name: 'score' }, { type: 'variableEquals', name: 'score', value: 10 }],
-      reward: { xp: 20 },
-    } }),
-  }))
-  await page.route('**/sections/getting-started', async (route) => route.fulfill({
-    contentType: 'application/json',
-    body: JSON.stringify({ data: { id: 'getting-started', title: 'Getting Started', description: 'Start here.', lessons: [{ id: 'variables', title: 'Variables', summary: 'Store a value.', challenges: [{ id: 'js-create-variable-004', title: 'Create a Score' }] }] } }),
-  }))
+  await mockCreateScoreRoutes(page)
 
   await page.route('**/attempts', (route) => route.fulfill({ status: 401, contentType: 'application/json', body: '{}' }))
   await page.goto('/learn/javascript-fundamentals/getting-started/js-create-variable-004')
@@ -232,4 +224,44 @@ test('completion shows a toast while preserving editor focus and undo history', 
   await expect(editor).toBeFocused()
   await editor.press('ControlOrMeta+z')
   await expect(editor).toHaveText('')
+})
+
+test('Learn workspace appends hints 1 through 4 and preserves them across edits', async ({ page }) => {
+  await mockCreateScoreRoutes(page)
+  await page.route('**/assistant/hint', async (route) => {
+    const body = route.request().postDataJSON() as { previousHintLevel: number; userRequestedReveal: boolean }
+    const level = body.userRequestedReveal ? 4 : body.previousHintLevel + 1
+    const messages: Record<number, string> = {
+      1: 'A variable names a value in memory so your program can read `score` later.',
+      2: 'Use `const` when the binding does not need reassignment, followed by `=` and `10`.',
+      3: 'Write a declaration with `const`, the identifier `score`, and the number `10`.',
+      4: 'Declaring `score` with `const` binds it to `10` without extra quotes.\n\n```js\nconst score = 10\n```',
+    }
+    await route.fulfill({ json: { data: { level, message: messages[level] } } })
+  })
+
+  await page.goto('/learn/javascript-fundamentals/getting-started/js-create-variable-004')
+  await page.getByRole('tab', { name: 'Hints' }).click()
+  await page.getByRole('button', { name: 'Show first hint' }).click()
+  await expect(page.locator('.hint-output-box')).toHaveCount(1)
+  await expect(page.locator('.hint-output-box').nth(0)).toContainText('A variable names a value in memory')
+
+  await page.getByRole('textbox', { name: 'JavaScript code editor' }).fill('const score = 5')
+  await expect(page.locator('.hint-output-box')).toHaveCount(1)
+
+  await page.getByRole('button', { name: 'Next hint' }).click()
+  await expect(page.locator('.hint-output-box')).toHaveCount(2)
+  await expect(page.locator('.hint-output-box').nth(0)).toContainText('A variable names a value in memory')
+  await expect(page.locator('.hint-output-box').nth(1)).toContainText('Use const when the binding')
+
+  await page.getByRole('button', { name: 'Next hint' }).click()
+  await expect(page.locator('.hint-output-box')).toHaveCount(3)
+
+  await page.getByRole('button', { name: 'Show worked solution' }).click()
+  await page.getByRole('button', { name: 'Show solution' }).click()
+  await expect(page.locator('.hint-output-box')).toHaveCount(4)
+  await expect(page.locator('.hint-output-box').nth(0)).toContainText('A variable names a value in memory')
+  await expect(page.locator('.hint-output-box').nth(3)).toContainText('Declaring score with const')
+  await expect(page.locator('.hint-code-block')).toContainText('const score = 10')
+  await expect(page.getByRole('button', { name: 'Show worked solution' })).toHaveCount(0)
 })

@@ -46,6 +46,16 @@ challenge:
       // best = max(skip previous best, rob this + best before previous)
     }
   skills: [javascript.algorithms_dp, javascript.arrays, javascript.functions]
+  references:
+    - title: Skip-or-Rob DP Recurrence (`dp[i]`)
+      summary: Define `best(i) = Math.max(best(i - 1), best(i - 2) + nums[i])` to choose between skipping index `i` or taking it plus the best non-adjacent prefix.
+      relevance: Directly models the shared-alarm constraint in `rob(nums)`, avoiding parity traps like even-vs-odd sums that fail on `[2, 1, 1, 2]`.
+    - title: O(1) Rolling Two-State Variables (`prev2`, `prev1`)
+      summary: Keep only the last two DP values in `prev2` and `prev1`, computing `best` and shifting `prev2 = prev1; prev1 = best` on each step.
+      relevance: Eliminates allocating a `dp` array while scanning `nums` in a single `O(N)` pass.
+    - title: Zero-Initialized Base Cases
+      summary: Starting with `prev2 = 0` and `prev1 = 0` naturally evaluates an empty loop to `0` and a one-element array to `nums[0]`.
+      relevance: Satisfies edge-case checks for `rob([]) === 0` and `rob([1]) === 1` without extra conditional branches.
   guidance: independent
   checks:
     - {type: functionExists, name: rob}
@@ -57,15 +67,27 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Walk left to right. At each house decide skip vs rob-with-gap using two rolling bests.
+        In `rob(nums)`, robbing house `i` prevents robbing `i - 1` or `i + 1`.
+        Simple even/odd parity fails on `[2, 1, 1, 2]`, and an empty `nums`
+        input must return `0`.
     - level: 2
       message: >-
-        let prev2 = 0, prev1 = 0; for each value: best = Math.max(prev1, prev2 + value).
+        Track rolling states `prev2` and `prev1` for the best loot two houses
+        back and at the previous house. At each `value` in `nums`, pick
+        `Math.max(prev1, prev2 + value)` so you either skip or rob safely in
+        `O(1)` space.
     - level: 3
-      message: >-
-        After computing best, set prev2 = prev1 and prev1 = best before the next house.
+      message: |
+        1. Initialize `prev2 = 0` and `prev1 = 0`.
+        2. Loop `for (const value of nums)`:
+           - Compute `best = Math.max(prev1, prev2 + value)`.
+           - Shift the window: `prev2 = prev1`, then `prev1 = best`.
+        3. Return `prev1`.
     - level: 4
       message: |
+        Each house decision only depends on the best totals ending one or two steps earlier, so two rolling variables replace a full DP array. Starting `prev2` and `prev1` at `0` naturally handles `nums = []` (returning `0`) and single-element inputs (returning `nums[0]`). This runs in `O(n)` time and `O(1)` extra space.
+
+        ```js
         function rob(nums) {
           let prev2 = 0;
           let prev1 = 0;
@@ -76,6 +98,7 @@ challenge:
           }
           return prev1;
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

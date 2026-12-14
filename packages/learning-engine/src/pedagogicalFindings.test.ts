@@ -1,4 +1,4 @@
-import { describe, it } from 'node:test'
+import { before, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import type { InterviewProblem } from '@code-trainer/content-schema'
 import {
@@ -26,13 +26,29 @@ const mockProblem: InterviewProblem = {
     instruction: 'Find two unique numbers in an array that add up to target.',
     starterCode: 'function twoSum() {}',
     skills: ['javascript.algorithms_hash_maps'],
+    references: [
+      {
+        title: 'Hash Map Lookup (`Map`)',
+        summary: 'Stores previously seen values by key so complements can be checked in constant time.',
+        relevance: 'Track each visited number and its index while scanning the input array once.',
+      },
+    ],
     guidance: 'guided',
     checks: [{ type: 'functionExists', name: 'twoSum' }],
     hints: [
-      { level: 1, message: 'Hint level 1' },
-      { level: 2, message: 'Hint level 2' },
-      { level: 3, message: 'Hint level 3' },
-      { level: 4, message: 'return function solution()' },
+      { level: 1, message: 'Understand what target pair you are searching for and how revisiting earlier numbers affects time complexity.' },
+      { level: 2, message: 'Use a hash map to remember each element value and its index while scanning left to right.' },
+      { level: 3, message: 'Check `seen.has(target - nums[i])` before inserting `nums[i]` into `seen`.' },
+      {
+        level: 4,
+        message: [
+          'Checking the complement before recording the current number avoids pairing an index with itself while running in linear time.',
+          '',
+          '```js',
+          'function twoSum(nums, target) { return [0, 1]; }',
+          '```',
+        ].join('\n'),
+      },
     ],
     reward: { xp: 50 },
     requiresRun: false,
@@ -51,9 +67,15 @@ const mockProblem: InterviewProblem = {
 }
 
 describe('MR06 shared pedagogical findings', () => {
-  it('catalog gate and findingsForCatalog agree on errors for current curriculum', () => {
+  let loadedCatalog: ReturnType<typeof loadAndValidateCatalog>
+
+  before(() => {
     resetContentCache()
-    const { catalog, errors } = loadAndValidateCatalog()
+    loadedCatalog = loadAndValidateCatalog()
+  })
+
+  it('catalog gate and findingsForCatalog agree on errors for current curriculum', () => {
+    const { catalog, errors } = loadedCatalog
     assert.deepEqual(errors, [])
     const fromFindings = findingsForCatalog(catalog).filter((finding) => finding.severity === 'error')
     const fromGate = runPedagogicalGate(catalog).filter((finding) => finding.severity === 'error')
@@ -100,12 +122,11 @@ describe('MR06 shared pedagogical findings', () => {
     const missing = findingsForInterviewCandidate(missingProgression, [])
     const bare = findingsForInterviewCandidate(bareHint, [])
     assert.ok(missing.some((finding) => finding.code === 'missing_progression' && finding.severity === 'error'))
-    assert.ok(bare.some((finding) => finding.code === 'teaching_hint_shape' && finding.severity === 'warning'))
+    assert.ok(bare.some((finding) => finding.code === 'teaching_hint_shape' && finding.severity === 'error'))
   })
 
   it('flags single-milestone projects as thin_project errors', () => {
-    resetContentCache()
-    const { catalog, errors } = loadAndValidateCatalog()
+    const { catalog, errors } = loadedCatalog
     assert.deepEqual(errors, [])
     const withThin = {
       ...catalog,
@@ -124,5 +145,125 @@ describe('MR06 shared pedagogical findings', () => {
     }
     const findings = findingsForCatalog(withThin)
     assert.ok(findings.some((finding) => finding.code === 'thin_project' && finding.itemId === 'js-project-thin-test'))
+  })
+
+  it('flags Learn challenges without references or relevance as missing_references errors', () => {
+    const { catalog, errors } = loadedCatalog
+    assert.deepEqual(errors, [])
+    const firstSection = catalog.sections[0]!
+    const firstLesson = firstSection.lessons[0]!
+    const firstChallenge = firstLesson.challenges[0]!
+    const withoutRefs = {
+      ...catalog,
+      sections: [
+        {
+          ...firstSection,
+          lessons: [
+            {
+              ...firstLesson,
+              challenges: [
+                { ...firstChallenge, id: 'js-missing-refs-test', references: undefined },
+                {
+                  ...firstChallenge,
+                  id: 'js-missing-relevance-test',
+                  references: [{ title: 'Variables', summary: 'Store values.', relevance: '   ' }],
+                },
+              ],
+            },
+          ],
+        },
+        ...catalog.sections.slice(1),
+      ],
+    }
+    const findings = findingsForCatalog(withoutRefs)
+    assert.ok(findings.some((finding) => finding.code === 'missing_references' && finding.itemId === 'js-missing-refs-test'))
+    assert.ok(findings.some((finding) => finding.code === 'missing_references' && finding.itemId === 'js-missing-relevance-test'))
+  })
+
+  it('flags Learn challenges with short early hints, bare code dumps, or explanation-free level 4 hints', () => {
+    const { catalog, errors } = loadedCatalog
+    assert.deepEqual(errors, [])
+    const firstSection = catalog.sections[0]!
+    const firstLesson = firstSection.lessons[0]!
+    const firstChallenge = firstLesson.challenges[0]!
+    const weakHintsCatalog = {
+      ...catalog,
+      sections: [
+        {
+          ...firstSection,
+          lessons: [
+            {
+              ...firstLesson,
+              challenges: [
+                {
+                  ...firstChallenge,
+                  id: 'js-weak-hints-test',
+                  hints: [
+                    { level: 1 as const, message: 'Understand: const x = 1' },
+                    { level: 2 as const, message: 'Too short.' },
+                    { level: 3 as const, message: 'Write a variable declaration using const score = ___.' },
+                    { level: 4 as const, message: 'This function explains if the input is valid for all cases without code.' },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        ...catalog.sections.slice(1),
+      ],
+    }
+    const findings = findingsForCatalog(weakHintsCatalog).filter((finding) => finding.itemId === 'js-weak-hints-test')
+    const shapeFindings = findings.filter((finding) => finding.code === 'teaching_hint_shape')
+    assert.equal(shapeFindings.length, 1)
+    assert.equal(shapeFindings[0]?.severity, 'error')
+    assert.ok(findings.some((finding) => finding.code === 'hint_quality' && finding.severity === 'error' && finding.detail?.includes('level 2')))
+    assert.ok(findings.some((finding) => finding.code === 'hint_quality' && finding.severity === 'error' && finding.detail?.includes('level 4 missing code')))
+  })
+
+  it('allows wrapped prose lines starting with JS keyword prefixes and flags verbatim reference leaks', () => {
+    const { catalog, errors } = loadedCatalog
+    assert.deepEqual(errors, [])
+    const firstSection = catalog.sections[0]!
+    const firstLesson = firstSection.lessons[0]!
+    const firstChallenge = firstLesson.challenges[0]!
+    const probeCatalog = {
+      ...catalog,
+      sections: [
+        {
+          ...firstSection,
+          lessons: [
+            {
+              ...firstLesson,
+              challenges: [
+                {
+                  ...firstChallenge,
+                  id: 'js-wrapped-prose-test',
+                  references: [
+                    {
+                      title: 'Clean Concept',
+                      summary: 'Explains how to sum arrays.',
+                      relevance: `Quote full answer: ${firstChallenge.authoring.referenceSolution}`,
+                    },
+                  ],
+                  hints: [
+                    { level: 1 as const, message: 'Variables store values in memory so your function can read them later in the program.' },
+                    { level: 2 as const, message: 'Compare values cleanly so that\nreturning the result handles all edge cases reliably.' },
+                    { level: 3 as const, message: 'Write a function returning `a + b` for both parameters.' },
+                    {
+                      level: 4 as const,
+                      message: 'Calling `double(n)` computes `n * 2` before\nreturning the final result cleanly.\n\n```js\nfunction f(n) { return n * 2; }\n```',
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        ...catalog.sections.slice(1),
+      ],
+    }
+    const findings = findingsForCatalog(probeCatalog).filter((finding) => finding.itemId === 'js-wrapped-prose-test')
+    assert.equal(findings.some((finding) => finding.code === 'hint_quality' || finding.code === 'teaching_hint_shape'), false)
+    assert.ok(findings.some((finding) => finding.code === 'hint_leak' && finding.severity === 'error'))
   })
 })

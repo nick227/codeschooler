@@ -1,10 +1,13 @@
 import { z } from 'zod'
+import { CodeSnippetSchema } from './code'
 
 const QuestionBaseShape = {
   id: z.string().min(1),
   revision: z.number().int().positive(),
   prompt: z.string().min(1),
   skills: z.array(z.string().min(1)).min(1),
+  /** A program the prompt refers to, shown as a block (see code.ts). */
+  code: CodeSnippetSchema.optional(),
 }
 
 export const QuestionOptionSchema = z.object({

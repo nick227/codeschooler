@@ -104,7 +104,7 @@ export function loadInterviewBlueprints(): InterviewBlueprint[] {
 }
 
 function stripQuestion(question: Question): InterviewQuestion {
-  const { id: _id, revision: _revision, skills: _skills, ...rest } = question
+  const { id: _id, revision: _revision, skills: _skills, code: _code, ...rest } = question
   return rest as InterviewQuestion
 }
 
@@ -152,12 +152,15 @@ export function resolveInterviewContent(): InterviewContent {
     }
     if (raw.format === 'choice') {
       let question = raw.question
+      // An authored item's own code wins; otherwise a referenced Knowledge question keeps its code.
+      let code = raw.code
       if (raw.ref) {
         const found = getQuestionPrivate(raw.ref.slice('knowledge:'.length))
         if (!found) { problems.push({ id: raw.id, message: `unresolved reference ${raw.ref}` }); return undefined }
         question = stripQuestion(found.question)
+        code ??= found.question.code
       }
-      return { ...base, kind: raw.kind, interviewer: raw.interviewer ?? question!.prompt, ...(raw.code ? { code: raw.code } : {}), question: question! }
+      return { ...base, kind: raw.kind, interviewer: raw.interviewer ?? question!.prompt, ...(code ? { code } : {}), question: question! }
     }
     if (raw.format === 'factual') {
       return { ...base, interviewer: raw.interviewer, ...(raw.code ? { code: raw.code } : {}), factual: raw.answer, explanation: raw.explanation }
@@ -202,6 +205,7 @@ export function resolveInterviewContent(): InterviewContent {
               ...(retired ? { retired } : {}),
               id: `knowledge:${question.id}`, revision: question.revision, format: 'choice', kind: include.kind ?? kindForQuestion(question),
               source: 'knowledge', bankId: bank.id, ...tags, estMinutes: 1.5, interviewer: question.prompt,
+              ...(question.code ? { code: question.code } : {}),
               question: stripQuestion(question), hints: [], clarifications: {}, followUps: [],
             })
           }

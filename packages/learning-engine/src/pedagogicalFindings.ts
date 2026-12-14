@@ -20,6 +20,7 @@ export type PedagogicalCode =
   | 'no_mistake_fixture'
   | 'instruction_without_file'
   | 'teaching_hint_shape'
+  | 'missing_references'
 
 /** Structured pedagogical finding — gate and batch both consume this shape. */
 export interface PedagogicalFinding {
@@ -54,18 +55,64 @@ function requiresFullHintLadder(challenge: Challenge, interview?: unknown): bool
   return challenge.guidance === 'guided' || Boolean(interview) || challenge.id.startsWith('js-interview-')
 }
 
-function hasSolutionSyntax(message: string): boolean {
-  return /function|return|const|let/.test(message)
+const MIN_EARLY_HINT_PROSE_CHARS = 70
+const MIN_LEVEL3_HINT_CHARS = 45
+const MIN_SOLUTION_PROSE_CHARS = 50
+const MIN_SOLUTION_PROSE_WORDS = 8
+
+function stripStagePrefix(message: string): string {
+  return message.trim().replace(/^(?:understand|approach|implement):\s*/i, '')
+}
+
+function isBareCodeLine(line: string): boolean {
+  const row = line.trim()
+  if (row.length === 0) return true
+  if (/^(?:[{}()[\];]|\/\/|console\.\w+\s*\()/.test(row)) return true
+  if (/^(?:(?:async\s+)?function\s+[a-zA-Z_$]|(?:const|let|var)\s+[a-zA-Z_$[{][\w$.,\s[\]{}]*=|class\s+[A-Z_$])/.test(row)) {
+    return true
+  }
+  if (/^(?:if|else\s+if|for|while|switch|catch)\s*\(|^(?:else|do|try|finally)\s*\{|^case\s+[^:]+:|^throw\s+new\s+[A-Z_$]/.test(row)) {
+    return true
+  }
+  if (/^return(?:\s*(?:[;{}()[\]`'"0-9]|$)|\s+[a-zA-Z_$][\w$.[\]()]*\s*(?:\(|\[|[+\-*/%&|^!<>=?.,:;]|$))/.test(row)) {
+    return !/[.?]$/.test(row) || /[;{}()]$/.test(row)
+  }
+  return /^[a-zA-Z_$][\w$.[\]()]*\s*(?:=|\+=|-=|\*=|\/=|\+\+|--|\()/.test(row) && /[;{}()]$/.test(row)
 }
 
 function looksLikeBareCodeDump(message: string): boolean {
-  const trimmed = message.trim()
-  if (trimmed.length > 120) return false
-  if (/understand:|approach:|implement:/i.test(trimmed)) return false
-  return /^(function|return|const|let)\b/.test(trimmed) || trimmed.split('\n').every((line) => {
-    const row = line.trim()
-    return row.length === 0 || /^(function|return|const|let|}|{|\)|\/\/)/.test(row)
-  })
+  const trimmed = stripStagePrefix(message)
+  if (!trimmed) return true
+  const withoutFences = trimmed.replace(/```[\s\S]*?```/g, '').trim()
+  if (!withoutFences) return true
+  return withoutFences.split('\n').every(isBareCodeLine)
+}
+
+function proseText(message: string): string {
+  return stripStagePrefix(message)
+    .replace(/```[\s\S]*?```/g, ' ')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => {
+      if (!line) return false
+      if (/^(?:Worked solution|Solution)(?:\s*[—–-][^\n]*)?:?$/i.test(line)) return false
+      return !isBareCodeLine(line)
+    })
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function hasProseExplanation(message: string): boolean {
+  const prose = proseText(message)
+  const words = prose.split(/\s+/).filter(Boolean)
+  return prose.length >= MIN_SOLUTION_PROSE_CHARS && words.length >= MIN_SOLUTION_PROSE_WORDS
+}
+
+function hasCodeContent(message: string): boolean {
+  const fenced = /```[^\n]*\r?\n([\s\S]*?)```/.exec(message)
+  if (fenced && fenced[1]!.trim().length > 0) return true
+  return message.split('\n').some((line) => line.trim().length > 0 && isBareCodeLine(line))
 }
 
 function tokenSet(text: string): Set<string> {
@@ -95,10 +142,140 @@ function allChallenges(catalog: ContentCatalog): Challenge[] {
   ]
 }
 
+function learnChallengeFindings(challenge: Challenge, file: string | undefined, reference: string): PedagogicalFinding[] {
+  const findings: PedagogicalFinding[] = []
+  const refs = challenge.references
+  if (!refs || refs.length === 0 || refs.some((ref) => !ref.title.trim() || !ref.summary.trim() || !ref.relevance?.trim())) {
+    findings.push({
+      concern: 'pedagogical',
+      severity: 'error',
+      code: 'missing_references',
+      file,
+      itemId: challenge.id,
+      requirement: 'Learn challenges require tailored references with title, summary, and relevance',
+      action: 'Add 2-4 specific ChallengeReference entries explaining what the block is and why it applies',
+    })
+  } else {
+    const normalizedSolution = reference.replace(/\s+/g, ' ').trim().replace(/;$/, '')
+    if (normalizedSolution.length > 0) {
+      const leaksSolution = refs.some((ref) => {
+        const combined = `${ref.title} ${ref.summary} ${ref.relevance ?? ''}`.replace(/\s+/g, ' ')
+        return combined.includes(normalizedSolution)
+      })
+      if (leaksSolution) {
+        findings.push({
+          concern: 'pedagogical',
+          severity: 'error',
+          code: 'hint_leak',
+          file,
+          itemId: challenge.id,
+          requirement: 'Public references must teach concepts without embedding referenceSolution code',
+          action: 'Rewrite reference title/summary/relevance to explain the concept without quoting the full solution',
+        })
+      }
+    }
+  }
+
+  const hintsByLevel = new Map(challenge.hints.map((hint) => [hint.level, hint]))
+  const missingLevels = ([1, 2, 3, 4] as const).filter((level) => !hintsByLevel.has(level))
+  if (missingLevels.length > 0) {
+    findings.push({
+      concern: 'pedagogical',
+      severity: 'error',
+      code: 'hint_quality',
+      file,
+      itemId: challenge.id,
+      requirement: 'All Learn challenges require a complete 4-level hint ladder (1–4)',
+      action: 'Author hints for levels 1, 2, 3, and 4',
+      detail: `missing levels: ${missingLevels.join(', ')}`,
+    })
+    return findings
+  }
+
+  const hint1 = hintsByLevel.get(1)!
+  const hint2 = hintsByLevel.get(2)!
+  const hint3 = hintsByLevel.get(3)!
+  const hint4 = hintsByLevel.get(4)!
+
+  for (const earlyHint of [hint1, hint2]) {
+    const trimmed = earlyHint.message.trim()
+    if (earlyHint.level === 1 && trimmed === reference) {
+      continue
+    }
+    if (trimmed === reference || looksLikeBareCodeDump(earlyHint.message)) {
+      findings.push({
+        concern: 'pedagogical',
+        severity: 'error',
+        code: 'teaching_hint_shape',
+        file,
+        itemId: challenge.id,
+        requirement: 'Learn hints at levels 1–2 must teach concepts/approach, not dump bare solution code',
+        action: 'Rewrite early hints as explanatory prose without bare code dumps',
+        detail: `level ${earlyHint.level}`,
+      })
+    } else {
+      const proseLength = proseText(earlyHint.message).length
+      if (proseLength < MIN_EARLY_HINT_PROSE_CHARS) {
+        findings.push({
+          concern: 'pedagogical',
+          severity: 'error',
+          code: 'hint_quality',
+          file,
+          itemId: challenge.id,
+          requirement: `Learn hints at levels 1–2 must provide at least ${MIN_EARLY_HINT_PROSE_CHARS} characters of explanatory prose`,
+          action: 'Expand the concept/approach explanation so a learner understands why before coding',
+          detail: `level ${earlyHint.level} prose length ${proseLength}`,
+        })
+      }
+    }
+  }
+
+  const msg3 = hint3.message.trim()
+  const level3Problem =
+    msg3.length < MIN_LEVEL3_HINT_CHARS
+      ? `level 3 length ${msg3.length} (minimum ${MIN_LEVEL3_HINT_CHARS})`
+      : msg3 === hint2.message.trim()
+        ? 'level 3 duplicates level 2'
+        : msg3 === hint4.message.trim()
+          ? 'level 3 duplicates level 4'
+          : undefined
+  if (level3Problem) {
+    findings.push({
+      concern: 'pedagogical',
+      severity: 'error',
+      code: 'hint_quality',
+      file,
+      itemId: challenge.id,
+      requirement: 'Learn level-3 hint must provide an actionable implementation blueprint distinct from levels 2 and 4',
+      action: `Provide concrete structure or pseudocode of at least ${MIN_LEVEL3_HINT_CHARS} characters distinct from levels 2 and 4`,
+      detail: level3Problem,
+    })
+  }
+
+  const hasProse = hasProseExplanation(hint4.message)
+  const hasCode = hasCodeContent(hint4.message)
+  if (!hasProse || !hasCode) {
+    const missingParts = [!hasProse && 'explanation', !hasCode && 'code'].filter(Boolean).join(' and ')
+    findings.push({
+      concern: 'pedagogical',
+      severity: 'error',
+      code: 'hint_quality',
+      file,
+      itemId: challenge.id,
+      requirement: 'Level 4 worked solution must include both a clear explanation of why the solution works and working code',
+      action: 'Add 2–4 sentences explaining why the solution works followed by a fenced code block',
+      detail: `level 4 missing ${missingParts}`,
+    })
+  }
+
+  return findings
+}
+
 /** Per-challenge pedagogical rules shared by gate and batch. */
 export function findingsForChallenge(
   challenge: Challenge,
   interview?: Pick<InterviewProblem, 'id' | 'difficulty' | 'progression'>,
+  options?: { isLearn?: boolean },
 ): PedagogicalFinding[] {
   const findings: PedagogicalFinding[] = []
   const file = challengeFileHint(challenge.id)
@@ -131,7 +308,9 @@ export function findingsForChallenge(
     })
   }
 
-  if (requiresFullHintLadder(challenge, interview)) {
+  if (options?.isLearn) {
+    findings.push(...learnChallengeFindings(challenge, file, reference))
+  } else if (requiresFullHintLadder(challenge, interview)) {
     for (const hint of [level1, level2]) {
       if (!hint) continue
       if (looksLikeBareCodeDump(hint.message)) {
@@ -147,9 +326,7 @@ export function findingsForChallenge(
         })
       }
     }
-  }
 
-  if (requiresFullHintLadder(challenge, interview)) {
     const levels = new Set(challenge.hints.map((hint) => hint.level))
     const missing = ([1, 2, 3, 4] as const).filter((level) => !levels.has(level))
     if (missing.length > 0) {
@@ -165,7 +342,7 @@ export function findingsForChallenge(
       })
     } else if (interview) {
       const level4 = challenge.hints.find((hint) => hint.level === 4)
-      if (level4 && !hasSolutionSyntax(level4.message)) {
+      if (level4 && !hasCodeContent(level4.message)) {
         findings.push({
           concern: 'pedagogical',
           severity: 'warning',
@@ -419,6 +596,11 @@ export function findingsForCatalog(catalog: ContentCatalog): PedagogicalFinding[
     }
   }
 
+  const learnChallengeIds = new Set(
+    catalog.sections.flatMap((section) =>
+      section.lessons.flatMap((lesson) => lesson.challenges.map((challenge) => challenge.id)),
+    ),
+  )
   const interviewByChallengeId = new Map(
     catalog.interviewProblems.map((problem) => [problem.challenge.id, problem] as const),
   )
@@ -433,7 +615,11 @@ export function findingsForCatalog(catalog: ContentCatalog): PedagogicalFinding[
             progression: meta.progression as InterviewProblem['progression'] | undefined,
           }
         : undefined
-    findings.push(...findingsForChallenge(challenge, fromInterview ?? fromTags))
+    findings.push(
+      ...findingsForChallenge(challenge, fromInterview ?? fromTags, {
+        isLearn: learnChallengeIds.has(challenge.id),
+      }),
+    )
   }
 
   return findings
@@ -444,7 +630,7 @@ export function findingsForInterviewCandidate(
   existingProblems: InterviewProblem[] = [],
 ): PedagogicalFinding[] {
   return [
-    ...findingsForChallenge(problem.challenge, problem),
+    ...findingsForChallenge(problem.challenge, problem, { isLearn: true }),
     ...findingsForSimilarity(problem, existingProblems),
   ]
 }

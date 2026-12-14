@@ -38,6 +38,16 @@ challenge:
       // Track max and min products ending at each index
     }
   skills: [javascript.algorithms_dp, javascript.arrays, javascript.functions]
+  references:
+    - title: Dual `maxEnding` / `minEnding` Product State
+      summary: Track both the largest and smallest contiguous products ending at `i`, updating from `[x, maxEnding * x, minEnding * x]`.
+      relevance: Captures sign flips in `maxProduct(nums)` where multiplying a negative `nums[i]` by a negative `minEnding` creates a new maximum (e.g., `[-2, 3, -4] -> 24`).
+    - title: Simultaneous Transition Before Overwrite
+      summary: Compute `maxEnding * x` and `minEnding * x` before updating `maxEnding` (or swap them first when `x < 0`).
+      relevance: Prevents the new `maxEnding` from corrupting `minEnding` within the same iteration.
+    - title: Restart-at-`x` & `nums[0]` Initialization
+      summary: Initialize `best`, `maxEnding`, and `minEnding` to `nums[0]` and include standalone `x` among the three transition candidates.
+      relevance: Resets cleanly after encountering `0` (e.g., `[0, 2] -> 2`) and preserves negative results for `[-2]`.
   guidance: independent
   checks:
     - {type: functionExists, name: maxProduct}
@@ -49,15 +59,27 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Initialize best, maxEnding, and minEnding to nums[0], then scan from index 1.
+        `maxProduct(nums)` finds the largest product of a non-empty contiguous
+        subarray. Unlike Kadane for sums, multiplying by a negative can flip a
+        negative minimum into a new maximum, and `[-2]` must return `-2`.
     - level: 2
       message: >-
-        At each x, compute maxEnding * x and minEnding * x before overwriting either variable.
+        Initialize `best`, `maxEnding`, and `minEnding` to `nums[0]` and scan
+        from `i = 1`. Evaluate `[x, maxEnding * x, minEnding * x]` before
+        overwriting either state so `x` restarts after `0` and sign flips work
+        cleanly.
     - level: 3
-      message: >-
-        maxEnding = Math.max(x, maxEnding * x, minEnding * x); minEnding = Math.min(...) similarly.
+      message: |
+        1. Set `best = nums[0]`, `maxEnding = nums[0]`, and `minEnding = nums[0]`.
+        2. Loop `i` from `1` to `nums.length - 1` with `x = nums[i]`:
+           - Build `candidates = [x, maxEnding * x, minEnding * x]`.
+           - Update `maxEnding = Math.max(...candidates)`, `minEnding = Math.min(...candidates)`, and `best = Math.max(best, maxEnding)`.
+        3. Return `best`.
     - level: 4
       message: |
+        Tracking both `maxEnding` and `minEnding` preserves the most negative product ending at `i - 1`, which becomes the largest positive product when multiplied by a negative `x`, while including standalone `x` restarts cleanly after `0`. Computing `candidates` before reassigning `maxEnding` prevents the updated maximum from corrupting `minEnding`, and initializing from `nums[0]` handles single negative elements. This single scan takes `O(n)` time and `O(1)` extra space.
+
+        ```js
         function maxProduct(nums) {
           let best = nums[0];
           let maxEnding = nums[0];
@@ -71,6 +93,7 @@ challenge:
           }
           return best;
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

@@ -73,6 +73,16 @@ challenge:
       return [a, b, c, d, e];
     }
   skills: [javascript.algorithms_heaps, javascript.arrays, javascript.functions]
+  references:
+    - title: Dual-Half Partition (`lo` Max-Half & `hi` Min-Half)
+      summary: Splits streamed numbers into a lower half `lo` (exposing its maximum) and an upper half `hi` (exposing its minimum).
+      relevance: Route incoming `num` into `lo` when `!lo.length || num <= loTop`, else into `hi`, avoiding a full single-array re-sort on every `findMedian()`.
+    - title: Size-Balance Invariant (`lo.length === hi.length` or `hi.length + 1`)
+      summary: Rebalances by moving the top element between halves whenever `lo.length > hi.length + 1` or `hi.length > lo.length`.
+      relevance: Keeps the middle elements pinned at the boundaries of `lo` and `hi` after every `addNum(num)` call.
+    - title: Odd/Even Median Readout
+      summary: Returns `lo`'s maximum directly when total count is odd (`lo.length > hi.length`), or averages `lo`'s max and `hi`'s min when even.
+      relevance: Answers `findMedian()` in `O(1)` time from the two half boundaries, returning floats like `1.5` for even-sized streams.
   guidance: independent
   checks:
     - {type: functionExists, name: createMedianFinder}
@@ -82,26 +92,21 @@ challenge:
     - {type: functionReturns, name: demoMedianOddEven, args: [], value: [6, 8, 6, 6, 6]}
   hints:
     - level: 1
-      message: >-
-        Understand: the median sits between a lower half and an upper half. If you
-        always know the largest lower value and the smallest upper value, you can
-        answer findMedian in constant time after each insert.
+      message: "In `createMedianFinder()`, `addNum(num)` streams integers and `findMedian()` returns the middle element when odd or the mean of the two middle elements when even. Keep both demo functions intact."
     - level: 2
-      message: >-
-        Approach: keep two collections — `lo` (lower half, max on top) and `hi`
-        (upper half, min on top). Insert into the half that preserves order, then
-        rebalance so `lo` has either the same size as `hi` or one extra element.
-        You may keep each half sorted with arrays for this exercise.
+      message: "Re-sorting the whole bag on every `findMedian()` wastes reads. Split values into sorted halves `lo` (smaller half) and `hi` (larger half), rebalancing so `lo.length` is `hi.length` or `hi.length + 1` for `O(1)` median reads."
     - level: 3
-      message: >-
-        Implement: after push+sort into a half, if `lo.length > hi.length + 1`,
-        move `lo`'s max into `hi`; if `hi.length > lo.length`, move `hi`'s min into
-        `lo`. findMedian returns `lo`'s max when sizes differ, else the average of
-        both tops.
+      message: |
+        1. Maintain two ascending arrays `lo = []` and `hi = []` inside `createMedianFinder()`.
+        2. In `addNum(num)`:
+           - Push `num` into `lo` and sort if `!lo.length || num <= lo[lo.length - 1]`; else push into `hi` and sort.
+           - Rebalance: if `lo.length > hi.length + 1`, move `lo.pop()` to `hi` and sort; else if `hi.length > lo.length`, move `hi.shift()` to `lo` and sort.
+        3. In `findMedian()`: return `lo[lo.length - 1]` if `lo.length > hi.length`, else `(lo[lo.length - 1] + hi[0]) / 2` (keeping `demoMedianStream` and `demoMedianOddEven` intact).
     - level: 4
       message: |
-        Solution — dual sorted halves with rebalance:
+        Keeping every element of `lo` less than or equal to every element of `hi` while enforcing `lo.length === hi.length` or `lo.length === hi.length + 1` pins the median right at `lo[lo.length - 1]` and `hi[0]`. Odd counts always leave the single middle value at the top of `lo`, and even counts average `lo`'s maximum with `hi`'s minimum. With array sorting as shown, `addNum` takes `O(n log n)` time (or `O(log n)` using true binary heaps) while `findMedian` is `O(1)` time, using `O(n)` total space.
 
+        ```js
         function createMedianFinder() {
           const lo = [];
           const hi = [];
@@ -153,6 +158,7 @@ challenge:
           const e = mf.findMedian();
           return [a, b, c, d, e];
         }
+        ```
   reward: {xp: 75}
   requiresRun: false
   runtime: &workerRuntime

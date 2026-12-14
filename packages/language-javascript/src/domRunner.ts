@@ -2,6 +2,8 @@ import { DEFAULT_RUNTIME_MANIFEST, type ExecutionOptions, type ExecutionResult, 
 import { clampTimeout, normalizeCapabilities } from './runner'
 import { buildInlineSnapshotHelpers, SNAPSHOT_LIMITS } from './snapshot'
 
+export const DOM_SANDBOX_FLAGS = 'allow-scripts allow-forms'
+
 const activeFrames = new Set<HTMLIFrameElement>()
 
 function cspFor(capabilities: RuntimeCapabilities): string {
@@ -137,9 +139,13 @@ export function executeDom(source: string, options: ExecutionOptions = {}): Prom
   const probes = options.probes ?? []
   const frame = document.createElement('iframe')
   const token = crypto.randomUUID()
-  frame.hidden = true
+  // Keep the iframe rendered off-screen instead of hidden (display:none) so Gecko dispatches form submit events.
+  frame.setAttribute('aria-hidden', 'true')
+  frame.tabIndex = -1
+  frame.style.cssText = 'position:fixed;width:0;height:0;border:0;opacity:0;pointer-events:none;left:-9999px;'
   frame.title = 'Isolated code preview runtime'
-  frame.setAttribute('sandbox', 'allow-scripts')
+  // allow-forms lets submit events fire in DOM checks while CSP form-action 'none' blocks navigation.
+  frame.setAttribute('sandbox', DOM_SANDBOX_FLAGS)
   frame.setAttribute('referrerpolicy', 'no-referrer')
   activeFrames.add(frame)
 

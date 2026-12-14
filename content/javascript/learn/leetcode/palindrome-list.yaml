@@ -57,6 +57,16 @@ challenge:
       return isPalindrome(a);
     }
   skills: [javascript.linked_lists, javascript.algorithms_two_pointers, javascript.functions]
+  references:
+    - title: Fast & Slow Pointer Midpoint Split
+      summary: Moves `slow` by one node and `fast` by two nodes while `fast && fast.next`, landing `slow` at the second half in one pass.
+      relevance: Locate the midpoint in `isPalindrome(head)` without first counting the list length or allocating an auxiliary array.
+    - title: In-Place Linked List Reversal
+      summary: Rewires `slow.next = prev` iteratively using `next`, `prev`, and `slow` pointers to reverse the second half in `O(1)` space.
+      relevance: Reverse from `slow` to the tail so `prev` becomes the head of the mirrored second half.
+    - title: Half-Length Value Comparison (`while (right)`)
+      summary: Walks `left = head` and `right = prev` together until the reversed half ends, returning `false` on any value mismatch.
+      relevance: Loop `while (right)` so odd-length lists ignore the unshared middle node cleanly while even-length lists compare every pair.
   guidance: independent
   checks:
     - {type: functionExists, name: isPalindrome}
@@ -70,15 +80,23 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Advance slow by one and fast by two until fast reaches the end; slow is mid.
+        `isPalindrome(head)` checks whether the `val` sequence of a singly linked list reads the same forward and backward. Single-node or empty lists are palindromes, and interior mismatches like `[1, 2, 3, 1]` must fail even when the ends match.
     - level: 2
       message: >-
-        Reverse the list starting at slow into prev. Then walk head and prev comparing vals.
+        For `O(1)` space, find the midpoint with `slow`/`fast` pointers, reverse the second half from `slow` into `prev`, and compare `head` against `prev` while `right` is non-null. Stopping on `right` skips any odd center node.
     - level: 3
-      message: >-
-        Odd-length lists leave the middle node in the reversed half — comparing until prev is null is fine.
+      message: |
+        1. Advance `slow = slow.next` and `fast = fast.next.next` while `fast && fast.next`.
+        2. Reverse the chain from `slow` onward using `prev = null` until `slow` is `null`.
+        3. Walk `left = head` and `right = prev` while `right`:
+           - If `left.val !== right.val`, return `false`.
+           - Advance both `left` and `right`.
+        4. Return `true`.
     - level: 4
       message: |
+        Finding the midpoint with `slow`/`fast` splits the list in one pass, and reversing the second half lets two forward pointers verify symmetry without allocating an array. Looping `while (right)` stops after the shorter reversed half, handling both odd-length and single-node lists cleanly. Time complexity is `O(n)` and extra space is `O(1)`.
+
+        ```js
         function isPalindrome(head) {
           let slow = head;
           let fast = head;
@@ -124,6 +142,7 @@ challenge:
           const a = { val: 1, next: b };
           return isPalindrome(a);
         }
+        ```
   reward: {xp: 45}
   requiresRun: false
   runtime: &workerRuntime

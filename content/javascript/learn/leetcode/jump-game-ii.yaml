@@ -35,6 +35,16 @@ challenge:
       // Greedy: expand farthest within current jump window
     }
   skills: [javascript.algorithms_greedy, javascript.arrays, javascript.functions]
+  references:
+    - title: Greedy BFS-Layer Frontier (`end`, `farthest`)
+      summary: Track `end` as the boundary of the current jump and `farthest = Math.max(farthest, i + nums[i])` as the furthest reach for the next jump.
+      relevance: Finds the minimum jump count in `O(N)` time and `O(1)` space without building a DP table.
+    - title: Window-Boundary Jump Trigger (`i === end`)
+      summary: When the scan index reaches `end`, increment `jumps += 1` and promote `end = farthest` to open the next jump layer.
+      relevance: Delays committing to a new jump until all positions reachable in the current jump have been inspected.
+    - title: Stop Before Last Index (`i < nums.length - 1`)
+      summary: Iterate only up to the second-to-last index because no jump is needed once the last index is reached.
+      relevance: Returns `0` for single-element inputs like `[1]` and prevents counting an extra jump at `n - 1`.
   guidance: independent
   checks:
     - {type: functionExists, name: jump}
@@ -45,15 +55,27 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Keep jumps = 0, end = 0, farthest = 0. Scan i from 0 to n-2 (not the last index).
+        In `jump(nums)`, reaching `nums.length - 1` is guaranteed, and you must
+        return the minimum number of jumps from index `0`. When
+        `nums.length <= 1`, you are already at the end so `0` jumps are needed.
     - level: 2
       message: >-
-        farthest = Math.max(farthest, i + nums[i]) as you walk.
+        Treat each jump as a window ending at `end` while updating
+        `farthest = Math.max(farthest, i + nums[i])`. Scan `i < nums.length - 1`
+        and, whenever `i === end`, increment `jumps` and set `end = farthest` to
+        start the next layer.
     - level: 3
-      message: >-
-        When i === end, set jumps += 1 and end = farthest (start the next jump layer).
+      message: |
+        1. Initialize `jumps = 0`, `end = 0`, and `farthest = 0`.
+        2. Loop `i` from `0` while `i < nums.length - 1`:
+           - Update `farthest = Math.max(farthest, i + nums[i])`.
+           - If `i === end`, increment `jumps += 1` and set `end = farthest`.
+        3. Return `jumps`.
     - level: 4
       message: |
+        Each iteration inspects all positions reachable within the current jump window `[..end]` before committing to the next jump at `i === end`, effectively running BFS layers in `O(1)` space. Stopping at `nums.length - 1` avoids counting an extra jump upon arrival and naturally returns `0` for single-element arrays like `[1]`. The single scan runs in `O(n)` time and `O(1)` space.
+
+        ```js
         function jump(nums) {
           let jumps = 0;
           let end = 0;
@@ -67,6 +89,7 @@ challenge:
           }
           return jumps;
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

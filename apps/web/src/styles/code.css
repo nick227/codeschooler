@@ -1,0 +1,116 @@
+/*
+ * Static code: read-only blocks (components/code/CodeBlock) and inline code
+ * chips (components/code/RichText). Typography and colours follow the editor
+ * (compact project-editor size); tokens live in tokens.css.
+ */
+
+.code-block {
+  /* Long lines never widen a parent (fieldsets, grid and flex items): the block fills the space it is given and scrolls inside. */
+  contain: inline-size;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  border: 1px solid var(--color-catalog-border);
+  border-radius: var(--radius-sm);
+  background: var(--code-surface);
+  overflow: hidden;
+  text-align: left;
+}
+
+.code-block__caption {
+  padding: var(--space-4) var(--space-12);
+  border-bottom: 1px solid var(--color-catalog-border);
+  background: var(--code-gutter-surface);
+  color: var(--color-catalog-muted);
+  font: var(--weight-medium) var(--text-12)/1.5 var(--font-ui);
+  letter-spacing: 0;
+}
+
+/* The block scrolls sideways on its own; the page never does. */
+.code-block__scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.code-block__scroll:focus-visible {
+  outline: 2px solid var(--blueprint);
+  outline-offset: -2px;
+}
+
+.code-block__pre {
+  display: grid;
+  min-width: max-content;
+  margin: 0;
+  padding: var(--space-10) 0;
+  color: var(--code-text);
+  font: var(--weight-regular) var(--code-font-size)/var(--code-line-height) var(--font-code);
+  tab-size: 2;
+  white-space: pre;
+}
+
+/* Feature styles for prose `code` chips (padding, background, size) must not reach code inside a block. */
+.code-block .code-block__pre code {
+  display: contents;
+  padding: 0;
+  background: none;
+  font: inherit;
+}
+
+.code-block__line {
+  display: grid;
+  grid-template-columns: calc(var(--code-block-digits, 1) * 1ch + 2 * var(--space-12)) max-content;
+}
+
+/* Numbers stay visible while the code scrolls sideways, and stay out of copies. */
+.code-block__number {
+  position: sticky;
+  left: 0;
+  padding: 0 var(--space-12);
+  background: var(--code-gutter-surface);
+  color: var(--code-gutter-text);
+  text-align: right;
+  user-select: none;
+}
+
+.code-block__text {
+  padding: 0 var(--space-16) 0 var(--space-12);
+}
+
+/* Syntax colours (classHighlighter tok-* classes), matching the editor. */
+.code-block .tok-keyword, .code-block .tok-operatorKeyword, .code-block .tok-modifier, .code-block .tok-controlKeyword { color: var(--code-keyword); }
+.code-block .tok-number, .code-block .tok-literal, .code-block .tok-inserted { color: var(--code-number); }
+.code-block .tok-string, .code-block .tok-string2, .code-block .tok-deleted { color: var(--code-string); }
+.code-block .tok-comment { color: var(--code-comment); font-style: italic; }
+.code-block .tok-atom, .code-block .tok-bool, .code-block .tok-null, .code-block .tok-self, .code-block .tok-labelName { color: var(--code-atom); }
+.code-block .tok-variableName.tok-definition { color: var(--code-definition); }
+.code-block .tok-propertyName.tok-definition { color: var(--code-property-definition); }
+.code-block .tok-typeName, .code-block .tok-namespace { color: var(--code-type); }
+.code-block .tok-className { color: var(--code-class); }
+.code-block .tok-regexp, .code-block .tok-escape { color: var(--code-regexp); }
+.code-block .tok-invalid { color: var(--color-error-text); }
+
+.inline-code {
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-xs);
+  background: var(--color-idle-surface);
+  font: .92em var(--font-code);
+  overflow-wrap: anywhere;
+}
+
+/* Stands in for code on conversational surfaces (captions, transcripts). */
+.code-reference {
+  display: inline-block;
+  padding: 0 var(--space-6);
+  border: 1px dashed var(--color-catalog-border);
+  border-radius: var(--radius-xs);
+  color: var(--color-catalog-muted);
+  font: var(--text-13)/1.5 var(--font-ui);
+  white-space: nowrap;
+}
+
+.code-reference::before { content: '</> '; font-family: var(--font-code); }
+
+/* A block inside running prose (RichText) gets breathing room; grid and flex parents use their own gap. */
+.code-block--in-text { margin-block: var(--space-8); }
+.code-block--in-text:first-child { margin-top: 0; }
+.code-block--in-text:last-child { margin-bottom: 0; }

@@ -36,6 +36,16 @@ challenge:
       // Frequency formula or max-heap scheduling simulation
     }
   skills: [javascript.algorithms_greedy, javascript.algorithms_heaps, javascript.arrays, javascript.functions]
+  references:
+    - title: Max-Frequency Frame Formula (`(maxFreq - 1) * (n + 1) + maxCount`)
+      summary: Arranges `maxFreq - 1` cooldown frames of width `n + 1` anchored by the most frequent task, plus a final partial frame for all `maxCount` tied tasks.
+      relevance: Computes the minimum idle-padded interval count in `leastInterval(tasks, n)` in `O(1)` math once task frequencies are known.
+    - title: Idle-Overflow Lower Bound (`Math.max(tasks.length, parts)`)
+      summary: Takes the maximum of the frame formula and `tasks.length` when enough distinct tasks exist to fill every cooldown slot.
+      relevance: Prevents the frame formula from undercounting when `n === 0` or low-frequency tasks exceed the idle gaps.
+    - title: Fixed-Size Letter Frequency Table (`new Array(26).fill(0)`)
+      summary: Maps uppercase `'A'..'Z'` characters via `task.charCodeAt(0) - 65` into a 26-slot array to tally task counts in `O(1)` per item.
+      relevance: Extracts `maxFreq` and `maxCount` in a single linear pass over `tasks`.
   guidance: independent
   checks:
     - {type: functionExists, name: leastInterval}
@@ -45,15 +55,20 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Count frequencies of each letter. Find maxFreq.
+        `leastInterval(tasks, n)` finds the fewest CPU intervals needed to run every uppercase letter task while keeping at least `n` intervals between identical letters. Watch cases where `n === 0` or where enough distinct tasks exist to eliminate all idle slots.
     - level: 2
       message: >-
-        Count how many letters equal maxFreq (maxCount).
+        Tally letter frequencies in a 26-slot array `freq` to find `maxFreq` and how many letters tie at it (`maxCount`). The most frequent tasks force `(maxFreq - 1) * (n + 1) + maxCount` total slots, while `Math.max(tasks.length, ...)` covers cases with zero idle time.
     - level: 3
-      message: >-
-        return Math.max(tasks.length, (maxFreq - 1) * (n + 1) + maxCount).
+      message: |
+        1. Allocate `freq = new Array(26).fill(0)` and increment `freq[task.charCodeAt(0) - 65]` for each `task` in `tasks`.
+        2. Compute `maxFreq` across `freq`, then count `maxCount` of entries equal to `maxFreq`.
+        3. Return `Math.max(tasks.length, (maxFreq - 1) * (n + 1) + maxCount)`.
     - level: 4
       message: |
+        Scheduling the `maxFreq` occurrences of the busiest task creates `maxFreq - 1` cooldown frames of width `n + 1`, plus a trailing frame holding all `maxCount` tied tasks. When `n === 0` or diverse tasks overflow those cooldown gaps without needing idles, `tasks.length` is larger than the frame formula, so taking `Math.max` handles both regimes. Time complexity is `O(N)` and space complexity is `O(1)` for the fixed 26-element `freq` array.
+
+        ```js
         function leastInterval(tasks, n) {
           const freq = new Array(26).fill(0);
           for (const task of tasks) freq[task.charCodeAt(0) - 65] += 1;
@@ -63,6 +78,7 @@ challenge:
           for (const f of freq) if (f === maxFreq) maxCount += 1;
           return Math.max(tasks.length, (maxFreq - 1) * (n + 1) + maxCount);
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

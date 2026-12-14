@@ -35,6 +35,16 @@ challenge:
       // DP O(N^2) or patience sorting O(N log N)
     }
   skills: [javascript.algorithms_dp, javascript.algorithms_binary_search, javascript.arrays, javascript.functions]
+  references:
+    - title: Ending-At-Index DP State (`dp[i]`)
+      summary: Initialize `dp` with `1`s and set `dp[i] = Math.max(dp[i], dp[j] + 1)` for every `j < i` with `nums[j] < nums[i]`.
+      relevance: Captures non-contiguous increasing subsequences in `O(N^2)` time, unlike contiguous run counters.
+    - title: Strict Increase Guard (`nums[j] < nums[i]`)
+      summary: Require strict inequality when extending an earlier subsequence so equal elements cannot chain together.
+      relevance: Ensures constant arrays like `[7, 7, 7, 7]` return `1` while tracking the global `best` across all `dp[i]`.
+    - title: Patience Sorting `tails` + Binary Search (`O(N log N)`)
+      summary: Maintain `tails[k]` as the smallest ending value of any increasing subsequence of length `k + 1`, replacing the first `tails[mid] >= num` via binary search.
+      relevance: Optimizes `lengthOfLIS(nums)` to `O(N log N)` where `tails.length` equals the final LIS length.
   guidance: independent
   checks:
     - {type: functionExists, name: lengthOfLIS}
@@ -45,15 +55,28 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Start with dp filled with 1s — each element alone is an increasing subsequence.
+        `lengthOfLIS(nums)` finds the length of the longest strictly increasing
+        subsequence, which may skip elements (unlike a contiguous subarray).
+        Equal values like `[7, 7, 7, 7]` cannot extend each other (`1`), and
+        `[]` returns `0`.
     - level: 2
       message: >-
-        For each i, scan j < i; if nums[j] < nums[i], dp[i] = Math.max(dp[i], dp[j] + 1).
+        Let `dp[i]` be the LIS length ending at `i`, starting at `1` everywhere.
+        For each `i`, scan `j < i` with `nums[j] < nums[i]` and update
+        `dp[i] = Math.max(dp[i], dp[j] + 1)`, tracking the overall `best`.
     - level: 3
-      message: >-
-        Track a running best while filling dp, or Math.max(...dp) at the end.
+      message: |
+        1. If `!nums.length`, return `0`.
+        2. Create `dp = new Array(nums.length).fill(1)` and `let best = 1`.
+        3. Loop `i` from `1` to `nums.length - 1`:
+           - Loop `j` from `0` to `i - 1`: if `nums[j] < nums[i]`, set `dp[i] = Math.max(dp[i], dp[j] + 1)`.
+           - Update `best = Math.max(best, dp[i])`.
+        4. Return `best`.
     - level: 4
       message: |
+        Checking all earlier indices `j < i` lets a subsequence jump over intermediate elements, while strict `<` prevents equal elements from chaining. Tracking `best` across all `dp[i]` handles sequences that peak before the end, and the `!nums.length` check returns `0` for empty arrays. This DP runs in `O(n^2)` time and `O(n)` space (patience sorting with binary search improves time to `O(n log n)`).
+
+        ```js
         function lengthOfLIS(nums) {
           if (!nums.length) return 0;
           const dp = new Array(nums.length).fill(1);
@@ -66,6 +89,7 @@ challenge:
           }
           return best;
         }
+        ```
   reward: {xp: 60}
   requiresRun: false
   runtime: &workerRuntime

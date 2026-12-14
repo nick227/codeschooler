@@ -57,6 +57,16 @@ challenge:
       javascript.binary_trees,
       javascript.functions,
     ]
+  references:
+    - title: Level-Order BFS Queue (`[node, depth]`)
+      summary: Enqueues tree nodes paired with their 1-based depth in FIFO order so shallower levels are always visited before deeper ones.
+      relevance: Start `queue = [[root, 1]]` and push existing children with `depth + 1` so the first leaf reached yields the exact minimum depth.
+    - title: Strict Leaf Check (`!node.left && !node.right`)
+      summary: Distinguishes a true leaf from an internal node that happens to have one missing child.
+      relevance: Return `depth` only when both `left` and `right` are `null`, avoiding the classic trap of stopping at a one-child node.
+    - title: Empty-Tree Base Case (`!root`)
+      summary: Short-circuits immediately when the tree root is `null` before initializing the BFS queue.
+      relevance: Return `0` for `minDepth(null)` so single-node trees return `1` while empty trees return `0`.
   guidance: independent
   checks:
     - {type: functionExists, name: minDepth}
@@ -67,15 +77,22 @@ challenge:
   hints:
     - level: 1
       message: >-
-        If root is null return 0. Otherwise start a queue with [root, 1].
+        `minDepth(root)` counts nodes along the shortest path from `root` to a true leaf where both `left` and `right` are `null`. An empty tree (`null`) has depth `0`, and a node with only one child is not a leaf.
     - level: 2
       message: >-
-        Dequeue [node, depth]. If both children are null, return depth.
+        Run breadth-first search (BFS) with a queue of `[node, depth]` pairs starting at `[root, 1]`. Because BFS visits shallower levels first, the very first true leaf dequeued guarantees the minimum depth without exploring deeper branches.
     - level: 3
-      message: >-
-        Enqueue existing children with depth + 1. Use shift/push as a FIFO queue.
+      message: |
+        1. If `!root`, return `0`.
+        2. Initialize `queue = [[root, 1]]` and iterate `i` from `0` while `i < queue.length`:
+           - Read `[node, depth] = queue[i]`.
+           - If `!node.left && !node.right`, return `depth`.
+           - Push `[node.left, depth + 1]` and `[node.right, depth + 1]` when non-null.
     - level: 4
       message: |
+        Level-order BFS visits nodes in increasing depth order, so stopping at the first node with neither `left` nor `right` child immediately yields the shortest root-to-leaf path. Guarding `!root` handles empty trees, and indexing `queue[i]` avoids `O(n)` array shifting. Time and space complexity are both `O(n)` in the worst case.
+
+        ```js
         function minDepth(root) {
           if (!root) return 0;
           const queue = [[root, 1]];
@@ -100,6 +117,7 @@ challenge:
           };
           return minDepth(root);
         }
+        ```
   reward: {xp: 40}
   requiresRun: false
   runtime: &workerRuntime

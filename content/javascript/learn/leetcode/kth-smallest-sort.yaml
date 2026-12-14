@@ -22,6 +22,16 @@ challenge:
       // kth smallest (1-indexed)
     }
   skills: [javascript.arrays, javascript.functions, javascript.algorithms_sorting_strategy]
+  references:
+    - title: Ascending Numeric Sort (`(a, b) => a - b`)
+      summary: Provide an explicit numeric comparator to `.sort()` instead of relying on JavaScript’s default UTF-16 string sort.
+      relevance: Orders `nums` ascending so the `k`th smallest element sits at index `k - 1`.
+    - title: Non-Mutating Copy (`nums.slice()`)
+      summary: Duplicate the input array before calling `.sort()` because `Array.prototype.sort` mutates its receiver in place.
+      relevance: Fulfills the explicit requirement in `kthSmallest(nums, k)` not to mutate `nums`.
+    - title: 1-Indexed Offset (`sorted[k - 1]`)
+      summary: Convert 1-based rank `k` to zero-based index `k - 1` without removing duplicate values.
+      relevance: Correctly returns `3` for `k = 4` on `[3, 2, 3, 1, 2, 4, 5, 5, 6]`.
   guidance: independent
   checks:
     - {type: functionExists, name: kthSmallest}
@@ -31,19 +41,29 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Understand: after ascending sort, the kth smallest sits at index `k - 1`.
+        `kthSmallest(nums, k)` returns the 1-indexed `k`th smallest number in
+        `nums` without mutating `nums`. Duplicates keep their own positions in
+        sorted order, and single-element arrays with `k = 1` return `nums[0]`.
     - level: 2
       message: >-
-        Approach: copy with `slice`, sort numerically, return that index.
+        Copy `nums` with `nums.slice()` before calling `.sort((a, b) => a - b)`
+        because `.sort()` mutates in place and defaults to UTF-16 string order.
+        After ascending numeric sorting, the 1-indexed `k`th smallest sits at
+        `[k - 1]`.
     - level: 3
-      message: 'Implement: `return nums.slice().sort((a, b) => a - b)[k - 1];`'
+      message: |
+        1. Clone `nums` with `nums.slice()` to keep the input unmutated.
+        2. Sort ascending using numeric comparator `(a, b) => a - b`.
+        3. Return the value at zero-based index `[k - 1]`.
     - level: 4
       message: |
-        Solution:
+        Copying with `.slice()` satisfies the immutability requirement, and an explicit numeric comparator `(a, b) => a - b` orders values ascending rather than lexicographically. Indexing `[k - 1]` translates 1-based rank `k` to zero-based position without deduplicating repeated elements. Sorting takes `O(n log n)` time and `O(n)` space for the copy.
 
+        ```js
         function kthSmallest(nums, k) {
           return nums.slice().sort((a, b) => a - b)[k - 1];
         }
+        ```
   reward: {xp: 50}
   requiresRun: false
   runtime: &workerRuntime

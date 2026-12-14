@@ -22,6 +22,16 @@ challenge:
       // Return nums rotated right by k
     }
   skills: [javascript.arrays, javascript.functions, javascript.arithmetic]
+  references:
+    - title: Modulo Shift Normalization (`k % n`)
+      summary: Reduces the rotation count modulo `nums.length` (with an early `[]` return when `n === 0`) so shifts exceeding array length wrap cleanly.
+      relevance: Ensure inputs like `rotate([1, 2], 5)` normalize `steps` to `1` instead of indexing out of bounds.
+    - title: Forward Modular Index Mapping (`(i + steps) % n`)
+      summary: Maps every source index `i` directly to its rotated target slot `(i + steps) % n` in a single `O(n)` pass.
+      relevance: Shift elements right by `steps` with wrap-around without nested single-step shift loops.
+    - title: Non-Mutating Output Allocation (`new Array(n)`)
+      summary: Writes rotated values into a freshly allocated array instead of overwriting elements inside the input array.
+      relevance: Preserve the caller's original `nums` array unchanged as required by `rotate(nums, k)`.
   guidance: independent
   checks:
     - {type: functionExists, name: rotate}
@@ -31,19 +41,21 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Understand: each value moves `k` slots right and wraps. Reduce `k` with
-        modulo so oversized rotates still work.
+        `rotate(nums, k)` must return a new array shifted right by `k` positions without mutating `nums`. Guard an empty array, and note that `k` can exceed `nums.length` (so rotating `2` items by `5` equals rotating by `1`).
     - level: 2
       message: >-
-        Approach: `k = k % nums.length` (handle length 0). Place each
-        `nums[i]` into index `(i + k) % n` of a new array.
+        Normalize the shift count using `steps = k % n` after guarding `n === 0`. Allocate a new `out` array of size `n` and map each source element `nums[i]` directly to `(i + steps) % n` in one pass instead of shifting `k` times.
     - level: 3
-      message: >-
-        Implement: allocate `out = new Array(n)`, assign in a loop, return `out`.
+      message: |
+        1. Set `n = nums.length`; if `n === 0`, return `[]`.
+        2. Compute `steps = k % n` and allocate `out = new Array(n)`.
+        3. Loop `i` from `0` to `n - 1`: set `out[(i + steps) % n] = nums[i]`.
+        4. Return `out`.
     - level: 4
       message: |
-        Solution:
+        Reducing `k % n` avoids redundant full cycles and handles arbitrarily large `k`, while writing into `(i + steps) % n` on a fresh `out` array wraps tail elements to the front without mutating `nums`. Guarding `n === 0` upfront prevents division by zero in `k % n`. Time and space complexity are both `O(n)`.
 
+        ```js
         function rotate(nums, k) {
           const n = nums.length;
           if (n === 0) return [];
@@ -54,6 +66,7 @@ challenge:
           }
           return out;
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime
