@@ -11,18 +11,21 @@ const run = (args: string[], input?: unknown) => execFileSync('pnpm', ['exec', '
 
 type ScriptItem = { id: string; format: string; question?: { type: string; options?: Array<{ id: string }> }; stages?: Array<{ question: { type: string } }> }
 type Step = { item: ScriptItem; followUps: Array<{ when: string; item: ScriptItem }> }
-const fixture = JSON.parse(run(['fixture', 'interview-frontend-javascript', 'mid', 'short', 'mock'])) as {
+type FixtureData = {
   catalog: unknown
   script: { steps: Step[]; plan: { options: Record<string, unknown> } }
   answers: Record<string, { selected?: string[]; source?: string; text?: string; stageSelections?: string[][] }>
 }
-const items = new Map<string, ScriptItem>(fixture.script.steps.flatMap((step) => [[step.item.id, step.item] as const, ...step.followUps.map((entry) => [entry.item.id, entry.item] as const)]))
+
+const fixture = JSON.parse(run(['fixture', 'interview-frontend-javascript', 'mid', 'short', 'mock'])) as FixtureData
+const itemMapOf = (fx: FixtureData) => new Map<string, ScriptItem>(fx.script.steps.flatMap((step) => [[step.item.id, step.item] as const, ...step.followUps.map((entry) => [entry.item.id, entry.item] as const)]))
+const items = itemMapOf(fixture)
 const followUpIds = new Set(fixture.script.steps.flatMap((step) => step.followUps.map((entry) => entry.item.id)))
 
-async function stubApi(page: Page, requests: string[] = []) {
+async function stubApi(page: Page, requests: string[] = [], fx: FixtureData = fixture) {
   await page.route('**/auth/me', (route) => route.fulfill({ status: 401, json: { error: 'Unauthorized' } }))
   await page.route('**/telemetry**', (route) => route.fulfill({ status: 204, body: '' }))
-  await page.route('**/interview/catalog', (route) => route.fulfill({ json: { data: fixture.catalog } }))
+  await page.route('**/interview/catalog', (route) => route.fulfill({ json: { data: fx.catalog } }))
   const post = (path: string, respond: (body: unknown) => unknown, status = 200) => page.route(`**/interview/${path}`, (route) => {
     if (route.request().method() !== 'POST') return route.fallback()
     requests.push(path)
@@ -31,10 +34,10 @@ async function stubApi(page: Page, requests: string[] = []) {
   await post('plans', (body) => {
     const req = body as { mode?: string; options?: { mode?: string } } | undefined
     const mode = req?.mode ?? req?.options?.mode
-    if (!mode || mode === fixture.script.plan.options.mode) return fixture.script
+    if (!mode || mode === fx.script.plan.options.mode) return fx.script
     return {
-      ...fixture.script,
-      plan: { ...fixture.script.plan, options: { ...fixture.script.plan.options, mode } },
+      ...fx.script,
+      plan: { ...fx.script.plan, options: { ...fx.script.plan.options, mode } },
     }
   }, 201)
   await post('evaluations', (body) => JSON.parse(run(['evaluate'], body)))
@@ -69,11 +72,11 @@ async function answerChoice(page: Page, scope: ReturnType<Page['locator']>, type
 }
 
 /** Fills the current question on screen without submitting. */
-async function fillCurrent(page: Page) {
+async function fillCurrent(page: Page, fx: FixtureData = fixture) {
   const activity = page.locator('.interview-activity')
   const itemId = (await activity.getAttribute('data-item-id'))!
-  const item = items.get(itemId)!
-  const answer = fixture.answers[itemId]!
+  const item = itemMapOf(fx).get(itemId)!
+  const answer = fx.answers[itemId]!
   if (item.format === 'choice') await answerChoice(page, activity, item.question!.type, answer.selected!)
   if (item.format === 'coding') {
     await replaceEditor(page, answer.source!)
@@ -98,8 +101,8 @@ async function fillCurrent(page: Page) {
 }
 
 /** Answers the question on screen correctly, the way a candidate would. */
-async function answerCurrent(page: Page) {
-  const itemId = await fillCurrent(page)
+async function answerCurrent(page: Page, fx: FixtureData = fixture) {
+  const itemId = await fillCurrent(page, fx)
   await page.getByRole('button', { name: 'Submit', exact: true }).click()
   await expect(page.getByRole('button', { name: /^(Next|Finish interview)$/ })).toBeVisible({ timeout: 20_000 })
   return itemId
@@ -468,5 +471,161 @@ test.describe('Interview V2', () => {
     await runBtn.click()
     await expect(page.locator('.interview-coding__results.is-passed')).toBeVisible()
     await expect(page.locator('.interview-checks')).toHaveCount(0)
+  })
+
+  test('covers behavioral (text-only), factual, and system design formats with repeat, clarify, hints, skipping, and review', async ({ page }) => {
+    test.setTimeout(240_000)
+
+    // 1. Text-only Behavioral session: Repeat + Clarify in conversation, Skip without AI/Run.
+    const behavioralFixture = JSON.parse(run(['formats', 'interview-behavioral-professional', 'mid', 'short', 'mock', 'short-response'])) as FixtureData
+    await stubApi(page, [], behavioralFixture)
+    await page.goto('/interview/setup/interview-behavioral-professional')
+    await page.getByLabel('The interviewer reads questions aloud').uncheck()
+    await page.getByRole('radio', { name: /^Short/ }).check()
+    await page.getByRole('button', { name: 'Start interview' }).click()
+    await page.getByRole('button', { name: 'Start interview' }).click()
+
+    await expect(page.getByRole('button', { name: 'Mute interviewer' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Replay question' })).toHaveCount(0)
+    const prompts = page.locator('.interview-conversation__prompts')
+    await expect(prompts.getByRole('button', { name: 'Repeat' })).toBeVisible()
+    await expect(prompts.getByRole('button', { name: 'Clarify' })).toBeVisible()
+    await expect(prompts.getByRole('button', { name: 'Example' })).toHaveCount(0)
+    await expect(prompts.getByRole('button', { name: 'Constraints' })).toHaveCount(0)
+    await expect(page.locator('.interview-activity__bar').getByRole('button', { name: 'Run', exact: true })).toHaveCount(0)
+
+    await prompts.getByRole('button', { name: 'Repeat' }).click()
+    await expect(page.locator('.interview-transcript')).toContainText('Could you repeat')
+    await prompts.getByRole('button', { name: 'Clarify' }).click()
+    await expect(page.locator('.interview-transcript')).toContainText('Could you clarify')
+
+    await page.getByRole('button', { name: 'Skip', exact: true }).click()
+    await expect(page.getByRole('button', { name: /^(Next|Finish interview)$/ })).toBeVisible()
+    await page.getByRole('button', { name: /^(Next|Finish interview)$/ }).click()
+
+    // 2. Factual question format (single-line answer without Run).
+    const fundamentalsFixture = JSON.parse(run(['formats', 'interview-javascript-fundamentals', 'mid', 'short', 'mock', 'factual'])) as FixtureData
+    const fundamentalsItems = itemMapOf(fundamentalsFixture)
+    await stubApi(page, [], fundamentalsFixture)
+    await page.goto('/interview/setup/interview-javascript-fundamentals')
+    await page.getByRole('radio', { name: /^Short/ }).check()
+    await page.getByRole('radio', { name: /^Mock interview/ }).check()
+    await page.getByRole('button', { name: 'Start interview' }).click()
+    await page.getByRole('button', { name: 'Start interview' }).click()
+
+    for (let guard = 0; guard < 10; guard++) {
+      const id = (await page.locator('.interview-activity').getAttribute('data-item-id'))!
+      if (fundamentalsItems.get(id)?.format === 'factual') break
+      await page.getByRole('button', { name: 'Skip', exact: true }).click()
+      await page.getByRole('button', { name: /^(Next|Finish interview)$/ }).click()
+    }
+    await expect(page.locator('.interview-response--factual input')).toBeVisible()
+    await expect(page.locator('.interview-activity__bar').getByRole('button', { name: 'Run', exact: true })).toHaveCount(0)
+    await answerCurrent(page, fundamentalsFixture)
+
+    // 3. System Design format (staged choices + summary) with Hints, Guided Coach, and Review.
+    const designFixture = JSON.parse(run(['formats', 'interview-system-design-foundations', 'mid', 'standard', 'guided', 'design'])) as FixtureData
+    const designItems = itemMapOf(designFixture)
+    await stubApi(page, [], designFixture)
+    await page.goto('/interview/setup/interview-system-design-foundations')
+    await page.getByRole('radio', { name: /^Mid/ }).check()
+    await page.getByRole('radio', { name: /^Standard/ }).check()
+    await page.getByRole('radio', { name: /^Guided interview/ }).check()
+    await page.getByRole('button', { name: 'Start interview' }).click()
+    await page.getByRole('button', { name: 'Start interview' }).click()
+
+    for (let guard = 0; guard < 12; guard++) {
+      const id = (await page.locator('.interview-activity').getAttribute('data-item-id'))!
+      if (designItems.get(id)?.format === 'design') break
+      await page.getByRole('button', { name: 'Skip', exact: true }).click()
+      await page.getByRole('button', { name: /^(Next|Finish interview)$/ }).click()
+    }
+    await expect(page.locator('.interview-design__steps')).toBeVisible()
+    await expect(prompts.getByRole('button', { name: 'Clarify' })).toBeVisible()
+    await expect(prompts.getByRole('button', { name: 'Constraints' })).toBeVisible()
+    const hintBtn = prompts.getByRole('button', { name: /^Hint \(\d+ left\)$/ })
+    await expect(hintBtn).toBeVisible()
+    await hintBtn.click()
+    await expect(page.locator('.interview-transcript .is-coach').last()).toBeVisible()
+
+    await answerCurrent(page, designFixture)
+    await expect(page.locator('.interview-activity .interview-feedback[aria-label="Coach feedback"]')).toBeVisible()
+
+    // Finish remaining items via Skip to verify complete review rendering.
+    for (let guard = 0; guard < 10; guard++) {
+      await page.getByRole('button', { name: /^(Next|Finish interview)$/ }).click()
+      if (await page.getByRole('heading', { name: 'Interview complete' }).isVisible()) break
+      await page.getByRole('button', { name: 'Skip', exact: true }).click()
+    }
+    await expect(page.getByRole('heading', { name: 'Interview complete' })).toBeVisible()
+    await page.getByRole('link', { name: 'View review' }).click()
+    await expect(page.getByRole('heading', { name: 'Questions' })).toBeVisible({ timeout: 30_000 })
+  })
+
+  test('preserves layout, typography contrast, and header controls across desktop, zoom, and mobile', async ({ page }) => {
+    test.setTimeout(180_000)
+    await page.addInitScript(() => {
+      (window as unknown as { __interviewFakeSpeech: unknown }).__interviewFakeSpeech = { spoken: [], nextTranscript: '', local: false }
+    })
+    await stubApi(page)
+    await page.goto('/interview/setup/interview-frontend-javascript')
+    await page.getByRole('radio', { name: /^Mid/ }).check()
+    await page.getByRole('radio', { name: /^Short/ }).check()
+    await page.getByRole('button', { name: 'Start interview' }).click()
+    await page.getByRole('button', { name: 'Start interview' }).click()
+    await expect(page.locator('.interview-activity')).toBeVisible()
+
+    const assertViewportLayout = async (width: number, height: number) => {
+      await page.setViewportSize({ width, height })
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+
+      const typo = await page.locator('.interview-transcript__text').first().evaluate((el) => {
+        const s = getComputedStyle(el)
+        return { fontSize: parseFloat(s.fontSize), lineHeight: parseFloat(s.lineHeight) }
+      })
+      expect(typo.fontSize).toBeGreaterThanOrEqual(15)
+      expect(typo.lineHeight / typo.fontSize).toBeGreaterThanOrEqual(1.4)
+
+      const [headerBox, actionsBox, barBox] = await Promise.all([
+        page.locator('.interview-conversation__header').boundingBox(),
+        page.locator('.interview-conversation__actions').boundingBox(),
+        page.locator('.interview-activity__bar').boundingBox(),
+      ])
+      expect(actionsBox!.x).toBeGreaterThanOrEqual(headerBox!.x - 1)
+      expect(actionsBox!.x + actionsBox!.width).toBeLessThanOrEqual(headerBox!.x + headerBox!.width + 1)
+      expect(barBox!.x + barBox!.width).toBeLessThanOrEqual(width + 1)
+    }
+
+    // Check choice layout at desktop 100%, ~125% zoom, ~150% zoom, and mobile 390px.
+    await assertViewportLayout(1440, 900)
+    await assertViewportLayout(1152, 720)
+    await assertViewportLayout(960, 600)
+    await assertViewportLayout(390, 844)
+
+    // Verify Settings popover stays within mobile viewport and Mute stays clickable.
+    await page.getByRole('button', { name: 'Interview settings' }).click()
+    const popover = page.getByRole('dialog', { name: 'Interview settings' })
+    await expect(popover).toBeVisible()
+    const popBox = await popover.boundingBox()
+    expect(popBox!.x).toBeGreaterThanOrEqual(0)
+    expect(popBox!.x + popBox!.width).toBeLessThanOrEqual(391)
+    await page.keyboard.press('Escape')
+    await expect(popover).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Mute interviewer' }).click()
+    await expect(page.getByRole('button', { name: 'Unmute interviewer' })).toBeVisible()
+
+    // Advance to live coding and re-verify desktop, zoomed, and mobile widths.
+    await page.setViewportSize({ width: 1440, height: 900 })
+    for (let guard = 0; guard < 10; guard++) {
+      const id = (await page.locator('.interview-activity').getAttribute('data-item-id'))!
+      if (items.get(id)?.format === 'coding') break
+      await page.getByRole('button', { name: 'Skip', exact: true }).click()
+      await page.getByRole('button', { name: /^(Next|Finish interview)$/ }).click()
+    }
+    await expect(page.locator('.interview-coding__editor')).toBeVisible()
+    for (const [w, h] of [[1440, 900], [1152, 720], [960, 600], [390, 844]] as const) {
+      await assertViewportLayout(w, h)
+    }
   })
 })

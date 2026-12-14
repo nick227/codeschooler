@@ -30,23 +30,43 @@ function correctAnswer(itemId: string) {
   return { stageSelections: item.stages!.map((stage) => ('correctOptionIds' in stage.question.answer ? stage.question.answer.correctOptionIds : [])), text: item.wrapUp!.keyPoints.map((point) => point.terms[0]).join(', and ') }
 }
 
+function findSeededFixture(
+  blueprintId: string,
+  seniority: 'junior' | 'mid' | 'senior',
+  length: 'short' | 'standard' | 'deep',
+  mode: 'mock' | 'guided',
+  predicate: (plan: ReturnType<typeof planInterview>, items: Array<NonNullable<ReturnType<typeof getInterviewItem>>>) => boolean,
+) {
+  for (let seed = 0; seed < 500; seed++) {
+    const plan = planInterview({ blueprintId, seniority, length, mode, hints: true, seed: `e2e-${seed}` })
+    const items = plan.steps.map((step) => getInterviewItem(step.itemId)!)
+    if (!predicate(plan, items)) continue
+    const { shortfall: _shortfall, ...cleanPlan } = plan
+    const script = buildInterviewScript(cleanPlan)
+    const ids = plan.steps.flatMap((step) => [step.itemId, ...step.followUps.map((entry) => entry.itemId)])
+    return { catalog: service.catalog(), script, answers: Object.fromEntries(ids.map((id) => [id, correctAnswer(id)])) }
+  }
+  throw new Error('no suitable seed')
+}
+
 async function main() {
   if (command === 'fixture') {
     const [blueprintId, seniority, length, mode] = args as [string, 'mid', 'short', 'mock']
     if (!blueprintId) return void process.stdout.write(JSON.stringify({ catalog: service.catalog() }))
     // First seed whose plan has a coding item, a written answer and a follow-up that fires on a correct answer.
-    for (let seed = 0; seed < 500; seed++) {
-      const plan = planInterview({ blueprintId, seniority, length, mode, hints: true, seed: `e2e-${seed}` })
-      const items = plan.steps.map((step) => getInterviewItem(step.itemId)!)
+    const payload = findSeededFixture(blueprintId, seniority, length, mode, (plan, items) => {
       const followUp = plan.steps.find((step) => step.followUps.some((entry) => entry.when === 'correct' || entry.when === 'answered'))
-      if (!followUp || !items.some((item) => item.format === 'coding') || !items.some((item) => item.format === 'short-response')) continue
-      const { shortfall: _shortfall, ...cleanPlan } = plan
-      const script = buildInterviewScript(cleanPlan)
-      const ids = plan.steps.flatMap((step) => [step.itemId, ...step.followUps.map((entry) => entry.itemId)])
-      process.stdout.write(JSON.stringify({ catalog: service.catalog(), script, answers: Object.fromEntries(ids.map((id) => [id, correctAnswer(id)])) }))
-      return
-    }
-    throw new Error('no suitable seed')
+      return Boolean(followUp && items.some((item) => item.format === 'coding') && items.some((item) => item.format === 'short-response'))
+    })
+    process.stdout.write(JSON.stringify(payload))
+    return
+  }
+  if (command === 'formats') {
+    const [blueprintId, seniority, length, mode, csvFormats = ''] = args as [string, 'junior' | 'mid' | 'senior', 'short' | 'standard' | 'deep', 'mock' | 'guided', string]
+    const required = csvFormats.split(',').map((entry) => entry.trim()).filter(Boolean)
+    const payload = findSeededFixture(blueprintId, seniority, length, mode, (_plan, items) => required.every((fmt) => items.some((item) => item.format === fmt)))
+    process.stdout.write(JSON.stringify(payload))
+    return
   }
   if (command === 'consultation') {
     // A consultation built by the real analysis contract, mock provider and agenda builder.
