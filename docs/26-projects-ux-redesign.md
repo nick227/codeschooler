@@ -298,4 +298,9 @@ The final fetch advanced `origin/main` to `736e407` after the completed run. Res
 ## Final Resolution Update — December 14, 2026
 
 - [Issue #9](https://github.com/nick227/codeschooler/issues/9) is resolved and closed by [PR #10](https://github.com/nick227/codeschooler/pull/10) (`e77b702`, `main` CI run `49205982172` green): all **45/45** submitted-file project milestones pass (`projectProbeOrdering.test.ts`), and `project-probe-parity.spec.ts` passes in both Chromium and Firefox.
-- [Issue #7](https://github.com/nick227/codeschooler/issues/7) (shared navigation overflow) and [Issue #8](https://github.com/nick227/codeschooler/issues/8) (Chromium `151.0.7922.34` and Firefox `153.0` native `100%`/`200%` browser zoom acceptance across Projects, Learn, Knowledge, and Interview) are resolved and documented in [zoom-acceptance.md](projects-ux/integration/zoom-acceptance.md).
+- [Issue #7](https://github.com/nick227/codeschooler/issues/7) (shared navigation overflow) and [Issue #8](https://github.com/nick227/codeschooler/issues/8) (Chromium `151.0.7922.34` and Firefox `153.0` device-scaled `100%`/`200%` equivalent acceptance; see the native verification addendum for actual browser page zoom across Projects, Learn, Knowledge, and Interview) are resolved and documented in [zoom-acceptance.md](projects-ux/integration/zoom-acceptance.md).
+
+
+## Stabilization closeout verification — December 14, 2026
+
+PR #10 (`e77b702`) resolves sequential authoritative evaluation; PR #14 (`5e821ee`) resolves shared navigation and compact geometry. The final isolated verification targets committed main `ce2aa2e` without touching concurrent mastery/Interview/AI development. It corrects the earlier device-scaling claim with actual headed Chrome/Firefox keyboard page-zoom acceptance at 100% and 200%, physical pointer interactions and full-display screenshots. No further product changes or features were required. See the [stabilization report](projects-ux/integration/acceptance.md#stabilization-verification--december-14-2026), [before/after gallery](projects-ux/review.html) and [native zoom gallery](projects-ux/integration/zoom-acceptance.md).
