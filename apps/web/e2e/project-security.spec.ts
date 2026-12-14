@@ -76,7 +76,7 @@ test('hostile learner code cannot leave the preview sandbox', async ({ page, con
     updatedAt: '2026-12-01T00:00:00.000Z',
   }
   await page.addInitScript(([key, value]) => { if (window === window.top) localStorage.setItem(key, value) }, [`code-trainer:project-draft:v1:${fixture.project.id}`, JSON.stringify(snapshot)] as const)
-  const shellUrl = `/projects/v2/${fixture.project.id}`
+  const shellUrl = `/projects/v2/${fixture.project.id}/workspace`
   await page.goto(shellUrl)
   await expect(page.locator('.project-preview__status')).toHaveText('Up to date')
 

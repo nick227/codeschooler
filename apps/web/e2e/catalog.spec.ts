@@ -95,7 +95,7 @@ test('projects catalog uses the shared two-column catalog with project rows', as
   await expect(rows.nth(0)).toContainText('A live tip calculator with a split receipt.')
   await expect(rows.nth(0)).toContainText('Easy · 1 of 4 milestones · modules')
   await expect(rows.nth(0)).toContainText('Continue')
-  await expect(rows.nth(0)).toHaveAttribute('href', '/projects/v2/js-project-tip-calculator?milestone=2')
+  await expect(rows.nth(0)).toHaveAttribute('href', '/projects/v2/js-project-tip-calculator')
   await expect(rows.nth(0)).toHaveCSS('background-color', 'rgb(237, 242, 255)')
   await expect(rows.nth(1)).toContainText('Start')
   await expect(rows.nth(1)).toHaveAttribute('href', '/projects/v2/js-project-click-counter')
