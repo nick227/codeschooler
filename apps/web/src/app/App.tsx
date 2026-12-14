@@ -12,6 +12,7 @@ const ModeModuleCompletePage = lazy(() => import('../features/completion/ModeMod
 const ProfilePage = lazy(() => import('../features/profile/ProfilePage').then((module) => ({ default: module.ProfilePage })))
 const ModeCatalogPage = lazy(() => import('../features/modes/ModeCatalogPage').then((module) => ({ default: module.ModeCatalogPage })))
 const ProjectsCatalogPage = lazy(() => import('../features/projects/ProjectsCatalogPage').then((module) => ({ default: module.ProjectsCatalogPage })))
+const ProjectIntroPage = lazy(() => import('../features/projects-v2/ProjectIntroPage').then((module) => ({ default: module.ProjectIntroPage })))
 const ProjectWorkspacePage = lazy(() => import('../features/projects-v2/ProjectWorkspacePage').then((module) => ({ default: module.ProjectWorkspacePage })))
 const InterviewCatalogPage = lazy(() => import('../features/interview/InterviewCatalogPage').then((module) => ({ default: module.InterviewCatalogPage })))
 const InterviewSetupPage = lazy(() => import('../features/interview/InterviewSetupPage').then((module) => ({ default: module.InterviewSetupPage })))
@@ -52,7 +53,8 @@ export function App() {
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/progress" element={<Navigate to="/profile" replace />} />
         <Route path="/projects" element={<ProjectsCatalogPage />} />
-        <Route path="/projects/v2/:projectId" element={
+        <Route path="/projects/v2/:projectId" element={<ProjectIntroPage />} />
+        <Route path="/projects/v2/:projectId/workspace" element={
           <AppShell>
             <ProjectWorkspacePage />
           </AppShell>

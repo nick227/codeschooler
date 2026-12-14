@@ -41,6 +41,6 @@ export function projectRowMeta(item: Pick<ModeCatalogItem, 'difficulty' | 'techn
   return [difficulty, milestones, stack, tech.slice(0, 3).join(', ') || undefined].filter(Boolean).join(' · ')
 }
 
-export function projectHref(item: Pick<ModeCatalogItem, 'id'>, progress: ProjectProgressSummary): string {
-  return `/projects/v2/${item.id}${progress.stage === 'in_progress' ? `?milestone=${progress.nextMilestone}` : ''}`
+export function projectHref(item: Pick<ModeCatalogItem, 'id'>, _progress: ProjectProgressSummary): string {
+  return `/projects/v2/${item.id}`
 }

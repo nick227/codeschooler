@@ -144,7 +144,7 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
     >
       <CompletionToast completion={milestoneState.phase === 'complete' ? milestoneState.completion : undefined} />
       <header className="project-header">
-        <Link className="workspace-back" to="/projects">← Projects</Link>
+        <Link className="workspace-back" to={`/projects/v2/${project.id}`}>← Overview</Link>
         <div className="project-header__title">
           <h1>{project.title}</h1>
         </div>

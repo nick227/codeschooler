@@ -29,7 +29,7 @@ async function replaceEditor(page: Page, content: string) {
 test.describe('Projects V2 workspace', () => {
   test.beforeEach(async ({ page }) => {
     await stubApi(page)
-    await page.goto(`/projects/v2/${fixture.project.id}`)
+    await page.goto(`/projects/v2/${fixture.project.id}/workspace`)
     await expect(page.locator('.cm-content')).toBeVisible()
   })
 
@@ -105,11 +105,23 @@ test.describe('Projects V2 workspace', () => {
     await replaceEditor(page, 'export function calculateTotal(bill, tipRate) {\n  return bill +;\n}\n')
     await expect(page.locator('.project-diagnostic')).toContainText('/js/calc.js:2:')
   })
+
+  test('project introduction page shows working preview, architecture, and enters workspace', async ({ page }) => {
+    await page.goto(`/projects/v2/${fixture.project.id}`)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'What you will build' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Application files' })).toBeVisible()
+    await expect(page.frameLocator('.project-intro-preview .project-preview__frame').locator('#tip-form')).toBeVisible()
+    await page.getByRole('link', { name: /Start project/ }).click()
+    await expect(page.locator('.cm-content')).toBeVisible()
+    await page.getByRole('link', { name: '← Overview' }).click()
+    await expect(page.getByRole('region', { name: 'Working application preview' })).toBeVisible()
+  })
 })
 
 test('file actions are reachable by keyboard without taking space from file names', async ({ page }) => {
   await stubApi(page)
-  await page.goto(`/projects/v2/${fixture.project.id}`)
+  await page.goto(`/projects/v2/${fixture.project.id}/workspace`)
   await page.getByRole('button', { name: 'Files', exact: true }).click()
   const row = page.locator('.project-tree__row', { hasText: 'calc.js' })
   const name = row.locator('.project-tree__name')
@@ -144,7 +156,7 @@ test('instruction links open files on phone and hints require explicit requests'
     await route.fulfill({ json: { data: { level, message: level === 4 ? 'Worked solution\n\nExample solution and explanation.' : `Hint ${level}: inspect \`js/calc.js\`.` } } })
   })
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto(`/projects/v2/${fixture.project.id}`)
+  await page.goto(`/projects/v2/${fixture.project.id}/workspace`)
   await page.getByRole('tab', { name: 'Guide', exact: true }).click()
   await page.locator('.project-inline-file').first().click()
   await expect(page.locator('.cm-content')).toBeVisible()
@@ -168,7 +180,7 @@ test('instruction links open files on phone and hints require explicit requests'
 test('failed checks surface over a stable layout and preview reports unrun edits', async ({ page }) => {
   await stubApi(page)
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto(`/projects/v2/${fixture.project.id}`)
+  await page.goto(`/projects/v2/${fixture.project.id}/workspace`)
   await page.getByRole('checkbox', { name: 'Auto-refresh' }).uncheck()
   const editor = page.locator('.is-editor')
   const before = await editor.boundingBox()
@@ -190,7 +202,7 @@ test('failed checks surface over a stable layout and preview reports unrun edits
 test('visual controls preserve editor selection, undo, draft and preview without requests', async ({ page }) => {
   await stubApi(page)
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto(`/projects/v2/${fixture.project.id}`)
+  await page.goto(`/projects/v2/${fixture.project.id}/workspace`)
   await expect(page.locator('.project-preview__status')).toHaveText('Up to date')
   await page.getByRole('checkbox', { name: 'Auto-refresh' }).uncheck()
   const original = await page.locator('.cm-content').innerText()
@@ -246,7 +258,7 @@ test('outer width, saved sizes, panel preferences and keyboard navigation remain
     localStorage.setItem('code-trainer:projects-ux:v1', '{broken json')
   })
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto(`/projects/v2/${fixture.project.id}`)
+  await page.goto(`/projects/v2/${fixture.project.id}/workspace`)
   await expect(page.locator('.project-workspace-page')).toHaveAttribute('data-layout', 'split')
   await page.evaluate(() => { document.documentElement.style.setProperty('--screen-width', '60%') })
   expect(await page.evaluate(() => localStorage.getItem('code-trainer:pane:project-preview'))).toBe('800')
@@ -266,7 +278,7 @@ for (const width of [390, 720, 1024, 1280, 1440, 1920]) {
   test(`primary actions and file management fit at ${width}px`, async ({ page }) => {
     await stubApi(page)
     await page.setViewportSize({ width, height: width === 720 ? 450 : 844 })
-    await page.goto(`/projects/v2/${fixture.project.id}`)
+    await page.goto(`/projects/v2/${fixture.project.id}/workspace`)
     for (const name of ['Run', 'Submit', 'Next milestone']) {
       const action = page.getByRole('button', { name, exact: true })
       await expect(action).toBeInViewport({ ratio: 1 })
