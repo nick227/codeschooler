@@ -1,53 +1,70 @@
 id: heaps-k-closest-review
 revision: 1
 category: algorithms.patterns
-title: K Closest Points Review
+title: "K Closest Points Review"
 description: >-
-  Reinforce squared Euclidean distance and selecting the k nearest points with
-  sort or a size-k max-heap.
+  Reinforce squared Euclidean distance and selecting the k nearest points with sort or a size-k
+  max-heap.
 mode: practice
 purpose: knowledge
 questions:
   - id: heap-kc-001
     revision: 1
     type: multiple-choice
-    prompt: Comparing squared distance x² + y² instead of sqrt(x² + y²) is valid because...
+    prompt: "Comparing squared distance x² + y² instead of sqrt(x² + y²) is valid because..."
     skills: [javascript.algorithms_heaps]
     options:
-      - {id: mono, label: Square root is strictly increasing for nonnegative values, so order is preserved}
-      - {id: same, label: Squared distance is always equal to Euclidean distance}
-      - {id: rand, label: Interview graders ignore distance entirely}
+      - {id: same, label: "Squared distance is equal to the Euclidean distance"}
+      - {id: mono, label: "Squaring keeps non-negative distances in the same order"}
+      - {id: rand, label: "Math.sqrt returns NaN for points with negative coordinates"}
     answer:
       correctOptionIds: [mono]
-      explanation: Ordering by d² matches ordering by d for d >= 0.
+      explanation: >-
+        For non-negative numbers, a < b exactly when a² < b², so ranking by x² + y² gives the same order
+        as ranking by the true distance. Skipping Math.sqrt saves work and avoids floating-point
+        rounding in comparisons.
 
   - id: heap-kc-002
     revision: 1
     type: true-false
-    prompt: A size-k max-heap of points by distance keeps the k closest by evicting the farthest when a closer point arrives.
+    prompt: >-
+      A size-k max-heap of points by distance keeps the k closest by evicting the farthest when a
+      closer point arrives.
     skills: [javascript.algorithms_heaps]
     answer:
       value: true
-      explanation: The heap root is the farthest among the current k candidates.
+      explanation: >-
+        The heap's root is the farthest of the current k candidates. A new point closer than the root
+        replaces it; a farther point is ignored. That costs O(n log k) time and O(k) memory, compared
+        with O(n log n) to sort every point.
 
   - id: heap-kc-003
     revision: 1
     type: multiple-choice
-    prompt: Returning the first k input points without sorting by distance is wrong because...
+    prompt: >-
+      Returning the first k input points without sorting by distance is wrong because...
     skills: [javascript.algorithms_heaps]
     options:
-      - {id: order, label: Input order is unrelated to closeness to the origin}
-      - {id: k, label: k is never a valid integer}
-      - {id: origin, label: The origin is never at (0, 0)}
+      - {id: k, label: "Because k can be larger than the number of points"}
+      - {id: order, label: "Because the input order has nothing to do with distance from the origin"}
+      - {id: origin, label: "Because the origin can be any point, not (0, 0)"}
     answer:
       correctOptionIds: [order]
-      explanation: Closeness is defined by distance, not by array position.
+      explanation: >-
+        The points arrive in arbitrary order, so the first k are not necessarily the closest. For
+        example, with k = 1 and [[5, 5], [1, 0]], the answer is [1, 0]. Rank every point by distance
+        before selecting.
 
   - id: heap-kc-004
     revision: 1
     type: true-false
-    prompt: Sorting all points by ascending squared distance and taking slice(0, k) correctly solves K Closest Points.
+    prompt: >-
+      Sorting all points by ascending squared distance and taking slice(0, k) correctly solves K
+      Closest Points.
     skills: [javascript.algorithms_heaps]
     answer:
       value: true
-      explanation: Full sort is a valid solution; heaps optimize the k-of-n selection story.
+      explanation: >-
+        Sorting by x² + y² and taking slice(0, k) is correct and often the simplest answer, at O(n log
+        n). A size-k heap improves this to O(n log k), which matters when n is huge or the points arrive
+        as a stream.

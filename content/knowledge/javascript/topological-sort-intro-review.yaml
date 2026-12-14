@@ -1,53 +1,66 @@
 id: topological-sort-intro-review
 revision: 1
 category: algorithms.patterns
-title: Topological Sort Intro Review
+title: "Topological Sort Intro Review"
 description: >-
-  Reinforce indegrees, peeling ready nodes with Kahn's algorithm, and detecting
-  cycles when fewer than n nodes are ordered.
+  Reinforce indegrees, peeling ready nodes with Kahn's algorithm, and detecting cycles when fewer
+  than n nodes are ordered.
 mode: practice
 purpose: knowledge
 questions:
   - id: topo-intro-001
     revision: 1
     type: multiple-choice
-    prompt: In Kahn's algorithm, a node becomes ready when...
+    prompt: "In Kahn's algorithm, a node becomes ready when..."
     skills: [javascript.algorithms_topo_sort]
     options:
-      - {id: zero, label: Its remaining indegree drops to 0 (all prerequisites already ordered)}
-      - {id: max, label: It has the maximum number of outgoing edges}
-      - {id: last, label: It appears last in the input edge list}
+      - {id: zero, label: "Its remaining indegree drops to 0"}
+      - {id: max, label: "It has the most outgoing edges in the graph"}
+      - {id: last, label: "All of its neighbours have already been visited"}
     answer:
       correctOptionIds: [zero]
-      explanation: Indegree tracks unmet prerequisites; zero means it can go next.
+      explanation: >-
+        Indegree counts unmet prerequisites. Start with every node at indegree 0, and as each node is
+        placed, decrement its neighbours, queueing any that reach 0. A node is never placed before
+        something it depends on.
 
   - id: topo-intro-002
     revision: 1
     type: true-false
-    prompt: If Kahn finishes with fewer than n nodes in the order, the directed graph contains a cycle.
+    prompt: >-
+      If Kahn finishes with fewer than n nodes in the order, the directed graph contains a cycle.
     skills: [javascript.algorithms_topo_sort, javascript.graphs]
     answer:
       value: true
-      explanation: Nodes left with positive indegree are trapped in a cyclic dependency.
+      explanation: >-
+        In a cycle every node keeps an incoming edge from another node in the cycle, so none reaches
+        indegree 0 and none is placed. A result with fewer than n nodes is therefore a reliable cycle
+        check.
 
   - id: topo-intro-003
     revision: 1
     type: multiple-choice
-    prompt: For edge [from, to] meaning from before to, you should...
+    prompt: "For edge [from, to] meaning from before to, you should..."
     skills: [javascript.graphs, javascript.algorithms_topo_sort]
     options:
-      - {id: edge, label: "Add to as a neighbor of from and increase indegree[to]"}
-      - {id: rev, label: "Add from as a neighbor of to and increase indegree[from]"}
-      - {id: both, label: Ignore indegrees and only store an undirected edge}
+      - {id: rev, label: "Add from as a neighbour of to, and increase indegree[from]"}
+      - {id: both, label: "Add the edge in both directions"}
+      - {id: edge, label: "Add to as a neighbour of from, and increase indegree[to]"}
     answer:
       correctOptionIds: [edge]
-      explanation: The dependency flows from → to, so to waits on from.
+      explanation: >-
+        to must wait for from, so the edge goes from → to, and to gains one unmet prerequisite.
+        Reversing it produces orders that run backwards, and storing it in both directions makes every
+        edge look like a cycle. Read carefully which way each problem's pairs point.
 
   - id: topo-intro-004
     revision: 1
     type: true-false
-    prompt: Returning [0,1,...,n-1] without reading the edges always yields a valid topological order.
+    prompt: >-
+      Returning [0,1,...,n-1] without reading the edges always yields a valid topological order.
     skills: [javascript.algorithms_topo_sort]
     answer:
       value: false
-      explanation: Edges can require a different sequence; identity order may violate constraints.
+      explanation: >-
+        For edges [[2, 0]], meaning 2 before 0, the identity order [0, 1, 2] puts 0 first and breaks the
+        constraint. Any valid order has to be derived from the edges.

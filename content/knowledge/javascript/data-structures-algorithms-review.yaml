@@ -1,55 +1,69 @@
 id: data-structures-algorithms-review
 revision: 1
 category: javascript.collections
-title: Data Structures & Algorithms Review
-description: Check Maps, Sets, lists, trees, two pointers, frequency maps, and greedy reach.
+title: "Data Structures & Algorithms Review"
+description: "Check Maps, Sets, lists, trees, two pointers, frequency maps, and greedy reach."
 mode: practice
 purpose: knowledge
 questions:
   - id: ds-map-001
     revision: 1
     type: multiple-choice
-    prompt: Why check `map.has(key)` before trusting `map.get(key)` for a fallback?
+    prompt: "Why check `map.has(key)` before trusting `map.get(key)` for a fallback?"
     skills: [javascript.maps]
     options:
-      - {id: undef, label: A stored undefined value is different from a missing key}
-      - {id: sort, label: Maps must be sorted before every lookup}
-      - {id: css, label: has only works for CSS class names}
+      - {id: undef, label: "get returns undefined for a missing key and for a stored undefined"}
+      - {id: sort, label: "map.get throws an error when the key is missing"}
+      - {id: css, label: "map.has is faster than map.get for every lookup"}
     answer:
       correctOptionIds: [undef]
-      explanation: get returns undefined for missing keys and for keys that store undefined.
+      explanation: >-
+        map.get(key) returns undefined when the key is missing, but also when the stored value is
+        undefined. has tells the two cases apart. The same issue appears with plain objects, where 'key'
+        in obj or Object.hasOwn answers the question.
 
   - id: ds-set-002
     revision: 1
     type: true-false
-    prompt: Putting one array into a Set makes membership checks for shared values much cheaper than nested scans.
+    prompt: >-
+      Putting one array into a Set makes membership checks for shared values much cheaper than nested
+      scans.
     skills: [javascript.sets]
     answer:
       value: true
-      explanation: Set.has is amortized O(1), which powers intersection-style filters.
+      explanation: >-
+        Checking whether each item of A is in array B with includes is O(n·m). Building new Set(B) once
+        makes each lookup O(1) on average, so the intersection becomes O(n + m). For example:
+        a.filter((x) => setB.has(x)).
 
   - id: algo-two-003
     revision: 1
     type: multiple-choice
-    prompt: Checking an array palindrome with two pointers compares...
+    prompt: "Checking an array palindrome with two pointers compares..."
     skills: [javascript.algorithms_two_pointers]
     options:
-      - {id: ends, label: Values moving inward from both ends}
-      - {id: mid, label: Only the middle element to itself}
-      - {id: sort, label: A sorted copy against a heap}
+      - {id: mid, label: "Each element with the element right after it"}
+      - {id: ends, label: "The values at the left and right ends, moving both pointers inward"}
+      - {id: sort, label: "The array with a sorted copy of itself"}
     answer:
       correctOptionIds: [ends]
-      explanation: Left and right indices walk toward the center.
+      explanation: >-
+        A palindrome reads the same in both directions, so compare a[left] with a[right], then move left
+        forward and right back. Stop at the first mismatch, or when the pointers meet. This uses O(1)
+        extra memory, unlike building a reversed copy.
 
   - id: algo-greedy-004
     revision: 1
     type: multiple-choice
-    prompt: A greedy farthest-reach scan updates its answer using...
+    prompt: "A greedy farthest-reach scan updates its answer using..."
     skills: [javascript.algorithms_greedy]
     options:
-      - {id: max, label: "The maximum of the current farthest and i + nums[i]"}
-      - {id: min, label: Always the smallest jump only}
-      - {id: rand, label: A random unused index}
+      - {id: max, label: "The larger of the current farthest reach and i + nums[i]"}
+      - {id: min, label: "The smallest jump length seen so far"}
+      - {id: rand, label: "The sum of all jump lengths so far"}
     answer:
       correctOptionIds: [max]
-      explanation: Each index can extend the reachable frontier by its jump length.
+      explanation: >-
+        From index i you can reach up to i + nums[i]. Keeping the maximum of those values tells you how
+        far any sequence of jumps can get. If the scan ever reaches an index beyond that frontier, the
+        end is unreachable.

@@ -1,53 +1,68 @@
 id: bfs-intro-review
-revision: 1
+revision: 2
 category: algorithms.patterns
-title: BFS Intro Review
+title: "BFS Intro Review"
 description: >-
-  Reinforce queue-based level expansion and why the first leaf reached is the
-  minimum depth.
+  Reinforce queue-based level expansion and why the first leaf reached is the minimum depth.
 mode: practice
 purpose: knowledge
 questions:
   - id: bfs-intro-001
     revision: 1
     type: multiple-choice
-    prompt: BFS explores a binary tree by...
+    prompt: "BFS explores a binary tree by..."
     skills: [javascript.algorithms_bfs, javascript.queues]
     options:
-      - {id: fifo, label: Processing nodes from a FIFO queue so nearer levels finish before deeper ones}
-      - {id: stack, label: Always diving down the left spine with a stack before any sibling}
-      - {id: sort, label: Sorting all node values before walking the tree}
+      - {id: stack, label: "Following the left child as deep as possible before visiting any sibling"}
+      - {id: fifo, label: "Taking nodes from a FIFO queue, so every node at depth d is visited before any at depth d + 1"}
+      - {id: sort, label: "Visiting nodes in sorted value order"}
     answer:
       correctOptionIds: [fifo]
-      explanation: A queue expands level by level; that is the BFS skeleton.
+      explanation: >-
+        A queue hands out nodes in the order they were discovered. Children are enqueued behind their
+        whole level, so traversal finishes one level before starting the next. Diving deep first is
+        depth-first search, which uses a stack or recursion.
 
   - id: bfs-intro-002
     revision: 1
     type: true-false
-    prompt: For minimum depth, returning as soon as BFS dequeues a leaf yields the shortest root-to-leaf node count.
+    prompt: >-
+      For minimum depth, returning as soon as BFS dequeues a leaf yields the shortest root-to-leaf
+      node count.
     skills: [javascript.algorithms_bfs]
     answer:
       value: true
-      explanation: Shallower leaves are reached before deeper ones in BFS order.
+      explanation: >-
+        BFS visits nodes in order of depth, so the first leaf it dequeues is as shallow as any leaf can
+        be, and you can stop there. DFS would have to explore every branch to be sure, which matters
+        when one branch is very deep.
 
   - id: bfs-intro-003
     revision: 1
     type: multiple-choice
-    prompt: Using Math.max on left/right depths (like maximum depth) is wrong for minDepth because...
+    prompt: >-
+      Using Math.max on left/right depths (like maximum depth) is wrong for minDepth because...
     skills: [javascript.algorithms_bfs, javascript.queues]
     options:
-      - {id: long, label: It reports the longest root-to-leaf path, not the shortest}
-      - {id: empty, label: It cannot handle a null root}
-      - {id: queue, label: Math.max secretly requires a queue}
+      - {id: long, label: "Math.max follows the longest path, not the shortest"}
+      - {id: empty, label: "Math.max cannot handle a null child node"}
+      - {id: queue, label: "Recursion cannot compute a minimum depth at all"}
     answer:
       correctOptionIds: [long]
-      explanation: Max depth and min depth are different questions; do not swap the aggregator.
+      explanation: >-
+        Maximum depth asks for the deepest leaf, minimum depth for the shallowest. Swapping in Math.min
+        is not enough either: a node with only one child is not a leaf, so its missing side must be
+        ignored rather than counted as depth 0.
 
   - id: bfs-intro-004
-    revision: 1
+    revision: 2
     type: true-false
-    prompt: An empty tree has minimum depth 0, and a single-node tree has minimum depth 1.
+    prompt: >-
+      A tree with only a root node has minimum depth 0, because there are no edges below the root.
     skills: [javascript.queues]
     answer:
-      value: true
-      explanation: Depth counts nodes on the path; null has none, a lone root has one.
+      value: false
+      explanation: >-
+        Minimum depth counts the nodes on the shortest root-to-leaf path, not the edges. A lone root is
+        itself a leaf, so its depth is 1, and only an empty tree has depth 0. Check whether a problem
+        counts nodes or edges before coding.

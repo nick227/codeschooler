@@ -10,10 +10,15 @@ const QuestionBaseShape = {
   code: CodeSnippetSchema.optional(),
 }
 
+/**
+ * Strict, so a label truncated by an unquoted comma in a YAML flow mapping
+ * (`{id: a, label: Finds mid, reverses}` leaves a stray `reverses` key) fails
+ * validation instead of silently losing the rest of the label.
+ */
 export const QuestionOptionSchema = z.object({
   id: z.string().min(1),
   label: z.string().min(1),
-})
+}).strict()
 
 function questionVariants<Base extends z.ZodRawShape>(base: Base) {
   return [

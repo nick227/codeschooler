@@ -1,43 +1,58 @@
 id: async-promises-check
-revision: 1
+revision: 2
 category: javascript.fundamentals
-title: Async & Promises Check
-description: Quick conceptual checks for callbacks, Promises, and await.
+title: "Async & Promises Check"
+description: "Quick conceptual checks for callbacks, Promises, and await."
 mode: practice
 purpose: knowledge
 questions:
   - id: async-callback-001
-    revision: 1
+    revision: 2
     type: multiple-choice
-    prompt: What is a callback?
+    prompt: "In `button.addEventListener(\"click\", save)`, what role does `save` play?"
     skills: [javascript.functions]
     options:
-      - {id: fn-arg, label: A function passed into another function to be called later}
-      - {id: loop, label: A special kind of for loop}
-      - {id: error, label: An error that stops the program}
+      - {id: loop, label: "It runs immediately, and its return value is registered"}
+      - {id: fn-arg, label: "It is a callback: a function handed over to be called later, when a click happens"}
+      - {id: error, label: "It is the name of the event to listen for"}
     answer:
       correctOptionIds: [fn-arg]
-      explanation: Callbacks let one function customize another function's behavior.
+      explanation: >-
+        Passing save without parentheses hands over the function itself, and the browser calls it on
+        each click. Writing save() would call it immediately and register its return value instead, a
+        very common bug. Callbacks let one piece of code decide what happens when another reaches some
+        point.
 
   - id: async-await-002
-    revision: 1
+    revision: 2
     type: true-false
-    prompt: "`await` can only be used inside an `async` function (or at the top level of a module)."
+    prompt: >-
+      `await` can be used inside any ordinary function to pause it until a promise settles.
     skills: [javascript.async_await]
     answer:
-      value: true
-      explanation: await pauses an async function until a Promise settles.
+      value: false
+      explanation: >-
+        await is valid only inside async functions and at the top level of ES modules; in an ordinary
+        function it is a syntax error. Marking the function async allows it, and the function then
+        returns a promise, so its callers must await it too or use then.
 
   - id: async-resolve-003
-    revision: 1
+    revision: 2
     type: predict-output
-    prompt: >-
-      What does this print? `Promise.resolve("hi").then((value) => console.log(value));`
+    prompt: "In what order are the lines printed?"
+    code:
+      language: javascript
+      source: |-
+        Promise.resolve("hi").then((value) => console.log(value));
+        console.log("first");
     skills: [javascript.promises]
     options:
-      - {id: hi, label: hi}
-      - {id: promise, label: "[object Promise]"}
-      - {id: undefined, label: undefined}
+      - {id: promise, label: "hi, then first"}
+      - {id: undefined, label: "first, then undefined"}
+      - {id: hi, label: "first, then hi"}
     answer:
       correctOptionIds: [hi]
-      explanation: then receives the resolved value and logs hi.
+      explanation: >-
+        Even an already-resolved promise runs its then callback later, as a microtask after the current
+        code finishes. So "first" is printed before "hi". then callbacks are never called synchronously,
+        which keeps their timing predictable.

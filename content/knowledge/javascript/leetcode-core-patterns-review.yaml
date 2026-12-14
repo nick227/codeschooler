@@ -1,101 +1,134 @@
 id: leetcode-core-patterns-review
 revision: 1
 category: algorithms.patterns
-title: LeetCode Core Patterns Review
+title: "LeetCode Core Patterns Review"
 description: >-
-  Reinforce Kadane, container two-pointers, palindrome cleanup, list merging,
-  prefix products, and anagram grouping.
+  Reinforce Kadane, container two-pointers, palindrome cleanup, list merging, prefix products, and
+  anagram grouping.
 mode: practice
 purpose: knowledge
 questions:
   - id: lc-kadane-001
     revision: 1
     type: multiple-choice
-    prompt: In Kadane's maximum subarray algorithm, the "current" sum at index i represents...
+    prompt: >-
+      In Kadane's maximum subarray algorithm, the "current" sum at index i represents...
     skills: [javascript.algorithms_dp]
     options:
-      - {id: end, label: The best subarray sum among those that end exactly at i}
-      - {id: all, label: The sum of the entire array from 0 to n-1 always}
-      - {id: sort, label: A sorted copy of the prefix sums}
+      - {id: all, label: "The sum of every element from index 0 to i"}
+      - {id: end, label: "The best sum among subarrays that end exactly at index i"}
+      - {id: sort, label: "The best subarray sum seen anywhere so far"}
     answer:
       correctOptionIds: [end]
-      explanation: Extending or restarting only makes sense relative to subarrays ending here.
+      explanation: >-
+        current = max(nums[i], current + nums[i]) asks whether the best subarray ending here extends the
+        previous one or starts fresh. A separate best variable records the maximum of current over all
+        i, which is the answer. Mixing the two up is the most common Kadane bug.
 
   - id: lc-water-002
     revision: 1
     type: true-false
-    prompt: When solving Container With Most Water, you should advance the pointer at the taller line because width is shrinking anyway.
+    prompt: >-
+      When solving Container With Most Water, you should advance the pointer at the taller line
+      because width is shrinking anyway.
     skills: [javascript.algorithms_two_pointers]
     answer:
       value: false
-      explanation: Advance the shorter line — only a taller replacement can improve the limiting height.
+      explanation: >-
+        The area is limited by the shorter line, and moving the taller line inward can only shrink the
+        width without raising that limit. Only moving the shorter line can find a taller limit. That
+        reasoning is why the greedy two-pointer scan never skips the best container.
 
   - id: lc-merge-003
     revision: 1
     type: multiple-choice
-    prompt: A dummy/sentinel node when merging two sorted lists mainly helps you...
+    prompt: "A dummy/sentinel node when merging two sorted lists mainly helps you..."
     skills: [javascript.linked_lists]
     options:
-      - {id: head, label: Avoid special-casing an empty result head while appending}
-      - {id: sort, label: Sort the values with a heap automatically}
-      - {id: cycle, label: Detect cycles with Floyd pointers}
+      - {id: sort, label: "Keep the merged list sorted without comparisons"}
+      - {id: head, label: "Avoid special-casing the first node of the result"}
+      - {id: cycle, label: "Detect a cycle in either of the input lists"}
     answer:
       correctOptionIds: [head]
-      explanation: You always append to dummy.next and finally return that pointer.
+      explanation: >-
+        Without a dummy node, the first appended node needs special code to become the head. With one,
+        every node is appended to tail.next, then tail moves forward, and the real head is dummy.next.
+        The same trick simplifies removals and partitioning.
 
   - id: lc-product-004
     revision: 1
     type: multiple-choice
-    prompt: Product of Array Except Self can avoid division by...
+    prompt: "Product of Array Except Self can avoid division by..."
     skills: [javascript.algorithms_prefix_sums]
     options:
-      - {id: pref, label: Multiplying a left-prefix product with a right-suffix product per index}
-      - {id: nest, label: Nesting three loops over every triplet}
-      - {id: hash, label: Hashing each value to its index only}
+      - {id: nest, label: "Dividing the total product by nums[i]"}
+      - {id: hash, label: "A nested loop that skips index i each time"}
+      - {id: pref, label: "Multiplying left-prefix and right-suffix products"}
     answer:
       correctOptionIds: [pref]
-      explanation: Left and right sweeps encode every other element’s contribution.
+      explanation: >-
+        Dividing the total breaks when the array contains a zero, and the problem forbids division
+        anyway. A left-to-right pass stores prefix products, and a right-to-left pass multiplies in
+        suffix products. That is O(n) time, and O(1) extra space if the output array holds the prefixes.
 
   - id: lc-anagram-005
     revision: 1
     type: true-false
-    prompt: Grouping anagrams with a Map works because sorting each word yields the same key for strings that share a character multiset.
+    prompt: >-
+      Grouping anagrams with a Map works because sorting each word yields the same key for strings
+      that share a character multiset.
     skills: [javascript.algorithms_hash_maps, javascript.algorithms_sorting_strategy]
     answer:
       value: true
-      explanation: Normalization turns an expensive pairwise check into a bucket lookup.
+      explanation: >-
+        "eat", "tea" and "ate" all sort to "aet", so the sorted word works as a Map key and grouping
+        becomes one pass. A letter-count key such as "1#0#0#…#1" avoids the O(k log k) sort for long
+        words.
 
   - id: lc-threesum-006
     revision: 1
     type: multiple-choice
-    prompt: After sorting for 3Sum, fixing index i and searching with two pointers mainly reduces complexity from O(N^3) to...
+    prompt: >-
+      After sorting for 3Sum, fixing index i and searching with two pointers mainly reduces complexity
+      from O(N^3) to...
     skills: [javascript.algorithms_two_pointers, javascript.algorithms_sorting_strategy]
     options:
-      - {id: n2, label: O(N^2) by solving a sorted two-sum for each fixed i}
-      - {id: n, label: O(N) with a single left-to-right Kadane pass}
-      - {id: n3, label: Still O(N^3) because every triplet must be enumerated explicitly}
+      - {id: n, label: "O(n), using a single pass with a Set"}
+      - {id: n3, label: "O(n log n), because sorting dominates"}
+      - {id: n2, label: "O(n²): a two-pointer scan for each fixed i"}
     answer:
       correctOptionIds: [n2]
-      explanation: Each of N choices for i pairs with an O(N) two-pointer scan.
+      explanation: >-
+        For each of the n choices of i, the two pointers sweep the rest of the array once, which is
+        O(n²) in total. The initial O(n log n) sort is smaller than that. Skipping equal neighbours for
+        i and for the pointers removes duplicate triplets without a Set.
 
   - id: lc-rotated-007
     revision: 1
     type: true-false
-    prompt: In a rotated sorted array, at least one side of the midpoint is always sorted, which is what lets modified binary search discard half the range.
+    prompt: >-
+      In a rotated sorted array, at least one side of the midpoint is always sorted, which is what
+      lets modified binary search discard half the range.
     skills: [javascript.algorithms_binary_search]
     answer:
       value: true
-      explanation: Identifying the sorted half tells you whether the target can live there.
+      explanation: >-
+        Compare nums[lo] with nums[mid]: if nums[lo] ≤ nums[mid], the left half is sorted. Check whether
+        the target falls within that sorted half's range; if so search there, otherwise search the other
+        half. Each step halves the range, so the search is O(log n).
 
   - id: lc-consec-008
     revision: 1
     type: multiple-choice
-    prompt: Longest Consecutive Sequence reaches expected O(N) time by...
+    prompt: "Longest Consecutive Sequence reaches expected O(N) time by..."
     skills: [javascript.sets, javascript.algorithms_hash_maps]
     options:
-      - {id: start, label: Starting a streak only when n-1 is missing from the Set}
-      - {id: sort, label: Sorting every time you see a new maximum}
-      - {id: nest, label: Checking every pair of numbers for consecutiveness}
+      - {id: start, label: "Counting a streak only from numbers whose n − 1 is not in the Set"}
+      - {id: sort, label: "Sorting the numbers and scanning for runs"}
+      - {id: nest, label: "Counting upward from every number in the Set"}
     answer:
       correctOptionIds: [start]
-      explanation: Each value is entered as a streak start at most once, so total walk work is linear.
+      explanation: >-
+        Counting up from every number re-walks the same streaks and can be O(n²). Starting only where n
+        − 1 is missing means each streak is walked once from its first number, so the total work is
+        O(n). Sorting also works, but costs O(n log n).

@@ -1,53 +1,67 @@
 id: heaps-intro-review
-revision: 1
+revision: 2
 category: algorithms.patterns
-title: Heaps Intro Review
+title: "Heaps Intro Review"
 description: >-
-  Reinforce why priority queues repeatedly extract the current maximum and how
-  Last Stone Weight uses that idea.
+  Reinforce why priority queues repeatedly extract the current maximum and how Last Stone Weight
+  uses that idea.
 mode: practice
 purpose: knowledge
 questions:
   - id: heap-intro-001
     revision: 1
     type: multiple-choice
-    prompt: Last Stone Weight always needs the two heaviest stones next because...
+    prompt: "Last Stone Weight always needs the two heaviest stones next because..."
     skills: [javascript.algorithms_heaps]
     options:
-      - {id: max, label: Each smash is defined on the current maximum pair, so the structure must expose max quickly}
-      - {id: sort, label: Stones must stay in input order and never be reordered}
-      - {id: sum, label: Only the sum of all stones matters each turn}
+      - {id: sort, label: "The stones must be processed in their original input order"}
+      - {id: sum, label: "One sort at the start keeps the stones ordered for every turn"}
+      - {id: max, label: "Every turn needs the two heaviest stones left, which keep changing"}
     answer:
       correctOptionIds: [max]
-      explanation: A max-heap (or sorted array stand-in) makes repeated max extraction natural.
+      explanation: >-
+        Each smash can insert a new stone whose weight lands anywhere, so the order changes every turn.
+        A max-heap returns the heaviest stone and accepts insertions in O(log n). A single sort at the
+        start goes stale after the first insertion.
 
   - id: heap-intro-002
     revision: 1
     type: true-false
-    prompt: If two smashed stones have equal weight, both are destroyed and nothing is inserted back.
+    prompt: >-
+      If two smashed stones have equal weight, both are destroyed and nothing is inserted back.
     skills: [javascript.algorithms_heaps]
     answer:
       value: true
-      explanation: Equal stones cancel completely; only a positive difference is reinserted.
+      explanation: >-
+        When x === y both stones are destroyed and nothing goes back into the heap. Only a positive
+        difference y − x is pushed back, which is why the heap can shrink by two stones in one turn.
 
   - id: heap-intro-003
     revision: 1
     type: multiple-choice
-    prompt: When the heavier stone y and lighter stone x differ, you insert...
+    prompt: "When the heavier stone y and lighter stone x differ, you insert..."
     skills: [javascript.algorithms_heaps]
     options:
-      - {id: diff, label: y - x back into the collection of stones}
-      - {id: sum, label: y + x as a new heavier stone}
-      - {id: y, label: Only y unchanged}
+      - {id: sum, label: "y + x, as a new heavier stone"}
+      - {id: y, label: "y, unchanged"}
+      - {id: diff, label: "y − x, back into the heap"}
     answer:
       correctOptionIds: [diff]
-      explanation: The leftover fragment becomes a new stone of weight y - x.
+      explanation: >-
+        The lighter stone is destroyed and the heavier one loses x, leaving a stone of weight y − x that
+        goes back into the heap for later turns. The total weight goes down every turn, so the process
+        always ends.
 
   - id: heap-intro-004
-    revision: 1
+    revision: 2
     type: true-false
-    prompt: A priority queue is a good fit whenever an algorithm repeatedly needs the current extreme value (min or max).
+    prompt: >-
+      A min-heap returns all of its elements in sorted order when you iterate over its underlying
+      array from start to end.
     skills: [javascript.algorithms_heaps]
     answer:
-      value: true
-      explanation: That is the core heap use case this Easy problem introduces.
+      value: false
+      explanation: >-
+        A heap only guarantees that each parent is no larger than its children, so the smallest element
+        is at index 0, but the rest of the array is only partly ordered. For example, [1, 5, 2] is a
+        valid min-heap. To get sorted output, pop repeatedly (heap sort) or sort a copy.
