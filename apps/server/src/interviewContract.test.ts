@@ -2,6 +2,21 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import { buildApp } from './app'
 
+function stripChallengeExamples(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stripChallengeExamples)
+  if (!value || typeof value !== 'object') return value
+  const record = value as Record<string, unknown>
+  return Object.fromEntries(
+    Object.entries(record).map(([key, entry]) => {
+      if (key === 'challenge' && entry && typeof entry === 'object' && !Array.isArray(entry)) {
+        const { examples: _examples, ...rest } = entry as Record<string, unknown>
+        return [key, stripChallengeExamples(rest)]
+      }
+      return [key, stripChallengeExamples(entry)]
+    }),
+  )
+}
+
 describe('interview API contract', () => {
   let app: FastifyInstance
 
@@ -19,7 +34,7 @@ describe('interview API contract', () => {
   it('plans an anonymous interview whose serialized script carries no answers', async () => {
     const response = await app.inject({ method: 'POST', url: '/interview/plans', payload: { blueprintId: 'interview-frontend-javascript', seniority: 'mid', length: 'standard', mode: 'mock', hints: true } })
     expect(response.statusCode).toBe(201)
-    const body = response.body
+    const body = JSON.stringify(stripChallengeExamples(response.json()))
     for (const forbidden of ['correctOptionIds', 'modelAnswer', 'keyPoints', 'acceptedSolutions', 'referenceSolution', '"hints":[', '"explanation"']) expect(body).not.toContain(forbidden)
     expect(response.json().data.steps.length).toBe(14)
   })

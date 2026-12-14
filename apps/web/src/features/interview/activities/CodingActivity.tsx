@@ -6,7 +6,7 @@ import { EditorSurface } from '../../workspace/EditorSurface'
 import { TestResultsList, type BlockedErrorInfo } from '../../workspace/TestResultsList'
 import { loadInterviewDraft, saveInterviewDraft } from '../interviewStore'
 import { runBrowserChecks } from './codingChecks'
-import { RichText } from '../../../components/code'
+import { ProblemStatement } from '../../../components/code'
 
 type EvaluationStatus = 'idle' | 'running' | 'blocked-syntax' | 'blocked-runtime' | 'evaluated'
 
@@ -109,7 +109,11 @@ export function CodingActivity({ sessionId, item, disabled, onDraft, onSubmit, o
     <div className="interview-coding">
       <div className="interview-coding__task">
         <h3>{challenge.title}</h3>
-        <div className="interview-coding__instruction"><RichText text={challenge.instruction} /></div>
+        <ProblemStatement
+          className="interview-coding__instruction"
+          instruction={challenge.instruction}
+          examples={challenge.examples}
+        />
       </div>
       <div className="interview-coding__editor" aria-label="Code editor">
         <EditorSurface source={source} diagnostic={invalidDiagnostic} onChange={change} onRun={() => void runCode()} onCheck={onSubmit} />

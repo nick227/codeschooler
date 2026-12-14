@@ -17,6 +17,9 @@ const sample = {
   language: 'javascript',
   title: 'Sample',
   instruction: 'Do the thing',
+  examples: [
+    { input: 'score = 1', output: '1', explanation: 'Sets `score` to `1`.' },
+  ],
   starterCode: '// start',
   skills: ['javascript.variables'],
   references: [
@@ -54,6 +57,7 @@ describe('MR04 learner-safe Challenge projection', () => {
     assert.equal('hints' in projected, false)
     assert.equal('authoring' in projected, false)
     assert.equal(projected.id, 'proj-sample')
+    assert.deepEqual(projected.examples, sample.examples)
     assert.deepEqual(projected.references, sample.references)
     assert.deepEqual(projected.runtime, sample.runtime)
     assert.deepEqual(projected.evidence, sample.evidence)
@@ -82,6 +86,7 @@ describe('MR04 learner-safe Challenge projection', () => {
     assert.equal('hints' in projected, false)
     assert.equal('authoring' in projected, false)
     assert.equal(projected.id, 'proj-sample')
+    assert.deepEqual(projected.examples, sample.examples)
     for (const key of Object.keys(projected)) {
       assert.ok(
         (INTERVIEW_SAFE_CHALLENGE_ALLOWLIST as readonly string[]).includes(key),

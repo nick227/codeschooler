@@ -92,6 +92,9 @@ function interviewFindings(): GateFinding[] {
 function challengeFindings(challenge: Challenge): GateFinding[] {
   const texts = [
     { path: 'instruction', text: challenge.instruction },
+    ...(challenge.examples ?? []).flatMap((example, index) =>
+      example.explanation ? [{ path: `examples[${index}].explanation`, text: example.explanation }] : [],
+    ),
     ...challenge.hints.map((hint, index) => ({ path: `hints[${index}].message`, text: hint.message })),
   ]
   return texts.flatMap(({ path, text }) => splitProse(text)

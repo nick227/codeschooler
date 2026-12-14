@@ -141,10 +141,25 @@ describe('interview judgment (I05/I07)', () => {
   })
 })
 
+function stripChallengeExamples(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stripChallengeExamples)
+  if (!value || typeof value !== 'object') return value
+  const record = value as Record<string, unknown>
+  return Object.fromEntries(
+    Object.entries(record).map(([key, entry]) => {
+      if (key === 'challenge' && entry && typeof entry === 'object' && !Array.isArray(entry)) {
+        const { examples: _examples, ...rest } = entry as Record<string, unknown>
+        return [key, stripChallengeExamples(rest)]
+      }
+      return [key, stripChallengeExamples(entry)]
+    }),
+  )
+}
+
 describe('anonymous interviews store nothing', () => {
   it('plans a learner-safe script and reviews a local session', async () => {
     const script = interviews.script(interviews.plan(options))
-    expect(JSON.stringify(script.steps)).not.toMatch(/correctOptionIds|modelAnswer|keyPoints|"explanation"/)
+    expect(JSON.stringify(stripChallengeExamples(script.steps))).not.toMatch(/correctOptionIds|modelAnswer|keyPoints|"explanation"/)
     const responses = script.plan.steps.map((step) => correctAnswer(step.itemId))
     const review = await interviews.reviewLocal({ plan: script.plan, responses, transcript: [], completed: true })
     expect(review.summary).toMatchObject({ total: script.plan.steps.length, answered: script.plan.steps.length, incorrect: 0 })

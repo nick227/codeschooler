@@ -43,10 +43,11 @@ describe('MR04 learner-safe Challenge HTTP projection', () => {
     expect(content.getChallenge('js-project-status-show-001').runtime.environment).toBe('dom')
   })
 
-  it('includes authored references on Learn Challenges and suppresses them on transfer Challenges', () => {
+  it('includes authored references and examples on Learn Challenges and suppresses references on transfer Challenges', () => {
     const projected = content.getChallenge('js-create-variable-004')
     expect(projected.references).toBeDefined()
     expect(projected.references?.length).toBeGreaterThan(0)
+    expect(projected.examples).toEqual([{ label: 'Expected variable', output: 'score === 10' }])
     const transfer = content.getChallenge('js-transfer-variables-008')
     expect(transfer.references).toBeUndefined()
   })
