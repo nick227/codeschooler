@@ -1217,6 +1217,8 @@ export interface components {
                 outcomes: string[];
                 /** @description Starter file tree. Worked solutions are never projected. */
                 files: components["schemas"]["PublicProjectFile"][];
+                /** @description Finished application files for the introduction preview (omits private checks). */
+                previewFiles?: components["schemas"]["PublicProjectFile"][];
                 /** @description Authored, read-only check harness modules mounted at /__checks__/. */
                 checkFiles: components["schemas"]["PublicProjectFile"][];
                 defaultOpen: string[];

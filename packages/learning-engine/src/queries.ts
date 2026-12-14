@@ -25,6 +25,7 @@ import {
   loadKnowledgeAssets,
 } from './loader'
 import type { ContentRepository } from './repository'
+import { cumulativeSolutionFiles } from './projectApplications'
 import { YamlContentRepository } from './yaml-repository'
 
 export type ContentMode = 'learn' | 'projects' | 'interview' | 'knowledge'
@@ -201,6 +202,9 @@ export function getProjectPublic(id: string) {
           buildSummary: application.buildSummary,
           outcomes: application.outcomes,
           files: application.files ?? [],
+          previewFiles: project.milestones.length > 0
+            ? cumulativeSolutionFiles(project, project.milestones.length - 1).filter((file) => !file.path.startsWith('/__checks__/'))
+            : (application.files ?? []),
           checkFiles: application.checkFiles ?? [],
           entry: application.entry,
           runtime: application.runtime,

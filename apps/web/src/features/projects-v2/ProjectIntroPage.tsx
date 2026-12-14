@@ -64,7 +64,8 @@ function ProjectIntroView({ project, getProgress }: {
   const previewHtml = useMemo(() => {
     try {
       void runSeq
-      const vfs = new VirtualFileSystem(application.files)
+      const previewSourceFiles = application.previewFiles?.length ? application.previewFiles : application.files
+      const vfs = new VirtualFileSystem(previewSourceFiles)
       return buildPreview(vfs, {
         htmlPath: definition.entry.html,
         cssPaths: definition.entry.css,
@@ -75,7 +76,7 @@ function ProjectIntroView({ project, getProgress }: {
     } catch {
       return ''
     }
-  }, [application.files, definition, runSeq])
+  }, [application.files, application.previewFiles, definition, runSeq])
 
   useEffect(() => {
     const frame = frameRef.current

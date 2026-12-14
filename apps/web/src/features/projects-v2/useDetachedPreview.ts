@@ -56,13 +56,35 @@ export function useDetachedPreview({ projectId, projectTitle, active, preview, o
     return true
   }, [projectId, projectTitle])
 
+  const focusWindow = useCallback(() => {
+    if (winRef.current && !winRef.current.closed) {
+      winRef.current.focus()
+      return true
+    }
+    return openWindow()
+  }, [openWindow])
+
   useEffect(() => {
     if (!active) {
       closeWindow()
       return
     }
+    const syncClosed = () => {
+      if (winRef.current && winRef.current.closed) {
+        winRef.current = null
+        frameRef.current = null
+        handlers.current.onClose()
+      }
+    }
+    window.addEventListener('focus', syncClosed)
+    document.addEventListener('visibilitychange', syncClosed)
     const frame = frameRef.current
-    if (!frame || !preview) return
+    if (!frame || !preview) {
+      return () => {
+        window.removeEventListener('focus', syncClosed)
+        document.removeEventListener('visibilitychange', syncClosed)
+      }
+    }
 
     const listener = (event: MessageEvent) => {
       if (event.source !== frame.contentWindow) return
@@ -75,6 +97,8 @@ export function useDetachedPreview({ projectId, projectTitle, active, preview, o
     frame.addEventListener('load', handleLoad)
     frame.srcdoc = preview.html
     return () => {
+      window.removeEventListener('focus', syncClosed)
+      document.removeEventListener('visibilitychange', syncClosed)
       window.removeEventListener('message', listener)
       frame.removeEventListener('load', handleLoad)
     }
@@ -82,7 +106,7 @@ export function useDetachedPreview({ projectId, projectTitle, active, preview, o
 
   useEffect(() => closeWindow, [closeWindow])
 
-  return { openWindow, closeWindow }
+  return { openWindow, focusWindow, closeWindow }
 }
 
 function escapeHtml(text: string): string {
