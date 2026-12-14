@@ -31,8 +31,9 @@ const AdminAiUsagePage = lazy(() => import('../features/admin/AdminAiUsagePage')
 
 export function App() {
   return (
-    <Suspense fallback={<div className="workspace-loading"><LoadingState /></div>}>
-      <Routes>
+    <AppShell>
+      <Suspense fallback={<div className="workspace-loading"><LoadingState /></div>}>
+        <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/admin" element={<Navigate to="/admin/content" replace />} />
         <Route path="/admin/content" element={<RequireCapability capability="content-studio"><AdminContentListPage /></RequireCapability>} />
@@ -45,20 +46,12 @@ export function App() {
         <Route path="/learn" element={<LearnCatalogPage />} />
         <Route path="/learn/:trackId/:sectionId/complete" element={<LearnModuleCompletePage />} />
         <Route path="/learn/:trackId/:sectionId" element={<LearnCatalogPage />} />
-        <Route path="/learn/:trackId/:sectionId/:challengeId" element={
-          <AppShell>
-            <ChallengeWorkspacePage />
-          </AppShell>
-        } />
+        <Route path="/learn/:trackId/:sectionId/:challengeId" element={<ChallengeWorkspacePage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/progress" element={<Navigate to="/profile" replace />} />
         <Route path="/projects" element={<ProjectsCatalogPage />} />
         <Route path="/projects/v2/:projectId" element={<ProjectIntroPage />} />
-        <Route path="/projects/v2/:projectId/workspace" element={
-          <AppShell>
-            <ProjectWorkspacePage />
-          </AppShell>
-        } />
+        <Route path="/projects/v2/:projectId/workspace" element={<ProjectWorkspacePage />} />
         <Route path="/projects/:itemId/complete" element={<LegacyRedirectPage source="projects" fallback={<ModeModuleCompletePage mode="project" />} />} />
         <Route path="/projects/:challengeId" element={<LegacyRedirectPage source="projects" />} />
         <Route path="/interview" element={<InterviewCatalogPage />} />
@@ -76,5 +69,6 @@ export function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
+    </AppShell>
   )
 }
