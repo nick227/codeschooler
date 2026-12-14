@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CodeBlock, RichText } from '../../components/code'
 import { WorkspaceTabs } from '../workspace/WorkspaceTabs'
+import { PROJECT_CAPSTONES } from './projectCapstones'
 import { diffLines, projectSolutionFiles } from './projectSolution'
 import type { ProjectWorkspaceController } from './useProjectWorkspaceController'
 
@@ -29,6 +30,8 @@ export function ProjectGuidePanel({ controller, onOpen, onLoadSolution }: {
   const [tab, setTab] = useState<GuideTab>('milestone')
   const { project, milestone, milestoneState, challenge } = controller
   const completedCount = project.milestones.filter((item) => controller.isMilestoneComplete(item.challengeId)).length
+  const isFinalMilestone = project.milestones[project.milestones.length - 1]?.id === milestone.id
+  const capstone = isFinalMilestone ? PROJECT_CAPSTONES[project.id] : undefined
 
   return (
     <aside className="project-guide" aria-label="Project guide">
@@ -48,7 +51,18 @@ export function ProjectGuidePanel({ controller, onOpen, onLoadSolution }: {
       <div className="project-guide__panel" role="tabpanel" id={`project-guide-panel-${tab}`} aria-labelledby={`project-guide-tab-${tab}`}>
         {tab === 'milestone' && (
           <div className="ui-stack">
-            {challenge ? <p className="problem-instruction"><ProjectText text={challenge.instruction} paths={controller.filePaths} onOpen={onOpen} /></p> : null}
+            {milestone.summary ? (
+              <section aria-label="Objective">
+                <h3 className="project-guide__heading">Objective</h3>
+                <p className="project-guide__objective">{milestone.summary}</p>
+              </section>
+            ) : null}
+            {challenge ? (
+              <section aria-label="Your task">
+                <h3 className="project-guide__heading">Your task</h3>
+                <p className="problem-instruction"><ProjectText text={challenge.instruction} paths={controller.filePaths} onOpen={onOpen} /></p>
+              </section>
+            ) : null}
             {milestone.focusPaths.length > 0 && (
               <section aria-label="Files for this milestone">
                 <h3 className="project-guide__heading">Files to work on</h3>
@@ -69,6 +83,23 @@ export function ProjectGuidePanel({ controller, onOpen, onLoadSolution }: {
                 </ul>
               </section>
             )}
+            {challenge && challenge.checks.length > 0 && (
+              <section aria-label="Expected behavior">
+                <h3 className="project-guide__heading">Expected behavior</h3>
+                <ul className="project-requirements">
+                  {challenge.checks.map((check) => <li key={check.label}>{check.label}</li>)}
+                </ul>
+              </section>
+            )}
+            {capstone ? (
+              <section className="project-capstone" aria-label={capstone.title}>
+                <h3 className="project-guide__heading">{capstone.title}</h3>
+                <p className="rail-quiet">{capstone.prompt}</p>
+                <ul className="project-requirements">
+                  {capstone.ideas.map((idea) => <li key={idea}>{idea}</li>)}
+                </ul>
+              </section>
+            ) : null}
             <p className="project-guide__note">
               Your files are kept across milestones. Each check runs your whole project, so later milestones build on the code you already wrote.
             </p>
