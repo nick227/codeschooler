@@ -17,6 +17,9 @@ const mockProblem: InterviewProblem = {
     language: 'javascript',
     title: 'Unique Two Sum Solution',
     instruction: 'Find two unique numbers in an array that add up to target.',
+    examples: [
+      { input: 'nums = [2, 7, 11, 15], target = 9', output: '[0, 1]' },
+    ],
     starterCode: 'function twoSum() {}',
     skills: ['javascript.algorithms_hash_maps'],
     references: [

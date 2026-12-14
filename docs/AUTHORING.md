@@ -29,8 +29,9 @@ Every coding challenge with hints should provide a complete path a beginner can 
 Do not dump bare solution code at L1/L2 without reasoning. Revealing the answer at L4 is expected — this is a teaching tool.
 
 For **Learn** challenges (including LeetCode modules under `content/javascript/learn/leetcode/`), `pnpm content:gate` enforces blocking `error`-level standards:
-- `references`: 2–4 tailored `ChallengeReference` items, each with non-empty `title`, `summary`, and `relevance` (no verbatim `referenceSolution` leaks).
-- Complete 4-level hint ladder (levels 1–4) regardless of `guidance`.
+- `instruction` & `examples`: Keep `instruction` focused on requirements, constraints, and expected behavior (concise prose, bullet lists, inline backticks, and fenced blocks where helpful; do not embed algorithm walkthroughs or standalone `Examples:` sections in `instruction`). Provide 1–3 verified `examples` (`{ label?, input?, output, explanation? }`), using `label` + `output` (without artificial `input`) for console-output, variable, or DOM drills.
+- `references`: 2–4 tailored `ChallengeReference` items, each with non-empty `title`, `summary`, and `relevance` (no verbatim `referenceSolution` leaks). Use `references` for conceptual notes and interview relevance rather than putting them in `instruction`.
+- Complete 4-level hint ladder (levels 1–4) regardless of `guidance` (use L1–L3 for problem-solving intuition, algorithm steps, and blueprints).
 - Levels 1–2 (`teaching_hint_shape` / `hint_quality`): at least 70 characters of explanatory prose and no bare code dumps.
 - Level 3 (`hint_quality`): actionable implementation blueprint of at least 45 characters, distinct from levels 2 and 4.
 - Level 4 (`hint_quality`): at least 50 characters / 8 words of prose explaining *why* the solution works plus working code (fenced block).

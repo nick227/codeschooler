@@ -21,6 +21,8 @@ export type PedagogicalCode =
   | 'instruction_without_file'
   | 'teaching_hint_shape'
   | 'missing_references'
+  | 'missing_examples'
+  | 'duplicate_examples_in_instruction'
 
 /** Structured pedagogical finding — gate and batch both consume this shape. */
 export interface PedagogicalFinding {
@@ -144,6 +146,49 @@ function allChallenges(catalog: ContentCatalog): Challenge[] {
 
 function learnChallengeFindings(challenge: Challenge, file: string | undefined, reference: string): PedagogicalFinding[] {
   const findings: PedagogicalFinding[] = []
+  const normalizedSolution = reference.replace(/\s+/g, ' ').trim().replace(/;$/, '')
+  const examples = challenge.examples
+  if (!examples || examples.length === 0 || examples.some((example) => !example.output.trim())) {
+    findings.push({
+      concern: 'pedagogical',
+      severity: 'error',
+      code: 'missing_examples',
+      file,
+      itemId: challenge.id,
+      requirement: 'Learn challenges require at least one structured example with a non-empty output',
+      action: 'Add 1-3 structured examples ({ label?, input?, output, explanation? }) to the challenge',
+    })
+  } else {
+    if (normalizedSolution.length > 0) {
+      const leaksInExamples = examples.some((example) => {
+        const combined = `${example.label ?? ''} ${example.input ?? ''} ${example.output} ${example.explanation ?? ''}`.replace(/\s+/g, ' ')
+        return combined.includes(normalizedSolution)
+      })
+      if (leaksInExamples) {
+        findings.push({
+          concern: 'pedagogical',
+          severity: 'error',
+          code: 'hint_leak',
+          file,
+          itemId: challenge.id,
+          requirement: 'Public examples must illustrate inputs/outputs without embedding referenceSolution code',
+          action: 'Rewrite example fields to show behavior/output without quoting the full solution',
+        })
+      }
+    }
+    if (/^\s*Examples?(?:\s*\([^)]+\))?\s*:/im.test(challenge.instruction)) {
+      findings.push({
+        concern: 'pedagogical',
+        severity: 'error',
+        code: 'duplicate_examples_in_instruction',
+        file,
+        itemId: challenge.id,
+        requirement: 'Use structured `examples` instead of duplicating an `Examples:` block inside `instruction`',
+        action: 'Remove the standalone `Examples:` block from `instruction` and keep examples in `examples:`',
+      })
+    }
+  }
+
   const refs = challenge.references
   if (!refs || refs.length === 0 || refs.some((ref) => !ref.title.trim() || !ref.summary.trim() || !ref.relevance?.trim())) {
     findings.push({
@@ -156,7 +201,6 @@ function learnChallengeFindings(challenge: Challenge, file: string | undefined, 
       action: 'Add 2-4 specific ChallengeReference entries explaining what the block is and why it applies',
     })
   } else {
-    const normalizedSolution = reference.replace(/\s+/g, ' ').trim().replace(/;$/, '')
     if (normalizedSolution.length > 0) {
       const leaksSolution = refs.some((ref) => {
         const combined = `${ref.title} ${ref.summary} ${ref.relevance ?? ''}`.replace(/\s+/g, ' ')

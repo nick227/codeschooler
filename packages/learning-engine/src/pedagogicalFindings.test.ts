@@ -24,6 +24,9 @@ const mockProblem: InterviewProblem = {
     language: 'javascript',
     title: 'Unique Two Sum Solution',
     instruction: 'Find two unique numbers in an array that add up to target.',
+    examples: [
+      { input: 'nums = [2, 7, 11, 15], target = 9', output: '[0, 1]' },
+    ],
     starterCode: 'function twoSum() {}',
     skills: ['javascript.algorithms_hash_maps'],
     references: [
@@ -265,5 +268,49 @@ describe('MR06 shared pedagogical findings', () => {
     const findings = findingsForCatalog(probeCatalog).filter((finding) => finding.itemId === 'js-wrapped-prose-test')
     assert.equal(findings.some((finding) => finding.code === 'hint_quality' || finding.code === 'teaching_hint_shape'), false)
     assert.ok(findings.some((finding) => finding.code === 'hint_leak' && finding.severity === 'error'))
+  })
+
+  it('flags Learn challenges missing examples, duplicating Examples: in instruction, or leaking referenceSolution in examples', () => {
+    const { catalog, errors } = loadedCatalog
+    assert.deepEqual(errors, [])
+    const firstSection = catalog.sections[0]!
+    const firstLesson = firstSection.lessons[0]!
+    const firstChallenge = firstLesson.challenges[0]!
+    const badExamplesCatalog = {
+      ...catalog,
+      sections: [
+        {
+          ...firstSection,
+          lessons: [
+            {
+              ...firstLesson,
+              challenges: [
+                { ...firstChallenge, id: 'js-missing-examples-test', examples: undefined },
+                {
+                  ...firstChallenge,
+                  id: 'js-dup-examples-test',
+                  instruction: `${firstChallenge.instruction}\n\nExamples:\n- hello -> world`,
+                },
+                {
+                  ...firstChallenge,
+                  id: 'js-leak-examples-test',
+                  examples: [
+                    {
+                      output: 'ok',
+                      explanation: `Use ${firstChallenge.authoring.referenceSolution} directly.`,
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        ...catalog.sections.slice(1),
+      ],
+    }
+    const findings = findingsForCatalog(badExamplesCatalog)
+    assert.ok(findings.some((f) => f.code === 'missing_examples' && f.itemId === 'js-missing-examples-test'))
+    assert.ok(findings.some((f) => f.code === 'duplicate_examples_in_instruction' && f.itemId === 'js-dup-examples-test'))
+    assert.ok(findings.some((f) => f.code === 'hint_leak' && f.itemId === 'js-leak-examples-test'))
   })
 })

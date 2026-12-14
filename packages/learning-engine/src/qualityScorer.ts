@@ -8,6 +8,8 @@ export interface QualityIssue {
     | 'fixture_strength'
     | 'progression_mismatch'
     | 'missing_references'
+    | 'missing_examples'
+    | 'duplicate_examples_in_instruction'
     | 'teaching_hint_shape'
   severity: 'error' | 'warning'
   detail: string
@@ -27,6 +29,8 @@ const SCORE_CODES = new Set([
   'fixture_strength',
   'progression_mismatch',
   'missing_references',
+  'missing_examples',
+  'duplicate_examples_in_instruction',
   'teaching_hint_shape',
 ])
 
