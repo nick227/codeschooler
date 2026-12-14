@@ -186,10 +186,123 @@ Knowledge questions and Interview items follow one presentation standard.
   ```` ```js ```` fenced block. A project's worked solution shows each file
   as a block captioned with its path (```` ```js js/main.js ````).
 
+## Knowledge lessons
+
+Knowledge is a library: **subject → topic → lesson → section → blocks**
+(docs/33). Consistent quality matters more than consistent structure: let the
+subject decide a lesson's length, its sections and how many questions it asks.
+
+- **Library** (`content/knowledge/subjects.yaml`): each subject is a
+  curriculum category (`content/categories.yaml`), so Knowledge, Learn,
+  Projects and Interview share one taxonomy. Topics list their lessons in
+  recommended reading order; nothing is locked. Every lesson is placed once.
+- **Lesson** (`content/knowledge/lessons/<id>.yaml`, schema
+  `packages/content-schema/src/knowledgeLesson.ts`): `status` (`draft` is
+  hidden; `in-review` and `published` are both readable, and `in-review`
+  just marks a lesson still being checked), `summary` (it is also the
+  lesson's description in the catalog, so make it say what the reader will
+  understand), `objectives` (what the reader will be able to do),
+  `difficulty`, `technologies`, canonical `skills`, recommended
+  `prerequisites`, an optional `hero` illustration, `sections`,
+  `misconceptions`, `takeaways`, `reinforcement` questions and `related`
+  Learn challenges, Projects, Interview subjects and other lessons. Reading
+  time is computed, not authored.
+- **Blocks** in a section, in reading order: `prose` (paragraphs separated by
+  blank lines, `inline code` allowed), `heading`, `terms` (shown in the
+  margin beside the prose before them on wide screens, so put them right
+  after the paragraph that introduces them), `callout` (`distinction`, `tip`
+  or `warning`), `example` (its `output` is run and compared by the gate),
+  `check` (one question asked at that point), and visuals: `anatomy`,
+  `annotated-code`, `bands`, `table`, `comparison`, `sequence` (readers can
+  step through it), `chart` (drawn to scale from your values; `summary` is
+  its text alternative) and `image`.
+
+Write the reading first; it must stand on its own for someone who answers
+nothing. Then write questions from it: every question must be answerable from
+the lesson's text. Put most of them in `reinforcement` after the reading, and
+embed a `check` only where stopping to answer genuinely helps. A lesson needs
+explanatory prose and at least one question. There is no visual quota: use a
+visual wherever it explains something better than prose, and none where it
+would only decorate.
+
+Questions still live in quiz-set files under `content/knowledge/javascript/`
+and are referenced by id, so evidence, revisions and completion work as they
+always have. A quiz set whose questions are all taught by lessons leaves the
+catalog. Every question a lesson asks needs answer-specific `feedback` in its
+`answer`: one note per option (or `"true"` and `"false"`, or one per matching
+row) saying why that choice is right or what it gets wrong. The learner sees
+the note for their choice and for the correct answer the moment they answer.
+`content:validate` fails a lesson question without it.
+
+Write questions about situations developers actually meet, in plain words.
+Each distractor should be a mistake a real person makes, and its feedback
+should correct that mistake. Avoid puzzles whose difficulty is in the wording.
+
+### Visual assets
+
+Prefer the data-driven visuals above whenever precision matters: they are
+exact, accessible, responsive and in the lesson's colours. Use an `image`
+when a picture explains something they cannot, such as an architecture or a
+journey through several systems. Register each file in
+`content/knowledge/assets/assets.yaml` with:
+
+- `alt`: the information the picture shows, for screen readers;
+- `caption`: what to notice, shown under the picture;
+- `provenance`: how it was made, by whom, and the tool for generated work.
+  This is a record for the team and is never shown to readers;
+- `attribution`: only for work whose licence requires credit. It is the one
+  line shown beside the caption;
+- `review`: what curriculum QA found when checking it for technical
+  accuracy (labels, values, arrows and claims against the lesson's text).
+  It is a record, not a publishing gate.
+
+Only files in the registry are served. SVGs may not contain scripts, event
+handlers, `foreignObject` or outside references (`content:validate` checks).
+No stock imagery or decoration.
+
+## Knowledge question quality
+
+A Knowledge question should teach as well as test. `content:gate` enforces the
+structural parts (`learning-engine/src/knowledgeFindings.ts`), and the
+behavioral gate runs every predict-output program.
+
+- **Match the format to the prompt.** A `true-false` prompt is a statement to
+  judge, never a question. Matching, ordering and choice questions use their
+  own types; the quiz page renders every type in the schema.
+- **One correct option** for `multiple-choice`, `predict-output`,
+  `identify-bug` and `choose-better-implementation`; use `multiple-select`
+  when several are correct. Offer at least three options, except for
+  two-way implementation comparisons.
+- **Distractors are real mistakes**, such as off-by-one errors, confusing `==`
+  with `===`, or `for...in` with `for...of`, never filler like "Style a webpage
+  with CSS". Keep them about as long and as specific as the answer.
+- **Vary the answer.** The correct option must not sit in the same position
+  across a set or in most of the catalog, and true and false must each be at
+  least a quarter of true-false answers. Write false statements as plausible
+  misconceptions.
+- **Explanations teach why** (at least 15 words, with reasoning beyond the
+  answer's own wording): state the mechanism, why the tempting distractor
+  fails, and a practical consequence or example.
+- **Prefer understanding to recall.** Use a short program, a scenario or a
+  consequence ("why does this fail?") rather than a definition to recite.
+- **predict-output carries its program in `code`.** The gate runs it with a
+  captured `console.log` (including promise callbacks and timers) and
+  compares the output with the marked answer, ignoring spacing and quote
+  style. Write a label for several log lines as `first, then second`.
+- **No repeats** across sets. Interview blueprints also check similarity.
+- **Quote every label** (`label: "…"`). An unquoted comma inside a flow
+  mapping cuts the label short; the schema now rejects the stray key it
+  leaves behind.
+- **Revisions.** Wording, explanations, distractor rewrites and option order
+  keep the `revision`. Bump the question's `revision` (and its quiz set's)
+  when the expected answer changes or the question is replaced: a set counts
+  as complete only when every question has a correct answer at its current
+  revision, so earlier answers to a changed question stop counting.
+
 ## Checklist before merge
 
 1. Replace every `TODO` in the scaffolded file.
-2. Use stable IDs; never rename published activity IDs. Bump `revision` when checks or learning objectives change.
+2. Use stable IDs; never rename published activity IDs. Bump `revision` when checks or learning objectives change (Knowledge: when a question's expected answer changes; see *Knowledge question quality*).
 3. Projects/Knowledge require an allowlisted `category`.
 4. Interview requires an authored `pattern`.
 5. Challenges need accepted + rejected authoring fixtures and a working reference solution. Do not endorse objective-bypassing accepted fixtures; if the evaluator cannot reject a bypass, document the limitation.

@@ -3,9 +3,8 @@ revision: 4
 category: javascript.fundamentals
 title: Tip Calculator
 description: >-
-  Build a tip calculator people can trust: pure calculation logic in one
-  module, rendering in another, and an entry module that wires a live form
-  to a receipt that updates as you type.
+  Build a tip calculator people can trust: pure calculation logic in one module, rendering in
+  another, and an entry module that wires a live form to a receipt that updates as you type.
 skills:
   - javascript.variables
   - javascript.numbers
@@ -21,7 +20,11 @@ skills:
 application:
   kind: application
   difficulty: beginner
-  technologies: [html, css, javascript, modules]
+  technologies:
+    - html
+    - css
+    - javascript
+    - modules
   buildSummary: A live tip calculator with input validation, a formatted receipt, and bill splitting.
   outcomes:
     - Calculation logic lives in its own module with no DOM code.
@@ -31,133 +34,231 @@ application:
   entry:
     html: /index.html
     js: /js/main.js
-    css: [/styles.css]
+    css:
+      - /styles.css
   runtime:
     network: false
     storage: false
     timers: false
     dom: true
     virtualApi: false
-  defaultOpen: [/js/calc.js, /js/main.js, /index.html]
+  defaultOpen:
+    - /js/calc.js
+    - /js/main.js
+    - /index.html
 milestones:
   - id: js-project-tip-calculator-total
     revision: 3
     title: Calculate the Total
     summary: Return a bill total with its tip added.
-    focusPaths: [/js/calc.js]
+    focusPaths:
+      - /js/calc.js
     evaluate: /__checks__/calc.js
     requirements:
       - calculateTotal(bill, tipRate) returns the bill plus the tip.
       - tipRate is a fraction, so 0.2 means 20%.
     solutionNotes: >-
-      The tip is a fraction of the bill (bill * tipRate). The total a guest
-      pays is the original bill plus that tip. calc.js stays free of DOM code,
-      so later milestones can reuse this function from both the breakdown and
-      the rendering code.
+      The tip is a fraction of the bill (bill * tipRate). The total a guest pays is the original
+      bill plus that tip. calc.js stays free of DOM code, so later milestones can reuse this
+      function from both the breakdown and the rendering code.
     challenge:
       id: js-project-tip-total-001
       revision: 3
       language: javascript
       title: Calculate the Total
       instruction: >-
-        Open `js/calc.js` and complete `calculateTotal(bill, tipRate)` so it
-        returns the bill plus the tip. The tip rate is a fraction: `0.2`
-        means 20%. Assume the inputs are already valid numbers.
-      skills: [javascript.variables, javascript.numbers, javascript.arithmetic, javascript.functions]
+        Open `js/calc.js` and complete `calculateTotal(bill, tipRate)` so it returns the bill plus
+        the tip. The tip rate is a fraction: `0.2` means 20%. Assume the inputs are already valid
+        numbers.
+
+
+        Why this design: Keeping the core formula in a small pure function makes it reusable across
+        single-bill and split-bill calculations.
+      skills:
+        - javascript.variables
+        - javascript.numbers
+        - javascript.arithmetic
+        - javascript.functions
       guidance: supported
       checks:
-        - {type: functionExists, name: calculateTotal, label: calc.js exports calculateTotal}
-        - {type: functionReturns, name: calculateTotal, args: [20, 0.2], value: 24, label: "$20 with a 20% tip totals $24"}
-        - {type: functionReturns, name: calculateTotal, args: [50, 0.1], value: 55, label: "$50 with a 10% tip totals $55"}
-        - {type: functionReturns, name: calculateTotal, args: [0, 0.15], value: 0, label: "A $0 bill totals $0"}
+        - type: functionExists
+          name: calculateTotal
+          label: calc.js exports calculateTotal
+        - type: functionReturns
+          name: calculateTotal
+          args:
+            - 20
+            - 0.2
+          value: 24
+          label: $20 with a 20% tip totals $24
+        - type: functionReturns
+          name: calculateTotal
+          args:
+            - 50
+            - 0.1
+          value: 55
+          label: $50 with a 10% tip totals $55
+        - type: functionReturns
+          name: calculateTotal
+          args:
+            - 0
+            - 0.15
+          value: 0
+          label: A $0 bill totals $0
       hints:
         - level: 1
           message: >-
-            Understand: tipRate is a fraction of the bill (0.2 means 20%). The
-            total people pay is the original bill plus that tip amount.
+            Understand: tipRate is a fraction of the bill (0.2 means 20%). The total people pay is
+            the original bill plus that tip amount.
         - level: 2
           message: >-
-            Approach: compute the tip as `bill * tipRate`, then add it back to
-            `bill`. One expression is enough.
+            Approach: compute the tip as `bill * tipRate`, then add it back to `bill`. One
+            expression is enough.
         - level: 3
           message: 'Implement: `return bill + bill * tipRate;` inside calculateTotal.'
-      reward: {xp: 25}
-      runtime: &workerRuntime
+      reward:
+        xp: 25
+      runtime:
         environment: worker
         timeoutMs: 2000
         maxOutputBytes: 16384
-        capabilities: {network: false, storage: false, timers: false, dom: false}
-
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: false
   - id: js-project-tip-calculator-validate
     revision: 2
     title: Validate the Inputs
     summary: Reject a bad bill or tip rate before calculating.
-    focusPaths: [/js/calc.js]
+    focusPaths:
+      - /js/calc.js
     evaluate: /__checks__/calc.js
     requirements:
       - A missing, non-numeric or negative bill returns { ok false, error "invalid-bill" }.
       - A tip rate outside 0–1 returns { ok false, error "invalid-rate" }.
       - Valid inputs, including zero, return { ok true }.
     solutionNotes: >-
-      Validation answers one question at a time and returns early. Number.isFinite
-      rejects NaN (what Number("") or Number("abc") produce) and Infinity in
-      one call. The bill check runs first, so a form with two bad fields
-      reports the bill problem — the order is part of the contract.
+      Validation answers one question at a time and returns early. Number.isFinite rejects NaN (what
+      Number("") or Number("abc") produce) and Infinity in one call. The bill check runs first, so a
+      form with two bad fields reports the bill problem — the order is part of the contract.
     challenge:
       id: js-project-tip-validate-002
       revision: 2
       language: javascript
       title: Validate Tip Inputs
       instruction: >-
-        In `js/calc.js`, complete `validateTipInputs(bill, tipRate)`. Return
-        `{ ok: false, error: "invalid-bill" }` when the bill is not a finite
-        number or is negative, `{ ok: false, error: "invalid-rate" }` when the
-        tip rate is not finite or is outside 0–1, and `{ ok: true }` otherwise.
-        Check the bill first.
-      skills: [javascript.numbers, javascript.conditionals, javascript.objects, javascript.functions, javascript.defensive_coding]
+        In `js/calc.js`, complete `validateTipInputs(bill, tipRate)`. Return `{ ok: false, error:
+        "invalid-bill" }` when the bill is not a finite number or is negative, `{ ok: false, error:
+        "invalid-rate" }` when the tip rate is not finite or is outside 0–1, and `{ ok: true }`
+        otherwise. Check the bill first.
+
+
+        Why this design: Validating boundary inputs (`NaN`, negative bills, out-of-range tip rates)
+        before computing prevents silent `NaN` values from reaching the UI.
+      skills:
+        - javascript.numbers
+        - javascript.conditionals
+        - javascript.objects
+        - javascript.functions
+        - javascript.defensive_coding
       guidance: supported
       checks:
-        - {type: functionExists, name: validateTipInputs, label: calc.js exports validateTipInputs}
-        - {type: functionReturns, name: validateTipInputs, args: [20, 0.2], value: {ok: true}, label: Accepts a normal bill and tip}
-        - {type: functionReturns, name: validateTipInputs, args: [-1, 0.2], value: {ok: false, error: "invalid-bill"}, label: Rejects a negative bill}
-        - {type: functionReturns, name: validateTipInputs, args: [20, 1.5], value: {ok: false, error: "invalid-rate"}, label: Rejects a tip above 100%}
-        - {type: functionReturns, name: validateTipInputs, args: [0, 0], value: {ok: true}, label: Accepts zero for both values}
-        - {type: functionReturns, name: validateTipInputs, args: [-5, 2], value: {ok: false, error: "invalid-bill"}, label: Reports the bill first when both are invalid}
+        - type: functionExists
+          name: validateTipInputs
+          label: calc.js exports validateTipInputs
+        - type: functionReturns
+          name: validateTipInputs
+          args:
+            - 20
+            - 0.2
+          value:
+            ok: true
+          label: Accepts a normal bill and tip
+        - type: functionReturns
+          name: validateTipInputs
+          args:
+            - -1
+            - 0.2
+          value:
+            ok: false
+            error: invalid-bill
+          label: Rejects a negative bill
+        - type: functionReturns
+          name: validateTipInputs
+          args:
+            - 20
+            - 1.5
+          value:
+            ok: false
+            error: invalid-rate
+          label: Rejects a tip above 100%
+        - type: functionReturns
+          name: validateTipInputs
+          args:
+            - 0
+            - 0
+          value:
+            ok: true
+          label: Accepts zero for both values
+        - type: functionReturns
+          name: validateTipInputs
+          args:
+            - -5
+            - 2
+          value:
+            ok: false
+            error: invalid-bill
+          label: Reports the bill first when both are invalid
       hints:
         - level: 1
           message: >-
-            Understand: there are two independent ways the inputs can be wrong,
-            and each has its own error code. Everything else is valid.
+            Understand: there are two independent ways the inputs can be wrong, and each has its own
+            error code. Everything else is valid.
         - level: 2
           message: >-
-            Approach: write two early returns — one for the bill, one for the
-            rate — and return `{ ok: true }` at the end. `Number.isFinite(x)`
-            is false for NaN and Infinity.
+            Approach: write two early returns — one for the bill, one for the rate — and return `{
+            ok: true }` at the end. `Number.isFinite(x)` is false for NaN and Infinity.
         - level: 3
           message: >-
-            Implement: `if (!Number.isFinite(bill) || bill < 0) return { ok: false, error: "invalid-bill" };`
-            then the same shape for tipRate with `tipRate < 0 || tipRate > 1`.
-      reward: {xp: 35}
-      runtime: *workerRuntime
+            Implement: `if (!Number.isFinite(bill) || bill < 0) return { ok: false, error:
+            "invalid-bill" };` then the same shape for tipRate with `tipRate < 0 || tipRate > 1`.
+      reward:
+        xp: 35
+      runtime:
+        environment: worker
+        timeoutMs: 2000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: false
     fixtures:
       accepted:
         - name: range helper with a single return
           files:
             - path: /js/calc.js
-              content: |
+              content: >
                 // Pure calculation logic. No DOM code belongs in this file, which keeps
+
                 // it easy to test and reuse.
+
 
                 export function calculateTotal(bill, tipRate) {
                   return bill + bill * tipRate;
                 }
 
-                const inRange = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
+
+                const inRange = (value, min, max) => Number.isFinite(value) && value >= min && value
+                <= max;
+
 
                 export function validateTipInputs(bill, tipRate) {
                   const error = !inRange(bill, 0, Infinity) ? 'invalid-bill' : !inRange(tipRate, 0, 1) ? 'invalid-rate' : null;
                   return error ? { ok: false, error } : { ok: true };
                 }
+
 
                 export function tipBreakdown(bill, tipRate) {
                   // Milestone 3: return { tip, total }.
@@ -187,46 +288,67 @@ milestones:
                 export function tipBreakdown(bill, tipRate) {
                   // Milestone 3: return { tip, total }.
                 }
-
-
   - id: js-project-tip-calculator-breakdown
     revision: 2
     title: Tip Breakdown
     summary: Compute tip amount and total as one structured result.
-    focusPaths: [/js/calc.js]
+    focusPaths:
+      - /js/calc.js
     evaluate: /__checks__/calc.js
     requirements:
       - tipBreakdown(bill, tipRate) returns an object { tip, total }.
       - Reuse calculateTotal instead of repeating the arithmetic.
     solutionNotes: >-
-      Returning one object keeps the tip and total together, so the rendering
-      code receives everything it needs in a single value. Reusing
-      calculateTotal means a future change to the total rule (for example,
-      adding tax) only happens in one place.
+      Returning one object keeps the tip and total together, so the rendering code receives
+      everything it needs in a single value. Reusing calculateTotal means a future change to the
+      total rule (for example, adding tax) only happens in one place.
     challenge:
       id: js-project-tip-breakdown-003
       revision: 2
       language: javascript
       title: Tip Breakdown
       instruction: >-
-        Complete `tipBreakdown(bill, tipRate)` in `js/calc.js` so it returns
-        `{ tip, total }`. Compute the tip with `bill * tipRate` and reuse
-        `calculateTotal` for the total.
-      skills: [javascript.numbers, javascript.arithmetic, javascript.objects, javascript.functions]
+        Complete `tipBreakdown(bill, tipRate)` in `js/calc.js` so it returns `{ tip, total }`.
+        Compute the tip with `bill * tipRate` and reuse `calculateTotal` for the total.
+
+
+        Why this design: Returning a structured `{ tip, total }` object lets callers display
+        multiple derived values from one consistent calculation.
+      skills:
+        - javascript.numbers
+        - javascript.arithmetic
+        - javascript.objects
+        - javascript.functions
       guidance: supported
       checks:
-        - {type: functionExists, name: tipBreakdown, label: calc.js exports tipBreakdown}
-        - {type: functionReturns, name: demoBreakdown, args: [], value: {tip: 10, total: 50}, label: "$40 at 25% breaks down to $10 tip, $50 total"}
-        - {type: functionReturns, name: tipBreakdown, args: [20, 0.2], value: {tip: 4, total: 24}, label: "$20 at 20% breaks down to $4 tip, $24 total"}
+        - type: functionExists
+          name: tipBreakdown
+          label: calc.js exports tipBreakdown
+        - type: functionReturns
+          name: demoBreakdown
+          args: []
+          value:
+            tip: 10
+            total: 50
+          label: $40 at 25% breaks down to $10 tip, $50 total
+        - type: functionReturns
+          name: tipBreakdown
+          args:
+            - 20
+            - 0.2
+          value:
+            tip: 4
+            total: 24
+          label: $20 at 20% breaks down to $4 tip, $24 total
       hints:
         - level: 1
           message: >-
-            Understand: the receipt needs two numbers. Returning them together
-            in one object means callers never compute them separately.
+            Understand: the receipt needs two numbers. Returning them together in one object means
+            callers never compute them separately.
         - level: 2
           message: >-
-            Approach: store the tip in a `const`, call `calculateTotal` for the
-            total, and return an object literal with both properties.
+            Approach: store the tip in a `const`, call `calculateTotal` for the total, and return an
+            object literal with both properties.
         - level: 3
           message: |-
             Implement:
@@ -234,58 +356,103 @@ milestones:
             const tip = bill * tipRate;
             return { tip, total: calculateTotal(bill, tipRate) };
             ```
-      reward: {xp: 30}
-      runtime: *workerRuntime
-
+      reward:
+        xp: 30
+      runtime:
+        environment: worker
+        timeoutMs: 2000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: false
   - id: js-project-tip-calculator-receipt
     revision: 2
     title: Show the Receipt
     summary: Render the receipt and wire the live form.
-    focusPaths: [/js/receipt.js, /js/main.js]
+    focusPaths:
+      - /js/receipt.js
+      - /js/main.js
     evaluate: /__checks__/app.js
     requirements:
-      - renderReceipt(container, breakdown) replaces the container with "Tip $…" and "Total $…" lines.
+      - >-
+        renderReceipt(container, breakdown) replaces the container with "Tip $…" and "Total $…"
+        lines.
       - Amounts use formatMoney from format.js (two decimals).
       - Typing in the form updates the receipt immediately.
-      - Invalid input shows a message in #error and clears the receipt.
+      - Invalid input shows a message in
     solutionNotes: >-
-      receipt.js only builds DOM nodes; main.js decides when to render. Using
-      replaceChildren means re-rendering never stacks duplicate lines. update()
-      runs on every input event: it validates first, shows an error and clears
-      the receipt when needed, and otherwise renders a fresh breakdown. Hiding
-      the error again on success lets the page recover after a bad value.
+      receipt.js only builds DOM nodes; main.js decides when to render. Using replaceChildren means
+      re-rendering never stacks duplicate lines. update() runs on every input event: it validates
+      first, shows an error and clears the receipt when needed, and otherwise renders a fresh
+      breakdown. Hiding the error again on success lets the page recover after a bad value.
     challenge:
       id: js-project-tip-receipt-004
       revision: 2
       language: javascript
       title: Show the Receipt
       instruction: >-
-        Two files work together here. In `js/receipt.js`, complete
-        `renderReceipt(container, breakdown)` so it replaces the container's
-        contents with `<p id="tip-amount">Tip: $4.00</p>` and
-        `<p id="tip-total">Total: $24.00</p>` (use `formatMoney`). Then in
-        `js/main.js`, complete `update()`: validate the form values, show an
-        error and clear the receipt when they are invalid, otherwise render the
-        receipt. Press Run to try the calculator in the preview.
-      skills: [javascript.dom_selection, javascript.dom_events, javascript.strings, javascript.functions, javascript.modules_boundaries]
+        Two files work together here. In `js/receipt.js`, complete `renderReceipt(container,
+        breakdown)` so it replaces the container's contents with `<p id="tip-amount">Tip: $4.00</p>`
+        and `<p id="tip-total">Total: $24.00</p>` (use `formatMoney`). Then in `js/main.js`,
+        complete `update()`: validate the form values, show an error and clear the receipt when they
+        are invalid, otherwise render the receipt. Press Run to try the calculator in the preview.
+
+
+        Why this design: Routing every input change through a single `update()` pipeline ensures
+        errors clear stale receipts and valid inputs update all totals together.
+      skills:
+        - javascript.dom_selection
+        - javascript.dom_events
+        - javascript.strings
+        - javascript.functions
+        - javascript.modules_boundaries
       guidance: supported
       checks:
-        - {type: functionReturns, name: receiptLines, args: [20, 0.2], value: ["Tip: $4.00", "Total: $24.00"], label: Rendering twice shows one formatted receipt}
-        - {type: functionReturns, name: typingUpdatesReceipt, args: [], value: ["Tip: $5.00", "Total: $55.00"], label: Typing a bill and tip updates the receipt}
-        - {type: functionReturns, name: invalidBillShowsError, args: [], value: {errorShown: true, receiptLines: 0}, label: A negative bill shows an error and clears the receipt}
-        - {type: functionReturns, name: recoversAfterError, args: [], value: {errorHidden: true, lines: ["Tip: $4.00", "Total: $24.00"]}, label: Fixing the bill hides the error again}
+        - type: functionReturns
+          name: receiptLines
+          args:
+            - 20
+            - 0.2
+          value:
+            - 'Tip: $4.00'
+            - 'Total: $24.00'
+          label: Rendering twice shows one formatted receipt
+        - type: functionReturns
+          name: typingUpdatesReceipt
+          args: []
+          value:
+            - 'Tip: $5.00'
+            - 'Total: $55.00'
+          label: Typing a bill and tip updates the receipt
+        - type: functionReturns
+          name: invalidBillShowsError
+          args: []
+          value:
+            errorShown: true
+            receiptLines: 0
+          label: A negative bill shows an error and clears the receipt
+        - type: functionReturns
+          name: recoversAfterError
+          args: []
+          value:
+            errorHidden: true
+            lines:
+              - 'Tip: $4.00'
+              - 'Total: $24.00'
+          label: Fixing the bill hides the error again
       hints:
         - level: 1
           message: >-
-            Understand: receipt.js turns a breakdown into DOM nodes; main.js
-            reads the form and decides whether to show an error or a receipt.
-            The form already calls update() on every input event.
+            Understand: receipt.js turns a breakdown into DOM nodes; main.js reads the form and
+            decides whether to show an error or a receipt. The form already calls update() on every
+            input event.
         - level: 2
           message: >-
-            Approach: in renderReceipt, create two <p> elements with
-            document.createElement, set their id and textContent, and pass both
-            to container.replaceChildren(). In update(), call readForm(app),
-            then validateTipInputs, then either renderError + clear, or
+            Approach: in renderReceipt, create two <p> elements with document.createElement, set
+            their id and textContent, and pass both to container.replaceChildren(). In update(),
+            call readForm(app), then validateTipInputs, then either renderError + clear, or
             renderError(error, '') + renderReceipt.
         - level: 3
           message: |-
@@ -305,18 +472,26 @@ milestones:
             renderError(error, '');
             renderReceipt(receipt, tipBreakdown(bill, tipRate));
             ```
-      reward: {xp: 40}
-      runtime: &domRuntime
+      reward:
+        xp: 40
+      runtime:
         environment: dom
         timeoutMs: 3000
         maxOutputBytes: 16384
-        capabilities: {network: false, storage: false, timers: false, dom: true}
-
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: true
   - id: js-project-tip-calculator-split
     revision: 1
     title: Split the Bill
     summary: Add a people field and show each person's share.
-    focusPaths: [/index.html, /js/calc.js, /js/receipt.js, /js/main.js]
+    focusPaths:
+      - /index.html
+      - /js/calc.js
+      - /js/receipt.js
+      - /js/main.js
     evaluate: /__checks__/app.js
     requirements:
       - index.html has a number input with id "people" (default 1).
@@ -324,11 +499,10 @@ milestones:
       - When more than one person splits, the receipt adds "Each person $…".
       - Zero people shows an error instead of a receipt.
     solutionNotes: >-
-      This milestone touches every layer: markup gains a field, calc.js gains
-      two pure functions, receipt.js learns an optional third line, and main.js
-      validates the new value before rendering. splitTotal rounds to cents with
-      Math.round(x * 100) / 100 so shares match what people actually pay.
-      Default parameters keep renderReceipt compatible with the earlier
+      This milestone touches every layer: markup gains a field, calc.js gains two pure functions,
+      receipt.js learns an optional third line, and main.js validates the new value before
+      rendering. splitTotal rounds to cents with Math.round(x * 100) / 100 so shares match what
+      people actually pay. Default parameters keep renderReceipt compatible with the earlier
       milestone's two-argument call.
     challenge:
       id: js-project-tip-split-005
@@ -336,42 +510,104 @@ milestones:
       language: javascript
       title: Split the Bill
       instruction: >-
-        Add `<input id="people" type="number" min="1" value="1">` (with a
-        label) to the form in `index.html`. In `js/calc.js`, export
-        `validatePeople(people)` (a whole number of at least 1) and
-        `splitTotal(total, people)` rounded to cents. Read the new field in
-        `main.js`, show an error for an invalid count, and make
-        `renderReceipt` add `<p id="per-person">Each person: $15.00</p>` when
-        more than one person splits the bill.
-      skills: [javascript.numbers, javascript.arithmetic, javascript.conditionals, javascript.dom_selection, javascript.dom_events, javascript.functions]
+        Add `<input id="people" type="number" min="1" value="1">` (with a label) to the form in
+        `index.html`. In `js/calc.js`, export `validatePeople(people)` (a whole number of at least
+        1) and `splitTotal(total, people)` rounded to cents. Read the new field in `main.js`, show
+        an error for an invalid count, and make `renderReceipt` add `<p id="per-person">Each person:
+        $15.00</p>` when more than one person splits the bill.
+
+
+        Why this design: Rounding per-person shares to whole cents at the display/split boundary
+        keeps shared totals accurate and readable.
+      skills:
+        - javascript.numbers
+        - javascript.arithmetic
+        - javascript.conditionals
+        - javascript.dom_selection
+        - javascript.dom_events
+        - javascript.functions
       guidance: independent
       checks:
-        - {type: functionReturns, name: splitTotal, args: [24, 2], value: 12, label: "$24 split two ways is $12"}
-        - {type: functionReturns, name: splitTotal, args: [10, 3], value: 3.33, label: Shares round to cents}
-        - {type: functionReturns, name: validatePeople, args: [0], value: false, label: Zero people is invalid}
-        - {type: functionReturns, name: validatePeople, args: [2.5], value: false, label: Fractional people are invalid}
-        - {type: functionReturns, name: splittingShowsEachShare, args: [], value: ["Tip: $12.00", "Total: $60.00", "Each person: $15.00"], label: Four people see their share on the receipt}
-        - {type: functionReturns, name: zeroPeopleShowsError, args: [], value: {errorShown: true, receiptLines: 0}, label: Zero people shows an error}
-        - {type: functionReturns, name: typingUpdatesReceipt, args: [], value: ["Tip: $5.00", "Total: $55.00"], label: One person still sees a two-line receipt}
+        - type: functionReturns
+          name: splitTotal
+          args:
+            - 24
+            - 2
+          value: 12
+          label: $24 split two ways is $12
+        - type: functionReturns
+          name: splitTotal
+          args:
+            - 10
+            - 3
+          value: 3.33
+          label: Shares round to cents
+        - type: functionReturns
+          name: validatePeople
+          args:
+            - 0
+          value: false
+          label: Zero people is invalid
+        - type: functionReturns
+          name: validatePeople
+          args:
+            - 2.5
+          value: false
+          label: Fractional people are invalid
+        - type: functionReturns
+          name: splittingShowsEachShare
+          args: []
+          value:
+            - 'Tip: $12.00'
+            - 'Total: $60.00'
+            - 'Each person: $15.00'
+          label: Four people see their share on the receipt
+        - type: functionReturns
+          name: zeroPeopleShowsError
+          args: []
+          value:
+            errorShown: true
+            receiptLines: 0
+          label: Zero people shows an error
+        - type: functionReturns
+          name: typingUpdatesReceipt
+          args: []
+          value:
+            - 'Tip: $5.00'
+            - 'Total: $55.00'
+          label: One person still sees a two-line receipt
       hints:
         - level: 1
           message: >-
-            Understand: a new feature usually touches every layer — markup for
-            the input, a pure function for the math, rendering for the new line,
-            and the entry module to connect them.
+            Understand: a new feature usually touches every layer — markup for the input, a pure
+            function for the math, rendering for the new line, and the entry module to connect them.
         - level: 2
           message: >-
-            Approach: start with the HTML field so the preview shows it. Then
-            write splitTotal and validatePeople, read `people` in readForm, and
-            pass people plus the share to renderReceipt as extra arguments.
+            Approach: start with the HTML field so the preview shows it. Then write splitTotal and
+            validatePeople, read `people` in readForm, and pass people plus the share to
+            renderReceipt as extra arguments.
         - level: 3
-          message: |-
+          message: >-
             Implement:
+
             ```js
+
             export function splitTotal(total, people) {
               return Math.round((total / people) * 100) / 100;
             }
+
             ```
-            and `Number.isInteger(people) && people >= 1` for validatePeople. In renderReceipt, push a third <p id="per-person"> only when people > 1.
-      reward: {xp: 45}
-      runtime: *domRuntime
+
+            and `Number.isInteger(people) && people >= 1` for validatePeople. In renderReceipt, push
+            a third <p id="per-person"> only when people > 1.
+      reward:
+        xp: 45
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: true

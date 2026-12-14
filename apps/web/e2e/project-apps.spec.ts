@@ -41,7 +41,7 @@ async function openSolved(page: Page, fixture: Fixture): Promise<FrameLocator> {
   }
   // Init scripts also run in the sandboxed preview frame, where storage is (correctly) blocked.
   await page.addInitScript(([key, value]) => { if (window === window.top) localStorage.setItem(key, value) }, [`code-trainer:project-draft:v1:${fixture.project.id}`, JSON.stringify(snapshot)] as const)
-  await page.goto(`/projects/v2/${fixture.project.id}`)
+  await page.goto(`/projects/v2/${fixture.project.id}/workspace`)
   await expect(page.locator('.project-preview__status')).toHaveText('Up to date')
   return page.frameLocator('.project-preview__frame')
 }
@@ -212,11 +212,11 @@ test.describe('solved applications in the real preview', () => {
       // Every authored milestone remains intact, with cumulative files unchanged.
       const checkedFixture = loadFixture(scenario.id)
       for (const [index, milestone] of checkedFixture.project.milestones.entries()) {
-        await page.locator('.project-step').nth(index).click()
+        await page.getByRole('combobox', { name: 'Choose milestone' }).selectOption(String(index))
         await expect(page.locator('.project-guide > .project-guide__title')).toHaveText(milestone.title)
         const challenge = checkedFixture.challenges[milestone.challengeId] as { instruction: string }
         await expect(page.locator('.project-guide .problem-instruction')).toHaveText(challenge.instruction.replace(/`/g, ''))
-        await expect(page.locator('.project-requirements li')).toHaveText(milestone.requirements.map((text) => text.replace(/`/g, '')))
+        await expect(page.getByRole('region', { name: 'Requirements' }).locator('li')).toHaveText(milestone.requirements.map((text) => text.replace(/`/g, '')))
       }
       const saved = await page.evaluate((id) => JSON.parse(localStorage.getItem(`code-trainer:project-draft:v1:${id}`) ?? '{}'), checkedFixture.project.id)
       expect(saved.files).toEqual(checkedFixture.finalFiles)
@@ -232,12 +232,9 @@ test('simulated server data survives collapsing and expanding the workspace', as
   await app.locator('#book-author').fill('A Learner')
   await app.getByRole('button', { name: 'Add book' }).click()
   await expect(app.locator('#books')).toContainText('Keep this book')
-  await page.getByRole('button', { name: 'Hide preview', exact: true }).click()
-  await page.getByRole('button', { name: 'Expand editor', exact: true }).click()
-  await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Show preview', exact: true }).click()
-  await page.getByRole('button', { name: 'Expand workspace', exact: true }).click()
-  await page.keyboard.press('Escape')
+  await page.getByRole('combobox', { name: 'Preview', exact: true }).selectOption('hidden')
+  await page.getByRole('combobox', { name: 'Preview', exact: true }).selectOption('full')
+  await page.getByRole('combobox', { name: 'Preview', exact: true }).selectOption('docked')
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('tab', { name: 'Preview', exact: true }).click()
   await expect(app.locator('#books')).toContainText('Keep this book')

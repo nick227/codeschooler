@@ -8,7 +8,11 @@ import type {
   InterviewProblem,
   QuizSet,
   Question,
+  KnowledgeLesson,
+  KnowledgeLibrary,
+  KnowledgeAsset,
 } from '@code-trainer/content-schema'
+import { lessonQuestionIds } from '@code-trainer/content-schema'
 import {
   loadSkills,
   loadAllTracks,
@@ -16,8 +20,12 @@ import {
   loadAllProjects,
   loadAllInterviewProblems,
   loadAllQuizSets,
+  loadAllKnowledgeLessons,
+  loadKnowledgeLibrary,
+  loadKnowledgeAssets,
 } from './loader'
 import type { ContentRepository } from './repository'
+import { cumulativeSolutionFiles } from './projectApplications'
 import { YamlContentRepository } from './yaml-repository'
 
 export type ContentMode = 'learn' | 'projects' | 'interview' | 'knowledge'
@@ -38,7 +46,16 @@ export interface PublicModeItem {
   mode?: 'practice' | 'checkpoint' | 'interview-review'
   purpose?: 'knowledge' | 'concept-check'
   /** Projects V2 application catalog fields */
-  kind?: 'application' | 'legacy'
+  /** Projects: application or legacy. Knowledge: lesson (a taught page) or omitted for a practice set. */
+  kind?: 'application' | 'legacy' | 'lesson'
+  /** Knowledge lessons: estimated minutes to read. */
+  readingMinutes?: number
+  /** Knowledge lessons: how much the reader is assumed to know. */
+  level?: 'beginner' | 'intermediate' | 'advanced'
+  /** Knowledge lessons: the library topic that groups them inside a subject. */
+  lessonTopic?: { id: string; title: string }
+  /** Knowledge lessons: section titles, so a catalog can name where a reader stopped. */
+  sections?: Array<{ id: string; title: string }>
   technologies?: string[]
   milestoneCount?: number
   milestoneChallengeIds?: string[]
@@ -73,6 +90,9 @@ let cache: {
   projects: Project[]
   interviewProblems: InterviewProblem[]
   quizSets: QuizSet[]
+  knowledgeLessons: KnowledgeLesson[]
+  knowledgeLibrary: KnowledgeLibrary
+  knowledgeAssets: KnowledgeAsset[]
 } | null = null
 
 function getCache() {
@@ -84,6 +104,9 @@ function getCache() {
       projects: loadAllProjects(),
       interviewProblems: loadAllInterviewProblems(),
       quizSets: loadAllQuizSets(),
+      knowledgeLessons: loadAllKnowledgeLessons(),
+      knowledgeLibrary: loadKnowledgeLibrary(),
+      knowledgeAssets: loadKnowledgeAssets(),
     }
   }
   return cache
@@ -179,6 +202,9 @@ export function getProjectPublic(id: string) {
           buildSummary: application.buildSummary,
           outcomes: application.outcomes,
           files: application.files ?? [],
+          previewFiles: project.milestones.length > 0
+            ? cumulativeSolutionFiles(project, project.milestones.length - 1).filter((file) => !file.path.startsWith('/__checks__/'))
+            : (application.files ?? []),
           checkFiles: application.checkFiles ?? [],
           entry: application.entry,
           runtime: application.runtime,
@@ -231,7 +257,7 @@ export function getQuestionPrivate(id: string): { quizSet: QuizSet; question: Qu
   return undefined
 }
 
-function toPublicQuestion(question: Question): PublicQuestion {
+export function toPublicQuestion(question: Question): PublicQuestion {
   const { answer: _answer, ...publicQuestion } = question
   return publicQuestion
 }
@@ -240,6 +266,60 @@ export function getQuizSetPublic(id: string): PublicQuizSet | undefined {
   const quiz = getQuizSet(id)
   if (!quiz) return undefined
   return { ...quiz, questions: quiz.questions.map(toPublicQuestion) }
+}
+
+/** Lessons, the library structure and visual assets (docs/33). Built into public views by ./knowledge. */
+export function knowledgeContent() {
+  const { knowledgeLessons, knowledgeLibrary, knowledgeAssets } = getCache()
+  return { lessons: knowledgeLessons, library: knowledgeLibrary, assets: knowledgeAssets }
+}
+
+/** Lessons a learner can open: everything except drafts. */
+export function listKnowledgeLessons(): KnowledgeLesson[] {
+  return getCache().knowledgeLessons.filter((lesson) => lesson.status !== 'draft')
+}
+
+export function getKnowledgeLesson(id: string): KnowledgeLesson | undefined {
+  return listKnowledgeLessons().find((lesson) => lesson.id === id)
+}
+
+/** Quiz sets whose every question is taught by some lesson; the catalog lists the lesson instead. */
+function quizSetIdsFoldedIntoLessons(): Set<string> {
+  const taught = new Set(listKnowledgeLessons().flatMap(lessonQuestionIds))
+  return new Set(getCache().quizSets
+    .filter((quiz) => quiz.purpose === 'knowledge' && quiz.questions.every((question) => taught.has(question.id)))
+    .map((quiz) => quiz.id))
+}
+
+/** Lessons in library order: subject, then topic, then the topic's lesson order. */
+function lessonsInLibraryOrder(): Array<{ lesson: KnowledgeLesson; subjectId: string; topic: { id: string; title: string } }> {
+  const lessons = new Map(listKnowledgeLessons().map((lesson) => [lesson.id, lesson]))
+  return getCache().knowledgeLibrary.subjects.flatMap((subject) => subject.topics.flatMap((topic) =>
+    topic.lessons.flatMap((lessonId) => {
+      const lesson = lessons.get(lessonId)
+      return lesson ? [{ lesson, subjectId: subject.id, topic: { id: topic.id, title: topic.title } }] : []
+    })))
+}
+
+/** Words a reader reads, at about 200 a minute, plus half a minute for each example or visual. */
+export function readingMinutes(lesson: KnowledgeLesson): number {
+  const words = (value: string) => value.split(/\s+/).filter(Boolean).length
+  let count = words(lesson.summary)
+  let pauses = 0
+  for (const block of lesson.sections.flatMap((section) => section.blocks)) {
+    switch (block.kind) {
+      case 'prose': case 'heading': count += words(block.text); break
+      case 'callout': count += words(block.title) + words(block.text); break
+      case 'terms': count += block.items.reduce((sum, item) => sum + words(item.term) + words(item.definition), 0); break
+      case 'comparison': count += block.items.reduce((sum, item) => sum + words(item.summary) + item.points.reduce((s2, point) => s2 + words(point), 0), 0); pauses += 1; break
+      case 'example': count += words(block.walkthrough); pauses += 1; break
+      case 'check': break
+      default: pauses += 1
+    }
+  }
+  for (const misconception of lesson.misconceptions) count += words(misconception.belief) + words(misconception.reality) + words(misconception.fix)
+  for (const takeaway of lesson.takeaways) count += words(takeaway)
+  return Math.max(1, Math.ceil(count / 200 + pauses / 2))
 }
 
 export function listModeItems(mode: ContentMode): PublicModeCatalog {
@@ -294,11 +374,26 @@ export function listModeItems(mode: ContentMode): PublicModeCatalog {
       })),
     }
   }
+  const folded = quizSetIdsFoldedIntoLessons()
   return {
     mode,
     title: 'Knowledge',
-    description: 'Test and reinforce core software concepts with targeted practice sets.',
-    items: getCache().quizSets.map((quiz) => {
+    description: 'Study core software concepts, then reinforce them with practice.',
+    items: [
+      ...lessonsInLibraryOrder().map(({ lesson, subjectId, topic }) => ({
+        id: lesson.id,
+        title: lesson.title,
+        summary: lesson.summary,
+        kind: 'lesson' as const,
+        skills: lesson.skills,
+        technologies: lesson.technologies,
+        readingMinutes: readingMinutes(lesson),
+        level: lesson.difficulty,
+        lessonTopic: topic,
+        sections: lesson.sections.map((section) => ({ id: section.id, title: section.title })),
+        topic: subjectId,
+      })),
+      ...getCache().quizSets.filter((quiz) => !folded.has(quiz.id)).map((quiz) => {
       const skills = [...new Set(quiz.questions.flatMap((question) => question.skills))]
       return {
         id: quiz.id,
@@ -310,6 +405,7 @@ export function listModeItems(mode: ContentMode): PublicModeCatalog {
         topic: quiz.category,
       }
     }),
+    ],
   }
 }
 

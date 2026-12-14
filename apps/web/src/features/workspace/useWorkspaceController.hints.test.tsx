@@ -189,4 +189,32 @@ describe('useWorkspaceController hints', () => {
     expect(result.current.state.hintLevel).toBe(0)
     expect(result.current.state.teaching?.kind).toBe('complete')
   })
+  it('reveals directly, leaves the draft unchanged, and remembers assistance after reopening', async () => {
+    mutateHint.mockResolvedValueOnce({ level: 4, message: 'Worked solution\n\n```js\nconst score = 10\n```' })
+    const first = renderHook(() => useWorkspaceController(challenge))
+    act(() => first.result.current.changeSource('// my draft'))
+    await act(async () => { await first.result.current.requestHint(true) })
+    expect(mutateHint).toHaveBeenCalledWith(expect.objectContaining({ previousHintLevel: 0, userRequestedReveal: true }))
+    expect(first.result.current.state.source).toBe('// my draft')
+    expect(first.result.current.state.hintLevel).toBe(4)
+    first.unmount()
+    const second = renderHook(() => useWorkspaceController(challenge))
+    expect(second.result.current.state.hintLevel).toBe(4)
+    expect(second.result.current.state.hintsUsed).toBe(1)
+    await act(async () => { await second.result.current.requestHint(true) })
+    expect(mutateHint).toHaveBeenCalledTimes(1)
+  })
+
+  it('allows solution study after completion without revoking completion', async () => {
+    mockCheckChallenge.mockResolvedValueOnce({ execution: { success: true, logs: [], durationMs: 1, probes: {} }, outcomes: challenge.checks.map((check) => ({ check, status: 'passed', passed: true, label: 'ok' })), checksPassed: true, complete: true })
+    mutateHint.mockResolvedValueOnce({ level: 4, message: 'The complete implementation.' })
+    const { result } = renderHook(() => useWorkspaceController(challenge))
+    await act(async () => { result.current.changeSource('const score = 10'); await result.current.check() })
+    const completion = result.current.state.completion
+    await act(async () => { await result.current.requestHint(true) })
+    expect(result.current.state.phase).toBe('complete')
+    expect(result.current.state.completion).toEqual(completion)
+    expect(result.current.state.hints[0]?.level).toBe(4)
+  })
+
 })

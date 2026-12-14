@@ -1,8 +1,8 @@
 id: async-advanced-review
-revision: 1
+revision: 2
 category: javascript.async
-title: Async Advanced Review
-description: Check then-chains, Promise.all, and await error fallbacks.
+title: "Async Advanced Review"
+description: "Check then-chains, Promise.all, and await error fallbacks."
 mode: practice
 purpose: knowledge
 questions:
@@ -12,39 +12,50 @@ questions:
     prompt: "`promise.then((value) => value + 1)` returns..."
     skills: [javascript.promises]
     options:
-      - {id: next, label: A new Promise that resolves to the transformed value}
-      - {id: num, label: The number value + 1 immediately as a plain number}
-      - {id: void, label: undefined always}
+      - {id: num, label: "The number value + 1, available immediately"}
+      - {id: next, label: "A new Promise that resolves to value + 1"}
+      - {id: void, label: "The same promise object, now holding value + 1"}
     answer:
       correctOptionIds: [next]
-      explanation: then always returns a Promise so async work can keep chaining.
+      explanation: >-
+        then always returns a new promise. Whatever its callback returns becomes that promise's value,
+        which is what makes chains like fetch().then(parse).then(render) work. The value is never
+        available synchronously, and the original promise is not changed.
 
   - id: async-all-002
-    revision: 1
+    revision: 2
     type: true-false
-    prompt: "`Promise.all([p1, p2])` fulfills with an array of results when every input promise fulfills."
+    prompt: >-
+      `Promise.all([p1, p2])` waits for both promises to settle and then reports each result, even if
+      one of them rejects.
     skills: [javascript.promises, javascript.async_composition]
     answer:
-      value: true
-      explanation: all waits for every promise; one rejection rejects the combined promise.
+      value: false
+      explanation: >-
+        Promise.all rejects as soon as any input rejects, and you lose the other results. When you need
+        every outcome, successes and failures alike, use Promise.allSettled, which resolves to an array
+        of { status, value } or { status, reason } objects.
 
   - id: async-safe-003
     revision: 1
     type: multiple-choice
-    prompt: Wrapping `await promise` in try/catch is useful because...
+    prompt: "Wrapping `await promise` in try/catch is useful because..."
     skills: [javascript.async_await, javascript.error_handling]
     options:
-      - {id: fallback, label: Rejected promises can be handled locally with a fallback}
-      - {id: faster, label: It makes every Promise resolve twice as fast}
-      - {id: sync, label: It turns async code into blocking CPU loops}
+      - {id: fallback, label: "A rejection is thrown at the await, where catch can handle it"}
+      - {id: faster, label: "It makes the awaited promise resolve sooner"}
+      - {id: sync, label: "It prevents the promise from ever rejecting"}
     answer:
       correctOptionIds: [fallback]
-      explanation: await rethrows rejections into the surrounding async function.
+      explanation: >-
+        await turns a rejected promise into an exception thrown at that line. A surrounding try/catch
+        can then log it, show a message, or return a fallback value. Without it, the async function's
+        own promise rejects and the error goes to the caller, or becomes an unhandled rejection.
 
   - id: async-reject-004
     revision: 1
     type: predict-output
-    prompt: What does this print?
+    prompt: "What does this print?"
     code:
       language: javascript
       source: |-
@@ -58,9 +69,11 @@ questions:
         })();
     skills: [javascript.async_await, javascript.error_handling]
     options:
-      - {id: nope, label: nope}
-      - {id: ok, label: ok}
-      - {id: both, label: ok then nope}
+      - {id: ok, label: "ok"}
+      - {id: both, label: "ok, then nope"}
+      - {id: nope, label: "nope"}
     answer:
       correctOptionIds: [nope]
-      explanation: The rejected promise jumps to catch, so only nope is logged.
+      explanation: >-
+        The rejected promise throws at the await, so execution jumps straight to catch and the
+        console.log("ok") line never runs. Only "nope" is printed.

@@ -1,75 +1,99 @@
 id: interview-graph-list-tree-dp-review
-revision: 1
+revision: 2
 category: algorithms.patterns
-title: Regions, Random Lists, Trees & LCS Review
+title: "Regions, Random Lists, Trees & LCS Review"
 description: >-
-  Reinforce surrounded regions, random-list cloning, subtree checks, max path
-  sum, LCS, and matrix binary search.
+  Reinforce surrounded regions, random-list cloning, subtree checks, max path sum, LCS, and matrix
+  binary search.
 mode: practice
 purpose: knowledge
 questions:
   - id: glt-surr-001
     revision: 1
     type: multiple-choice
-    prompt: Surrounded Regions flips interior 'O's only after...
+    prompt: "Surrounded Regions flips interior 'O's only after..."
     skills: [javascript.algorithms_dfs]
     options:
-      - {id: border, label: Marking all 'O' components connected to the border as safe}
-      - {id: all, label: Flipping every 'O' on the first pass including borders}
-      - {id: diag, label: Checking only diagonal neighbors for enclosure}
+      - {id: border, label: "Marking every 'O' region connected to the border as safe"}
+      - {id: all, label: "Flipping every 'O' that has at least one 'X' neighbour"}
+      - {id: diag, label: "Counting the 'X' cells around each 'O' region"}
     answer:
       correctOptionIds: [border]
-      explanation: Border-connected 'O's can never be fully surrounded.
+      explanation: >-
+        A region touching the border can never be fully surrounded. Start a search from every border 'O'
+        to mark the safe cells, then flip every unmarked 'O' to 'X' and restore the safe ones. Searching
+        inward from each 'O' instead is slower and harder to get right.
 
   - id: glt-copy-002
     revision: 1
     type: true-false
-    prompt: Copying a list with random pointers needs a Map from original nodes to clones so random edges can be rewritten to cloned targets.
+    prompt: >-
+      Copying a list with random pointers needs a Map from original nodes to clones so random edges
+      can be rewritten to cloned targets.
     skills: [javascript.linked_lists, javascript.maps]
     answer:
       value: true
-      explanation: Without the Map, random would still point at original nodes.
+      explanation: >-
+        A random pointer can point forward to a node that has not been copied yet, or back to one that
+        has. Mapping each original node to its clone lets you wire clone.random = map.get(node.random)
+        once every node exists, so random edges never point back into the original list.
 
   - id: glt-sub-003
-    revision: 1
+    revision: 2
     type: true-false
-    prompt: isSubtree can DFS the host tree and run a full structural equality check against subRoot at each candidate node.
+    prompt: >-
+      isSubtree can return true at the first node of the main tree whose value equals subRoot's root
+      value.
     skills: [javascript.binary_trees, javascript.algorithms_dfs]
     answer:
-      value: true
-      explanation: Value match alone is not enough; shapes must match too.
+      value: false
+      explanation: >-
+        Matching root values is only a candidate: the two trees can still differ below. Run a full
+        sameTree comparison at each candidate node and continue the search if it fails.
 
   - id: glt-path-004
     revision: 1
     type: multiple-choice
-    prompt: In Binary Tree Maximum Path Sum, the value returned to a parent is...
+    prompt: "In Binary Tree Maximum Path Sum, the value returned to a parent is..."
     skills: [javascript.binary_trees, javascript.algorithms_dfs]
     options:
-      - {id: one, label: A one-sided gain (node plus at most one child direction)}
-      - {id: both, label: Always node plus both children, because parents need the bend}
-      - {id: leaf, label: Only leaf values}
+      - {id: both, label: "The node's value plus both children's best gains"}
+      - {id: one, label: "The node's value plus its better child gain (or 0)"}
+      - {id: leaf, label: "The best path sum found anywhere in that subtree"}
     answer:
       correctOptionIds: [one]
-      explanation: A parent path cannot reuse both child branches through this node.
+      explanation: >-
+        A path passing up through a node can use only one of its children, or it would fork. So return
+        node.val + max(0, left, right) to the parent. Separately, update a global best with node.val +
+        left + right, the path that bends at this node and is never passed upward.
 
   - id: glt-lcs-005
     revision: 1
     type: true-false
-    prompt: LCS DP increases by one on equal characters and otherwise takes max of dropping a character from either string.
+    prompt: >-
+      LCS DP increases by one on equal characters and otherwise takes max of dropping a character from
+      either string.
     skills: [javascript.algorithms_dp]
     answer:
       value: true
-      explanation: That is the standard optimal-substructure recurrence.
+      explanation: >-
+        If a[i] === b[j], the common subsequence extends: dp[i][j] = dp[i−1][j−1] + 1. If not, one of
+        the two characters is not used: dp[i][j] = max(dp[i−1][j], dp[i][j−1]). The table is O(m × n),
+        and keeping only the previous row reduces memory to O(n).
 
   - id: glt-mat-006
     revision: 1
     type: multiple-choice
-    prompt: Search a 2D Matrix can binary search a flat index mid because...
+    prompt: "Search a 2D Matrix can binary search a flat index mid because..."
     skills: [javascript.algorithms_binary_search]
     options:
-      - {id: order, label: Row-major order of the matrix is globally sorted under the problem constraints}
-      - {id: rand, label: Matrix entries are random so any mid works}
-      - {id: col, label: Only the first column is sorted}
+      - {id: order, label: "Read row by row, the whole matrix is one sorted list"}
+      - {id: rand, label: "Each row is sorted, so any single row can be searched"}
+      - {id: col, label: "The first column is sorted, which locates the row"}
     answer:
       correctOptionIds: [order]
-      explanation: Mapping mid to (mid/n, mid%n) preserves sorted order.
+      explanation: >-
+        This problem guarantees that each row's first value is greater than the previous row's last, so
+        the matrix flattened in row order is sorted. Binary search index mid over 0..m·n − 1 and read
+        matrix[Math.floor(mid / n)][mid % n]. Without that guarantee, use the staircase search from a
+        corner.

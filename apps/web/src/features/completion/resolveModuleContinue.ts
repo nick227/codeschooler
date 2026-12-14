@@ -41,7 +41,7 @@ export function modeCompletePath(mode: CatalogMode, itemId: string) {
 }
 
 export function modeItemWorkspacePath(mode: CatalogMode, item: { id: string; challengeId?: string; kind?: string }) {
-  if (mode === 'knowledge') return `/knowledge/quiz/${item.id}`
+  if (mode === 'knowledge') return item.kind === 'lesson' ? `/knowledge/lessons/${item.id}` : `/knowledge/quiz/${item.id}`
   // Every project is a multi-file application opened in the Projects workspace.
   if (mode === 'project') return `/projects/v2/${item.id}`
   return `/${modeRouteBase(mode)}/${item.challengeId ?? item.id}`

@@ -1,63 +1,88 @@
 id: loops-iteration-review
-revision: 1
+revision: 2
 category: javascript.control_flow
-title: Loops & Iteration Review
-description: Check for/while patterns, break, continue, and accumulators.
+title: "Loops & Iteration Review"
+description: "Check for/while patterns, break, continue, and accumulators."
 mode: practice
 purpose: knowledge
 questions:
   - id: loops-for-001
-    revision: 1
+    revision: 2
     type: predict-output
-    prompt: What does this print?
+    prompt: "What does this print?"
     code:
       language: javascript
       source: |-
         let total = 0;
-        for (let i = 1; i <= 3; i++) {
+        for (let i = 1; i < 3; i++) {
           total += i;
         }
         console.log(total);
     skills: [javascript.loops, javascript.arithmetic]
     options:
-      - {id: six, label: "6"}
       - {id: three, label: "3"}
+      - {id: six, label: "6"}
       - {id: four, label: "4"}
     answer:
-      correctOptionIds: [six]
-      explanation: The loop adds 1 + 2 + 3 into total.
+      correctOptionIds: [three]
+      explanation: >-
+        i < 3 runs the loop for i = 1 and i = 2 only, so the total is 1 + 2 = 3. With i <= 3 it would
+        also add 3 and print 6. Checking the first and last values of the counter is the quickest way to
+        catch off-by-one errors.
 
   - id: loops-break-002
     revision: 1
-    type: multiple-choice
-    prompt: What does `break` do inside a loop?
+    type: predict-output
+    prompt: "What does this print?"
+    code:
+      language: javascript
+      source: |-
+        for (const n of [1, 2, 3, 4]) {
+          if (n === 3) break;
+          console.log(n);
+        }
     skills: [javascript.loops]
     options:
-      - {id: exit, label: Exit the loop immediately}
-      - {id: skip, label: Skip only the current iteration and keep looping}
-      - {id: restart, label: Restart the loop from the first index}
+      - {id: skip, label: "1, 2, 4"}
+      - {id: exit, label: "1, 2"}
+      - {id: restart, label: "1, 2, 3"}
     answer:
       correctOptionIds: [exit]
-      explanation: break stops the loop; continue skips to the next iteration.
+      explanation: >-
+        break ends the whole loop as soon as n is 3, so 3 and 4 are never printed. continue would skip
+        only 3 and go on to print 4. break is how you stop searching once you have found what you need.
 
   - id: loops-continue-003
-    revision: 1
+    revision: 2
     type: true-false
-    prompt: "`continue` skips the rest of the current iteration and moves to the next one."
+    prompt: "`continue` inside a loop ends the loop entirely, exactly like `break`."
     skills: [javascript.loops]
     answer:
-      value: true
-      explanation: That is how you ignore selected values without leaving the loop.
+      value: false
+      explanation: >-
+        continue ends only the current iteration and jumps to the next one, while break leaves the loop
+        altogether. For example, continue can skip invalid entries while the rest of the list is still
+        processed.
 
   - id: loops-forof-004
-    revision: 1
-    type: multiple-choice
-    prompt: "`for...of` is best when you want to..."
+    revision: 2
+    type: predict-output
+    prompt: "What does this print?"
+    code:
+      language: javascript
+      source: |-
+        const pets = ["cat", "dog"];
+        for (const p in pets) {
+          console.log(p);
+        }
     skills: [javascript.loops, javascript.arrays]
     options:
-      - {id: values, label: Visit each value in an iterable like an array}
-      - {id: keys, label: Visit only object prototype keys}
-      - {id: async, label: Automatically await every Promise}
+      - {id: values, label: "cat, dog"}
+      - {id: keys, label: "0, 1"}
+      - {id: async, label: "undefined, undefined"}
     answer:
-      correctOptionIds: [values]
-      explanation: for...of walks values; for...in walks keys.
+      correctOptionIds: [keys]
+      explanation: >-
+        for...in iterates over keys, which for an array are the index strings "0" and "1". To get the
+        values cat and dog, use for...of. Mixing the two up is common, and for...in also visits
+        inherited enumerable properties, so avoid it for arrays.

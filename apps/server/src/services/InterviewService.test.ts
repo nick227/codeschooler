@@ -199,7 +199,7 @@ describe('reopened interviews after the code presentation migration', () => {
 
     const [knowledge, debounce] = review.steps
     expect(knowledge!.item.interviewer).toBe('What does this print?')
-    expect(knowledge!.item.code?.source).toBe('function add(a, b) {\n  return a + b;\n}\nconsole.log(add(2, 3));')
+    expect(knowledge!.item.code?.source).toBe('function add(a, b) {\n  return a + b;\n}\nconsole.log(add("2", 3));')
     expect(knowledge!.item.question).not.toHaveProperty('code')
     for (const step of review.steps) {
       // Content kept its revision, so the saved answer is judged against the same question.
@@ -207,7 +207,7 @@ describe('reopened interviews after the code presentation migration', () => {
       expect(step.evaluation.result).toBe('correct')
       expect(chosenLabels(step.item, step.response!.answer)).toBe(step.evaluation.coach!.correctAnswer!.join('; '))
     }
-    expect(chosenLabels(knowledge!.item, knowledge!.response!.answer)).toBe('5')
+    expect(chosenLabels(knowledge!.item, knowledge!.response!.answer)).toBe('23')
     expect(chosenLabels(debounce!.item, debounce!.response!.answer)).toMatch(/^```js\nlet timer\nreturn \(\.\.\.args\) => \{/)
     expect(review.transcript).toEqual(transcript)
   })

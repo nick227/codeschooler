@@ -1,55 +1,73 @@
 id: dom-browser-review
-revision: 1
+revision: 2
 category: dom.manipulation
-title: DOM & Browser Review
-description: Check element creation, text updates, and click handlers.
+title: "DOM & Browser Review"
+description: "Check element creation, text updates, and click handlers."
 mode: practice
 purpose: knowledge
 questions:
   - id: dom-create-001
     revision: 1
     type: multiple-choice
-    prompt: Which call creates a new paragraph element?
+    prompt: "Which call creates a new paragraph element?"
     skills: [javascript.dom_selection]
     options:
-      - {id: create, label: 'document.createElement("p")'}
-      - {id: get, label: 'document.getElementById("p")'}
-      - {id: query, label: 'document.querySelectorAll("p")'}
+      - {id: create, label: "document.createElement(\"p\")"}
+      - {id: get, label: "document.getElementById(\"p\")"}
+      - {id: query, label: "document.querySelector(\"p\")"}
     answer:
       correctOptionIds: [create]
-      explanation: createElement builds a new node; getElementById finds an existing one.
+      explanation: >-
+        createElement builds a brand-new, detached element. getElementById and querySelector only find
+        elements that already exist in the page, and both return null when nothing matches, a frequent
+        cause of "Cannot read properties of null" errors.
 
   - id: dom-append-002
-    revision: 1
+    revision: 2
     type: true-false
-    prompt: After creating an element you usually need to append it to a parent before it appears in the page.
+    prompt: >-
+      `document.createElement("li")` immediately adds the new item to the page, at the end of the
+      body.
     skills: [javascript.dom_selection]
     answer:
-      value: true
-      explanation: Detached nodes are not visible until inserted into the document tree.
+      value: false
+      explanation: >-
+        A created element is detached: it exists in memory but is not part of the document until you
+        insert it, for example with list.append(item). Building a node, setting its text and attributes,
+        and then inserting it once is also cheaper than changing an element that is already on screen.
 
   - id: dom-text-003
-    revision: 1
+    revision: 2
     type: multiple-choice
-    prompt: Setting `element.textContent = "Hi"` will...
+    prompt: >-
+      A comment form shows user input with `div.innerHTML = comment`. Why is `div.textContent =
+      comment` the safer choice?
     skills: [javascript.dom_selection, javascript.strings]
     options:
-      - {id: text, label: Replace the element's text with Hi}
-      - {id: attr, label: Create a new id attribute named Hi}
-      - {id: css, label: Change only the CSS color}
+      - {id: attr, label: "textContent is faster but otherwise behaves exactly the same"}
+      - {id: css, label: "innerHTML cannot display line breaks or spaces"}
+      - {id: text, label: "textContent shows markup as plain text, so it never runs"}
     answer:
       correctOptionIds: [text]
-      explanation: textContent updates the rendered text node content.
+      explanation: >-
+        innerHTML parses its value as HTML, so a comment containing <img src=x onerror="steal()"> runs
+        the attacker's script, which is a cross-site scripting (XSS) hole. textContent sets the value as
+        literal text, so the markup appears as characters on screen. Use textContent for anything that
+        comes from users.
 
   - id: dom-click-004
-    revision: 1
+    revision: 2
     type: multiple-choice
-    prompt: 'button.addEventListener("click", handler) registers a function that runs when...'
+    prompt: >-
+      Why does `button.addEventListener("click", handleClick())` fail to respond to clicks?
     skills: [javascript.dom_events]
     options:
-      - {id: click, label: The button is clicked}
-      - {id: load, label: The page finishes loading only}
-      - {id: hover, label: The mouse moves anywhere on the page}
+      - {id: click, label: "The parentheses call handleClick right away and register its return value, usually undefined"}
+      - {id: load, label: "\"click\" must be written \"onclick\""}
+      - {id: hover, label: "Listeners can only be added after the button is clicked once"}
     answer:
       correctOptionIds: [click]
-      explanation: The first argument names the event type to listen for.
+      explanation: >-
+        addEventListener expects a function to call later. handleClick() runs immediately, during setup,
+        and passes its result instead. Pass the function itself, handleClick, or wrap it in a function
+        when you need arguments: () => handleClick(id).

@@ -13,6 +13,6 @@ export type {
 } from './evaluate'
 export { checkChallenge, checkProject, runChallenge, runProgram } from './run'
 export type { ChallengeCheckResult, ChallengeRunResult, CheckContext } from './run'
-export { matchQuestionAnswer, correctAnswerLabels, keyPointCoverage } from './questions'
+export { matchQuestionAnswer, correctAnswerLabels, expectedSelection, answerFeedback, keyPointCoverage } from './questions'
 export { matchFactualAnswer, normalizeFactual, type FactualJudgment, type FactualOutcome } from './factual'
 export type { KeyPointLike } from './questions'

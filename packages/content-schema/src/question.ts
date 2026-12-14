@@ -10,10 +10,23 @@ const QuestionBaseShape = {
   code: CodeSnippetSchema.optional(),
 }
 
+/**
+ * Strict, so a label truncated by an unquoted comma in a YAML flow mapping
+ * (`{id: a, label: Finds mid, reverses}` leaves a stray `reverses` key) fails
+ * validation instead of silently losing the rest of the label.
+ */
 export const QuestionOptionSchema = z.object({
   id: z.string().min(1),
   label: z.string().min(1),
-})
+}).strict()
+
+/**
+ * Answer-specific teaching, revealed with the result: why this choice is right
+ * or what it gets wrong. Keyed like a selection: option ids for choices,
+ * 'true'/'false' for true-false, left ids (one note per row) for matching.
+ * It lives inside `answer`, so learner-safe projections never carry it.
+ */
+const AnswerFeedbackSchema = z.record(z.string().min(1), z.string().min(1)).optional()
 
 function questionVariants<Base extends z.ZodRawShape>(base: Base) {
   return [
@@ -30,12 +43,13 @@ function questionVariants<Base extends z.ZodRawShape>(base: Base) {
       answer: z.object({
         correctOptionIds: z.array(z.string().min(1)).min(1),
         explanation: z.string().min(1),
+        feedback: AnswerFeedbackSchema,
       }),
     }),
     z.object({
       ...base,
       type: z.literal('true-false'),
-      answer: z.object({ value: z.boolean(), explanation: z.string().min(1) }),
+      answer: z.object({ value: z.boolean(), explanation: z.string().min(1), feedback: AnswerFeedbackSchema }),
     }),
     z.object({
       ...base,
@@ -51,6 +65,7 @@ function questionVariants<Base extends z.ZodRawShape>(base: Base) {
       answer: z.object({
         pairs: z.array(z.object({ leftId: z.string().min(1), rightId: z.string().min(1) })).min(2),
         explanation: z.string().min(1),
+        feedback: AnswerFeedbackSchema,
       }),
     }),
   ] as const

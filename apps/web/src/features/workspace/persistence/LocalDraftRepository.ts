@@ -57,6 +57,21 @@ function id(): string {
 }
 
 export const localDraftRepository = {
+  loadStudyHints(challengeId: string, revision: number): Array<{ level: number; message: string }> {
+    try {
+      const saved = JSON.parse(localStorage.getItem(`code-trainer:study:v1:${challengeId}:${revision}`) ?? 'null')
+      return Array.isArray(saved?.hints)
+        ? saved.hints.filter((hint: { level?: unknown; message?: unknown }) => typeof hint.level === 'number' && hint.level >= 1 && hint.level <= 4 && typeof hint.message === 'string')
+        : []
+    } catch { return [] }
+  },
+  saveStudyHints(challengeId: string, revision: number, hints: Array<{ level: number; message: string }>): void {
+    try {
+      const key = `code-trainer:study:v1:${challengeId}:${revision}`
+      const previous = JSON.parse(localStorage.getItem(key) ?? 'null')
+      localStorage.setItem(key, JSON.stringify({ hints, solutionViewedAt: previous?.solutionViewedAt ?? (hints.some((hint) => hint.level === 4) ? new Date().toISOString() : undefined) }))
+    } catch { /* Studying remains available when storage is unavailable. */ }
+  },
   load(challengeId: string): SavedDraft | null {
     try {
       const raw = localStorage.getItem(`${PREFIX}${challengeId}`)

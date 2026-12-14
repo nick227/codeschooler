@@ -1,55 +1,72 @@
 id: dp-trees-greedy-review
 revision: 1
 category: algorithms.patterns
-title: DP, Trees & Greedy Review
-description: Check coin change, word break, LCA, diameter, and jump game ideas.
+title: "DP, Trees & Greedy Review"
+description: "Check coin change, word break, LCA, diameter, and jump game ideas."
 mode: practice
 purpose: knowledge
 questions:
   - id: dp-coin-001
     revision: 1
     type: multiple-choice
-    prompt: Coin Change DP stores at each amount...
+    prompt: "Coin Change DP stores at each amount..."
     skills: [javascript.algorithms_dp]
     options:
-      - {id: min, label: The fewest coins needed to make that exact amount}
-      - {id: all, label: Every permutation of coins in lexicographic order}
-      - {id: max, label: The largest single coin less than the amount}
+      - {id: min, label: "The fewest coins that add up to exactly that amount"}
+      - {id: all, label: "The number of different ways to make that amount"}
+      - {id: max, label: "The largest coin that fits into that amount"}
     answer:
       correctOptionIds: [min]
-      explanation: Each sub-amount reuses smaller optimal answers.
+      explanation: >-
+        For the "fewest coins" version, dp[a] = 1 + min(dp[a − coin]) over the coins that fit, starting
+        from dp[0] = 0. Counting the ways is a different problem (Coin Change II) that sums instead of
+        taking the minimum. Always taking the largest coin fails for coins [1, 3, 4] and amount 6:
+        greedy uses 4 + 1 + 1, but 3 + 3 is better.
 
   - id: dp-word-002
     revision: 1
     type: true-false
-    prompt: Word Break can mark a prefix as segmented when some earlier segmented prefix plus a dictionary word forms the longer prefix.
+    prompt: >-
+      Word Break can mark a prefix as segmented when some earlier segmented prefix plus a dictionary
+      word forms the longer prefix.
     skills: [javascript.algorithms_dp]
     answer:
       value: true
-      explanation: That transition is the classic boolean DP recurrence.
+      explanation: >-
+        dp[i] means the first i characters can be split into dictionary words. dp[i] is true if some j <
+        i has dp[j] true and s.slice(j, i) is a word. dp[0] is true, because an empty prefix needs no
+        words, and the answer is dp[s.length].
 
   - id: tree-lca-003
     revision: 1
     type: multiple-choice
-    prompt: In a binary tree LCA recursion, returning a non-null node from both left and right means...
+    prompt: >-
+      In a binary tree LCA recursion, returning a non-null node from both left and right means...
     skills: [javascript.binary_trees]
     options:
-      - {id: split, label: The current root is the split point and therefore the LCA}
-      - {id: leaf, label: The tree has only one node}
-      - {id: cycle, label: The tree contains a cycle}
+      - {id: leaf, label: "One target is an ancestor of the other target"}
+      - {id: cycle, label: "Both targets are inside the left subtree only"}
+      - {id: split, label: "The targets are on opposite sides, so this node is the LCA"}
     answer:
       correctOptionIds: [split]
-      explanation: p and q were found in different subtrees, so their paths meet at root.
+      explanation: >-
+        Each recursive call returns the target it found, or null. If both the left and right calls
+        return a node, p and q sit on opposite sides, so their paths first meet at the current node. If
+        only one side returns a node, pass it up: either both targets are below it, or it is itself the
+        ancestor.
 
   - id: greedy-jump-004
     revision: 1
     type: multiple-choice
-    prompt: Jump Game's greedy scan tracks...
+    prompt: "Jump Game's greedy scan tracks..."
     skills: [javascript.algorithms_greedy]
     options:
-      - {id: far, label: The farthest index reachable so far}
-      - {id: sort, label: A sorted copy of jump lengths}
-      - {id: stack, label: A monotonic stack of indices}
+      - {id: far, label: "The farthest index reachable so far"}
+      - {id: sort, label: "The jump length at the current index only"}
+      - {id: stack, label: "The number of jumps taken so far"}
     answer:
       correctOptionIds: [far]
-      explanation: If the scan ever moves past that farthest reach, the end is impossible.
+      explanation: >-
+        Scan left to right, keeping farthest = max(farthest, i + nums[i]). If i ever passes farthest,
+        that index is unreachable and you can return false. Counting jumps belongs to Jump Game II,
+        which asks for the minimum number of jumps.

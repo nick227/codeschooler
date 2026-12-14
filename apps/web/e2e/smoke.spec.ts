@@ -48,7 +48,7 @@ test('visitor reaches the variables editor without signing in', async ({ page })
   await expect(page.getByRole('button', { name: /^submit$/i })).toBeVisible()
 })
 
-test('mobile keeps the goal, editor, symbols, and actions in document flow', async ({ browser }) => {
+test('mobile opens with the goal and offers a dedicated coding surface', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
   const page = await context.newPage()
   await mockCreateScoreRoutes(page)
@@ -56,6 +56,8 @@ test('mobile keeps the goal, editor, symbols, and actions in document flow', asy
   await page.goto('/learn/javascript-fundamentals/getting-started/js-create-variable-004')
   const goal = page.getByRole('complementary', { name: 'Activity guide' })
   await expect(goal).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'JavaScript code editor' })).not.toBeVisible()
+  await page.getByRole('tab', { name: 'Code', exact: true }).click()
   await expect(page.getByRole('textbox', { name: 'JavaScript code editor' })).toBeVisible()
   await expect(page.locator('.coding-row')).toBeVisible()
   await page.getByRole('button', { name: /^submit$/i }).scrollIntoViewIfNeeded()
@@ -185,24 +187,56 @@ test('Legacy Interview URLs redirect into Learn when the challenge exists there'
   await expect(page).toHaveURL(/\/learn\/javascript-fundamentals\/leetcode-challenges\/js-interview-two-sum-hash-001/)
 })
 
-test('Knowledge renders answer-free quiz content and checks answers authoritatively', async ({ page }) => {
+test('Knowledge checks each answer as it is chosen, authoritatively, with answer-specific feedback', async ({ page }) => {
   await page.route('**/quiz-sets/variables-concept-check', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: {
     id: 'variables-concept-check', revision: 1, title: 'Variables Concept Check', description: 'Check your understanding.', purpose: 'concept-check',
     questions: [{ id: 'q1', revision: 1, type: 'multiple-choice', prompt: 'What value is stored?', skills: ['javascript.variables'], options: [{ id: 'eight', label: '8' }, { id: 'six', label: '6' }] }],
   } }) }))
-  let submitted: Record<string, unknown> | undefined
+  const submitted: Array<Record<string, unknown>> = []
   await page.route('**/knowledge/answers', async (route) => {
-    submitted = route.request().postDataJSON() as Record<string, unknown>
-    await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ data: { correct: true, explanation: 'A computed value.', duplicate: false } }) })
+    const body = route.request().postDataJSON() as { selectedOptionIds: string[] }
+    submitted.push(body)
+    const correct = body.selectedOptionIds[0] === 'eight'
+    await route.fulfill({ status: 201, json: { data: { correct, explanation: 'A computed value.', expected: ['eight'], duplicate: false,
+      feedback: { eight: '3 + 5 is evaluated before it is stored.', ...(correct ? {} : { six: 'Six would need 3 + 3.' }) } } } })
   })
   await page.goto('/knowledge/quiz/variables-concept-check')
+  await expect(page.getByRole('button', { name: 'Check answers' })).toHaveCount(0)
+  await page.getByLabel('6').check()
+  await expect(page.getByRole('status')).toHaveText('Not quite')
+  await expect(page.getByText('Six would need 3 + 3.')).toBeVisible()
+  await expect(page.getByText('3 + 5 is evaluated before it is stored.')).toBeVisible()
+  await page.getByRole('button', { name: 'Try again' }).click()
   await page.getByLabel('8').check()
-  await page.getByRole('button', { name: 'Check answers' }).click()
-  await expect(page.getByRole('heading', { name: 'Variables Concept Check complete' })).toBeVisible()
-  await expect(page.getByText(/1 of 1 correct/)).toBeVisible()
-  await expect(page.getByText('A computed value.')).toBeVisible()
-  expect(submitted?.selectedOptionIds).toEqual(['eight'])
-  expect(submitted).not.toHaveProperty('correct')
+  await expect(page.getByRole('status')).toHaveText('That’s right')
+  await expect(page.getByRole('heading', { name: 'You have worked through this set' })).toBeVisible()
+  expect(submitted.map((body) => body.selectedOptionIds)).toEqual([['six'], ['eight']])
+  expect(submitted[0]).not.toHaveProperty('correct')
+})
+
+test('Knowledge checks a matching question once every row is chosen and marks each row', async ({ page }) => {
+  await page.route('**/quiz-sets/http-status-comparison', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: {
+    id: 'http-status-comparison', revision: 1, title: 'HTTP Status Comparison', description: 'Status classes.', purpose: 'knowledge',
+    questions: [
+      { id: 'm1', revision: 1, type: 'matching', prompt: 'Match each status code to its class.', skills: ['javascript.http_status'],
+        left: [{ id: 's200', label: '200' }, { id: 's404', label: '404' }], right: [{ id: 'success', label: 'Success (2xx)' }, { id: 'client', label: 'Client error (4xx)' }] },
+    ],
+  } }) }))
+  const bodies: Array<Record<string, unknown>> = []
+  await page.route('**/knowledge/answers', async (route) => {
+    bodies.push(route.request().postDataJSON() as Record<string, unknown>)
+    await route.fulfill({ status: 201, json: { data: { correct: false, explanation: '2xx succeed; 4xx blame the request.', expected: ['s200:success', 's404:client'], duplicate: false,
+      feedback: { s200: '200 starts with 2: it worked.', s404: '404 starts with 4: nothing is there.' } } } })
+  })
+  await page.goto('/knowledge/quiz/http-status-comparison')
+  await expect(page.getByRole('radio', { name: 'True' })).toHaveCount(0)
+  await page.locator('select[data-left-id="s200"]').selectOption('client')
+  expect(bodies).toHaveLength(0)
+  await page.locator('select[data-left-id="s404"]').selectOption('success')
+  await expect(page.getByRole('status')).toHaveText('Not quite')
+  await expect(page.getByText('Correct: Success (2xx)')).toBeVisible()
+  await expect(page.getByText('404 starts with 4: nothing is there.')).toBeVisible()
+  expect(bodies.map((body) => body.selectedOptionIds)).toEqual([['s200:client', 's404:success']])
 })
 
 test('completion shows a toast while preserving editor focus and undo history', async ({ page }) => {
@@ -212,13 +246,13 @@ test('completion shows a toast while preserving editor focus and undo history', 
   await page.goto('/learn/javascript-fundamentals/getting-started/js-create-variable-004')
   const editor = page.getByRole('textbox', { name: 'JavaScript code editor' })
   await editor.fill('const score = 10')
-  await expect(page.getByRole('region', { name: 'Program diagnostics' })).toContainText('Not run yet')
+  await expect(page.getByRole('region', { name: 'Program diagnostics' })).toHaveClass(/is-collapsed/)
   await editor.press('ControlOrMeta+Shift+Enter')
   await expect(page.getByRole('region', { name: 'Program diagnostics' })).toContainText('2 of 2 tests passed')
   await expect(page.locator('.completion-toast')).toContainText('+20 XP earned')
   await expect(editor).toBeFocused()
   await expect(editor).toHaveText('const score = 10')
-  await expect(page.getByRole('link', { name: 'Continue to next lesson' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Next →', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Submitted' })).toBeDisabled()
   await expect(page.locator('.completion-toast')).toBeHidden({ timeout: 6000 })
   await expect(editor).toBeFocused()
@@ -257,11 +291,10 @@ test('Learn workspace appends hints 1 through 4 and preserves them across edits'
   await page.getByRole('button', { name: 'Next hint' }).click()
   await expect(page.locator('.hint-output-box')).toHaveCount(3)
 
-  await page.getByRole('button', { name: 'Show worked solution' }).click()
-  await page.getByRole('button', { name: 'Show solution' }).click()
-  await expect(page.locator('.hint-output-box')).toHaveCount(4)
-  await expect(page.locator('.hint-output-box').nth(0)).toContainText('A variable names a value in memory')
-  await expect(page.locator('.hint-output-box').nth(3)).toContainText('Declaring score with const')
-  await expect(page.locator('.hint-code-block')).toContainText('const score = 10')
+  await page.getByRole('tab', { name: 'Solution', exact: true }).click()
+  await expect(page.locator('.solution-panel')).toContainText('Declaring score with const')
+  await expect(page.locator('.solution-panel .code-block')).toContainText('const score = 10')
+  await page.getByRole('tab', { name: 'Hints', exact: true }).click()
+  await expect(page.locator('.hint-output-box')).toHaveCount(3)
   await expect(page.getByRole('button', { name: 'Show worked solution' })).toHaveCount(0)
 })

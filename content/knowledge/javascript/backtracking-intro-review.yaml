@@ -1,53 +1,68 @@
 id: backtracking-intro-review
-revision: 1
+revision: 2
 category: algorithms.patterns
-title: Backtracking Intro Review
+title: "Backtracking Intro Review"
 description: >-
-  Reinforce choose-explore-undo and why phone keypad combinations need every
-  letter choice at each digit.
+  Reinforce choose-explore-undo and why phone keypad combinations need every letter choice at each
+  digit.
 mode: practice
 purpose: knowledge
 questions:
   - id: bt-intro-001
     revision: 1
     type: multiple-choice
-    prompt: The core backtracking loop for letter combinations is...
+    prompt: >-
+      For phone-keypad letter combinations, which loop body explores every combination?
     skills: [javascript.algorithms_backtracking]
     options:
-      - {id: ceu, label: Choose a letter, explore the next digit, then undo before the next choice}
-      - {id: sort, label: Sort the digits once and return a single string}
-      - {id: bfs, label: Expand a queue of digit indices without recursion or undo}
+      - {id: sort, label: "Pick the first letter for each digit and return that single string"}
+      - {id: bfs, label: "Add every letter of every digit to one path, then sort it"}
+      - {id: ceu, label: "For each letter of the current digit: add it to the path, recurse to the next digit, then remove it"}
     answer:
       correctOptionIds: [ceu]
-      explanation: Push/recurse/pop (or equivalent) visits every combination systematically.
+      explanation: >-
+        Backtracking is choose, explore, undo. Adding a letter, recursing, then removing it restores the
+        path so the next letter at the same digit starts from the same prefix. Without the undo step the
+        path keeps growing and the combinations come out wrong.
 
   - id: bt-intro-002
     revision: 1
     type: true-false
-    prompt: If digits is empty, letterCombinations should return [].
+    prompt: "If digits is empty, letterCombinations should return []."
     skills: [javascript.algorithms_backtracking]
     answer:
       value: true
-      explanation: There are no digits to map, so there are no combinations.
+      explanation: >-
+        With no digits there is nothing to choose, so the expected result is an empty list, not [""]. A
+        naive recursion records the empty path as a combination, so this case usually needs an explicit
+        early return.
 
   - id: bt-intro-003
     revision: 1
     type: multiple-choice
-    prompt: Returning only the first mapped letter of each digit is wrong because...
+    prompt: "Returning only the first mapped letter of each digit is wrong because..."
     skills: [javascript.algorithms_backtracking, javascript.algorithms_dfs]
     options:
-      - {id: miss, label: It misses every other valid branching choice in the search tree}
-      - {id: order, label: The keypad map must be ignored entirely}
-      - {id: empty, label: Empty digits must somehow produce all English words}
+      - {id: miss, label: "It explores only one branch, missing every other letter choice"}
+      - {id: order, label: "It produces combinations in the wrong order"}
+      - {id: empty, label: "It returns duplicate combinations"}
     answer:
       correctOptionIds: [miss]
-      explanation: Backtracking must try every letter at the current digit before finishing.
+      explanation: >-
+        Each digit maps to 3 or 4 letters, so "23" has 3 × 3 = 9 combinations. Taking only the first
+        letter follows a single branch of that search tree and returns one string. Every letter must be
+        tried at every position.
 
   - id: bt-intro-004
-    revision: 1
+    revision: 2
     type: true-false
-    prompt: You should record a completed combination only when the path covers every digit position.
+    prompt: >-
+      You may record a combination as soon as the path is non-empty, because every prefix is also a
+      valid answer.
     skills: [javascript.algorithms_dfs, javascript.algorithms_backtracking]
     answer:
-      value: true
-      explanation: Partial paths are intermediate states; results are full-length strings.
+      value: false
+      explanation: >-
+        Only a path that has one letter for every digit is a combination. For "23", "a" is a partial
+        state on the way to "ad", "ae" and "af". Record the path when its length equals digits.length,
+        and keep exploring otherwise.

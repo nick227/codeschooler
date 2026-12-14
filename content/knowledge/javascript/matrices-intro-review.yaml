@@ -1,53 +1,64 @@
 id: matrices-intro-review
-revision: 1
+revision: 2
 category: javascript.collections
-title: Matrices Intro Review
+title: "Matrices Intro Review"
 description: >-
-  Reinforce row/column indexing and building an n×m result when transposing an
-  m×n matrix.
+  Reinforce row/column indexing and building an n×m result when transposing an m×n matrix.
 mode: practice
 purpose: knowledge
 questions:
   - id: mat-intro-001
     revision: 1
     type: multiple-choice
-    prompt: For transpose, the value at matrix[r][c] moves to...
+    prompt: "For transpose, the value at matrix[r][c] moves to..."
     skills: [javascript.arrays]
     options:
       - {id: swap, label: "result[c][r]"}
-      - {id: same, label: "result[r][c] unchanged"}
-      - {id: flip, label: "result[r][matrix[0].length - 1 - c]"}
+      - {id: same, label: "result[r][c], unchanged"}
+      - {id: flip, label: "result[r][cols − 1 − c]"}
     answer:
       correctOptionIds: [swap]
-      explanation: Transposing swaps the two indices across the main diagonal.
+      explanation: >-
+        Transposing reflects the matrix across its main diagonal, so the row index and the column index
+        swap places. result[r][cols − 1 − c] would mirror each row horizontally instead.
 
   - id: mat-intro-002
     revision: 1
     type: true-false
-    prompt: An m×n matrix transpose has shape n×m.
+    prompt: "An m×n matrix transpose has shape n×m."
     skills: [javascript.arrays]
     answer:
       value: true
-      explanation: Rows become columns, so dimensions swap.
+      explanation: >-
+        Every row becomes a column, so a 2 × 3 matrix becomes 3 × 2. The result needs n rows of length
+        m, built with Array.from({ length: n }, () => Array(m)), which is why a transpose can't simply
+        be done in place on a non-square matrix.
 
   - id: mat-intro-003
     revision: 1
     type: multiple-choice
-    prompt: Returning the input matrix object without copying is wrong for transpose when...
+    prompt: "Returning the input matrix object without copying is wrong for transpose when..."
     skills: [javascript.arrays]
     options:
-      - {id: rect, label: The matrix is rectangular, so in-place row reuse cannot produce the new shape}
-      - {id: one, label: The matrix is 1×1}
-      - {id: never, label: Never — the input is always already transposed}
+      - {id: rect, label: "Whenever the matrix is not square, because the shape itself must change"}
+      - {id: one, label: "When the matrix is 1 × 1"}
+      - {id: never, label: "Never, because a transpose can always be done in place"}
     answer:
       correctOptionIds: [rect]
-      explanation: A 2×3 input must become 3×2; you need a newly allocated result.
+      explanation: >-
+        A 2 × 3 input must become 3 × 2, so the same array of arrays cannot hold the result. Square
+        matrices can be transposed in place by swapping matrix[r][c] with matrix[c][r] for c > r, but
+        that still changes the caller's data, so return a new matrix unless mutation is intended.
 
   - id: mat-intro-004
-    revision: 1
+    revision: 2
     type: true-false
-    prompt: matrix[r][c] means row r, then column c inside that row array.
+    prompt: >-
+      In `matrix[r][c]`, the first index selects a column and the second selects the row within it.
     skills: [javascript.arrays]
     answer:
-      value: true
-      explanation: Nested arrays are row-major; outer index is the row.
+      value: false
+      explanation: >-
+        A matrix is an array of row arrays: matrix[r] is a whole row, and matrix[r][c] is the cell in
+        column c of that row. matrix.length counts rows and matrix[0].length counts columns. Swapping
+        the indexes is a common bug with non-square grids.

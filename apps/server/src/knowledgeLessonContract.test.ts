@@ -1,0 +1,82 @@
+import { afterAll, describe, expect, it } from 'vitest'
+import { getKnowledgeLessonPublic, listModeItems, resetContentCache } from '@code-trainer/learning-engine'
+import { buildApp } from './app'
+
+describe('Knowledge lesson API contract', () => {
+  resetContentCache()
+  let app: Awaited<ReturnType<typeof buildApp>>
+
+  afterAll(async () => {
+    if (app) await app.close()
+  })
+
+  it('serves the whole lesson through the OpenAPI serializer, without answers', async () => {
+    app = await buildApp({ docs: false })
+    const response = await app.inject({ method: 'GET', url: '/knowledge-lessons/http-methods-and-status' })
+    expect(response.statusCode).toBe(200)
+    const served = (response.json() as { data: unknown }).data
+    // Nothing authored is dropped by the response schema.
+    expect(served).toEqual(JSON.parse(JSON.stringify(getKnowledgeLessonPublic('http-methods-and-status'))))
+    expect(JSON.stringify(served)).not.toMatch(/"answer"|correctOptionIds|"explanation"|"feedback"/)
+  })
+
+  it('places the lesson in its subject and topic and resolves related content', () => {
+    const lesson = getKnowledgeLessonPublic('urls-queries-and-routing')!
+    expect(lesson.subject).toEqual({ id: 'engineering.http', title: 'Web & HTTP' })
+    expect(lesson.topic.title).toBe('Addressing and routing')
+    expect(lesson.previous?.id).toBe('http-methods-and-status')
+    expect(lesson.prerequisites.map((link) => link.id)).toEqual(['http-methods-and-status'])
+    expect(lesson.related.interview.length).toBeGreaterThan(0)
+    expect(lesson.related.interview.every((link) => link.path.startsWith('/interview/setup/'))).toBe(true)
+    expect(lesson.hero?.src).toBe('/knowledge-assets/url-journey.svg')
+    expect(lesson.hero?.alt.length).toBeGreaterThan(40)
+    // How an illustration was made stays in the registry; readers see the picture and its caption.
+    expect(JSON.stringify(lesson.hero)).not.toMatch(/"provenance"|"review"|"credit"|Claude/)
+  })
+
+  it('answers 404 for an unknown lesson', async () => {
+    app ??= await buildApp({ docs: false })
+    const response = await app.inject({ method: 'GET', url: '/knowledge-lessons/no-such-lesson' })
+    expect(response.statusCode).toBe(404)
+  })
+
+  it('serves registered illustrations with a script-free policy, and nothing else', async () => {
+    app ??= await buildApp({ docs: false })
+    const response = await app.inject({ method: 'GET', url: '/knowledge-assets/http-round-trip.svg' })
+    expect(response.statusCode).toBe(200)
+    expect(response.headers['content-type']).toContain('image/svg+xml')
+    expect(response.headers['content-security-policy']).toContain("default-src 'none'")
+    expect(response.headers['x-content-type-options']).toBe('nosniff')
+    expect(response.body).toContain('<svg')
+    for (const url of ['/knowledge-assets/assets.yaml', '/knowledge-assets/missing.svg', '/knowledge-assets/..%2Fsubjects.yaml']) {
+      expect((await app.inject({ method: 'GET', url })).statusCode, url).toBeGreaterThanOrEqual(400)
+    }
+  })
+
+  it('lists lessons in library order and hides the quiz sets they absorbed', () => {
+    const items = listModeItems('knowledge').items
+    const ids = items.map((item) => item.id)
+    const lessons = items.filter((item) => item.kind === 'lesson')
+    expect(lessons.map((item) => item.id)).toEqual(['http-methods-and-status', 'urls-queries-and-routing'])
+    expect(lessons.every((item) => (item.readingMinutes ?? 0) >= 5)).toBe(true)
+    expect(ids).not.toContain('http-status-comparison')
+    expect(ids).not.toContain('web-and-http-review')
+    expect(ids).not.toContain('web-and-http-practice')
+    expect(lessons[0]).toMatchObject({ level: 'beginner', lessonTopic: { id: 'http-messages', title: 'Requests and responses' } })
+    expect(lessons[0]!.sections!.map((section) => section.id)).toContain('status-classes')
+  })
+
+  it('keeps catalog metadata through the OpenAPI serializer', async () => {
+    app ??= await buildApp({ docs: false })
+    const response = await app.inject({ method: 'GET', url: '/modes/knowledge' })
+    const items = (response.json() as { data: { items: Array<Record<string, unknown>> } }).data.items
+    const served = items.find((item) => item.id === 'urls-queries-and-routing')
+    expect(served).toMatchObject({ kind: 'lesson', level: 'beginner', lessonTopic: { title: 'Addressing and routing' } })
+    expect((served?.sections as unknown[]).length).toBe(4)
+  })
+
+  it('lists reading activity only for a signed-in reader', async () => {
+    app ??= await buildApp({ docs: false })
+    expect((await app.inject({ method: 'GET', url: '/knowledge-reading' })).statusCode).toBe(401)
+  })
+})

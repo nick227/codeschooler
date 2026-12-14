@@ -1,11 +1,10 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 interface Props {
+  projectTitle: string
   preview: { html: string; token: string; runId: number } | null
   status: 'idle' | 'running' | 'ready' | 'error'
   stale: boolean
-  expanded: boolean
-  onExpand: () => void
   virtualApi: boolean
   autoRun: boolean
   onToggleAutoRun: (value: boolean) => void
@@ -20,9 +19,10 @@ interface Props {
  * is relayed by postMessage and accepted only from this frame with this run's token.
  * allow-forms lets submit events fire; the preview CSP (form-action 'none') still blocks navigation.
  */
-export function ProjectPreviewPane({ preview, status, stale, expanded, onExpand, virtualApi, autoRun, onToggleAutoRun, onRun, onMessage, onLoaded }: Props) {
+export function ProjectPreviewPane({ projectTitle, preview, status, stale, virtualApi, autoRun, onToggleAutoRun, onRun, onMessage, onLoaded }: Props) {
   const frameRef = useRef<HTMLIFrameElement>(null)
   const handlers = useRef({ onMessage, onLoaded })
+  const [device, setDevice] = useState<'browser' | 'mobile'>('browser')
   handlers.current = { onMessage, onLoaded }
 
   useEffect(() => {
@@ -45,27 +45,32 @@ export function ProjectPreviewPane({ preview, status, stale, expanded, onExpand,
   }, [preview])
 
   return (
-    <section className="project-preview" aria-label="Application preview">
+    <section className={`project-preview is-${device}`} aria-label="Application preview">
       <div className="project-preview__header">
-        <span className="project-preview__title">Preview</span>
+        <span className="project-preview__title">{projectTitle}</span>
         <span className={`project-preview__status is-${status}`} role="status">{statusLabel(status, stale)}</span>
-        <button type="button" className="text-button project-preview__expand" onClick={onExpand}>{expanded ? 'Restore panels' : 'Expand preview'}</button>
       </div>
       <div className="project-preview__controls">
         {virtualApi ? <span className="project-preview__badge" title="Server files run in your browser through a simulated HTTP layer — not Node.js">Simulated server</span> : null}
+        <div className="project-preview__device" role="group" aria-label="Preview size">
+          <button type="button" className={device === 'browser' ? 'is-active' : undefined} aria-pressed={device === 'browser'} onClick={() => setDevice('browser')}>Browser</button>
+          <button type="button" className={device === 'mobile' ? 'is-active' : undefined} aria-pressed={device === 'mobile'} onClick={() => setDevice('mobile')}>Mobile</button>
+        </div>
         <label className="project-preview__auto">
           <input type="checkbox" checked={autoRun} onChange={(event) => onToggleAutoRun(event.target.checked)} />
           Auto-refresh
         </label>
         <button type="button" className="secondary-button project-preview__reload" onClick={onRun}>Reload</button>
       </div>
-      <iframe
-        ref={frameRef}
-        title="Project application preview"
-        className="project-preview__frame"
-        sandbox="allow-scripts allow-forms"
-        referrerPolicy="no-referrer"
-      />
+      <div className="project-preview__stage">
+        <iframe
+          ref={frameRef}
+          title="Project application preview"
+          className="project-preview__frame"
+          sandbox="allow-scripts allow-forms"
+          referrerPolicy="no-referrer"
+        />
+      </div>
     </section>
   )
 }

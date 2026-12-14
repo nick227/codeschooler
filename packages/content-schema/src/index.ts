@@ -13,3 +13,4 @@ export * from './admin'
 
 export * from './interview'
 export * from './factualNormalize'
+export * from './knowledgeLesson'

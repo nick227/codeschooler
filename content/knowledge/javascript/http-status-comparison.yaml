@@ -1,67 +1,102 @@
 id: http-status-comparison
-revision: 1
+revision: 3
 category: engineering.http
-title: HTTP Status Comparison
+title: "HTTP Status Comparison"
 description: >-
-  Compare status classes and method intents so API clients show the right
-  loading, success, and error UI.
+  Compare status classes and method intents so API clients show the right loading, success, and
+  error UI.
 mode: practice
 purpose: knowledge
 questions:
   - id: http-status-class-001
-    revision: 1
+    revision: 2
     type: matching
-    prompt: Match each status code to its class.
+    prompt: "Match each status code to its class."
     skills: [javascript.http_status]
     left:
       - {id: s200, label: "200"}
       - {id: s404, label: "404"}
       - {id: s503, label: "503"}
+      - {id: s301, label: "301"}
     right:
-      - {id: success, label: Success (2xx)}
-      - {id: client, label: Client error (4xx)}
-      - {id: server, label: Server error (5xx)}
+      - {id: success, label: "Success (2xx)"}
+      - {id: client, label: "Client error (4xx)"}
+      - {id: server, label: "Server error (5xx)"}
+      - {id: redirect, label: "Redirection (3xx)"}
     answer:
       pairs:
         - {leftId: s200, rightId: success}
         - {leftId: s404, rightId: client}
         - {leftId: s503, rightId: server}
-      explanation: 2xx succeed, 4xx blame the request, 5xx blame the server.
+        - {leftId: s301, rightId: redirect}
+      explanation: >-
+        The first digit gives the class. 2xx means the request worked; 3xx means look elsewhere (301
+        Moved Permanently includes a Location header); 4xx means the request itself was wrong, so
+        retrying unchanged will not help; and 5xx means the server failed, so a later retry might
+        succeed.
+      feedback:
+        s200: "200 starts with 2: the request worked, and the body holds what you asked for."
+        s404: "404 starts with 4: the request asked for something that does not exist. Sending it again unchanged gets the same answer."
+        s503: "503 starts with 5: the server is overloaded or down. The same request may work if you try again later."
+        s301: "301 starts with 3: the resource has moved for good. The `Location` header gives its new address."
 
   - id: http-method-intent-002
     revision: 1
     type: multiple-choice
-    prompt: Which HTTP method is primarily a safe read?
+    prompt: >-
+      Your app loads a user's profile page and must not change anything on the server. Which method
+      should the request use?
     skills: [javascript.http_methods]
     options:
-      - {id: get, label: GET}
-      - {id: post, label: POST}
-      - {id: delete, label: DELETE}
+      - {id: post, label: "POST"}
+      - {id: get, label: "GET"}
+      - {id: delete, label: "DELETE"}
     answer:
       correctOptionIds: [get]
-      explanation: GET retrieves a resource without intending to change server state.
+      explanation: >-
+        GET is defined as safe: it retrieves data and should not change anything on the server. That is
+        why browsers and caches may repeat or prefetch GET requests freely. POST and DELETE change
+        server state, so a link that deletes something should never be a plain GET.
+      feedback:
+        get: "GET reads a resource and promises not to change anything. Because of that promise, browsers can prefetch it and caches can reuse the response."
+        post: "POST creates something or triggers an action. Using it for a plain read hides that the request is harmless, so caches cannot reuse the response and browsers warn before repeating it."
+        delete: "DELETE removes the resource. Opening a profile page should never delete or change anything."
 
   - id: http-dashboard-003
-    revision: 1
-    type: choose-better-implementation
+    revision: 2
+    type: multiple-choice
     prompt: >-
-      An API panel is waiting on a response. Which view-model fits the loading
-      phase?
+      Your page shows a loading spinner while it fetches a list of orders. The response comes back
+      with status 500. What should the page show?
     skills: [javascript.http_status, javascript.error_handling]
     options:
-      - {id: loading, label: "`{ phase: \"loading\", label: \"Loading…\" }`"}
-      - {id: fake-ok, label: "`{ phase: \"success\", label: \"OK 200\" }` before the response arrives"}
+      - {id: empty, label: "An empty list that says \"You have no orders yet\""}
+      - {id: spinner, label: "Keep showing the spinner, in case the request still succeeds"}
+      - {id: error, label: "A message that the orders could not be loaded, with a Try again button"}
     answer:
-      correctOptionIds: [loading]
-      explanation: Show an honest loading phase until success or error is known.
+      correctOptionIds: [error]
+      explanation: >-
+        A request moves from loading to exactly one of success or error once the response arrives.
+        500 is a server error: the request is finished and it failed, so the page should leave the
+        loading state, say what went wrong, and offer a retry, because a 5xx may succeed later.
+      feedback:
+        error: "The request is over and it failed. Saying so and offering a retry is honest, and a retry is reasonable because 5xx errors are often temporary."
+        empty: "This tells the user they have no orders, which is false: the server never sent the list. Treat an error as an error, not as empty data."
+        spinner: "A 500 response means the request has finished. Nothing more is coming, so the spinner would turn forever."
 
   - id: http-error-default-004
-    revision: 1
+    revision: 2
     type: true-false
     prompt: >-
-      When an API outcome is `{ status: "error" }` with no message, a dashboard
-      can still show a default label like `"Request failed"`.
+      When a server answers `503 Service Unavailable` with the header `Retry-After: 30`, the client
+      should wait about 30 seconds before trying again.
     skills: [javascript.error_handling, javascript.http_status]
     answer:
       value: true
-      explanation: Defaults keep the UI informative when the server omits details.
+      explanation: >-
+        503 means the server is temporarily unable to handle requests, often because it is overloaded
+        or being updated. `Retry-After` tells clients how long to back off. Retrying immediately, from
+        thousands of clients at once, is what keeps an overloaded server down.
+      feedback:
+        "true": "503 is temporary, and `Retry-After` is the server telling you when to come back. Waiting as asked gives it room to recover."
+        "false": "This one is true. A 503 is a temporary failure, and `Retry-After` says how long to wait. Retrying straight away only adds load to a server that is already struggling."
