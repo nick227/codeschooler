@@ -31,6 +31,16 @@ components:
       name: quizSetId
       required: true
       schema: { type: string }
+    KnowledgeLessonId:
+      in: path
+      name: lessonId
+      required: true
+      schema: { type: string }
+    KnowledgeAssetFile:
+      in: path
+      name: file
+      required: true
+      schema: { type: string, pattern: '^[a-z0-9-]+\.(svg|png|webp|jpg)$' }
     ChallengeId:
       in: path
       name: challengeId
@@ -409,8 +419,30 @@ components:
           enum: [knowledge, concept-check]
         completed: { type: boolean }
         kind:
+          description: Projects application or legacy; Knowledge lesson (a taught page) or absent for a practice set.
           type: string
-          enum: [application, legacy]
+          enum: [application, legacy, lesson]
+        readingMinutes: { type: integer, minimum: 1, description: 'Knowledge lessons: estimated minutes to read' }
+        level:
+          description: Knowledge lessons, how much the reader is assumed to know.
+          type: string
+          enum: [beginner, intermediate, advanced]
+        lessonTopic:
+          description: Knowledge lessons, the library topic that groups them inside a subject.
+          type: object
+          required: [id, title]
+          properties:
+            id: { type: string }
+            title: { type: string }
+        sections:
+          description: Knowledge lessons, section titles in reading order.
+          type: array
+          items:
+            type: object
+            required: [id, title]
+            properties:
+              id: { type: string }
+              title: { type: string }
         technologies:
           type: array
           items: { type: string }
@@ -580,6 +612,272 @@ components:
             properties:
               id: { type: string }
               label: { type: string }
+
+    KnowledgeLink:
+      type: object
+      additionalProperties: false
+      required: [id, title, path]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        path: { type: string }
+
+    KnowledgeFigureTone:
+      type: string
+      enum: [neutral, concept, info, success, redirect, client-error, server-error]
+
+    KnowledgeAsset:
+      description: >-
+        An illustration served from /knowledge-assets. Provenance and review
+        status stay in the content registry; only an attribution a licence
+        requires reaches the reader.
+      type: object
+      additionalProperties: false
+      required: [id, src, kind, width, height, alt, caption]
+      properties:
+        id: { type: string }
+        src: { type: string, description: Server path; prefix with the API origin }
+        kind: { type: string, enum: [illustration, diagram, chart, photo] }
+        width: { type: integer }
+        height: { type: integer }
+        alt: { type: string }
+        caption: { type: string }
+        attribution: { type: string }
+
+    KnowledgeBlock:
+      description: >-
+        One piece of a lesson section. kind selects which fields are present:
+        prose and heading (text); terms (items with term, definition); callout
+        (tone, title, text); comparison (caption, items with title, tone,
+        summary, points); example (title, code, output, walkthrough); check
+        (question); anatomy (caption, segments); annotated-code (caption,
+        language, lines); bands (caption, bands); table (caption, columns,
+        rows); sequence (caption, participants, steps); chart (caption,
+        summary, valueLabel, unit, bars); image (asset).
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [prose, heading, terms, callout, comparison, example, check, anatomy, annotated-code, bands, table, sequence, chart, image] }
+        text: { type: string }
+        title: { type: string }
+        tone: { type: string, enum: [distinction, tip, warning] }
+        caption: { type: string }
+        summary: { type: string }
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              term: { type: string }
+              definition: { type: string }
+              title: { type: string }
+              tone: { $ref: '#/components/schemas/KnowledgeFigureTone' }
+              summary: { type: string }
+              points: { type: array, items: { type: string } }
+        code: { $ref: '#/components/schemas/CodeSnippet' }
+        output: { type: string }
+        walkthrough: { type: string }
+        question: { type: string, description: Question id asked at this point in the reading }
+        language: { type: string }
+        segments:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [text, tone]
+            properties:
+              text: { type: string }
+              label: { type: string }
+              note: { type: string }
+              tone: { $ref: '#/components/schemas/KnowledgeFigureTone' }
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [text, tone]
+            properties:
+              text: { type: string }
+              note: { type: string }
+              tone: { $ref: '#/components/schemas/KnowledgeFigureTone' }
+        bands:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [label, title, description, examples, tone]
+            properties:
+              label: { type: string }
+              title: { type: string }
+              description: { type: string }
+              examples: { type: array, items: { type: string } }
+              tone: { $ref: '#/components/schemas/KnowledgeFigureTone' }
+        columns: { type: array, items: { type: string } }
+        rows:
+          type: array
+          items: { type: array, items: { type: string } }
+        participants:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, label]
+            properties:
+              id: { type: string }
+              label: { type: string }
+        steps:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [from, to, label, tone, lost]
+            properties:
+              from: { type: string }
+              to: { type: string }
+              label: { type: string }
+              note: { type: string }
+              tone: { $ref: '#/components/schemas/KnowledgeFigureTone' }
+              lost: { type: boolean }
+        valueLabel: { type: string }
+        unit: { type: string }
+        bars:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [label, value, tone]
+            properties:
+              label: { type: string }
+              value: { type: number }
+              tone: { $ref: '#/components/schemas/KnowledgeFigureTone' }
+        asset: { $ref: '#/components/schemas/KnowledgeAsset' }
+
+    PublicKnowledgeLesson:
+      description: >-
+        One Knowledge lesson page (docs/33): reading first, questions without
+        answers. Questions are referenced by id, so their revisions, evidence
+        and completion rules are unchanged.
+      type: object
+      additionalProperties: false
+      required: [id, revision, title, summary, objectives, difficulty, technologies, skills, readingMinutes, subject, topic, sections, misconceptions, takeaways, reinforcement, questions, prerequisites, related]
+      properties:
+        id: { type: string }
+        revision: { type: integer, minimum: 1 }
+        title: { type: string }
+        summary: { type: string }
+        objectives: { type: array, items: { type: string } }
+        difficulty: { type: string, enum: [beginner, intermediate, advanced] }
+        technologies: { type: array, items: { type: string } }
+        skills: { type: array, items: { type: string } }
+        readingMinutes: { type: integer, minimum: 1 }
+        subject:
+          type: object
+          additionalProperties: false
+          required: [id, title]
+          properties:
+            id: { type: string }
+            title: { type: string }
+        topic:
+          type: object
+          additionalProperties: false
+          required: [id, title, lessons]
+          properties:
+            id: { type: string }
+            title: { type: string }
+            lessons: { type: array, items: { $ref: '#/components/schemas/KnowledgeLink' } }
+        hero: { $ref: '#/components/schemas/KnowledgeAsset' }
+        sections:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, title, blocks]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              blocks: { type: array, items: { $ref: '#/components/schemas/KnowledgeBlock' } }
+        misconceptions:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [belief, reality, fix]
+            properties:
+              belief: { type: string }
+              reality: { type: string }
+              fix: { type: string }
+              code: { $ref: '#/components/schemas/CodeSnippet' }
+        takeaways: { type: array, items: { type: string } }
+        reinforcement:
+          description: Question ids asked after the reading, in order.
+          type: array
+          items: { type: string }
+        questions:
+          description: Every question the lesson asks, embedded and reinforcement; answers omitted.
+          type: array
+          items: { $ref: '#/components/schemas/PublicQuestion' }
+        prerequisites: { type: array, items: { $ref: '#/components/schemas/KnowledgeLink' } }
+        related:
+          type: object
+          additionalProperties: false
+          required: [learn, projects, interview, knowledge]
+          properties:
+            learn: { type: array, items: { $ref: '#/components/schemas/KnowledgeLink' } }
+            projects: { type: array, items: { $ref: '#/components/schemas/KnowledgeLink' } }
+            interview: { type: array, items: { $ref: '#/components/schemas/KnowledgeLink' } }
+            knowledge: { type: array, items: { $ref: '#/components/schemas/KnowledgeLink' } }
+        previous: { $ref: '#/components/schemas/KnowledgeLink' }
+        next: { $ref: '#/components/schemas/KnowledgeLink' }
+
+    KnowledgeReading:
+      description: >-
+        Reading activity for one lesson. Never evidence of understanding:
+        mastery and completion come from answered questions only.
+      type: object
+      additionalProperties: false
+      required: [lessonId, revision, visits, firstVisitedAt, lastVisitedAt]
+      properties:
+        lessonId: { type: string }
+        revision: { type: integer, description: Lesson revision at the last update }
+        position: { type: string, description: Section id where the reader last was }
+        visits: { type: integer, minimum: 0 }
+        firstVisitedAt: { type: string, format: date-time }
+        lastVisitedAt: { type: string, format: date-time }
+        readAt: { type: string, format: date-time, description: When the reader marked the lesson read }
+
+    KnowledgeReadingInput:
+      type: object
+      additionalProperties: false
+      required: [revision]
+      properties:
+        revision: { type: integer, minimum: 1 }
+        position: { type: string, maxLength: 80 }
+        visits: { type: integer, minimum: 0, maximum: 1000, description: 'Visits to add: 1 when a page opens, or the device total when merging' }
+        read: { type: boolean, description: 'Mark the lesson read (true) or not read (false); omit to leave unchanged' }
+        at: { type: string, format: date-time, description: 'When this happened on the device; defaults to now' }
+
+    KnowledgeLessonProgress:
+      type: object
+      additionalProperties: false
+      required: [lessonId, questions, completed]
+      properties:
+        lessonId: { type: string }
+        reading: { $ref: '#/components/schemas/KnowledgeReading' }
+        questions:
+          description: Each question at its current revision, from answer evidence.
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [questionId, status, attempts, corrected]
+            properties:
+              questionId: { type: string }
+              status: { type: string, enum: [correct, incorrect, unanswered] }
+              attempts: { type: integer, minimum: 0 }
+              corrected: { type: boolean, description: 'Answered wrongly first, then correctly' }
+        completed: { type: boolean }
 
     PublicQuizSet:
       type: object
@@ -1333,6 +1631,7 @@ components:
           maxItems: 600
           items: { $ref: '#/components/schemas/InterviewConversationEntry' }
         currentIndex: { type: integer, minimum: 0, maximum: 60 }
+        activeDurationMs: { type: integer, minimum: 0, maximum: 86400000 }
 
     InterviewSubjectResult:
       type: object
@@ -1397,6 +1696,7 @@ components:
         options: { $ref: '#/components/schemas/InterviewOptions' }
         status: { type: string, enum: [active, completed] }
         currentIndex: { type: integer }
+        activeDurationMs: { type: integer, minimum: 0 }
         answered: { type: integer }
         total: { type: integer }
         startedAt: { type: string, format: date-time }
@@ -1445,6 +1745,7 @@ components:
           items: { $ref: '#/components/schemas/InterviewConversationEntry' }
         completed: { type: boolean }
         startedAt: { type: string, maxLength: 40 }
+        activeDurationMs: { type: integer, minimum: 0, maximum: 86400000 }
 
     InterviewReview:
       type: object
@@ -2317,6 +2618,108 @@ paths:
                 properties:
                   data: { $ref: '#/components/schemas/PublicQuizSet' }
 
+  /knowledge-lessons/{lessonId}:
+    get:
+      operationId: getKnowledgeLesson
+      security: []
+      tags: [content]
+      parameters:
+        - $ref: '#/components/parameters/KnowledgeLessonId'
+      responses:
+        '200':
+          description: >-
+            Learner-safe Knowledge lesson: reading sections plus the questions it
+            asks, without answers or explanations. Drafts are not served.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/PublicKnowledgeLesson' }
+
+  /knowledge-reading:
+    get:
+      operationId: listKnowledgeReading
+      tags: [knowledge]
+      responses:
+        '200':
+          description: >-
+            The signed-in learner's reading activity for every lesson they have
+            opened, newest first. Reading is never understanding: question
+            results come from answers only.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/KnowledgeReading' }
+
+  /knowledge-lessons/{lessonId}/progress:
+    get:
+      operationId: getKnowledgeLessonProgress
+      tags: [knowledge]
+      parameters:
+        - $ref: '#/components/parameters/KnowledgeLessonId'
+      responses:
+        '200':
+          description: The signed-in learner's reading activity and question results for one lesson.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/KnowledgeLessonProgress' }
+
+  /knowledge-lessons/{lessonId}/reading:
+    put:
+      operationId: recordKnowledgeReading
+      tags: [knowledge]
+      parameters:
+        - $ref: '#/components/parameters/KnowledgeLessonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/KnowledgeReadingInput' }
+      responses:
+        '200':
+          description: >-
+            Reading activity after this update. Safe to repeat and to merge a
+            device's record: visits add, the newest position wins, and the
+            earliest read time is kept.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/KnowledgeReading' }
+
+  /knowledge-assets/{file}:
+    get:
+      operationId: getKnowledgeAsset
+      security: []
+      tags: [content]
+      parameters:
+        - $ref: '#/components/parameters/KnowledgeAssetFile'
+      responses:
+        '200':
+          description: A registered Knowledge illustration, served with a restrictive content security policy.
+          content:
+            image/svg+xml: {}
+            image/png: {}
+            image/webp: {}
+            image/jpeg: {}
+
   /knowledge/answers:
     post:
       operationId: submitKnowledgeAnswer
@@ -2349,6 +2752,13 @@ paths:
                           'leftId:rightId' pairs), revealed only after an answer.
                         type: array
                         items: { type: string }
+                      feedback:
+                        description: >-
+                          Answer-specific notes keyed like the selection (option
+                          id, 'true'/'false', or matching left id): the learner's
+                          choices and the correct ones. Empty when none are authored.
+                        type: object
+                        additionalProperties: { type: string }
                       duplicate: { type: boolean }
         '201':
           description: Answer graded against private canonical content
@@ -2371,6 +2781,13 @@ paths:
                           'leftId:rightId' pairs), revealed only after an answer.
                         type: array
                         items: { type: string }
+                      feedback:
+                        description: >-
+                          Answer-specific notes keyed like the selection (option
+                          id, 'true'/'false', or matching left id): the learner's
+                          choices and the correct ones. Empty when none are authored.
+                        type: object
+                        additionalProperties: { type: string }
                       duplicate: { type: boolean }
 
   /auth/register:

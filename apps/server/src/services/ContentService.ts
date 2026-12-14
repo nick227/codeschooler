@@ -6,6 +6,8 @@ import {
   getChallengePublic,
   getProjectPublic,
   getQuizSetPublic,
+  getKnowledgeLessonPublic,
+  readKnowledgeAssetFile,
   listModeItems,
   readChallengeMeta,
   resolveLearnLocation,
@@ -21,6 +23,21 @@ export class ContentService {
       throw { statusCode: 404, message: 'Mode not found' }
     }
     return listModeItems(mode as ContentMode)
+  }
+
+  getKnowledgeLesson(id: string) {
+    const lesson = getKnowledgeLessonPublic(id)
+    if (!lesson) throw { statusCode: 404, message: 'Knowledge lesson not found' }
+    return lesson
+  }
+
+  /** A registered asset's bytes and type; anything not in the registry is 404. */
+  getKnowledgeAsset(file: string) {
+    const bytes = /^[a-z0-9-]+\.(svg|png|webp|jpg)$/.test(file) ? readKnowledgeAssetFile(file) : undefined
+    if (!bytes) throw { statusCode: 404, message: 'Asset not found' }
+    const extension = file.slice(file.lastIndexOf('.') + 1)
+    const type = { svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg' }[extension]!
+    return { bytes, type }
   }
 
   getQuizSet(id: string) {

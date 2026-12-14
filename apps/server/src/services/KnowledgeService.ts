@@ -1,7 +1,7 @@
-import { expectedSelection, matchQuestionAnswer } from '@code-trainer/evaluators'
+import { answerFeedback, expectedSelection, matchQuestionAnswer } from '@code-trainer/evaluators'
 import { db, Prisma } from '@code-trainer/db'
-import { getQuestionPrivate, listQuizSets } from '@code-trainer/learning-engine'
-import type { Question } from '@code-trainer/content-schema'
+import { getQuestionPrivate, listKnowledgeLessons, listQuizSets } from '@code-trainer/learning-engine'
+import { lessonQuestionIds, type Question } from '@code-trainer/content-schema'
 import { recordMasteryEvidenceForSkills, withLockRetry } from './mastery'
 
 export interface AnswerInput {
@@ -16,17 +16,22 @@ export class KnowledgeService {
   grade(input: AnswerInput) {
     const found = getQuestionPrivate(input.questionId)
     if (!found) throw { statusCode: 404, message: 'Question not found' }
-    return { correct: answerMatches(found.question, input.selectedOptionIds), explanation: found.question.answer.explanation, expected: expectedSelection(found.question), duplicate: false }
+    return { correct: answerMatches(found.question, input.selectedOptionIds), explanation: found.question.answer.explanation, expected: expectedSelection(found.question), feedback: answerFeedback(found.question, input.selectedOptionIds), duplicate: false }
   }
 
   /**
-   * A quiz set is complete when every question has a correct answer at its
-   * current revision. A question's revision is bumped when its answer changes,
-   * so answers given to an earlier version no longer count; wording-only edits
-   * keep the revision and keep the learner's completion. Every graded answer
-   * writes verified evidence carrying the question revision (see submit).
+   * Catalog ids (quiz sets and Knowledge lessons) the learner has completed.
+   * Each is complete when every one of its questions has a correct answer at
+   * the question's current revision. A question's revision is bumped when its
+   * answer changes, so answers given to an earlier version no longer count;
+   * wording-only edits keep the revision and keep the learner's completion.
+   * A lesson only references questions, so an answer counts the same whether
+   * it was given in a lesson's embedded check, its reinforcement questions or
+   * an older quiz set. Reading a lesson never completes it (ReadingService).
+   * Every graded answer writes verified evidence carrying the question
+   * revision (see submit).
    */
-  async listCompletedQuizSetIds(userId: string): Promise<string[]> {
+  async listCompletedKnowledgeIds(userId: string): Promise<string[]> {
     const evidence = await db.learningEvidence.findMany({
       where: {
         userId, kind: 'CONCEPT_CHECK', verified: true,
@@ -36,9 +41,17 @@ export class KnowledgeService {
       select: { challengeId: true, contentRevision: true },
     })
     const passed = new Set(evidence.map((entry) => `${entry.challengeId}@${entry.contentRevision}`))
-    return listQuizSets()
-      .filter((quiz) => quiz.questions.length > 0 && quiz.questions.every((question) => passed.has(`${question.id}@${question.revision}`)))
+    const isPassed = (questionId: string) => {
+      const found = getQuestionPrivate(questionId)
+      return Boolean(found && passed.has(`${questionId}@${found.question.revision}`))
+    }
+    const sets = listQuizSets()
+      .filter((quiz) => quiz.questions.length > 0 && quiz.questions.every((question) => isPassed(question.id)))
       .map((quiz) => quiz.id)
+    const lessons = listKnowledgeLessons()
+      .filter((lesson) => lessonQuestionIds(lesson).every(isPassed))
+      .map((lesson) => lesson.id)
+    return [...sets, ...lessons]
   }
 
   async submit(userId: string, input: AnswerInput) {
@@ -49,7 +62,7 @@ export class KnowledgeService {
     })
     if (existing) {
       if (existing.questionId !== input.questionId) throw { statusCode: 409, message: 'Attempt ID already used' }
-      return { correct: existing.correct, explanation: found.question.answer.explanation, expected: expectedSelection(found.question), duplicate: true }
+      return { correct: existing.correct, explanation: found.question.answer.explanation, expected: expectedSelection(found.question), feedback: answerFeedback(found.question, input.selectedOptionIds), duplicate: true }
     }
 
     const correct = answerMatches(found.question, input.selectedOptionIds)
@@ -71,7 +84,7 @@ export class KnowledgeService {
       const score = correct ? ((input.hintsUsed ?? 0) === 0 ? 1 : 0.8) : 0
       await recordMasteryEvidenceForSkills(tx, userId, found.question.skills, score)
     }))
-    return { correct, explanation: found.question.answer.explanation, expected: expectedSelection(found.question), duplicate: false }
+    return { correct, explanation: found.question.answer.explanation, expected: expectedSelection(found.question), feedback: answerFeedback(found.question, input.selectedOptionIds), duplicate: false }
   }
 }
 

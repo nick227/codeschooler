@@ -46,6 +46,7 @@ model User {
   telemetry      TelemetryEvent[]
   mergeReceipts  MergeReceipt[]
   questionAttempts QuestionAttempt[]
+  readingProgress ReadingProgress[]
   interviewSessions InterviewSession[]
   aiConsents     AiConsent[]
   aiRequests     AiRequest[]
@@ -218,6 +219,29 @@ enum ChallengeStatus {
   IN_PROGRESS
   COMPLETED
 }
+
+// Reading activity in a Knowledge lesson (docs/33): visits, where the reader
+// left off, and whether they marked it read. Deliberately separate from
+// evidence and mastery, so reading is never counted as understanding;
+// question results stay in QuestionAttempt and LearningEvidence.
+model ReadingProgress {
+  id             String    @id @default(cuid())
+  userId         String
+  lessonId       String
+  lessonRevision Int
+  position       String?
+  visits         Int       @default(0)
+  firstVisitedAt DateTime
+  lastVisitedAt  DateTime
+  readAt         DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  user           User      @relation(fields: [userId], references: [id])
+
+  @@unique([userId, lessonId])
+  @@index([userId])
+}
+
 
 // Current per-challenge state for one user. Drives catalog checkmarks and
 // "continue where I left off." One row per (user, challenge) — created on
@@ -449,6 +473,7 @@ model InterviewSession {
   plan              Json
   status            InterviewStatus @default(ACTIVE)
   currentIndex      Int             @default(0)
+  activeDurationMs  Int             @default(0)
   transcript        Json
   summary           Json?
   startedAt         DateTime        @default(now())

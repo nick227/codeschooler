@@ -1,9 +1,17 @@
-import type { CurriculumCategory, Challenge, InterviewProblem, Project, Question, QuizSet, Section, Skill, Track } from '@code-trainer/content-schema'
+import { existsSync, readFileSync } from 'fs'
+import { join } from 'path'
+import { lessonQuestionIds } from '@code-trainer/content-schema'
+import type { CurriculumCategory, Challenge, InterviewProblem, KnowledgeAsset, KnowledgeLesson, KnowledgeLibrary, Project, Question, QuizSet, Section, Skill, Track } from '@code-trainer/content-schema'
+import { CONTENT_ROOT } from './contentPaths'
+import { getInterviewContent } from './interview/content'
 import { validateApplicationProject } from './projectApplications'
 import {
   loadAllInterviewProblems,
   loadAllProjects,
   loadAllQuizSets,
+  loadAllKnowledgeLessons,
+  loadKnowledgeAssets,
+  loadKnowledgeLibrary,
   loadAllSections,
   loadAllTracks,
   loadCategories,
@@ -18,6 +26,12 @@ export interface ContentCatalog {
   projects: Project[]
   interviewProblems: InterviewProblem[]
   quizSets: QuizSet[]
+  /** Knowledge lessons, library and assets (docs/33); optional so fixtures that predate them stay valid. */
+  knowledgeLessons?: KnowledgeLesson[]
+  knowledgeLibrary?: KnowledgeLibrary
+  knowledgeAssets?: KnowledgeAsset[]
+  /** Interview subject ids a lesson may link to. */
+  interviewSubjectIds?: string[]
 }
 
 function duplicates(values: string[]): string[] {
@@ -195,6 +209,11 @@ export function validateCatalog(catalog: ContentCatalog): string[] {
   }
 
   function validateQuestion(question: Question, quiz: QuizSet) {
+    const feedbackKeys = Object.keys(('feedback' in question.answer ? question.answer.feedback : undefined) ?? {})
+    const feedbackTargets = feedbackTargetIds(question)
+    for (const key of feedbackKeys) {
+      if (!feedbackTargets.includes(key)) errors.push(`Question "${question.id}" has feedback for unknown choice "${key}"`)
+    }
     for (const skillId of question.skills) {
       if (!skillIds.has(skillId)) errors.push(`Question "${question.id}" references missing skill "${skillId}"`)
     }
@@ -241,6 +260,8 @@ export function validateCatalog(catalog: ContentCatalog): string[] {
     for (const question of quiz.questions) validateQuestion(question, quiz)
   }
 
+  validateKnowledgeLessons(catalog, challenges, errors)
+
   const transfers = challenges.filter((challenge) => challenge.evidence?.role === 'transfer')
   for (const transfer of transfers) {
     const sequenceId = transfer.evidence?.sequenceId
@@ -264,6 +285,138 @@ export function validateCatalog(catalog: ContentCatalog): string[] {
   return errors
 }
 
+/** The ids answer-specific feedback is keyed by: options, 'true'/'false', or matching rows. */
+export function feedbackTargetIds(question: Question): string[] {
+  if ('options' in question) return question.options.map((option) => option.id)
+  if (question.type === 'true-false') return ['true', 'false']
+  if ('left' in question) return question.left.map((item) => item.id)
+  return []
+}
+
+/** Scripts, event handlers and outside references have no place in a served illustration. */
+export function unsafeSvgReasons(svg: string): string[] {
+  const reasons: string[] = []
+  if (/<script\b/i.test(svg)) reasons.push('contains a <script> element')
+  if (/\son[a-z]+\s*=/i.test(svg)) reasons.push('contains an event handler attribute')
+  if (/<foreignObject\b/i.test(svg)) reasons.push('contains <foreignObject>')
+  if (/(?:href|src)\s*=\s*["'](?!#)/i.test(svg)) reasons.push('references an outside resource')
+  if (/url\(\s*['"]?(?!#)/i.test(svg)) reasons.push('loads a resource through url()')
+  return reasons
+}
+
+function validateKnowledgeAssets(assets: KnowledgeAsset[], errors: string[], assetRoot: string | undefined) {
+  reportDuplicates('knowledge asset', assets.map((asset) => asset.id), errors)
+  reportDuplicates('knowledge asset file', assets.map((asset) => asset.file), errors)
+  for (const asset of assets) {
+    const where = `Knowledge asset "${asset.id}"`
+    if (asset.provenance.method === 'generated' && !asset.provenance.tool) errors.push(`${where} is generated but does not name the tool`)
+    if (asset.review.status === 'approved' && (!asset.review.reviewer || !asset.review.reviewedOn)) errors.push(`${where} is approved without a reviewer and date`)
+    if (!assetRoot) continue
+    const path = join(assetRoot, asset.file)
+    if (!existsSync(path)) { errors.push(`${where} points at missing file "${asset.file}"`); continue }
+    if (asset.file.endsWith('.svg')) {
+      for (const reason of unsafeSvgReasons(readFileSync(path, 'utf8'))) errors.push(`${where}: ${asset.file} ${reason}`)
+    }
+  }
+}
+
+function validateBlocks(lesson: KnowledgeLesson, assets: Map<string, KnowledgeAsset>, errors: string[]) {
+  const where = `Knowledge lesson "${lesson.id}"`
+  for (const section of lesson.sections) {
+    for (const block of section.blocks) {
+      const at = `${where} section "${section.id}"`
+      if (block.kind === 'table') {
+        for (const row of block.rows) if (row.length !== block.columns.length) errors.push(`${at} has a table row with ${row.length} cells for ${block.columns.length} columns`)
+      }
+      if (block.kind === 'sequence') {
+        const participants = new Set(block.participants.map((participant) => participant.id))
+        for (const step of block.steps) {
+          if (!participants.has(step.from) || !participants.has(step.to)) errors.push(`${at} has a sequence step between unknown participants "${step.from}" → "${step.to}"`)
+          if (step.from === step.to) errors.push(`${at} has a sequence step from "${step.from}" to itself`)
+        }
+      }
+      if (block.kind === 'image') {
+        const asset = assets.get(block.asset)
+        if (!asset) errors.push(`${at} shows missing asset "${block.asset}"`)
+      }
+    }
+  }
+}
+
+function validateKnowledgeLessons(catalog: ContentCatalog, challenges: Challenge[], errors: string[]) {
+  const lessons = catalog.knowledgeLessons ?? []
+  const library = catalog.knowledgeLibrary ?? { subjects: [] }
+  const assets = catalog.knowledgeAssets ?? []
+  const lessonIds = new Set(lessons.map((lesson) => lesson.id))
+  const categoryIds = new Set(catalog.categories.map((category) => category.id))
+  const skillIds = new Set(catalog.skills.map((skill) => skill.id))
+  const challengeIds = new Set(challenges.map((challenge) => challenge.id))
+  const projectIds = new Set(catalog.projects.map((project) => project.id))
+  const interviewSubjects = catalog.interviewSubjectIds ? new Set(catalog.interviewSubjectIds) : undefined
+  const assetsById = new Map(assets.map((asset) => [asset.id, asset]))
+  const questions = new Map(catalog.quizSets.flatMap((quiz) => quiz.questions.map((question) => [question.id, question] as const)))
+
+  validateKnowledgeAssets(assets, errors, catalog.knowledgeAssets ? join(CONTENT_ROOT, 'knowledge/assets') : undefined)
+
+  // Library: every subject is a curriculum category; every lesson has exactly one place.
+  reportDuplicates('knowledge subject', library.subjects.map((subject) => subject.id), errors)
+  const topics = library.subjects.flatMap((subject) => subject.topics)
+  reportDuplicates('knowledge topic', topics.map((topic) => topic.id), errors)
+  const placed = topics.flatMap((topic) => topic.lessons)
+  reportDuplicates('lesson placed in more than one topic (lesson id)', placed, errors)
+  for (const subject of library.subjects) {
+    if (!categoryIds.has(subject.id)) errors.push(`Knowledge subject "${subject.id}" is not a curriculum category`)
+    for (const topic of subject.topics) {
+      for (const lessonId of topic.lessons) if (!lessonIds.has(lessonId)) errors.push(`Knowledge topic "${topic.id}" lists missing lesson "${lessonId}"`)
+    }
+  }
+  for (const lesson of lessons) if (!placed.includes(lesson.id)) errors.push(`Knowledge lesson "${lesson.id}" is not placed in any topic (content/knowledge/subjects.yaml)`)
+
+  reportDuplicates('knowledge lesson', lessons.map((lesson) => lesson.id), errors)
+  for (const quizId of catalog.quizSets.map((quiz) => quiz.id)) {
+    if (lessonIds.has(quizId)) errors.push(`Knowledge lesson "${quizId}" reuses a quiz set id; catalog progress keys must be unique`)
+  }
+  reportDuplicates('question taught by more than one lesson (question id)', lessons.flatMap(lessonQuestionIds), errors)
+
+  for (const lesson of lessons) {
+    const where = `Knowledge lesson "${lesson.id}"`
+    for (const skillId of lesson.skills) if (!skillIds.has(skillId)) errors.push(`${where} references missing skill "${skillId}"`)
+    reportDuplicates(`section in ${where}`, lesson.sections.map((section) => section.id), errors)
+    const asked = lessonQuestionIds(lesson)
+    reportDuplicates(`question in ${where}`, asked, errors)
+    if (!asked.length) errors.push(`${where} asks no questions; add reinforcement questions drawn from its reading`)
+    for (const questionId of asked) {
+      const question = questions.get(questionId)
+      if (!question) { errors.push(`${where} references missing question "${questionId}"`); continue }
+      // A lesson teaches with every answer: each choice explains itself when picked.
+      const feedback = ('feedback' in question.answer ? question.answer.feedback : undefined) ?? {}
+      const unexplained = feedbackTargetIds(question).filter((key) => !feedback[key])
+      if (unexplained.length) errors.push(`${where} teaches with question "${questionId}", which has no feedback for ${unexplained.map((key) => `"${key}"`).join(', ')}`)
+      for (const skillId of question.skills) {
+        if (!lesson.skills.includes(skillId)) errors.push(`${where} teaches question "${questionId}" whose skill "${skillId}" is not among the lesson's skills`)
+      }
+    }
+    for (const prerequisite of lesson.prerequisites) {
+      if (prerequisite === lesson.id || !lessonIds.has(prerequisite)) errors.push(`${where} recommends missing or self prerequisite "${prerequisite}"`)
+    }
+    for (const other of lesson.related.knowledge) {
+      if (other === lesson.id || !lessonIds.has(other)) errors.push(`${where} links missing or self lesson "${other}"`)
+    }
+    for (const challengeId of lesson.related.learn) if (!challengeIds.has(challengeId)) errors.push(`${where} links missing Learn challenge "${challengeId}"`)
+    for (const projectId of lesson.related.projects) if (!projectIds.has(projectId)) errors.push(`${where} links missing project "${projectId}"`)
+    if (interviewSubjects) {
+      for (const subjectId of lesson.related.interview) if (!interviewSubjects.has(subjectId)) errors.push(`${where} links missing Interview subject "${subjectId}"`)
+    }
+    if (lesson.hero) {
+      const hero = assetsById.get(lesson.hero)
+      if (!hero) errors.push(`${where} uses missing hero asset "${lesson.hero}"`)
+    }
+    const blocks = lesson.sections.flatMap((section) => section.blocks)
+    if (!blocks.some((block) => block.kind === 'prose')) errors.push(`${where} has no explanatory prose`)
+    validateBlocks(lesson, assetsById, errors)
+  }
+}
+
 export function loadAndValidateCatalog(): { catalog: ContentCatalog; errors: string[] } {
   const catalog = {
     skills: loadSkills(),
@@ -273,6 +426,10 @@ export function loadAndValidateCatalog(): { catalog: ContentCatalog; errors: str
     projects: loadAllProjects(),
     interviewProblems: loadAllInterviewProblems(),
     quizSets: loadAllQuizSets(),
+    knowledgeLessons: loadAllKnowledgeLessons(),
+    knowledgeLibrary: loadKnowledgeLibrary(),
+    knowledgeAssets: loadKnowledgeAssets(),
+    interviewSubjectIds: getInterviewContent().taxonomy.subjects.map((subject) => subject.id),
   }
   return { catalog, errors: validateCatalog(catalog) }
 }
@@ -292,7 +449,7 @@ function main() {
     0,
   )
   console.log(
-    `✓ Content valid — ${catalog.skills.length} skills, ${catalog.tracks.length} track(s), ${challengeCount} Learn challenge(s), ${catalog.projects.length} project(s), ${catalog.interviewProblems.length} interview problem(s), ${catalog.quizSets.length} quiz set(s)`,
+    `✓ Content valid — ${catalog.skills.length} skills, ${catalog.tracks.length} track(s), ${challengeCount} Learn challenge(s), ${catalog.projects.length} project(s), ${catalog.interviewProblems.length} interview problem(s), ${catalog.quizSets.length} quiz set(s), ${catalog.knowledgeLessons?.length ?? 0} knowledge lesson(s), ${catalog.knowledgeAssets?.length ?? 0} knowledge asset(s)`,
   )
 }
 

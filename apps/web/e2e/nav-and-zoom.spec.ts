@@ -120,7 +120,7 @@ async function assertSharedHeaderFits(page: Page, width: number, signedIn = fals
 const WORKSPACES = [
   { name: 'Projects', url: `/projects/v2/${projectFixture.project.id}`, ready: '.cm-content' },
   { name: 'Learn', url: '/learn/javascript-fundamentals/getting-started/js-create-variable-004', ready: '.cm-content' },
-  { name: 'Knowledge', url: '/knowledge/quiz/variables-concept-check', ready: 'button:has-text("Check answers")' },
+  { name: 'Knowledge', url: '/knowledge/quiz/variables-concept-check', ready: '.kq' },
   { name: 'Interview', url: '/interview', ready: '.interview-catalog, .catalog-layout' },
 ]
 

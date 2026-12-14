@@ -67,9 +67,9 @@ describe('interview orchestrator', () => {
     expect(state.transcript.slice(-2).map((entry) => `${entry.speaker}:${entry.text}`)).toEqual(['candidate:Beta', 'interviewer:Noted.'])
   })
 
-  it('coaches during guided interviews', () => {
+  it('coaches during guided interviews without duplicating detailed explanations', () => {
     const state = run(script('guided'), [{ type: 'start' }, { type: 'submit', answer: { selected: ['a'] } }, evaluated('q1', 'incorrect', { explanation: 'Because B', correctAnswer: ['Beta'] })])
-    expect(state.transcript.slice(-2).map((entry) => `${entry.speaker}:${entry.text}`)).toEqual(['interviewer:Not quite.', 'coach:Not quite. The answer is Beta. Because B.'])
+    expect(state.transcript.slice(-2).map((entry) => `${entry.speaker}:${entry.text}`)).toEqual(['interviewer:Not quite.', 'coach:Not quite. Review the explanation in the activity panel.'])
   })
 
   it('branches deterministically into follow-ups, then moves on with transitions', () => {
@@ -96,10 +96,21 @@ describe('interview orchestrator', () => {
     expect(reduceInterview(script('mock'), start, { ...evaluated('q1', 'correct'), at } as InterviewEvent)).toBe(start)
   })
 
-  it('returns to asking when evaluation fails', () => {
-    const state = run(script('mock'), [{ type: 'start' }, { type: 'submit', answer: { selected: ['a'] } }, { type: 'evaluation-failed', message: 'Network error' }])
-    expect(state.phase).toBe('asking')
-    expect(state.transcript.at(-1)).toMatchObject({ speaker: 'event', kind: 'error' })
+  it('returns to asking when evaluation fails without adding transcript errors or duplicating answers', () => {
+    const failed = run(script('mock'), [{ type: 'start' }, { type: 'submit', answer: { selected: ['a'] } }, { type: 'evaluation-failed', message: 'Network error' }])
+    expect(failed.phase).toBe('asking')
+    expect(failed.transcript.some((entry) => entry.kind === 'error')).toBe(false)
+    expect(failed.transcript.filter((entry) => entry.speaker === 'candidate')).toHaveLength(0)
+
+    const retried = run(script('mock'), [
+      { type: 'start' },
+      { type: 'submit', answer: { selected: ['a'] } },
+      { type: 'evaluation-failed', message: 'Network error' },
+      { type: 'submit', answer: { selected: ['b'] } },
+      evaluated('q1', 'correct'),
+    ])
+    expect(retried.phase).toBe('answered')
+    expect(retried.transcript.filter((entry) => entry.speaker === 'candidate')).toHaveLength(1)
   })
 
   it('evaluates follow-up conditions', () => {
@@ -125,6 +136,21 @@ describe('interview orchestrator', () => {
     expect(authoredCoach.discuss(item, evaluation, 'why')).toBe('A strong answer covers: Bubbling.')
     expect(authoredCoach.discuss(item, evaluation, 'stronger')).toBe('Model.')
     expect(authoredCoach.discuss(item, evaluation, 'study')).toMatch(/Myth\. Fact\./)
+  })
+
+  it('omits coding submission notifications from transcript while recording answer and handling failure', () => {
+    const codingScript: InterviewScriptLike = {
+      ...script('mock'),
+      steps: [{ index: 0, sectionId: 's1', item: { id: 'c1', format: 'coding', interviewer: 'Solve it.', clarifications, hintCount: 1 }, followUps: [] }],
+    }
+    const submitted = run(codingScript, [{ type: 'start' }, { type: 'submit', answer: { source: 'function f() { return 1 }' } }])
+    expect(submitted.phase).toBe('evaluating')
+    expect(submitted.answers.c1).toEqual({ source: 'function f() { return 1 }' })
+    expect(submitted.transcript.some((entry) => entry.speaker === 'candidate')).toBe(false)
+
+    const failed = run(codingScript, [{ type: 'evaluation-failed', message: 'Server error' }], submitted)
+    expect(failed.phase).toBe('asking')
+    expect(failed.transcript).toEqual(submitted.transcript)
   })
 })
 

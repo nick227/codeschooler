@@ -12,6 +12,7 @@
 - `catalog.css`: the four learning catalogs, including selection, item states, and independent page progress.
 - `workspace.css`, `diagnostics.css`, `teaching.css`: activity layout/editor, diagnostics, and instruction panels respectively.
 - `question.css`: selection questions (`components/questions`) shared by Knowledge and Interview.
+- `knowledge.css`: the Knowledge catalog body (`.kc-*`: lessons by topic, quiet reading and question state, resume band), Knowledge lesson pages (a textbook spread: contents rail, prose at a reading measure with key terms in the margin, figures that break out across both), their figures, and the question card shared with quiz sets. It gives `question.css` options more room inside `.kq` only, so Interview keeps its density. Figure colours use the `--tone-*` tokens, one meaning each.
 - `home.css`, `auth.css`, `profile.css`, `studio.css`, `quiz.css`, `completion.css`, `feedback.css`: their named features.
 
 Studio owns its `studio-*` selectors. It must not depend on the learning catalog's navigation or row styles.

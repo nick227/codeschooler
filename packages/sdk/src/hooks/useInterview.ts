@@ -37,8 +37,8 @@ export const interviewApi = {
   getSession: async (sessionId: string) => unwrap(await getApiClient().GET('/interview/sessions/{sessionId}', sessionPath(sessionId))).data,
   deleteSession: async (sessionId: string) => unwrap(await getApiClient().DELETE('/interview/sessions/{sessionId}', sessionPath(sessionId))).data,
   recordResponse: async (sessionId: string, body: InterviewResponseInput) => unwrap(await getApiClient().POST('/interview/sessions/{sessionId}/responses', { ...sessionPath(sessionId), body })).data,
-  saveTranscript: async (sessionId: string, transcript: InterviewConversationEntry[], currentIndex?: number) => unwrap(await getApiClient().PUT('/interview/sessions/{sessionId}/transcript', { ...sessionPath(sessionId), body: { transcript, ...(currentIndex !== undefined ? { currentIndex } : {}) } })).data,
-  complete: async (sessionId: string, transcript: InterviewConversationEntry[]) => unwrap(await getApiClient().POST('/interview/sessions/{sessionId}/complete', { ...sessionPath(sessionId), body: { transcript } })).data,
+  saveTranscript: async (sessionId: string, transcript: InterviewConversationEntry[], currentIndex?: number, activeDurationMs?: number) => unwrap(await getApiClient().PUT('/interview/sessions/{sessionId}/transcript', { ...sessionPath(sessionId), body: { transcript, ...(currentIndex !== undefined ? { currentIndex } : {}), ...(activeDurationMs !== undefined ? { activeDurationMs } : {}) } })).data,
+  complete: async (sessionId: string, transcript: InterviewConversationEntry[], activeDurationMs?: number) => unwrap(await getApiClient().POST('/interview/sessions/{sessionId}/complete', { ...sessionPath(sessionId), body: { transcript, ...(activeDurationMs !== undefined ? { activeDurationMs } : {}) } })).data,
   review: async (sessionId: string) => unwrap(await getApiClient().GET('/interview/sessions/{sessionId}/review', sessionPath(sessionId))).data,
 }
 

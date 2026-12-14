@@ -31,7 +31,7 @@ const adminOperations = operations.filter((op) => op.path.startsWith('/admin'))
 
 // Adding to this list makes an operation reachable without signing in.
 const PUBLIC_OPERATIONS = [
-  'getMode', 'getQuizSet', 'submitKnowledgeAnswer', 'register', 'login', 'listTracks', 'getTrack', 'getSection', 'getChallenge',
+  'getMode', 'getQuizSet', 'getKnowledgeLesson', 'getKnowledgeAsset', 'submitKnowledgeAnswer', 'register', 'login', 'listTracks', 'getTrack', 'getSection', 'getChallenge',
   'getLegacyLocation', 'getProject', 'requestHint', 'getInterviewCatalog', 'createInterviewPlan', 'evaluateInterviewResponse',
   'getInterviewHint', 'reviewLocalInterview',
 ]

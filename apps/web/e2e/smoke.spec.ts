@@ -185,58 +185,56 @@ test('Legacy Interview URLs redirect into Learn when the challenge exists there'
   await expect(page).toHaveURL(/\/learn\/javascript-fundamentals\/leetcode-challenges\/js-interview-two-sum-hash-001/)
 })
 
-test('Knowledge renders answer-free quiz content and checks answers authoritatively', async ({ page }) => {
+test('Knowledge checks each answer as it is chosen, authoritatively, with answer-specific feedback', async ({ page }) => {
   await page.route('**/quiz-sets/variables-concept-check', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: {
     id: 'variables-concept-check', revision: 1, title: 'Variables Concept Check', description: 'Check your understanding.', purpose: 'concept-check',
     questions: [{ id: 'q1', revision: 1, type: 'multiple-choice', prompt: 'What value is stored?', skills: ['javascript.variables'], options: [{ id: 'eight', label: '8' }, { id: 'six', label: '6' }] }],
   } }) }))
-  let submitted: Record<string, unknown> | undefined
+  const submitted: Array<Record<string, unknown>> = []
   await page.route('**/knowledge/answers', async (route) => {
-    submitted = route.request().postDataJSON() as Record<string, unknown>
-    await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ data: { correct: true, explanation: 'A computed value.', expected: ['eight'], duplicate: false } }) })
+    const body = route.request().postDataJSON() as { selectedOptionIds: string[] }
+    submitted.push(body)
+    const correct = body.selectedOptionIds[0] === 'eight'
+    await route.fulfill({ status: 201, json: { data: { correct, explanation: 'A computed value.', expected: ['eight'], duplicate: false,
+      feedback: { eight: '3 + 5 is evaluated before it is stored.', ...(correct ? {} : { six: 'Six would need 3 + 3.' }) } } } })
   })
   await page.goto('/knowledge/quiz/variables-concept-check')
+  await expect(page.getByRole('button', { name: 'Check answers' })).toHaveCount(0)
+  await page.getByLabel('6').check()
+  await expect(page.getByRole('status')).toHaveText('Not quite')
+  await expect(page.getByText('Six would need 3 + 3.')).toBeVisible()
+  await expect(page.getByText('3 + 5 is evaluated before it is stored.')).toBeVisible()
+  await page.getByRole('button', { name: 'Try again' }).click()
   await page.getByLabel('8').check()
-  await page.getByRole('button', { name: 'Check answers' }).click()
-  await expect(page.getByRole('heading', { name: 'Variables Concept Check complete' })).toBeVisible()
-  await expect(page.getByText(/1 of 1 correct/)).toBeVisible()
-  await expect(page.getByText('A computed value.')).toBeVisible()
-  expect(submitted?.selectedOptionIds).toEqual(['eight'])
-  expect(submitted).not.toHaveProperty('correct')
+  await expect(page.getByRole('status')).toHaveText('That’s right')
+  await expect(page.getByRole('heading', { name: 'You have worked through this set' })).toBeVisible()
+  expect(submitted.map((body) => body.selectedOptionIds)).toEqual([['six'], ['eight']])
+  expect(submitted[0]).not.toHaveProperty('correct')
 })
 
-test('Knowledge renders matching questions and marks the learner and correct answers after grading', async ({ page }) => {
+test('Knowledge checks a matching question once every row is chosen and marks each row', async ({ page }) => {
   await page.route('**/quiz-sets/http-status-comparison', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: {
     id: 'http-status-comparison', revision: 1, title: 'HTTP Status Comparison', description: 'Status classes.', purpose: 'knowledge',
     questions: [
       { id: 'm1', revision: 1, type: 'matching', prompt: 'Match each status code to its class.', skills: ['javascript.http_status'],
         left: [{ id: 's200', label: '200' }, { id: 's404', label: '404' }], right: [{ id: 'success', label: 'Success (2xx)' }, { id: 'client', label: 'Client error (4xx)' }] },
-      { id: 'c1', revision: 1, type: 'multiple-choice', prompt: 'Which method is a safe read?', skills: ['javascript.http_methods'], options: [{ id: 'get', label: 'GET' }, { id: 'post', label: 'POST' }] },
     ],
   } }) }))
   const bodies: Array<Record<string, unknown>> = []
   await page.route('**/knowledge/answers', async (route) => {
-    const body = route.request().postDataJSON() as { questionId: string }
-    bodies.push(body)
-    const data = body.questionId === 'm1'
-      ? { correct: false, explanation: '2xx succeed; 4xx blame the request.', expected: ['s200:success', 's404:client'], duplicate: false }
-      : { correct: false, explanation: 'GET reads without changing state.', expected: ['get'], duplicate: false }
-    await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ data }) })
+    bodies.push(route.request().postDataJSON() as Record<string, unknown>)
+    await route.fulfill({ status: 201, json: { data: { correct: false, explanation: '2xx succeed; 4xx blame the request.', expected: ['s200:success', 's404:client'], duplicate: false,
+      feedback: { s200: '200 starts with 2: it worked.', s404: '404 starts with 4: nothing is there.' } } } })
   })
   await page.goto('/knowledge/quiz/http-status-comparison')
   await expect(page.getByRole('radio', { name: 'True' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Check answers' }).click()
-  await expect(page.getByRole('alert')).toContainText('2 still need an answer')
   await page.locator('select[data-left-id="s200"]').selectOption('client')
+  expect(bodies).toHaveLength(0)
   await page.locator('select[data-left-id="s404"]').selectOption('success')
-  await page.getByLabel('POST').check()
-  await page.getByRole('button', { name: 'Check answers' }).click()
-  await expect(page.getByRole('heading', { name: '0 of 2 correct' })).toBeVisible()
+  await expect(page.getByRole('status')).toHaveText('Not quite')
   await expect(page.getByText('Correct: Success (2xx)')).toBeVisible()
-  await expect(page.locator('.question-option', { hasText: 'GET' })).toContainText('Correct answer')
-  await expect(page.locator('.question-option', { hasText: 'POST' })).toContainText('Your answer')
-  await expect(page.getByRole('alert')).toHaveCount(0)
-  expect(bodies.find((body) => body.questionId === 'm1')?.selectedOptionIds).toEqual(['s200:client', 's404:success'])
+  await expect(page.getByText('404 starts with 4: nothing is there.')).toBeVisible()
+  expect(bodies.map((body) => body.selectedOptionIds)).toEqual([['s200:client', 's404:success']])
 })
 
 test('completion shows a toast while preserving editor focus and undo history', async ({ page }) => {

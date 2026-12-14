@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { db } from '@code-trainer/db'
-import { getQuizSet } from '@code-trainer/learning-engine'
+import { expectedSelection } from '@code-trainer/evaluators'
+import { getKnowledgeLesson, getQuestionPrivate, getQuizSet } from '@code-trainer/learning-engine'
+import { lessonQuestionIds } from '@code-trainer/content-schema'
 import { KnowledgeService } from './KnowledgeService'
 
 describe('KnowledgeService', () => {
@@ -59,11 +61,38 @@ describe('KnowledgeService', () => {
       const [changed, ...rest] = quiz.questions
       for (const question of rest) await record(question.id, question.revision)
       await record(changed!.id, changed!.revision - 1)
-      expect(await service.listCompletedQuizSetIds(learner.id)).not.toContain(quiz.id)
+      expect(await service.listCompletedKnowledgeIds(learner.id)).not.toContain(quiz.id)
       await record(changed!.id, changed!.revision)
-      expect(await service.listCompletedQuizSetIds(learner.id)).toContain(quiz.id)
+      expect(await service.listCompletedKnowledgeIds(learner.id)).toContain(quiz.id)
     } finally {
       await db.learningEvidence.deleteMany({ where: { userId: learner.id } })
+      await db.user.delete({ where: { id: learner.id } })
+    }
+  })
+
+  it('completes a lesson from its own questions, wherever they were answered', async () => {
+    const topic = getKnowledgeLesson('http-methods-and-status')!
+    const learner = await db.user.create({ data: { email: `knowledge-topic-${randomUUID()}@example.test`, passwordHash: 'x', displayName: 'Reader' } })
+    try {
+      const [last, ...rest] = [...lessonQuestionIds(topic)].reverse()
+      for (const questionId of rest) {
+        const correct = expectedSelection(getQuestionPrivate(questionId)!.question)
+        await service.submit(learner.id, { questionId, selectedOptionIds: correct, attemptId: randomUUID(), durationMs: 1 })
+      }
+      expect(await service.listCompletedKnowledgeIds(learner.id)).not.toContain(topic.id)
+      const final = getQuestionPrivate(last!)!.question
+      await db.learningEvidence.create({ data: {
+        userId: learner.id, clientEventId: `question:${randomUUID()}`, challengeId: final.id, contentRevision: final.revision,
+        kind: 'CONCEPT_CHECK', result: 'INDEPENDENT_SUCCESS', hintsUsed: 0, attempts: 1, occurredAt: new Date(), verified: true,
+      } })
+      const completed = await service.listCompletedKnowledgeIds(learner.id)
+      expect(completed).toContain(topic.id)
+      // The folded quiz sets the lesson absorbed complete too, so earlier progress and new progress agree.
+      expect(completed).toContain('http-status-comparison')
+    } finally {
+      await db.learningEvidence.deleteMany({ where: { userId: learner.id } })
+      await db.questionAttempt.deleteMany({ where: { userId: learner.id } })
+      await db.masteryRecord.deleteMany({ where: { userId: learner.id } })
       await db.user.delete({ where: { id: learner.id } })
     }
   })

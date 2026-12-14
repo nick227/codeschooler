@@ -2,11 +2,13 @@ import { useId, type ReactNode } from 'react'
 import { CatalogTopicNav, type CatalogTopic } from './CatalogTopicNav'
 import { CatalogProgress } from './CatalogProgress'
 
-export function CatalogLayout({ title, navigationTitle, contentTitle, progressTitle, topics, activeId, children, footer }: {
+export function CatalogLayout({ title, navigationTitle, contentTitle, progressTitle, progressItemLabel, topics, activeId, children, footer }: {
   title: string
   navigationTitle: string
   contentTitle: string
   progressTitle: string
+  /** What the progress summary counts, when the column title does not say it ("0 of 55 … completed"). */
+  progressItemLabel?: string
   topics: CatalogTopic[]
   activeId: string
   children: ReactNode
@@ -27,7 +29,7 @@ export function CatalogLayout({ title, navigationTitle, contentTitle, progressTi
           {children}
         </section>
       </div>
-      <CatalogProgress title={progressTitle} topics={topics} itemLabel={contentTitle.toLowerCase()} />
+      <CatalogProgress title={progressTitle} topics={topics} itemLabel={progressItemLabel ?? contentTitle.toLowerCase()} />
       {footer}
     </div>
   )

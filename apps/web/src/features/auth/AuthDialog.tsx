@@ -2,10 +2,13 @@ import { FormEvent, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLogin, useRegister } from '@code-trainer/sdk'
 import { localDraftRepository } from '../workspace/persistence/LocalDraftRepository'
+import { syncLocalReading } from '../knowledge/readingProgress'
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3001'
 
 async function mergeAnonymousProgress(): Promise<void> {
+  // Knowledge reading positions travel separately: they are not evidence.
+  await syncLocalReading()
   const payload = localDraftRepository.exportForMerge()
   if (!payload.drafts.length && !payload.evidence.length && !payload.telemetry.length) return
   const response = await fetch(`${API_URL}/progress/merge`, {
