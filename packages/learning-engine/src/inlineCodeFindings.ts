@@ -15,10 +15,9 @@ import { getInterviewContent } from './interview/content'
  * - Knowledge questions and Interview items: an inline or bare program is an
  *   error. Answer options and explanations may use a ```fenced``` block (an
  *   option cannot carry its own `code` field); prompts and spoken lines may not.
- * - Projects instructions and hints: an inline program is an error (project
- *   hints render through the shared RichText).
- * - Learn instructions and hints: still a warning until the Learn hint ladder
- *   renders fenced blocks and the remaining Learn hints are migrated.
+ * - Learn and Projects instructions and hints: an inline program is an error
+ *   (they render through the shared RichText and CodeBlock). Skill references
+ *   are short notes shown inline, so they are not checked.
  */
 
 type Rule = 'spoken' | 'written'
@@ -90,7 +89,7 @@ function interviewFindings(): GateFinding[] {
   }))
 }
 
-function challengeFindings(challenge: Challenge, severity: GateFinding['severity']): GateFinding[] {
+function challengeFindings(challenge: Challenge): GateFinding[] {
   const texts = [
     { path: 'instruction', text: challenge.instruction },
     ...challenge.hints.map((hint, index) => ({ path: `hints[${index}].message`, text: hint.message })),
@@ -98,7 +97,7 @@ function challengeFindings(challenge: Challenge, severity: GateFinding['severity
   return texts.flatMap(({ path, text }) => splitProse(text)
     .flatMap((segment) => segment.kind === 'inline' && isEmbeddedProgram(segment.code) ? [{ path, kind: 'inline' as const, code: segment.code }] : [])
     .map((problem): GateFinding => ({
-      concern: 'pedagogical', severity, itemId: challenge.id,
+      concern: 'pedagogical', severity: 'error', itemId: challenge.id,
       requirement: 'Programs in instructions and hints read better as code blocks',
       action: 'Write the program as a multi-line ```fenced``` block',
       detail: describe(problem),
@@ -106,15 +105,14 @@ function challengeFindings(challenge: Challenge, severity: GateFinding['severity
 }
 
 export function runInlineCodeGate(catalog: ContentCatalog): GateFinding[] {
-  const learn = [
+  const challenges = [
     ...catalog.sections.flatMap((section) => section.lessons.flatMap((lesson) => lesson.challenges)),
     ...catalog.interviewProblems.map((problem) => problem.challenge),
+    ...catalog.projects.flatMap((project) => project.milestones.map((milestone) => milestone.challenge)),
   ]
-  const projects = catalog.projects.flatMap((project) => project.milestones.map((milestone) => milestone.challenge))
   return [
     ...catalog.quizSets.flatMap(questionFindings),
     ...interviewFindings(),
-    ...projects.flatMap((challenge) => challengeFindings(challenge, 'error')),
-    ...learn.flatMap((challenge) => challengeFindings(challenge, 'warning')),
+    ...challenges.flatMap(challengeFindings),
   ]
 }

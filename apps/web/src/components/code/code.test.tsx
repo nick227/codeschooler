@@ -98,6 +98,12 @@ describe('RichText', () => {
     expect(container.querySelector('code.inline-code')!.textContent).toBe('map')
   })
 
+  it('keeps everything inline in inline mode, for headings and paragraphs', () => {
+    const { container } = render(<p><RichText code="inline" text="Either `if (score >= 10) return true; return false;` or `score >= 10` works." /></p>)
+    expect(container.querySelector('.code-block')).toBeNull()
+    expect(container.querySelectorAll('code.inline-code')).toHaveLength(2)
+  })
+
   it('replaces programs and blocks with a pointer on conversational surfaces', () => {
     const { container } = render(<p><RichText code="reference" text={'Look: `function add(a, b) { return a + b; } console.log(add(2, 3));` and ```js\nx()\n``` but `map` stays.'} /></p>)
     expect(container.querySelectorAll('.code-reference')).toHaveLength(2)

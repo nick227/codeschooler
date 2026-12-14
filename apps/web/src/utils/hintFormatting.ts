@@ -1,7 +1,7 @@
 export const MAX_GUIDED_HINT_LEVEL = 3
 export const SOLUTION_HINT_LEVEL = 4
 
-export type HintSegment = { kind: 'prose'; text: string } | { kind: 'code'; code: string }
+export type HintSegment = { kind: 'prose'; text: string } | { kind: 'code'; code: string; language?: string }
 
 const BARE_CODE_START = /^(?:function\b|const\b|let\b|var\b|return\b|if\s*\(|for\s*\(|while\s*\(|try\s*\{|class\b|async\s+function\b|console\.\w+\s*\(|\/\/)/
 
@@ -77,6 +77,7 @@ export function parseFencedBlocks(
   let codeLines: string[] = []
   let inFence = false
   let hasFence = false
+  let fenceLanguage: string | undefined
 
   const flushProse = (detectBareCode: boolean) => {
     if (proseLines.length === 0) return
@@ -91,13 +92,14 @@ export function parseFencedBlocks(
     if (line.trimStart().startsWith('```')) {
       if (inFence) {
         const code = codeLines.join('\n').trimEnd()
-        if (code) segments.push({ kind: 'code', code })
+        if (code) segments.push({ kind: 'code', code, ...(fenceLanguage ? { language: fenceLanguage } : {}) })
         codeLines = []
         inFence = false
       } else {
         hasFence = true
         flushProse(false)
         inFence = true
+        fenceLanguage = /^```([\w+-]+)/.exec(line.trimStart())?.[1]
         codeLines = []
       }
     } else if (inFence) {

@@ -180,8 +180,7 @@ Knowledge questions and Interview items follow one presentation standard.
   Interview item that writes a program inline or as a bare string (at least
   40 characters, and several statements or a function or control-flow block;
   `language-javascript/src/inlineCode.ts`). The same rule is an error in
-  Projects instructions and hints, and still a warning in Learn until the
-  Learn hint ladder renders fenced blocks.
+  Learn and Projects instructions and hints.
 - **Hints and worked solutions.** A hint that gives code writes it as a
   ```` ```js ```` fenced block. A project's worked solution shows each file
   as a block captioned with its path (```` ```js js/main.js ````).

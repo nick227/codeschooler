@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { InlineCodeText } from '../../components/InlineCodeText'
+import { RichText } from '../../components/code'
 import { skillDisplayName } from '../../utils/skills'
 import type { PublicChallenge } from './workspace.types'
 
@@ -16,14 +16,14 @@ export const SkillsReference = memo(function SkillsReference({
         {references.map((item, index) => (
           <li key={`${item.title}-${index}`} className="reference-item">
             <h2 className="reference-item__title">
-              <InlineCodeText text={item.title} />
+              <RichText text={item.title} code="inline" />
             </h2>
             <p className="reference-item__summary">
-              <InlineCodeText text={item.summary} />
+              <RichText text={item.summary} code="inline" />
             </p>
             {item.relevance && (
               <p className="reference-item__relevance">
-                <InlineCodeText text={item.relevance} />
+                <RichText text={item.relevance} code="inline" />
               </p>
             )}
           </li>

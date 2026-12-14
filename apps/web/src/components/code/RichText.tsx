@@ -8,8 +8,10 @@ export interface RichTextProps {
    * `block` (default) shows ```fenced``` code and inline programs as code
    * blocks. `reference` is for conversational surfaces (captions,
    * transcripts): code is replaced by a short pointer to where it is shown.
+   * `inline` keeps every span as an inline chip, for headings and paragraphs
+   * that cannot hold a block (short notes such as skill references).
    */
-  code?: 'block' | 'reference'
+  code?: 'block' | 'reference' | 'inline'
   /** Pointer text in `reference` mode. */
   reference?: string
   /** Custom rendering for short inline code (e.g. a file path that opens the file); undefined falls back to a code chip. */
@@ -43,6 +45,7 @@ export function RichText({ text, code = 'block', reference = 'code on screen', r
           if (isBlock(index + 1)) prose = prose.replace(/\n\s*$/, '')
           return <Fragment key={index}>{prose}</Fragment>
         }
+        if (code === 'inline') return renderInline?.(segment.code, index) ?? <code key={index} className="inline-code">{segment.code}</code>
         if (segment.kind === 'fence') {
           return code === 'reference' ? pointer(index) : <CodeBlock key={index} className="code-block--in-text" source={segment.code} language={segment.language ?? 'javascript'} {...(segment.label ? { label: segment.label } : segment.language ? {} : { label: 'Code' })} />
         }
