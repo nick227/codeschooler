@@ -1,5 +1,5 @@
 import { memo, useMemo, useState } from 'react'
-import { InlineCodeText } from '../../components/InlineCodeText'
+import { CodeBlock, RichText } from '../../components/code'
 import {
   MAX_GUIDED_HINT_LEVEL,
   SOLUTION_HINT_LEVEL,
@@ -21,13 +21,11 @@ const HintCard = memo(function HintCard({ hint }: { hint: RevealedHint }) {
       <div className="hint-card__body ui-stack">
         {segments.map((segment, index) =>
           segment.kind === 'code' ? (
-            <pre key={index} className="hint-code-block" tabIndex={0} aria-label="Example code">
-              <code>{segment.code}</code>
-            </pre>
+            <CodeBlock key={index} className="hint-code-block" source={segment.code} language={segment.language ?? 'javascript'} />
           ) : (
-            <p key={index}>
-              <InlineCodeText text={segment.text} />
-            </p>
+            <div key={index} className="hint-card__text">
+              <RichText text={segment.text} />
+            </div>
           ),
         )}
       </div>

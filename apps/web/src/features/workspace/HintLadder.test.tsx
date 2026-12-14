@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HintLadder } from './HintLadder'
 import type { WorkspaceViewState } from './workspace.types'
@@ -107,10 +107,12 @@ describe('HintLadder', () => {
     expect(screen.getByText(/grabs both ends in constant time/)).toBeInTheDocument()
     expect(screen.queryByText(/^Solution:/)).not.toBeInTheDocument()
 
-    const pre = screen.getByLabelText('Example code')
-    expect(pre.tagName).toBe('PRE')
-    expect(pre).toHaveTextContent('function ends(items)')
-    expect(screen.getByText('items[0]').tagName).toBe('CODE')
+    // The shared CodeBlock: captioned, numbered, highlighted, scrollable.
+    const block = screen.getByRole('region', { name: 'JavaScript, 3 lines' })
+    expect(block).toHaveTextContent('function ends(items)')
+    expect(block.querySelector('.tok-keyword')).toHaveTextContent('function')
+    expect(block.closest('.hint-code-block')).not.toBeNull()
+    expect(screen.getByText('items[0]')).toHaveClass('inline-code')
 
     expect(screen.queryByRole('button', { name: 'Show worked solution' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Show the answer' })).not.toBeInTheDocument()
@@ -229,14 +231,14 @@ describe('HintLadder', () => {
     expect(
       screen.getByText(
         (_content, node) =>
-          node?.tagName === 'P' &&
+          node?.classList.contains('hint-card__text') === true &&
           node.textContent === 'Wrapping Hello in quotes creates a string literal instead of an identifier.',
       ),
     ).toBeInTheDocument()
     expect(
       screen.getByText(
         (_content, node) =>
-          node?.tagName === 'P' &&
+          node?.classList.contains('hint-card__text') === true &&
           node.textContent === '1. Initialize let total = 0.\n2. Loop over nums and add each value.',
       ),
     ).toBeInTheDocument()
@@ -267,6 +269,18 @@ describe('HintLadder', () => {
     expect(screen.getByText(/allows reassignment on each loop pass/)).toBeInTheDocument()
     expect(screen.queryByText(/^Solution/)).not.toBeInTheDocument()
     expect(screen.getByText(/Worked solution uses linear scan\./)).toBeInTheDocument()
+  })
+
+  it('highlights a hint fence in its own language', async () => {
+    const { container } = render(
+      <HintLadder
+        state={makeState({ hintLevel: 3, hintsUsed: 3, hints: [{ level: 3, message: 'Implement:\n\n```sql\nSELECT id FROM orders\n```' }] })}
+        onHint={vi.fn()}
+        onReveal={vi.fn()}
+      />,
+    )
+    expect(screen.getByRole('region', { name: 'SQL, 1 line' })).toBeInTheDocument()
+    await waitFor(() => expect(container.querySelector('.hint-code-block .tok-keyword')).toHaveTextContent('SELECT'))
   })
 
   it('hides hintError alert once the activity is complete', () => {

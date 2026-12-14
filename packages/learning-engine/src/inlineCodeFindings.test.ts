@@ -49,14 +49,24 @@ describe('code presentation gate', () => {
     assert.deepEqual(errorsFor(quizWith({ prompt: 'Which is right?', options: [{ id: 'a', label: '```js\nlet timer\nreturn () => {\n  clearTimeout(timer)\n}\n```' }, { id: 'b', label: 'Neither' }] })), [])
   })
 
-  it('fails a Projects hint that writes a program inline; Learn hints are still warnings', () => {
+  it('fails a program written inline in a Projects hint or a Learn hint', () => {
+    const program = '`const a = items.length; const b = a * 2; return b;`'
     const project = catalog.projects[0]!
     const milestone = project.milestones[0]!
-    const broken = { ...milestone, challenge: { ...milestone.challenge, hints: [...milestone.challenge.hints, { level: 2 as const, message: 'Implement: `const a = items.length; const b = a * 2; return b;`' }] } }
-    const projectFindings = runInlineCodeGate({ ...catalog, quizSets: [], sections: [], interviewProblems: [], projects: [{ ...project, milestones: [broken] }] })
+    const brokenMilestone = { ...milestone, challenge: { ...milestone.challenge, hints: [...milestone.challenge.hints, { level: 2 as const, message: `Implement: ${program}` }] } }
+    const projectFindings = runInlineCodeGate({ ...catalog, quizSets: [], sections: [], interviewProblems: [], projects: [{ ...project, milestones: [brokenMilestone] }] })
     assert.deepEqual(projectFindings.filter((finding) => finding.itemId === milestone.challenge.id).map((finding) => finding.severity), ['error'])
-    const learn = runInlineCodeGate({ ...catalog, quizSets: [], projects: [] }).filter((finding) => !finding.file?.startsWith('content/interview'))
-    assert.ok(learn.every((finding) => finding.severity === 'warning'))
+
+    const section = catalog.sections.find((entry) => entry.lessons.some((lesson) => lesson.challenges.length > 0))!
+    const lesson = section.lessons.find((entry) => entry.challenges.length > 0)!
+    const challenge = lesson.challenges[0]!
+    const brokenChallenge = {
+      ...challenge,
+      hints: [...challenge.hints, { level: 2 as const, message: `Approach: ${program}` }],
+    }
+    const learn = runInlineCodeGate({ ...catalog, quizSets: [], projects: [], interviewProblems: [], sections: [{ ...section, lessons: [{ ...lesson, challenges: [brokenChallenge] }] }] })
+      .filter((finding) => finding.itemId === challenge.id)
+    assert.deepEqual(learn.map((finding) => finding.severity), ['error'])
   })
 })
 
