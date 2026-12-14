@@ -107,15 +107,43 @@ test.describe('Projects V2 workspace', () => {
   })
 
   test('project introduction page shows working preview, architecture, and enters workspace', async ({ page }) => {
-    await page.goto(`/projects/v2/${fixture.project.id}`)
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    await expect(page.getByRole('region', { name: 'What you will build' })).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Application files' })).toBeVisible()
-    await expect(page.frameLocator('.project-intro-preview .project-preview__frame').locator('#tip-form')).toBeVisible()
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(viewport)
+      await page.goto(`/projects/v2/${fixture.project.id}`)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await expect(page.getByRole('region', { name: 'What you will build' })).toBeVisible()
+      await expect(page.getByRole('region', { name: 'Application files' })).toBeVisible()
+      await expect(page.getByRole('link', { name: /Start project/ })).toBeInViewport({ ratio: 1 })
+      await expect(page.frameLocator('.project-intro-preview .project-preview__frame').locator('#tip-form')).toBeVisible()
+      const overflow = await page.locator('.project-intro-page').evaluate((el) => el.scrollWidth > el.clientWidth)
+      expect(overflow).toBe(false)
+    }
     await page.getByRole('link', { name: /Start project/ }).click()
+    await expect(page.locator('.project-guide')).toBeVisible()
+    await page.getByRole('tab', { name: 'Code', exact: true }).click()
     await expect(page.locator('.cm-content')).toBeVisible()
     await page.getByRole('link', { name: '← Overview' }).click()
     await expect(page.getByRole('region', { name: 'Working application preview' })).toBeVisible()
+  })
+
+  test('solution comparison shows compact diff hunks without modifying draft and symbol links jump to editor', async ({ page }) => {
+    await page.route('**/assistant/hint', async (route) => {
+      await route.fulfill({
+        json: {
+          data: {
+            level: 4,
+            message: 'Worked solution\n\n```js /js/calc.js\nexport function calculateTotal(bill, tipRate) {\n  return bill + bill * tipRate;\n}\n```',
+          },
+        },
+      })
+    })
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.locator('.project-inline-file', { hasText: /calculateTotal/ }).first().click()
+    await expect(page.locator('.cm-content')).toBeFocused()
+    await page.getByRole('tab', { name: 'Solution', exact: true }).click()
+    await page.getByRole('button', { name: 'Compare with my draft' }).click()
+    await expect(page.locator('.project-solution-diff')).toBeVisible()
+    await expect(page.locator('.project-solution-diff__line.is-add').first()).toBeVisible()
   })
 })
 
