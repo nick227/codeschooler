@@ -288,3 +288,14 @@ PROJECT_UX_OUTPUT=docs/projects-ux/after PROJECT_UX_PANELS=1 CHROME_EXECUTABLE=/
 PROJECT_UX_OUTPUT=docs/projects-ux/after PROJECT_UX_PANELS=1 PROJECT_UX_BROWSER=firefox node docs/projects-ux/capture.mjs
 CHROME_EXECUTABLE=/path/to/chrome node docs/projects-ux/capture-states.mjs
 ```
+
+## Post-merge integration validation — December 13, 2026
+
+UX01–UX07 are pushed. Current main already includes them through merge `1cac21f`; validation targets `c08106a` in a separate worktree. Remote CI is green, but broader real-HTTP acceptance found two existing final-milestone authority failures (43/45 passed), tracked in [issue #9](https://github.com/nick227/codeschooler/issues/9). See the [integration report](projects-ux/integration/acceptance.md) and [96 current-main screenshots](projects-ux/integration/gallery.html). This supersedes the earlier integration-readiness assessment: visual UX acceptance does not establish full authenticated milestone acceptance. No runtime, curriculum, shared layout, Interview or AI code was changed during this validation.
+
+The final fetch advanced `origin/main` to `736e407` after the completed run. Results remain pinned to `c08106a`; later AI/admin/shared-navigation changes are not covered. The [issue #9 correction plan](projects-ux/integration/issue-9-correction-plan.md) is ready for review, with a read-only complete-check-set reproduction.
+
+## Final Resolution Update — December 14, 2026
+
+- [Issue #9](https://github.com/nick227/codeschooler/issues/9) is resolved and closed by [PR #10](https://github.com/nick227/codeschooler/pull/10) (`e77b702`, `main` CI run `49205982172` green): all **45/45** submitted-file project milestones pass (`projectProbeOrdering.test.ts`), and `project-probe-parity.spec.ts` passes in both Chromium and Firefox.
+- [Issue #7](https://github.com/nick227/codeschooler/issues/7) (shared navigation overflow) and [Issue #8](https://github.com/nick227/codeschooler/issues/8) (Chromium `151.0.7922.34` and Firefox `153.0` native `100%`/`200%` browser zoom acceptance across Projects, Learn, Knowledge, and Interview) are resolved and documented in [zoom-acceptance.md](projects-ux/integration/zoom-acceptance.md).

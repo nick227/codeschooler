@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useLogin, useRegister } from '@code-trainer/sdk'
 import { localDraftRepository } from '../workspace/persistence/LocalDraftRepository'
 
@@ -35,7 +36,7 @@ export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => vo
     } catch { /* mutation error is rendered below */ }
   }
 
-  return (
+  return createPortal(
     <div className="auth-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
       <section className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         <button className="auth-close" aria-label="Close" onClick={onClose}>×</button>
@@ -50,6 +51,7 @@ export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => vo
         {mergeError && <p role="status" className="auth-error">{mergeError}</p>}
         <button className="text-button" onClick={() => setMode(mode === 'register' ? 'login' : 'register')}>{mode === 'register' ? 'I already have an account' : 'Create a new account'}</button>
       </section>
-    </div>
+    </div>,
+    document.body,
   )
 }
