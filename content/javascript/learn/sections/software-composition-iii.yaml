@@ -15,9 +15,14 @@ lessons:
         revision: 1
         language: javascript
         title: Injected Pricing
-        instruction: >-
-          Complete `createCheckout(pricing)` so `total(items)` sums `item.price`
-          values then returns `pricing.apply(sum)`. Keep `demoCheckout()` as written.
+        instruction: Complete `createCheckout(pricing)` so `total(items)` sums `item.price` across `items` and returns `pricing.apply(sum)`. Keep `demoCheckout()` as written.
+        examples:
+          - label: Example
+            input: |
+              checkout = createCheckout({ apply: (sum) => sum * 0.9 })
+              checkout.total([{ price: 10 }, { price: 30 }])
+            output: '36'
+            explanation: Sum is `40`; `pricing.apply(40)` returns `36`.
         starterCode: |
           function createCheckout(pricing) {
             // Return { total(items) } using pricing.apply
@@ -169,10 +174,10 @@ lessons:
         revision: 1
         language: javascript
         title: Manifest Runner
-        instruction: >-
-          Complete `runManifest(steps, handlers)` so each step `{ op, arg }`
-          calls `handlers[op](arg)` in order and returns an array of results.
-          Keep `demoManifest()` as written.
+        instruction: Complete `runManifest(steps, handlers)` so each step `{ op, arg }` invokes `handlers[op](arg)` in order and returns an array of results. Keep `demoManifest()` as written.
+        examples:
+          - input: 'steps = [{ op: "double", arg: 2 }, { op: "label", arg: "hi" }], handlers = { double: (n) => n * 2, label: (t) => "[" + t + "]" }'
+            output: '[4, "[hi]"]'
         starterCode: |
           function runManifest(steps, handlers) {
             // Map each step through handlers[op]
@@ -335,10 +340,14 @@ lessons:
         revision: 1
         language: javascript
         title: Guard Clause Grade
-        instruction: >-
-          Complete `grade(score)` using early returns so scores map to
-          `"A"` (>=90), `"B"` (>=80), `"C"` (>=70), otherwise `"F"`. Keep
-          `demoGrade()` as written.
+        instruction: Complete `grade(score)` using early returns (guard clauses) so scores map to `"A"` (`>= 90`), `"B"` (`>= 80`), `"C"` (`>= 70`), and `"F"` otherwise. Keep `demoGrade()` as written.
+        examples:
+          - input: score = 95
+            output: '"A"'
+          - input: score = 85
+            output: '"B"'
+          - input: score = 40
+            output: '"F"'
         starterCode: |
           function grade(score) {
             // Prefer early returns over deep nesting
@@ -459,10 +468,19 @@ lessons:
         revision: 1
         language: javascript
         title: Order Pipeline Pieces
-        instruction: >-
-          Complete `parseItems(raw)`, `validateItems(items)`, and `totalItems(items)`.
-          parse maps `{p}` to `{price:p}`; validate returns only items with
-          `price > 0`; total sums prices. Keep `demoOrder()` as written.
+        instruction: |
+          Complete the three pipeline helpers:
+          - `parseItems(raw)`: maps `{ p }` objects to `{ price: p }`.
+          - `validateItems(items)`: keeps only items where `price > 0`.
+          - `totalItems(items)`: sums all `price` values.
+
+          Keep `demoOrder()` as written.
+        examples:
+          - label: Example
+            input: |
+              raw = [{ p: 10 }, { p: -2 }, { p: 5 }]
+              parsed = parseItems(raw); valid = validateItems(parsed); total = totalItems(valid)
+            output: '[[{ price: 10 }, { price: 5 }], 15]'
         starterCode: |
           function parseItems(raw) {
             // Map { p } -> { price: p }
@@ -642,10 +660,16 @@ lessons:
         revision: 1
         language: javascript
         title: Plugin Host
-        instruction: >-
-          Complete `createHost()` so it returns `{ use(plugin), run(input) }`.
-          `use` appends a plugin function; `run` passes the value through every
-          plugin left-to-right. Keep `demoHost()` as written.
+        instruction: Complete `createHost()` so it returns `{ use(plugin), run(input) }`, where `use` appends a plugin function and `run` threads `input` through every registered plugin from left to right. Keep `demoHost()` as written.
+        examples:
+          - label: Example
+            input: |
+              host = createHost()
+              host.use((n) => n + 1)
+              host.use((n) => n * 2)
+              host.run(3)
+            output: '8'
+            explanation: '`(3 + 1) * 2 = 8`.'
         starterCode: |
           function createHost() {
             // Support use(plugin) and run(input)
@@ -795,10 +819,12 @@ lessons:
         revision: 1
         language: javascript
         title: Safe Handler
-        instruction: >-
-          Complete `safeCall(fn)` so successful calls return `{ ok: true, value }`
-          and thrown errors return `{ ok: false, error: error.message }`. Keep
-          `demoSafe()` as written.
+        instruction: 'Complete `safeCall(fn)` so successful calls return `{ ok: true, value }` and thrown errors return `{ ok: false, error: error.message }`. Keep `demoSafe()` as written.'
+        examples:
+          - input: fn = () => 7
+            output: '{ ok: true, value: 7 }'
+          - input: fn = () => { throw new Error("boom"); }
+            output: '{ ok: false, error: "boom" }'
         starterCode: |
           function safeCall(fn) {
             // Never throw; return { ok, value } or { ok, error }
