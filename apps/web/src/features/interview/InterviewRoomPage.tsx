@@ -5,7 +5,7 @@ import { interviewApi, useCurrentUser, type InterviewEvaluation, type InterviewI
 import { AppShell } from '../../components/AppShell'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { InterviewActivity } from './activities/InterviewActivity'
-import { RichText } from './activities/RichText'
+import { CodeBlock, containsCodeBlock, RichText } from '../../components/code'
 import { interviewStore } from './interviewStore'
 import { browserVoice } from './speech/useBrowserVoice'
 import { useInterviewRoom, type InterviewRoomController } from './useInterviewRoom'
@@ -26,9 +26,19 @@ function useElapsed(startedAt: string | undefined, running: boolean) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
+/** Ids of items whose question shows code in the activity area. */
+export function itemsWithCode(items: Array<{ id: string; code?: unknown }>): ReadonlySet<string> {
+  return new Set(items.filter((item) => item.code).map((item) => item.id))
+}
+
 const SPEAKER_CLASS: Record<ConversationEntry['speaker'], string> = { interviewer: 'is-interviewer', coach: 'is-coach', candidate: 'is-candidate', event: 'is-event' }
 
-export function Transcript({ entries, interviewerName }: { entries: ConversationEntry[]; interviewerName: string }) {
+/**
+ * The conversation as text. Code is never repeated here: questions with code
+ * point at the activity area, and any code inside a line (older transcripts,
+ * generated replies) becomes a pointer.
+ */
+export function Transcript({ entries, interviewerName, codeItemIds }: { entries: ConversationEntry[]; interviewerName: string; codeItemIds?: ReadonlySet<string> }) {
   const end = useRef<HTMLLIElement>(null)
   useEffect(() => { end.current?.scrollIntoView?.({ block: 'nearest' }) }, [entries.length])
   const speakerName = (entry: ConversationEntry) => entry.speaker === 'interviewer' ? interviewerName : entry.speaker === 'coach' ? 'Coach' : entry.speaker === 'candidate' ? 'You' : ''
@@ -37,7 +47,10 @@ export function Transcript({ entries, interviewerName }: { entries: Conversation
       {entries.map((entry, index) => (
         <li key={index} className={SPEAKER_CLASS[entry.speaker]}>
           {entry.speaker !== 'event' && entries[index - 1]?.speaker !== entry.speaker ? <span className="interview-transcript__speaker">{speakerName(entry)}</span> : null}
-          <span className="interview-transcript__text"><RichText text={entry.text} /></span>
+          <span className="interview-transcript__text">
+            <RichText text={entry.text} code="reference" />
+            {entry.kind === 'question' && entry.itemId && codeItemIds?.has(entry.itemId) && !containsCodeBlock(entry.text) ? <> <span className="code-reference">code on screen</span></> : null}
+          </span>
         </li>
       ))}
       <li ref={end} aria-hidden="true" className="interview-transcript__end" />
@@ -54,7 +67,7 @@ export function InterviewerTile({ name, title, status, caption, controls }: { na
         <span><strong>{name}</strong><span>{title}</span></span>
         <span className={`interview-presence is-${statusClass}`}><span className="interview-status-dot" aria-hidden="true" />{status}</span>
       </div>
-      {caption ? <p className="interview-tile__caption" aria-live="polite"><RichText text={caption} /></p> : null}
+      {caption ? <p className="interview-tile__caption" aria-live="polite"><RichText text={caption} code="reference" /></p> : null}
       {controls}
     </section>
   )
@@ -101,6 +114,7 @@ function Room({ sessionId, room, voice }: { sessionId: string; room: InterviewRo
   const interviewer = script.blueprint.interviewer
   const voiceState = (voice?.useVoice ?? noVoice)({ entries: state.transcript, enabled: state.phase !== 'not-started' })
   const lastInterviewerLine = [...state.transcript].reverse().find((entry) => entry.speaker === 'interviewer')?.text
+  const codeItemIds = useMemo(() => itemsWithCode(script.steps.flatMap((step) => [step.item, ...step.followUps.map((followUp) => followUp.item)])), [script])
   const lastCode = useMemo(() => Object.entries(state.answers).reverse().find(([, answer]) => answer.source)?.[1].source, [state.answers])
   const evaluation = item ? state.evaluations[item.id] as InterviewEvaluation | undefined : undefined
   const isLast = Boolean(state.current && state.current.stepIndex === script.steps.length - 1 && (state.current.followUp || !script.steps[state.current.stepIndex]!.followUps.length))
@@ -165,8 +179,8 @@ function Room({ sessionId, room, voice }: { sessionId: string; room: InterviewRo
               ))}
             </div>
             <div className="interview-panel__body" role="tabpanel" id={`interview-panel-${tab}`} aria-labelledby={`interview-tab-${tab}`}>
-              {tab === 'transcript' ? <Transcript entries={state.transcript} interviewerName={interviewer.name} /> : null}
-              {tab === 'code' ? (lastCode ? <pre className="interview-code-panel">{lastCode}</pre> : <p className="interview-muted">Code you submit appears here.</p>) : null}
+              {tab === 'transcript' ? <Transcript entries={state.transcript} interviewerName={interviewer.name} codeItemIds={codeItemIds} /> : null}
+              {tab === 'code' ? (lastCode ? <CodeBlock source={lastCode} language="javascript" label="Your last submission" /> : <p className="interview-muted">Code you submit appears here.</p>) : null}
               {tab === 'settings' ? voiceState.settings : null}
             </div>
           </div>

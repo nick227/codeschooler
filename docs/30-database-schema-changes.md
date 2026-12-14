@@ -45,3 +45,38 @@ If several branches or agents share one database, a push from a branch that
 lacks someone else's new column will drop it. When sharing a database,
 preview with step 2 first, and apply a purely additive change with only the
 `CREATE TABLE` from that preview. `AiCacheHit` and `AdminAuditEvent` were added this way.
+
+## Railway production (2026-12-13)
+
+Railway project `codeschooler`, environment `production`. It deploys
+automatically from GitHub `main`.
+
+| Service | Public URL | Rebuilds when these change |
+|---|---|---|
+| web | https://codeschooler.up.railway.app | `apps/web/**`, `packages/**`, `package.json`, `pnpm-lock.yaml` |
+| server | https://api-codeschooler.up.railway.app | `apps/server/**`, `packages/**`, `content/**`, `package.json`, `pnpm-lock.yaml` |
+| MySQL | private network only | |
+
+- **Schema:** the server's pre-deploy command is `pnpm db:push`, so every
+  deploy syncs the schema before the new version starts. `db push` refuses
+  any change that would lose data, and the deploy then fails instead of
+  dropping anything. A destructive change needs a deliberate, manual
+  migration.
+- **History:** until 2026-12-13 nothing applied the schema, and the
+  production database had no tables, so registration and sign-in couldn't
+  work. The full schema was created with `prisma db push` inside the
+  server container (the database was empty, so nothing was lost) and
+  verified as an empty diff. The pre-deploy command and the wider rebuild
+  triggers were added at the same time. Before that, changes limited to
+  `packages/` or `content/` didn't redeploy.
+- **Accounts:** production has no privileged accounts and never had the
+  legacy seed accounts. To get an administrator: register on the public
+  site, then run, from a machine linked to the project:
+  `railway ssh --service server -- sh -c "cd /app && pnpm admin:role set <email> ADMIN"`.
+- **AI:** open beta, as in development (docs/28). The server has
+  `AI_ENABLED=true`, `AI_PROVIDER=openai`, `AI_MODEL=gpt-6-luna`,
+  `AI_MONTHLY_BUDGET_USD=5`, `AI_ACCESS=public` and `OPENAI_API_KEY` as
+  service variables. Turn it off with `AI_ENABLED=false` (this redeploys).
+- **Read-only schema check:**
+  `railway ssh --service server -- sh -c 'cd /app/packages/db && npx --no-install prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --script'`
+  should print an empty migration.

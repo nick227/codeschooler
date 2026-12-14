@@ -146,6 +146,46 @@ fixture fails in both browser Judgment and QuickJS.
    app in the real preview.
 5. `pnpm content:gate` before merge.
 
+## Code in questions
+
+Knowledge questions and Interview items follow one presentation standard.
+
+- **The prompt is conversational.** It asks the question and refers to the
+  code: "What does this print?" The program goes in the question's `code`
+  field, which keeps its lines and indentation, is shown as a highlighted,
+  numbered block, and is never captioned, put in the transcript or read
+  aloud.
+
+  ```yaml
+  prompt: What does this print?
+  code:
+    language: javascript
+    source: |-
+      function add(a, b) {
+        return a + b;
+      }
+      console.log(add(2, 3));
+  ```
+
+- **Short expressions stay inline.** `console.log(7 >= 7)`, `items.length`,
+  `{ ok: false, error }` and one-line guards such as `if (!input) return;`
+  read well inside a sentence.
+- **An option or explanation that is itself a program** uses a multi-line
+  ```` ```js ```` fenced block, because an option cannot carry its own `code`
+  field. Prompts and other spoken lines never contain fences.
+- **Interview reuse.** A Knowledge question's `code` becomes the interview
+  item's code. An authored `ref: knowledge:` item may set its own `code`,
+  which wins.
+- **The gate checks it.** `content:gate` fails a Knowledge question or
+  Interview item that writes a program inline or as a bare string (at least
+  40 characters, and several statements or a function or control-flow block;
+  `language-javascript/src/inlineCode.ts`). The same rule is an error in
+  Projects instructions and hints, and still a warning in Learn until the
+  Learn hint ladder renders fenced blocks.
+- **Hints and worked solutions.** A hint that gives code writes it as a
+  ```` ```js ```` fenced block. A project's worked solution shows each file
+  as a block captioned with its path (```` ```js js/main.js ````).
+
 ## Checklist before merge
 
 1. Replace every `TODO` in the scaffolded file.
@@ -199,7 +239,7 @@ Interviews live under `content/interview/` (spec: `docs/25-interview-v2-spec.md`
   `history` and `local`.
 - **Formats.**
   - `choice`: with `kind: concept | interpretation | code-review` and an
-    optional `code:` snippet.
+    optional `code:` snippet (see [Code in questions](#code-in-questions)).
   - `factual`: a short question with one bounded answer (docs/27 §3.2),
     in `content/interview/banks/factual.yaml`. It needs `answer.accepted`
     (the first value is shown as the answer), optional `answer.incorrect`
