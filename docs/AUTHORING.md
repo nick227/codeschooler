@@ -186,10 +186,49 @@ Knowledge questions and Interview items follow one presentation standard.
   ```` ```js ```` fenced block. A project's worked solution shows each file
   as a block captioned with its path (```` ```js js/main.js ````).
 
+## Knowledge question quality
+
+A Knowledge question should teach as well as test. `content:gate` enforces the
+structural parts (`learning-engine/src/knowledgeFindings.ts`), and the
+behavioral gate runs every predict-output program.
+
+- **Match the format to the prompt.** A `true-false` prompt is a statement to
+  judge, never a question. Matching, ordering and choice questions use their
+  own types; the quiz page renders every type in the schema.
+- **One correct option** for `multiple-choice`, `predict-output`,
+  `identify-bug` and `choose-better-implementation`; use `multiple-select`
+  when several are correct. Offer at least three options, except for
+  two-way implementation comparisons.
+- **Distractors are real mistakes**, such as off-by-one errors, confusing `==`
+  with `===`, or `for...in` with `for...of`, never filler like "Style a webpage
+  with CSS". Keep them about as long and as specific as the answer.
+- **Vary the answer.** The correct option must not sit in the same position
+  across a set or in most of the catalog, and true and false must each be at
+  least a quarter of true-false answers. Write false statements as plausible
+  misconceptions.
+- **Explanations teach why** (at least 15 words, with reasoning beyond the
+  answer's own wording): state the mechanism, why the tempting distractor
+  fails, and a practical consequence or example.
+- **Prefer understanding to recall.** Use a short program, a scenario or a
+  consequence ("why does this fail?") rather than a definition to recite.
+- **predict-output carries its program in `code`.** The gate runs it with a
+  captured `console.log` (including promise callbacks and timers) and
+  compares the output with the marked answer, ignoring spacing and quote
+  style. Write a label for several log lines as `first, then second`.
+- **No repeats** across sets. Interview blueprints also check similarity.
+- **Quote every label** (`label: "…"`). An unquoted comma inside a flow
+  mapping cuts the label short; the schema now rejects the stray key it
+  leaves behind.
+- **Revisions.** Wording, explanations, distractor rewrites and option order
+  keep the `revision`. Bump the question's `revision` (and its quiz set's)
+  when the expected answer changes or the question is replaced: a set counts
+  as complete only when every question has a correct answer at its current
+  revision, so earlier answers to a changed question stop counting.
+
 ## Checklist before merge
 
 1. Replace every `TODO` in the scaffolded file.
-2. Use stable IDs; never rename published activity IDs. Bump `revision` when checks or learning objectives change.
+2. Use stable IDs; never rename published activity IDs. Bump `revision` when checks or learning objectives change (Knowledge: when a question's expected answer changes; see *Knowledge question quality*).
 3. Projects/Knowledge require an allowlisted `category`.
 4. Interview requires an authored `pattern`.
 5. Challenges need accepted + rejected authoring fixtures and a working reference solution. Do not endorse objective-bypassing accepted fixtures; if the evaluator cannot reject a bypass, document the limitation.

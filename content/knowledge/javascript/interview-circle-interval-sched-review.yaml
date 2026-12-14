@@ -1,75 +1,99 @@
 id: interview-circle-interval-sched-review
-revision: 1
+revision: 2
 category: algorithms.patterns
-title: Circle DP, Intervals, Scheduler & BST Review
+title: "Circle DP, Intervals, Scheduler & BST Review"
 description: >-
-  Reinforce circular house robber, non-overlapping intervals, task cooldown
-  math, 01-matrix BFS, palindrome lists, and kth BST.
+  Reinforce circular house robber, non-overlapping intervals, task cooldown math, 01-matrix BFS,
+  palindrome lists, and kth BST.
 mode: practice
 purpose: knowledge
 questions:
   - id: cis-rob2-001
     revision: 1
     type: multiple-choice
-    prompt: House Robber II reduces the circle to...
+    prompt: "House Robber II reduces the circle to..."
     skills: [javascript.algorithms_dp]
     options:
-      - {id: two, label: The better of two linear robberies that drop the first or last house}
-      - {id: all, label: Robbing every house because the circle cancels adjacency}
-      - {id: mid, label: Only robbing the middle house}
+      - {id: two, label: "The better of two linear runs: one without the first house, one without the last"}
+      - {id: all, label: "Running the linear House Robber once on the whole array"}
+      - {id: mid, label: "Robbing every other house, starting from the richest"}
     answer:
       correctOptionIds: [two]
-      explanation: First and last are adjacent, so at most one of those ranges is allowed.
+      explanation: >-
+        On a circle, the first and last houses are neighbours, so they cannot both be robbed. Any valid
+        plan either skips the first house or skips the last, so run linear House Robber on nums[1..n−1]
+        and on nums[0..n−2] and take the larger result. Handle n = 1 separately.
 
   - id: cis-ov-002
-    revision: 1
+    revision: 2
     type: true-false
-    prompt: Minimum removals for non-overlapping intervals is solved by sorting by end time and greedily keeping intervals that start at or after the last kept end.
+    prompt: >-
+      To remove the fewest intervals so the rest don't overlap, sort by start time and always keep the
+      interval that starts first.
     skills: [javascript.algorithms_intervals, javascript.algorithms_greedy]
     answer:
-      value: true
-      explanation: Earlier finishes leave more room for later intervals.
+      value: false
+      explanation: >-
+        Keeping the earliest start can keep one long interval that blocks many short ones: with [1,
+        100], [2, 3] and [4, 5], it keeps [1, 100] and removes two. Sorting by end time and keeping the
+        interval that finishes first leaves the most room, and is provably optimal.
 
   - id: cis-task-003
     revision: 1
     type: multiple-choice
-    prompt: Task Scheduler's formula Math.max(tasks.length, (maxFreq-1)*(n+1)+maxCount) exists because...
+    prompt: >-
+      Task Scheduler's formula Math.max(tasks.length, (maxFreq-1)*(n+1)+maxCount) exists because...
     skills: [javascript.algorithms_greedy]
     options:
-      - {id: idle, label: Cooldown gaps around the most frequent tasks may force idle slots}
-      - {id: sort, label: Tasks must be sorted alphabetically before counting}
-      - {id: heap, label: Only a heap can compute any correct answer}
+      - {id: sort, label: "Because tasks must run in alphabetical order"}
+      - {id: heap, label: "Because every task needs n idle slots after it, whatever the other tasks are"}
+      - {id: idle, label: "Because copies of the most frequent task must be n slots apart, which can force idle slots"}
     answer:
       correctOptionIds: [idle]
-      explanation: When other tasks cannot fill those gaps, idle time increases the length.
+      explanation: >-
+        With maxFreq copies of the busiest task, there are maxFreq − 1 gaps of length n between them,
+        plus a last row holding every task that ties for maxFreq. Other tasks fill the gaps; if there
+        are too few, the gaps become idle time. If there are more than enough, there is no idling and
+        the answer is tasks.length, which is why the formula takes the maximum.
 
   - id: cis-01-004
     revision: 1
     type: true-false
-    prompt: 01 Matrix distances are computed efficiently by multi-source BFS starting from every zero cell.
+    prompt: >-
+      01 Matrix distances are computed efficiently by multi-source BFS starting from every zero cell.
     skills: [javascript.algorithms_bfs]
     answer:
       value: true
-      explanation: Each cell is visited a constant number of times as distances only decrease.
+      explanation: >-
+        Start BFS from every 0 at once with distance 0. Each cell is first reached from its nearest zero
+        and visited once, so the whole grid is solved in O(rows × cols). Running a separate BFS from
+        each 1 would repeat work and can be quadratic.
 
   - id: cis-pal-005
     revision: 1
     type: multiple-choice
-    prompt: An O(1)-space palindrome linked-list check typically...
+    prompt: "An O(1)-space palindrome linked-list check typically..."
     skills: [javascript.linked_lists, javascript.algorithms_two_pointers]
     options:
-      - {id: rev, label: Finds mid, reverses the second half, then compares values}
-      - {id: rand, label: Compares random node pairs until exhausted}
-      - {id: sort, label: Sorts node values in place with quicksort}
+      - {id: rev, label: "Find the middle with slow and fast pointers, reverse the second half, then compare the halves"}
+      - {id: rand, label: "Copy the values into an array and compare it with its reverse"}
+      - {id: sort, label: "Recurse to the end of the list, comparing on the way back"}
     answer:
       correctOptionIds: [rev]
-      explanation: Mid + reverse + compare avoids an O(N) value array.
+      explanation: >-
+        Copying to an array or recursing both use O(n) extra memory, the second through the call stack.
+        Finding the middle, reversing the second half in place and walking the halves together uses O(1)
+        extra space. Reverse the second half back afterwards if the caller expects the list unchanged.
 
   - id: cis-kth-006
-    revision: 1
+    revision: 2
     type: true-false
-    prompt: The kth smallest BST value is the kth node visited in an inorder traversal.
+    prompt: >-
+      The kth smallest value in a binary search tree is the kth node visited in a preorder traversal.
     skills: [javascript.binary_trees]
     answer:
-      value: true
-      explanation: Inorder on a BST enumerates keys ascending.
+      value: false
+      explanation: >-
+        Preorder visits the root before its subtrees, so it does not follow value order. Inorder (left,
+        node, right) visits a BST's values in ascending order, so the kth node visited in inorder is the
+        kth smallest.

@@ -1,55 +1,75 @@
 id: advanced-graphs-review
 revision: 1
 category: algorithms.patterns
-title: Advanced Graphs & Heaps Review
-description: Check when to reach for heaps, topological sort, and Union-Find.
+title: "Advanced Graphs & Heaps Review"
+description: "Check when to reach for heaps, topological sort, and Union-Find."
 mode: practice
 purpose: knowledge
 questions:
   - id: heaps-topk-001
     revision: 1
     type: multiple-choice
-    prompt: A min-heap of size k is especially useful when you need to...
+    prompt: >-
+      You scan a log of 10 million response times and need the 100 slowest. Why does a min-heap capped
+      at 100 entries fit?
     skills: [javascript.algorithms_heaps]
     options:
-      - {id: topk, label: Track the top k values while streaming or scanning once}
-      - {id: bfs, label: Expand graph neighbors level by level}
-      - {id: paren, label: Match nested parentheses}
+      - {id: topk, label: "Its root is the smallest of the current top 100, so each new time is compared once and the root is evicted when beaten"}
+      - {id: bfs, label: "It visits the times level by level, so the slowest ones surface first"}
+      - {id: paren, label: "It keeps all 10 million times sorted, so the last 100 can be sliced off at the end"}
     answer:
       correctOptionIds: [topk]
-      explanation: The heap keeps only k candidates and discards anything smaller than the current threshold.
+      explanation: >-
+        The heap holds only the best 100 candidates, and its root is the weakest of them. Each new value
+        is compared with that root in O(1) and replaces it in O(log k) only when it is larger, giving
+        O(n log k) time and O(k) memory. Sorting everything works too, but costs O(n log n) time and
+        O(n) memory.
 
   - id: topo-002
     revision: 1
     type: multiple-choice
-    prompt: Topological sort applies to which kind of graph?
+    prompt: >-
+      A course planner must order classes so every prerequisite comes first. When does a valid order
+      exist?
     skills: [javascript.algorithms_topo_sort]
     options:
-      - {id: dag, label: Directed acyclic graphs (DAGs)}
-      - {id: undirected, label: Only undirected complete graphs}
-      - {id: cyclic-required, label: Graphs that must contain a cycle}
+      - {id: undirected, label: "Whenever the prerequisite graph is connected"}
+      - {id: cyclic-required, label: "Only when at least one course depends on itself, which anchors the order"}
+      - {id: dag, label: "Exactly when the directed prerequisite graph has no cycle (it is a DAG)"}
     answer:
       correctOptionIds: [dag]
-      explanation: A valid course order exists only when prerequisite edges form a DAG.
+      explanation: >-
+        A topological order exists if and only if the directed graph is acyclic. If A requires B and B
+        requires A, neither can come first, so no order works. Connectivity is irrelevant: two unrelated
+        course chains can be interleaved in any way that respects each chain.
 
   - id: uf-003
     revision: 1
     type: true-false
-    prompt: Union-Find (Disjoint Set Union) is a strong fit for detecting whether an undirected edge would create a cycle.
+    prompt: >-
+      Union-Find (Disjoint Set Union) is a strong fit for detecting whether an undirected edge would
+      create a cycle.
     skills: [javascript.algorithms_union_find]
     answer:
       value: true
-      explanation: If both endpoints already share a root, connecting them closes a cycle.
+      explanation: >-
+        Before adding edge (u, v), compare find(u) and find(v). If they already share a root, u and v
+        are connected by some other path, so the new edge closes a cycle; otherwise union them. This is
+        the cycle test inside Kruskal's minimum spanning tree algorithm.
 
   - id: shortest-004
     revision: 1
     type: multiple-choice
-    prompt: Dijkstra's algorithm is used to find...
+    prompt: "Which problem is Dijkstra's algorithm designed to solve?"
     skills: [javascript.graphs]
     options:
-      - {id: shortest, label: Shortest paths from a source in a graph with non-negative weights}
-      - {id: mst-only, label: Only the number of connected components}
-      - {id: topo, label: A topological order of an undirected tree}
+      - {id: mst-only, label: "Finding the cheapest set of edges that connects every node (a minimum spanning tree)"}
+      - {id: topo, label: "Shortest paths in any graph, including ones with negative edge weights"}
+      - {id: shortest, label: "Shortest paths from one source when every edge weight is non-negative"}
     answer:
       correctOptionIds: [shortest]
-      explanation: Dijkstra grows the closest unsettled node and relaxes outgoing edges.
+      explanation: >-
+        Dijkstra repeatedly settles the closest unsettled node and relaxes its outgoing edges. That
+        greedy step is only safe when no edge is negative; with negative weights a settled distance
+        could later improve, which is why Bellman-Ford exists. A minimum spanning tree is a different
+        goal, solved by Prim or Kruskal.

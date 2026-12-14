@@ -1,66 +1,86 @@
 id: interview-tree-path-lis-review
 revision: 1
 category: algorithms.patterns
-title: Tree Validity, Flights & LIS Review
+title: "Tree Validity, Flights & LIS Review"
 description: >-
-  Reinforce graph trees, hop-limited cheapest paths, longest increasing
-  subsequences, two-sum maps, and parentheses stacks.
+  Reinforce graph trees, hop-limited cheapest paths, longest increasing subsequences, two-sum
+  maps, and parentheses stacks.
 mode: practice
 purpose: knowledge
 questions:
   - id: tpl-tree-001
     revision: 1
     type: multiple-choice
-    prompt: An undirected graph on n nodes is a tree when it is connected and...
+    prompt: "An undirected graph on n nodes is a tree when it is connected and..."
     skills: [javascript.algorithms_union_find, javascript.graphs]
     options:
-      - {id: edges, label: It has exactly n-1 edges (equivalently, no cycles)}
-      - {id: dens, label: It has at least n edges so every node has a spare link}
-      - {id: bip, label: It is bipartite regardless of edge count}
+      - {id: dens, label: "Every node has at least one edge"}
+      - {id: bip, label: "No node has more than two neighbours"}
+      - {id: edges, label: "It has exactly n − 1 edges"}
     answer:
       correctOptionIds: [edges]
-      explanation: Connected + n-1 edges is the standard tree characterization.
+      explanation: >-
+        A connected graph on n nodes needs at least n − 1 edges, and any extra edge creates a cycle. So
+        "connected and n − 1 edges" means a tree, which you can check with Union-Find: n − 1 edges and
+        no union that joins two nodes already sharing a root.
 
   - id: tpl-flight-002
     revision: 1
     type: true-false
-    prompt: Cheapest Flights Within K Stops can be solved by relaxing all edges for exactly k+1 rounds of Bellman-Ford using a previous-distance snapshot each round.
+    prompt: >-
+      Cheapest Flights Within K Stops can be solved by relaxing all edges for exactly k+1 rounds of
+      Bellman-Ford using a previous-distance snapshot each round.
     skills: [javascript.graphs, javascript.algorithms_dp]
     answer:
       value: true
-      explanation: Each round admits at most one additional edge in the path.
+      explanation: >-
+        After round r of Bellman-Ford, dist holds the cheapest cost using at most r edges, as long as
+        each round reads from a copy of the previous round's distances. Without that copy, one round can
+        chain several edges and break the at-most-k-stops limit. k stops means k + 1 edges, so k + 1
+        rounds.
 
   - id: tpl-lis-003
     revision: 1
     type: multiple-choice
-    prompt: In the O(N^2) LIS DP, dp[i] represents...
+    prompt: "In the O(N^2) LIS DP, dp[i] represents..."
     skills: [javascript.algorithms_dp]
     options:
-      - {id: end, label: The LIS length among subsequences that end at index i}
-      - {id: all, label: The LIS length of the entire prefix ignoring where it ends}
-      - {id: sort, label: "Whether nums[i] is sorted relative to nums[0]"}
+      - {id: all, label: "The LIS length within nums[0..i], wherever it ends"}
+      - {id: sort, label: "The number of values smaller than nums[i]"}
+      - {id: end, label: "The length of the longest increasing subsequence that ends at index i"}
     answer:
       correctOptionIds: [end]
-      explanation: Transitions only extend prior endings with a smaller value.
+      explanation: >-
+        Fixing where the subsequence ends makes the transition simple: dp[i] = 1 + max(dp[j]) over j < i
+        with nums[j] < nums[i]. The overall answer is max(dp), not dp[n − 1]. An O(n log n) variant
+        keeps the smallest tail value for each length.
 
   - id: tpl-two-004
     revision: 1
     type: true-false
-    prompt: In one-pass Two Sum, you must record nums[i] in the map after checking for its complement so an index is never paired with itself.
+    prompt: >-
+      In one-pass Two Sum, you must record nums[i] in the map after checking for its complement so an
+      index is never paired with itself.
     skills: [javascript.algorithms_hash_maps]
     answer:
       value: true
-      explanation: Looking up before inserting preserves the distinct-index rule.
+      explanation: >-
+        For nums = [3, 3] and target 6, checking the map before inserting finds the first 3 when
+        visiting the second, giving the pair [0, 1]. Inserting first could match an element with itself
+        when target = 2 × x.
 
   - id: tpl-paren-005
     revision: 1
     type: multiple-choice
-    prompt: Counting open vs close brackets without a stack fails on inputs like "([)]" because...
+    prompt: >-
+      Counting open vs close brackets without a stack fails on inputs like "([)]" because...
     skills: [javascript.stacks]
     options:
-      - {id: order, label: Balance can stay non-negative while nesting order is wrong}
-      - {id: len, label: The string length is odd}
-      - {id: ascii, label: Bracket characters are not ASCII}
+      - {id: order, label: "Because the counts balance even though ] closes ( before ) closes ["}
+      - {id: len, label: "Because the string has an odd length"}
+      - {id: ascii, label: "Because brackets of different types cannot be counted together"}
     answer:
       correctOptionIds: [order]
-      explanation: Only a stack remembers which opener is currently unmatched.
+      explanation: >-
+        "([)]" has one of each bracket, so every count balances, but the brackets close in the wrong
+        order. Only a stack remembers which opener is most recent and so must be closed next.

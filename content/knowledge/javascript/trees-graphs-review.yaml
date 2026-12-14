@@ -1,55 +1,69 @@
 id: trees-graphs-review
 revision: 1
 category: javascript.collections
-title: Trees & Graphs Review
-description: Check BST validation, path sums, grid islands, and cycle detection.
+title: "Trees & Graphs Review"
+description: "Check BST validation, path sums, grid islands, and cycle detection."
 mode: practice
 purpose: knowledge
 questions:
   - id: tree-bst-001
     revision: 1
     type: multiple-choice
-    prompt: Validating a BST requires more than comparing each node to its children because...
+    prompt: >-
+      Validating a BST requires more than comparing each node to its children because...
     skills: [javascript.binary_trees]
     options:
-      - {id: bounds, label: A value can satisfy local child order yet violate ancestor bounds}
-      - {id: color, label: Trees must be colored red-black to be valid}
-      - {id: heap, label: Every BST is also a max-heap}
+      - {id: color, label: "Because a valid BST must also be height-balanced"}
+      - {id: bounds, label: "A node can satisfy its parent but break an ancestor's limit"}
+      - {id: heap, label: "Because duplicate values are never allowed in a BST"}
     answer:
       correctOptionIds: [bounds]
-      explanation: Ancestor min/max constraints catch deep violations child-only checks miss.
+      explanation: >-
+        In 5 → left 3 → right 6, node 6 is a valid right child of 3, but it sits in 5's left subtree,
+        where every value must be less than 5. Passing (min, max) bounds down the recursion catches
+        this. An inorder traversal that must be strictly increasing is an alternative check.
 
   - id: tree-path-002
     revision: 1
     type: true-false
-    prompt: A path-sum check typically succeeds only at a leaf when the remaining target equals the leaf value.
+    prompt: >-
+      A path-sum check typically succeeds only at a leaf when the remaining target equals the leaf
+      value.
     skills: [javascript.algorithms_dfs]
     answer:
       value: true
-      explanation: Root-to-leaf paths end when both children are null.
+      explanation: >-
+        Path Sum asks about root-to-leaf paths, so success is checked only at a node with no children.
+        Checking at a node with one null child would accept a path that stops halfway down.
 
   - id: graph-islands-003
     revision: 1
     type: multiple-choice
-    prompt: Counting islands in a grid usually floods each land cell so that...
+    prompt: "Counting islands in a grid usually floods each land cell so that..."
     skills: [javascript.graphs]
     options:
-      - {id: once, label: Connected land is visited once and counted as one island}
-      - {id: cells, label: Every land cell increments the island count}
-      - {id: diag, label: Only diagonal neighbors are explored}
+      - {id: cells, label: "Every land cell is counted as an island"}
+      - {id: diag, label: "Water cells between islands are filled in"}
+      - {id: once, label: "Each connected piece of land is marked visited and counted once"}
     answer:
       correctOptionIds: [once]
-      explanation: Flood-fill collapses a connected component into a single count.
+      explanation: >-
+        When the scan finds unvisited land, it counts one island and floods all connected land (up,
+        down, left, right) so those cells are never counted again. Each cell is visited a constant
+        number of times, so the count is O(rows × cols).
 
   - id: ll-cycle-004
     revision: 1
     type: multiple-choice
-    prompt: Floyd's cycle detection uses...
+    prompt: "Floyd's cycle detection uses..."
     skills: [javascript.linked_lists]
     options:
-      - {id: floyd, label: A slow pointer and a fast pointer moving at different speeds}
-      - {id: sort, label: Sorting node values before scanning}
-      - {id: heap, label: A max-heap of node addresses}
+      - {id: floyd, label: "A slow and a fast pointer that meet in a cycle"}
+      - {id: sort, label: "A Set holding every node already visited"}
+      - {id: heap, label: "A counter that stops after visiting n nodes"}
     answer:
       correctOptionIds: [floyd]
-      explanation: If a cycle exists, the faster pointer eventually laps the slower one.
+      explanation: >-
+        In a cycle, the fast pointer gains one step per move and eventually lands on the slow one;
+        without a cycle it reaches null. This uses O(1) memory, while a Set of visited nodes also works
+        but needs O(n). Restarting one pointer from the head after they meet finds the cycle's entrance.

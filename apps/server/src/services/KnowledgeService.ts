@@ -19,14 +19,25 @@ export class KnowledgeService {
     return { correct: answerMatches(found.question, input.selectedOptionIds), explanation: found.question.answer.explanation, expected: expectedSelection(found.question), duplicate: false }
   }
 
+  /**
+   * A quiz set is complete when every question has a correct answer at its
+   * current revision. A question's revision is bumped when its answer changes,
+   * so answers given to an earlier version no longer count; wording-only edits
+   * keep the revision and keep the learner's completion. Every graded answer
+   * writes verified evidence carrying the question revision (see submit).
+   */
   async listCompletedQuizSetIds(userId: string): Promise<string[]> {
-    const attempts = await db.questionAttempt.findMany({
-      where: { userId, correct: true },
-      select: { questionId: true, quizSetId: true },
+    const evidence = await db.learningEvidence.findMany({
+      where: {
+        userId, kind: 'CONCEPT_CHECK', verified: true,
+        result: { in: ['INDEPENDENT_SUCCESS', 'HINTED_SUCCESS'] },
+        clientEventId: { startsWith: 'question:' },
+      },
+      select: { challengeId: true, contentRevision: true },
     })
-    const correctQuestions = new Set(attempts.map((attempt) => attempt.questionId))
+    const passed = new Set(evidence.map((entry) => `${entry.challengeId}@${entry.contentRevision}`))
     return listQuizSets()
-      .filter((quiz) => quiz.questions.length > 0 && quiz.questions.every((question) => correctQuestions.has(question.id)))
+      .filter((quiz) => quiz.questions.length > 0 && quiz.questions.every((question) => passed.has(`${question.id}@${question.revision}`)))
       .map((quiz) => quiz.id)
   }
 

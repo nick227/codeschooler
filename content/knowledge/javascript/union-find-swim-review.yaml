@@ -1,53 +1,66 @@
 id: union-find-swim-review
 revision: 1
 category: algorithms.patterns
-title: Swim in Rising Water Review
+title: "Swim in Rising Water Review"
 description: >-
-  Reinforce threshold connectivity — opening cells by elevation and unioning
-  until start meets end.
+  Reinforce threshold connectivity — opening cells by elevation and unioning until start meets
+  end.
 mode: practice
 purpose: knowledge
 questions:
   - id: uf-swim-001
     revision: 1
     type: multiple-choice
-    prompt: In the Union-Find solution, sorting cells by elevation lets you ask...
+    prompt: "In the Union-Find solution, sorting cells by elevation lets you ask..."
     skills: [javascript.algorithms_union_find, javascript.graphs]
     options:
-      - {id: when, label: When start and end first share a component using only cells up to the current height}
-      - {id: sum, label: What the sum of all elevations is}
-      - {id: dfs, label: Whether DFS can ignore elevations entirely}
+      - {id: sum, label: "How many cells are below the current water level"}
+      - {id: when, label: "At what height the start and end first become connected through open cells"}
+      - {id: dfs, label: "Which single cell has the highest elevation"}
     answer:
       correctOptionIds: [when]
-      explanation: The first connecting height is the minimum feasible time t.
+      explanation: >-
+        Open cells from lowest to highest, unioning each with already-open neighbours. The moment
+        find(start) equals find(end), the current elevation is the lowest water level that allows the
+        swim, so it is the answer.
 
   - id: uf-swim-002
     revision: 1
     type: true-false
-    prompt: The time for a path equals the maximum elevation on that path, and you want the path whose max is minimized.
+    prompt: >-
+      The time for a path equals the maximum elevation on that path, and you want the path whose max
+      is minimized.
     skills: [javascript.graphs]
     answer:
       value: true
-      explanation: That minimax path cost is exactly what rising-water swimming measures.
+      explanation: >-
+        You can enter a cell only once the water reaches its elevation, so a path is usable at time t
+        when every cell on it is ≤ t, meaning when t reaches the path's highest cell. The answer is the
+        path whose highest cell is as low as possible.
 
   - id: uf-swim-003
     revision: 1
     type: multiple-choice
-    prompt: Returning only grid[n-1][n-1] fails when...
+    prompt: "Returning only grid[n-1][n-1] fails when..."
     skills: [javascript.algorithms_union_find]
     options:
-      - {id: bottle, label: An earlier cell on every route forces a higher wait time than the destination alone}
-      - {id: one, label: The grid is always 1×1}
-      - {id: uf, label: Union-Find cannot store parent pointers}
+      - {id: one, label: "When the destination is the highest cell in the grid"}
+      - {id: uf, label: "When the grid is larger than 2 × 2"}
+      - {id: bottle, label: "When every route must cross a cell higher than the destination"}
     answer:
       correctOptionIds: [bottle]
-      explanation: Bottleneck elevations elsewhere can dominate the answer.
+      explanation: >-
+        In [[0, 5], [6, 1]], the destination has elevation 1, but every route passes through 5 or 6, so
+        the answer is 5. The highest cell on the route, not the destination, decides the time.
 
   - id: uf-swim-004
     revision: 1
     type: true-false
-    prompt: You should union a newly opened cell only with already-opened 4-neighbors.
+    prompt: "You should union a newly opened cell only with already-opened 4-neighbors."
     skills: [javascript.algorithms_union_find, javascript.graphs]
     answer:
       value: true
-      explanation: Closed (higher) cells are not yet usable at the current threshold.
+      explanation: >-
+        At height t, only cells with elevation ≤ t are open. Unioning with a closed neighbour would let
+        the search pass through a cell that is still underwater, which is too high to enter yet, and
+        produce an answer that is too small.

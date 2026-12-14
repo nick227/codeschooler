@@ -1,42 +1,56 @@
 id: web-and-http-review
-revision: 1
+revision: 2
 category: engineering.http
-title: Web & HTTP Review
-description: Check HTTP methods, status classes, queries, and routing basics.
+title: "Web & HTTP Review"
+description: "Check HTTP methods, status classes, queries, and routing basics."
 mode: practice
 purpose: knowledge
 questions:
   - id: http-method-001
-    revision: 1
+    revision: 2
     type: multiple-choice
-    prompt: Which verb is typically a safe read?
+    prompt: >-
+      A client times out while sending a request and retries it. Which request is safe to repeat
+      because repeating it leaves the server in the same state?
     skills: [javascript.http_methods]
     options:
-      - {id: get, label: GET}
-      - {id: post, label: POST}
-      - {id: delete, label: DELETE}
+      - {id: post-order, label: "POST /orders, which creates an order"}
+      - {id: put, label: "PUT /users/42 with the full record"}
+      - {id: post-payment, label: "POST /payments, which charges the card"}
     answer:
-      correctOptionIds: [get]
-      explanation: GET retrieves a resource without intending to change server state.
+      correctOptionIds: [put]
+      explanation: >-
+        PUT is idempotent: sending the same full record twice leaves user 42 in the same state as
+        sending it once. Each POST here creates something new, so a blind retry can duplicate an order
+        or a charge. That is why payment APIs ask for an idempotency key.
 
   - id: http-status-002
-    revision: 1
+    revision: 2
     type: multiple-choice
-    prompt: A 404 response is best classified as...
+    prompt: >-
+      A logged-in user requests an admin page they are not allowed to see. Which status should the
+      server return?
     skills: [javascript.http_status]
     options:
-      - {id: client, label: A client error (4xx)}
-      - {id: success, label: A success (2xx)}
-      - {id: server, label: A server error (5xx)}
+      - {id: unauthorized, label: "401 Unauthorized"}
+      - {id: not-found, label: "404 Not Found"}
+      - {id: forbidden, label: "403 Forbidden"}
     answer:
-      correctOptionIds: [client]
-      explanation: 4xx means the request was invalid or the resource was not found for that client.
+      correctOptionIds: [forbidden]
+      explanation: >-
+        401 means "not authenticated": the client should log in, and the response includes a
+        WWW-Authenticate header. 403 means "authenticated, but not permitted", so logging in again will
+        not help. Some APIs return 404 instead to hide that the resource exists, but 403 is the accurate
+        answer.
 
   - id: http-route-003
     revision: 1
     type: true-false
-    prompt: REST route matching usually considers both HTTP method and path.
+    prompt: "REST route matching usually considers both HTTP method and path."
     skills: [javascript.rest_routing]
     answer:
       value: true
-      explanation: The same path can expose different handlers for GET vs POST.
+      explanation: >-
+        GET /users lists users and POST /users creates one: same path, different handlers. A router
+        matches on the method and the path together, and a request with a known path but the wrong
+        method should get 405 Method Not Allowed.

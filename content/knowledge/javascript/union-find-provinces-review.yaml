@@ -1,53 +1,65 @@
 id: union-find-provinces-review
 revision: 1
 category: algorithms.patterns
-title: Number of Provinces Review
+title: "Number of Provinces Review"
 description: >-
-  Reinforce unioning adjacency-matrix edges and counting component roots as
-  provinces.
+  Reinforce unioning adjacency-matrix edges and counting component roots as provinces.
 mode: practice
 purpose: knowledge
 questions:
   - id: uf-prov-001
     revision: 1
     type: multiple-choice
-    prompt: After unioning every direct connection, the number of provinces equals...
+    prompt: "After unioning every direct connection, the number of provinces equals..."
     skills: [javascript.algorithms_union_find, javascript.graphs]
     options:
-      - {id: roots, label: The number of distinct Union-Find roots}
-      - {id: edges, label: The number of 1s on the diagonal only}
-      - {id: n2, label: Always n * n}
+      - {id: edges, label: "The number of 1s in the whole matrix"}
+      - {id: n2, label: "n minus the number of 1s above the diagonal"}
+      - {id: roots, label: "The number of distinct Union-Find roots"}
     answer:
       correctOptionIds: [roots]
-      explanation: Each remaining root represents one connected component / province.
+      explanation: >-
+        Each province is one connected component, and Union-Find leaves exactly one root per component.
+        Counting the 1s fails because a triangle of three connected cities has three links but is one
+        province. Equivalently, start with n and subtract 1 for each union that merges two different
+        roots.
 
   - id: uf-prov-002
     revision: 1
     type: true-false
-    prompt: You only need to examine pairs i < j when scanning isConnected because the matrix is symmetric.
+    prompt: >-
+      You only need to examine pairs i < j when scanning isConnected because the matrix is symmetric.
     skills: [javascript.graphs]
     answer:
       value: true
-      explanation: isConnected[i][j] mirrors isConnected[j][i]; the diagonal is self-links.
+      explanation: >-
+        The matrix is symmetric, isConnected[i][j] === isConnected[j][i], and the diagonal only says
+        each city is connected to itself. Scanning j > i visits each pair once and roughly halves the
+        work.
 
   - id: uf-prov-003
     revision: 1
     type: multiple-choice
-    prompt: Returning n for every matrix is wrong because...
+    prompt: "Returning n for every matrix is wrong because..."
     skills: [javascript.algorithms_union_find]
     options:
-      - {id: merge, label: Connected cities merge into fewer provinces than n}
-      - {id: zero, label: n is never a valid city count}
-      - {id: dfs, label: Union-Find cannot represent undirected graphs}
+      - {id: zero, label: "Some cities may have no connections at all"}
+      - {id: dfs, label: "The matrix has to be read along its diagonal"}
+      - {id: merge, label: "Connected cities share a province, so there can be fewer than n"}
     answer:
       correctOptionIds: [merge]
-      explanation: Direct and indirect links collapse multiple cities into one province.
+      explanation: >-
+        n is only correct when no two cities are connected. A direct or indirect link merges cities into
+        one province, so [[1,1,0],[1,1,0],[0,0,1]] has two provinces, not three.
 
   - id: uf-prov-004
     revision: 1
     type: true-false
-    prompt: A city whose find(i) equals i after all unions is a component representative.
+    prompt: "A city whose find(i) equals i after all unions is a component representative."
     skills: [javascript.algorithms_union_find]
     answer:
       value: true
-      explanation: Roots are exactly the nodes still pointing at themselves.
+      explanation: >-
+        A root is a node whose parent is itself. After every union, counting the i with find(i) === i
+        counts the components. Call find rather than reading parent[i] directly, so the result does not
+        depend on path compression.

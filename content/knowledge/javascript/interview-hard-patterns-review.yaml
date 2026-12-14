@@ -1,75 +1,105 @@
 id: interview-hard-patterns-review
 revision: 1
 category: algorithms.patterns
-title: Interview Hard Patterns Review
+title: "Interview Hard Patterns Review"
 description: >-
-  Check trapping rain water, interval merging, 1D DP, graph cloning, LRU design,
-  and grid backtracking.
+  Check trapping rain water, interval merging, 1D DP, graph cloning, LRU design, and grid
+  backtracking.
 mode: practice
 purpose: knowledge
 questions:
   - id: hard-trap-001
     revision: 1
     type: multiple-choice
-    prompt: In the two-pointer trapping-rain-water scan, you advance the side with the smaller height because...
+    prompt: >-
+      In the two-pointer trapping-rain-water scan, you advance the side with the smaller height
+      because...
     skills: [javascript.algorithms_two_pointers]
     options:
-      - {id: limit, label: That side’s current max is the limiting wall for water at that pointer}
-      - {id: tall, label: The taller wall always traps more water immediately}
-      - {id: sort, label: Heights must be sorted before any water can be counted}
+      - {id: tall, label: "The taller side traps more water, so move toward it"}
+      - {id: limit, label: "Water above the shorter side is capped by that side's own maximum, which is already known"}
+      - {id: sort, label: "Moving the shorter side always shortens the remaining range the fastest"}
     answer:
       correctOptionIds: [limit]
-      explanation: Water at the lower side cannot exceed that side’s known max wall.
+      explanation: >-
+        Water at a position is min(maxLeft, maxRight) − height. If leftMax < rightMax, the right side is
+        known to have a taller wall, so the water at left depends only on leftMax and can be added now.
+        Then move left inward. The two-pointer version computes the same answer as prefix-max arrays
+        with O(1) extra space.
 
   - id: hard-merge-002
     revision: 1
     type: true-false
-    prompt: After sorting intervals by start, [1,4] and [4,5] should merge because touching endpoints count as overlap for this problem.
+    prompt: >-
+      After sorting intervals by start, [1,4] and [4,5] should merge because touching endpoints count
+      as overlap for this problem.
     skills: [javascript.algorithms_intervals]
     answer:
       value: true
-      explanation: The merge condition is next.start <= current.end, so touching joins.
+      explanation: >-
+        Merge Intervals uses next.start <= current.end, so [1, 4] and [4, 5] become [1, 5]. Meeting
+        Rooms deliberately treats a meeting that starts as another ends as no conflict. Always check
+        whether a problem uses <= or <.
 
   - id: hard-rob-003
     revision: 1
     type: multiple-choice
-    prompt: House Robber and Climbing Stairs share a rolling two-state shape, but House Robber uses...
+    prompt: >-
+      House Robber and Climbing Stairs share a rolling two-state shape, but House Robber uses...
     skills: [javascript.algorithms_dp]
     options:
-      - {id: max, label: max(skip previous best, rob here + best before previous)}
-      - {id: sum, label: sum of every house value regardless of adjacency}
-      - {id: fib, label: Only Fibonacci addition with no max choice}
+      - {id: sum, label: "prev + prevPrev, the same as Climbing Stairs"}
+      - {id: fib, label: "prevPrev + nums[i], robbing every other house"}
+      - {id: max, label: "max(prev, prevPrev + nums[i])"}
     answer:
       correctOptionIds: [max]
-      explanation: Stairs counts sequences; robber maximizes under a no-adjacent constraint.
+      explanation: >-
+        Climbing Stairs adds the two previous values because it counts ways. House Robber chooses the
+        larger of two options because it maximizes under the no-neighbours rule. Both keep just two
+        rolling values, so they use O(1) space.
 
   - id: hard-clone-004
     revision: 1
     type: true-false
-    prompt: Cloning a cyclic undirected graph requires a Map from original nodes to clones so each node is created once and neighbor links can reuse that clone.
+    prompt: >-
+      Cloning a cyclic undirected graph requires a Map from original nodes to clones so each node is
+      created once and neighbor links can reuse that clone.
     skills: [javascript.graphs, javascript.algorithms_dfs]
     answer:
       value: true
-      explanation: The Map is both the visited set and the identity map for wiring.
+      explanation: >-
+        Without the map, a cycle would make the search clone the same nodes forever, and shared
+        neighbours would get duplicate copies. Store each clone in the map the moment it is created,
+        before visiting its neighbours. The map then marks visited nodes and gives each neighbour its
+        single clone.
 
   - id: hard-lru-005
     revision: 1
     type: multiple-choice
-    prompt: In a Map-backed LRU cache, a successful get must...
+    prompt: "In a Map-backed LRU cache, a successful get must..."
     skills: [javascript.maps, javascript.algorithms_hash_maps]
     options:
-      - {id: refresh, label: Delete and re-set the key so it becomes most recently used}
-      - {id: ignore, label: Leave insertion order unchanged so FIFO eviction stays stable}
-      - {id: clear, label: Clear the entire Map on every hit}
+      - {id: ignore, label: "Return the value and leave the key's position unchanged"}
+      - {id: refresh, label: "Delete and re-insert the key, so it becomes the most recently used"}
+      - {id: clear, label: "Move the key to the front of insertion order, making it the next to be evicted"}
     answer:
       correctOptionIds: [refresh]
-      explanation: Recency updates on both get and put are what distinguish LRU from FIFO.
+      explanation: >-
+        A Map keeps keys in insertion order, so the first key is the least recently used. A hit must
+        move the key to the end, which is done by deleting and setting it again; otherwise the cache
+        becomes first-in, first-out, not least recently used. Evict map.keys().next().value when the
+        cache is full.
 
   - id: hard-word-006
     revision: 1
     type: true-false
-    prompt: In Word Search backtracking, after exploring neighbors from a cell you must restore that cell’s letter (or clear its visited mark) before trying other paths.
+    prompt: >-
+      In Word Search backtracking, after exploring neighbors from a cell you must restore that cell’s
+      letter (or clear its visited mark) before trying other paths.
     skills: [javascript.algorithms_backtracking]
     answer:
       value: true
-      explanation: Undoing the visit is what lets later branches reuse the cell correctly.
+      explanation: >-
+        Marking a cell as visited, for example by setting it to '#', stops a path from reusing it.
+        Restoring the letter after exploring lets other paths use the cell. Without that restore, a
+        failed branch leaves cells blocked and the search misses real matches.

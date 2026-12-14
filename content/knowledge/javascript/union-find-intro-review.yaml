@@ -1,53 +1,66 @@
 id: union-find-intro-review
 revision: 1
 category: algorithms.patterns
-title: Union-Find Intro Review
+title: "Union-Find Intro Review"
 description: >-
-  Reinforce parent arrays, find roots, and using same-component checks for path
-  existence.
+  Reinforce parent arrays, find roots, and using same-component checks for path existence.
 mode: practice
 purpose: knowledge
 questions:
   - id: uf-intro-001
     revision: 1
     type: multiple-choice
-    prompt: In Union-Find, find(x) returns...
+    prompt: "In Union-Find, find(x) returns..."
     skills: [javascript.algorithms_union_find]
     options:
-      - {id: root, label: The root representative of x's component}
-      - {id: deg, label: The number of edges touching x}
-      - {id: idx, label: Always x + 1}
+      - {id: deg, label: "x's direct parent"}
+      - {id: root, label: "The root that represents x's whole component"}
+      - {id: idx, label: "The number of nodes in x's component"}
     answer:
       correctOptionIds: [root]
-      explanation: Connectivity questions compare roots, not raw node ids.
+      explanation: >-
+        find follows parent links until reaching a node that is its own parent. Two nodes are connected
+        exactly when they have the same root. Path compression (parent[x] = find(parent[x])) flattens
+        the chain, so later calls are nearly O(1).
 
   - id: uf-intro-002
     revision: 1
     type: true-false
-    prompt: After unioning every undirected edge, source can reach destination iff find(source) equals find(destination).
+    prompt: >-
+      After unioning every undirected edge, source can reach destination iff find(source) equals
+      find(destination).
     skills: [javascript.algorithms_union_find, javascript.graphs]
     answer:
       value: true
-      explanation: Same root means they ended in the same connected component.
+      explanation: >-
+        Each union merges two components, so after processing every edge, nodes share a root exactly
+        when some path connects them. One find comparison then answers the question without searching
+        the graph.
 
   - id: uf-intro-003
     revision: 1
     type: multiple-choice
-    prompt: union(a, b) typically...
+    prompt: "union(a, b) typically..."
     skills: [javascript.algorithms_union_find]
     options:
-      - {id: link, label: Links the root of one node to the root of the other}
-      - {id: swap, label: Swaps the two node values in the graph}
-      - {id: del, label: Deletes both nodes from the parent array}
+      - {id: link, label: "Links one root to the other root"}
+      - {id: swap, label: "Sets parent[a] = b, linking the two nodes directly"}
+      - {id: del, label: "Merges the neighbour lists of a and b"}
     answer:
       correctOptionIds: [link]
-      explanation: Linking roots merges the two components.
+      explanation: >-
+        Linking the nodes themselves can detach a from the rest of its component. Linking root to root
+        merges the two components as a whole. Union by size or rank keeps the trees shallow.
 
   - id: uf-intro-004
     revision: 1
     type: true-false
-    prompt: Checking only for a direct edge between source and destination is enough to decide path existence in a general undirected graph.
+    prompt: >-
+      Checking only for a direct edge between source and destination is enough to decide path
+      existence in a general undirected graph.
     skills: [javascript.graphs]
     answer:
       value: false
-      explanation: Paths may be longer than one edge; components capture multi-hop connectivity.
+      explanation: >-
+        A path can cross many edges: with edges 0–1 and 1–2 there is no edge 0–2, but 0 still reaches 2.
+        Union-Find, BFS or DFS all capture this multi-hop connectivity.

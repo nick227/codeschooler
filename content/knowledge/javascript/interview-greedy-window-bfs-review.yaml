@@ -1,75 +1,100 @@
 id: interview-greedy-window-bfs-review
-revision: 1
+revision: 2
 category: algorithms.patterns
-title: Product, Jumps, Gas, Window & BFS Review
+title: "Product, Jumps, Gas, Window & BFS Review"
 description: >-
-  Reinforce max-product subarrays, jump counts, gas circuits, replacement
-  windows, rotting oranges, and tree reconstruction.
+  Reinforce max-product subarrays, jump counts, gas circuits, replacement windows, rotting
+  oranges, and tree reconstruction.
 mode: practice
 purpose: knowledge
 questions:
   - id: gwb-prod-001
     revision: 1
     type: multiple-choice
-    prompt: Maximum Product Subarray tracks a running minimum as well as a maximum because...
+    prompt: >-
+      Maximum Product Subarray tracks a running minimum as well as a maximum because...
     skills: [javascript.algorithms_dp]
     options:
-      - {id: neg, label: A negative times a large-magnitude min can become the new max}
-      - {id: sort, label: Products must be sorted before comparing}
-      - {id: zero, label: Zeros are ignored by storing them only in the minimum}
+      - {id: sort, label: "To skip zeros, which reset the running product"}
+      - {id: neg, label: "A negative number turns the smallest product into the largest"}
+      - {id: zero, label: "To return the minimum when every number is negative"}
     answer:
       correctOptionIds: [neg]
-      explanation: Sign flips make the previous worst product the next best.
+      explanation: >-
+        In [2, −3, −4], the product −6 is the worst so far until −4 turns it into 24. At each step the
+        new maximum and minimum come from {n, n × prevMax, n × prevMin}. Keeping only the maximum misses
+        that sign flip.
 
   - id: gwb-jump-002
     revision: 1
     type: true-false
-    prompt: Jump Game II can count minimum jumps by treating each coverage window as a BFS layer and advancing when the scan reaches the end of the current window.
+    prompt: >-
+      Jump Game II can count minimum jumps by treating each coverage window as a BFS layer and
+      advancing when the scan reaches the end of the current window.
     skills: [javascript.algorithms_greedy]
     answer:
       value: true
-      explanation: farthest within the window becomes the next layer boundary.
+      explanation: >-
+        Treat the indexes reachable with j jumps as one BFS layer. While scanning the current layer,
+        track the farthest index the next jump could reach; when the scan hits the layer's end, count a
+        jump and move the boundary to that farthest index. That is O(n) without an explicit queue.
 
   - id: gwb-gas-003
     revision: 1
     type: multiple-choice
-    prompt: In the gas-station greedy, when the running tank goes negative at index i...
+    prompt: "In the gas-station greedy, when the running tank goes negative at index i..."
     skills: [javascript.algorithms_greedy]
     options:
-      - {id: reset, label: Start cannot be anywhere through i, so try i+1 with tank reset to 0}
-      - {id: end, label: Immediately return -1 without checking total fuel}
-      - {id: swap, label: "Swap gas[i] with cost[i] and continue"}
+      - {id: end, label: "No full circuit is possible, so return −1"}
+      - {id: reset, label: "No start up to i can work, so try i + 1"}
+      - {id: swap, label: "Restart from the station just before i"}
     answer:
       correctOptionIds: [reset]
-      explanation: Any start in the failed prefix would also run dry by i.
+      explanation: >-
+        Every station between the start and i was reached with a non-negative tank, so starting at any
+        of them would only have less fuel and would also run dry by i. Skip them all and try i + 1. A
+        separate check that total gas ≥ total cost decides whether any start exists at all.
 
   - id: gwb-win-004
     revision: 1
     type: true-false
-    prompt: Character replacement windows stay valid while windowLength - maxFrequency <= k.
+    prompt: "Character replacement windows stay valid while windowLength - maxFrequency <= k."
     skills: [javascript.algorithms_sliding_window]
     answer:
       value: true
-      explanation: That difference is how many replacements the dominant letter still needs.
+      explanation: >-
+        In the window, the most frequent letter stays and every other character must be replaced. That
+        count is windowLength − maxFrequency, so the window is valid while it is ≤ k. Grow on the right
+        and shrink on the left when it goes over k.
 
   - id: gwb-orange-005
     revision: 1
     type: multiple-choice
-    prompt: Rotting Oranges uses multi-source BFS so that...
+    prompt: "Rotting Oranges uses multi-source BFS so that..."
     skills: [javascript.algorithms_bfs]
     options:
-      - {id: sync, label: All initially rotten oranges spread in the same minute layers}
-      - {id: one, label: Only the top-left rotten orange is allowed to spread}
-      - {id: dfs, label: Depth-first search guarantees minimum minutes automatically}
+      - {id: sync, label: "So every initially rotten orange spreads at the same time, one minute per BFS layer"}
+      - {id: one, label: "So the search can stop as soon as one fresh orange is found"}
+      - {id: dfs, label: "So oranges rot in a fixed left-to-right order"}
     answer:
       correctOptionIds: [sync]
-      explanation: Enqueueing every rotten cell at minute 0 models simultaneous infection.
+      explanation: >-
+        Every rotten orange starts spreading at minute 0. Enqueue all of them first, and each BFS layer
+        is one minute. Starting from one rotten orange at a time would overcount minutes, because its
+        neighbours might rot sooner from another source. If any fresh orange remains at the end, return
+        −1.
 
   - id: gwb-tree-006
-    revision: 1
+    revision: 2
     type: true-false
-    prompt: Preorder identifies each subtree root while inorder tells you which values fall left vs right of that root.
+    prompt: >-
+      A binary tree with unique values can always be rebuilt exactly from its preorder and postorder
+      traversals.
     skills: [javascript.binary_trees, javascript.algorithms_recursion]
     answer:
-      value: true
-      explanation: Those two facts are enough to rebuild the unique tree when values are unique.
+      value: false
+      explanation: >-
+        Preorder and postorder do not show which side a single child is on: root 1 with only a left
+        child 2, and root 1 with only a right child 2, give the same pair of traversals. Inorder
+        supplies the left/right split, which is why preorder plus inorder is the standard pair to
+        rebuild a tree.

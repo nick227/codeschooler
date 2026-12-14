@@ -23,7 +23,7 @@ describe('KnowledgeService', () => {
   it('reveals the correct selection, in request format, after an answer', () => {
     const graded = service.grade({ questionId: 'http-status-class-001', selectedOptionIds: ['s200:client'], attemptId: 'grade-only-1', durationMs: 1 })
     expect(graded.correct).toBe(false)
-    expect(graded.expected).toEqual(['s200:success', 's404:client', 's503:server'])
+    expect(graded.expected).toEqual(['s200:success', 's404:client', 's503:server', 's301:redirect'])
   })
 
   it('grades a whole quiz in parallel when its questions share skills', async () => {
@@ -46,5 +46,25 @@ describe('KnowledgeService', () => {
     await service.submit(userId, { questionId: question.id, selectedOptionIds: ['post'], attemptId: randomUUID(), durationMs: 1 })
     const record = await db.masteryRecord.findUniqueOrThrow({ where: { userId_skillId: { userId, skillId: question.skills[0]! } } })
     expect(record.masteryScore).toBe(1)
+  })
+
+  it('counts a quiz complete only when every answer matches the current question revision', async () => {
+    const quiz = getQuizSet('http-status-comparison')!
+    const learner = await db.user.create({ data: { email: `knowledge-rev-${randomUUID()}@example.test`, passwordHash: 'x', displayName: 'Reviser' } })
+    try {
+      const record = (questionId: string, contentRevision: number) => db.learningEvidence.create({ data: {
+        userId: learner.id, clientEventId: `question:${randomUUID()}`, challengeId: questionId, contentRevision,
+        kind: 'CONCEPT_CHECK', result: 'INDEPENDENT_SUCCESS', hintsUsed: 0, attempts: 1, occurredAt: new Date(), verified: true,
+      } })
+      const [changed, ...rest] = quiz.questions
+      for (const question of rest) await record(question.id, question.revision)
+      await record(changed!.id, changed!.revision - 1)
+      expect(await service.listCompletedQuizSetIds(learner.id)).not.toContain(quiz.id)
+      await record(changed!.id, changed!.revision)
+      expect(await service.listCompletedQuizSetIds(learner.id)).toContain(quiz.id)
+    } finally {
+      await db.learningEvidence.deleteMany({ where: { userId: learner.id } })
+      await db.user.delete({ where: { id: learner.id } })
+    }
   })
 })
