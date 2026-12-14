@@ -96,10 +96,21 @@ describe('interview orchestrator', () => {
     expect(reduceInterview(script('mock'), start, { ...evaluated('q1', 'correct'), at } as InterviewEvent)).toBe(start)
   })
 
-  it('returns to asking when evaluation fails', () => {
-    const state = run(script('mock'), [{ type: 'start' }, { type: 'submit', answer: { selected: ['a'] } }, { type: 'evaluation-failed', message: 'Network error' }])
-    expect(state.phase).toBe('asking')
-    expect(state.transcript.at(-1)).toMatchObject({ speaker: 'event', kind: 'error' })
+  it('returns to asking when evaluation fails without adding transcript errors or duplicating answers', () => {
+    const failed = run(script('mock'), [{ type: 'start' }, { type: 'submit', answer: { selected: ['a'] } }, { type: 'evaluation-failed', message: 'Network error' }])
+    expect(failed.phase).toBe('asking')
+    expect(failed.transcript.some((entry) => entry.kind === 'error')).toBe(false)
+    expect(failed.transcript.filter((entry) => entry.speaker === 'candidate')).toHaveLength(0)
+
+    const retried = run(script('mock'), [
+      { type: 'start' },
+      { type: 'submit', answer: { selected: ['a'] } },
+      { type: 'evaluation-failed', message: 'Network error' },
+      { type: 'submit', answer: { selected: ['b'] } },
+      evaluated('q1', 'correct'),
+    ])
+    expect(retried.phase).toBe('answered')
+    expect(retried.transcript.filter((entry) => entry.speaker === 'candidate')).toHaveLength(1)
   })
 
   it('evaluates follow-up conditions', () => {

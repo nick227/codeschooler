@@ -159,7 +159,11 @@ export function reduceInterview(script: InterviewScriptLike, state: InterviewSta
     }
     case 'evaluation-failed': {
       if (!item || state.phase !== 'evaluating') return state
-      return { ...state, phase: 'asking', transcript: [...state.transcript, entry('event', 'error', event.message, event.at, item.id)] }
+      const last = state.transcript.at(-1)
+      const transcript = last && last.speaker === 'candidate' && last.itemId === item.id && (last.kind === 'answer' || last.kind === 'skip')
+        ? state.transcript.slice(0, -1)
+        : state.transcript
+      return { ...state, phase: 'asking', transcript }
     }
     case 'evaluated': {
       if (!item || state.phase !== 'evaluating' || event.evaluation.itemId !== item.id) return state

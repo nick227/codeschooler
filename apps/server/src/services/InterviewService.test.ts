@@ -281,6 +281,30 @@ describe('saved interview sessions (I05)', () => {
     expect(await curriculumCounts(userId)).toEqual(before)
   })
 
+  it('tracks active interview duration monotonically across save, complete, and local import', async () => {
+    const detail = await interviews.createSession(userId, options)
+    expect(detail.session.activeDurationMs).toBe(0)
+
+    await interviews.saveTranscript(userId, detail.session.id, [], 0, 12_500)
+    // Lower duration from a stale tab never rewinds recorded active time.
+    await interviews.saveTranscript(userId, detail.session.id, [], 0, 4_000)
+    const resumed = await interviews.getSession(userId, detail.session.id)
+    expect(resumed.session.activeDurationMs).toBe(12_500)
+
+    const completed = await interviews.complete(userId, detail.session.id, [], 19_000)
+    expect(completed.activeDurationMs).toBe(19_000)
+
+    const script = interviews.script(interviews.plan(options))
+    const imported = await interviews.importLocal(userId, {
+      plan: script.plan,
+      responses: [correctAnswer(script.plan.steps[0]!.itemId)],
+      transcript: [],
+      completed: true,
+      activeDurationMs: 42_000,
+    })
+    expect(imported.activeDurationMs).toBe(42_000)
+  })
+
   it('deletes a session with its responses', async () => {
     const detail = await interviews.createSession(userId, options)
     await interviews.recordResponse(userId, detail.session.id, correctAnswer(detail.script.plan.steps[0]!.itemId))

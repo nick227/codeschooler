@@ -16,6 +16,7 @@ dropped, renamed or narrowed. Applying them loses no data.
 | `17acd76` (A06) | `ResumeConsultation` | Consultation progress and answers |
 | `fd514d5` (AI operations) | `AiCacheHit` | Cache hits per month and feature; no user or content |
 | (security hardening) | `AdminAuditEvent` | Append-only administrative audit trail; no foreign key, no request content |
+| (interview MR1) | `InterviewSession.activeDurationMs` | Additive `Int @default(0)` column tracking active interview duration excluding time away |
 
 The authorization release added no schema change. The hardening release
 adds `AdminAuditEvent`, which is additive: one new table with two indexes.

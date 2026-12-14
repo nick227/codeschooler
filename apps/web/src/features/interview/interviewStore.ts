@@ -17,6 +17,7 @@ export interface StoredInterview {
   state: InterviewState
   startedAt: string
   updatedAt: string
+  activeDurationMs?: number
   /** Set when a local session has been saved to the account. */
   savedAs?: string
 }

@@ -6,24 +6,13 @@ import { AppShell } from '../../components/AppShell'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { InterviewActivity } from './activities/InterviewActivity'
 import { CodeBlock, containsCodeBlock, RichText } from '../../components/code'
+import { formatActiveDuration } from './activeTimer'
 import { interviewStore } from './interviewStore'
 import { browserVoice } from './speech/useBrowserVoice'
 import { useInterviewRoom, type InterviewRoomController } from './useInterviewRoom'
 
 function initials(name: string) {
   return name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase()
-}
-
-function useElapsed(startedAt: string | undefined, running: boolean) {
-  const [now, setNow] = useState(Date.now())
-  useEffect(() => {
-    if (!running) return
-    const timer = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(timer)
-  }, [running])
-  if (!startedAt) return ''
-  const seconds = Math.max(0, Math.floor((now - Date.parse(startedAt)) / 1000))
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
 /** Ids of items whose question shows code in the activity area. */
@@ -110,7 +99,7 @@ function Room({ sessionId, room, voice }: { sessionId: string; room: InterviewRo
   const [confirmEnd, setConfirmEnd] = useState(false)
   const [saving, setSaving] = useState<'idle' | 'saving' | 'failed'>('idle')
   const complete = state.phase === 'complete'
-  const elapsed = useElapsed(loaded!.startedAt, !complete)
+  const elapsed = formatActiveDuration(room.activeDurationMs)
   const interviewer = script.blueprint.interviewer
   const voiceState = (voice?.useVoice ?? noVoice)({ entries: state.transcript, enabled: state.phase !== 'not-started' })
   const lastInterviewerLine = [...state.transcript].reverse().find((entry) => entry.speaker === 'interviewer')?.text
@@ -132,7 +121,7 @@ function Room({ sessionId, room, voice }: { sessionId: string; room: InterviewRo
         durationMs: 0,
         skipped: stored.state.evaluations[itemId]!.result === 'skipped',
       }))
-      const session = await interviewApi.importLocal({ plan: stored.script.plan, responses, transcript: stored.state.transcript, completed: stored.state.phase === 'complete', startedAt: stored.startedAt })
+      const session = await interviewApi.importLocal({ plan: stored.script.plan, responses, transcript: stored.state.transcript, completed: stored.state.phase === 'complete', startedAt: stored.startedAt, ...(stored.activeDurationMs !== undefined ? { activeDurationMs: stored.activeDurationMs } : {}) })
       interviewStore.markSaved(sessionId, session.id)
       navigate(session.status === 'completed' ? `/interview/review/${session.id}` : `/interview/room/${session.id}`)
     } catch {
@@ -214,6 +203,8 @@ function Room({ sessionId, room, voice }: { sessionId: string; room: InterviewRo
               onNext={() => void actions.next()}
               onActivity={actions.activity}
               onInterviewerLine={actions.interviewerLine}
+              submitError={room.submitError}
+              onClearSubmitError={actions.clearSubmitError}
               controlBar={controlBar}
             />
           ) : null}
