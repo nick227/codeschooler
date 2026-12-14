@@ -57,3 +57,34 @@ export function diffLines(draftSource: string, solutionSource: string): DiffLine
   while (j < n) out.push({ kind: 'add', text: b[j++]! })
   return out
 }
+
+export interface DiffHunkLine extends DiffLine {
+  lineNumber: number
+}
+
+export type DiffHunk = DiffHunkLine[]
+
+/** Groups changed lines into compact hunks with `context` unchanged lines around each change. */
+export function compactDiffHunks(draftSource: string, solutionSource: string, context = 2): DiffHunk[] {
+  const lines = diffLines(draftSource, solutionSource)
+  const numbered: DiffHunkLine[] = []
+  let lineNum = 1
+  for (const line of lines) {
+    numbered.push({ ...line, lineNumber: lineNum })
+    if (line.kind !== 'remove') lineNum++
+  }
+  const changedIndices = numbered
+    .map((line, index) => (line.kind !== 'same' ? index : -1))
+    .filter((index) => index !== -1)
+  if (changedIndices.length === 0) return []
+
+  const ranges: Array<[number, number]> = []
+  for (const idx of changedIndices) {
+    const start = Math.max(0, idx - context)
+    const end = Math.min(numbered.length - 1, idx + context)
+    const prev = ranges[ranges.length - 1]
+    if (prev && start <= prev[1] + 1) prev[1] = Math.max(prev[1], end)
+    else ranges.push([start, end])
+  }
+  return ranges.map(([start, end]) => numbered.slice(start, end + 1))
+}
