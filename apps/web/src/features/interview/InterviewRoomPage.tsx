@@ -145,7 +145,6 @@ function Room({ sessionId, room, voice }: { sessionId: string; room: InterviewRo
   const [settingsOpen, setSettingsOpen] = useState(false)
   const settingsButtonRef = useRef<HTMLButtonElement>(null)
   const settingsPopoverRef = useRef<HTMLDivElement>(null)
-  const [controlBar, setControlBar] = useState<HTMLDivElement | null>(null)
   const [confirmEnd, setConfirmEnd] = useState(false)
   const [saving, setSaving] = useState<'idle' | 'saving' | 'failed'>('idle')
   const complete = state.phase === 'complete'
@@ -364,7 +363,6 @@ function Room({ sessionId, room, voice }: { sessionId: string; room: InterviewRo
               onInterviewerLine={actions.interviewerLine}
               submitError={room.submitError}
               onClearSubmitError={actions.clearSubmitError}
-              controlBar={controlBar}
             />
           ) : null}
           {complete ? (
@@ -382,7 +380,6 @@ function Room({ sessionId, room, voice }: { sessionId: string; room: InterviewRo
           ) : null}
         </main>
       </div>
-      <div className="interview-room__controls" ref={setControlBar} />
     </div>
   )
 }

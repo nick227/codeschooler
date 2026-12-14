@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import type { CheckOutcome } from '@code-trainer/evaluators'
 import { observeSource, parse } from '@code-trainer/language-javascript'
 import type { InterviewItemData } from '@code-trainer/sdk'
@@ -19,25 +19,33 @@ interface RunState {
   blockedError?: BlockedErrorInfo
 }
 
+export interface CodingActivityHandle {
+  run: () => void
+}
+
 /**
  * Live coding reuses Learn's CodeMirror EditorSurface and browser Judgment for
  * Run. Submit is re-evaluated by the server's QuickJS authority. Drafts use
  * the interview namespace, so a Learn draft for the same challenge is untouched.
  */
-export function CodingActivity({ sessionId, item, disabled, onDraft, onSubmit }: {
+export const CodingActivity = forwardRef<CodingActivityHandle, {
   sessionId: string
   item: InterviewItemData
   disabled: boolean
   onDraft: (source: string) => void
   onSubmit: () => void
-}) {
+  onRunningChange?: (running: boolean) => void
+}>(function CodingActivity({ sessionId, item, disabled, onDraft, onSubmit, onRunningChange }, ref) {
   const challenge = item.challenge!
   const [source, setSource] = useState(() => loadInterviewDraft(sessionId, item.id) ?? challenge.starterCode)
   const [run, setRun] = useState<RunState>({ status: 'idle', seq: 0, isStale: false, logs: [], outcomes: [] })
+  const [taskOpen, setTaskOpen] = useState(true)
+  const [resultsOpen, setResultsOpen] = useState(false)
   const saveTimer = useRef<number>()
   const seqRef = useRef(0)
 
   useEffect(() => { onDraft(source) }, [onDraft, source])
+  useEffect(() => { onRunningChange?.(run.status === 'running') }, [onRunningChange, run.status])
   useEffect(() => () => window.clearTimeout(saveTimer.current), [])
 
   const observation = observeSource(source)
@@ -70,6 +78,7 @@ export function CodingActivity({ sessionId, item, disabled, onDraft, onSubmit }:
           raw: diag.raw,
         },
       }))
+      setResultsOpen(true)
       return
     }
 
@@ -90,8 +99,10 @@ export function CodingActivity({ sessionId, item, disabled, onDraft, onSubmit }:
           raw: result.execution.error?.raw,
         },
       })
+      setResultsOpen(true)
       return
     }
+    const allPassed = outcomes.length > 0 && outcomes.every((outcome) => outcome.status === 'passed')
     setRun({
       status: 'evaluated',
       seq,
@@ -99,38 +110,84 @@ export function CodingActivity({ sessionId, item, disabled, onDraft, onSubmit }:
       logs: result.execution.logs ?? [],
       outcomes,
     })
+    setResultsOpen(!allPassed)
   }
+
+  useImperativeHandle(ref, () => ({ run: () => void runCode() }))
+
+  const passedCount = run.outcomes.filter((outcome) => outcome.status === 'passed').length
+  const totalChecks = challenge.checks.length
+  const allPassed = run.status === 'evaluated' && run.outcomes.length > 0 && passedCount === run.outcomes.length
+  const summaryTone = run.status === 'blocked-syntax' || run.status === 'blocked-runtime'
+    ? 'is-blocked'
+    : run.status === 'evaluated'
+      ? (allPassed ? 'is-passed' : 'is-failed')
+      : 'is-running'
+  const summaryText = run.status === 'running'
+    ? 'Running checks…'
+    : run.status === 'blocked-syntax' || run.status === 'blocked-runtime'
+      ? (run.blockedError?.title ?? 'Execution error')
+      : `${passedCount} / ${totalChecks} checks passed${run.isStale ? ' (edited)' : ''}${run.logs.length ? ` · ${run.logs.length} ${run.logs.length === 1 ? 'log' : 'logs'}` : ''}`
 
   return (
     <div className="interview-coding">
-      <div className="interview-coding__task">
-        <h3>{challenge.title}</h3>
-        <ProblemStatement
-          className="interview-coding__instruction"
-          instruction={challenge.instruction}
-          examples={challenge.examples}
-        />
+      <div className={`interview-coding__task ${taskOpen ? 'is-open' : 'is-collapsed'}`}>
+        <div className="interview-coding__task-header">
+          <h3>{challenge.title}</h3>
+          <button
+            type="button"
+            className="interview-coding__task-toggle"
+            onClick={() => setTaskOpen((open) => !open)}
+            aria-expanded={taskOpen}
+          >
+            {taskOpen ? 'Hide task' : 'Show task'}
+          </button>
+        </div>
+        {taskOpen ? (
+          <div className="interview-coding__task-body">
+            <ProblemStatement
+              className="interview-coding__instruction"
+              instruction={challenge.instruction}
+              examples={challenge.examples}
+            />
+          </div>
+        ) : null}
       </div>
       <div className="interview-coding__editor" aria-label="Code editor">
         <EditorSurface source={source} diagnostic={invalidDiagnostic} onChange={change} onRun={() => void runCode()} onCheck={onSubmit} />
       </div>
-      <div className="interview-coding__toolbar">
-        <button type="button" className="secondary-button" onClick={() => void runCode()} disabled={disabled || run.status === 'running'}>{run.status === 'running' ? 'Running…' : 'Run'}</button>
-        <span className="interview-coding__shortcut">Ctrl/⌘ + Enter runs · Ctrl/⌘ + Shift + Enter submits</span>
-      </div>
-      <section className="interview-coding__output" aria-label="Output" aria-live="polite">
-        {run.logs.length ? <pre className="interview-console">{run.logs.join('\n')}</pre> : null}
-        <TestResultsList
-          checks={challenge.checks}
-          outcomes={run.outcomes}
-          evaluationStatus={run.status}
-          evaluationSeq={run.seq}
-          isStale={run.isStale}
-          variant="light"
-          listClassName="interview-checks"
-          blockedError={run.blockedError}
-        />
-      </section>
+      {run.status !== 'idle' ? (
+        <section className={`interview-coding__results ${summaryTone}`} aria-label="Output" aria-live="polite">
+          <div className="interview-coding__results-bar">
+            <span className="interview-coding__results-summary">{summaryText}</span>
+            {run.status !== 'running' ? (
+              <button
+                type="button"
+                className="interview-coding__results-toggle"
+                onClick={() => setResultsOpen((open) => !open)}
+                aria-expanded={resultsOpen}
+              >
+                {resultsOpen ? 'Hide details' : 'Show details'}
+              </button>
+            ) : null}
+          </div>
+          {resultsOpen ? (
+            <div className="interview-coding__output">
+              {run.logs.length ? <pre className="interview-console">{run.logs.join('\n')}</pre> : null}
+              <TestResultsList
+                checks={challenge.checks}
+                outcomes={run.outcomes}
+                evaluationStatus={run.status}
+                evaluationSeq={run.seq}
+                isStale={run.isStale}
+                variant="light"
+                listClassName="interview-checks"
+                blockedError={run.blockedError}
+              />
+            </div>
+          ) : null}
+        </section>
+      ) : null}
     </div>
   )
-}
+})
