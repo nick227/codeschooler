@@ -67,12 +67,21 @@ export const ChallengeReferenceSchema = z.object({
 })
 export type ChallengeReference = z.infer<typeof ChallengeReferenceSchema>
 
+export const ChallengeExampleSchema = z.object({
+  label: z.string().min(1).max(80).optional(),
+  input: z.string().min(1).optional(),
+  output: z.string().min(1),
+  explanation: z.string().min(1).optional(),
+}).strict()
+export type ChallengeExample = z.infer<typeof ChallengeExampleSchema>
+
 export const ChallengeSchema = z.object({
   id: z.string().min(1),
   revision: z.number().int().positive(),
   language: z.literal('javascript'),
   title: z.string().min(1),
   instruction: z.string().min(1),
+  examples: z.array(ChallengeExampleSchema).min(1).optional(),
   starterCode: z.string().default(''),
   skills: z.array(z.string()).min(1),
   references: z.array(ChallengeReferenceSchema).min(1).optional(),

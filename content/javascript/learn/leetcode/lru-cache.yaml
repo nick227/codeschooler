@@ -15,29 +15,31 @@ challenge:
   level: 12
   difficultyScore: 70
   instruction: |
-    Design a Least Recently Used (LRU) cache.
+    Design a Least Recently Used (LRU) cache with fixed `capacity`.
 
-    createLRUCache(capacity) returns an object with:
-    - get(key) -> value if present, otherwise -1. A successful get counts as use
-      (that key becomes most recently used).
-    - put(key, value) -> inserts or updates. An update also counts as use.
-      If inserting would exceed capacity, evict the least recently used key first.
+    `createLRUCache(capacity)` returns an object with two methods:
+    - `get(key)`: returns the cached value if present, or `-1` otherwise. A successful `get` marks `key` as most recently used.
+    - `put(key, value)`: inserts or updates `key` and marks it as most recently used. If inserting a new key would exceed `capacity`, evict the least recently used key first.
 
-    Why interviewers ask this:
-    It combines a fast key lookup with an ordered recency structure. In JavaScript,
-    a Map preserves insertion order: delete+re-set moves a key to the "newest"
-    end, and map.keys().next().value is the oldest key — enough for O(1) amortized
-    LRU without hand-rolling a doubly linked list (the classic interview variant).
-
-    Correctness checklist:
-    1. get miss returns -1 and does not change order
-    2. get hit refreshes recency
-    3. put on existing key updates value and refreshes recency
-    4. put on new key at capacity evicts the oldest key
-
-    Keep `demoLRU()` as written — it exercises the LeetCode-style sequence.
+    Keep `demoLRU()` and `demoUpdateRefresh()` as written.
 
     Complete `createLRUCache(capacity)`.
+  examples:
+    - label: Example 1
+      input: |
+        cache = createLRUCache(2)
+        cache.put(1, 1); cache.put(2, 2); cache.get(1);
+        cache.put(3, 3); cache.get(2);
+        cache.put(4, 4); cache.get(1); cache.get(3); cache.get(4);
+      output: "[1, -1, -1, 3, 4]"
+      explanation: "`get(1)` refreshes key `1`, so `put(3, 3)` evicts key `2`; later `put(4, 4)` evicts key `1`."
+    - label: Example 2
+      input: |
+        cache = createLRUCache(2)
+        cache.put(1, 1); cache.put(2, 2); cache.put(1, 2);
+        cache.put(3, 3); [cache.get(1), cache.get(2), cache.get(3)]
+      output: "[2, -1, 3]"
+      explanation: "Updating existing key `1` refreshes its recency, so `put(3, 3)` evicts key `2`."
   starterCode: |
     function createLRUCache(capacity) {
       // Map-backed LRU: delete+set refreshes order; evict oldest when full

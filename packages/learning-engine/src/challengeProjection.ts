@@ -11,6 +11,7 @@ export const LEARNER_SAFE_CHALLENGE_ALLOWLIST = [
   'language',
   'title',
   'instruction',
+  'examples',
   'starterCode',
   'skills',
   'references',

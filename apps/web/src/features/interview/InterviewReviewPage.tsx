@@ -7,7 +7,7 @@ import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { CoachFeedback } from './activities/CoachFeedback'
 import { itemLabel } from './activities/InterviewActivity'
 import { PersonalFeedback } from './PersonalFeedback'
-import { CodeBlock, RichText } from '../../components/code'
+import { CodeBlock, ProblemStatement, RichText } from '../../components/code'
 import { interviewStore, isLocalSessionId } from './interviewStore'
 import { itemsWithCode, Transcript } from './InterviewRoomPage'
 import { formatInterviewDate } from './useInterviewHistory'
@@ -159,7 +159,13 @@ export function InterviewReviewPage() {
                 </header>
                 <h3><RichText text={step.item.interviewer} /></h3>
                 {step.item.code ? <CodeBlock source={step.item.code.source} language={step.item.code.language} /> : null}
-                {step.item.challenge ? <div className="interview-muted"><RichText text={step.item.challenge.instruction} /></div> : null}
+                {step.item.challenge ? (
+                  <ProblemStatement
+                    className="interview-muted"
+                    instruction={step.item.challenge.instruction}
+                    examples={step.item.challenge.examples}
+                  />
+                ) : null}
                 {step.response && !step.response.skipped ? (
                   step.item.format === 'coding' && step.response.answer.source
                     ? <CodeBlock source={step.response.answer.source} language="javascript" label="Your code" />

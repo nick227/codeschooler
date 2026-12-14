@@ -1003,6 +1003,12 @@ export interface components {
             summary: string;
             relevance?: string;
         };
+        ChallengeExample: {
+            label?: string;
+            input?: string;
+            output: string;
+            explanation?: string;
+        };
         Challenge: {
             id: string;
             revision: number;
@@ -1010,6 +1016,7 @@ export interface components {
             language: "javascript";
             title: string;
             instruction: string;
+            examples?: components["schemas"]["ChallengeExample"][];
             starterCode: string;
             skills: string[];
             references?: components["schemas"]["ChallengeReference"][];
@@ -1036,6 +1043,7 @@ export interface components {
             language: "javascript";
             title: string;
             instruction: string;
+            examples?: components["schemas"]["ChallengeExample"][];
             starterCode: string;
             skills: string[];
             level?: number;

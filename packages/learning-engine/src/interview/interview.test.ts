@@ -24,10 +24,16 @@ import {
 
 const options = { blueprintId: 'interview-frontend-javascript', seniority: 'mid', length: 'standard', mode: 'mock', hints: true } as const
 
-function keysDeep(value: unknown, keys = new Set<string>()): Set<string> {
-  if (Array.isArray(value)) value.forEach((entry) => keysDeep(entry, keys))
+function keysDeep(value: unknown, path = '', keys = new Set<string>()): Set<string> {
+  if (Array.isArray(value)) value.forEach((entry, index) => keysDeep(entry, `${path}[${index}]`, keys))
   else if (value && typeof value === 'object') {
-    for (const [key, entry] of Object.entries(value)) { keys.add(key); keysDeep(entry, keys) }
+    for (const [key, entry] of Object.entries(value)) {
+      const nextPath = path ? `${path}.${key}` : key
+      if (!/(^|\.)item\.challenge\.examples\[\d+\]\.explanation$/.test(nextPath)) {
+        keys.add(key)
+      }
+      keysDeep(entry, nextPath, keys)
+    }
   }
   return keys
 }

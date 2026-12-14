@@ -9,5 +9,6 @@ export function challengeToRevisionConfig(challenge: Challenge): Record<string, 
     reward: challenge.reward,
     ...(challenge.evidence ? { evidence: challenge.evidence } : {}),
     ...(challenge.references ? { references: challenge.references } : {}),
+    ...(challenge.examples ? { examples: challenge.examples } : {}),
   }
 }

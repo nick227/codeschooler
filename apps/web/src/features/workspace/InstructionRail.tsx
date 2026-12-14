@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ProblemStatement } from '../../components/code'
 import { HintLadder } from './HintLadder'
 import { SkillsReference } from './SkillsReference'
 import type { PublicChallenge, WorkspaceViewState } from './workspace.types'
@@ -40,7 +41,11 @@ export function InstructionRail({ challenge, state, onHint, onReveal }: {
       <div className="rail-panel" role="tabpanel">
         {tab === 'problem' && (
           <div className="problem-panel ui-stack">
-            <p className="problem-instruction">{challenge.instruction}</p>
+            <ProblemStatement
+              className="problem-instruction"
+              instruction={challenge.instruction}
+              examples={challenge.examples}
+            />
           </div>
         )}
         {tab === 'hints' && (
