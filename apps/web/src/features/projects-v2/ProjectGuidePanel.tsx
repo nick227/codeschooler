@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CodeBlock, RichText } from '../../components/code'
 import { WorkspaceTabs } from '../workspace/WorkspaceTabs'
-import { projectSolutionFiles } from './projectSolution'
+import { diffLines, projectSolutionFiles } from './projectSolution'
 import type { ProjectWorkspaceController } from './useProjectWorkspaceController'
 
 export type GuideTab = 'milestone' | 'hints' | 'solution'
@@ -121,6 +121,7 @@ function ProjectSolution({ controller, onOpen, onLoad }: {
   const solution = controller.milestoneState.hints.find((hint) => hint.level === 4)
   const files = solution ? projectSolutionFiles(solution.message) : []
   const [selectedPath, setSelectedPath] = useState('')
+  const [showDiff, setShowDiff] = useState(false)
   const requestedRef = useRef(false)
 
   useEffect(() => {
@@ -145,6 +146,11 @@ function ProjectSolution({ controller, onOpen, onLoad }: {
 
   const prose = solution.message.replace(/^Worked solution\n\n/, '').replace(/```[\w+-]+\s+\/?[^\s]+\s*\n[\s\S]*?\n```\s*/g, '').trim()
   const selectedFile = files.find((file) => file.path === selectedPath) ?? files[0]
+  const draftFile = selectedFile ? controller.snapshot.files.find((file) => file.path === selectedFile.path) : undefined
+  const canCompare = Boolean(selectedFile && draftFile && draftFile.content.trim() !== selectedFile.content.trim())
+  const comparison = showDiff && canCompare && selectedFile && draftFile
+    ? diffLines(draftFile.content.trimEnd(), selectedFile.content.trimEnd())
+    : null
 
   return (
     <div className="ui-stack">
@@ -155,12 +161,31 @@ function ProjectSolution({ controller, onOpen, onLoad }: {
       )}
       {selectedFile && (
         <>
-          <label className="project-solution-file-picker">
-            <span>Solution file</span>
-            <select aria-label="Solution file" value={selectedFile.path} onChange={(event) => setSelectedPath(event.target.value)}>
-              {files.map((file) => <option key={file.path} value={file.path}>{file.path}</option>)}
-            </select>
-          </label>
+          <div className="project-solution-toolbar">
+            <label className="project-solution-file-picker">
+              <span>Solution file</span>
+              <select aria-label="Solution file" value={selectedFile.path} onChange={(event) => setSelectedPath(event.target.value)}>
+                {files.map((file) => <option key={file.path} value={file.path}>{file.path}</option>)}
+              </select>
+            </label>
+            {canCompare && (
+              <button type="button" className="text-button" aria-pressed={showDiff} onClick={() => setShowDiff((value) => !value)}>
+                {showDiff ? 'Hide comparison' : 'Compare with my draft'}
+              </button>
+            )}
+          </div>
+          {comparison ? (
+            <div className="project-solution-diff" role="region" aria-label={`Comparison for ${selectedFile.path}`}>
+              {comparison.map((line, index) => (
+                <div key={index} className={`project-solution-diff__line is-${line.kind}`}>
+                  <span className="project-solution-diff__sigil" aria-hidden="true">
+                    {line.kind === 'add' ? '+' : line.kind === 'remove' ? '-' : ' '}
+                  </span>
+                  <code>{line.text}</code>
+                </div>
+              ))}
+            </div>
+          ) : null}
           <CodeBlock source={selectedFile.content} label={selectedFile.path} language={selectedFile.path.split('.').pop()} />
         </>
       )}
