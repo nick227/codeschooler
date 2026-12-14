@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { projectSolutionFiles } from './projectSolution'
+import { diffLines, projectSolutionFiles } from './projectSolution'
 
 describe('projectSolutionFiles', () => {
   it('extracts path-labelled code fences and ignores prose', () => {
@@ -21,5 +21,16 @@ describe('projectSolutionFiles', () => {
   it('rejects reserved check paths', () => {
     const files = projectSolutionFiles('```js /__checks__/test.js\nconsole.log(1)\n```')
     expect(files).toEqual([])
+  })
+})
+
+describe('diffLines', () => {
+  it('computes added, removed, and unchanged lines', () => {
+    expect(diffLines('a\nb\nc', 'a\nd\nc')).toEqual([
+      { kind: 'same', text: 'a' },
+      { kind: 'remove', text: 'b' },
+      { kind: 'add', text: 'd' },
+      { kind: 'same', text: 'c' },
+    ])
   })
 })

@@ -159,7 +159,7 @@ export function ProjectFileExplorer(props: Props) {
     } else {
       const focused = focusPaths.includes(node.path)
       rows.push(
-        <li key={node.path} className={`project-tree__row${node.path === activePath ? ' is-active' : ''}`}>
+        <li key={node.path} className={`project-tree__row${node.path === activePath ? ' is-active' : ''}${focused ? ' is-focused' : ''}`}>
           <button
             type="button"
             className="project-tree__open"
