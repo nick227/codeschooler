@@ -15,10 +15,14 @@ lessons:
         revision: 1
         language: javascript
         title: Counter Module Boundary
-        instruction: >-
-          Complete `createCounter(start)` so it returns an object with only
-          `get()` and `inc()` methods. Internal count must not be a public
-          field. Keep `demoCounter()` as written.
+        instruction: Complete `createCounter(start)` so it returns an object exposing only `get()` and `inc()` methods, keeping the internal count private (not a public property). Keep `demoCounter()` as written.
+        examples:
+          - label: Example
+            input: |
+              counter = createCounter(1)
+              counter.inc(); counter.inc()
+              [counter.get(), counter.count === undefined]
+            output: '[3, true]'
         starterCode: |
           function createCounter(start) {
             // Hide count; return { get, inc }
@@ -161,10 +165,15 @@ lessons:
         revision: 1
         language: javascript
         title: Domain Then Present
-        instruction: >-
-          Complete `discountedTotal(items, rate)` as pure domain logic returning
-          a number, and `renderTotal(total)` returning `"Total: $N"`. Do not
-          mix formatting into the discount math.
+        instruction: |
+          Complete `discountedTotal(items, rate)` as pure domain logic returning a number (`sum(item.price) * (1 - rate)`), and `renderTotal(total)` returning `"Total: $" + total`.
+
+          Keep formatting out of the discount math.
+        examples:
+          - input: 'discountedTotal([{ price: 10 }, { price: 30 }], 0.1)'
+            output: '36'
+          - input: renderTotal(36)
+            output: '"Total: $36"'
         starterCode: |
           function discountedTotal(items, rate) {
             // Sum item.price values, then apply (1 - rate)
@@ -284,10 +293,15 @@ lessons:
         revision: 1
         language: javascript
         title: Mini Event Bus
-        instruction: >-
-          Complete `createBus()` so it returns `{ on(event, handler), emit(event, payload) }`.
-          `on` registers handlers; `emit` calls every handler for that event with
-          the payload. Keep `demoBus()` as written.
+        instruction: Complete `createBus()` so it returns `{ on(event, handler), emit(event, payload) }`, where `on` registers listeners for `event` and `emit` invokes every listener registered for `event` with `payload`. Keep `demoBus()` as written.
+        examples:
+          - label: Example
+            input: |
+              bus = createBus(); seen = []
+              bus.on("ping", (v) => seen.push(v))
+              bus.on("ping", (v) => seen.push(v + 1))
+              bus.emit("ping", 10); bus.emit("other", 99)
+            output: '[10, 11]'
         starterCode: |
           function createBus() {
             // Store handlers by event name
@@ -463,10 +477,14 @@ lessons:
         revision: 1
         language: javascript
         title: In-Memory Repository
-        instruction: >-
-          Complete `createUserRepo()` so it returns `{ save(user), findById(id) }`
-          backed by an internal Map. `save` stores by `user.id`; `findById`
-          returns the user or `null`. Keep `demoRepo()` as written.
+        instruction: Complete `createUserRepo()` so it returns `{ save(user), findById(id) }` backed by an internal `Map`. `save` stores by `user.id`, and `findById` returns the matching user or `null`. Keep `demoRepo()` as written.
+        examples:
+          - label: Example
+            input: |
+              repo = createUserRepo()
+              repo.save({ id: "u1", name: "Ada" })
+              [repo.findById("u1").name, repo.findById("missing")]
+            output: '["Ada", null]'
         starterCode: |
           function createUserRepo() {
             // Internal Map storage
@@ -600,9 +618,12 @@ lessons:
         revision: 1
         language: javascript
         title: User DTO Adapter
-        instruction: >-
-          Complete `adaptUser(raw)` so both `{ user_name, email_address }` and
-          `{ name, email }` become `{ name, email }`.
+        instruction: Complete `adaptUser(raw)` so both `{ user_name, email_address }` and `{ name, email }` inputs normalize to `{ name, email }`.
+        examples:
+          - input: 'raw = { user_name: "Ada", email_address: "a@x.com" }'
+            output: '{ name: "Ada", email: "a@x.com" }'
+          - input: 'raw = { name: "Lin", email: "l@x.com" }'
+            output: '{ name: "Lin", email: "l@x.com" }'
         starterCode: |
           function adaptUser(raw) {
             // Normalize either shape to { name, email }
@@ -698,10 +719,11 @@ lessons:
         revision: 1
         language: javascript
         title: Parallel Loads
-        instruction: >-
-          Complete `loadBoth(loadUser, loadSettings)` as an async function that
-          awaits both loaders in parallel with `Promise.all` and returns
-          `{ user, settings }`. Keep `demoLoad()` as written.
+        instruction: Complete `async` `loadBoth(loadUser, loadSettings)` so it calls and awaits both loader functions in parallel with `Promise.all` and returns `{ user, settings }`. Keep `demoLoad()` as written.
+        examples:
+          - label: Example
+            input: 'loadUser = async () => ({ id: 1 }), loadSettings = async () => ({ theme: "dark" })'
+            output: '{ user: { id: 1 }, settings: { theme: "dark" } }'
         starterCode: |
           async function loadBoth(loadUser, loadSettings) {
             // Use Promise.all

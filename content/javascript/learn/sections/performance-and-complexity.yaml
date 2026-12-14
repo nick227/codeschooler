@@ -15,10 +15,14 @@ lessons:
         revision: 1
         language: javascript
         title: Loop Complexity Label
-        instruction: >-
-          Complete `complexityLabel(kind)` so `"single"` returns `"O(n)"`,
-          `"nested"` returns `"O(n^2)"`, `"constant"` returns `"O(1)"`, and
-          anything else returns `"unknown"`. Keep `demoComplexity()` as written.
+        instruction: Complete `complexityLabel(kind)` so `"single"` returns `"O(n)"`, `"nested"` returns `"O(n^2)"`, `"constant"` returns `"O(1)"`, and any other value returns `"unknown"`. Keep `demoComplexity()` as written.
+        examples:
+          - input: kind = "single"
+            output: '"O(n)"'
+          - input: kind = "nested"
+            output: '"O(n^2)"'
+          - input: kind = "mystery"
+            output: '"unknown"'
         starterCode: |
           function complexityLabel(kind) {
             // Map kind to a big-O label
@@ -170,9 +174,10 @@ lessons:
         revision: 1
         language: javascript
         title: Unique In One Pass
-        instruction: >-
-          Complete `uniqueValues(values)` so it returns unique values in first-seen
-          order using a Set. Keep `demoUnique()` as written.
+        instruction: Complete `uniqueValues(values)` so it returns unique values in first-seen order using a `Set`. Keep `demoUnique()` as written.
+        examples:
+          - input: values = ["a", "b", "a", "c", "b"]
+            output: '["a", "b", "c"]'
         starterCode: |
           function uniqueValues(values) {
             // Deduplicate with a Set, preserve order
@@ -297,9 +302,14 @@ lessons:
         revision: 1
         language: javascript
         title: Memoize By Argument
-        instruction: >-
-          Complete `memoize(fn)` so repeated calls with the same single argument
-          reuse the cached result. Keep `demoMemo()` as written.
+        instruction: Complete `memoize(fn)` so repeated calls with the same single argument reuse the cached result instead of invoking `fn` again. Keep `demoMemo()` as written.
+        examples:
+          - label: Example
+            input: |
+              calls = 0; costly = memoize((n) => { calls += 1; return n * 2; })
+              [costly(3), costly(3), costly(4), calls]
+            output: '[6, 6, 8, 2]'
+            explanation: '`costly(3)` hits the cache on its second call, so `fn` only runs twice.'
         starterCode: |
           function memoize(fn) {
             // Cache results by argument
@@ -457,10 +467,10 @@ lessons:
         revision: 1
         language: javascript
         title: Apply Patches Once
-        instruction: >-
-          Complete `applyPatches(base, patches)` so each patch `{ key, value }`
-          writes onto a shallow copy of `base`, applying all patches in order.
-          Keep `demoBatch()` as written.
+        instruction: Complete `applyPatches(base, patches)` so each patch `{ key, value }` writes onto a shallow copy of `base`, applying all patches in order without mutating `base`. Keep `demoBatch()` as written.
+        examples:
+          - input: 'base = { a: 1, b: 2 }, patches = [{ key: "b", value: 9 }, { key: "c", value: 3 }]'
+            output: '{ a: 1, b: 9, c: 3 }'
         starterCode: |
           function applyPatches(base, patches) {
             // Copy base, apply each patch once
@@ -592,11 +602,23 @@ lessons:
         revision: 1
         language: javascript
         title: TTL Cache
-        instruction: >-
-          Complete `createTtlCache(clock)` so it returns `{ set(key, value, ttlMs), get(key) }`.
-          `clock()` returns the current time in ms (injectable for tests). `set` stores value until
-          `clock() >= storedAt + ttlMs`. Expired or missing keys return `null`. Keep `demoTtl()` as
-          written.
+        instruction: |
+          Complete `createTtlCache(clock)` so it returns `{ set(key, value, ttlMs), get(key) }`:
+          - `clock()` returns the current time in milliseconds.
+          - `set(key, value, ttlMs)` stores `value` until `clock() >= storedAt + ttlMs`.
+          - `get(key)` returns the value if still fresh, or `null` when missing or expired.
+
+          Keep `demoTtl()` as written.
+        examples:
+          - label: Example
+            input: |
+              t = 0; cache = createTtlCache(() => t)
+              cache.set("x", 1, 10)
+              fresh = cache.get("x")
+              t = 10
+              expired = cache.get("x")
+            output: '[1, null]'
+            explanation: At `t = 0` `"x"` is fresh (`1`); at `t = 10` (`0 + 10`) it has expired and returns `null`.
         starterCode: |
           function createTtlCache(clock) {
             // Map of key → { value, expiresAt }; get returns null when expired

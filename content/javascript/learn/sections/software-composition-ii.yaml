@@ -15,10 +15,14 @@ lessons:
         revision: 1
         language: javascript
         title: Logging Wrapper
-        instruction: >-
-          Complete `withLogging(label, fn)` so it returns a new function that
-          pushes `label` into the shared `trace` array, then returns `fn(...args)`.
-          Keep `demoWrap()` as written.
+        instruction: Complete `withLogging(label, fn)` so it returns a wrapper function that pushes `label` into the shared `trace` array and then returns `fn(...args)`. Keep `demoWrap()` as written.
+        examples:
+          - label: Example
+            input: |
+              add = withLogging("add", (a, b) => a + b)
+              result = add(2, 3)
+            output: '[5, ["add"]]'
+            explanation: Returns `5` and appends `"add"` to `trace`.
         starterCode: |
           const trace = [];
 
@@ -159,9 +163,15 @@ lessons:
         revision: 1
         language: javascript
         title: User Contract Guard
-        instruction: >-
-          Complete `isUser(value)` so it returns true only when value is an
-          object with string `id` and string `name`. Keep `demoContract()` as written.
+        instruction: Complete `isUser(value)` so it returns `true` only when `value` is a non-null object with string `id` and string `name` properties. Keep `demoContract()` as written.
+        examples:
+          - input: 'value = { id: "u1", name: "Ada" }'
+            output: 'true'
+          - input: 'value = { id: 1, name: "Ada" }'
+            output: 'false'
+            explanation: '`id` must be a string, not a number.'
+          - input: value = null
+            output: 'false'
         starterCode: |
           function isUser(value) {
             // Return true only for { id: string, name: string }
@@ -310,10 +320,21 @@ lessons:
         revision: 1
         language: javascript
         title: Mini Store
-        instruction: >-
-          Complete `createStore(initial)` so it returns `{ get, set, subscribe }`.
-          `set(next)` replaces state and notifies every subscriber with the new
-          value. Keep `demoStore()` as written.
+        instruction: |
+          Complete `createStore(initial)` so it returns `{ get, set, subscribe }`:
+          - `get()` returns the current state.
+          - `set(next)` replaces state and notifies every subscribed listener with `next`.
+          - `subscribe(listener)` registers a callback.
+
+          Keep `demoStore()` as written.
+        examples:
+          - label: Example
+            input: |
+              store = createStore(1); seen = []
+              store.subscribe((v) => seen.push(v))
+              store.set(2); store.set(3)
+              [store.get(), seen]
+            output: '[3, [2, 3]]'
         starterCode: |
           function createStore(initial) {
             // Own state; expose get, set, subscribe
@@ -486,9 +507,11 @@ lessons:
         revision: 1
         language: javascript
         title: Left-to-Right Pipeline
-        instruction: >-
-          Complete `pipeline(value, ...fns)` so it runs each function in order,
-          feeding the previous result forward. Keep `demoPipeline()` as written.
+        instruction: Complete `pipeline(value, ...fns)` so it passes `value` through each function in `fns` from left to right, feeding each return value into the next function. Keep `demoPipeline()` as written.
+        examples:
+          - input: value = 2, fns = [(n) => n + 3, (n) => n * 2, (n) => "n=" + n]
+            output: '"n=10"'
+            explanation: '`2 -> 5 -> 10 -> "n=10"`.'
         starterCode: |
           function pipeline(value, ...fns) {
             // Apply each fn left to right
@@ -624,10 +647,14 @@ lessons:
         revision: 1
         language: javascript
         title: User Service Register
-        instruction: >-
-          Complete `createUserService(repo)` so `register(name)` creates
-          `{ id: "u-" + name, name }`, saves it through `repo.save`, and returns
-          the user. Keep `demoService()` as written.
+        instruction: 'Complete `createUserService(repo)` so `register(name)` creates `{ id: "u-" + name, name }`, saves it via `repo.save(user)`, and returns the created user. Keep `demoService()` as written.'
+        examples:
+          - label: Example
+            input: |
+              service = createUserService(repo)
+              user = service.register("Ada")
+            output: '{ id: "u-Ada", name: "Ada" }'
+            explanation: Also calls `repo.save(user)` to persist the new user.
         starterCode: |
           function createUserService(repo) {
             // Return { register(name) }
@@ -788,10 +815,12 @@ lessons:
         revision: 1
         language: javascript
         title: Bounded Retry
-        instruction: >-
-          Complete async `withRetry(fn, attempts)` so it calls `fn` up to
-          `attempts` times until it succeeds, rethrowing the last error if all
-          attempts fail. Keep `demoRetry()` as written.
+        instruction: Complete `async` `withRetry(fn, attempts)` so it invokes `fn()` up to `attempts` times until it resolves, rethrowing the last error if all attempts fail. Keep `demoRetry()` as written.
+        examples:
+          - label: Example
+            input: calls = 0; fn fails twice then returns "ok"; attempts = 5
+            output: '["ok", 3]'
+            explanation: Succeeds on the 3rd attempt and returns `"ok"`.
         starterCode: |
           async function withRetry(fn, attempts) {
             // Retry fn until success or attempts exhausted
