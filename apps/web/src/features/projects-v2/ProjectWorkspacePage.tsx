@@ -347,10 +347,23 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
             <span className="sr-only" role="status">{resultLabel}</span>
           </div>
           <div className="primary-actions">
-            <button type="button" className="action-btn secondary-button" onClick={() => controller.run()}>
+            <button
+              type="button"
+              className="action-btn secondary-button"
+              title="Run app preview (Ctrl+Enter / ⌘+Enter)"
+              aria-keyshortcuts="Control+Enter Meta+Enter"
+              onClick={() => controller.run()}
+            >
               <span aria-hidden="true">▶</span> Run
             </button>
-            <button type="button" className={`action-btn ${complete ? 'secondary-button' : 'primary-button'}`} onClick={() => void controller.check()} disabled={checking}>
+            <button
+              type="button"
+              className={`action-btn ${complete ? 'secondary-button' : 'primary-button'}`}
+              title="Submit project checks (Ctrl+Shift+Enter / ⌘+Shift+Enter)"
+              aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
+              onClick={() => void controller.check()}
+              disabled={checking}
+            >
               {checking ? 'Submitting…' : complete ? 'Submit again' : 'Submit'}
             </button>
             {nextIndex !== null ? (
