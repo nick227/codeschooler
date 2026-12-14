@@ -36,6 +36,16 @@ challenge:
       // Kadane: track current ending sum and global best
     }
   skills: [javascript.algorithms_dp, javascript.arrays, javascript.functions]
+  references:
+    - title: "Kadane's Extend-vs-Restart Recurrence"
+      summary: At each index `i`, compute `current = Math.max(nums[i], current + nums[i])` to choose between extending the active subarray or restarting at `nums[i]`.
+      relevance: Solves `maxSubArray(nums)` in `O(N)` time and `O(1)` space instead of testing all `O(N^2)` ranges.
+    - title: Separate Global Best (`best = Math.max(best, current)`)
+      summary: Track the highest `current` seen across all indices because the optimal contiguous subarray may end before the end of the array.
+      relevance: Retains peak sums like `6` in `[-2, 1, -3, 4, -1, 2, 1, -5, 4]` even when trailing elements reduce `current`.
+    - title: First-Element Initialization (`nums[0]`)
+      summary: Initialize both `best` and `current` to `nums[0]` and iterate from index `1` rather than starting `best` at `0`.
+      relevance: Ensures all-negative inputs such as `[-1]` return `-1` instead of `0`.
   guidance: independent
   checks:
     - {type: functionExists, name: maxSubArray}
@@ -46,16 +56,27 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Initialize both current and best to nums[0], then scan from index 1.
-        At each step ask: is it better to extend or restart?
+        `maxSubArray(nums)` finds the largest sum of a non-empty contiguous
+        subarray in `nums`. Remember that an all-negative input like `[-1]` must
+        return its least-negative value (`-1`), never `0`.
     - level: 2
       message: >-
-        current = Math.max(nums[i], current + nums[i]). Then best = Math.max(best, current).
+        Use Kadane's algorithm: initialize both `best` and `current` to
+        `nums[0]` and scan from index `1`. At each element, set
+        `current = Math.max(nums[i], current + nums[i])` (extend or restart) and
+        update `best = Math.max(best, current)`.
     - level: 3
-      message: >-
-        Do not reset best to 0 — arrays of all negatives must still return the largest (least negative) value.
+      message: |
+        1. Initialize `let best = nums[0]` and `let current = nums[0]`.
+        2. Loop `i` from `1` to `nums.length - 1`:
+           - Update `current = Math.max(nums[i], current + nums[i])`.
+           - Update `best = Math.max(best, current)`.
+        3. Return `best`.
     - level: 4
       message: |
+        If the running prefix `current` would drag `nums[i]` down (`current + nums[i] < nums[i]`), restarting at `nums[i]` strictly improves any subarray continuing through index `i`. Keeping a separate `best` initialized to `nums[0]` retains peaks that occur before negative tail elements and prevents returning `0` on all-negative arrays like `[-1]`. Kadane's scan runs in `O(n)` time and `O(1)` extra space.
+
+        ```js
         function maxSubArray(nums) {
           let best = nums[0];
           let current = nums[0];
@@ -65,6 +86,7 @@ challenge:
           }
           return best;
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

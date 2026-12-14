@@ -2,7 +2,10 @@ import { readFileSync } from 'fs'
 import { resolve } from 'path'
 import { load } from 'js-yaml'
 import { CHALLENGE_CHECK_TYPES } from '@code-trainer/content-schema'
-import { LEARNER_SAFE_CHALLENGE_ALLOWLIST } from '@code-trainer/learning-engine'
+import {
+  INTERVIEW_SAFE_CHALLENGE_ALLOWLIST,
+  LEARNER_SAFE_CHALLENGE_ALLOWLIST,
+} from '@code-trainer/learning-engine'
 import { SPEC_PATH } from './app'
 
 export type OpenApiComponents = {
@@ -39,6 +42,19 @@ export function challengeCheckTypeEnum(spec: OpenApiComponents): string[] {
 export function missingChallengeOpenApiFields(spec: OpenApiComponents = loadSpec()): string[] {
   const declared = new Set(schemaPropertyNames(spec, 'Challenge'))
   return LEARNER_SAFE_CHALLENGE_ALLOWLIST.filter((field) => !declared.has(field))
+}
+
+/** Every interview-safe Challenge field must be declared without leaking references/hints/authoring. */
+export function missingInterviewChallengeOpenApiFields(spec: OpenApiComponents = loadSpec()): string[] {
+  const declared = new Set(schemaPropertyNames(spec, 'InterviewChallenge'))
+  return INTERVIEW_SAFE_CHALLENGE_ALLOWLIST.filter((field) => !declared.has(field))
+}
+
+export function interviewItemChallengeRef(spec: OpenApiComponents = loadSpec()): string | undefined {
+  const interviewItem = spec.components.schemas.InterviewItem as {
+    properties?: { challenge?: { $ref?: string } }
+  } | undefined
+  return interviewItem?.properties?.challenge?.$ref
 }
 
 /** ChallengeCheck.type enum must match content-schema. */

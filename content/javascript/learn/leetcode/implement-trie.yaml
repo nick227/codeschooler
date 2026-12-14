@@ -45,6 +45,16 @@ challenge:
       return [a, b, c, d];
     }
   skills: [javascript.maps, javascript.strings, javascript.functions]
+  references:
+    - title: Trie Node Shape (`{ children, end }`)
+      summary: Represent each prefix-tree node with a character-keyed `children` `Map` (or plain object) and a boolean `end` marker.
+      relevance: Allows `createTrie()` to store shared word prefixes once while tracking exact word boundaries.
+    - title: Character-by-Character Map Descent
+      summary: Walk `word` or `prefix` character by character from `root`, creating missing child nodes during `insert` and returning `false` on missing edges during lookup.
+      relevance: Delivers `O(L)` `insert`, `search`, and `startsWith` operations instead of scanning all inserted strings.
+    - title: Word-End vs. Prefix Check (`node.end`)
+      summary: Set `node.end = true` at the final character of `insert`, return `node.end` in `search`, and return `true` upon completing the walk in `startsWith`.
+      relevance: "Ensures `search(\"app\")` returns `false` while `startsWith(\"app\")` returns `true` after only `\"apple\"` has been inserted."
   guidance: independent
   checks:
     - {type: functionExists, name: createTrie}
@@ -53,15 +63,27 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Root = { children: new Map(), end: false }. insert walks/creates nodes per character.
+        `createTrie()` must support `insert(word)`, `search(word)`, and
+        `startsWith(prefix)` while keeping `demoTrie()` intact. After inserting
+        `"apple"`, `startsWith("app")` is `true` but `search("app")` must
+        remain `false`.
     - level: 2
       message: >-
-        At the last character of insert, set node.end = true.
+        Build a tree from `root = { children: new Map(), end: false }` so shared
+        prefixes reuse nodes in `O(L)` time. Walk each character: create missing
+        edges and set `node.end = true` in `insert`, whereas `search` checks
+        `node.end` at the end.
     - level: 3
-      message: >-
-        search requires the walk to finish and node.end === true; startsWith only needs the walk to finish.
+      message: |
+        1. Initialize `root = { children: new Map(), end: false }` inside `createTrie()`.
+        2. In `insert(word)`: walk `ch` of `word`, create `{ children: new Map(), end: false }` if missing, advance `node`, then set `node.end = true`.
+        3. In `search(word)` and `startsWith(prefix)`: walk characters and return `false` if `!node.children.has(ch)`; return `node.end` for `search` and `true` for `startsWith`.
+        4. Keep `demoTrie()` unchanged below `createTrie()`.
     - level: 4
       message: |
+        Each trie node stores outgoing character transitions in a `Map` and an `end` boolean marking complete words, so shared prefixes share one path without scanning a word list. Separating path existence from `node.end` ensures `startsWith("app")` succeeds while `search("app")` returns `false` until `"app"` itself is inserted. Each operation runs in `O(L)` time for string length `L`, and total space is `O(T)` for total characters stored across trie nodes.
+
+        ```js
         function createTrie() {
           const root = { children: new Map(), end: false };
           return {
@@ -102,6 +124,7 @@ challenge:
           const d = trie.search("app");
           return [a, b, c, d];
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

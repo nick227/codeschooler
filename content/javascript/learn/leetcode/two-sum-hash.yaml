@@ -37,6 +37,13 @@ challenge:
       // One-pass Map of value -> index
     }
   skills: [javascript.algorithms_hash_maps, javascript.arrays, javascript.functions]
+  references:
+    - title: One-Pass Complement Lookup (`need = target - nums[i]`)
+      summary: Queries a `Map` of previously visited `value -> index` pairs for `target - nums[i]` during a single left-to-right scan.
+      relevance: Reduces `twoSum(nums, target)` from `O(N^2)` pair checks to `O(N)` expected time.
+    - title: Lookup-Before-Insert Ordering
+      summary: Checks `seen.has(need)` before calling `seen.set(nums[i], i)` for the current element.
+      relevance: Prevents pairing an element with itself while still allowing distinct duplicate values like `[3, 3]` to match.
   guidance: independent
   checks:
     - {type: functionExists, name: twoSum}
@@ -46,15 +53,22 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Create const seen = new Map(). Scan left to right with index i.
+        `twoSum(nums, target)` must return the two distinct indices whose values sum to `target`, assuming exactly one solution exists. Duplicate values like `[3, 3]` with `target = 6` are valid, whereas reusing the same index twice is forbidden.
     - level: 2
       message: >-
-        need = target - nums[i]. If seen.has(need), return [seen.get(need), i].
+        Scan `nums` once while storing previously seen `value -> index` pairs in a `Map` (`seen`), checking `seen.has(target - nums[i])` in `O(1)` expected time. Look up `need` *before* calling `seen.set(nums[i], i)` so an element never pairs with itself while duplicate values at different indices still match.
     - level: 3
-      message: >-
-        Only after the miss: seen.set(nums[i], i). That avoids using i twice.
+      message: |
+        1. Initialize `seen = new Map()`.
+        2. Loop `i` from `0` to `nums.length - 1`:
+           - Compute `need = target - nums[i]`.
+           - If `seen.has(need)`, return `[seen.get(need), i]`.
+           - Otherwise call `seen.set(nums[i], i)`.
     - level: 4
       message: |
+        For each element `nums[i]`, any valid partner at an earlier index must equal `target - nums[i]`, so one `Map` lookup replaces the inner `O(N)` scan. Checking `seen.has(need)` before inserting `nums[i]` guarantees index `i` is never matched with itself while allowing identical numbers at distinct indices like `[3, 3]` to match cleanly. Expected time complexity is `O(N)` and space complexity is `O(N)`.
+
+        ```js
         function twoSum(nums, target) {
           const seen = new Map();
           for (let i = 0; i < nums.length; i++) {
@@ -63,6 +77,7 @@ challenge:
             seen.set(nums[i], i);
           }
         }
+        ```
   reward: {xp: 50}
   requiresRun: false
   runtime: &workerRuntime

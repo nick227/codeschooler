@@ -39,6 +39,16 @@ challenge:
       // Kahn topo sort; pop smallest ready course each time
     }
   skills: [javascript.algorithms_topo_sort, javascript.graphs, javascript.functions]
+  references:
+    - title: Directed Prerequisite Graph & In-Degree Array
+      summary: Builds `graph[prep].push(course)` and increments `indegree[course]` for each `[course, prep]` pair.
+      relevance: Captures every dependency direction accurately so taking `prep` unlocks its dependent `course`s.
+    - title: Sorted Ready-Set Kahn's Algorithm
+      summary: Maintains ready zero-in-degree courses in ascending order so the smallest available course ID is always chosen next.
+      relevance: Seed `ready` with in-degree-`0` courses sorted ascending, shift the minimum ID, and re-sort when a neighbor hits `0` to match the deterministic grader.
+    - title: Cycle Detection via Output Length (`order.length === numCourses`)
+      summary: Verifies that every node entered `order`; any leftover nodes with positive in-degree indicate a dependency cycle.
+      relevance: 'Return `order.length === numCourses ? order : []` so cyclic prerequisites produce `[]`.'
   guidance: independent
   checks:
     - {type: functionExists, name: findOrder}
@@ -48,16 +58,20 @@ challenge:
     - {type: functionReturns, name: findOrder, args: [2, [[0, 1], [1, 0]]], value: []}
   hints:
     - level: 1
-      message: >-
-        Build adjacency from prep -> course and an indegree array.
+      message: "In `findOrder(numCourses, prerequisites)`, `[course, prep]` requires `prep` before `course`. Return `[]` on any cycle, and always pick the smallest ready course ID so ties resolve deterministically."
     - level: 2
-      message: >-
-        Seed a sorted queue/list with every course whose indegree is 0.
+      message: "Trying arbitrary orderings fails tie-breaking and cycles. Use Kahn's topological sort with `graph[prep]` and `indegree[course]`, keeping zero-indegree courses in a sorted `ready` array and shifting the smallest ID each step."
     - level: 3
-      message: >-
-        Always take the smallest ready id, append to order, reduce neighbors, re-insert newly ready ids sorted.
+      message: |
+        1. Build `graph` (`Array(numCourses)` of arrays) and `indegree` (`Array(numCourses).fill(0)`), adding `graph[prep].push(course)` and `indegree[course] += 1`.
+        2. Collect all `i` with `indegree[i] === 0` into `ready`, sorted ascending, and initialize `order = []`.
+        3. While `ready.length`: shift `node`, push `node` to `order`, decrement `indegree[next]` for each `next` in `graph[node]`, and when `indegree[next] === 0`, push `next` to `ready` and re-sort ascending.
+        4. Return `order.length === numCourses ? order : []`.
     - level: 4
       message: |
+        A course can only be taken once all its prerequisites are completed (`indegree[next] === 0`), and shifting the smallest ID from `ready` guarantees the lexicographically smallest topological order when multiple choices exist. If a dependency cycle traps any courses with nonzero in-degree, `order.length` stays smaller than `numCourses` and returns `[]`, while empty `prerequisites` emits `[0, 1, ..., numCourses - 1]`. Time complexity is `O(V^2 log V + E)` with array re-sorting (or `O((V + E) log V)` with a min-heap) and space complexity is `O(V + E)`, where `V = numCourses` and `E = prerequisites.length`.
+
+        ```js
         function findOrder(numCourses, prerequisites) {
           const graph = Array.from({ length: numCourses }, () => []);
           const indegree = new Array(numCourses).fill(0);
@@ -82,6 +96,7 @@ challenge:
           }
           return order.length === numCourses ? order : [];
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

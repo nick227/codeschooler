@@ -30,6 +30,16 @@ lessons:
             ]);
           }
         skills: [javascript.data_normalization, javascript.arrays, javascript.objects]
+        references:
+          - title: Relational Unnesting (1-to-Many Flattening)
+            summary: Normalizing nested arrays repeats the parent foreign key alongside each child element so records form a flat table of uniform rows.
+            relevance: 'Each `{ id: 1, items: ["tea", "bun"] }` order expands into two flat rows sharing `orderId: 1`.'
+          - title: 'Nested Iteration or `Array.prototype.flatMap`'
+            summary: Using an outer loop over orders with an inner loop over `order.items` (or `orders.flatMap(...)`) emits one output row per child item into a single flat array.
+            relevance: 'Transforming both orders in `demoNormalize()` yields three flat `{ orderId, item }` objects instead of nested arrays.'
+          - title: 'Foreign-Key Projection (`{ orderId: order.id, item }`)'
+            summary: Renaming the parent `id` to `orderId` on each emitted row preserves the link back to the parent record in normalized form.
+            relevance: 'The checks require exact `{ orderId, item }` keys on every returned row.'
         level: 12
         difficultyScore: 40
         tags: [data, normalization]
@@ -40,13 +50,36 @@ lessons:
           - {type: functionReturns, name: demoNormalize, args: [], value: [{ orderId: 1, item: "tea" }, { orderId: 1, item: "bun" }, { orderId: 2, item: "soup" }]}
         hints:
           - level: 1
-            message: Loop orders, then loop each order.items array.
+            message: >-
+              Complete `normalizeOrders(orders)` to flatten nested `{ id, items }` orders into an array of
+              uniform `{ orderId, item }` rows. Relational normalization repeats the parent identifier on
+              each child row so every record shares the same flat schema.
           - level: 2
-            message: "Push { orderId: order.id, item } for every item."
+            message: >-
+              Create an empty `rows` array and nest two `for...of` loops: outer over `orders`, inner over
+              `order.items` (or use `orders.flatMap(...)`). For each item, push `{ orderId: order.id, item
+              }` onto `rows` and return `rows`.
           - level: 3
-            message: Return the flat rows array.
+            message: |
+              Flatten each order's `items` array while carrying `order.id` as `orderId`:
+              ```js
+              function normalizeOrders(orders) {
+                const rows = [];
+                for (const order of orders) {
+                  for (const item of order.items) {
+                    rows.push({ orderId: ___, item: ___ });
+                  }
+                }
+                return rows;
+              }
+              ```
           - level: 4
             message: |
+              The nested loop emits one `{ orderId, item }` record per element in `order.items`, cleanly
+              handling orders with multiple items (`"tea"`, `"bun"`), single items (`"soup"`), or empty
+              `items` arrays (zero rows). `demoNormalize()` returns the three flattened rows in order.
+
+              ```js
               function normalizeOrders(orders) {
                 const rows = [];
                 for (const order of orders) {
@@ -63,6 +96,7 @@ lessons:
                   { id: 2, items: ["soup"] },
                 ]);
               }
+              ```
         reward: {xp: 40}
         requiresRun: false
         runtime: &workerRuntime
@@ -141,6 +175,13 @@ lessons:
             return [kv.get("a"), kv.get("missing")];
           }
         skills: [javascript.key_value_stores, javascript.maps, javascript.functions]
+        references:
+          - title: 'Closure-Backed `Map` Key-Value Store'
+            summary: Wrapping a private `new Map()` inside a factory function provides O(1) average-time key-value storage without exposing `Map` internals directly.
+            relevance: '`createKv()` keeps `store` in a closure and exposes only `set(key, value)` and `get(key)`.'
+          - title: 'Presence Check Before Lookup (`store.has(key)` -> `null`)'
+            summary: Checking `store.has(key)` distinguishes an absent key from stored falsy values (like `0` or `false`) and normalizes missing keys to `null`.
+            relevance: '`demoKv()` expects `kv.get("a")` to return `1` and `kv.get("missing")` to return `null` rather than `undefined` or `0`.'
         level: 12
         difficultyScore: 35
         tags: [data, key-value]
@@ -151,13 +192,35 @@ lessons:
           - {type: functionReturns, name: demoKv, args: [], value: [1, null]}
         hints:
           - level: 1
-            message: Keep a Map in the closure.
+            message: >-
+              Build `createKv()` to return `{ set(key, value), get(key) }` backed by a private `Map`,
+              returning `null` for keys that have not been set. Encapsulating the `Map` in a closure hides
+              storage details and normalizes absent lookups.
           - level: 2
-            message: set uses store.set; get returns null when missing.
+            message: >-
+              Create `const store = new Map()` inside `createKv()`. Implement `set(key, value)` with
+              `store.set(key, value)` and `get(key)` using `store.has(key) ? store.get(key) : null` so
+              stored falsy values like `0` or `false` are never mistaken for missing keys.
           - level: 3
-            message: "return store.has(key) ? store.get(key) : null;"
+            message: |
+              Wrap a closure `Map` with `set` and a `.has()`-guarded `get`:
+              ```js
+              function createKv() {
+                const store = new Map();
+                return {
+                  set(key, value) { store.set(___, ___); },
+                  get(key) { return store.has(key) ? ___ : null; },
+                };
+              }
+              ```
           - level: 4
             message: |
+              Using `store.has(key)` instead of checking `store.get(key) || null` distinguishes an absent
+              key (which returns `null`) from a legitimately stored `0`, `false`, or `""`. Keeping `store`
+              private inside `createKv()` ensures callers interact only through `set` and `get`, yielding
+              `[1, null]` in `demoKv()`.
+
+              ```js
               function createKv() {
                 const store = new Map();
                 return {
@@ -171,6 +234,7 @@ lessons:
                 kv.set("a", 1);
                 return [kv.get("a"), kv.get("missing")];
               }
+              ```
         reward: {xp: 35}
         requiresRun: false
         runtime: *workerRuntime
@@ -248,6 +312,13 @@ lessons:
             return selectWhere(rows, "role", "admin");
           }
         skills: [javascript.sql_select_basics, javascript.array_methods, javascript.arrays, javascript.objects]
+        references:
+          - title: 'Dynamic Field Access (`row[field]`)'
+            summary: Bracket notation `row[field]` looks up whichever property name is held in the `field` string variable rather than a hardcoded key.
+            relevance: '`selectWhere(rows, "role", "admin")` passes the column name dynamically as `field` so `row[field] === value` tests `row.role === "admin"`.'
+          - title: 'Row Filtering (`Array.prototype.filter` or Accumulator Loop)'
+            summary: Filtering a table array returns a new subset of matching row objects while leaving the original `rows` array unmodified.
+            relevance: '`demoSelect()` expects only the two `"admin"` rows (`Ada` and `Grace`) in original order.'
         level: 12
         difficultyScore: 30
         tags: [data, select, filter]
@@ -258,13 +329,34 @@ lessons:
           - {type: functionReturns, name: demoSelect, args: [], value: [{ name: "Ada", role: "admin" }, { name: "Grace", role: "admin" }]}
         hints:
           - level: 1
-            message: Compare row[field] to value.
+            message: >-
+              Complete `selectWhere(rows, field, value)` to return a new array containing only the row
+              objects whose `field` property strictly equals `value`. Parameterizing `field` lets one
+              helper act like a SQL `WHERE` filter for any column name.
           - level: 2
-            message: Build a new array of matches.
+            message: >-
+              Use bracket notation `row[field] === value` inside a `for...of` loop pushing matches into a
+              fresh `result` array (or `rows.filter((row) => row[field] === value)`). Returning a new
+              array leaves the caller's `rows` array unmutated.
           - level: 3
-            message: "return rows.filter((row) => row[field] === value);"
+            message: |
+              Filter `rows` by dynamic property lookup `row[field]`:
+              ```js
+              function selectWhere(rows, field, value) {
+                const result = [];
+                for (const row of rows) {
+                  if (row[___] === ___) result.push(row);
+                }
+                return result;
+              }
+              ```
           - level: 4
             message: |
+              Bracket notation `row[field]` resolves the column name dynamically at runtime, while `===`
+              avoids matching coerced values. Collecting matches into a new array preserves input
+              immutability and row order, returning the two `"admin"` records in `demoSelect()`.
+
+              ```js
               function selectWhere(rows, field, value) {
                 const result = [];
                 for (const row of rows) {
@@ -281,6 +373,7 @@ lessons:
                 ];
                 return selectWhere(rows, "role", "admin");
               }
+              ```
         reward: {xp: 30}
         requiresRun: false
         runtime: *workerRuntime
@@ -359,6 +452,16 @@ lessons:
             );
           }
         skills: [javascript.data_joins, javascript.arrays, javascript.objects]
+        references:
+          - title: Inner Join Semantics (Skip Unmatched Keys)
+            summary: An inner join emits a combined record only when a matching key exists in both datasets, dropping rows that have no counterpart.
+            relevance: 'In `demoJoin()`, `{ id: 2, name: "Lin" }` has no match in `right` and `{ id: 3, name: "guest" }` has no match in `left`, so only `id: 1` is emitted.'
+          - title: 'Hash Lookup (`Map`) vs. Nested Scan on `id`'
+            summary: Indexing `right` rows by `id` in a `Map` (or scanning `right` until `r.id === l.id`) locates the matching right row for each left row.
+            relevance: 'Checking `if (match)` after looking up `l.id` lets `joinById` project `{ id: l.id, leftName: l.name, rightName: match.name }`.'
+          - title: 'Disambiguating Joined Columns (`leftName`, `rightName`)'
+            summary: Renaming colliding column names (`name` on both tables) during projection prevents one table's field from overwriting the other's.
+            relevance: 'Both `left` and `right` rows use `.name`, so the output must map them to `leftName` (`"Ada"`) and `rightName` (`"admin"`).'
         level: 12
         difficultyScore: 45
         tags: [data, joins]
@@ -369,13 +472,39 @@ lessons:
           - {type: functionReturns, name: demoJoin, args: [], value: [{ id: 1, leftName: "Ada", rightName: "admin" }]}
         hints:
           - level: 1
-            message: For each left row, find a right row with the same id.
+            message: >-
+              Implement `joinById(left, right)` to perform an inner join between two record arrays on
+              matching `id`, emitting `{ id, leftName, rightName }` and skipping unmatched rows. Renaming
+              `name` from each table prevents property collision in the joined output.
           - level: 2
-            message: Skip when no right match exists.
+            message: >-
+              For each `l` in `left`, find the row `r` in `right` where `r.id === l.id` (via an inner loop
+              or an O(1) `Map` keyed by `id`). Only when a match exists, push `{ id: l.id, leftName:
+              l.name, rightName: match.name }` onto `rows`.
           - level: 3
-            message: "Push { id, leftName: left.name, rightName: match.name }."
+            message: |
+              Pair each `left` row with its matching `right` row by `id` and skip when `match` is `null`:
+              ```js
+              function joinById(left, right) {
+                const rows = [];
+                for (const l of left) {
+                  let match = null;
+                  for (const r of right) {
+                    if (r.id === l.id) { match = r; break; }
+                  }
+                  if (match) rows.push({ id: l.id, leftName: ___, rightName: ___ });
+                }
+                return rows;
+              }
+              ```
           - level: 4
             message: |
+              Breaking as soon as `r.id === l.id` finds the corresponding right record, and guarding with
+              `if (match)` drops left rows without a partner (`id: 2`) and right rows with no left partner
+              (`id: 3`). Mapping `l.name` and `match.name` to `leftName` and `rightName` produces `[{ id:
+              1, leftName: "Ada", rightName: "admin" }]` in `demoJoin()`.
+
+              ```js
               function joinById(left, right) {
                 const rows = [];
                 for (const l of left) {
@@ -399,6 +528,7 @@ lessons:
                   [{ id: 1, name: "admin" }, { id: 3, name: "guest" }],
                 );
               }
+              ```
         reward: {xp: 45}
         requiresRun: false
         runtime: *workerRuntime

@@ -1,13 +1,27 @@
 import { Fragment } from 'react'
+import { InlineCodeText } from '../../../components/InlineCodeText'
+import { parseFencedBlocks } from '../../../utils/hintFormatting'
 
-/** Renders `inline code` spans in authored prompts; everything else is plain text. */
+/** Renders fenced code blocks and inline code spans in authored prompts and hints; everything else is plain text. */
 export function RichText({ text }: { text: string }) {
-  const parts = text.split(/(`[^`]+`)/g)
+  const segments = parseFencedBlocks(text, {
+    normalizeProse: false,
+    detectBareCodeOnUnfenced: false,
+  })
   return (
     <>
-      {parts.map((part, index) => part.startsWith('`') && part.endsWith('`') && part.length > 2
-        ? <code key={index} className="interview-inline-code">{part.slice(1, -1)}</code>
-        : <Fragment key={index}>{part}</Fragment>)}
+      {segments.map((segment, index) =>
+        segment.kind === 'code' ? (
+          <pre key={index} className="interview-code-block" tabIndex={0}>
+            <code>{segment.code}</code>
+          </pre>
+        ) : (
+          <Fragment key={index}>
+            {index > 0 && segments[index - 1]?.kind === 'prose' ? '\n\n' : null}
+            <InlineCodeText text={segment.text} codeClassName="interview-inline-code" />
+          </Fragment>
+        ),
+      )}
     </>
   )
 }

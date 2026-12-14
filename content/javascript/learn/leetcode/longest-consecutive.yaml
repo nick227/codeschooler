@@ -35,6 +35,16 @@ challenge:
       // Set + only start streaks at numbers without n-1
     }
   skills: [javascript.sets, javascript.algorithms_hash_maps, javascript.arrays, javascript.functions]
+  references:
+    - title: "`Set` Membership Lookup (`new Set(nums)`)"
+      summary: Insert all elements into a `Set` to deduplicate values and test integer adjacency (`set.has(...)`) in `O(1)` expected time.
+      relevance: Replaces `O(N log N)` sorting so `longestConsecutive(nums)` runs in `O(N)` expected time.
+    - title: Streak-Start Filter (`!set.has(n - 1)`)
+      summary: Skip any number `n` whose predecessor `n - 1` exists in the `Set`, starting sequence walks only at true streak beginnings.
+      relevance: Guarantees each consecutive element is visited at most twice overall rather than re-scanning mid-streak followers.
+    - title: Upward Streak Walk (`while (set.has(cur + 1))`)
+      summary: From each streak start, step `cur += 1` while `cur + 1` is present and update `best = Math.max(best, length)`.
+      relevance: Handles unsorted arrays, duplicates (like `[0, 3, 7, 2, 5, 8, 4, 6, 0, 1]`), and empty input `[]` returning `0`.
   guidance: independent
   checks:
     - {type: functionExists, name: longestConsecutive}
@@ -44,15 +54,27 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Build const set = new Set(nums). Track a best length integer.
+        `longestConsecutive(nums)` returns the length of the longest consecutive
+        integer run regardless of array order or duplicates. An empty `nums`
+        input returns `0`, and repeated numbers do not extend a streak twice.
     - level: 2
       message: >-
-        For each n in set, if set does not contain n - 1, you found a streak start.
+        Put `nums` into a `Set` for `O(1)` deduplicated lookups and loop over
+        `set`. Only start counting upward (`while (set.has(cur + 1))`) when
+        `!set.has(n - 1)`, so mid-streak numbers are never re-walked.
     - level: 3
-      message: >-
-        From that start, count while set.has(cur + 1). Update best with the streak length.
+      message: |
+        1. Build `const set = new Set(nums)` and initialize `let best = 0`.
+        2. For each `n` of `set`:
+           - If `set.has(n - 1)`, `continue` (not a streak start).
+           - Start `length = 1`, `cur = n`; while `set.has(cur + 1)`, increment both `cur` and `length`.
+           - Update `best = Math.max(best, length)`.
+        3. Return `best`.
     - level: 4
       message: |
+        Skipping every element `n` that has a predecessor `n - 1` in `set` guarantees the inner `while` loop only walks each consecutive sequence once from its minimum value. Using a `Set` automatically ignores duplicates and keeps `best = 0` when `nums` is empty. Each element is checked at most twice, giving `O(n)` expected time and `O(n)` space.
+
+        ```js
         function longestConsecutive(nums) {
           const set = new Set(nums);
           let best = 0;
@@ -68,6 +90,7 @@ challenge:
           }
           return best;
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

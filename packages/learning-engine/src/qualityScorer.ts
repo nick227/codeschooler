@@ -2,7 +2,13 @@ import type { InterviewProblem } from '@code-trainer/content-schema'
 import { findingsForInterviewCandidate, type PedagogicalFinding } from './pedagogicalFindings'
 
 export interface QualityIssue {
-  code: 'duplicate_similarity' | 'hint_quality' | 'fixture_strength' | 'progression_mismatch'
+  code:
+    | 'duplicate_similarity'
+    | 'hint_quality'
+    | 'fixture_strength'
+    | 'progression_mismatch'
+    | 'missing_references'
+    | 'teaching_hint_shape'
   severity: 'error' | 'warning'
   detail: string
 }
@@ -20,6 +26,8 @@ const SCORE_CODES = new Set([
   'hint_quality',
   'fixture_strength',
   'progression_mismatch',
+  'missing_references',
+  'teaching_hint_shape',
 ])
 
 function scoreDelta(finding: PedagogicalFinding): number {

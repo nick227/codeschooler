@@ -21,6 +21,16 @@ challenge:
       // Stack of indices waiting for a warmer day
     }
   skills: [javascript.algorithms_monotonic_stack, javascript.stacks, javascript.arrays, javascript.functions]
+  references:
+    - title: Monotonic Decreasing Temperature Index Stack
+      summary: Stores indices of unresolved days whose temperatures form a non-increasing sequence from bottom to top of the stack.
+      relevance: Push index `i` onto `stack` after resolving all colder previous days so each index is pushed and popped at most once (`O(N)` time).
+    - title: While-Warmer Pop & Wait-Distance Fill (`i - prev`)
+      summary: Pops every top index `prev` with `temps[i] > temps[stack[stack.length - 1]]` and records `i - prev` as its wait duration.
+      relevance: Resolves `answer[prev] = i - prev` immediately when day `i` turns out warmer than `temps[prev]`.
+    - title: Zero-Initialized Answer Array
+      summary: Pre-fills `answer` with `0` for `temps.length` days so any indices still left on the stack at the end automatically keep `0`.
+      relevance: Ensures trailing or peak temperatures with no warmer future day return `0` without a cleanup loop.
   guidance: independent
   checks:
     - {type: functionExists, name: dailyTemperatures}
@@ -29,13 +39,21 @@ challenge:
     - {type: functionReturns, name: dailyTemperatures, args: [[30, 60, 90]], value: [1, 1, 0]}
   hints:
     - level: 1
-      message: Store indices of unresolved colder days on a stack.
+      message: "In `dailyTemperatures(temps)`, `answer[i]` counts days after `i` until a strictly warmer temperature appears, or `0` if none exists. Equal future temperatures do not count as warmer, and trailing peaks stay `0`."
     - level: 2
-      message: When today's temp is warmer than the stack top, fill that index's wait distance.
+      message: "Scanning forward from every day `i` takes `O(n^2)` time. Maintain a monotonic decreasing `stack` of unresolved indices: when `temps[i] > temps[stack[stack.length - 1]]`, pop `prev` and record `i - prev` in `O(n)` total time."
     - level: 3
-      message: "answer[prev] = i - prev"
+      message: |
+        1. Create `answer = new Array(temps.length).fill(0)` and an empty `stack = []`.
+        2. For `i` from `0` to `temps.length - 1`:
+           - While `stack.length && temps[i] > temps[stack[stack.length - 1]]`: pop `prev = stack.pop()` and set `answer[prev] = i - prev`.
+           - Push `i` onto `stack`.
+        3. Return `answer`.
     - level: 4
       message: |
+        Indices on `stack` always have non-increasing temperatures, so the moment a warmer day `i` arrives, it is guaranteed to be the first warmer day for every cooler index popped from the top. Pre-filling `answer` with `0` ensures any indices still left on `stack` at the end automatically report `0` wait days, and empty arrays return `[]`. Each index is pushed once and popped at most once, giving `O(n)` time and `O(n)` space.
+
+        ```js
         function dailyTemperatures(temps) {
           const answer = new Array(temps.length).fill(0);
           const stack = [];
@@ -48,6 +66,7 @@ challenge:
           }
           return answer;
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

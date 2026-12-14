@@ -187,6 +187,8 @@ describe('DiagnosticsDock', () => {
       },
       hintLevel: 0,
       hintsUsed: 0,
+      hints: [],
+      hintPending: false,
       saveStatus: 'idle',
     }
 

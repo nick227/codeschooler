@@ -21,6 +21,16 @@ challenge:
       // Build adjacency list, DFS unmarked nodes
     }
   skills: [javascript.algorithms_dfs, javascript.graphs, javascript.functions]
+  references:
+    - title: Symmetric Adjacency List Construction
+      summary: Builds an array of `n` neighbor lists where each undirected edge `[a, b]` pushes `b` into `graph[a]` and `a` into `graph[b]`.
+      relevance: Converts the flat `edges` list into `O(1)` neighbor lookup per vertex for `0..n-1`.
+    - title: Visited Boolean Array (`seen`)
+      summary: Records whether each vertex has already been explored so cycles or multiple paths never cause infinite traversal or double-counting.
+      relevance: Mark `seen[node] = true` inside `dfs(node)` (or before enqueueing in BFS) so every reachable node in a component is visited once.
+    - title: Outer Component-Root Sweep
+      summary: Loops `i` from `0` to `n - 1`, incrementing the component counter and launching a traversal only when `!seen[i]`.
+      relevance: Ensures isolated vertices with no edges (such as `n = 3, edges = []`) are each counted as separate components.
   guidance: independent
   checks:
     - {type: functionExists, name: countComponents}
@@ -29,13 +39,20 @@ challenge:
     - {type: functionReturns, name: countComponents, args: [3, []], value: 3}
   hints:
     - level: 1
-      message: Build an adjacency list from the undirected edges.
+      message: "In `countComponents(n, edges)`, nodes are labeled `0..n - 1` and each `[a, b]` edge is undirected. Isolated vertices with no incident edges still count as separate components, so `edges = []` yields `n`."
     - level: 2
-      message: Each time you find an unvisited node, start a DFS and increment the count.
+      message: "Scanning `edges` repeatedly per vertex is slow and misses isolated nodes. Build an undirected adjacency list `graph`, then sweep `i = 0..n - 1` and run `dfs(i)` on each unvisited node, incrementing `count` once per traversal."
     - level: 3
-      message: Mark nodes visited so you do not recount the same component.
+      message: |
+        1. Build `graph` of `n` empty arrays and push both `a -> b` and `b -> a` for every `[a, b]` in `edges`.
+        2. Create `seen = new Array(n).fill(false)` and helper `dfs(node)` that sets `seen[node] = true` and recurses on unmarked neighbors.
+        3. Loop `i = 0..n - 1`: when `!seen[i]`, increment `count` and call `dfs(i)`.
+        4. Return `count`.
     - level: 4
       message: |
+        Each DFS floods one entire connected component and marks all its vertices in `seen`, so the outer loop triggers `dfs(i)` and increments `count` once per distinct component. Looping over every index `0..n - 1` guarantees isolated nodes with zero edges are still counted, while `seen` prevents cycles from looping infinitely. Time complexity is `O(n + E)` and space complexity is `O(n + E)` for the adjacency list, `seen`, and call stack (`E = edges.length`).
+
+        ```js
         function countComponents(n, edges) {
           const graph = Array.from({ length: n }, () => []);
           for (const [a, b] of edges) {
@@ -58,6 +75,7 @@ challenge:
           }
           return count;
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime:

@@ -70,6 +70,19 @@ challenge:
       return [cache.get(1), cache.get(2), cache.get(3)];
     }
   skills: [javascript.maps, javascript.algorithms_hash_maps, javascript.linked_lists, javascript.functions]
+  references:
+    - title: "`Map` Insertion-Order Recency (`delete` + `set`)"
+      summary: JavaScript `Map` preserves insertion order, so `map.delete(key)` followed by `map.set(key, value)` moves an entry to the newest end in `O(1)` amortized time.
+      relevance: Powers both `get` and `put` recency refreshes in `createLRUCache(capacity)` without manual node pointers.
+    - title: Oldest-Key Eviction (`map.keys().next().value`)
+      summary: Read the first key from `map.keys().next().value` when `map.size === capacity` to evict the least-recently-used entry before inserting a new key.
+      relevance: Enforces the capacity limit in `O(1)` without scanning the cache.
+    - title: Refresh on Both `get` Hit and `put` Update
+      summary: Promote the key to most-recently-used on every `get` hit (returning `-1` unchanged on miss) and on existing-key `put` updates.
+      relevance: Prevents FIFO eviction bugs tested by `demoUpdateRefresh()` where updating key `1` must keep it alive past key `2`.
+    - title: Doubly Linked List + Hash Map Variant
+      summary: Pair a `Map` of `key -> node` with sentinel `head` and `tail` doubly-linked list nodes to unlink and append in strict `O(1)` time.
+      relevance: Provides the classic pointer-based interview implementation when built-in ordered maps are not used.
   guidance: independent
   checks:
     - {type: functionExists, name: createLRUCache}
@@ -80,15 +93,27 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Store entries in a Map. capacity is fixed for the cache instance.
+        `createLRUCache(capacity)` implements `get(key)` and `put(key, value)`
+        with bounded `capacity`, keeping `demoLRU()` and `demoUpdateRefresh()`
+        intact. `get` misses return `-1`, while hits and `put` updates both
+        refresh recency.
     - level: 2
       message: >-
-        On get hit: read value, map.delete(key), map.set(key, value), return value.
+        Back the cache with a JavaScript `Map`, which preserves insertion order
+        from oldest to newest. Refresh recency by calling `map.delete(key)` then
+        `map.set(key, value)`, and evict the oldest key via
+        `map.keys().next().value` when full.
     - level: 3
-      message: >-
-        On put: if key exists, delete it first. If map.size === capacity, delete map.keys().next().value. Then set the new entry.
+      message: |
+        1. Initialize `const map = new Map()` inside `createLRUCache(capacity)`.
+        2. In `get(key)`: if `!map.has(key)` return `-1`; otherwise read `value = map.get(key)`, call `map.delete(key)` then `map.set(key, value)`, and return `value`.
+        3. In `put(key, value)`: if `map.has(key)` call `map.delete(key)`; else if `map.size === capacity`, delete `map.keys().next().value`; then call `map.set(key, value)`.
+        4. Keep `demoLRU()` and `demoUpdateRefresh()` unchanged.
     - level: 4
       message: |
+        Because JavaScript `Map` iterates entries in insertion order, deleting and re-inserting a key moves it to the most-recently-used tail in `O(1)` amortized time while leaving the least-recently-used key at `map.keys().next().value`. Refreshing on existing-key `put` updates prevents FIFO eviction bugs, and checking `map.has(key)` before evicting avoids dropping an item when overwriting an existing key at capacity. Both `get` and `put` run in `O(1)` amortized time with `O(capacity)` space.
+
+        ```js
         function createLRUCache(capacity) {
           const map = new Map();
           return {
@@ -132,6 +157,7 @@ challenge:
           cache.put(3, 3);
           return [cache.get(1), cache.get(2), cache.get(3)];
         }
+        ```
   reward: {xp: 70}
   requiresRun: false
   runtime: &workerRuntime

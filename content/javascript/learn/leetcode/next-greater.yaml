@@ -21,6 +21,16 @@ challenge:
       // Monotonic stack of indices
     }
   skills: [javascript.algorithms_monotonic_stack, javascript.stacks, javascript.arrays, javascript.functions]
+  references:
+    - title: Monotonic Decreasing Stack of Indices
+      summary: Holds indices of elements whose next greater value has not yet been seen, preserving non-increasing values from stack bottom to top.
+      relevance: Push indices `i` rather than values onto `stack` so popped positions can write directly into `answer[idx]`.
+    - title: Pop-and-Resolve `while` Loop
+      summary: Pops every stacked index whose value is strictly less than the incoming element `nums[i]`, resolving each in `O(n)` amortized time.
+      relevance: Check `nums[stack[stack.length - 1]] < nums[i]` so equal values wait for a strictly greater element while smaller ones resolve immediately.
+    - title: Default `-1` Result Initialization
+      summary: Pre-populates the output array with `-1` so elements that never find a larger value to their right need no post-loop cleanup.
+      relevance: Initialize `new Array(nums.length).fill(-1)` before scanning so remaining indices on `stack` automatically keep `-1`.
   guidance: independent
   checks:
     - {type: functionExists, name: nextGreater}
@@ -29,13 +39,23 @@ challenge:
     - {type: functionReturns, name: nextGreater, args: [[3, 2, 1]], value: [-1, -1, -1]}
   hints:
     - level: 1
-      message: Walk left to right and keep indices whose values are waiting for a greater candidate.
+      message: >-
+        `nextGreater(nums)` maps each index `i` to the first element to its right that is strictly larger than `nums[i]`, or `-1` if none exists. Equal values do not count, and descending suffixes always produce `-1`.
     - level: 2
-      message: While the stack top value is smaller than the current value, that current value is its next greater.
+      message: >-
+        Pre-fill `answer` with `-1` and keep a monotonic decreasing `stack` of unresolved indices. When scanning `nums[i]`, pop every stacked index whose value is strictly `< nums[i]` because `nums[i]` is the leftmost greater element for each of them.
     - level: 3
-      message: Initialize the answer array with -1.
+      message: |
+        1. Create `answer = new Array(nums.length).fill(-1)` and `stack = []`.
+        2. For `i` from `0` to `nums.length - 1`:
+           - While `stack.length` and `nums[stack[stack.length - 1]] < nums[i]`, pop `idx` and set `answer[idx] = nums[i]`.
+           - Push `i` onto `stack`.
+        3. Return `answer`.
     - level: 4
       message: |
+        Indices remain on `stack` in non-increasing order of their values until a strictly larger element arrives from the right, resolving them in `O(1)` amortized work per element since each index is pushed and popped at most once. Pre-filling `answer` with `-1` leaves unresolved trailing or maximum elements with `-1` automatically. Time and space complexity are both `O(n)`.
+
+        ```js
         function nextGreater(nums) {
           const answer = new Array(nums.length).fill(-1);
           const stack = [];
@@ -48,6 +68,7 @@ challenge:
           }
           return answer;
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

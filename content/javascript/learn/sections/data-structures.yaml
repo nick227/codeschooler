@@ -28,6 +28,29 @@ lessons:
           - javascript.maps
           - javascript.loops
           - javascript.functions
+        references:
+          - title: Key-Value Tallying with `new Map()`
+            summary: >-
+              A `Map` stores key-value pairs for any key type and preserves insertion order, using
+              `.set(key, value)` to write entries and `.get(key)` to read them.
+            relevance: >-
+              Returning a `Map` from `countWithMap(items)` ensures `demoCount()` passes
+              `counts instanceof Map` and supports `.get("a")` lookups.
+          - title: Read-Modify-Write Defaulting (`map.get(k) || 0`)
+            summary: >-
+              Because `map.get(key)` returns `undefined` when a key is missing,
+              `(counts.get(item) || 0) + 1` safely initializes first-seen counts to `1` before
+              incrementing.
+            relevance: >-
+              Applying this fallback inside the loop over `items` lets each `counts.set(item, ...)`
+              increment existing tallies or start new keys cleanly.
+          - title: Element Iteration with `for...of`
+            summary: >-
+              A `for (const item of items)` loop visits each element in an iterable sequentially
+              without manual index bookkeeping.
+            relevance: >-
+              Scanning every element of `items` once updates the frequency `Map` in linear time
+              before returning `counts`.
         level: 11
         difficultyScore: 40
         tags:
@@ -48,13 +71,35 @@ lessons:
               - 1
         hints:
           - level: 1
-            message: Create a new Map, then update counts while looping.
+            message: >-
+              Complete `countWithMap(items)` to return a `Map` mapping each distinct value in `items` to
+              its occurrence count. Unlike a plain object, a `Map` preserves any key type (strings,
+              numbers, objects) without colliding with prototype properties.
           - level: 2
-            message: counts.set(item, (counts.get(item) || 0) + 1);
+            message: >-
+              Create `const counts = new Map()` and iterate over `items` with `for...of`. For each `item`,
+              read `(counts.get(item) || 0) + 1` and write it back with `counts.set(item, ...)`, taking
+              O(n) time overall instead of rescanning.
           - level: 3
-            message: Return the Map after the loop.
+            message: |
+              Tally frequencies into a `Map` using `.get()` with a `0` default and `.set()`:
+              ```js
+              function countWithMap(items) {
+                const counts = new Map();
+                for (const item of items) {
+                  counts.set(item, (counts.get(item) || ___) + ___);
+                }
+                return counts;
+              }
+              ```
           - level: 4
             message: |
+              Using `(counts.get(item) || 0) + 1` handles first-seen keys cleanly (since
+              `counts.get(item)` returns `undefined`) while returning a real `Map` instance (`counts
+              instanceof Map` is `true` in `demoCount()`). Empty inputs return an empty `Map`, and the
+              scan runs in O(n) time and O(k) space for `k` distinct values.
+
+              ```js
               function countWithMap(items) {
                 const counts = new Map();
                 for (const item of items) {
@@ -67,6 +112,7 @@ lessons:
                 const counts = countWithMap(["a", "b", "a"]);
                 return [counts instanceof Map, counts.get("a"), counts.get("b")];
               }
+              ```
         reward:
           xp: 40
         requiresRun: false
@@ -148,6 +194,21 @@ lessons:
           - javascript.sets
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: Deduplicating Constructor (`new Set(items)`)
+            summary: >-
+              Passing an iterable to `new Set(items)` builds a collection that keeps only the first
+              occurrence of each distinct value and preserves insertion order.
+            relevance: >-
+              Constructing `new Set(items)` removes duplicates from `items` while keeping the exact
+              first-seen order required by `uniqueValues`.
+          - title: Set-to-Array Conversion (`[...set]` / `Array.from()`)
+            summary: >-
+              Spreading a `Set` inside array brackets (`[...set]`) or passing it to
+              `Array.from(set)` materializes its elements back into a standard array.
+            relevance: >-
+              Converting the `Set` back into an array ensures `uniqueValues` returns an array like
+              `["a", "b", "c"]` rather than a `Set` instance.
         level: 11
         difficultyScore: 35
         tags:
@@ -177,13 +238,30 @@ lessons:
               - 2
         hints:
           - level: 1
-            message: new Set(items) keeps unique values in insertion order.
+            message: >-
+              Implement `uniqueValues(items)` so it deduplicates `items` using a `Set` and returns an
+              array preserving first-seen order. JavaScript's `Set` automatically drops duplicates while
+              maintaining insertion order.
           - level: 2
-            message: Convert the Set back to an array.
+            message: >-
+              Construct `new Set(items)` to deduplicate in linear time, then materialize the `Set` back
+              into a plain array with spread syntax `[...new Set(items)]` or `Array.from(new Set(items))`.
           - level: 3
-            message: return [...new Set(items)];
+            message: |
+              Wrap `items` in a `Set` and convert that `Set` back into an array:
+              ```js
+              function uniqueValues(items) {
+                return [...new Set(___)];
+              }
+              ```
           - level: 4
             message: |
+              `new Set(items)` hashes/indexes each element in O(1) average time and preserves
+              first-insertion order, so `[...new Set(items)]` returns `["a", "b", "c"]` in `demoUnique()`
+              and `[1, 2]` for `[1, 1, 2]`. An empty input yields `[]`, with O(n) time and O(n) space
+              complexity.
+
+              ```js
               function uniqueValues(items) {
                 return [...new Set(items)];
               }
@@ -191,6 +269,7 @@ lessons:
               function demoUnique() {
                 return uniqueValues(["a", "b", "a", "c"]);
               }
+              ```
         reward:
           xp: 35
         requiresRun: false
@@ -252,6 +331,28 @@ lessons:
           - javascript.stacks
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: LIFO Push & Pop (`stack.push()` / `stack.pop()`)
+            summary: >-
+              Using `.push(val)` to append to the end of an array and `.pop()` to remove from the
+              end models Last-In, First-Out (LIFO) stack order.
+            relevance: >-
+              Pushing every element of `items` onto `stack` places the last item on top so
+              subsequent `.pop()` calls emit values in reverse order.
+          - title: Drain-Until-Empty Loop (`while (stack.length > 0)`)
+            summary: >-
+              Looping while `stack.length > 0` repeatedly pops elements until none remain, safely
+              handling empty inputs.
+            relevance: >-
+              Draining `stack` into `result` reverses every value when `items` is non-empty and
+              returns `[]` cleanly when `items` is empty.
+          - title: Non-Mutating Stack Buffer
+            summary: >-
+              Pushing into a separate `stack` array (or copying with `.slice()`) avoids mutating
+              the caller's input array while popping elements.
+            relevance: >-
+              Keeping `items` untouched while draining `stack` into `result` satisfies functional
+              expectations without side effects.
         level: 11
         difficultyScore: 40
         tags:
@@ -278,13 +379,34 @@ lessons:
             value: []
         hints:
           - level: 1
-            message: push adds to the end; pop removes from the end.
+            message: >-
+              Complete `reverseWithStack(items)` by pushing every element onto a `stack` array and then
+              popping elements until empty to build a reversed array. Because a stack is Last-In,
+              First-Out (LIFO), the last pushed item comes off first.
           - level: 2
-            message: First push every item, then while stack.length pop into result.
+            message: >-
+              Push each element of `items` into a fresh `stack = []` (leaving `items` unmutated). Then
+              loop `while (stack.length > 0)` and push `stack.pop()` onto `result`, taking O(n) time and
+              O(n) space.
           - level: 3
-            message: while (stack.length) result.push(stack.pop());
+            message: |
+              Push all elements onto `stack`, then drain `stack` with `.pop()` into `result`:
+              ```js
+              function reverseWithStack(items) {
+                const stack = [];
+                for (const item of items) stack.push(___);
+                const result = [];
+                while (stack.length > 0) result.push(___);
+                return result;
+              }
+              ```
           - level: 4
             message: |
+              Pushing into a separate `stack` leaves `items` unmodified, and popping while `stack.length >
+              0` drains elements in strict reverse order (`["c", "b", "a"]`) while returning `[]` for an
+              empty array. Both the push and pop passes take O(n) time and O(n) space.
+
+              ```js
               function reverseWithStack(items) {
                 const stack = [];
                 for (const item of items) stack.push(item);
@@ -292,6 +414,7 @@ lessons:
                 while (stack.length > 0) result.push(stack.pop());
                 return result;
               }
+              ```
         reward:
           xp: 40
         requiresRun: false
@@ -349,6 +472,28 @@ lessons:
           - javascript.queues
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: FIFO Dequeue from Front (`queue.shift()`)
+            summary: >-
+              Calling `.shift()` removes and returns the first element of an array, modeling
+              First-In, First-Out (FIFO) queue dequeueing.
+            relevance: >-
+              Repeatedly calling `queue.shift()` and pushing onto `result` preserves the original
+              front-to-back order of `items`.
+          - title: Shallow Array Copy (`items.slice()`)
+            summary: >-
+              Calling `.slice()` with no arguments creates a shallow copy of an array so destructive
+              methods like `.shift()` do not mutate the input.
+            relevance: >-
+              Copying `items` into `queue` before draining ensures `processQueue(items)` leaves the
+              caller's array intact.
+          - title: Queue Drain Loop (`while (queue.length > 0)`)
+            summary: >-
+              Checking `queue.length > 0` in a `while` loop guarantees every queued element is
+              dequeued once until the queue is empty.
+            relevance: >-
+              Draining `queue` until its length reaches `0` collects every value into `result`
+              without ever shifting `undefined`.
         level: 11
         difficultyScore: 40
         tags:
@@ -376,19 +521,41 @@ lessons:
               - 1
         hints:
           - level: 1
-            message: Queues remove from the front — array.shift().
+            message: >-
+              Implement `processQueue(items)` to copy `items` into a queue array and repeatedly dequeue
+              from the front with `.shift()` until empty, returning the removed values in First-In,
+              First-Out (FIFO) order. Copying first avoids mutating the caller's input.
           - level: 2
-            message: Copy items first so you do not need to mutate the input.
+            message: >-
+              Clone `items` with `const queue = items.slice()` and allocate `const result = []`. Loop
+              `while (queue.length > 0)` pushing `queue.shift()` onto `result`; note that array `.shift()`
+              takes O(n) per removal, making this teaching drill O(n^2) time and O(n) space.
           - level: 3
-            message: while (queue.length) result.push(queue.shift());
+            message: |
+              Copy `items` into `queue` and drain from the front with `.shift()`:
+              ```js
+              function processQueue(items) {
+                const queue = items.slice();
+                const result = [];
+                while (queue.length > 0) result.push(___);
+                return result;
+              }
+              ```
           - level: 4
             message: |
+              Copying `items` with `.slice()` protects the caller's array from `.shift()` mutations, and
+              `while (queue.length > 0)` dequeues every element in FIFO order (`["a", "b", "c"]`) without
+              ever shifting `undefined` on empty or single-item inputs. Time complexity is O(n^2) with
+              `Array.prototype.shift` (or O(n) with a head-index pointer) and O(n) space.
+
+              ```js
               function processQueue(items) {
                 const queue = items.slice();
                 const result = [];
                 while (queue.length > 0) result.push(queue.shift());
                 return result;
               }
+              ```
         reward:
           xp: 40
         requiresRun: false
@@ -452,6 +619,21 @@ lessons:
         skills:
           - javascript.maps
           - javascript.functions
+        references:
+          - title: Key Existence Guard (`map.has(key)`)
+            summary: >-
+              `map.has(key)` returns a boolean indicating whether `key` exists in the `Map`, even
+              when its stored value is falsy or `undefined`.
+            relevance: >-
+              Checking `map.has(key)` distinguishes a missing key from a valid key whose stored
+              value happens to be `0`, `false`, or `undefined`.
+          - title: Conditional Fallback Return (`map.get(key)`)
+            summary: >-
+              Pairing `map.has(key)` with `map.get(key)` in a ternary or `if` statement retrieves
+              the stored value when present and defaults safely otherwise.
+            relevance: >-
+              Returning `map.get(key)` when `map.has(key)` is true and `fallback` otherwise
+              handles both present and missing keys in `demoLookup()`.
         level: 9
         difficultyScore: 30
         tags:
@@ -471,13 +653,29 @@ lessons:
               - 0
         hints:
           - level: 1
-            message: Use map.has(key) before get.
+            message: >-
+              Complete `lookup(map, key, fallback)` to return the stored value for `key` if `map` contains
+              it, or `fallback` if the key is absent. Using `map.has(key)` prevents falsely falling back
+              when a key's legitimate value is `0`, `false`, or `undefined`.
           - level: 2
-            message: if (map.has(key)) return map.get(key);
+            message: >-
+              Check `map.has(key)` in O(1) average time first: if `true`, return `map.get(key)`; otherwise
+              return `fallback`.
           - level: 3
-            message: Otherwise return fallback.
+            message: |
+              Guard `map.get(key)` with `map.has(key)` using a ternary or `if` statement:
+              ```js
+              function lookup(map, key, fallback) {
+                return map.has(key) ? ___ : ___;
+              }
+              ```
           - level: 4
             message: |
+              Checking `map.has(key)` distinguishes a missing key (`"z"` -> `0`) from a present key whose
+              value might be falsy (`0`, `""`, or `false`). Both `.has` and `.get` run in O(1) average
+              time and O(1) extra space, producing `[1, 0]` in `demoLookup()`.
+
+              ```js
               function lookup(map, key, fallback) {
                 return map.has(key) ? map.get(key) : fallback;
               }
@@ -486,6 +684,7 @@ lessons:
                 const map = new Map([["a", 1], ["b", 2]]);
                 return [lookup(map, "a", 0), lookup(map, "z", 0)];
               }
+              ```
         reward:
           xp: 30
         requiresRun: false
@@ -546,6 +745,28 @@ lessons:
           - javascript.sets
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: O(1) Membership Set (`new Set(b)` & `.has()`)
+            summary: >-
+              Indexing a collection in a `Set` lets `.has(value)` test membership in average O(1)
+              time instead of rescanning the array on every step.
+            relevance: >-
+              Building `inB = new Set(b)` lets you check whether each element of `a` also appears in
+              `b` without a nested loop.
+          - title: Seen-Set Deduplication (`seen.has()` / `seen.add()`)
+            summary: >-
+              Maintaining a `seen` `Set` while iterating records which values have already been
+              emitted so repeated elements are skipped.
+            relevance: >-
+              Checking `!seen.has(value)` before pushing to `out` ensures duplicate values in `a`
+              (such as `2` in `[1, 2, 3, 2]`) appear only once.
+          - title: Order-Preserving Traversal of `a`
+            summary: >-
+              Iterating over the primary array from left to right while filtering with `Set` checks
+              preserves that array's first-seen order in the output.
+            relevance: >-
+              Looping over `a` sequentially emits shared elements in the exact order they first
+              appear in `a` rather than `b`'s order.
         level: 9
         difficultyScore: 40
         tags:
@@ -576,13 +797,40 @@ lessons:
             value: []
         hints:
           - level: 1
-            message: Put b into a Set for O(1) membership checks.
+            message: >-
+              Complete `sharedValues(a, b)` to return values present in both arrays, deduplicated and
+              ordered by their first appearance in `a`. Using `Set`s avoids an O(n*m) nested scan and
+              guarantees each shared value appears at most once.
           - level: 2
-            message: Walk a and keep values present in that Set.
+            message: >-
+              Build `inB = new Set(b)` for O(1) membership tests and a `seen = new Set()` to skip
+              duplicates from `a`. Iterate through `a` in order, pushing `value` when `inB.has(value) &&
+              !seen.has(value)` and adding it to `seen`, for O(n + m) time.
           - level: 3
-            message: Track already-emitted values so duplicates from a appear once.
+            message: |
+              Index `b` in a `Set`, track emitted items in `seen`, and scan `a` left to right:
+              ```js
+              function sharedValues(a, b) {
+                const inB = new Set(b);
+                const seen = new Set();
+                const out = [];
+                for (const value of a) {
+                  if (inB.has(value) && !seen.has(value)) {
+                    seen.add(___);
+                    out.push(___);
+                  }
+                }
+                return out;
+              }
+              ```
           - level: 4
             message: |
+              Testing `inB.has(value)` checks membership in `b` in O(1) average time, while
+              `!seen.has(value)` deduplicates repeated elements in `a` (like `2` in `[1, 2, 3, 2]`) and
+              preserves `a`'s first-seen order (`[1, 2]`, or `[]` when disjoint). Time complexity is O(|a|
+              + |b|) and extra space is O(|a| + |b|).
+
+              ```js
               function sharedValues(a, b) {
                 const inB = new Set(b);
                 const seen = new Set();
@@ -595,6 +843,7 @@ lessons:
                 }
                 return out;
               }
+              ```
         reward:
           xp: 40
         requiresRun: false
@@ -654,6 +903,28 @@ lessons:
           - javascript.linked_lists
           - javascript.loops
           - javascript.functions
+        references:
+          - title: Linked List Pointer Traversal (`node = node.next`)
+            summary: >-
+              A singly linked list is traversed by starting a cursor at `head` and reassigning
+              `node = node.next` on each step until reaching `null`.
+            relevance: >-
+              Advancing `node = node.next` walks through every `{ value, next }` node in
+              `demoList()` while incrementing `count`.
+          - title: Null Termination Guard (`while (node)`)
+            summary: >-
+              Using `while (node)` stops traversal cleanly at the trailing `null` pointer and skips
+              the loop when `head` is `null`.
+            relevance: >-
+              Checking `while (node)` ensures `listLength(null)` returns `0` immediately without
+              throwing a `TypeError` on `node.next`.
+          - title: Accumulator Counter (`count += 1`)
+            summary: >-
+              Incrementing a counter initialized to `0` once per visited node measures the list's
+              length in O(N) time and O(1) space.
+            relevance: >-
+              Incrementing `count` inside the traversal loop returns `3` for the three-node list
+              in `demoList()`.
         level: 9
         difficultyScore: 35
         tags:
@@ -672,13 +943,36 @@ lessons:
               - 0
         hints:
           - level: 1
-            message: Start at head and count until null.
+            message: >-
+              Implement `listLength(head)` to count how many `{ value, next }` nodes are in a singly
+              linked list starting at `head`. Because linked lists do not store a `.length` field, you
+              must follow `.next` pointers until reaching `null`.
           - level: 2
-            message: Advance with node = node.next.
+            message: >-
+              Initialize `count = 0` and a cursor `node = head`. Loop `while (node)`, incrementing `count`
+              and advancing `node = node.next` on each step, so an empty list (`head === null`) skips the
+              loop and returns `0` in O(n) time and O(1) space.
           - level: 3
-            message: Null head means length 0.
+            message: |
+              Walk `node` from `head` to `null`, counting each visited node:
+              ```js
+              function listLength(head) {
+                let count = 0;
+                let node = head;
+                while (node) {
+                  count += ___;
+                  node = ___;
+                }
+                return count;
+              }
+              ```
           - level: 4
             message: |
+              The `while (node)` loop terminates safely at the trailing `null` pointer and returns `0`
+              immediately when `head` is `null`, avoiding `TypeError` on `null.next`. Iterative traversal
+              runs in O(n) time and O(1) extra space, returning `[3, 0]` in `demoList()`.
+
+              ```js
               function listLength(head) {
                 let count = 0;
                 let node = head;
@@ -693,6 +987,7 @@ lessons:
                 const head = { value: 1, next: { value: 2, next: { value: 3, next: null } } };
                 return [listLength(head), listLength(null)];
               }
+              ```
         reward:
           xp: 35
         requiresRun: false
@@ -768,6 +1063,21 @@ lessons:
           - javascript.binary_trees
           - javascript.algorithms_recursion
           - javascript.functions
+        references:
+          - title: Empty-Subtree Base Case (`if (!root) return 0`)
+            summary: >-
+              In recursive binary-tree functions, returning an identity value when `root` is
+              `null` terminates recursion at missing children.
+            relevance: >-
+              Returning `0` for `!root` handles empty `left` and `right` child pointers as well as
+              the `countNodes(null)` check in `demoTree()`.
+          - title: Divide-and-Conquer Tree Recurrence (`1 + left + right`)
+            summary: >-
+              A binary tree's total size equals `1` for the current node plus the recursively
+              computed sizes of its `root.left` and `root.right` subtrees.
+            relevance: >-
+              Summing `1 + countNodes(root.left) + countNodes(root.right)` visits every
+              `{ val, left, right }` node and returns `4` for `demoTree()`.
         level: 9
         difficultyScore: 40
         guidance: guided
@@ -784,13 +1094,33 @@ lessons:
               - 0
         hints:
           - level: 1
-            message: Null root contributes 0.
+            message: >-
+              Complete `countNodes(root)` to return the total number of `{ val, left, right }` nodes in a
+              binary tree. A tree's size decomposes recursively as `1` for the current node plus the sizes
+              of its `left` and `right` subtrees.
           - level: 2
-            message: A node contributes 1 plus counts from left and right.
+            message: >-
+              Handle the empty-subtree base case `if (!root) return 0`. Otherwise recursively return `1 +
+              countNodes(root.left) + countNodes(root.right)`, which visits every node once in O(n) time
+              and O(h) call-stack space (where `h` is tree height).
           - level: 3
-            message: return 1 + countNodes(root.left) + countNodes(root.right);
+            message: |
+              Add the base case for `null` and sum `1` with both recursive subtree counts:
+              ```js
+              function countNodes(root) {
+                if (!root) return 0;
+                return 1 + countNodes(___) + countNodes(___);
+              }
+              ```
           - level: 4
             message: |
+              Returning `0` when `!root` terminates recursion at missing children and handles
+              `countNodes(null)` directly, while `1 + countNodes(root.left) + countNodes(root.right)`
+              counts every node exactly once (`[4, 0]` in `demoTree()`). Time complexity is O(n) and
+              auxiliary space is O(h) for recursion depth (`O(n)` worst-case skewed tree, `O(log n)`
+              balanced).
+
+              ```js
               function countNodes(root) {
                 if (!root) return 0;
                 return 1 + countNodes(root.left) + countNodes(root.right);
@@ -804,6 +1134,7 @@ lessons:
                 };
                 return [countNodes(root), countNodes(null)];
               }
+              ```
         reward:
           xp: 40
         requiresRun: false
@@ -892,6 +1223,28 @@ lessons:
           - javascript.sets
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: Seen-Set Membership (`seen.has(n)` / `seen.add(n)`)
+            summary: >-
+              Recording visited elements in a `Set` enables average O(1) duplicate detection by
+              checking `seen.has(n)` before calling `seen.add(n)`.
+            relevance: >-
+              Testing `seen.has(n)` while scanning `nums` catches the first repeated number in a
+              single linear pass.
+          - title: Early Return on First Duplicate
+            summary: >-
+              Returning `true` immediately when a repeat is found avoids scanning the rest of the
+              array, while returning `false` after the loop confirms uniqueness.
+            relevance: >-
+              Short-circuiting with `return true` exits as soon as a duplicate like `1` in
+              `[1, 2, 3, 1]` is encountered.
+          - title: Set Cardinality Check (`new Set(nums).size !== nums.length`)
+            summary: >-
+              Comparing `new Set(nums).size` against `nums.length` detects duplicates whenever
+              deduplication shrinks the element count.
+            relevance: >-
+              Because a `Set` drops repeated values, any size mismatch with `nums.length` proves
+              at least one duplicate exists in `nums`.
         guidance: independent
         checks:
           - type: functionExists
@@ -919,13 +1272,35 @@ lessons:
             value: true
         hints:
           - level: 1
-            message: Track values you have already seen.
+            message: >-
+              Write `containsDuplicate(nums)` to return `true` if any element appears at least twice in
+              `nums`, and `false` if all elements are distinct. Using a `Set` avoids an O(n^2) nested-loop
+              comparison or O(n log n) sort.
           - level: 2
-            message: If a value is already in the Set, return true.
+            message: >-
+              Maintain `const seen = new Set()` as you scan `nums`. For each `n`, if `seen.has(n)` is
+              `true` return `true` immediately; otherwise call `seen.add(n)`. Return `false` after the
+              loop if no duplicate was found, achieving O(n) time and O(n) space.
           - level: 3
-            message: if (seen.has(n)) return true; seen.add(n);
+            message: |
+              Check `seen.has(n)` before `seen.add(n)` inside a single scan of `nums`:
+              ```js
+              function containsDuplicate(nums) {
+                const seen = new Set();
+                for (const n of nums) {
+                  if (seen.has(n)) return ___;
+                  seen.add(___);
+                }
+                return false;
+              }
+              ```
           - level: 4
             message: |
+              Early return on `seen.has(n)` exits as soon as any repeated element is encountered, while
+              completing the loop without a hit confirms all elements are unique (including empty or
+              single-element arrays). Average time complexity is O(n) and worst-case space is O(n).
+
+              ```js
               function containsDuplicate(nums) {
                 const seen = new Set();
                 for (const n of nums) {
@@ -934,6 +1309,7 @@ lessons:
                 }
                 return false;
               }
+              ```
         reward:
           xp: 35
         requiresRun: false
@@ -995,6 +1371,21 @@ lessons:
           - javascript.loops
           - javascript.strings
           - javascript.functions
+        references:
+          - title: Dynamic Object Key Counting (`counts[ch] = (counts[ch] || 0) + 1`)
+            summary: >-
+              Using bracket notation on a plain object (`{}`) maps each character key to a running
+              count, defaulting `undefined` entries to `0` before adding `1`.
+            relevance: >-
+              Returning a plain object tally satisfies the exact object expectations for `"aab"`
+              (`{ a: 2, b: 1 }`) and `""` (`{}`).
+          - title: String Character Iteration (`for (const ch of text)`)
+            summary: >-
+              Iterating over a string with `for...of` yields each character in order without manual
+              indexing and performs zero iterations on an empty string.
+            relevance: >-
+              Looping `for (const ch of text)` tallies every character of `text` and naturally
+              returns `{}` when `text` is `""`.
         guidance: independent
         checks:
           - type: functionExists
@@ -1019,13 +1410,34 @@ lessons:
               z: 2
         hints:
           - level: 1
-            message: Start with an empty object and update counts as you scan.
+            message: >-
+              Complete `charFrequency(text)` so it returns a plain object mapping each character in `text`
+              to how many times it appears. Building a frequency table in one pass solves character
+              counting in linear time.
           - level: 2
-            message: counts[ch] = (counts[ch] || 0) + 1;
+            message: >-
+              Initialize `const counts = {}` and loop `for (const ch of text)`. Update each count with
+              `counts[ch] = (counts[ch] || 0) + 1`, which initializes unseen characters to `1` and
+              increments existing ones in O(n) time and O(k) space for `k` distinct characters.
           - level: 3
-            message: Loop each character of the string.
+            message: |
+              Iterate over every character `ch` in `text` and increment `counts[ch]`:
+              ```js
+              function charFrequency(text) {
+                const counts = {};
+                for (const ch of text) {
+                  counts[ch] = (counts[ch] || ___) + ___;
+                }
+                return counts;
+              }
+              ```
           - level: 4
             message: |
+              Iterating with `for...of` visits each character once and skips the loop for `""` to return
+              `{}` cleanly. Using `(counts[ch] || 0) + 1` handles new and repeated characters uniformly
+              (`"aab"` -> `{ a: 2, b: 1 }`) in O(n) time and O(k) space.
+
+              ```js
               function charFrequency(text) {
                 const counts = {};
                 for (const ch of text) {
@@ -1033,6 +1445,7 @@ lessons:
                 }
                 return counts;
               }
+              ```
         reward:
           xp: 45
         requiresRun: false
@@ -1115,6 +1528,28 @@ lessons:
           - javascript.stacks
           - javascript.strings
           - javascript.functions
+        references:
+          - title: Opener Stack Discipline (`stack.push()` / `stack.pop()`)
+            summary: >-
+              Pushing opening brackets onto a stack ensures the most recently opened bracket is
+              always on top when the next closing bracket arrives.
+            relevance: >-
+              Enforcing LIFO matching catches interleaved pairs like `"([)]"` where simple bracket
+              counts would falsely look balanced.
+          - title: Closer-to-Opener Lookup Table (`pairs[ch]`)
+            summary: >-
+              A lookup object mapping each closing bracket (`")"`, `"]"`, `"}"`) to its expected
+              opener (`"("`, `"["`, `"{"`) replaces repetitive `if/else` branches.
+            relevance: >-
+              Checking `stack.pop() !== pairs[ch]` verifies both that the stack was non-empty and
+              that the popped opener matches `ch`.
+          - title: Final Empty-Stack Check (`stack.length === 0`)
+            summary: >-
+              After scanning all characters, the stack must be empty because any leftover entries
+              represent unclosed opening brackets.
+            relevance: >-
+              Returning `stack.length === 0` rejects unclosed openers while returning `true` for
+              an empty string `""`.
         guidance: independent
         checks:
           - type: functionExists
@@ -1146,13 +1581,39 @@ lessons:
             value: true
         hints:
           - level: 1
-            message: Keep a stack array and a map from closer -> required opener.
+            message: >-
+              Implement `isValid(s)` so it checks that every `'()'`, `'[]'`, and `'{}'` pair in `s` closes
+              with the matching type and in proper nested order. A simple counter fails on interleaved
+              strings like `"([)]"`, whereas a LIFO stack enforces that the most recently opened bracket
+              closes first.
           - level: 2
-            message: Push '(', '[', '{'. On a closer, pop and compare to the required opener.
+            message: >-
+              Keep a `stack = []` and a closer-to-opener map `pairs = { ")": "(", "]": "[", "}": "{" }`.
+              Push opening brackets onto `stack`; on any closing bracket, pop the top and return `false`
+              if it does not equal `pairs[ch]`. Return `stack.length === 0` at the end, in O(n) time and
+              O(n) space.
           - level: 3
-            message: If you cannot pop a match, return false. After the loop, stack must be empty.
+            message: |
+              Push openers onto `stack` and verify each closer matches `stack.pop()`:
+              ```js
+              function isValid(s) {
+                const stack = [];
+                const pairs = { ")": "(", "]": "[", "}": "{" };
+                for (const ch of s) {
+                  if (ch === "(" || ch === "[" || ch === "{") stack.push(ch);
+                  else if (stack.pop() !== ___) return false;
+                }
+                return ___;
+              }
+              ```
           - level: 4
             message: |
+              `stack.pop() !== pairs[ch]` simultaneously catches empty-stack closers (`stack.pop()` is
+              `undefined`) and mismatched bracket types like `"(]"` or `"([)]"`. Checking `stack.length
+              === 0` after the loop rejects unclosed openers while accepting `""`, running in O(n) time
+              and O(n) worst-case space.
+
+              ```js
               function isValid(s) {
                 const stack = [];
                 const pairs = { ")": "(", "]": "[", "}": "{" };
@@ -1162,6 +1623,7 @@ lessons:
                 }
                 return stack.length === 0;
               }
+              ```
         reward:
           xp: 45
         requiresRun: false
@@ -1252,6 +1714,21 @@ lessons:
           - javascript.linked_lists
           - javascript.objects
           - javascript.functions
+        references:
+          - title: Three-Pointer Linked List Rewiring (`prev`, `cur`, `next`)
+            summary: >-
+              Saving `const next = cur.next` before reassigning `cur.next = prev` prevents losing
+              access to the remaining list while reversing each link.
+            relevance: >-
+              Updating `cur.next = prev` on every node reverses `1 -> 2 -> 3 -> null` into
+              `3 -> 2 -> 1 -> null` in-place in O(1) extra space.
+          - title: Pointer Advancement & New Head Return (`prev`)
+            summary: >-
+              After rewiring `cur.next`, shifting `prev = cur` and `cur = next` steps forward until
+              `cur` becomes `null`, leaving `prev` at the former tail.
+            relevance: >-
+              Returning `prev` hands `demoReverse()` the new head node (`val: 3`), so walking
+              `cur = cur.next` yields `[3, 2, 1]`.
         guidance: independent
         checks:
           - type: functionExists
@@ -1267,13 +1744,39 @@ lessons:
               - 1
         hints:
           - level: 1
-            message: Keep previous, current, and next references while walking the list.
+            message: >-
+              Complete `reverseList(head)` to reverse a singly linked list of `{ val, next }` nodes and
+              return the new head. Because reversing `cur.next = prev` overwrites the forward link, you
+              must save the next node before mutating the pointer.
           - level: 2
-            message: Point current.next to previous, then advance all three pointers.
+            message: >-
+              Track `prev = null` and `cur = head`. Inside `while (cur)`, save `const next = cur.next`,
+              redirect `cur.next = prev`, then shift `prev = cur` and `cur = next`. When `cur` becomes
+              `null`, return `prev` in O(n) time and O(1) extra space.
           - level: 3
-            message: The new head is the last non-null previous node.
+            message: |
+              Save `cur.next`, reverse the pointer to `prev`, and advance `prev` and `cur`:
+              ```js
+              function reverseList(head) {
+                let prev = null;
+                let cur = head;
+                while (cur) {
+                  const next = cur.next;
+                  cur.next = ___;
+                  prev = ___;
+                  cur = ___;
+                }
+                return prev;
+              }
+              ```
           - level: 4
             message: |
+              Saving `next` before setting `cur.next = prev` preserves the remainder of the list while
+              flipping each pointer in place, and stopping when `cur === null` leaves `prev` pointing to
+              the former tail (or `null` for an empty list). Iterative reversal runs in O(n) time and O(1)
+              extra space, returning `[3, 2, 1]` in `demoReverse()`.
+
+              ```js
               function reverseList(head) {
                 let prev = null;
                 let cur = head;
@@ -1298,6 +1801,7 @@ lessons:
                 }
                 return out;
               }
+              ```
         reward:
           xp: 55
         requiresRun: false
@@ -1416,6 +1920,28 @@ lessons:
           - javascript.linked_lists
           - javascript.algorithms_two_pointers
           - javascript.functions
+        references:
+          - title: Floyd's Fast/Slow Pointers (`slow.next` / `fast.next.next`)
+            summary: >-
+              Advancing `slow` by one step and `fast` by two steps guarantees they meet inside any
+              cycle while using O(1) extra space.
+            relevance: >-
+              Comparing `slow === fast` by object reference detects the `c.next = b` cycle in
+              `demoCycle()` without modifying node objects.
+          - title: Two-Step Null Guard (`while (fast && fast.next)`)
+            summary: >-
+              Checking both `fast` and `fast.next` before reading `fast.next.next` prevents
+              dereferencing `null` on empty or acyclic lists.
+            relevance: >-
+              Exiting the loop when `fast` or `fast.next` is `null` ensures acyclic list `x` and
+              `null` both return `false`.
+          - title: Visited-Node Set Alternative (`new Set()`)
+            summary: >-
+              Storing node object references in a `Set` and checking `seen.has(node)` also detects
+              cycles in O(N) time at the cost of O(N) memory.
+            relevance: >-
+              Because JavaScript `Set` compares objects by reference, tracking visited nodes
+              catches any repeated node pointer.
         guidance: independent
         checks:
           - type: functionExists
@@ -1431,13 +1957,39 @@ lessons:
               - false
         hints:
           - level: 1
-            message: Move slow by one node and fast by two nodes.
+            message: >-
+              Implement `hasCycle(head)` to return `true` if a singly linked list loops back on itself and
+              `false` otherwise. Using Floyd's tortoise-and-hare two-pointer technique detects cycles by
+              reference identity in O(1) extra space without modifying nodes.
           - level: 2
-            message: If they meet, there is a cycle.
+            message: >-
+              Start both `slow` and `fast` at `head`. Loop `while (fast && fast.next)`, advancing `slow =
+              slow.next` by one step and `fast = fast.next.next` by two steps; if `slow === fast`, they
+              met inside a cycle so return `true`. If `fast` reaches `null`, return `false`, in O(n) time
+              and O(1) space.
           - level: 3
-            message: Stop when fast or fast.next is null.
+            message: |
+              Advance `slow` by 1 and `fast` by 2 while `fast && fast.next`, checking `slow === fast`:
+              ```js
+              function hasCycle(head) {
+                let slow = head;
+                let fast = head;
+                while (fast && fast.next) {
+                  slow = slow.next;
+                  fast = ___;
+                  if (slow === fast) return ___;
+                }
+                return false;
+              }
+              ```
           - level: 4
             message: |
+              Guarding with `while (fast && fast.next)` avoids dereferencing `null` on empty (`null`) or
+              acyclic lists (`x`), while advancing `fast` twice as fast as `slow` closes the gap by one
+              node per step inside any cycle until `slow === fast`. Time complexity is O(n) and auxiliary
+              space is O(1).
+
+              ```js
               function hasCycle(head) {
                 let slow = head;
                 let fast = head;
@@ -1459,6 +2011,7 @@ lessons:
                 const x = { val: 1, next: { val: 2, next: null } };
                 return [hasCycle(a), hasCycle(x), hasCycle(null)];
               }
+              ```
         reward:
           xp: 45
         requiresRun: false

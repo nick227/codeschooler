@@ -40,6 +40,16 @@ challenge:
       return out;
     }
   skills: [javascript.binary_trees, javascript.algorithms_recursion]
+  references:
+    - title: Recursive Left-Right Subtree Swap
+      summary: Invert both child subtrees recursively and assign `root.left` to the inverted right subtree and `root.right` to the inverted left subtree.
+      relevance: Rewrites every node in place in `invertTree(root)` while returning the original `root` reference expected by `demoInvert()`.
+    - title: Temporary Child Reference (`const left = root.left`)
+      summary: Save one child reference in a local variable before reassigning `root.left` so the original subtree is not overwritten before being inverted.
+      relevance: Prevents losing `root.left` when swapping children at each node.
+    - title: Null Base Case (`if (!root) return null`)
+      summary: Return `null` immediately when reaching an empty node to stop recursion at leaves and empty trees.
+      relevance: Handles unbalanced branches and directly satisfies the `invertTree(null) === null` check.
   guidance: independent
   checks:
     - {type: functionExists, name: invertTree}
@@ -48,13 +58,27 @@ challenge:
     - {type: functionReturns, name: invertTree, args: [null], value: null}
   hints:
     - level: 1
-      message: Swap root.left and root.right, then recurse on both sides.
+      message: >-
+        `invertTree(root)` must mirror every node's `left` and `right` subtrees
+        in place and return `root`, while `demoInvert()` stays unchanged. If
+        `root` is `null` (an empty tree or leaf child), return `null`.
     - level: 2
-      message: Use a temporary variable for the swap.
+      message: >-
+        Recurse on both children and swap pointers: save `const left =
+        root.left` before setting `root.left = invertTree(root.right)`, then
+        assign `root.right = invertTree(left)`. Caching `left` prevents losing
+        the original left subtree.
     - level: 3
-      message: Return the original root reference after rewriting children.
+      message: |
+        1. Base case: if `!root`, return `null`.
+        2. Save `const left = root.left` in a temporary variable.
+        3. Assign `root.left = invertTree(root.right)` and `root.right = invertTree(left)`.
+        4. Return `root`, keeping `demoInvert()` as written.
     - level: 4
       message: |
+        Swapping `left` and `right` at every node recursively mirrors all subtrees from the leaves up, and returning `root` preserves the node reference expected by `demoInvert()`. The `!root` guard terminates recursion on `null` children and satisfies `invertTree(null) === null`. It visits each node once in `O(n)` time and uses `O(h)` call-stack space for tree height `h`.
+
+        ```js
         function invertTree(root) {
           if (!root) return null;
           const left = root.left;
@@ -80,6 +104,7 @@ challenge:
           preorder(root);
           return out;
         }
+        ```
   reward: {xp: 40}
   requiresRun: false
   runtime:

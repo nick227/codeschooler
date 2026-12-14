@@ -23,6 +23,21 @@ lessons:
           - javascript.arrays
           - javascript.loops
           - javascript.functions
+        references:
+          - title: Indexed Left-to-Right Scan (`for (let i = 0; i < values.length; i++)`)
+            summary: >-
+              Stepping an index `i` from `0` to `values.length - 1` gives simultaneous access to
+              each element `values[i]` and its position `i`.
+            relevance: >-
+              Checking `values[i] === target` inside an indexed loop lets `linearSearch` return
+              the exact first-match index (or delegate to `values.indexOf(target)`).
+          - title: Early Match Return & `-1` Sentinel
+            summary: >-
+              Returning `i` immediately on the first match prevents later duplicates from
+              overwriting it, while returning `-1` after the loop signals absence.
+            relevance: >-
+              Returning `-1` only after the loop finishes handles missing targets like `9` in
+              `[1, 2]` without confusing index `0` with a miss.
         level: 10
         difficultyScore: 30
         tags:
@@ -49,19 +64,41 @@ lessons:
             value: -1
         hints:
           - level: 1
-            message: Compare each value to target while tracking its index.
+            message: >-
+              Complete `linearSearch(values, target)` to return the index of the first element strictly
+              equal to `target`, or `-1` when `target` is absent. Because `values` is not guaranteed to be
+              sorted, scanning from index `0` onward inspects every candidate in order.
           - level: 2
-            message: Return immediately on the first match.
+            message: >-
+              Use an indexed loop `for (let i = 0; i < values.length; i++)` so you have both `values[i]`
+              and its position `i`. Return `i` immediately on the first `values[i] === target` match, and
+              return `-1` only after the loop completes in O(n) time and O(1) space.
           - level: 3
-            message: Return -1 after the loop if nothing matched.
+            message: |
+              Scan by index from `0` to `values.length - 1`, returning early on match and `-1` after the loop:
+              ```js
+              function linearSearch(values, target) {
+                for (let i = 0; i < values.length; i++) {
+                  if (values[i] === ___) return ___;
+                }
+                return -1;
+              }
+              ```
           - level: 4
             message: |
+              Returning `i` immediately on the first `values[i] === target` ensures duplicate matches
+              return the earliest index, while keeping `return -1` outside the loop checks all elements
+              (including empty arrays) before reporting a miss. Time complexity is O(n) and extra space is
+              O(1).
+
+              ```js
               function linearSearch(values, target) {
                 for (let i = 0; i < values.length; i++) {
                   if (values[i] === target) return i;
                 }
                 return -1;
               }
+              ```
         reward:
           xp: 30
         requiresRun: false
@@ -116,6 +153,28 @@ lessons:
           - javascript.algorithms_binary_search
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: Inclusive Search Bounds (`left <= right`)
+            summary: >-
+              Initializing `left = 0` and `right = sorted.length - 1` with `while (left <= right)`
+              keeps single-element ranges (`left === right`) inside the search.
+            relevance: >-
+              Using `left <= right` ensures single-element arrays like `[2]` and boundary values at
+              index `0` or `sorted.length - 1` are still checked.
+          - title: Integer Midpoint Calculation (`Math.floor((left + right) / 2)`)
+            summary: >-
+              Because `/` performs floating-point division in JavaScript, `Math.floor((left +
+              right) / 2)` is required to produce a valid integer array index.
+            relevance: >-
+              Computing an integer `mid` lets `sorted[mid]` safely inspect the middle candidate on
+              each halving step.
+          - title: Search Space Halving (`mid + 1` / `mid - 1`)
+            summary: >-
+              When `sorted[mid] < target`, moving `left = mid + 1` discards the left half; when
+              `sorted[mid] > target`, moving `right = mid - 1` discards the right half.
+            relevance: >-
+              Excluding `mid` after comparing guarantees the search interval strictly shrinks every
+              iteration and returns `-1` when `target` is absent.
         level: 10
         difficultyScore: 50
         tags:
@@ -174,23 +233,39 @@ lessons:
         hints:
           - level: 1
             message: >-
-              Understand: the array is already sorted. Binary search asks whether the target lies in
-              the left half or the right half by comparing against the middle value, then discards
-              the half that cannot contain it.
+              Implement `binarySearch(sorted, target)` to locate `target` in an ascending sorted array by
+              halving the active index range `[left, right]` on each step, returning its index or `-1`.
+              Checking the middle element eliminates half the remaining search space at every comparison.
           - level: 2
             message: >-
-              Approach: keep `left` and `right` indexes. While the range is non-empty, compute
-              `mid`. If `sorted[mid]` equals the target, return `mid`. If it is too small, search
-              strictly right of mid; if too large, search strictly left.
+              Initialize `left = 0` and `right = sorted.length - 1`, and loop `while (left <= right)` so
+              single-element ranges are checked. Compute `mid = Math.floor((left + right) / 2)`, return
+              `mid` if `sorted[mid] === target`, or shrink to `left = mid + 1` or `right = mid - 1` for
+              O(log n) time and O(1) space.
           - level: 3
-            message: >-
-              Implement: `mid = Math.floor((left + right) / 2)`. On `sorted[mid] < target` set `left
-              = mid + 1`; on `sorted[mid] > target` set `right = mid - 1`. When the loop ends
-              without a hit, return `-1`.
+            message: |
+              Maintain inclusive bounds `left <= right`, compute integer `mid`, and exclude `mid` when halving:
+              ```js
+              function binarySearch(sorted, target) {
+                let left = 0;
+                let right = sorted.length - 1;
+                while (left <= right) {
+                  const mid = Math.floor((left + right) / 2);
+                  if (sorted[mid] === target) return mid;
+                  if (sorted[mid] < target) left = ___;
+                  else right = ___;
+                }
+                return -1;
+              }
+              ```
           - level: 4
             message: |
-              Solution — iterative binary search:
+              Using `left <= right` with `mid + 1` and `mid - 1` handles single-element arrays (`[2]`) and
+              boundary targets (`1` at index `0`, `9` at index `4`) while ensuring the interval strictly
+              shrinks on every iteration until `left > right` returns `-1`. Time complexity is O(log n)
+              and space complexity is O(1).
 
+              ```js
               function binarySearch(sorted, target) {
                 let left = 0;
                 let right = sorted.length - 1;
@@ -202,6 +277,7 @@ lessons:
                 }
                 return -1;
               }
+              ```
         reward:
           xp: 50
         requiresRun: false
@@ -279,6 +355,28 @@ lessons:
           - javascript.algorithms_sliding_window
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: Initial Fixed-Size Window Sum (`0..k-1`)
+            summary: >-
+              Summing the first `k` elements establishes the starting window total and initializes
+              `best` before any sliding occurs.
+            relevance: >-
+              Computing the first `k` sum handles exact-length inputs like `[4, 4, 4]` with `k = 3`
+              before entering the slide loop.
+          - title: O(1) Sliding Window Update (`arr[i] - arr[i - k]`)
+            summary: >-
+              Advancing a fixed-width window by one position adds the newly entered element
+              `arr[i]` and subtracts the outgoing element `arr[i - k]`.
+            relevance: >-
+              Updating `windowSum += arr[i] - arr[i - k]` shifts the subarray in constant time per
+              step, keeping the full scan O(N).
+          - title: Running Maximum Tracking (`best`)
+            summary: >-
+              Comparing the updated `windowSum` against `best` on each slide records the highest
+              contiguous sum seen across all windows.
+            relevance: >-
+              Updating `best` whenever `windowSum > best` captures peaks anywhere in `arr`,
+              including at index `0` or when `k = 1`.
         level: 10
         difficultyScore: 55
         tags:
@@ -317,13 +415,38 @@ lessons:
             value: 12
         hints:
           - level: 1
-            message: Sum the first k values, then slide by removing the left and adding the right.
+            message: >-
+              Complete `maxSubarraySum(arr, k)` to find the maximum sum of any contiguous subarray of
+              length `k` in O(n) time. Re-summing all `k` elements at every position takes O(n*k), whereas
+              sliding a running window updates the sum in constant work per step.
           - level: 2
-            message: Track the best sum seen while the window moves.
+            message: >-
+              Sum the first `k` elements (`0` through `k - 1`) to initialize `windowSum` and `best`. Then
+              for `i` from `k` to `arr.length - 1`, update `windowSum += arr[i] - arr[i - k]` (adding the
+              incoming element and subtracting the outgoing one) and update `best` if `windowSum > best`.
           - level: 3
-            message: windowSum += arr[i] - arr[i - k];
+            message: |
+              Compute the initial `k`-element window, then slide by adding `arr[i]` and dropping `arr[i - k]`:
+              ```js
+              function maxSubarraySum(arr, k) {
+                let windowSum = 0;
+                for (let i = 0; i < k; i++) windowSum += arr[i];
+                let best = windowSum;
+                for (let i = k; i < arr.length; i++) {
+                  windowSum += arr[i] - ___;
+                  if (windowSum > best) best = ___;
+                }
+                return best;
+              }
+              ```
           - level: 4
             message: |
+              Initializing `best = windowSum` covers cases where `arr.length === k` (`[4, 4, 4], k = 3`)
+              or the best window starts at index `0`, while `windowSum += arr[i] - arr[i - k]` shifts the
+              window in O(1) per element (handling `k = 1` too). Time complexity is O(n) and auxiliary
+              space is O(1).
+
+              ```js
               function maxSubarraySum(arr, k) {
                 let windowSum = 0;
                 for (let i = 0; i < k; i++) windowSum += arr[i];
@@ -334,6 +457,7 @@ lessons:
                 }
                 return best;
               }
+              ```
         reward:
           xp: 55
         requiresRun: false
@@ -398,6 +522,21 @@ lessons:
           - javascript.algorithms_recursion
           - javascript.functions
           - javascript.conditionals
+        references:
+          - title: Recursive Base Case (`if (n === 1) return 1`)
+            summary: >-
+              Every recursive function requires a terminating base case that returns directly
+              without another self-call, preventing infinite stack growth.
+            relevance: >-
+              Returning `1` when `n === 1` stops the recursion at the smallest valid input required
+              by `sumTo(1)`.
+          - title: Linear Recursive Reduction (`n + sumTo(n - 1)`)
+            summary: >-
+              Expressing the result for `n` in terms of `n - 1` shrinks the argument toward the
+              base case on each frame and sums results as calls unwind.
+            relevance: >-
+              Adding `n` to `sumTo(n - 1)` accumulates `1 + 2 + ... + n` down to `sumTo(1)` and
+              returns `15` for `sumTo(5)`.
         level: 10
         difficultyScore: 45
         tags:
@@ -423,17 +562,36 @@ lessons:
             value: 15
         hints:
           - level: 1
-            message: Stop when n is 1.
+            message: >-
+              Implement `sumTo(n)` recursively to return `1 + 2 + ... + n` for `n >= 1`, with `sumTo(1)
+              === 1`. Recursion solves the problem by reducing `sumTo(n)` to `n + sumTo(n - 1)` until
+              reaching the smallest input.
           - level: 2
-            message: Otherwise return n plus sumTo(n - 1).
+            message: >-
+              Start with the terminating base case `if (n === 1) return 1` (or `n <= 1`) so calls do not
+              recurse past `1`. In the recursive step, return `n + sumTo(n - 1)`, which takes O(n) time
+              and O(n) call-stack space.
           - level: 3
-            message: if (n === 1) return 1;
+            message: |
+              Write the `n === 1` base case and the recursive `n - 1` reduction:
+              ```js
+              function sumTo(n) {
+                if (n === 1) return ___;
+                return n + sumTo(___);
+              }
+              ```
           - level: 4
             message: |
+              Stopping at `n === 1` prevents infinite recursion for `n >= 1`, and each unwinding frame
+              adds `n` to the sum of `1..(n - 1)` (`sumTo(4)` -> `10`, `sumTo(5)` -> `15`). Both time
+              complexity and call-stack space complexity are O(n).
+
+              ```js
               function sumTo(n) {
                 if (n === 1) return 1;
                 return n + sumTo(n - 1);
               }
+              ```
         reward:
           xp: 45
         requiresRun: false
@@ -485,6 +643,28 @@ lessons:
           - javascript.algorithms_two_pointers
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: Converging Two Pointers (`left = 0`, `right = length - 1`)
+            summary: >-
+              Placing one index at the start and one at the end compares symmetric elements in O(N)
+              time and O(1) extra space without copying the array.
+            relevance: >-
+              Incrementing `left` and decrementing `right` inward checks mirrored pairs in `values`
+              with zero extra allocation.
+          - title: Meeting Condition & Empty/Odd Handling (`while (left < right)`)
+            summary: >-
+              Looping while `left < right` stops when pointers meet or cross, naturally skipping a
+              single middle element and returning immediately on empty inputs.
+            relevance: >-
+              Using `left < right` ensures odd-length arrays like `[1, 2, 3]` and empty arrays
+              `[]` evaluate cleanly without extra branches.
+          - title: Early Mismatch Short-Circuit (`values[left] !== values[right]`)
+            summary: >-
+              Returning `false` as soon as any symmetric pair differs avoids extra comparisons,
+              while completing the loop confirms a match.
+            relevance: >-
+              Exiting immediately on `values[left] !== values[right]` distinguishes `[1, 2, 2, 1]`
+              from `[1, 2, 3, 1]`.
         level: 10
         difficultyScore: 35
         tags:
@@ -523,13 +703,38 @@ lessons:
             value: true
         hints:
           - level: 1
-            message: Start left at 0 and right at the last index.
+            message: >-
+              Complete `isPalindrome(values)` to return `true` when the array reads identically forward
+              and backward, using converging two pointers. Comparing symmetric elements in place avoids
+              allocating a reversed copy of `values`.
           - level: 2
-            message: If values[left] !== values[right], return false.
+            message: >-
+              Start `left = 0` and `right = values.length - 1`, and loop `while (left < right)`. If
+              `values[left] !== values[right]`, return `false` immediately; otherwise increment `left` and
+              decrement `right`. Return `true` after the loop, in O(n) time and O(1) space.
           - level: 3
-            message: Move the pointers inward until they meet.
+            message: |
+              Move `left` and `right` inward while `left < right` and exit on any mismatch:
+              ```js
+              function isPalindrome(values) {
+                let left = 0;
+                let right = values.length - 1;
+                while (left < right) {
+                  if (values[left] !== values[right]) return ___;
+                  left += 1;
+                  right -= ___;
+                }
+                return true;
+              }
+              ```
           - level: 4
             message: |
+              Looping `while (left < right)` naturally skips any middle element in odd-length arrays and
+              skips the loop for `[]` (returning `true`), while exiting immediately on `values[left] !==
+              values[right]` rejects non-palindromes like `[1, 2, 3, 1]` and `[1, 2, 3]`. Time complexity
+              is O(n) and auxiliary space is O(1).
+
+              ```js
               function isPalindrome(values) {
                 let left = 0;
                 let right = values.length - 1;
@@ -540,6 +745,7 @@ lessons:
                 }
                 return true;
               }
+              ```
         reward:
           xp: 35
         requiresRun: false
@@ -593,6 +799,21 @@ lessons:
           - javascript.maps
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: Frequency Map Tallying (`counts.get()` / `counts.set()`)
+            summary: >-
+              A `Map` associates each distinct element (preserving numbers versus strings) with its
+              running count via `counts.set(value, (counts.get(value) || 0) + 1)`.
+            relevance: >-
+              Using a `Map` accurately tallies both string (`"a"`) and numeric (`1`, `2`) inputs in
+              `mostCommon(values)`.
+          - title: Strict Maximum Comparison for Tie-Breaking (`next > bestCount`)
+            summary: >-
+              Updating the winner only when a new count is strictly greater (`>`, not `>=`)
+              preserves whichever candidate reached the peak count first.
+            relevance: >-
+              Guarding replacement with `next > bestCount` guarantees ties resolve to the value
+              that appeared first in `values`.
         level: 10
         difficultyScore: 45
         tags:
@@ -635,13 +856,42 @@ lessons:
             value: x
         hints:
           - level: 1
-            message: Increment a Map count for each value.
+            message: >-
+              Implement `mostCommon(values)` using a `Map` to return the most frequent element in
+              `values`, breaking ties in favor of whichever element appears first in `values`. Using a
+              `Map` keeps distinct types like numbers and strings separate.
           - level: 2
-            message: Track the best value and best count while counting or in a second pass.
+            message: >-
+              Maintain `counts = new Map()`, `best = values[0]`, and `bestCount = 0` while scanning
+              `values` once. For each `value`, compute `next = (counts.get(value) || 0) + 1`, store it in
+              `counts`, and update `best` only when `next > bestCount` (strict `>`), in O(n) time and O(k)
+              space.
           - level: 3
-            message: On ties, keep the earlier winner (do not replace on equal counts).
+            message: |
+              Tally into `counts` and update `best` only on strictly greater counts (`>`):
+              ```js
+              function mostCommon(values) {
+                const counts = new Map();
+                let best = values[0];
+                let bestCount = 0;
+                for (const value of values) {
+                  const next = (counts.get(value) || 0) + 1;
+                  counts.set(value, next);
+                  if (next > ___) {
+                    best = value;
+                    bestCount = ___;
+                  }
+                }
+                return best;
+              }
+              ```
           - level: 4
             message: |
+              Using strict inequality `next > bestCount` (not `>=`) ensures that when a later value ties
+              an earlier peak count, the earlier element stays `best`, and scanning left-to-right resolves
+              all ties in a single O(n) pass using O(k) space for `k` distinct values.
+
+              ```js
               function mostCommon(values) {
                 const counts = new Map();
                 let best = values[0];
@@ -656,6 +906,7 @@ lessons:
                 }
                 return best;
               }
+              ```
         reward:
           xp: 45
         requiresRun: false
@@ -721,6 +972,21 @@ lessons:
           - javascript.algorithms_recursion
           - javascript.functions
           - javascript.arithmetic
+        references:
+          - title: Zero & One Base Case (`if (n <= 1) return 1`)
+            summary: >-
+              Returning `1` when `n <= 1` satisfies `0! = 1` and `1! = 1` while halting recursive
+              calls before `n` becomes negative.
+            relevance: >-
+              Handling `n <= 1` satisfies both `factorial(0) === 1` and `factorial(1) === 1` while
+              anchoring larger inputs.
+          - title: Multiplicative Recurrence (`n * factorial(n - 1)`)
+            summary: >-
+              Multiplying `n` by the recursive result for `n - 1` computes `n * (n - 1) * ... * 1`
+              as the call stack unwinds.
+            relevance: >-
+              Returning `n * factorial(n - 1)` builds `120` for `factorial(5)` from the base case
+              upward.
         level: 10
         difficultyScore: 35
         guidance: guided
@@ -744,17 +1010,36 @@ lessons:
             value: 120
         hints:
           - level: 1
-            message: Base case is n === 0 (or n <= 1) returning 1.
+            message: >-
+              Complete `factorial(n)` to compute `n!` (`n * (n - 1) * ... * 1`) recursively for `n >= 0`,
+              with `factorial(0) === 1`. Expressing `n!` in terms of `(n - 1)!` reduces the problem by `1`
+              per call until hitting the base case.
           - level: 2
-            message: Otherwise return n * factorial(n - 1).
+            message: >-
+              Return `1` for the base case `if (n <= 1)` so both `factorial(0)` and `factorial(1)` stop
+              immediately. Otherwise return `n * factorial(n - 1)`, taking O(n) time and O(n)
+              recursion-stack space.
           - level: 3
-            message: Make sure the base case stops the recursion.
+            message: |
+              Add the `n <= 1` base case and multiply `n` by `factorial(n - 1)`:
+              ```js
+              function factorial(n) {
+                if (n <= 1) return ___;
+                return n * factorial(___);
+              }
+              ```
           - level: 4
             message: |
+              Handling `n <= 1` covers both `factorial(0) === 1` and `factorial(1) === 1` while preventing
+              negative recursion, and unwinding `n * factorial(n - 1)` computes `120` for `factorial(5)`.
+              Time and call-stack space are both O(n).
+
+              ```js
               function factorial(n) {
                 if (n <= 1) return 1;
                 return n * factorial(n - 1);
               }
+              ```
         reward:
           xp: 35
         requiresRun: false
@@ -803,6 +1088,28 @@ lessons:
           - javascript.algorithms_greedy
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: Greedy Reach Frontier (`Math.max(farthest, i + nums[i])`)
+            summary: >-
+              Tracking a running `farthest` index updated with `i + nums[i]` captures the maximum
+              reachable position across visited indices in a single O(N) pass.
+            relevance: >-
+              Extending `farthest` at each index reaches index `4` for `[2, 3, 1, 1, 4]` without
+              exploring every jump path.
+          - title: Reachability Loop Guard (`i <= farthest`)
+            summary: >-
+              Stopping the scan once `i > farthest` prevents jumping from unreachable indices
+              beyond the current frontier.
+            relevance: >-
+              Enforcing `i <= farthest` halts `[1, 0, 2]` at index `1` so the `2` at unreachable
+              index `2` is never used.
+          - title: Last-Index Clamping (`Math.min(farthest, nums.length - 1)`)
+            summary: >-
+              Clamping the computed reach with `Math.min(farthest, nums.length - 1)` keeps the
+              returned index within valid array bounds when jumps overshoot.
+            relevance: >-
+              Capping `farthest` at `nums.length - 1` ensures `farthestReach` returns the last
+              valid index rather than an out-of-bounds offset.
         level: 10
         difficultyScore: 45
         tags:
@@ -834,13 +1141,35 @@ lessons:
             value: 0
         hints:
           - level: 1
-            message: Track farthest as you walk left to right.
+            message: >-
+              Complete `farthestReach(nums)` to return the largest array index reachable from index `0`
+              when index `i` lets you jump up to `nums[i]` steps forward, capped at `nums.length - 1`.
+              Tracking the reachable frontier greedily avoids exploring every jump combination.
           - level: 2
-            message: Stop scanning past the current farthest reach.
+            message: >-
+              Maintain `let farthest = 0` and iterate `i` from `0` while `i < nums.length && i <=
+              farthest`. Update `farthest = Math.max(farthest, i + nums[i])` on each reachable index, then
+              return `Math.min(farthest, nums.length - 1)` in O(n) time and O(1) space.
           - level: 3
-            message: farthest = Math.max(farthest, i + nums[i])
+            message: |
+              Advance `farthest` only for reachable indices `i <= farthest` and clamp at the end:
+              ```js
+              function farthestReach(nums) {
+                let farthest = 0;
+                for (let i = 0; i < nums.length && i <= ___; i++) {
+                  farthest = Math.max(farthest, ___);
+                }
+                return Math.min(farthest, ___);
+              }
+              ```
           - level: 4
             message: |
+              Stopping once `i > farthest` prevents jumping from unreachable indices like the `2` in `[1,
+              0, 2]` (which stops at `1`), while `Math.min(farthest, nums.length - 1)` clamps overshoots
+              (`[2, 3, 1, 1, 4]` -> `4`) and handles `[0]` -> `0`. Greedy scanning takes O(n) time and
+              O(1) space.
+
+              ```js
               function farthestReach(nums) {
                 let farthest = 0;
                 for (let i = 0; i < nums.length && i <= farthest; i++) {
@@ -848,6 +1177,7 @@ lessons:
                 }
                 return Math.min(farthest, nums.length - 1);
               }
+              ```
         reward:
           xp: 45
         requiresRun: false
@@ -906,6 +1236,21 @@ lessons:
           - javascript.numbers
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: Index-Based Linear Scan (`for (let index = 0; index < values.length; index++)`)
+            summary: >-
+              Walking an array by numeric index gives direct access to both `values[index]` for
+              comparison and `index` for the return value.
+            relevance: >-
+              Returning `index` immediately when `values[index] === target` finds the first match
+              (such as index `0` for `[3, 3]`).
+          - title: Post-Loop Not-Found Sentinel (`return -1`)
+            summary: >-
+              Placing `return -1` after the loop finishes guarantees every element was checked before
+              reporting that the target is absent.
+            relevance: >-
+              Returning `-1` only outside the loop handles missing targets like `9` in `[1, 2]`
+              without exiting prematurely on the first mismatch.
         guidance: independent
         checks:
           - type: functionExists
@@ -934,15 +1279,41 @@ lessons:
             value: -1
         hints:
           - level: 1
-            message: Examine each value together with its index.
-          - level: 2
-            message: Return immediately on the first match; return -1 after the scan.
-          - level: 3
-            message: Use a loop from index 0 through values.length - 1.
-          - level: 4
             message: >-
-              for (let i = 0; i < values.length; i++) { if (values[i] === target) return i; } return
-              -1;
+              Implement `findTarget(values, target)` to return the index of the first occurrence of
+              `target` in `values`, or `-1` if `target` is not present. Scanning sequentially from index
+              `0` guarantees you encounter the earliest match before any later duplicates.
+          - level: 2
+            message: >-
+              Loop `for (let index = 0; index < values.length; index++)`, returning `index` as soon as
+              `values[index] === target`. Place `return -1` after the loop so you only report absence
+              after inspecting every element, in O(n) time and O(1) space.
+          - level: 3
+            message: |
+              Loop over indices `0..values.length - 1` and return `index` on match or `-1` afterward:
+              ```js
+              function findTarget(values, target) {
+                for (let index = 0; index < values.length; index++) {
+                  if (values[index] === ___) return ___;
+                }
+                return -1;
+              }
+              ```
+          - level: 4
+            message: |
+              Returning `index` on the first strict equality match guarantees `[3, 3]` with target `3`
+              returns `0` rather than `1`, and keeping `return -1` outside the loop prevents premature
+              exit on the first mismatch (`[1, 2]`, `9` -> `-1`). Time complexity is O(n) and extra space
+              is O(1).
+
+              ```js
+              function findTarget(values, target) {
+                for (let index = 0; index < values.length; index++) {
+                  if (values[index] === target) return index;
+                }
+                return -1;
+              }
+              ```
         reward:
           xp: 30
         requiresRun: false
@@ -995,6 +1366,21 @@ lessons:
           - javascript.algorithms_prefix_sums
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: Prefix Sum Accumulator (`total += n`)
+            summary: >-
+              Maintaining a running `total` while scanning left to right computes each prefix sum in
+              O(1) time instead of re-summing `0..i` at every step.
+            relevance: >-
+              Adding each `n` in `nums` into `total` and pushing `total` onto `out` builds
+              `[1, 3, 6, 10]` from `[1, 2, 3, 4]` in O(N) time.
+          - title: Non-Mutating Output Array (`out.push(total)`)
+            summary: >-
+              Appending cumulative totals to a fresh `out` array (or a `.slice()` copy) produces
+              the prefix-sum array without mutating the caller's input.
+            relevance: >-
+              Returning a new array `out` leaves `nums` untouched while matching every prefix sum
+              check.
         guidance: independent
         checks:
           - type: functionExists
@@ -1029,13 +1415,37 @@ lessons:
               - 6
         hints:
           - level: 1
-            message: Keep a running total as you walk left to right.
+            message: >-
+              Complete `runningSum(nums)` so each element `out[i]` equals the prefix sum `nums[0] + ... +
+              nums[i]` in a new array. Keeping a running `total` computes each prefix sum in one step
+              instead of re-summing from index `0` every time.
           - level: 2
-            message: Each output value is previous total plus the current number.
+            message: >-
+              Create `const out = []` and `let total = 0`. Scan `nums` once with `for...of`, adding `total
+              += n` and pushing `total` into `out` at each step, which runs in O(n) time and O(n) output
+              space without mutating `nums`.
           - level: 3
-            message: total += nums[i]; out.push(total);
+            message: |
+              Accumulate `total` across `nums` and push each intermediate sum into `out`:
+              ```js
+              function runningSum(nums) {
+                const out = [];
+                let total = 0;
+                for (const n of nums) {
+                  total += ___;
+                  out.push(___);
+                }
+                return out;
+              }
+              ```
           - level: 4
             message: |
+              Each prefix sum equals the previous prefix sum plus the current element `n`, so accumulating
+              `total += n` and appending to a fresh `out` array builds `[1, 3, 6, 10]` from `[1, 2, 3, 4]`
+              and `[1]` from `[1]` without mutating `nums`. Time complexity is O(n) and space complexity
+              is O(n) for the output array.
+
+              ```js
               function runningSum(nums) {
                 const out = [];
                 let total = 0;
@@ -1045,6 +1455,7 @@ lessons:
                 }
                 return out;
               }
+              ```
         reward:
           xp: 35
         requiresRun: false

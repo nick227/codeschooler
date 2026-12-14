@@ -12,6 +12,7 @@ import {
   teachingForIncompleteCheck,
   transferSuccessEvidence,
 } from './attemptLifecycle'
+import { hintErrorMessage, upsertRevealedHint } from './hintState'
 import { localDraftRepository } from './persistence/LocalDraftRepository'
 import { localTelemetryRepository } from './persistence/LocalTelemetryRepository'
 import { requiresRun, responseForDiagnostic, responseForOutcomes } from './teachingPolicy'
@@ -34,6 +35,9 @@ export function useWorkspaceController(challenge: PublicChallenge) {
   const lastParseState = useRef<string>()
   const misconceptionCounts = useRef(new Map<string, number>())
   const sourceRef = useRef(initialSource(challenge))
+  const activeChallengeIdRef = useRef(challenge.id)
+  const hintPendingRef = useRef(false)
+  const hintLevelRef = useRef(0)
   const lastSettledEvalRef = useRef<EvaluationState>({ status: 'idle', seq: 0 })
   const [state, setState] = useState<WorkspaceViewState>(() => ({
     phase: 'editing',
@@ -46,8 +50,18 @@ export function useWorkspaceController(challenge: PublicChallenge) {
     runtime: { visible: false, status: 'idle' },
     hintLevel: 0,
     hintsUsed: 0,
+    hints: [],
+    hintPending: false,
     saveStatus: 'idle',
   }))
+  if (activeChallengeIdRef.current !== challenge.id) {
+    activeChallengeIdRef.current = challenge.id
+    hintLevelRef.current = 0
+    hintPendingRef.current = false
+  }
+  hintLevelRef.current = Math.max(hintLevelRef.current, state.hintLevel)
+  const phaseRef = useRef(state.phase)
+  phaseRef.current = state.phase
   const runtimeRef = useRef(state.runtime)
   runtimeRef.current = state.runtime
   const assistantHint = useAssistantHint()
@@ -520,48 +534,73 @@ export function useWorkspaceController(challenge: PublicChallenge) {
             seq,
           }
 
-    setState((current) => ({
-      ...current,
-      phase: 'complete',
-      outcomes: checked.outcomes,
-      evaluation: evalState,
-      submission: banner,
-      runtime: nextRuntime,
-      completion: outcome.completion,
-      teaching: { key: 'challenge.complete', kind: 'complete', message: `You completed ${challenge.title}.` },
-    }))
+    setState((current) => {
+      phaseRef.current = 'complete'
+      return {
+        ...current,
+        phase: 'complete',
+        hintError: undefined,
+        outcomes: checked.outcomes,
+        evaluation: evalState,
+        submission: banner,
+        runtime: nextRuntime,
+        completion: outcome.completion,
+        teaching: { key: 'challenge.complete', kind: 'complete', message: `You completed ${challenge.title}.` },
+      }
+    })
   }, [challenge, currentUser.data, isTransfer, persistBeforeAction, recordMisconception, runtime, state.hintLevel, state.hintsUsed, submitAttempt])
 
   const requestHint = useCallback(async (reveal = false) => {
-    const nextLevel = reveal ? 4 : Math.min(3, state.hintLevel + 1)
-    let response: TeachingResponse
+    const isComplete = () => phaseRef.current === 'complete'
+    if (hintPendingRef.current || isComplete()) return
+    const currentLevel = hintLevelRef.current
+    if ((!reveal && currentLevel >= 3) || (reveal && currentLevel >= 4)) return
+
+    hintPendingRef.current = true
+    setState((current) => ({ ...current, hintPending: true, hintError: undefined }))
+
     try {
       const result = await assistantHint.mutateAsync({
         challengeId: challenge.id,
-        source: state.source,
+        source: sourceRef.current,
         diagnosticMessage: state.parseResult.diagnostic?.message,
         runtimeErrorMessage: state.runtime.result?.error?.message,
         checkOutcomes: state.outcomes.map(({ label, passed }) => ({ label, passed })),
-        previousHintLevel: state.hintLevel,
+        previousHintLevel: currentLevel,
         userRequestedReveal: reveal,
       })
       if (!result) throw new Error('No hint response')
-      response = { key: `hint.${result.level}`, kind: 'hint', message: result.message }
+      if (isComplete()) {
+        setState((current) => (current.hintPending ? { ...current, hintPending: false, hintError: undefined } : current))
+        return
+      }
+      hintLevelRef.current = Math.max(hintLevelRef.current, result.level)
+      setState((current) => {
+        if (current.phase === 'complete') {
+          return { ...current, hintPending: false, hintError: undefined }
+        }
+        const nextHints = upsertRevealedHint(current.hints, { level: result.level, message: result.message })
+        return {
+          ...current,
+          hintLevel: Math.max(current.hintLevel, result.level),
+          hintsUsed: nextHints.length,
+          hints: nextHints,
+          hintPending: false,
+          hintError: undefined,
+          teaching: { key: `hint.${result.level}`, kind: 'hint', message: result.message },
+        }
+      })
+      localTelemetryRepository.record(telemetryContext.current, { name: 'hint_level_used', data: { level: result.level } })
     } catch {
-      const name = challenge.checks.find((item) => item.type === 'variableExists')?.name ?? 'score'
-      const value = challenge.checks.find((item) => item.type === 'variableEquals')?.value ?? 10
-      const fallback = [
-        '',
-        'A variable gives a value a name so you can use it later.',
-        'A declaration has a keyword, a name, an equals sign, and a value.',
-        `Try this shape: const ${name} = ___`,
-        `const ${name} = ${JSON.stringify(value)}`,
-      ]
-      response = { key: `hint.${nextLevel}`, kind: 'hint', message: fallback[nextLevel] ?? fallback[1]! }
+      setState((current) => ({
+        ...current,
+        hintPending: false,
+        hintError: hintErrorMessage(reveal),
+      }))
+    } finally {
+      hintPendingRef.current = false
     }
-    setState((current) => ({ ...current, phase: 'feedback', hintLevel: nextLevel, hintsUsed: current.hintsUsed + 1, teaching: response }))
-    localTelemetryRepository.record(telemetryContext.current, { name: 'hint_level_used', data: { level: nextLevel } })
-  }, [assistantHint, challenge.checks, challenge.id, state.hintLevel, state.outcomes, state.parseResult.diagnostic?.message, state.runtime.result?.error?.message, state.source])
+  }, [assistantHint, challenge.id, state.outcomes, state.parseResult.diagnostic?.message, state.runtime.result?.error?.message])
 
   const reset = useCallback(() => {
     persistBeforeAction()

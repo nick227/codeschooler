@@ -28,6 +28,13 @@ challenge:
       return [isSameTree(t1, t2), isSameTree(t1, t3), isSameTree(null, null)];
     }
   skills: [javascript.binary_trees, javascript.algorithms_recursion, javascript.functions]
+  references:
+    - title: Structural Null-Check Base Cases (`!a && !b`, `!a || !b`)
+      summary: Checks whether both node pointers are `null` before checking if only one is `null`, preventing null-dereference errors.
+      relevance: Handles matching empty subtrees (`true`) and mismatched missing children (`false`) before reading `a.val` and `b.val`.
+    - title: Paired Preorder Tree Recursion
+      summary: Advances two tree cursors in lockstep through left and right children while combining boolean results with `&&`.
+      relevance: Verifies `a.val === b.val` at the current node pair and requires both `left` and `right` subtrees to match in `isSameTree(a, b)`.
   guidance: independent
   checks:
     - {type: functionExists, name: isSameTree}
@@ -35,13 +42,21 @@ challenge:
     - {type: functionReturns, name: demoSame, args: [], value: [true, false, true]}
   hints:
     - level: 1
-      message: Both null means equal; exactly one null means unequal.
+      message: >-
+        `isSameTree(a, b)` decides whether two binary trees have identical branching shapes and node `val`s everywhere. Two `null` trees match (`true`), whereas one `null` and one non-null node never match (`false`).
     - level: 2
-      message: Compare values, then recurse on left and right.
+      message: >-
+        Recurse in lockstep on both `a` and `b` after handling the null base cases first so `a.val` and `b.val` are safe to read. Once root values match, combine `isSameTree(a.left, b.left)` and `isSameTree(a.right, b.right)` with `&&`.
     - level: 3
-      message: "return a.val === b.val && isSameTree(a.left, b.left) && isSameTree(a.right, b.right)"
+      message: |
+        1. If `!a && !b`, return `true`.
+        2. If `!a || !b`, return `false`.
+        3. Return `a.val === b.val && isSameTree(a.left, b.left) && isSameTree(a.right, b.right)`.
     - level: 4
       message: |
+        Checking `!a && !b` before `!a || !b` cleanly separates matching empty leaves from structural mismatches before dereferencing `.val`, and short-circuiting `&&` stops as soon as any value or child differs. Time complexity is `O(min(|a|, |b|))` and recursion stack space is `O(min(h_a, h_b))`.
+
+        ```js
         function isSameTree(a, b) {
           if (!a && !b) return true;
           if (!a || !b) return false;
@@ -54,6 +69,7 @@ challenge:
           const t3 = { val: 1, left: { val: 2, left: null, right: null }, right: null };
           return [isSameTree(t1, t2), isSameTree(t1, t3), isSameTree(null, null)];
         }
+        ```
   reward: {xp: 35}
   requiresRun: false
   runtime: &workerRuntime

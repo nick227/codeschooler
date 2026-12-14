@@ -25,6 +25,13 @@ challenge:
       return generateParenthesis(n).slice().sort();
     }
   skills: [javascript.algorithms_backtracking, javascript.strings, javascript.functions]
+  references:
+    - title: Open/Close Count State (`opens`, `closes`)
+      summary: Tracks how many `'('` and `')'` characters have been placed so far in the partial string instead of validating strings at the end.
+      relevance: Prunes every invalid prefix before it is built, recording a valid string only when `path.length === n * 2`.
+    - title: Prefix Balance Guards (`opens < n` & `closes < opens`)
+      summary: Allows appending `'('` while `opens < n` and appending `')'` only while `closes < opens` so unmatched closing brackets never occur.
+      relevance: Branching on both guards in `dfs(path, opens, closes)` generates every well-formed combination of `n` pairs exactly once.
   guidance: independent
   checks:
     - {type: functionExists, name: generateParenthesis}
@@ -34,13 +41,21 @@ challenge:
     - {type: functionReturns, name: sortedParens, args: [3], value: ["((()))", "(()())", "(())()", "()(())", "()()()"]}
   hints:
     - level: 1
-      message: Track how many opens and closes you have placed.
+      message: "In `generateParenthesis(n)`, every valid string has length `2 * n` with equal `'('` and `')'` counts and never more `')'` than `'('` in any prefix. Keep `sortedParens(n)` intact for grading."
     - level: 2
-      message: You may add "(" while opens < n.
+      message: "Generating all `2^(2n)` bracket strings and filtering wastes time on invalid prefixes. Backtrack with `dfs(path, opens, closes)`, adding `'('` only when `opens < n` and `')'` only when `closes < opens`."
     - level: 3
-      message: You may add ")" while closes < opens.
+      message: |
+        1. Create `out = []` and define `dfs(path, opens, closes)`:
+           - If `path.length === n * 2`, push `path` to `out` and return.
+           - If `opens < n`, recurse `dfs(path + "(", opens + 1, closes)`.
+           - If `closes < opens`, recurse `dfs(path + ")", opens, closes + 1)`.
+        2. Call `dfs("", 0, 0)`, return `out`, and keep `sortedParens(n)` intact.
     - level: 4
       message: |
+        Enforcing `opens < n` and `closes < opens` at each step ensures every prefix stays balanced and every leaf of length `2 * n` is automatically valid, generating each combination exactly once without post-filtering (and returning `[""]` for `n = 0`). The number of valid strings is the `n`-th Catalan number `C_n ~ 4^n / (n^(3/2) * sqrt(pi))`, so time complexity is `O(C_n * n)` and recursion stack space is `O(n)` (excluding the output list).
+
+        ```js
         function generateParenthesis(n) {
           const out = [];
           function dfs(path, opens, closes) {
@@ -58,6 +73,7 @@ challenge:
         function sortedParens(n) {
           return generateParenthesis(n).slice().sort();
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

@@ -60,6 +60,16 @@ challenge:
       return out;
     }
   skills: [javascript.linked_lists, javascript.algorithms_two_pointers, javascript.functions]
+  references:
+    - title: "Sentinel Dummy Head (`{ val: 0, next: head }`)"
+      summary: Places a dummy node before `head` and returns `dummy.next` so deleting the original head node uses the exact same relinking logic as any interior node.
+      relevance: Handle cases where `n` equals the list length (such as `demoRemoveHead()`) without special-casing `head = head.next`.
+    - title: "(n + 1)-Step Lead/Trail Pointer Gap"
+      summary: Advances `lead` `n + 1` steps ahead of `trail` from `dummy`, then steps both forward together until `lead` becomes `null`.
+      relevance: Position `trail` exactly one node before the target node in a single pass over the list.
+    - title: Predecessor Bypass (`trail.next = trail.next.next`)
+      summary: Unlinks the target node by pointing its predecessor's `next` reference directly to `trail.next.next`.
+      relevance: Remove the `n`th node from the end in `O(1)` extra space once the two-pointer loop terminates.
   guidance: independent
   checks:
     - {type: functionExists, name: removeNthFromEnd}
@@ -70,15 +80,21 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Create dummy = { val: 0, next: head }. Set lead = dummy and trail = dummy.
+        `removeNthFromEnd(head, n)` deletes the `n`th node from the end of a singly linked list and returns the resulting head. Deleting the original first node (`n` equal to list length) is a key edge case.
     - level: 2
       message: >-
-        Advance lead n + 1 times so the gap between lead and trail is n nodes.
+        Attach a sentinel `dummy` node before `head` so head deletion uses the same `trail.next = trail.next.next` unlink as any middle node. Advance `lead` by `n + 1` steps ahead of `trail` from `dummy`, then walk both together until `lead` hits `null`.
     - level: 3
-      message: >-
-        Walk both until lead is null, then trail.next = trail.next.next. Return dummy.next.
+      message: |
+        1. Set `dummy = { val: 0, next: head }`, `lead = dummy`, and `trail = dummy`.
+        2. Advance `lead = lead.next` for `n + 1` iterations.
+        3. While `lead` is non-null, advance both `lead` and `trail` one step.
+        4. Bypass the target via `trail.next = trail.next.next` and return `dummy.next`.
     - level: 4
       message: |
+        Keeping an `(n + 1)`-node gap between `lead` and `trail` places `trail` directly before the target node the instant `lead` reaches `null`, accomplishing deletion in one pass. The `dummy` sentinel ensures `trail` still has a predecessor even when removing the head node (`demoRemoveHead()`). Time complexity is `O(L)` for list length `L` and extra space is `O(1)`.
+
+        ```js
         function removeNthFromEnd(head, n) {
           const dummy = { val: 0, next: head };
           let lead = dummy;
@@ -118,6 +134,7 @@ challenge:
           }
           return out;
         }
+        ```
   reward: {xp: 50}
   requiresRun: false
   runtime: &workerRuntime

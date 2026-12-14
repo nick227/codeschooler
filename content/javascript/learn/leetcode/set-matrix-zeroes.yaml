@@ -36,6 +36,13 @@ challenge:
       // Mark rows/cols, then zero; return matrix
     }
   skills: [javascript.arrays, javascript.functions]
+  references:
+    - title: In-Place First-Row / First-Column Marker Compression
+      summary: Reuses `matrix[r][0]` and `matrix[0][c]` as row and column zero flags for interior cells after saving two booleans for row 0 and column 0.
+      relevance: Eliminates `O(m + n)` auxiliary `zeroRow` and `zeroCol` arrays so `setZeroes(matrix)` runs in `O(1)` extra space.
+    - title: Two-Pass Mark-Then-Zero Separation
+      summary: Records every row and column needing clearing during an initial scan before writing any new `0`s in a second pass.
+      relevance: Prevents newly zeroed entries in `matrix` from cascading into false row or column clears during traversal.
   guidance: independent
   checks:
     - {type: functionExists, name: setZeroes}
@@ -44,15 +51,21 @@ challenge:
   hints:
     - level: 1
       message: >-
-        First decide how you will remember which rows and columns must become zero.
+        `setZeroes(matrix)` must mutate `matrix` in place and return it with every row and column containing an original `0` cleared. Writing zeros during the discovery pass causes cascading false clears across later cells.
     - level: 2
       message: >-
-        Easy path: boolean arrays zeroRow/zeroCol. Scan once to mark, scan again to write zeros.
+        Separate discovery from mutation using two boolean arrays `zeroRow` and `zeroCol` so newly written `0`s never trigger extra clears. First record every row and column index with a `0`, then clear matching cells in a second pass (an `O(1)`-space follow-up reuses row 0 and col 0 as markers).
     - level: 3
-      message: >-
-        Constant-space path: reuse first row/col as markers; handle them last with saved flags.
+      message: |
+        1. Initialize `rows = matrix.length`, `cols = matrix[0].length`, `zeroRow` (size `rows`, `false`), and `zeroCol` (size `cols`, `false`).
+        2. First nested loop over `(r, c)`: when `matrix[r][c] === 0`, mark `zeroRow[r] = true` and `zeroCol[c] = true`.
+        3. Second nested loop over `(r, c)`: if `zeroRow[r] || zeroCol[c]`, set `matrix[r][c] = 0`.
+        4. Return `matrix`.
     - level: 4
       message: |
+        Separating the scan into marking and writing phases guarantees that only original `0` locations decide which rows and columns are cleared, avoiding false cascades even when multiple zeros share a row or column. Mutating cells in place and returning `matrix` satisfies the contract in `O(m * n)` time and `O(m + n)` auxiliary space for `zeroRow` and `zeroCol`.
+
+        ```js
         function setZeroes(matrix) {
           const rows = matrix.length;
           const cols = matrix[0].length;
@@ -73,6 +86,7 @@ challenge:
           }
           return matrix;
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

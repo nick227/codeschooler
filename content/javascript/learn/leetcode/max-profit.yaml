@@ -33,6 +33,16 @@ challenge:
       // Running min buy price + best sell profit
     }
   skills: [javascript.algorithms_greedy, javascript.arrays, javascript.functions]
+  references:
+    - title: Running Minimum Buy Price (`minPrice`)
+      summary: Track the lowest price seen so far (`minPrice = Math.min(minPrice, price)`) as you scan `prices` left to right.
+      relevance: Guarantees every candidate buy precedes the current sell day in `maxProfit(prices)` in `O(N)` time and `O(1)` space.
+    - title: Sell-Today Profit Check (`price - minPrice`)
+      summary: Evaluate `best = Math.max(best, price - minPrice)` against the prior minimum before updating `minPrice` for future days.
+      relevance: Finds the single best buy-then-sell spread in one pass without nested `O(N^2)` day-pair loops.
+    - title: Zero-Profit Floor (`best = 0`)
+      summary: Initialize `best = 0` and `minPrice = Infinity` so unprofitable days never drive the answer below `0`.
+      relevance: Ensures decreasing prices like `[7, 6, 4, 3, 1]` and single-day arrays `[1]` return `0`.
   guidance: independent
   checks:
     - {type: functionExists, name: maxProfit}
@@ -43,15 +53,27 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Initialize minPrice to Infinity (or prices[0]) and best to 0.
+        `maxProfit(prices)` chooses one day to buy and a strictly later day to
+        sell to maximize profit. If prices only fall (e.g., `[7, 6, 4, 3, 1]`)
+        or `prices` has one day, you cannot short-sell and must return `0`.
     - level: 2
       message: >-
-        For each price, consider selling today: best = Math.max(best, price - minPrice).
+        Scan `prices` once tracking `minPrice = Infinity` and `best = 0`. At
+        each `price`, update `best = Math.max(best, price - minPrice)` first so
+        buys always precede sells, then update
+        `minPrice = Math.min(minPrice, price)`.
     - level: 3
-      message: >-
-        Then minPrice = Math.min(minPrice, price) before the next day.
+      message: |
+        1. Initialize `let minPrice = Infinity` and `let best = 0`.
+        2. Loop `for (const price of prices)`:
+           - Update `best = Math.max(best, price - minPrice)`.
+           - Update `minPrice = Math.min(minPrice, price)`.
+        3. Return `best`.
     - level: 4
       message: |
+        On any sell day, the highest profit comes from buying at the minimum price seen on earlier days, so tracking `minPrice` on the fly avoids nested `O(n^2)` day-pair loops. Initializing `best = 0` and `minPrice = Infinity` guarantees non-increasing arrays like `[7, 6, 4, 3, 1]` and single-day inputs return `0` without negative profits. This greedy pass runs in `O(n)` time and `O(1)` space.
+
+        ```js
         function maxProfit(prices) {
           let minPrice = Infinity;
           let best = 0;
@@ -61,6 +83,7 @@ challenge:
           }
           return best;
         }
+        ```
   reward: {xp: 40}
   requiresRun: false
   runtime: &workerRuntime

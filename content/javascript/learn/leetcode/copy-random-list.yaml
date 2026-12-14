@@ -61,6 +61,16 @@ challenge:
       return out;
     }
   skills: [javascript.linked_lists, javascript.maps, javascript.functions]
+  references:
+    - title: Two-Pass Original-to-Clone Map (`new Map()`)
+      summary: 'Separates node allocation from pointer wiring so forward or backward `random` targets already exist in the `Map` before linking.'
+      relevance: 'Pass 1 maps every node `node -> { val: node.val, next: null, random: null }`, and Pass 2 wires `next` and `random` via `map.get(...)`.'
+    - title: Null-Safe Pointer Wiring
+      summary: Guards `node.next` and `node.random` lookups against `null` instead of dereferencing missing nodes.
+      relevance: 'Assigns `clone.next = node.next ? map.get(node.next) : null` and `clone.random = node.random ? map.get(node.random) : null`, returning `null` when `!head`.'
+    - title: Deep Identity Independence
+      summary: Ensures every `next` and `random` link on the copied list points to cloned nodes rather than original list nodes.
+      relevance: Satisfies `demoCopy()`'s identity checks (`cloned !== orig` and `cloned.random !== orig.random`) by returning `map.get(head)`.
   guidance: independent
   checks:
     - {type: functionExists, name: copyRandomList}
@@ -69,16 +79,20 @@ challenge:
     - {type: functionReturns, name: demoCopy, args: [], value: [[7, null, true], [13, 7, false], [11, 13, false]]}
   hints:
     - level: 1
-      message: >-
-        If !head return null. Create const map = new Map().
+      message: "In `copyRandomList(head)`, every node must become a new `{ val, next, random }` object with `next` and `random` wired only to clones or `null`. Return `null` when `!head`, and keep `demoCopy()` intact."
     - level: 2
-      message: >-
-        First pass: for each node, map.set(node, { val: node.val, next: null, random: null }).
+      message: "Wiring `random` in one pass fails when `random` points forward or cycles back to an uncreated node. Use a two-pass `Map` from original to clone: allocate every clone first, then resolve `next` and `random` via `map.get(...)`."
     - level: 3
-      message: >-
-        Second pass: clone.next = map.get(node.next) || null; same for random. Return map.get(head).
+      message: |
+        1. If `!head`, return `null`; create `map = new Map()`.
+        2. Pass 1 (`node = head` to `null`): call `map.set(node, { val: node.val, next: null, random: null })`.
+        3. Pass 2 (`node = head` to `null`): let `clone = map.get(node)`, set `clone.next = node.next ? map.get(node.next) : null` and `clone.random = node.random ? map.get(node.random) : null`.
+        4. Return `map.get(head)` and keep `demoCopy()` unchanged.
     - level: 4
       message: |
+        Allocating every cloned node in Pass 1 guarantees that any `node.next` or `node.random` target already exists in `map` during Pass 2, even for forward jumps, backward links, or self-cycles. Guarding `!head`, `node.next`, and `node.random` prevents null-dereference errors and guarantees `demoCopy()` sees zero shared references with original nodes. Time complexity is `O(n)` across two linear passes and space complexity is `O(n)` for `map`.
+
+        ```js
         function copyRandomList(head) {
           if (!head) return null;
           const map = new Map();
@@ -122,6 +136,7 @@ challenge:
           }
           return out;
         }
+        ```
   reward: {xp: 60}
   requiresRun: false
   runtime: &workerRuntime

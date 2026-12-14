@@ -15,6 +15,7 @@ import {
   loadAllLeetCodeProblems,
   loadAllQuizSets,
 } from './loader'
+import { challengeToRevisionConfig } from './revisionConfig'
 
 export class YamlContentRepository implements ContentRepository {
   private skillsCache: Skill[] | null = null
@@ -53,13 +54,7 @@ export class YamlContentRepository implements ContentRepository {
             instruction: c.instruction,
             starterCode: c.starterCode,
             solution: (c as any).solution,
-            config: {
-              checks: c.checks,
-              hints: c.hints,
-              guidance: c.guidance,
-              reward: c.reward,
-              evidence: c.evidence,
-            },
+            config: challengeToRevisionConfig(c),
             difficulty: 'beginner',
           }
           items.push(item)
@@ -93,12 +88,7 @@ export class YamlContentRepository implements ContentRepository {
           instruction: c.instruction,
           starterCode: c.starterCode,
           solution: (c as any).solution,
-          config: {
-            checks: c.checks,
-            hints: c.hints,
-            guidance: c.guidance,
-            reward: c.reward,
-          },
+          config: challengeToRevisionConfig(c),
           difficulty: 'intermediate',
         }
         items.push(item)
@@ -130,12 +120,7 @@ export class YamlContentRepository implements ContentRepository {
         instruction: c.instruction,
         starterCode: c.starterCode,
         solution: (c as any).solution,
-        config: {
-          checks: c.checks,
-          hints: c.hints,
-          guidance: c.guidance,
-          reward: c.reward,
-        },
+        config: challengeToRevisionConfig(c),
         difficulty: 'intermediate',
       }
       items.push(item)

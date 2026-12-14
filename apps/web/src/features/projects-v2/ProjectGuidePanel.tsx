@@ -1,4 +1,5 @@
-import { Fragment, useState } from 'react'
+import { useState } from 'react'
+import { InlineCodeText } from '../../components/InlineCodeText'
 import { projectTabKeys } from './projectTabKeys'
 import type { ProjectWorkspaceController } from './useProjectWorkspaceController'
 
@@ -6,14 +7,27 @@ type GuideTab = 'milestone' | 'hints' | 'overview'
 
 /** Preserve authored prose; make exact existing VFS references actionable. */
 export function RichText({ text, paths = [], onOpen }: { text: string; paths?: string[]; onOpen?: (path: string) => void }) {
-  return <>{text.split(/(`[^`]+`)/g).map((part, index) => {
-    if (!part.startsWith('`') || !part.endsWith('`') || part.length < 3) return <Fragment key={index}>{part}</Fragment>
-    const label = part.slice(1, -1)
-    const path = label.startsWith('/') ? label : `/${label}`
-    return paths.includes(path) && onOpen
-      ? <button key={index} type="button" className="project-inline-file" onClick={() => onOpen(path)} title={`Open ${path}`}><code>{label}</code></button>
-      : <code key={index}>{label}</code>
-  })}</>
+  return (
+    <InlineCodeText
+      text={text}
+      renderCode={(label, index) => {
+        const path = label.startsWith('/') ? label : `/${label}`
+        return paths.includes(path) && onOpen ? (
+          <button
+            key={index}
+            type="button"
+            className="project-inline-file"
+            onClick={() => onOpen(path)}
+            title={`Open ${path}`}
+          >
+            <code>{label}</code>
+          </button>
+        ) : (
+          <code key={index}>{label}</code>
+        )
+      }}
+    />
+  )
 }
 
 export function ProjectGuidePanel({ controller, onOpen }: { controller: ProjectWorkspaceController; onOpen: (path: string) => void }) {

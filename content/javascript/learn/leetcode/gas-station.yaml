@@ -34,6 +34,13 @@ challenge:
       // Total check + reset start after tank goes negative
     }
   skills: [javascript.algorithms_greedy, javascript.arrays, javascript.functions]
+  references:
+    - title: Global Feasibility Sum (`total += gas[i] - cost[i]`)
+      summary: Accumulates net fuel across all stations; a circular tour is possible if and only if the total net fuel is non-negative.
+      relevance: Return `-1` whenever `total < 0` after the single pass, eliminating impossible circuits in `O(N)` time.
+    - title: Prefix Deficit Start Reset (`tank < 0` -> `start = i + 1`)
+      summary: Tracks current `tank` from the candidate `start`; if `tank` drops below `0` at station `i`, no station in `[start..i]` can reach `i + 1`.
+      relevance: Reset `start = i + 1` and `tank = 0` whenever `tank < 0`, landing on the unique valid starting index whenever `total >= 0`.
   guidance: independent
   checks:
     - {type: functionExists, name: canCompleteCircuit}
@@ -42,16 +49,21 @@ challenge:
     - {type: functionReturns, name: canCompleteCircuit, args: [[5], [4]], value: 0}
   hints:
     - level: 1
-      message: >-
-        First compute total gas - total cost; if negative return -1.
+      message: "In `canCompleteCircuit(gas, cost)`, each step from `i` gains `gas[i] - cost[i]` net fuel around a circular loop. When a valid starting station exists, it is unique; otherwise return `-1`."
     - level: 2
-      message: >-
-        Walk i from 0..n-1 updating tank += gas[i] - cost[i].
+      message: "Simulating every candidate start takes `O(n^2)`. Track both `total` and running `tank` in one pass: whenever `tank < 0`, no index in `[start..i]` can succeed, so reset `start = i + 1` and `tank = 0`, then check `total < 0`."
     - level: 3
-      message: >-
-        When tank < 0, set start = i + 1 and tank = 0.
+      message: |
+        1. Initialize `total = 0`, `tank = 0`, and `start = 0`.
+        2. Loop `i` from `0` to `gas.length - 1`:
+           - Compute `diff = gas[i] - cost[i]` and add it to both `total` and `tank`.
+           - If `tank < 0`, set `start = i + 1` and `tank = 0`.
+        3. Return `total < 0 ? -1 : start`.
     - level: 4
       message: |
+        If starting at `start` leaves non-negative `tank` up to `i - 1` and drops below `0` at `i`, any intermediate station `m` in `[start..i]` started with non-negative surplus up to `m`, so starting fresh at `m` with `0` fuel would also run negative by `i`. Therefore the first station after the failure (`i + 1`) is the only viable candidate, and as long as `total >= 0`, the remaining surplus from `start..n - 1` covers the deficit accumulated before `start` (including single-station inputs like `[5], [4]`). Time complexity is `O(n)` and space complexity is `O(1)`.
+
+        ```js
         function canCompleteCircuit(gas, cost) {
           let total = 0;
           let tank = 0;
@@ -67,6 +79,7 @@ challenge:
           }
           return total < 0 ? -1 : start;
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

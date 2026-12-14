@@ -28,6 +28,16 @@ lessons:
             }
           }
         skills: [javascript.closures, javascript.functions, javascript.variables]
+        references:
+          - title: Block Scope with `const` & `let`
+            summary: Declarations made with `const` or `let` inside `{ ... }` exist only within that block and do not leak outward.
+            relevance: Recognize that `const label = "inside"` inside `if (true)` creates a separate inner binding rather than overwriting the outer `label`.
+          - title: Variable Shadowing in Inner Scopes
+            summary: Declaring a variable with the same name in an inner block hides the outer binding for all references within that block.
+            relevance: Remove or rename the inner `const label` so `return label` resolves to `"outside"` instead of the shadowed `"inside"`.
+          - title: Lexical Scope Chain Lookup
+            summary: When a block does not declare a referenced identifier, JavaScript walks outward to enclosing scopes to find its binding.
+            relevance: Leaving only the outer `const label = "outside"` lets the `if` block read and return that outer value naturally.
         level: 5
         difficultyScore: 30
         tags: [scope, shadowing]
@@ -37,19 +47,39 @@ lessons:
           - {type: functionReturns, name: outerLabel, args: [], value: "outside"}
         hints:
           - level: 1
-            message: The inner const label hides the outer one in that block.
+            message: >-
+              `outerLabel()` declares `label = "outside"` at the function level, then redeclares
+              `const label = "inside"` inside `if (true)`. Because `const` is block-scoped, the
+              inner declaration shadows the outer `label` within that block instead of overwriting
+              it.
           - level: 2
-            message: Return the outer label by not declaring a new inner label.
+            message: >-
+              JavaScript resolves identifiers by walking outward from the innermost scope to
+              enclosing scopes. Removing or renaming the inner `const label` inside `if (true)` lets
+              `return label;` find the outer `"outside"` binding without renaming variables.
           - level: 3
-            message: Delete the inner const label line, or return before it.
+            message: |
+              Keep the outer `label` binding and remove the shadowing declaration inside `if (true)`:
+              ```js
+              function outerLabel() {
+                const label = "outside";
+                if (true) {
+                  // return the outer binding directly
+                }
+              }
+              ```
           - level: 4
             message: |
+              Removing `const label = "inside"` eliminates the block-scoped variable that shadowed the outer `label`. When `return label;` executes inside `if (true)`, JavaScript walks up the lexical scope chain, finds `const label = "outside"`, and returns `"outside"`.
+
+              ```js
               function outerLabel() {
                 const label = "outside";
                 if (true) {
                   return label;
                 }
               }
+              ```
         reward: {xp: 30}
         requiresRun: false
         runtime: &workerRuntime
@@ -108,6 +138,13 @@ lessons:
             return addFive(3);
           }
         skills: [javascript.closures, javascript.functions, javascript.arithmetic]
+        references:
+          - title: Returning a Function Value
+            summary: Higher-order functions can return a newly created `function (x) { ... }` or arrow function instead of an immediate number.
+            relevance: Return a function from `makeAdder(n)` rather than calling it inside `makeAdder`, so `addFive = makeAdder(5)` receives a callable adder.
+          - title: Lexical Closure Over Outer Parameters (`n`)
+            summary: An inner function retains access to parameters and locals of its enclosing function even after the outer call returns.
+            relevance: Reference `n` inside the returned `(x) => n + x` function so `addFive(3)` remembers `n = 5` and returns `8`.
         level: 5
         difficultyScore: 40
         tags: [closures]
@@ -118,13 +155,30 @@ lessons:
           - {type: functionReturns, name: demoAdd, args: [], value: 8}
         hints:
           - level: 1
-            message: Return an inner function; do not call it yet.
+            message: >-
+              `makeAdder(n)` is a function factory: `demoAdd()` calls `makeAdder(5)` to create
+              `addFive`, then calls `addFive(3)` expecting `8`. Instead of returning a number right
+              away, `makeAdder` must return a new function that remembers `n`.
           - level: 2
-            message: The inner function receives x and uses n from the outer scope.
+            message: >-
+              An inner function returned from `makeAdder(n)` forms a closure over `n`, keeping it
+              accessible even after `makeAdder` returns. Have that inner function accept `x` and
+              return `n + x`, leaving `demoAdd()` untouched.
           - level: 3
-            message: "return function (x) { return n + x; };"
+            message: |
+              Return an anonymous function from `makeAdder(n)` that accepts `x` and adds `n`:
+              ```js
+              function makeAdder(n) {
+                return function (x) {
+                  return ___ + ___;
+                };
+              }
+              ```
           - level: 4
             message: |
+              `makeAdder(n)` returns a newly created inner function whose lexical closure captures `n`. When `demoAdd()` stores `makeAdder(5)` in `addFive` and invokes `addFive(3)`, the inner function adds the remembered `n` (`5`) to `x` (`3`) and returns `8`.
+
+              ```js
               function makeAdder(n) {
                 return function (x) {
                   return n + x;
@@ -135,6 +189,7 @@ lessons:
                 const addFive = makeAdder(5);
                 return addFive(3);
               }
+              ```
         reward: {xp: 40}
         requiresRun: false
         runtime: *workerRuntime
@@ -190,6 +245,16 @@ lessons:
             return [next(), next(), next()];
           }
         skills: [javascript.closures, javascript.functions, javascript.variables]
+        references:
+          - title: Persistent Private State (`let count = 0`)
+            summary: Declaring a `let` binding in an outer factory function preserves that variable across repeated invocations of the returned inner function.
+            relevance: Place `let count = 0` inside `makeCounter()` rather than inside the returned function so it does not reset to `0` on each `next()` call.
+          - title: Mutating Captured Bindings (`count += 1`)
+            summary: Closures capture live variable bindings rather than static snapshots, allowing inner functions to update and read the latest value.
+            relevance: Increment `count` and return it on every call so `[next(), next(), next()]` yields `[1, 2, 3]`.
+          - title: Per-Invocation State Isolation
+            summary: Each call to a factory function creates a fresh lexical environment with its own independent state variable.
+            relevance: Calling `makeCounter()` gives `firstThree()` an isolated counter starting at `1`.
         level: 5
         difficultyScore: 45
         tags: [closures, state]
@@ -200,13 +265,32 @@ lessons:
           - {type: functionReturns, name: firstThree, args: [], value: [1, 2, 3]}
         hints:
           - level: 1
-            message: Keep a count variable outside the returned function.
+            message: >-
+              `makeCounter()` must return a function that yields `1`, `2`, `3` across repeated calls
+              in `firstThree()`. If the counter variable lived inside the inner function, it would
+              reset to its starting value on every call instead of advancing.
           - level: 2
-            message: Increment count each time the inner function runs.
+            message: >-
+              Declare `let count = 0;` in `makeCounter()` outside the returned function so the
+              closure captures a live binding rather than a snapshot. Each call to the inner
+              function increments `count` with `count += 1` and returns the updated value.
           - level: 3
-            message: "let count = 0; return function () { count += 1; return count; };"
+            message: |
+              Initialize `count` in `makeCounter()` and update it inside the returned function:
+              ```js
+              function makeCounter() {
+                let count = ___;
+                return function () {
+                  count += ___;
+                  return ___;
+                };
+              }
+              ```
           - level: 4
             message: |
+              Declaring `let count = 0` inside `makeCounter()` creates private per-counter state preserved across calls via closure. Each invocation of `next()` in `firstThree()` mutates that captured `count` binding (`1`, `2`, `3`) and returns `[1, 2, 3]`.
+
+              ```js
               function makeCounter() {
                 let count = 0;
                 return function () {
@@ -219,6 +303,7 @@ lessons:
                 const next = makeCounter();
                 return [next(), next(), next()];
               }
+              ```
         reward: {xp: 45}
         requiresRun: false
         runtime: *workerRuntime
@@ -285,6 +370,13 @@ lessons:
             return [double(5), triple(4)];
           }
         skills: [javascript.closures, javascript.functions, javascript.arithmetic]
+        references:
+          - title: Function Factory Pattern (`makeMultiplier(factor)`)
+            summary: A factory function accepts configuration arguments and returns a specialized inner function tailored to those arguments.
+            relevance: Return `function (n) { return n * factor; }` so callers can construct reusable multipliers like `double` and `triple`.
+          - title: Per-Call Closure Isolation
+            summary: Separate calls to the outer function bind distinct lexical environments that never interfere with one another.
+            relevance: Ensure `makeMultiplier(2)` and `makeMultiplier(3)` keep independent `factor` values so `[double(5), triple(4)]` returns `[10, 12]`.
         level: 6
         difficultyScore: 35
         tags: [closures]
@@ -295,13 +387,32 @@ lessons:
           - {type: functionReturns, name: demoMultiplier, args: [], value: [10, 12]}
         hints:
           - level: 1
-            message: Return an inner function that closes over factor.
+            message: >-
+              `demoMultiplier()` calls `makeMultiplier(2)` and `makeMultiplier(3)` to build
+              `double` and `triple`, then evaluates `[double(5), triple(4)]`. Each returned
+              function must remember its own `factor` independently rather than sharing or ignoring
+              it.
           - level: 2
-            message: "return (n) => n * factor;"
+            message: >-
+              Each call to `makeMultiplier(factor)` creates a separate lexical environment, so
+              closures from `makeMultiplier(2)` and `makeMultiplier(3)` never interfere. Return an
+              inner function taking `n` that computes `n * factor`, leaving `demoMultiplier()` as
+              written.
           - level: 3
-            message: Each call to makeMultiplier gets its own factor.
+            message: |
+              Return an inner function that closes over `factor` and multiplies its parameter `n`:
+              ```js
+              function makeMultiplier(factor) {
+                return function (n) {
+                  return ___ * ___;
+                };
+              }
+              ```
           - level: 4
             message: |
+              Each call to `makeMultiplier(factor)` binds its own `factor` in a dedicated closure (`2` for `double`, `3` for `triple`). When `demoMultiplier()` invokes `double(5)` and `triple(4)`, each inner function multiplies its argument by its captured `factor` to return `[10, 12]`.
+
+              ```js
               function makeMultiplier(factor) {
                 return function (n) {
                   return n * factor;
@@ -313,6 +424,7 @@ lessons:
                 const triple = makeMultiplier(3);
                 return [double(5), triple(4)];
               }
+              ```
         reward: {xp: 35}
         requiresRun: false
         runtime: *workerRuntime
@@ -374,6 +486,13 @@ lessons:
             return [hi("Ada"), hi("Lin")];
           }
         skills: [javascript.closures, javascript.strings, javascript.functions]
+        references:
+          - title: Capturing String Parameters via Closure (`greeting`)
+            summary: An inner function closes over string parameters from its enclosing scope and reuses them on every subsequent call.
+            relevance: Use the `greeting` parameter inside the returned function rather than hardcoding `"Hi"` or `"Hello"`.
+          - title: Combining Outer & Inner Parameters (`greeting + ", " + name`)
+            summary: A closure can combine state captured at creation time with new arguments passed at call time.
+            relevance: Format `greeting + ", " + name` (or `` `${greeting}, ${name}` ``) when `hi("Ada")` and `hi("Lin")` are invoked.
         level: 6
         difficultyScore: 30
         tags: [closures]
@@ -384,13 +503,30 @@ lessons:
           - {type: functionReturns, name: demoGreeter, args: [], value: ["Hi, Ada", "Hi, Lin"]}
         hints:
           - level: 1
-            message: Close over greeting in the returned function.
+            message: >-
+              `makeGreeter(greeting)` builds a reusable formatter function that accepts `name` and
+              joins the captured `greeting` with `name`. In `demoGreeter()`, `makeGreeter("Hi")`
+              produces `hi`, which formats `"Ada"` and `"Lin"` as `"Hi, Ada"` and `"Hi, Lin"`.
           - level: 2
-            message: 'Return greeting + ", " + name'
+            message: >-
+              Return an inner function taking `name` that closes over `greeting` instead of
+              hardcoding `"Hi"` or `"Hello"`. Concatenate `greeting + ", " + name` (including the
+              comma and space) so any greeting works on every invocation.
           - level: 3
-            message: Do not hardcode "Hi" inside the inner function.
+            message: |
+              Return a function accepting `name` and join the captured `greeting` with `", "` and `name`:
+              ```js
+              function makeGreeter(greeting) {
+                return function (name) {
+                  return ___ + ", " + ___;
+                };
+              }
+              ```
           - level: 4
             message: |
+              The inner function retains access to `greeting` after `makeGreeter("Hi")` returns and combines it with each call-time `name` argument. Calling `hi("Ada")` and `hi("Lin")` in `demoGreeter()` therefore evaluates to `["Hi, Ada", "Hi, Lin"]`.
+
+              ```js
               function makeGreeter(greeting) {
                 return function (name) {
                   return greeting + ", " + name;
@@ -401,6 +537,7 @@ lessons:
                 const hi = makeGreeter("Hi");
                 return [hi("Ada"), hi("Lin")];
               }
+              ```
         reward: {xp: 30}
         requiresRun: false
         runtime: *workerRuntime
@@ -462,6 +599,16 @@ lessons:
             return [afterFlip, toggle.get()];
           }
         skills: [javascript.closures, javascript.objects, javascript.functions]
+        references:
+          - title: Encapsulating Mutable State (`let on = start`)
+            summary: Storing `let on = start` inside the outer function hides the boolean from direct external access while keeping it alive for inner methods.
+            relevance: Keep `on` private inside `makeToggle(start)` so callers can only read or change it via `get` and `flip`.
+          - title: Exposing Shared Closure Methods (`{ get, flip }`)
+            summary: Multiple functions returned in the same object literal share access to the exact same outer lexical environment.
+            relevance: Have `get()` return `on` and `flip()` mutate `on` so calling `toggle.flip()` updates what `toggle.get()` subsequently returns.
+          - title: Boolean Negation Toggle (`on = !on`)
+            summary: Logical NOT `!` inverts a boolean between `true` and `false` when assigned back to the state variable.
+            relevance: Flip `on` cleanly inside `flip()` so toggling twice from `false` yields `true` then `false`.
         level: 6
         difficultyScore: 40
         tags: [closures, encapsulation]
@@ -472,13 +619,32 @@ lessons:
           - {type: functionReturns, name: demoToggle, args: [], value: [true, false]}
         hints:
           - level: 1
-            message: Keep a local on variable set to start.
+            message: >-
+              `makeToggle(start)` encapsulates a boolean starting at `start` and returns an object
+              `{ get, flip }` instead of a single function. In `demoToggle()`, starting from `false`
+              and calling `flip()` twice must yield `true` first and then `false`.
           - level: 2
-            message: flip should set on = !on.
+            message: >-
+              Store `let on = start;` inside `makeToggle(start)` so callers cannot mutate `on`
+              directly, and return `{ get() { ... }, flip() { ... } }`. Both methods share the same
+              closure binding, so `flip()` negates `on` via `on = !on` and `get()` reads `on`.
           - level: 3
-            message: get should return the current on value.
+            message: |
+              Bind `let on = start;` in `makeToggle(start)` and expose shared closure methods:
+              ```js
+              function makeToggle(start) {
+                let on = start;
+                return {
+                  get() { return ___; },
+                  flip() { on = ___; },
+                };
+              }
+              ```
           - level: 4
             message: |
+              Both `get()` and `flip()` close over the same local `on` variable initialized to `start`. In `demoToggle()`, `makeToggle(false)` starts `on` at `false`, the first `flip()` switches it to `true` (`afterFlip`), and the second `flip()` negates it back to `false`, returning `[true, false]`.
+
+              ```js
               function makeToggle(start) {
                 let on = start;
                 return {
@@ -494,6 +660,7 @@ lessons:
                 toggle.flip();
                 return [afterFlip, toggle.get()];
               }
+              ```
         reward: {xp: 40}
         requiresRun: false
         runtime: *workerRuntime

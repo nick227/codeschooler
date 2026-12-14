@@ -1,6 +1,6 @@
 import type { InterviewQuestion } from '@code-trainer/content-schema'
 import { getChallenge } from '../queries'
-import { toLearnerSafeChallenge, type LearnerSafeChallenge } from '../challengeProjection'
+import { toInterviewSafeChallenge, type InterviewSafeChallenge } from '../challengeProjection'
 import { getInterviewBlueprint, getInterviewContent, type ResolvedInterviewItem } from './content'
 import { seededRandom, shuffle, type InterviewPlan } from './planner'
 import { PERSONAL_SECTION_ID, resolvePlanItem } from './personal'
@@ -8,7 +8,10 @@ import { PERSONAL_SECTION_ID, resolvePlanItem } from './personal'
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, Extract<keyof T, K>> : never
 export type PublicInterviewQuestion = DistributiveOmit<InterviewQuestion, 'answer'>
 
-/** Learner-safe interview item: no answers, explanations, key points, model answers or hints (ADR 0002). */
+/**
+ * Learner-safe interview item: no answers, explanations, key points, model answers,
+ * hints, or Learn study references (ADR 0002).
+ */
 export interface PublicInterviewItem {
   id: string
   revision: number
@@ -19,7 +22,7 @@ export interface PublicInterviewItem {
   interviewer: string
   code?: { language: string; source: string }
   question?: PublicInterviewQuestion
-  challenge?: LearnerSafeChallenge
+  challenge?: InterviewSafeChallenge
   stages?: Array<{ interviewer: string; question: PublicInterviewQuestion }>
   wrapUp?: { interviewer: string }
   clarifications: { clarify: string; example: string; constraints: string }
@@ -80,6 +83,7 @@ export function toPublicInterviewItem(item: ResolvedInterviewItem, seed?: string
   const questionSeed = (suffix: string) => (seed === undefined ? undefined : `${seed}:${item.id}:${suffix}`)
   const defaults = getInterviewContent().conversation.clarifications[item.format]
   const challenge = item.challengeId ? getChallenge(item.challengeId) : undefined
+  const publicChallenge = challenge ? toInterviewSafeChallenge(challenge) : undefined
   return {
     id: item.id,
     revision: item.revision,
@@ -90,7 +94,7 @@ export function toPublicInterviewItem(item: ResolvedInterviewItem, seed?: string
     interviewer: item.interviewer,
     ...(item.code ? { code: item.code } : {}),
     ...(item.question ? { question: publicQuestion(item.question, questionSeed('question')) } : {}),
-    ...(challenge ? { challenge: toLearnerSafeChallenge(challenge) } : {}),
+    ...(publicChallenge ? { challenge: publicChallenge } : {}),
     ...(item.stages ? { stages: item.stages.map((stage, index) => ({ interviewer: stage.interviewer, question: publicQuestion(stage.question, questionSeed(`stage-${index}`)) })) } : {}),
     ...(item.wrapUp ? { wrapUp: { interviewer: item.wrapUp.interviewer } } : {}),
     clarifications: {

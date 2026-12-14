@@ -32,6 +32,16 @@ challenge:
       // 2D LCS DP (rolling row OK)
     }
   skills: [javascript.algorithms_dp, javascript.strings, javascript.functions]
+  references:
+    - title: Zero-Padded 2D Prefix DP Table (`dp[i][j]`)
+      summary: Define `dp[i][j]` as the LCS length of `text1.slice(0, i)` and `text2.slice(0, j)` inside an `(m + 1) x (n + 1)` grid initialized to `0`.
+      relevance: Provides clean zero base cases along row `0` and column `0` for empty prefixes in `longestCommonSubsequence`.
+    - title: Match-Diagonal vs. Skip-One Recurrence
+      summary: Set `dp[i][j] = dp[i - 1][j - 1] + 1` when `text1[i - 1] === text2[j - 1]`, or `Math.max(dp[i - 1][j], dp[i][j - 1])` otherwise.
+      relevance: Allows non-contiguous character deletions in either string while preserving relative character order.
+    - title: Rolling 1D Row Optimization
+      summary: Keep only the previous row `prev` and current row `cur` of length `n + 1` since each cell only reads up, left, and upper-left.
+      relevance: Reduces auxiliary space from `O(m * n)` to `O(n)` while computing the same `dp[m][n]` result.
   guidance: independent
   checks:
     - {type: functionExists, name: longestCommonSubsequence}
@@ -41,15 +51,28 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Create a (m+1) by (n+1) table initialized to 0.
+        `longestCommonSubsequence(text1, text2)` computes the longest ordered
+        character sequence common to both strings (deletions allowed,
+        contiguity not required). Disjoint strings like `"abc"` and `"def"`
+        return `0`.
     - level: 2
       message: >-
-        Loop i=1..m and j=1..n. Equal chars take diagonal+1; else max of up/left.
+        Build a zero-padded `(m + 1) x (n + 1)` table `dp` where `dp[i][j]` is
+        the LCS of prefixes `text1[0..i-1]` and `text2[0..j-1]`. Matching
+        characters take `dp[i - 1][j - 1] + 1`; mismatches take
+        `Math.max(dp[i - 1][j], dp[i][j - 1])`.
     - level: 3
-      message: >-
-        Answer is dp[m][n].
+      message: |
+        1. Set `m = text1.length`, `n = text2.length`, and allocate `(m + 1) x (n + 1)` zero-filled `dp`.
+        2. Loop `i` from `1` to `m` and `j` from `1` to `n`:
+           - If `text1[i - 1] === text2[j - 1]`, set `dp[i][j] = dp[i - 1][j - 1] + 1`.
+           - Else set `dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1])`.
+        3. Return `dp[m][n]`.
     - level: 4
       message: |
+        Padding row `0` and column `0` with zeros cleanly encodes empty-string base cases, and the recurrence either extends a matched character diagonally or drops one character from either prefix. Because skipping characters is allowed, non-contiguous subsequences accumulate across rows and columns until `dp[m][n]` holds the full answer. Filling the grid takes `O(m * n)` time and `O(m * n)` space (reducible to `O(n)` with a rolling row).
+
+        ```js
         function longestCommonSubsequence(text1, text2) {
           const m = text1.length;
           const n = text2.length;
@@ -62,6 +85,7 @@ challenge:
           }
           return dp[m][n];
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

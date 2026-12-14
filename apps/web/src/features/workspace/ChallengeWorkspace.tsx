@@ -43,12 +43,6 @@ export function ChallengeWorkspace({
   const dock = usePaneResize(310, 140, 520, 'y', { storageKey: 'workspace-diagnostics-dock' })
   const [dockCollapsed, setDockCollapsed] = useState(false)
 
-  const reveal = () => {
-    if (window.confirm('Showing the answer ends eligibility for a no-solution award on this attempt. You can still complete the challenge.')) {
-      void controller.requestHint(true)
-    }
-  }
-
   const invalidDiagnostic = state.observation.state === 'invalid' ? state.observation.diagnostic : undefined
 
   return (
@@ -71,7 +65,7 @@ export function ChallengeWorkspace({
           challenge={challenge}
           state={state}
           onHint={() => void controller.requestHint()}
-          onReveal={reveal}
+          onReveal={() => void controller.requestHint(true)}
         />
         <div
           className="workspace-splitter"

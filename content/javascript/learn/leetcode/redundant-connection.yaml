@@ -22,6 +22,16 @@ challenge:
       // Union-Find: return the first edge whose ends share a parent
     }
   skills: [javascript.algorithms_union_find, javascript.graphs, javascript.functions]
+  references:
+    - title: 1-Indexed Disjoint-Set `parent` Array
+      summary: Allocates `parent` for vertices `1..edges.length` with `parent[i] = i` because a tree with one extra edge has `n = edges.length` nodes.
+      relevance: Index directly by 1-based vertex labels from `edges` without off-by-one shifts.
+    - title: Cycle Detection Before Union (`pa === pb`)
+      summary: Calls `find(a)` and `find(b)` on each `[a, b]` edge in order and detects a cycle whenever both endpoints already share a root.
+      relevance: Return `[a, b]` on the first edge whose endpoints have `pa === pb`, which corresponds to the last cycle-forming edge in input order.
+    - title: Path-Compressing `find(x)` & Root Merge
+      summary: Flattens parent pointers during `find(x)` and merges distinct components with `parent[pa] = pb`.
+      relevance: Keep tree-connectivity lookups near `O(1)` amortized while scanning `edges`.
   guidance: independent
   checks:
     - {type: functionExists, name: findRedundantConnection}
@@ -29,13 +39,24 @@ challenge:
     - {type: functionReturns, name: findRedundantConnection, args: [[[1, 2], [2, 3], [3, 4], [1, 4], [1, 5]]], value: [1, 4]}
   hints:
     - level: 1
-      message: Keep a parent array for each node.
+      message: >-
+        In `findRedundantConnection(edges)`, a tree of `n` nodes labeled `1..n` has `n - 1` edges, so adding one extra edge creates `edges.length === n` edges and exactly one cycle. Return the last edge in `edges` that closes that cycle.
     - level: 2
-      message: find(x) walks to the root; union links two roots.
+      message: >-
+        Maintain a `1`-indexed Union-Find `parent` array of length `edges.length + 1` with path-compressing `find(x)`. Process `[a, b]` edges in order: if `find(a) === find(b)`, those endpoints are already connected and `[a, b]` is the redundant edge.
     - level: 3
-      message: If an edge connects two nodes already in the same set, it is redundant.
+      message: |
+        1. Allocate `parent` for indices `0..edges.length` with `parent[i] = i`.
+        2. Define `find(x)` compressing `parent[x] = find(parent[x])` when `parent[x] !== x`.
+        3. For each `[a, b]` in `edges`:
+           - Compute `pa = find(a)` and `pb = find(b)`.
+           - If `pa === pb`, return `[a, b]`; otherwise set `parent[pa] = pb`.
+        4. Return `[]` if no cycle exists.
     - level: 4
       message: |
+        Scanning `edges` in order guarantees the very first edge whose endpoints already share a root is the last edge along the cycle in input order, so removing it restores a valid tree. Using size `edges.length + 1` supports `1`-based vertex labels without index shifts. Time complexity is `O(n * alpha(n))` and space complexity is `O(n)`.
+
+        ```js
         function findRedundantConnection(edges) {
           const parent = [];
           for (let i = 0; i <= edges.length; i++) parent[i] = i;
@@ -51,6 +72,7 @@ challenge:
           }
           return [];
         }
+        ```
   reward: {xp: 60}
   requiresRun: false
   runtime:

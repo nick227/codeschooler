@@ -32,6 +32,16 @@ lessons:
             return [result, trace.slice()];
           }
         skills: [javascript.composition_over_inheritance, javascript.functions, javascript.closures]
+        references:
+          - title: Higher-Order Function Decorator Pattern
+            summary: A higher-order wrapper accepts a function and returns a new function that adds cross-cutting behavior before or after delegating to the original.
+            relevance: '`withLogging(label, fn)` returns a wrapped function that records `label` into `trace` and preserves `fn`''s return value without altering `fn` itself.'
+          - title: 'Variadic Argument Forwarding (`(...args)` -> `fn(...args)`)'
+            summary: Rest parameters collect any number of arguments into an array, and spread syntax passes them all through to the wrapped function.
+            relevance: 'Forwarding `...args` ensures the wrapped `add(2, 3)` call receives both arguments and returns `5`.'
+          - title: Closure Capture of Wrapper Configuration
+            summary: Returning an inner function closes over `label` and `fn` so every future invocation remembers which label to push and which target function to invoke.
+            relevance: 'Closing over `"add"` and `(a, b) => a + b` lets `demoWrap()` call `add(2, 3)` and observe `trace` containing `["add"]`.'
         level: 12
         difficultyScore: 40
         tags: [composition, wrappers]
@@ -42,13 +52,34 @@ lessons:
           - {type: functionReturns, name: demoWrap, args: [], value: [5, ["add"]]}
         hints:
           - level: 1
-            message: Return a function that closes over label and fn.
+            message: >-
+              Implement `withLogging(label, fn)` so it returns a new wrapper function that logs `label`
+              into the shared `trace` array before delegating to `fn` and returning its result.
+              Higher-order decorators add cross-cutting logging without modifying `fn` or using
+              inheritance.
           - level: 2
-            message: Push label onto trace before calling fn.
+            message: >-
+              Return a variadic function `(...args) => { ... }` from `withLogging(label, fn)` that closes
+              over `label` and `fn`. Inside the wrapper, push `label` onto `trace` first, then return
+              `fn(...args)` so any arguments and return value pass through unchanged.
           - level: 3
-            message: "return (...args) => { trace.push(label); return fn(...args); };"
+            message: |
+              Return a wrapper function that logs `label` and forwards all `...args` to `fn`:
+              ```js
+              function withLogging(label, fn) {
+                return (...args) => {
+                  trace.push(___);
+                  return fn(___);
+                };
+              }
+              ```
           - level: 4
             message: |
+              Closing over `label` and `fn` lets the returned `(...args)` wrapper record `"add"` into
+              `trace` on every invocation and forward all arguments to `fn(...args)` while preserving its
+              return value (`5`). `demoWrap()` therefore observes `[5, ["add"]]`.
+
+              ```js
               const trace = [];
 
               function withLogging(label, fn) {
@@ -63,6 +94,7 @@ lessons:
                 const result = add(2, 3);
                 return [result, trace.slice()];
               }
+              ```
         reward: {xp: 40}
         requiresRun: false
         runtime: &workerRuntime
@@ -144,6 +176,16 @@ lessons:
             ];
           }
         skills: [javascript.interfaces_contracts, javascript.objects, javascript.functions]
+        references:
+          - title: 'Null-Safe Object Type Guard (`value && typeof value === "object"`)'
+            summary: In JavaScript `typeof null` evaluates to `"object"`, so runtime object guards must check truthiness (`Boolean(value)`) before accessing properties.
+            relevance: 'Checking `value && typeof value === "object"` prevents a `TypeError` when `demoContract()` calls `isUser(null)`.'
+          - title: 'Runtime Property Contract Validation (`typeof field === "string"`)'
+            summary: Checking `typeof` on each required field enforces both property presence and exact primitive type at module boundaries.
+            relevance: '`isUser` must verify `typeof value.id === "string"` and `typeof value.name === "string"` so `{ id: 1, name: "Ada" }` and `{ id: "u1" }` both return `false`.'
+          - title: Boolean Coercion or Early-Return Guard Clauses
+            summary: Wrapping a short-circuit `&&` chain in `Boolean(...)` or returning `false` on each failed check guarantees a strict boolean return value.
+            relevance: 'Because `null && ...` short-circuits to `null`, `Boolean(...)` or explicit `if (...) return false` ensures `isUser(null)` returns `false` rather than `null`.'
         level: 12
         difficultyScore: 40
         tags: [composition, contracts]
@@ -154,13 +196,37 @@ lessons:
           - {type: functionReturns, name: demoContract, args: [], value: [true, false, false, false]}
         hints:
           - level: 1
-            message: Reject null and non-objects first.
+            message: >-
+              Complete `isUser(value)` as a runtime contract guard that returns `true` only when `value`
+              is a non-null object with string `id` and string `name` properties. Validating input shapes
+              at boundaries catches bad data early and prevents downstream `TypeError`s.
           - level: 2
-            message: Check typeof value.id and value.name are both "string".
+            message: >-
+              Remember that `typeof null === "object"` in JavaScript, so check `value && typeof value ===
+              "object"` first before reading properties. Then verify `typeof value.id === "string"` and
+              `typeof value.name === "string"`, wrapping the chain in `Boolean(...)` (or using early
+              `return false` guards) so `isUser(null)` returns `false` instead of `null`.
           - level: 3
-            message: Missing fields should return false.
+            message: |
+              Guard against `null` and non-objects, then verify both required string fields:
+              ```js
+              function isUser(value) {
+                return Boolean(
+                  value &&
+                  typeof value === "object" &&
+                  typeof value.id === ___ &&
+                  typeof value.name === ___
+                );
+              }
+              ```
           - level: 4
             message: |
+              Testing `value && typeof value === "object"` rejects `null` and primitives safely, while
+              `typeof ... === "string"` rejects numeric IDs like `{ id: 1, name: "Ada" }` and missing
+              fields like `{ id: "u1" }`. Wrapping with `Boolean(...)` guarantees a strict boolean return
+              value, yielding `[true, false, false, false]` in `demoContract()`.
+
+              ```js
               function isUser(value) {
                 return Boolean(
                   value &&
@@ -178,6 +244,7 @@ lessons:
                   isUser(null),
                 ];
               }
+              ```
         reward: {xp: 40}
         requiresRun: false
         runtime: *workerRuntime
@@ -261,6 +328,16 @@ lessons:
             return [store.get(), seen];
           }
         skills: [javascript.state_management, javascript.closures, javascript.functions]
+        references:
+          - title: Encapsulated Observable State Container
+            summary: 'A state store holds a private mutable binding and a list of observer callbacks in a closure, exposing controlled `get`, `set`, and `subscribe` methods.'
+            relevance: '`createStore(initial)` keeps `state` and `listeners` private so observers only fire when `store.set(next)` transitions the value.'
+          - title: 'Write-Then-Notify Ordering in `set(next)`'
+            summary: Updating the internal state variable before iterating over subscribers guarantees listeners receive the new state and observe it if they read `get()`.
+            relevance: '`set(next)` assigns `state = next` first and then calls each listener with `state`, recording `[2, 3]` in `demoStore()`.'
+          - title: 'Subscriber Registration (`listeners.push(listener)`)'
+            summary: Storing callback functions in an array lets multiple independent observers react whenever state changes.
+            relevance: '`subscribe(listener)` appends the callback to `listeners` so `store.set(2)` and `store.set(3)` both invoke the registered observer.'
         level: 12
         difficultyScore: 45
         tags: [composition, state]
@@ -271,13 +348,41 @@ lessons:
           - {type: functionReturns, name: demoStore, args: [], value: [3, [2, 3]]}
         hints:
           - level: 1
-            message: Keep state and a listeners array in the closure.
+            message: >-
+              Build `createStore(initial)` to return `{ get, set, subscribe }` owning a private `state`
+              value initialized to `initial` and notifying all registered listeners whenever `set(next)`
+              runs. Encapsulating state behind controlled methods keeps state transitions and observer
+              notifications synchronized.
           - level: 2
-            message: subscribe pushes a listener; set updates state then calls each listener.
+            message: >-
+              Keep `let state = initial` and `const listeners = []` in `createStore`'s closure. `get()`
+              returns `state`, `subscribe(listener)` pushes `listener` onto `listeners`, and `set(next)`
+              assigns `state = next` first before calling every `listener(state)` so observers always see
+              the updated state.
           - level: 3
-            message: get should return the current state value.
+            message: |
+              Wire private `state` and `listeners` across `get`, `set`, and `subscribe`:
+              ```js
+              function createStore(initial) {
+                let state = initial;
+                const listeners = [];
+                return {
+                  get() { return ___; },
+                  set(next) {
+                    state = ___;
+                    for (const listener of listeners) listener(___);
+                  },
+                  subscribe(listener) { listeners.push(___); },
+                };
+              }
+              ```
           - level: 4
             message: |
+              Updating `state = next` before iterating over `listeners` guarantees every subscriber
+              receives the new state (and would also observe it if it called `store.get()`). In
+              `demoStore()`, subscribing and calling `set(2)` then `set(3)` returns `[3, [2, 3]]`.
+
+              ```js
               function createStore(initial) {
                 let state = initial;
                 const listeners = [];
@@ -299,6 +404,7 @@ lessons:
                 store.set(3);
                 return [store.get(), seen];
               }
+              ```
         reward: {xp: 45}
         requiresRun: false
         runtime: *workerRuntime
@@ -397,6 +503,13 @@ lessons:
             );
           }
         skills: [javascript.data_flow, javascript.functions, javascript.arrays]
+        references:
+          - title: 'Variadic Rest Parameter (`...fns`)'
+            summary: Putting `...fns` after the initial parameter collects any number of trailing transformation functions into an ordered array.
+            relevance: '`pipeline(2, fn1, fn2, fn3)` receives `2` as `value` and all three callback functions in `fns`.'
+          - title: 'Left-to-Right Data Flow (`for...of` or `Array.prototype.reduce`)'
+            summary: 'Threading an accumulator through each step (`current = fn(current)` or `fns.reduce((cur, fn) => fn(cur), value)`) passes each output directly to the next stage.'
+            relevance: 'Applying the functions left-to-right turns `2` into `2 + 3 = 5`, then `5 * 2 = 10`, and finally `"n=10"`.'
         level: 12
         difficultyScore: 35
         tags: [composition, pipeline]
@@ -407,13 +520,34 @@ lessons:
           - {type: functionReturns, name: demoPipeline, args: [], value: "n=10"}
         hints:
           - level: 1
-            message: Start with the input value, then loop the functions.
+            message: >-
+              Implement `pipeline(value, ...fns)` to pass `value` sequentially through each function in
+              `fns` from left to right, feeding each step's return value into the next function. Function
+              pipelines model multi-stage transformations without intermediate clutter or reversed
+              nesting.
           - level: 2
-            message: "value = fn(value) for each fn."
+            message: >-
+              Initialize `let current = value` and iterate through `fns` in array order with `for...of`
+              (or use `fns.reduce((current, fn) => fn(current), value)`). Reassign `current = fn(current)`
+              at each step and return `current` after all functions run.
           - level: 3
-            message: Return the final value after all steps.
+            message: |
+              Thread `current` left-to-right through every function in `fns`:
+              ```js
+              function pipeline(value, ...fns) {
+                let current = value;
+                for (const fn of fns) current = ___(current);
+                return current;
+              }
+              ```
           - level: 4
             message: |
+              Using rest parameter `...fns` collects any number of stage functions into an array, and
+              updating `current = fn(current)` in forward order ensures non-commutative steps run
+              left-to-right (`2 -> 5 -> 10 -> "n=10"`). When no functions are passed, `current` is
+              returned unchanged.
+
+              ```js
               function pipeline(value, ...fns) {
                 let current = value;
                 for (const fn of fns) current = fn(current);
@@ -428,6 +562,7 @@ lessons:
                   (n) => "n=" + n,
                 );
               }
+              ```
         reward: {xp: 35}
         requiresRun: false
         runtime: *workerRuntime
@@ -508,6 +643,16 @@ lessons:
             return [user, saved];
           }
         skills: [javascript.service_layers, javascript.functions, javascript.objects]
+        references:
+          - title: Service Layer Orchestration Over a Repository
+            summary: A service layer coordinates domain object creation and side-effecting persistence calls while delegating storage mechanics to an injected repository.
+            relevance: '`createUserService(repo)` constructs the user entity in `register(name)` and calls `repo.save(user)` without knowing how `repo` stores records.'
+          - title: 'Deterministic ID Construction (`"u-" + name`)'
+            summary: Building derived entity fields inside the service method centralizes record creation rules before persistence.
+            relevance: '`register("Ada")` must create `{ id: "u-Ada", name: "Ada" }` and return that exact object after saving.'
+          - title: 'Command-and-Return Sequencing (`repo.save(user); return user;`)'
+            summary: Persisting the newly built object via `repo.save(user)` before returning `user` keeps callers and storage synchronized on the same record.
+            relevance: '`demoService()` inspects both the returned `user` and the `saved` array populated by `repo.save`, expecting identical `{ id: "u-Ada", name: "Ada" }` objects.'
         level: 12
         difficultyScore: 40
         tags: [composition, services]
@@ -518,13 +663,36 @@ lessons:
           - {type: functionReturns, name: demoService, args: [], value: [{ id: "u-Ada", name: "Ada" }, [{ id: "u-Ada", name: "Ada" }]]}
         hints:
           - level: 1
-            message: register builds a user object then calls repo.save.
+            message: >-
+              Complete `createUserService(repo)` so `register(name)` constructs `{ id: "u-" + name, name
+              }`, persists it via `repo.save(user)`, and returns that user object. Separating service
+              orchestration from `repo` lets domain creation rules stay independent of storage details.
           - level: 2
-            message: 'id should be "u-" plus the name.'
+            message: >-
+              Return `{ register(name) { ... } }` from `createUserService(repo)`. Inside `register`, build
+              `const user = { id: "u-" + name, name }`, call `repo.save(user)` to persist via the injected
+              collaborator, and then `return user`.
           - level: 3
-            message: Return the same user object after saving.
+            message: |
+              Build the user record, pass it to `repo.save`, and return it:
+              ```js
+              function createUserService(repo) {
+                return {
+                  register(name) {
+                    const user = { id: "u-" + ___, name };
+                    repo.save(___);
+                    return user;
+                  },
+                };
+              }
+              ```
           - level: 4
             message: |
+              Constructing `user` once, saving it through `repo.save(user)`, and returning that exact
+              object keeps callers and storage aligned on `{ id: "u-Ada", name: "Ada" }`. Injecting `repo`
+              lets `demoService()` verify both the return value and the saved log without a real database.
+
+              ```js
               function createUserService(repo) {
                 return {
                   register(name) {
@@ -544,6 +712,7 @@ lessons:
                 const user = service.register("Ada");
                 return [user, saved];
               }
+              ```
         reward: {xp: 40}
         requiresRun: false
         runtime: *workerRuntime
@@ -638,6 +807,16 @@ lessons:
             return [value, calls];
           }
         skills: [javascript.failure_design, javascript.async_await, javascript.promises]
+        references:
+          - title: 'Bounded `for` Loop with `try`/`catch` and `await`'
+            summary: Wrapping `return await fn()` inside a `try` block inside a fixed-iteration loop exits immediately on success while catching rejections to try again.
+            relevance: '`withRetry(fn, 5)` awaits `fn()` inside `try` so the 3rd call returns `"ok"` and stops without running attempts 4 and 5.'
+          - title: 'Deferred Error Rethrow (`lastError`)'
+            summary: Capturing the caught error in a variable outside the loop lets the function exhaust all retry attempts before rethrowing the final failure.
+            relevance: 'Storing `lastError = error` in `catch` and executing `throw lastError` after the loop guarantees callers receive the error only when all `attempts` fail.'
+          - title: Early Return on First Fulfilled Attempt
+            summary: Returning directly from inside `try` after `await fn()` settles avoids extra iterations or post-loop throws once a call succeeds.
+            relevance: '`demoRetry()` asserts `[value, calls]` equals `["ok", 3]`, proving execution stops immediately on the first non-throwing attempt.'
         level: 12
         difficultyScore: 45
         tags: [composition, retry, failure]
@@ -648,13 +827,38 @@ lessons:
           - {type: functionReturns, name: demoRetry, args: [], value: ["ok", 3]}
         hints:
           - level: 1
-            message: Loop from 1 to attempts and await fn each time.
+            message: >-
+              Complete `async function withRetry(fn, attempts)` to invoke `await fn()` up to `attempts`
+              times, returning immediately on the first success and rethrowing the last error if every
+              attempt fails. Bounded retries recover from transient failures without looping forever.
           - level: 2
-            message: Catch errors and only rethrow after the final attempt.
+            message: >-
+              Declare `let lastError` outside a `for` loop that runs `attempts` times. Inside the loop,
+              wrap `return await fn()` in a `try` block so success exits immediately, and in `catch
+              (error)` record `lastError = error`; after the loop finishes, `throw lastError`.
           - level: 3
-            message: Return the resolved value as soon as fn succeeds.
+            message: |
+              Loop up to `attempts`, return early on fulfillment inside `try`, and rethrow `lastError` if the loop exhausts:
+              ```js
+              async function withRetry(fn, attempts) {
+                let lastError;
+                for (let i = 0; i < attempts; i += 1) {
+                  try {
+                    return await ___();
+                  } catch (error) {
+                    lastError = ___;
+                  }
+                }
+                throw ___;
+              }
+              ```
           - level: 4
             message: |
+              Returning `await fn()` directly inside `try` stops retrying as soon as an attempt succeeds,
+              while capturing `lastError` in `catch` preserves the final failure if all `attempts` throw.
+              In `demoRetry()`, the first two calls throw and the third succeeds, returning `["ok", 3]`.
+
+              ```js
               async function withRetry(fn, attempts) {
                 let lastError;
                 for (let i = 0; i < attempts; i += 1) {
@@ -676,6 +880,7 @@ lessons:
                 }, 5);
                 return [value, calls];
               }
+              ```
         reward: {xp: 45}
         requiresRun: false
         runtime: *workerRuntime

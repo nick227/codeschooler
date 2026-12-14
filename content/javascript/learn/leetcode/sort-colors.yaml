@@ -22,6 +22,13 @@ challenge:
       // Sort values that are only 0, 1, or 2
     }
   skills: [javascript.arrays, javascript.functions, javascript.algorithms_sorting_strategy]
+  references:
+    - title: Three-Bucket Counting Pass (`0`, `1`, `2` Tallies)
+      summary: Counts occurrences of each distinct value in one linear scan and rebuilds the sorted array in value order.
+      relevance: Sorts the bounded three-value domain of `sortColors(nums)` in `O(N)` time without comparison-sort overhead.
+    - title: Dutch National Flag Three-Way Partitioning
+      summary: Partitions values in place with `low`, `mid`, and `high` pointers so `< 1` moves before `low` and `> 1` moves after `high`.
+      relevance: Provides a single-pass `O(1)`-extra-space strategy for separating `0`, `1`, and `2` in `sortColors(nums)`.
   guidance: independent
   checks:
     - {type: functionExists, name: sortColors}
@@ -31,19 +38,21 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Understand: only three values appear. Counting each color is enough to
-        rebuild the array in order.
+        Every element of `nums` is constrained to `0`, `1`, or `2`, and `sortColors(nums)` must return a new array with all `0`s before `1`s before `2`s. Handle single-element inputs, empty color buckets, and avoid relying on generic `O(N log N)` sorting.
     - level: 2
       message: >-
-        Approach: tally zeros, ones, and twos, then emit that many of each in
-        order into a new array.
+        Because only three distinct values exist, count `zeros`, `ones`, and `twos` in a single linear pass rather than comparing elements pairwise. Then build `out` by appending each value the recorded number of times in `0`, `1`, `2` order without mutating `nums`.
     - level: 3
-      message: >-
-        Implement: three counters, then nested pushes / fills for 0, 1, 2.
+      message: |
+        1. Initialize `zeros = 0`, `ones = 0`, `twos = 0`.
+        2. Loop `value` of `nums` and increment the matching counter (`0`, `1`, or `2`).
+        3. Initialize `out = []` and run three loops (`zeros`, `ones`, `twos`) pushing `0`, `1`, and `2`.
+        4. Return `out`.
     - level: 4
       message: |
-        Solution:
+        Counting leverages the fixed three-value domain so sorting reduces to tallying frequencies and emitting each bucket in ascending order. Any missing color simply has a count of `0` and its emission loop runs zero times, while single-element or already-sorted arrays work naturally without mutating `nums`. Time complexity is `O(N)` and space complexity is `O(N)` for the returned `out` array (`O(1)` auxiliary counter space).
 
+        ```js
         function sortColors(nums) {
           let zeros = 0;
           let ones = 0;
@@ -59,6 +68,7 @@ challenge:
           for (let i = 0; i < twos; i += 1) out.push(2);
           return out;
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

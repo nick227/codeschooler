@@ -37,6 +37,16 @@ challenge:
       // Repeatedly remove two heaviest; push difference if nonzero
     }
   skills: [javascript.algorithms_heaps, javascript.arrays, javascript.functions]
+  references:
+    - title: Max-Heap / Repeated Top-Two Extraction
+      summary: On each round, extract the two largest weights `y` and `x` (`y >= x`) using a max-heap or a sorted array popped from the tail.
+      relevance: Models the turn-by-turn heaviest-pair rule in `lastStoneWeight(stones)`.
+    - title: Unequal Smash Re-Insertion (`y - x`)
+      summary: Destroy both stones when `y === x`, or push `y - x` back and restore heap/sorted order when `y !== x`.
+      relevance: Reduces the remaining stone count every turn until at most one stone is left.
+    - title: Empty-Remaining Zero Fallback
+      summary: "Return `heap.length ? heap[0] : 0` once the simulation loop terminates."
+      relevance: Ensures inputs whose stones completely annihilate (like `[1, 1]`) return `0`.
   guidance: independent
   checks:
     - {type: functionExists, name: lastStoneWeight}
@@ -46,15 +56,26 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Keep stones in a structure where you can pull the largest value quickly (sorted array or heap).
+        `lastStoneWeight(stones)` repeatedly smashes the two heaviest stones:
+        equal weights destroy both, while unequal weights leave `y - x`. Return
+        the last stone's weight, or `0` when no stones remain (e.g., `[1, 1]`).
     - level: 2
       message: >-
-        While at least two stones remain, take y then x (y >= x). If y > x, insert y - x.
+        Maintain a sorted ascending copy `heap = stones.slice().sort((a, b) => a - b)`
+        so popping twice from the end always extracts `y >= x`. When `y !== x`,
+        push `y - x` and re-sort before the next smash.
     - level: 3
-      message: >-
-        With a sorted ascending array, pop twice from the end, then push and re-sort when needed.
+      message: |
+        1. Create `heap = stones.slice().sort((a, b) => a - b)`.
+        2. Loop while `heap.length > 1`:
+           - Pop the two heaviest weights `y = heap.pop()` and `x = heap.pop()`.
+           - If `y !== x`, push `y - x` and re-sort `heap` ascending.
+        3. Return `heap.length ? heap[0] : 0`.
     - level: 4
       message: |
+        Keeping `heap` sorted ascending lets `heap.pop()` extract the two heaviest stones in `O(1)` per pop without mutating `stones`, and re-inserting `y - x` only when `y !== x` guarantees the array shrinks by at least one stone every round. Returning `heap.length ? heap[0] : 0` handles both a lone survivor and total annihilation. Using array re-sorting takes `O(n^2 log n)` time and `O(n)` space (a binary heap improves this to `O(n log n)`).
+
+        ```js
         function lastStoneWeight(stones) {
           const heap = stones.slice().sort((a, b) => a - b);
           while (heap.length > 1) {
@@ -67,6 +88,7 @@ challenge:
           }
           return heap.length ? heap[0] : 0;
         }
+        ```
   reward: {xp: 40}
   requiresRun: false
   runtime: &workerRuntime

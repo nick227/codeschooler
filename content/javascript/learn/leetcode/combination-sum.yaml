@@ -28,6 +28,16 @@ challenge:
         .sort((a, b) => a.join(",").localeCompare(b.join(",")));
     }
   skills: [javascript.algorithms_backtracking, javascript.arrays, javascript.functions]
+  references:
+    - title: Start-Index Backtracking to Prevent Permutations
+      summary: Passes a `start` index into `dfs(start, remain, path)` so each branch only picks from `candidates[start..]` onward.
+      relevance: Iterating from `i = start` avoids duplicate permutations like `[2, 3, 2]` while still allowing unlimited reuse via `dfs(i, remain - value, path)`.
+    - title: Target Countdown & Overshoot Pruning (`value > remain`)
+      summary: Tracks `remain = target - sum(path)` and skips candidates exceeding `remain`, recording `path.slice()` when `remain === 0`.
+      relevance: Stops dead branches early and snapshots `path.slice()` before `path.pop()` mutates the working array during backtracking.
+    - title: Path Push/Pop Mutation Cleanup
+      summary: Appends a candidate to `path` before recursing and pops it immediately after returning to reuse one array across the search tree.
+      relevance: Keeps `combinationSum` memory-light while ensuring sibling branches in the loop start from the exact prior state.
   guidance: independent
   checks:
     - {type: functionExists, name: combinationSum}
@@ -37,13 +47,20 @@ challenge:
     - {type: functionReturns, name: sortedCombos, args: [[2], 1], value: []}
   hints:
     - level: 1
-      message: Recurse with a remaining target and a start index to avoid permutations.
+      message: "In `combinationSum(candidates, target)`, candidates can repeat unlimited times, yet `[2, 2, 3]` and `[2, 3, 2]` are the same combination. Return `[]` when no combination matches `target`, and keep `sortedCombos()`."
     - level: 2
-      message: When remaining is 0, push a copy of the path.
+      message: "Generating all permutations creates duplicate sets. Backtrack with `dfs(start, remain, path)` over `i >= start` so prior elements are not revisited; pass `i` (not `i + 1`) to allow reuse and skip `value > remain` to prune dead branches."
     - level: 3
-      message: Reuse the same candidate by not advancing the start index.
+      message: |
+        1. Create `out = []` and define `dfs(start, remain, path)`:
+           - If `remain === 0`, push `path.slice()` into `out` and return.
+           - Loop `i` from `start` to `candidates.length - 1`: skip if `candidates[i] > remain`, push `candidates[i]`, call `dfs(i, remain - candidates[i], path)`, then `path.pop()`.
+        2. Call `dfs(0, target, [])`, return `out`, and keep `sortedCombos()` unchanged.
     - level: 4
       message: |
+        Advancing `start` monotonically guarantees combinations are generated in non-decreasing index order, eliminating permutation duplicates while passing `i` instead of `i + 1` enables unlimited reuse of `candidates[i]`. Snapshotting `path.slice()` is essential because `path` is mutated in place via `push`/`pop`, and skipping `value > remain` terminates overshooting branches without missing any valid sum. In the worst case with minimum candidate `m`, the search tree visits `O(N^(T/m + 1))` states and uses `O(T/m)` recursion stack space (`N = candidates.length`, `T = target`).
+
+        ```js
         function combinationSum(candidates, target) {
           const out = [];
           function dfs(start, remain, path) {
@@ -68,6 +85,7 @@ challenge:
             .map((combo) => combo.slice().sort((a, b) => a - b))
             .sort((a, b) => a.join(",").localeCompare(b.join(",")));
         }
+        ```
   reward: {xp: 60}
   requiresRun: false
   runtime: &workerRuntime

@@ -21,6 +21,16 @@ challenge:
       // Variable window with a seen set/map
     }
   skills: [javascript.algorithms_sliding_window, javascript.sets, javascript.strings, javascript.functions]
+  references:
+    - title: Variable Sliding Window (`[left, right]`)
+      summary: Expand `right` across `s` and advance `left` whenever a duplicate enters, tracking the maximum `right - left + 1` window width.
+      relevance: Solves `lengthOfLongestSubstring(s)` in a single `O(N)` pass instead of checking `O(N^2)` substrings.
+    - title: Duplicate-Removal Shrink (`while (seen.has(ch))`)
+      summary: Maintain a `Set` of characters currently inside `[left, right]`, deleting `s[left]` and advancing `left` until `ch` is removed.
+      relevance: "Preserves the uniqueness invariant across overlapping repeats like `\"pwwkew\"` and `\"abcabcbb\"`."
+    - title: Last-Seen Index `Map` Jump
+      summary: Store each character’s most recent index in a `Map` and jump `left = last.get(ch) + 1` whenever `last.get(ch) >= left`.
+      relevance: Skips `left` directly past the previous duplicate in `O(1)` without an inner `while` loop.
   guidance: independent
   checks:
     - {type: functionExists, name: lengthOfLongestSubstring}
@@ -30,13 +40,29 @@ challenge:
     - {type: functionReturns, name: lengthOfLongestSubstring, args: [""], value: 0}
   hints:
     - level: 1
-      message: Grow a right pointer and shrink the left when a duplicate appears.
+      message: >-
+        `lengthOfLongestSubstring(s)` finds the longest contiguous substring of
+        `s` with no duplicate characters. Empty `""` returns `0`, and inputs
+        like `"pwwkew"` must shrink from the left rather than clearing
+        everything.
     - level: 2
-      message: Track characters currently inside the window with a Set.
+      message: >-
+        Use a sliding window `[left, right]` backed by a `Set` `seen` of active
+        characters. Before adding `ch = s[right]`, advance `left` and delete
+        `s[left]` while `seen.has(ch)`, then update `best` with
+        `right - left + 1`.
     - level: 3
-      message: Update best length whenever the window grows.
+      message: |
+        1. Initialize `seen = new Set()`, `left = 0`, and `best = 0`.
+        2. Loop `right` from `0` to `s.length - 1` with `ch = s[right]`:
+           - While `seen.has(ch)`, delete `s[left]` from `seen` and increment `left += 1`.
+           - Add `ch` to `seen` and update `best` if `right - left + 1 > best`.
+        3. Return `best`.
     - level: 4
       message: |
+        The inner `while` loop restores the all-unique invariant inside `[left, right]` whenever `s[right]` duplicates an active character, ensuring every window considered is valid. Starting `best` at `0` handles `""`, and both `left` and `right` only move forward across `s`. Each character is added and removed at most once, giving `O(n)` time and `O(min(n, charset))` space.
+
+        ```js
         function lengthOfLongestSubstring(s) {
           const seen = new Set();
           let left = 0;
@@ -52,6 +78,7 @@ challenge:
           }
           return best;
         }
+        ```
   reward: {xp: 60}
   requiresRun: false
   runtime: &workerRuntime

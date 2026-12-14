@@ -31,6 +31,16 @@ lessons:
             return [counter.get(), counter.count === undefined];
           }
         skills: [javascript.modules_boundaries, javascript.closures, javascript.functions]
+        references:
+          - title: Closure-Encapsulated Private State
+            summary: A local variable declared inside a factory function remains accessible to returned inner methods via lexical closure while staying hidden from external property access.
+            relevance: 'Declaring `let count = start` inside `createCounter(start)` lets `get()` and `inc()` read and update `count` while keeping `counter.count === undefined`.'
+          - title: 'Minimal Public Module Interface (`{ get, inc }`)'
+            summary: Exposing only intentional operation methods on a returned object enforces a module boundary and prevents callers from mutating internal state directly.
+            relevance: '`createCounter` must return an object with only `get()` and `inc()` rather than exposing `count` as a property on the returned object.'
+          - title: Method Shorthand on Factory Return Objects
+            summary: 'Defining `get() { ... }` and `inc() { ... }` directly on a returned object literal binds clean method names to functions sharing the enclosing scope.'
+            relevance: '`demoCounter()` calls `counter.inc()` twice from `start = 1` and verifies `counter.get()` returns `3`.'
         level: 12
         difficultyScore: 40
         tags: [composition, modules, boundaries]
@@ -41,13 +51,34 @@ lessons:
           - {type: functionReturns, name: demoCounter, args: [], value: [3, true]}
         hints:
           - level: 1
-            message: Keep count in a local variable closed over by the methods.
+            message: >-
+              Complete `createCounter(start)` so it returns an object exposing only `get()` and `inc()`,
+              while keeping the counter value hidden from external callers. Keeping `count` out of the
+              returned object prevents callers from mutating internal state directly.
           - level: 2
-            message: inc should increase count by 1; get should return count.
+            message: >-
+              Declare `let count = start` inside `createCounter(start)` so it lives only in closure scope.
+              Return an object literal with `get() { return count; }` and `inc() { count += 1; }`, without
+              adding a `count` property to the object.
           - level: 3
-            message: Do not put count on the returned object.
+            message: |
+              Keep `count` local to `createCounter` and expose only `get` and `inc`:
+              ```js
+              function createCounter(start) {
+                let count = ___;
+                return {
+                  get() { return ___; },
+                  inc() { ___ += 1; },
+                };
+              }
+              ```
           - level: 4
             message: |
+              Both `get()` and `inc()` close over the local `count` variable, allowing controlled reads
+              and increments while leaving `counter.count === undefined`. In `demoCounter()`, starting at
+              `1` and calling `inc()` twice yields `[3, true]`.
+
+              ```js
               function createCounter(start) {
                 let count = start;
                 return {
@@ -62,6 +93,7 @@ lessons:
                 counter.inc();
                 return [counter.get(), counter.count === undefined];
               }
+              ```
         reward: {xp: 40}
         requiresRun: false
         runtime: &workerRuntime
@@ -142,6 +174,16 @@ lessons:
             // Return "Total: $" + total
           }
         skills: [javascript.separation_of_concerns, javascript.functions, javascript.arrays]
+        references:
+          - title: Separation of Domain Logic from Presentation
+            summary: Keeping numeric business calculations in pure functions separate from string-formatting functions lets domain rules be tested and reused independently of display format.
+            relevance: '`discountedTotal(items, rate)` returns a raw number (`36`), while `renderTotal(total)` handles only the `"Total: $"` formatting without recomputing discounts.'
+          - title: 'Accumulating Object Array Fields (`item.price`)'
+            summary: 'Iterating over an array of records with a `for...of` loop or `Array.prototype.reduce` totals a specific numeric property across all elements.'
+            relevance: '`discountedTotal` sums `item.price` across `items` (e.g. `10 + 30 = 40`) before applying the discount rate.'
+          - title: 'Complementary Discount Factor (`sum * (1 - rate)`)'
+            summary: 'Multiplying a subtotal by `(1 - rate)` computes the remaining price after subtracting a fractional discount `rate`.'
+            relevance: 'Applying `sum * (1 - 0.1)` turns a subtotal of `40` into `36` rather than returning only the discount amount (`sum * rate`).'
         level: 12
         difficultyScore: 40
         tags: [composition, soc]
@@ -153,13 +195,38 @@ lessons:
           - {type: functionReturns, name: renderTotal, args: [36], value: "Total: $36"}
         hints:
           - level: 1
-            message: Sum prices first, then multiply by (1 - rate).
+            message: >-
+              Implement `discountedTotal(items, rate)` as pure numeric domain logic and
+              `renderTotal(total)` as a separate formatting function returning `"Total: $N"`. Separating
+              calculation from display lets business math be tested and reused without coupling it to UI
+              strings.
           - level: 2
-            message: renderTotal only formats; it should not recompute discounts.
+            message: >-
+              In `discountedTotal(items, rate)`, sum `item.price` across `items` (via a `for...of` loop or
+              `.reduce()`) and multiply by `(1 - rate)` so `rate` subtracts from `1`. In
+              `renderTotal(total)`, return `"Total: $" + total` without recalculating discounts.
           - level: 3
-            message: 'return "Total: $" + total;'
+            message: |
+              Compute the discounted number in `discountedTotal` and format only the string in `renderTotal`:
+              ```js
+              function discountedTotal(items, rate) {
+                let sum = 0;
+                for (const item of items) sum += ___;
+                return sum * (___);
+              }
+
+              function renderTotal(total) {
+                return "Total: $" + ___;
+              }
+              ```
           - level: 4
             message: |
+              Multiplying the summed `item.price` values (`10 + 30 = 40`) by `(1 - rate)` computes the
+              post-discount total (`36`) rather than the discount amount (`sum * rate`).
+              `renderTotal(total)` takes that raw number and formats `"Total: $36"` cleanly with zero
+              domain logic mixed in.
+
+              ```js
               function discountedTotal(items, rate) {
                 let sum = 0;
                 for (const item of items) sum += item.price;
@@ -169,6 +236,7 @@ lessons:
               function renderTotal(total) {
                 return "Total: $" + total;
               }
+              ```
         reward: {xp: 40}
         requiresRun: false
         runtime: *workerRuntime
@@ -235,6 +303,16 @@ lessons:
             return seen;
           }
         skills: [javascript.event_driven, javascript.functions, javascript.objects]
+        references:
+          - title: 'Publish-Subscribe Listener Registry (`listeners[event]`)'
+            summary: An event bus decouples emitters from subscribers by storing arrays of callback functions keyed by event name in an internal lookup structure.
+            relevance: '`createBus()` keeps a closure-scoped object or `Map` mapping each event string like `"ping"` to an array of registered handler functions.'
+          - title: 'Lazy Bucket Initialization on Subscribe (`on`)'
+            summary: 'Initializing `[]` when an event key is absent before pushing preserves earlier subscribers when multiple handlers register for the same event.'
+            relevance: '`on(event, handler)` must append to `listeners[event]` rather than overwriting it so both `"ping"` handlers run and push `10` and `11`.'
+          - title: 'Null-Safe Fan-Out Dispatch (`listeners[event] || []`)'
+            summary: Falling back to an empty array when looking up an event's subscriber list prevents runtime errors when emitting an event with zero listeners.
+            relevance: '`emit(event, payload)` iterates `listeners[event] || []` so `bus.emit("other", 99)` safely no-ops without throwing.'
         level: 12
         difficultyScore: 50
         tags: [composition, events, pubsub]
@@ -245,13 +323,41 @@ lessons:
           - {type: functionReturns, name: demoBus, args: [], value: [10, 11]}
         hints:
           - level: 1
-            message: Keep a map/object from event name to an array of handlers.
+            message: >-
+              Build `createBus()` to return `{ on(event, handler), emit(event, payload) }` so publishers
+              can broadcast events without knowing which subscribers are listening. Multiple handlers
+              registered for the same `event` must all run in registration order when `emit` fires.
           - level: 2
-            message: on pushes a handler; emit loops handlers for that event.
+            message: >-
+              Store a closure-scoped `listeners = {}` map from event names to handler arrays. In
+              `on(event, handler)`, initialize `listeners[event] = []` if absent before pushing `handler`;
+              in `emit(event, payload)`, iterate over `listeners[event] || []` so events with zero
+              listeners safely no-op.
           - level: 3
-            message: Ignore emits for events with no listeners.
+            message: |
+              Lazily initialize listener arrays on `on` and guard missing event buckets on `emit`:
+              ```js
+              function createBus() {
+                const listeners = {};
+                return {
+                  on(event, handler) {
+                    if (!listeners[event]) listeners[event] = [];
+                    listeners[event].push(___);
+                  },
+                  emit(event, payload) {
+                    for (const handler of listeners[event] || []) ___;
+                  },
+                };
+              }
+              ```
           - level: 4
             message: |
+              Lazy array initialization in `on` preserves multiple subscribers per event instead of
+              overwriting earlier handlers, while `listeners[event] || []` in `emit` safely ignores
+              unknown events like `"other"`. In `demoBus()`, emitting `"ping"` with `10` invokes both
+              handlers in order and collects `[10, 11]`.
+
+              ```js
               function createBus() {
                 const listeners = {};
                 return {
@@ -274,6 +380,7 @@ lessons:
                 bus.emit("other", 99);
                 return seen;
               }
+              ```
         reward: {xp: 50}
         requiresRun: false
         runtime: *workerRuntime
@@ -371,6 +478,16 @@ lessons:
             return [repo.findById("u1").name, repo.findById("missing")];
           }
         skills: [javascript.repositories, javascript.maps, javascript.functions]
+        references:
+          - title: Repository Abstraction Over Storage
+            summary: 'A repository encapsulates persistence operations (`save`, `findById`) behind domain-oriented methods so callers never touch the underlying `Map` or storage directly.'
+            relevance: '`createUserRepo()` closes over the internal `Map` and exposes only `save(user)` and `findById(id)` to `demoRepo()`.'
+          - title: 'Keyed Record Storage with `Map.prototype.set`'
+            summary: '`Map.prototype.set(key, value)` inserts or updates an entry in average constant time using any key type without prototype-key collisions.'
+            relevance: '`save(user)` keys the internal `Map` by `user.id` (`store.set(user.id, user)`) so later lookups retrieve the user object by ID.'
+          - title: 'Explicit Missing-Record Sentinel (`store.has(id)` -> `null`)'
+            summary: '`Map.prototype.get(key)` returns `undefined` for absent keys, so checking `store.has(id)` lets a repository normalize missing lookups to `null`.'
+            relevance: '`findById(id)` must return `null` rather than `undefined` or a string when `"missing"` is requested.'
         level: 12
         difficultyScore: 45
         tags: [composition, repository]
@@ -381,13 +498,34 @@ lessons:
           - {type: functionReturns, name: demoRepo, args: [], value: ["Ada", null]}
         hints:
           - level: 1
-            message: Keep users in a Map closed over by the returned methods.
+            message: >-
+              Complete `createUserRepo()` to return `{ save(user), findById(id) }` backed by a private
+              `Map`, storing users by `user.id` and returning `null` for missing IDs. A repository
+              boundary isolates persistence mechanics from domain callers.
           - level: 2
-            message: "store.set(user.id, user);"
+            message: >-
+              Create `const store = new Map()` inside `createUserRepo()`. Have `save(user)` call
+              `store.set(user.id, user)` and `findById(id)` return `store.has(id) ? store.get(id) : null`
+              so missing lookups return `null` instead of `undefined`.
           - level: 3
-            message: findById should return null when missing.
+            message: |
+              Key the private `Map` by `user.id` in `save` and normalize misses to `null` in `findById`:
+              ```js
+              function createUserRepo() {
+                const store = new Map();
+                return {
+                  save(user) { store.set(___, ___); },
+                  findById(id) { return store.has(id) ? ___ : null; },
+                };
+              }
+              ```
           - level: 4
             message: |
+              Using `Map` keyed by `user.id` provides O(1) average saves and lookups without prototype-key
+              collisions, and checking `store.has(id)` guarantees absent IDs like `"missing"` return
+              `null`. `demoRepo()` saves `Ada` under `"u1"` and returns `["Ada", null]`.
+
+              ```js
               function createUserRepo() {
                 const store = new Map();
                 return {
@@ -401,6 +539,7 @@ lessons:
                 repo.save({ id: "u1", name: "Ada" });
                 return [repo.findById("u1").name, repo.findById("missing")];
               }
+              ```
         reward: {xp: 45}
         requiresRun: false
         runtime: *workerRuntime
@@ -469,6 +608,13 @@ lessons:
             // Normalize either shape to { name, email }
           }
         skills: [javascript.adapters, javascript.objects, javascript.functions]
+        references:
+          - title: DTO Adapter and Shape Normalization
+            summary: An adapter translates varying external payload shapes into one canonical internal object structure so downstream code relies on a single contract.
+            relevance: '`adaptUser(raw)` accepts either `{ name, email }` or `{ user_name, email_address }` and always outputs `{ name, email }`.'
+          - title: 'Defined-Field Fallback (`??` or `!== undefined`)'
+            summary: 'Using nullish coalescing (`a ?? b`) or an explicit `!== undefined` check selects the primary property when present and falls back to the alternate field name otherwise.'
+            relevance: 'Mapping `name: raw.name ?? raw.user_name` and `email: raw.email ?? raw.email_address` normalizes both schemas cleanly into a fresh object.'
         level: 12
         difficultyScore: 40
         tags: [composition, adapter]
@@ -479,19 +625,40 @@ lessons:
           - {type: functionReturns, name: adaptUser, args: [{ name: "Lin", email: "l@x.com" }], value: { name: "Lin", email: "l@x.com" }}
         hints:
           - level: 1
-            message: Prefer raw.name when present, otherwise raw.user_name.
+            message: >-
+              Implement `adaptUser(raw)` to normalize either `{ user_name, email_address }` or `{ name,
+              email }` into the canonical `{ name, email }` shape. An adapter translates varying external
+              payload formats into a single predictable contract for downstream code.
           - level: 2
-            message: Do the same for email / email_address.
+            message: >-
+              Return a fresh object `{ name, email }` that picks `raw.name` when it is defined (`raw.name
+              !== undefined` or `raw.name ?? raw.user_name`) and falls back to `raw.user_name`, doing the
+              same for `email` and `raw.email_address`.
           - level: 3
-            message: Always return a fresh { name, email } object.
+            message: |
+              Return a normalized object checking primary fields before snake_case fallbacks:
+              ```js
+              function adaptUser(raw) {
+                return {
+                  name: raw.name !== undefined ? raw.name : ___,
+                  email: raw.email !== undefined ? raw.email : ___,
+                };
+              }
+              ```
           - level: 4
             message: |
+              Checking `!== undefined` (or using `??`) selects `raw.name` and `raw.email` when already
+              canonical and falls back to `raw.user_name` and `raw.email_address` for legacy payloads
+              without mutating `raw`. Both inputs in the checks produce `{ name, email }` cleanly.
+
+              ```js
               function adaptUser(raw) {
                 return {
                   name: raw.name !== undefined ? raw.name : raw.user_name,
                   email: raw.email !== undefined ? raw.email : raw.email_address,
                 };
               }
+              ```
         reward: {xp: 40}
         requiresRun: false
         runtime: *workerRuntime
@@ -547,6 +714,16 @@ lessons:
             );
           }
         skills: [javascript.async_composition, javascript.promises, javascript.async_await]
+        references:
+          - title: 'Concurrent Async Fan-Out with `Promise.all`'
+            summary: '`Promise.all([p1, p2])` runs multiple independent promises concurrently and resolves to an array of results in the same positional order.'
+            relevance: 'Calling `Promise.all([loadUser(), loadSettings()])` starts both loaders together instead of awaiting `loadUser()` sequentially before `loadSettings()`.'
+          - title: 'Array Destructuring of `Promise.all` Results'
+            summary: 'Destructuring `const [a, b] = await Promise.all([...])` unpacks the resolved tuple into named variables matching the input array order.'
+            relevance: 'Unpacking `[user, settings]` in the same order as `[loadUser(), loadSettings()]` ensures `user` and `settings` are not swapped.'
+          - title: 'Shorthand Property Assembly (`{ user, settings }`)'
+            summary: Object literal property shorthand combines local variables into a structured result object whose keys match the variable names.
+            relevance: '`loadBoth` returns `{ user, settings }` to match `{ user: { id: 1 }, settings: { theme: "dark" } }` expected by `demoLoad()`.'
         level: 12
         difficultyScore: 45
         tags: [composition, async, promises]
@@ -557,13 +734,33 @@ lessons:
           - {type: functionReturns, name: demoLoad, args: [], value: { user: { id: 1 }, settings: { theme: "dark" } }}
         hints:
           - level: 1
-            message: Promise.all runs thenables concurrently and returns an array of results.
+            message: >-
+              Complete `async function loadBoth(loadUser, loadSettings)` to start both async loader
+              functions concurrently with `Promise.all` and return `{ user, settings }`. Running
+              independent async operations in parallel avoids waiting for the first to finish before
+              starting the second.
           - level: 2
-            message: "const [user, settings] = await Promise.all([loadUser(), loadSettings()]);"
+            message: >-
+              Invoke both `loadUser()` and `loadSettings()` inside `Promise.all([...])`, `await` the array
+              of results, and destructure `[user, settings]` in matching positional order before returning
+              `{ user, settings }`.
           - level: 3
-            message: Return an object with both results.
+            message: |
+              Await `Promise.all` with both loader calls and return the named object:
+              ```js
+              async function loadBoth(loadUser, loadSettings) {
+                const [user, settings] = await Promise.all([___, ___]);
+                return { ___, ___ };
+              }
+              ```
           - level: 4
             message: |
+              `Promise.all([loadUser(), loadSettings()])` starts both promises immediately and resolves to
+              `[user, settings]` in the exact input array order once both fulfill. Destructuring in
+              matching order prevents swapping fields, yielding `{ user: { id: 1 }, settings: { theme:
+              "dark" } }` in `demoLoad()`.
+
+              ```js
               async function loadBoth(loadUser, loadSettings) {
                 const [user, settings] = await Promise.all([loadUser(), loadSettings()]);
                 return { user, settings };
@@ -575,6 +772,7 @@ lessons:
                   async () => ({ theme: "dark" }),
                 );
               }
+              ```
         reward: {xp: 45}
         requiresRun: false
         runtime: *workerRuntime

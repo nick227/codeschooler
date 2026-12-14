@@ -34,6 +34,13 @@ challenge:
       // Ignore non-alphanumeric; compare case-insensitively
     }
   skills: [javascript.algorithms_two_pointers, javascript.strings, javascript.functions]
+  references:
+    - title: Case-Folded Alphanumeric Filtering (`[a-z0-9]`)
+      summary: Lowercases characters and retains only `'a'..'z'` and `'0'..'9'` while discarding spaces and punctuation.
+      relevance: Handles mixed case, punctuation, and alphanumeric edge cases like `"0P"` in `isPalindrome(s)`.
+    - title: Symmetric Inward Two-Pointer Check
+      summary: Compares `cleaned[left]` and `cleaned[right]` while `left < right`, returning `false` on mismatch and advancing both pointers inward.
+      relevance: Verifies palindrome symmetry in `O(N)` time and naturally returns `true` for empty or single-character cleaned inputs.
   guidance: independent
   checks:
     - {type: functionExists, name: isPalindrome}
@@ -44,15 +51,21 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Keep only characters matching /[a-z0-9]/i (or equivalent checks), lowercasing as you go.
+        `isPalindrome(s)` checks whether `s` reads identically forward and backward after lowercasing letters and discarding non-alphanumeric characters. Both letters (`a–z`) and digits (`0–9`) must be kept (so `"0P"` is `false`), and empty or punctuation-only strings like `" "` return `true`.
     - level: 2
       message: >-
-        Two pointers on the cleaned string: if left and right differ, return false; otherwise move inward.
+        First normalize `s.toLowerCase()` into an array `cleaned` keeping only `a–z` and `0–9`, then compare inward with `left` and `right` pointers. Checking digits explicitly avoids mistaking numeric characters for punctuation, and `while (left < right)` cleanly handles empty or 1-character `cleaned` arrays.
     - level: 3
-      message: >-
-        Empty cleaned strings are palindromes. Watch digits — "0P" is not a palindrome.
+      message: |
+        1. Build `cleaned = []` by iterating `ch` of `s.toLowerCase()` and pushing `ch` when it is in `"a".."z"` or `"0".."9"`.
+        2. Set `left = 0`, `right = cleaned.length - 1`.
+        3. While `left < right`: if `cleaned[left] !== cleaned[right]` return `false`, else `left += 1` and `right -= 1`.
+        4. Return `true`.
     - level: 4
       message: |
+        Filtering `s.toLowerCase()` into `cleaned` removes case differences, spaces, and punctuation while preserving digits like `'0'` so `"0P"` fails as expected. Comparing `cleaned[left]` against `cleaned[right]` inward terminates immediately on mismatch and naturally returns `true` for empty or single-character filtered strings. Time complexity is `O(N)` and space complexity is `O(N)` for `cleaned` (or `O(1)` if skipping non-alphanumerics in place).
+
+        ```js
         function isPalindrome(s) {
           const cleaned = [];
           for (const ch of s.toLowerCase()) {
@@ -67,6 +80,7 @@ challenge:
           }
           return true;
         }
+        ```
   reward: {xp: 40}
   requiresRun: false
   runtime: &workerRuntime

@@ -50,6 +50,16 @@ challenge:
       javascript.strings,
       javascript.functions,
     ]
+  references:
+    - title: Digit-to-Letters Keypad Map
+      summary: "Store a static lookup table mapping digits `\"2\"` through `\"9\"` to their phone keypad character strings."
+      relevance: Supplies the exact branching choices for each index of `digits` in `letterCombinations(digits)`.
+    - title: Choose-Explore-Undo Backtracking (`push` / `pop`)
+      summary: At digit index `i`, push each mapped letter onto `path`, recurse to `i + 1`, and `path.pop()` before trying the next letter.
+      relevance: Explores every full-length letter combination cleanly without allocating separate arrays per branch.
+    - title: Empty Input & Completion Base Cases
+      summary: "Return `[]` immediately if `!digits.length`, and record `path.join(\"\")` when `i === digits.length`."
+      relevance: "Guarantees `letterCombinations(\"\")` returns `[]` instead of `[\"\"]` while completing strings of length `digits.length`."
   guidance: independent
   checks:
     - {type: functionExists, name: letterCombinations}
@@ -60,15 +70,28 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Map each digit to its letters, then walk digit indices with a recursive helper.
+        `letterCombinations(digits)` maps each digit `"2"`–`"9"` to its phone
+        letters and returns all full-length combinations, keeping
+        `sortedLetterCombinations(digits)` intact. An empty `""` input must
+        return `[]`, not `[""]`.
     - level: 2
       message: >-
-        When the path length equals digits.length, push path.join("") into the answer.
+        Use choose-explore-undo backtracking with a keypad `map`, a `result`
+        array, and a shared `path` array. At digit index `i`, push each letter
+        `ch` in `map[digits[i]]`, recurse `walk(i + 1, path)`, and `path.pop()`
+        to reuse `path`.
     - level: 3
-      message: >-
-        For each letter choice: path.push(ch); walk(i + 1); path.pop().
+      message: |
+        1. If `!digits.length`, return `[]`; define keypad `map` (`"2": "abc"` .. `"9": "wxyz"`) and `result = []`.
+        2. Define `walk(i, path)`:
+           - If `i === digits.length`, push `path.join("")` to `result` and return.
+           - For each `ch` of `map[digits[i]]`: `path.push(ch)`, `walk(i + 1, path)`, `path.pop()`.
+        3. Call `walk(0, [])`, return `result`, and keep `sortedLetterCombinations(digits)` unchanged.
     - level: 4
       message: |
+        Backtracking explores every branch of the fixed keypad tree and builds each combination in a single mutable `path` array, popping after each recursive call so sibling letters start cleanly. Guarding `!digits.length` up front ensures `""` returns `[]` instead of running `walk(0, [])` and pushing `""`. For `n` digits with up to `4` letters each, time is `O(n * 4^n)` and recursion/path space is `O(n)` excluding output.
+
+        ```js
         function letterCombinations(digits) {
           if (!digits.length) return [];
           const map = {
@@ -94,6 +117,7 @@ challenge:
         function sortedLetterCombinations(digits) {
           return letterCombinations(digits).slice().sort();
         }
+        ```
   reward: {xp: 40}
   requiresRun: false
   runtime: &workerRuntime

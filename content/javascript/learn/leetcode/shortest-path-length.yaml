@@ -42,6 +42,16 @@ challenge:
       // BFS from source; return edge distance or -1
     }
   skills: [javascript.algorithms_bfs, javascript.graphs, javascript.functions]
+  references:
+    - title: Undirected Adjacency List Construction
+      summary: Allocates `n` neighbor lists and pushes both `a -> b` and `b -> a` so every bidirectional edge is traversable in `O(1)` per neighbor.
+      relevance: Converts the `edges` pair list into `graph[node]` adjacency arrays for `shortestPathLength(n, edges, source, destination)`.
+    - title: Unweighted BFS Shortest-Distance Frontier
+      summary: Explores vertices in increasing edge-count order from `source` using a FIFO queue of `[node, dist]` pairs.
+      relevance: Guarantees the first visit to `destination` yields the minimum edge count, returning `0` when `source === destination` and `-1` if unreachable.
+    - title: Mark-Visited-on-Enqueue (`seen[next] = true`)
+      summary: Marks each neighbor as visited at the moment it is pushed onto the queue rather than when dequeued.
+      relevance: Prevents duplicate queue entries and infinite cycles across undirected edges in `shortestPathLength`.
   guidance: independent
   checks:
     - {type: functionExists, name: shortestPathLength}
@@ -52,15 +62,22 @@ challenge:
   hints:
     - level: 1
       message: >-
-        If source === destination, return 0. Otherwise build graph[a].push(b) both ways.
+        In an unweighted undirected graph of `n` vertices and `edges`, `shortestPathLength(n, edges, source, destination)` counts the minimum edges from `source` to `destination`. Handle `source === destination` (`0`), cycles, and disconnected components (`-1`).
     - level: 2
       message: >-
-        Queue pairs [node, dist]. Mark visited when enqueued so each node is processed once.
+        Build an adjacency list `graph` adding both directions per edge, then run BFS with `[node, dist]` pairs because BFS visits vertices in non-decreasing edge distance. Mark `seen[next] = true` at enqueue time—not dequeue—to prevent duplicate visits across cycles.
     - level: 3
-      message: >-
-        When you dequeue destination, return dist. If the queue empties, return -1.
+      message: |
+        1. If `source === destination`, return `0`.
+        2. Build `graph` of `n` arrays from `edges` (push both `a -> b` and `b -> a`).
+        3. Create `seen` (`n` booleans, `seen[source] = true`) and `queue = [[source, 0]]`.
+        4. Advance cursor `i` over `queue`: for each unseen `next` of `graph[node]`, return `dist + 1` if `next === destination`, otherwise mark `seen[next] = true` and push `[next, dist + 1]`.
+        5. Return `-1` if the queue finishes.
     - level: 4
       message: |
+        Because every edge has unit weight, exploring outward layer by layer from `source` guarantees the first time `destination` is discovered yields the shortest edge count. Guarding `source === destination` returns `0` immediately, and marking `seen[next]` upon enqueuing keeps cycles from re-queuing nodes so unreachable targets cleanly fall through to `-1`. Both time and space complexity are `O(V + E)` where `V = n` and `E = edges.length`.
+
+        ```js
         function shortestPathLength(n, edges, source, destination) {
           if (source === destination) return 0;
           const graph = Array.from({ length: n }, () => []);
@@ -82,6 +99,7 @@ challenge:
           }
           return -1;
         }
+        ```
   reward: {xp: 40}
   requiresRun: false
   runtime: &workerRuntime

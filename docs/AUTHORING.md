@@ -28,6 +28,13 @@ Every coding challenge with hints should provide a complete path a beginner can 
 
 Do not dump bare solution code at L1/L2 without reasoning. Revealing the answer at L4 is expected — this is a teaching tool.
 
+For **Learn** challenges (including LeetCode modules under `content/javascript/learn/leetcode/`), `pnpm content:gate` enforces blocking `error`-level standards:
+- `references`: 2–4 tailored `ChallengeReference` items, each with non-empty `title`, `summary`, and `relevance` (no verbatim `referenceSolution` leaks).
+- Complete 4-level hint ladder (levels 1–4) regardless of `guidance`.
+- Levels 1–2 (`teaching_hint_shape` / `hint_quality`): at least 70 characters of explanatory prose and no bare code dumps.
+- Level 3 (`hint_quality`): actionable implementation blueprint of at least 45 characters, distinct from levels 2 and 4.
+- Level 4 (`hint_quality`): at least 50 characters / 8 words of prose explaining *why* the solution works plus working code (fenced block).
+
 ## Learn evidence sequences
 
 For a skill sequence `*-v1`:
@@ -146,7 +153,7 @@ fixture fails in both browser Judgment and QuickJS.
 3. Projects/Knowledge require an allowlisted `category`.
 4. Interview requires an authored `pattern`.
 5. Challenges need accepted + rejected authoring fixtures and a working reference solution. Do not endorse objective-bypassing accepted fixtures; if the evaluator cannot reject a bypass, document the limitation.
-6. Hint ladders follow the teaching-first table above. Levels 1–2 must not be bare `return`/`function` dumps (gate warning `teaching_hint_shape`).
+6. Hint ladders follow the teaching-first table above. Levels 1–2 must not be bare `return`/`function` dumps (`teaching_hint_shape`: **blocking error** for Learn challenges, warning elsewhere), and Learn challenges must satisfy `missing_references` and `hint_quality` thresholds (complete 1–4 ladder, L1–2 ≥70 chars prose, L3 ≥45 chars distinct, L4 explained solution + code).
 7. Interview problems require `progression`. Projects must be multi-file applications with **≥3 cumulative milestones** (gate errors `legacy_project`, `thin_application`, `no_mistake_fixture`; see *Application projects* below).
 8. While editing one item: `pnpm content:validate:target --id <id>`.
 9. Before merge: `pnpm content:gate` (includes **behavioral** fixtures unless explicitly skipped while iterating).

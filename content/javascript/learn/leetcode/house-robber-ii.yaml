@@ -34,6 +34,16 @@ challenge:
       // max of linear rob on nums without last, and without first
     }
   skills: [javascript.algorithms_dp, javascript.arrays, javascript.functions]
+  references:
+    - title: Circular Wrap-Around Case Split
+      summary: 'Breaks the circular dependency between house `0` and house `n - 1` by taking the maximum of two linear subproblems: excluding the last house or excluding the first.'
+      relevance: Compute `Math.max(robLinear(nums.slice(0, n - 1)), robLinear(nums.slice(1)))` so houses `0` and `n - 1` can never both be robbed.
+    - title: Linear House Robber Rolling DP (`Math.max(prev1, prev2 + value)`)
+      summary: Tracks the best loot up to the previous house (`prev1`) and two houses back (`prev2`) to decide between skipping or robbing the current house.
+      relevance: Reuse `robLinear` on each sliced range in `O(N)` time and `O(1)` extra space.
+    - title: Single-House & Empty Array Base Cases
+      summary: Handles `nums.length === 0` (`0`) and `nums.length === 1` (`nums[0]`) before slicing into `[0..n-2]` and `[1..n-1]`.
+      relevance: Prevents empty slices when `n === 1` (such as `rob([1]) -> 1`) from erroneously returning `0`.
   guidance: independent
   checks:
     - {type: functionExists, name: rob}
@@ -44,15 +54,26 @@ challenge:
   hints:
     - level: 1
       message: >-
-        If length is 1, return nums[0]. Otherwise solve two linear subproblems.
+        In `rob(nums)`, the street forms a circle, so house `0` and house
+        `n - 1` are adjacent and cannot both be robbed. Empty `nums` must
+        return `0`, and a single-house array must return `nums[0]` before
+        splitting ranges.
     - level: 2
       message: >-
-        Write robLinear(arr) with prev2/prev1 rolling max like House Robber I.
+        Break the circle into two linear ranges solved by a rolling
+        `prev2`/`prev1` helper `robLinear(arr)`. Take the maximum of
+        `nums.slice(0, n - 1)` and `nums.slice(1)` so the first and last houses
+        are never robbed together.
     - level: 3
-      message: >-
-        Return Math.max(robLinear(nums.slice(0, n-1)), robLinear(nums.slice(1))).
+      message: |
+        1. Handle base cases: if `!nums.length` return `0`; if `nums.length === 1` return `nums[0]`.
+        2. Define `robLinear(arr)` using `prev2 = 0`, `prev1 = 0`, updating `best = Math.max(prev1, prev2 + value)` and shifting.
+        3. Set `n = nums.length` and return `Math.max(robLinear(nums.slice(0, n - 1)), robLinear(nums.slice(1)))`.
     - level: 4
       message: |
+        Because the first and last houses cannot both be chosen in a valid circular plan, every optimal selection lies in either `nums[0..n-2]` or `nums[1..n-1]`. Checking `nums.length <= 1` up front prevents empty slices from returning `0` on a one-house input. Using the linear rolling-variable helper gives `O(n)` time and `O(n)` space due to the two slices.
+
+        ```js
         function rob(nums) {
           if (!nums.length) return 0;
           if (nums.length === 1) return nums[0];
@@ -69,6 +90,7 @@ challenge:
           const n = nums.length;
           return Math.max(robLinear(nums.slice(0, n - 1)), robLinear(nums.slice(1)));
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

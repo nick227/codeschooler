@@ -21,6 +21,13 @@ lessons:
             // Return typeof value
           }
         skills: [javascript.variables, javascript.functions]
+        references:
+          - title: "The `typeof` Unary Operator"
+            summary: "`typeof expr` returns a lowercase string describing the primitive or object type of `expr` (such as `\"string\"`, `\"number\"`, or `\"boolean\"`)."
+            relevance: "Apply `typeof` to the `value` parameter inside `getType` to inspect any argument passed in."
+          - title: "Returning a Value from a Function (`return`)"
+            summary: "The `return` statement exits the function and sends the expression's value back to the caller."
+            relevance: "Use `return typeof value;` so `getType` returns the type string rather than `undefined`."
         level: 2
         difficultyScore: 15
         tags: [confidence-builder, types, typeof]
@@ -42,16 +49,35 @@ lessons:
             value: "boolean"
         hints:
           - level: 1
-            message: The typeof operator returns a string representing the type of a value.
+            message: >-
+              `getType(value)` must inspect any argument passed in and return the lowercase name of its
+              JavaScript type (such as `"string"`, `"number"`, or `"boolean"`). The `typeof` unary
+              operator evaluates a value and produces that type string automatically.
           - level: 2
-            message: Return typeof value.
+            message: >-
+              Apply `typeof` to the `value` parameter and send the result back with `return`. Watch out
+              for using `console.log` instead of `return` (which makes `getType` return `undefined`) or
+              hardcoding `"string"`.
           - level: 3
-            message: "return typeof ___"
+            message: |
+              Use `return` with the `typeof` operator on the `value` parameter inside `getType`:
+
+              ```js
+              function getType(value) {
+                return typeof ___;
+              }
+              ```
           - level: 4
             message: |
+              `typeof value` inspects the runtime value passed to `getType` and returns `"string"`,
+              `"number"`, or `"boolean"` as checked. Returning that result directly ensures every test
+              input produces its own type name rather than a hardcoded string.
+
+              ```js
               function getType(value) {
                 return typeof value;
               }
+              ```
         reward:
           xp: 15
         requiresRun: false
@@ -86,6 +112,16 @@ lessons:
             // Return true if null or undefined
           }
         skills: [javascript.conditionals, javascript.functions, javascript.defensive_coding]
+        references:
+          - title: "Strict Equality (`===`) for `null` and `undefined`"
+            summary: "`===` checks both value and type without coercion, distinguishing `null` and `undefined` from falsy values like `0` or `\"\"`."
+            relevance: "Compare `val === null` and `val === undefined` so `0` and `\"hello\"` return `false`."
+          - title: "Logical OR (`||`) to Combine Checks"
+            summary: "`a || b` evaluates to `true` if either operand is truthy and `false` only when both are falsy."
+            relevance: "Join the two checks with `val === null || val === undefined` and return that boolean."
+          - title: "Avoiding Falsy Pitfalls (`!val` vs `0`)"
+            summary: "Negating with `!val` treats `0`, `\"\"`, and `false` as missing values, not just `null` and `undefined`."
+            relevance: "Avoid `return !val;` because the test `isNullOrUndefined(0)` must return `false`."
         level: 2
         difficultyScore: 20
         tags: [defensive-coding, null-check, primitives]
@@ -107,16 +143,35 @@ lessons:
             value: false
         hints:
           - level: 1
-            message: Use strict equality (===) or loose equality (== null) to check for null and undefined.
+            message: >-
+              `isNullOrUndefined(val)` should return `true` only when `val` is `null` or `undefined`,
+              and `false` for all other inputs like `"hello"` or `0`. JavaScript treats `null` and
+              `undefined` as two distinct nullish values, unlike other falsy values.
           - level: 2
-            message: Use val === null or val === undefined.
+            message: >-
+              Compare `val === null` and `val === undefined`, then combine them with logical OR (`||`)
+              and return the boolean result. Avoid `return !val;` because `!0` is `true`, which fails
+              the `isNullOrUndefined(0)` check.
           - level: 3
-            message: "return val == null;"
+            message: |
+              Join two strict equality comparisons with `||` and return the result:
+
+              ```js
+              function isNullOrUndefined(val) {
+                return val === ___ || val === ___;
+              }
+              ```
           - level: 4
             message: |
+              Strict equality (`===`) avoids type coercion, so `val === null || val === undefined`
+              matches only `null` and `undefined`. Non-nullish falsy values like `0` and truthy strings
+              like `"hello"` fail both checks and return `false`.
+
+              ```js
               function isNullOrUndefined(val) {
                 return val === null || val === undefined;
               }
+              ```
         reward:
           xp: 20
         requiresRun: false
@@ -157,6 +212,16 @@ lessons:
             // Return "item: count"
           }
         skills: [javascript.strings, javascript.functions]
+        references:
+          - title: "String Concatenation (`+`) & Number Coercion"
+            summary: "When either operand of `+` is a string, JavaScript converts the other operand to a string and joins them."
+            relevance: "Combine `item`, `\": \"`, and `count` with `+` so numbers like `3` or `0` join seamlessly into the label."
+          - title: "Including Separator Characters (`\": \"`)"
+            summary: "Concatenation joins strings literally without inserting spaces or punctuation automatically."
+            relevance: "Place `\": \"` (colon plus space) between `item` and `count` to produce `\"apples: 3\"`."
+          - title: "Template Literal Alternative (`` `${item}: ${count}` ``)"
+            summary: "Backtick template literals embed expressions inside `${...}` directly within formatted text."
+            relevance: "You can alternatively return `` `${item}: ${count}` `` for cleaner multi-part string formatting."
         level: 2
         difficultyScore: 20
         tags: [concatenation, expressions]
@@ -174,16 +239,35 @@ lessons:
             value: "oranges: 0"
         hints:
           - level: 1
-            message: Use + to join strings and numbers into one string.
+            message: >-
+              `makeLabel(item, count)` must join the string `item`, a colon with a trailing space, and
+              the number `count` into one formatted string. When `+` has a string operand, JavaScript
+              converts the numeric `count` to text and concatenates them.
           - level: 2
-            message: 'Put ": " between the item name and the count.'
+            message: >-
+              Combine `item`, `": "`, and `count` using `+` (or a template literal) and return the
+              result. Don't forget the space inside `": "`—joining `item + count` or omitting the space
+              breaks `"apples: 3"` and `"oranges: 0"`.
           - level: 3
-            message: 'return item + ": " + count;'
+            message: |
+              Concatenate `item`, the `": "` separator, and `count`, then return that string:
+
+              ```js
+              function makeLabel(item, count) {
+                return item + "___" + count;
+              }
+              ```
           - level: 4
             message: |
+              Placing `": "` between `item` and `count` with `+` coerces `count` (even `0`) into a
+              string and joins all three parts literally. This produces `"apples: 3"` and `"oranges: 0"`
+              as required by the checks.
+
+              ```js
               function makeLabel(item, count) {
                 return item + ": " + count;
               }
+              ```
         reward:
           xp: 20
         requiresRun: false
@@ -222,6 +306,16 @@ lessons:
             // Write your logic here
           }
         skills: [javascript.conditionals, javascript.comparisons, javascript.functions]
+        references:
+          - title: "Inclusive Comparison (`>=`) for Minimum Age"
+            summary: "`a >= b` returns `true` when `a` is greater than or equal to `b`, including the boundary value itself."
+            relevance: "Check `age >= 18` so an 18-year-old passes the age requirement."
+          - title: "Logical AND (`&&`) for Dual Requirements"
+            summary: "`a && b` evaluates to `true` only when both conditions are truthy."
+            relevance: "Combine `age >= 18` and `hasTicket` with `&&` so missing either requirement returns `false`."
+          - title: "Returning Boolean Expressions Directly (`Boolean()`)"
+            summary: "Comparison and logical expressions already yield a boolean (or can be wrapped with `Boolean(...)`) that can be returned directly."
+            relevance: "Return `age >= 18 && Boolean(hasTicket)` (or `hasTicket === true`) directly without a redundant `if` block."
         level: 3
         difficultyScore: 25
         tags: [boolean-logic, operators]
@@ -243,16 +337,35 @@ lessons:
             value: false
         hints:
           - level: 1
-            message: Combine age >= 18 and hasTicket using the logical AND operator (&&).
+            message: >-
+              `canAccess(age, hasTicket)` grants access (`true`) only when both conditions hold: `age`
+              is at least `18` and `hasTicket` is `true`. Logical AND (`&&`) ensures that failing either
+              requirement produces `false`.
           - level: 2
-            message: Both conditions must evaluate to true.
+            message: >-
+              Combine `age >= 18` with `Boolean(hasTicket)` (or `hasTicket === true`) using `&&` and
+              return the expression. Use `>=` rather than `>` so age `18` qualifies, and avoid `||`
+              which would admit a 25-year-old without a ticket.
           - level: 3
-            message: "return age >= 18 && hasTicket;"
+            message: |
+              Combine the inclusive age check and the ticket check with `&&` in a `return` statement:
+
+              ```js
+              function canAccess(age, hasTicket) {
+                return age >= ___ && Boolean(___);
+              }
+              ```
           - level: 4
             message: |
+              Using `>= 18` includes the boundary age `18`, while `&& Boolean(hasTicket)` requires a
+              truthy ticket and guarantees a boolean return. Thus `(20, true)` returns `true`, while
+              `(16, true)` and `(25, false)` both evaluate to `false`.
+
+              ```js
               function canAccess(age, hasTicket) {
-                return age >= 18 && hasTicket === true;
+                return age >= 18 && Boolean(hasTicket);
               }
+              ```
         reward:
           xp: 25
         requiresRun: false
@@ -288,6 +401,13 @@ lessons:
             // Use ?? operator
           }
         skills: [javascript.conditionals, javascript.defensive_coding, javascript.functions]
+        references:
+          - title: "Nullish Coalescing Operator (`??`)"
+            summary: "`a ?? b` returns `a` unless `a` is `null` or `undefined`, in which case it falls back to `b`."
+            relevance: "Return `nickname ?? realName` to fall back to `realName` only when `nickname` is nullish."
+          - title: "Why `??` Differs from `||` for Empty Strings (`\"\"`)"
+            summary: "Logical OR (`||`) falls back on any falsy value (`\"\"`, `0`, `false`), whereas `??` preserves non-nullish falsy values."
+            relevance: "Using `??` ensures `getDisplayName(\"\", \"Alex Smith\")` returns `\"\"` instead of overwriting it with `\"Alex Smith\"`."
         level: 3
         difficultyScore: 25
         tags: [operators, defensive-coding, nullish-coalescing]
@@ -309,16 +429,36 @@ lessons:
             value: ""
         hints:
           - level: 1
-            message: The ?? operator returns its right-hand operand when its left-hand operand is null or undefined.
+            message: >-
+              `getDisplayName(nickname, realName)` should prefer `nickname` whenever it is provided,
+              falling back to `realName` only if `nickname` is `null` or `undefined`. Unlike empty
+              strings, nullish values represent a missing nickname.
           - level: 2
-            message: Return nickname ?? realName.
+            message: >-
+              Return `nickname ?? realName` using the nullish coalescing operator (`??`). Avoid logical
+              OR (`||`) here—`"" || realName` treats an empty string `""` as falsy and overwrites it,
+              failing the `getDisplayName("", "Alex Smith")` check.
           - level: 3
-            message: "return nickname ?? ___"
+            message: |
+              Use `??` between `nickname` and `realName` so only `null` or `undefined` triggers the
+              fallback:
+
+              ```js
+              function getDisplayName(nickname, realName) {
+                return ___ ?? ___;
+              }
+              ```
           - level: 4
             message: |
+              The nullish coalescing operator `??` returns its left operand unless it is `null` or
+              `undefined`. That means `"Ace"` and `""` are preserved as-is, while `null` falls back to
+              `"Alex Smith"`.
+
+              ```js
               function getDisplayName(nickname, realName) {
                 return nickname ?? realName;
               }
+              ```
         reward:
           xp: 25
         requiresRun: false
@@ -358,6 +498,16 @@ lessons:
             // Use ===
           }
         skills: [javascript.comparisons, javascript.functions]
+        references:
+          - title: "Strict Equality (`===`) Without Type Coercion"
+            summary: "`a === b` returns `true` only when `a` and `b` have both the same value and the same type."
+            relevance: "Compare `a === b` so `sameValue(5, 5)` and `sameValue(null, null)` return `true` while `sameValue(5, \"5\")` returns `false`."
+          - title: "Strict (`===`) vs Loose (`==`) Equality"
+            summary: "Loose equality (`==`) converts operands to matching types before comparing, making `5 == \"5\"` evaluate to `true`."
+            relevance: "Avoid `==` here because the test suite explicitly checks `sameValue(5, \"5\") === false`."
+          - title: "Returning Comparison Results Directly"
+            summary: "Because `===` produces a boolean, you can return the comparison expression straight from the function."
+            relevance: "Write `return a === b;` inside `sameValue`."
         level: 2
         difficultyScore: 15
         tags: [operators, equality]
@@ -373,23 +523,34 @@ lessons:
         hints:
           - level: 1
             message: >-
-              Understand: strict equality (`===`) is true only when both the value and
-              the type match. That is why `5` and `"5"` must return false here.
+              `sameValue(a, b)` must return `true` only when `a` and `b` match in both value and data
+              type. JavaScript's strict equality operator (`===`) performs this comparison without
+              converting types behind the scenes.
           - level: 2
             message: >-
-              Approach: compare the two parameters with `===` and return that boolean.
-              Avoid loose equality (`==`), which coerces types.
+              Compare `a` and `b` using `===` and return the resulting boolean directly. Do not use
+              loose equality (`==`), because `5 == "5"` coerces `"5"` to a number and wrongly returns
+              `true` for the mixed-type check.
           - level: 3
-            message: >-
-              Implement: `return a === b;`. The checks include a number/string pair to
-              catch accidental `==`.
+            message: |
+              Return the strict equality comparison between parameters `a` and `b`:
+
+              ```js
+              function sameValue(a, b) {
+                return a ___ b;
+              }
+              ```
           - level: 4
             message: |
-              Solution:
+              `a === b` checks type and value together without implicit coercion. As a result, `(5, 5)`
+              and `(null, null)` return `true`, while `(5, "5")` returns `false` because number and
+              string types differ.
 
+              ```js
               function sameValue(a, b) {
                 return a === b;
               }
+              ```
         reward: {xp: 15}
         requiresRun: false
         runtime: *workerRuntime
@@ -423,6 +584,13 @@ lessons:
             // Use n % 2
           }
         skills: [javascript.arithmetic, javascript.comparisons, javascript.functions]
+        references:
+          - title: "Remainder / Modulo Operator (`%`)"
+            summary: "`a % b` returns the integer remainder left over after dividing `a` by `b`."
+            relevance: "Compute `n % 2` to inspect whether `n` leaves a remainder when divided by `2`."
+          - title: "Divisibility Test (`n % 2 === 0`)"
+            summary: "An integer is evenly divisible by `2` if and only if its remainder modulo `2` equals `0`."
+            relevance: "Return `n % 2 === 0` so `4` and `0` yield `true` and `7` yields `false`."
         level: 2
         difficultyScore: 15
         tags: [operators, modulo, numbers]
@@ -434,16 +602,35 @@ lessons:
           - {type: functionReturns, name: isEven, args: [0], value: true}
         hints:
           - level: 1
-            message: Even numbers leave a remainder of 0 when divided by 2.
+            message: >-
+              `isEven(n)` determines whether `n` is divisible by `2` with nothing left over. The
+              remainder operator (`%`) gives the leftover after dividing `n` by `2`, which is `0` for
+              every even integer including `0`.
           - level: 2
-            message: "return n % 2 === 0;"
+            message: >-
+              Compute `n % 2` and compare it to `0` using `===`, then return that boolean. Remember
+              that `n % 2` alone returns `0` or `1` (a number), not `true` or `false`, so you must
+              compare it to `0`.
           - level: 3
-            message: Compare the remainder to zero with ===.
+            message: |
+              Check whether the remainder of `n` divided by `2` strictly equals `0`:
+
+              ```js
+              function isEven(n) {
+                return n % ___ === ___;
+              }
+              ```
           - level: 4
             message: |
+              `n % 2 === 0` yields `true` whenever `2` divides `n` evenly—covering both `4` and `0`—and
+              `false` for odd inputs like `7` (where `7 % 2` is `1`). Returning the comparison directly
+              avoids a redundant `if` block.
+
+              ```js
               function isEven(n) {
                 return n % 2 === 0;
               }
+              ```
         reward: {xp: 15}
         requiresRun: false
         runtime: *workerRuntime
@@ -477,6 +664,13 @@ lessons:
             // Return (a + b) / 2
           }
         skills: [javascript.arithmetic, javascript.numbers, javascript.functions]
+        references:
+          - title: "Grouping Operations with Parentheses (`(a + b)`)"
+            summary: "Parentheses override default operator precedence so enclosed expressions evaluate first."
+            relevance: "Wrap `a + b` in parentheses before dividing by `2`, because `a + b / 2` would only halve `b`."
+          - title: "Floating-Point Division (`/`)"
+            summary: "In JavaScript, `/` performs standard floating-point division rather than truncating to an integer."
+            relevance: "Dividing `(a + b) / 2` naturally produces `1.5` for `average(1, 2)`."
         level: 2
         difficultyScore: 15
         tags: [operators, arithmetic]
@@ -488,16 +682,35 @@ lessons:
           - {type: functionReturns, name: average, args: [1, 2], value: 1.5}
         hints:
           - level: 1
-            message: Add the two numbers first.
+            message: >-
+              `average(a, b)` needs to return the arithmetic mean of `a` and `b` by summing them and
+              dividing by `2`. In JavaScript, `/` performs floating-point division, so odd sums
+              naturally keep their `.5` decimal part.
           - level: 2
-            message: Divide the sum by 2.
+            message: >-
+              Wrap `a + b` in parentheses before dividing by `2`, and return the result. Leaving out
+              parentheses (`a + b / 2`) is a classic operator-precedence bug because `/` runs before `+`
+              and only divides `b` by `2`.
           - level: 3
-            message: "return (a + b) / 2;"
+            message: |
+              Group the sum of `a` and `b` in parentheses before dividing by `2`:
+
+              ```js
+              function average(a, b) {
+                return (___ + ___) / 2;
+              }
+              ```
           - level: 4
             message: |
+              Parentheses force `a + b` to evaluate first before `/ 2` divides the total by `2`.
+              Floating-point division handles both whole-number averages like `(2, 4) -> 3` and
+              fractional ones like `(1, 2) -> 1.5`.
+
+              ```js
               function average(a, b) {
                 return (a + b) / 2;
               }
+              ```
         reward: {xp: 15}
         requiresRun: false
         runtime: *workerRuntime
@@ -537,6 +750,13 @@ lessons:
             // Strict equality only
           }
         skills: [javascript.comparisons, javascript.functions]
+        references:
+          - title: "Strict Equality (`===`) for Type-Safe Matching"
+            summary: "`===` checks that two values are identical in both data type and value without implicit conversion."
+            relevance: "Return `scanned === reserved` so matching numbers or matching strings return `true`."
+          - title: "Preventing Implicit Coercion (`42` vs `\"42\"`)"
+            summary: "Unlike `==`, strict equality never coerces a string into a number during comparison."
+            relevance: "Using `===` ensures `ticketCodesMatch(42, \"42\")` correctly returns `false`."
         level: 2
         difficultyScore: 20
         tags: [transfer, comparisons]
@@ -549,21 +769,34 @@ lessons:
         hints:
           - level: 1
             message: >-
-              Understand: the scanner cares about value and type. A number and a
-              string that look alike are still different under strict equality.
+              `ticketCodesMatch(scanned, reserved)` checks whether a scanned ticket code matches a
+              reserved code in both value and type. A numeric `42` and a string `"42"` look similar when
+              printed, but strict equality treats them as different.
           - level: 2
             message: >-
-              Approach: compare the two parameters with `===` and return that boolean.
-              Avoid `==`, which coerces types.
+              Compare `scanned` and `reserved` with `===` and return that boolean directly. Avoid `==`
+              because type coercion would turn `"42"` into `42` and falsely accept a mismatched ticket
+              type.
           - level: 3
-            message: "Implement: `return scanned === reserved;`"
+            message: |
+              Return the strict equality check between `scanned` and `reserved`:
+
+              ```js
+              function ticketCodesMatch(scanned, reserved) {
+                return scanned ___ reserved;
+              }
+              ```
           - level: 4
             message: |
-              Solution:
+              `scanned === reserved` rejects any type mismatch without coercion while confirming identical
+              numbers or strings. That makes `(42, 42)` and `("A1", "A1")` return `true`, while
+              `(42, "42")` returns `false`.
 
+              ```js
               function ticketCodesMatch(scanned, reserved) {
                 return scanned === reserved;
               }
+              ```
         reward: {xp: 20}
         requiresRun: false
         runtime: *workerRuntime

@@ -34,6 +34,16 @@ challenge:
       return levelOrder(root);
     }
   skills: [javascript.algorithms_bfs, javascript.binary_trees, javascript.queues]
+  references:
+    - title: FIFO Queue Level-Size Snapshot
+      summary: Capture `const size = queue.length` at the start of each `while` iteration and process exactly `size` nodes into the current `level` array.
+      relevance: Separates nodes at depth `d` from their newly enqueued depth `d + 1` children in `levelOrder(root)`.
+    - title: Left-to-Right Child Enqueueing
+      summary: After dequeuing `node` (`queue.shift()`), enqueue `node.left` and then `node.right` when non-null.
+      relevance: Preserves left-to-right ordering within every level array, yielding `[[1], [2, 3], [4]]` in `demoLevels()`.
+    - title: Null Root Guard (`if (!root) return []`)
+      summary: Return `[]` before seeding the queue when `root` is `null`.
+      relevance: Prevents pushing `null` into the queue and directly satisfies `levelOrder(null) === []`.
   guidance: independent
   checks:
     - {type: functionExists, name: levelOrder}
@@ -42,13 +52,29 @@ challenge:
     - {type: functionReturns, name: levelOrder, args: [null], value: []}
   hints:
     - level: 1
-      message: Use a queue starting with the root.
+      message: >-
+        `levelOrder(root)` groups node values depth by depth from left to right
+        into an array of arrays, keeping `demoLevels()` intact. An empty `null`
+        `root` must return `[]`, not `[[]]`.
     - level: 2
-      message: For each level, process exactly queue.length nodes before moving on.
+      message: >-
+        Run BFS with a FIFO `queue = [root]` after `if (!root) return []`. At
+        each depth, snapshot `const size = queue.length` so you pop only that
+        level's nodes while pushing non-null `node.left` then `node.right` for
+        the next layer.
     - level: 3
-      message: Push left then right children when enqueueing the next level.
+      message: |
+        1. If `!root`, return `[]`; initialize `result = []` and `queue = [root]`.
+        2. While `queue.length`:
+           - Capture `const size = queue.length` and `const level = []`.
+           - Loop `size` times: shift `node`, push `node.val` to `level`, and push `node.left` then `node.right` if present.
+           - Push `level` to `result`.
+        3. Return `result`, keeping `demoLevels()` unchanged.
     - level: 4
       message: |
+        Capturing `size = queue.length` before the inner loop freezes the boundary between the current level and newly enqueued children from the next level, keeping each depth in its own array. Checking `!root` before seeding the queue avoids pushing `null` and satisfies `levelOrder(null) === []`. Every node enters and leaves the queue once, taking `O(n)` time (or `O(n^2)` worst-case with `Array.shift()`) and `O(n)` space.
+
+        ```js
         function levelOrder(root) {
           if (!root) return [];
           const result = [];
@@ -79,6 +105,7 @@ challenge:
           };
           return levelOrder(root);
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime:

@@ -57,6 +57,13 @@ challenge:
       return [map.get("love", 5), map.get("love", 10), map.get("love", 15), map.get("love", 20), map.get("love", 25)];
     }
   skills: [javascript.algorithms_binary_search, javascript.maps, javascript.algorithms_hash_maps, javascript.functions]
+  references:
+    - title: Per-Key Monotonic Append Log (`Map`)
+      summary: Stores `{ timestamp, value }` entries in an array per key, leveraging the guarantee that `set` timestamps for each key arrive strictly increasing.
+      relevance: Keeps each key's history naturally sorted so `set(key, value, timestamp)` appends in `O(1)` without re-sorting.
+    - title: Rightmost Upper-Bound Binary Search (`arr[mid].timestamp <= timestamp`)
+      summary: Records candidate index `ans = mid` whenever `arr[mid].timestamp <= timestamp` and sets `lo = mid + 1` to search for a later valid entry.
+      relevance: Finds the largest timestamp at or before `timestamp` in `O(log N)` for `get(key, timestamp)`, returning `""` when `ans === -1` or the key is missing.
   guidance: independent
   checks:
     - {type: functionExists, name: createTimeMap}
@@ -67,15 +74,23 @@ challenge:
   hints:
     - level: 1
       message: >-
-        const store = new Map(). set pushes {timestamp, value} onto store.get(key) array.
+        `createTimeMap()` exposes `set(key, value, timestamp)` and `get(key, timestamp)`, where `set` calls for each `key` arrive with strictly increasing timestamps. `get` must return `""` when `key` is unseen or all stored timestamps exceed `timestamp`.
     - level: 2
       message: >-
-        get: if key missing return "". Binary search for the rightmost index with timestamp <= query.
+        Store each key's `{ timestamp, value }` entries in an array inside a `Map` (`store`) so `set` appends in `O(1)` and keeps entries naturally sorted. In `get`, run rightmost upper-bound binary search recording `ans = mid` whenever `arr[mid].timestamp <= timestamp` to find the latest valid entry in `O(log N)`.
     - level: 3
-      message: >-
-        Classic upper-bound: while lo<=hi, mid; if arr[mid].timestamp <= timestamp, lo=mid+1, else hi=mid-1; answer at hi.
+      message: |
+        1. Create `store = new Map()` inside `createTimeMap()`.
+        2. In `set(key, value, timestamp)`: initialize `[]` if `!store.has(key)`, then push `{ timestamp, value }`.
+        3. In `get(key, timestamp)`:
+           - Fetch `arr = store.get(key)`; return `""` if `!arr || !arr.length`.
+           - Binary search `lo = 0`, `hi = arr.length - 1`, `ans = -1`: when `arr[mid].timestamp <= timestamp`, save `ans = mid` and move `lo = mid + 1`; else `hi = mid - 1`.
+           - Return `ans === -1 ? "" : arr[ans].value`.
     - level: 4
       message: |
+        Because timestamps for a given `key` arrive in strictly increasing order, appending to a per-key array maintains sorted order automatically without re-sorting. Recording `ans = mid` whenever `arr[mid].timestamp <= timestamp` and pushing `lo` rightward finds the largest timestamp at or before the query, while `ans === -1` and the missing-key guard return `""`. `set` runs in `O(1)` amortized time, `get` runs in `O(log N)` time per key, and total space is `O(M)` for `M` stored entries.
+
+        ```js
         function createTimeMap() {
           const store = new Map();
           return {
@@ -118,6 +133,7 @@ challenge:
           map.set("love", "low", 20);
           return [map.get("love", 5), map.get("love", 10), map.get("love", 15), map.get("love", 20), map.get("love", 25)];
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import type { Challenge } from '@code-trainer/content-schema'
 import {
   getChallengePublic,
+  INTERVIEW_SAFE_CHALLENGE_ALLOWLIST,
   LEARNER_SAFE_CHALLENGE_ALLOWLIST,
+  toInterviewSafeChallenge,
   toLearnerSafeChallenge,
 } from './challengeProjection'
 import { resetContentCache } from './queries'
@@ -17,6 +19,13 @@ const sample = {
   instruction: 'Do the thing',
   starterCode: '// start',
   skills: ['javascript.variables'],
+  references: [
+    {
+      title: 'Variable Declaration (`const`)',
+      summary: 'Creates a block-scoped binding that cannot be reassigned.',
+      relevance: 'Declare `score` with `const` to store the starting value.',
+    },
+  ],
   level: 2,
   difficultyScore: 15,
   tags: ['sample'],
@@ -45,6 +54,7 @@ describe('MR04 learner-safe Challenge projection', () => {
     assert.equal('hints' in projected, false)
     assert.equal('authoring' in projected, false)
     assert.equal(projected.id, 'proj-sample')
+    assert.deepEqual(projected.references, sample.references)
     assert.deepEqual(projected.runtime, sample.runtime)
     assert.deepEqual(projected.evidence, sample.evidence)
     assert.equal(projected.level, 2)
@@ -53,6 +63,29 @@ describe('MR04 learner-safe Challenge projection', () => {
       assert.ok(
         (LEARNER_SAFE_CHALLENGE_ALLOWLIST as readonly string[]).includes(key),
         `unexpected field ${key}`,
+      )
+    }
+  })
+
+  it('suppresses references on transfer mastery challenges in toLearnerSafeChallenge', () => {
+    const transferSample: Challenge = {
+      ...sample,
+      evidence: { sequenceId: 'seq', role: 'transfer' },
+    }
+    const projected = toLearnerSafeChallenge(transferSample)
+    assert.equal('references' in projected, false)
+  })
+
+  it('omits references, hints, and authoring in toInterviewSafeChallenge', () => {
+    const projected = toInterviewSafeChallenge(sample)
+    assert.equal('references' in projected, false)
+    assert.equal('hints' in projected, false)
+    assert.equal('authoring' in projected, false)
+    assert.equal(projected.id, 'proj-sample')
+    for (const key of Object.keys(projected)) {
+      assert.ok(
+        (INTERVIEW_SAFE_CHALLENGE_ALLOWLIST as readonly string[]).includes(key),
+        `unexpected interview field ${key}`,
       )
     }
   })

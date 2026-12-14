@@ -37,6 +37,16 @@ challenge:
       return [hasPathSum(root, 22), hasPathSum(root, 26), hasPathSum(null, 0)];
     }
   skills: [javascript.binary_trees, javascript.algorithms_dfs, javascript.algorithms_recursion]
+  references:
+    - title: Remaining-Target Recursive Descent
+      summary: Subtracts `root.val` from `target` at each node and recurses into `left` and `right` subtrees with `next = target - root.val`.
+      relevance: Short-circuit with `hasPathSum(root.left, next) || hasPathSum(root.right, next)` as soon as any root-to-leaf path matches.
+    - title: Leaf-Only Sum Verification
+      summary: Evaluates `root.val === target` only when `!root.left && !root.right` so partial paths stopping at internal nodes do not succeed.
+      relevance: Ensure a node with one missing child cannot terminate the path early before reaching an actual leaf.
+    - title: Empty-Node Base Case (`!root`)
+      summary: Returns `false` when traversal hits `null`, preventing empty trees or missing child branches from matching `target === 0`.
+      relevance: Make `hasPathSum(null, 0)` return `false` as tested by `demoPath()`.
   guidance: independent
   checks:
     - {type: functionExists, name: hasPathSum}
@@ -44,13 +54,22 @@ challenge:
     - {type: functionReturns, name: demoPath, args: [], value: [true, true, false]}
   hints:
     - level: 1
-      message: Subtract node.val from the remaining target as you descend.
+      message: >-
+        `hasPathSum(root, target)` returns `true` only if a complete root-to-leaf path adds up to `target`. An empty `null` tree must return `false` even when `target` is `0`, and internal nodes with one missing child cannot terminate early.
     - level: 2
-      message: A leaf succeeds when the remaining target equals the leaf value.
+      message: >-
+        Traverse recursively with DFS while subtracting `root.val` from `target` at each step (`next = target - root.val`). Only check `root.val === target` when `!root.left && !root.right`, then combine left and right results with `||`.
     - level: 3
-      message: Empty root should return false for this drill.
+      message: |
+        1. If `!root`, return `false`.
+        2. If `!root.left && !root.right`, return `root.val === target`.
+        3. Compute `next = target - root.val`.
+        4. Return `hasPathSum(root.left, next) || hasPathSum(root.right, next)`.
     - level: 4
       message: |
+        Passing the remaining target downward converts each subtree into an independent subproblem while short-circuiting via `||` as soon as a matching leaf is found. Guarding `!root` first ensures `hasPathSum(null, 0)` and missing child branches always return `false`. Time complexity is `O(n)` and recursion stack space is `O(h)` for tree height `h`.
+
+        ```js
         function hasPathSum(root, target) {
           if (!root) return false;
           if (!root.left && !root.right) return root.val === target;
@@ -74,6 +93,7 @@ challenge:
           };
           return [hasPathSum(root, 22), hasPathSum(root, 26), hasPathSum(null, 0)];
         }
+        ```
   reward: {xp: 45}
   requiresRun: false
   runtime: &workerRuntime

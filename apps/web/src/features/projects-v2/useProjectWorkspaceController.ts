@@ -14,6 +14,7 @@ import {
 } from '@code-trainer/project-runtime'
 import { projectDraftApi, useAssistantHint, useCurrentUser, useSubmitAttempt } from '@code-trainer/sdk'
 import { localRewardDecision, resolveSubmissionOutcome, teachingForIncompleteCheck } from '../workspace/attemptLifecycle'
+import { hintErrorMessage, upsertRevealedHint } from '../workspace/hintState'
 import { localDraftRepository } from '../workspace/persistence/LocalDraftRepository'
 import type { PublicChallenge, TeachingResponse } from '../workspace/workspace.types'
 import { ProjectDraftSync, type SyncStatus } from './projectDraftSync'
@@ -134,6 +135,7 @@ export function useProjectWorkspaceController(
     })
   }, [])
   const evalSeqRef = useRef(0)
+  const hintPendingIdsRef = useRef(new Set<string>())
 
   const [consoleEntries, setConsoleEntries] = useState<ConsoleEntry[]>([])
   const consoleId = useRef(0)
@@ -540,8 +542,13 @@ export function useProjectWorkspaceController(
   }, [challenge, currentUser.data, definition, log, milestone, milestoneState.hintsUsed, project.id, submitAttempt, sync, updateMilestone])
 
   const requestHint = useCallback(async (reveal = false) => {
-    if (!challenge) return
+    if (!challenge || milestoneState.phase === 'complete') return
     const challengeId = challenge.id
+    if (hintPendingIdsRef.current.has(challengeId)) return
+    const currentLevel = milestoneState.hintLevel
+    if ((!reveal && currentLevel >= 3) || (reveal && currentLevel >= 4)) return
+
+    hintPendingIdsRef.current.add(challengeId)
     let source = ''
     try {
       source = resolveProjectEvaluationSource(definition, milestone.evaluate, learnerFiles()).source
@@ -552,24 +559,33 @@ export function useProjectWorkspaceController(
       const result = await assistantHint.mutateAsync({
         challengeId,
         source: source.slice(0, 100_000),
-        previousHintLevel: milestoneState.hintLevel,
+        previousHintLevel: currentLevel,
         userRequestedReveal: reveal,
         checkOutcomes: milestoneState.outcomes.map(({ label, passed }) => ({ label, passed })),
       })
       if (!result) throw new Error('No hint')
-      updateMilestone(challengeId, (current) => ({
-        ...current,
-        hintLevel: result.level,
-        hintsUsed: Math.max(current.hintsUsed, result.level),
-        hints: current.hints.some((hint) => hint.level === result.level) ? current.hints : [...current.hints, { level: result.level, message: result.message }],
-      }))
+      updateMilestone(challengeId, (current) => {
+        if (current.phase === 'complete') return current
+        const nextHints = upsertRevealedHint(current.hints, { level: result.level, message: result.message })
+        return {
+          ...current,
+          hintLevel: Math.max(current.hintLevel, result.level),
+          hintsUsed: nextHints.length,
+          hints: nextHints,
+        }
+      })
     } catch {
-      updateMilestone(challengeId, (current) => ({
-        ...current,
-        teaching: { key: 'hint.offline', kind: 'hint', message: 'Hints are unavailable right now. Re-read the requirements and the comments in the focus files.' },
-      }))
+      updateMilestone(challengeId, (current) => {
+        if (current.phase === 'complete') return current
+        return {
+          ...current,
+          teaching: { key: 'hint.offline', kind: 'hint', message: hintErrorMessage(reveal) },
+        }
+      })
+    } finally {
+      hintPendingIdsRef.current.delete(challengeId)
     }
-  }, [assistantHint, challenge, definition, milestone.evaluate, milestoneState.hintLevel, milestoneState.outcomes, updateMilestone])
+  }, [assistantHint, challenge, definition, milestone.evaluate, milestoneState.hintLevel, milestoneState.outcomes, milestoneState.phase, updateMilestone])
 
   const filePaths = useMemo(() => snapshot.files.map((file) => file.path), [snapshot])
   const modifiedPaths = useMemo(() => new Set(snapshot.files.filter((file) => starterFiles.get(file.path) !== file.content).map((file) => file.path)), [snapshot, starterFiles])

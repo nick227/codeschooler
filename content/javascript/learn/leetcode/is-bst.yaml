@@ -39,6 +39,16 @@ challenge:
       return [isValidBST(good), isValidBST(bad), isValidBST(null)];
     }
   skills: [javascript.binary_trees, javascript.algorithms_recursion, javascript.functions]
+  references:
+    - title: Propagated BST Range Bounds (`low`, `high`)
+      summary: Pass an open interval `(low, high)` down recursive calls, starting with `(-Infinity, Infinity)` at the root.
+      relevance: Catches global violations like a node `4` inside the left subtree of `6` under root `5`, which parent-child-only checks miss.
+    - title: Subtree Bound Narrowing
+      summary: Recurse left with `(low, node.val)` and right with `(node.val, high)` so all ancestor upper and lower limits remain active.
+      relevance: Enforces the strict BST invariant across every descendant in `isValidBST(root)`.
+    - title: Strict Inequality & Empty-Node Guard
+      summary: Return `true` when `!node`, and reject with `false` whenever `node.val <= low || node.val >= high`.
+      relevance: Handles `isValidBST(null) === true` and rejects duplicate values equal to an ancestor.
   guidance: independent
   checks:
     - {type: functionExists, name: isValidBST}
@@ -46,13 +56,28 @@ challenge:
     - {type: functionReturns, name: demoBst, args: [], value: [true, false, true]}
   hints:
     - level: 1
-      message: Pass allowed (low, high) bounds down the recursion.
+      message: >-
+        `isValidBST(root)` requires every `node.val` to stay strictly between
+        all ancestor bounds, not just its direct parent's value. Keep
+        `demoBst()` intact and note that an empty `null` tree returns `true`.
     - level: 2
-      message: Reject when node.val is outside (low, high).
+      message: >-
+        Pass open bounds `(low, high)` down a helper `valid(node, low, high)`
+        starting from `(-Infinity, Infinity)`. Reject if
+        `node.val <= low || node.val >= high`, and recurse left with `node.val`
+        as `high` and right with `node.val` as `low`.
     - level: 3
-      message: Left child must be < node.val; right child must be > node.val.
+      message: |
+        1. Define `valid(node, low, high)` inside `isValidBST(root)`:
+           - If `!node`, return `true`.
+           - If `node.val <= low || node.val >= high`, return `false`.
+           - Return `valid(node.left, low, node.val) && valid(node.right, node.val, high)`.
+        2. Return `valid(root, -Infinity, Infinity)` and keep `demoBst()` unchanged.
     - level: 4
       message: |
+        Propagating `(low, high)` bounds ensures every descendant obeys all ancestor constraints—catching cases like a `4` inside the right subtree of `5` under `6`. Strict inequalities (`<=`, `>=`) reject duplicate values, while `!node` returns `true` for leaves and `isValidBST(null)`. Each node is visited once in `O(n)` time and `O(h)` recursion stack space for tree height `h`.
+
+        ```js
         function isValidBST(root) {
           function valid(node, low, high) {
             if (!node) return true;
@@ -79,6 +104,7 @@ challenge:
           };
           return [isValidBST(good), isValidBST(bad), isValidBST(null)];
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

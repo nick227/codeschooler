@@ -34,6 +34,16 @@ challenge:
       ];
     }
   skills: [javascript.binary_trees, javascript.algorithms_dfs, javascript.algorithms_recursion]
+  references:
+    - title: Post-Order Subtree Target Propagation
+      summary: Recurse left and right, returning `root` immediately when `!root || root === p || root === q` to bubble matched targets upward.
+      relevance: Locates `p` and `q` in one `O(N)` DFS traversal of `lowestCommonAncestor(root, p, q)`.
+    - title: Split-Point Detection (`if (left && right) return root`)
+      summary: When both `left` and `right` calls return non-null nodes, `p` and `q` reside in opposite subtrees; otherwise forward `left || right`.
+      relevance: Identifies both split ancestors (e.g., `3` for `5` and `1`) and direct ancestor-descendant pairs (e.g., `5` for `5` and `2`).
+    - title: Early Return on Target Identity (`root === p || root === q`)
+      summary: Stopping recursion as soon as `p` or `q` is encountered assumes the other guaranteed node lies either inside this subtree or in another branch.
+      relevance: Avoids extra subtree searches when one target node is itself the lowest common ancestor.
   guidance: independent
   checks:
     - {type: functionExists, name: lowestCommonAncestor}
@@ -41,13 +51,27 @@ challenge:
     - {type: functionReturns, name: demoLca, args: [], value: [3, 5, 5]}
   hints:
     - level: 1
-      message: If root is null or equals p or q, return root.
+      message: >-
+        `lowestCommonAncestor(root, p, q)` returns the deepest node with both
+        `p` and `q` in its subtree (a node may be its own ancestor), keeping
+        `demoLca()` intact. Both `p` and `q` are guaranteed to exist in the tree.
     - level: 2
-      message: Search left and right subtrees.
+      message: >-
+        Use post-order DFS: return `root` immediately when
+        `!root || root === p || root === q`. Otherwise search `root.left` and
+        `root.right`; if both return non-null nodes, `root` is the split point,
+        else bubble up `left || right`.
     - level: 3
-      message: If both sides return non-null, root is the LCA.
+      message: |
+        1. Base case in `lowestCommonAncestor(root, p, q)`: if `!root || root === p || root === q`, return `root`.
+        2. Recurse `left = lowestCommonAncestor(root.left, p, q)` and `right = lowestCommonAncestor(root.right, p, q)`.
+        3. If `left && right`, return `root`; otherwise return `left || right`.
+        4. Keep `demoLca()` unchanged below it.
     - level: 4
       message: |
+        When `p` and `q` lie in different subtrees of `root`, `left` and `right` both return non-null so `root` is identified as the lowest split ancestor. Returning early on `root === p || root === q` also handles ancestor-descendant pairs because the other guaranteed node must be deeper in that subtree, and `!root` returns `null` for empty branches. Each node is visited at most once in `O(n)` time and `O(h)` stack space.
+
+        ```js
         function lowestCommonAncestor(root, p, q) {
           if (!root || root === p || root === q) return root;
           const left = lowestCommonAncestor(root.left, p, q);
@@ -68,6 +92,7 @@ challenge:
             lowestCommonAncestor(n3, n5, n2).val,
           ];
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

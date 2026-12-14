@@ -17,13 +17,6 @@ export function WorkspaceActionDock({ state, continueTo, onRun, onCheck }: {
   return (
     <div className="action-dock" aria-label="Workspace actions">
       <div className="recovery-actions">
-        <span
-          key={state.saveStatus}
-          className={`save-state ${state.saveStatus === 'error' ? 'save-error' : ''} ${state.saveStatus !== 'idle' ? 'save-pulse' : ''}`}
-          aria-live="polite"
-        >
-          {state.saveStatus === 'saved' ? 'Saved on this device' : state.saveStatus === 'error' ? 'Couldn’t save locally' : ''}
-        </span>
       </div>
       <div className="primary-actions">
         <button

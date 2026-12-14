@@ -25,6 +25,13 @@ challenge:
       return topKFrequent(nums, k).slice().sort((a, b) => a - b);
     }
   skills: [javascript.algorithms_heaps, javascript.algorithms_hash_maps, javascript.functions]
+  references:
+    - title: Frequency Map Aggregation (`Map` of `num -> count`)
+      summary: Tallies occurrences of every number in a single `O(N)` pass using `(counts.get(n) || 0) + 1`.
+      relevance: Collapses repeated values in `nums` into unique `[value, freq]` entries before selecting the top `k`.
+    - title: Descending Frequency Selection (Sort, Heap, or Bucket Sort)
+      summary: Ranks unique values by descending count—via `.sort((a, b) => b[1] - a[1]).slice(0, k)`, a size-`k` min-heap, or frequency buckets—and extracts their values.
+      relevance: Returns the `k` most frequent elements for `topKFrequent(nums, k)` rather than the least frequent entries.
   guidance: independent
   checks:
     - {type: functionExists, name: topKFrequent}
@@ -33,13 +40,21 @@ challenge:
     - {type: functionReturns, name: sortedTopK, args: [[1], 1], value: [1]}
   hints:
     - level: 1
-      message: First build a frequency map.
+      message: >-
+        `topKFrequent(nums, k)` must return the `k` distinct numbers that appear most often in `nums`, in any order. Watch single-element arrays (`k = 1`) and negative numbers where object-key coercion can otherwise lose number types.
     - level: 2
-      message: Sort unique values by descending frequency and take the first k.
+      message: >-
+        Count frequencies in a `Map` (`counts`) so keys stay numeric and every count accumulates in `O(1)` expected time. Sort `[...counts.entries()]` by descending count `b[1] - a[1]`, slice the first `k` pairs, and map out each `[value]` (or use buckets/a min-heap for `O(N)`/`O(N log k)`).
     - level: 3
-      message: A bucket sort or heap can replace the sort step.
+      message: |
+        1. Create `counts = new Map()` and loop `n` of `nums` to set `(counts.get(n) || 0) + 1`.
+        2. Convert `[...counts.entries()]` to an array and `.sort((a, b) => b[1] - a[1])`.
+        3. `.slice(0, k)` and `.map(([value]) => value)`, then return the result.
     - level: 4
       message: |
+        Aggregating into a `Map` preserves numeric key types in `O(N)` time and reduces the input to `U` unique `[value, freq]` pairs. Sorting those pairs by descending frequency places the `k` most common values first, and slicing `0..k` works for `k === 1` as well as when `k === U`. Time complexity is `O(N + U log U)` (`O(N log N)` worst case) and space complexity is `O(U)`.
+
+        ```js
         function topKFrequent(nums, k) {
           const counts = new Map();
           for (const n of nums) counts.set(n, (counts.get(n) || 0) + 1);
@@ -52,6 +67,7 @@ challenge:
         function sortedTopK(nums, k) {
           return topKFrequent(nums, k).slice().sort((a, b) => a - b);
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime:

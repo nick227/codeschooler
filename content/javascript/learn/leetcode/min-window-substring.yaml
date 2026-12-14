@@ -36,6 +36,16 @@ challenge:
       // Expand/shrink window with need/have counters
     }
   skills: [javascript.algorithms_sliding_window, javascript.algorithms_hash_maps, javascript.strings, javascript.functions]
+  references:
+    - title: Target Frequency `Map` & `needTypes` Counter
+      summary: Counts required frequencies for each character in `t` and tracks how many distinct characters have met their target count (`have === needTypes`).
+      relevance: Increment `have` only when `window.get(ch) === need.get(ch)` so duplicate characters beyond what `t` requires do not inflate `have`.
+    - title: Expand-Right / Shrink-Left Sliding Window
+      summary: Grows `right` until the window covers all needs, then tightens `left` in an inner `while` loop to discard redundant prefix characters.
+      relevance: Decrement `window` on `s[left]` and reduce `have` only when `window.get(leftCh) < need.get(leftCh)`, stopping the shrink as soon as coverage breaks.
+    - title: Best-Span Slice & Empty-Result Guard
+      summary: Records the shortest valid `[bestStart, bestLen]` pair seen during shrinking and guards against inputs where `t` cannot be covered.
+      relevance: Return `""` early when `!t.length || s.length < t.length` or when `bestLen === Infinity`, otherwise slice `s.slice(bestStart, bestStart + bestLen)`.
   guidance: independent
   checks:
     - {type: functionExists, name: minWindow}
@@ -46,15 +56,22 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Count characters in t into a need Map/object. Track how many distinct needs are currently satisfied.
+        `minWindow(s, t)` seeks the shortest contiguous substring of `s` containing every character of `t` with matching case-sensitive counts. Return `""` if `t` is empty, `s` is shorter than `t`, or no valid window exists.
     - level: 2
       message: >-
-        Expand right. When window[ch] reaches need[ch], increment the satisfied counter.
+        Use a variable sliding window with `need` and `window` `Map`s plus `have` vs `needTypes` distinct satisfied counts. Expand `right` to satisfy requirements, then shrink `left` while `have === needTypes` to tighten the span without losing duplicates.
     - level: 3
-      message: >-
-        While valid, update best (length, start), then decrement the left character and move left forward.
+      message: |
+        1. Guard `!t.length || s.length < t.length` -> `""`. Build `need` `Map` from `t` and `needTypes = need.size`.
+        2. Track `window = new Map()`, `have = 0`, `bestLen = Infinity`, `bestStart = 0`, `left = 0`.
+        3. Loop `right` over `s`: add `s[right]` to `window`; increment `have` only when `window.get(ch) === need.get(ch)`.
+        4. While `have === needTypes`: update `bestLen`/`bestStart` if shorter, decrement `s[left]` in `window`, decrement `have` if count falls below `need`, and advance `left`.
+        5. Return `bestLen === Infinity ? "" : s.slice(bestStart, bestStart + bestLen)`.
     - level: 4
       message: |
+        Tracking distinct satisfied characters (`have === needTypes`) ensures extra duplicates of a needed letter do not prematurely mark the window valid, while shrinking `left` in a `while` loop finds the tightest window ending at each `right`. Guarding `bestLen === Infinity` safely handles impossible targets like `"aa"` inside `"a"`. Time complexity is `O(|s| + |t|)` and space complexity is `O(|s| + |t|)` for the frequency maps.
+
+        ```js
         function minWindow(s, t) {
           if (!t.length || s.length < t.length) return "";
           const need = new Map();
@@ -82,6 +99,7 @@ challenge:
           }
           return bestLen === Infinity ? "" : s.slice(bestStart, bestStart + bestLen);
         }
+        ```
   reward: {xp: 70}
   requiresRun: false
   runtime: &workerRuntime

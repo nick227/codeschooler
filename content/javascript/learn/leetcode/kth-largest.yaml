@@ -21,6 +21,16 @@ challenge:
       // Return the kth largest value
     }
   skills: [javascript.algorithms_heaps, javascript.arrays, javascript.functions]
+  references:
+    - title: Descending Numeric Comparator (`(a, b) => b - a`)
+      summary: Pass a numeric subtraction comparator to `.sort()` so values order numerically descending rather than lexicographically as strings.
+      relevance: Places the 1-indexed `k`th largest element directly at index `k - 1` in `findKthLargest(nums, k)`.
+    - title: Defensive Array Copy (`nums.slice()`)
+      summary: Copy `nums` before sorting in place so the caller’s original array remains unmodified.
+      relevance: Keeps `findKthLargest(nums, k)` pure while supporting either descending sort indexing or a size-`k` min-heap.
+    - title: Duplicate-Preserving Rank Index (`[k - 1]`)
+      summary: Index directly into the sorted sequence rather than deduplicating values, counting repeated numbers as distinct ranks.
+      relevance: Matches the check `[3, 2, 3, 1, 2, 4, 5, 5, 6]` with `k = 4` returning `4`.
   guidance: independent
   checks:
     - {type: functionExists, name: findKthLargest}
@@ -29,16 +39,29 @@ challenge:
     - {type: functionReturns, name: findKthLargest, args: [[1], 1], value: 1}
   hints:
     - level: 1
-      message: Sorting descending makes the answer sit at index k - 1.
+      message: >-
+        `findKthLargest(nums, k)` returns the 1-indexed `k`th largest value in
+        `nums` without mutating `nums`. Duplicates occupy distinct ranks (do not
+        deduplicate), and single-element arrays with `k = 1` return `nums[0]`.
     - level: 2
-      message: "nums.slice().sort((a, b) => b - a)[k - 1]"
+      message: >-
+        Copy `nums` with `nums.slice()` and sort numerically descending via
+        `(a, b) => b - a`, avoiding JavaScript's default lexicographical string
+        sort. Index `k - 1` directly holds the `k`th largest element.
     - level: 3
-      message: A size-k min-heap also works by discarding smaller values.
+      message: |
+        1. Clone the array with `nums.slice()` so `nums` is not mutated.
+        2. Sort descending using numeric comparator `(a, b) => b - a`.
+        3. Return the element at zero-based index `[k - 1]`.
     - level: 4
       message: |
+        Sorting a copy in descending numeric order places the largest value at index `0`, the second largest at `1`, and the `k`th largest at `k - 1` while preserving duplicate ranks. Using `(a, b) => b - a` avoids string-comparison bugs on multi-digit or negative integers, and `.slice()` keeps `nums` immutable. This takes `O(n log n)` time and `O(n)` space (a size-`k` min-heap improves time to `O(n log k)`).
+
+        ```js
         function findKthLargest(nums, k) {
           return nums.slice().sort((a, b) => b - a)[k - 1];
         }
+        ```
   reward: {xp: 50}
   requiresRun: false
   runtime: &workerRuntime
