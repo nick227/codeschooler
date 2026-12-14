@@ -21,7 +21,16 @@ export type ProseSegment =
  * newline after it), or a one-line fence such as ```x()```, which has no language.
  */
 const FENCE = /```([\w+-]*)(?:[^\S\n]+([^\n`]*?))?[^\S\n]*\n([\s\S]*?)\n?[^\S\n]*```|```[^\S\n]*([\s\S]*?)[^\S\n]*```/g
-const INLINE = /`([^`\n]+)`/g
+const INLINE = /(``(?:[^`\n]|`(?!`))+``|`([^`\n]+)`)/g
+
+function unwrapInlineMatch(match: RegExpExecArray): string {
+  if (match[2] !== undefined) return match[2]
+  const inner = match[1]!.slice(2, -2)
+  if (inner.length >= 2 && inner.startsWith(' ') && inner.endsWith(' ') && inner.trim().length > 0) {
+    return inner.slice(1, -1)
+  }
+  return inner
+}
 
 /** Split prose into text, `inline code` and ```fenced``` blocks. */
 export function splitProse(text: string): ProseSegment[] {
@@ -30,7 +39,7 @@ export function splitProse(text: string): ProseSegment[] {
     let last = 0
     for (const match of chunk.matchAll(INLINE)) {
       if (match.index > last) segments.push({ kind: 'text', text: chunk.slice(last, match.index) })
-      segments.push({ kind: 'inline', code: match[1]! })
+      segments.push({ kind: 'inline', code: unwrapInlineMatch(match) })
       last = match.index + match[0].length
     }
     if (last < chunk.length) segments.push({ kind: 'text', text: chunk.slice(last) })

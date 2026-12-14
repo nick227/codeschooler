@@ -45,6 +45,13 @@ challenge:
         .sort((a, b) => a.join(",").localeCompare(b.join(",")));
     }
   skills: [javascript.algorithms_two_pointers, javascript.algorithms_sorting_strategy, javascript.arrays, javascript.functions]
+  references:
+    - title: Sort + Fixed-Anchor Two-Pointer Reduction
+      summary: Sorts a copy of `nums` ascending, fixes outer index `i`, and runs inward `left = i + 1` and `right = n - 1` pointers to find pairs summing to `-nums[i]` in `O(N)`.
+      relevance: Reduces `threeSum(nums)` from `O(N^3)` brute force to `O(N^2)` using monotonic pointer adjustments.
+    - title: Triple-Level Duplicate Skipping
+      summary: Skips repeated outer anchors (`sorted[i] === sorted[i - 1]`) and advances `left` and `right` past equal neighbors immediately after recording a zero-sum triplet.
+      relevance: Ensures `threeSum(nums)` emits each unique `[a, b, c]` triplet only once without relying on post-deduplication.
   guidance: independent
   checks:
     - {type: functionExists, name: threeSum}
@@ -55,15 +62,24 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Sort a copy first. Outer loop i from 0..n-3; skip if nums[i] === nums[i-1] (when i > 0).
+        `threeSum(nums)` returns all unique value triplets `[a, b, c]` summing to `0` using three distinct indices. Brute force is `O(N^3)`, and repeated values in `nums` (like `[0, 0, 0]` or `[-1, -1, 0, 1]`) easily produce duplicate triplets if unchecked.
     - level: 2
       message: >-
-        left = i+1, right = n-1. If sum < 0 move left; if sum > 0 move right; if equal, record and skip duplicates on both sides.
+        Sort a copy `sorted` numerically ascending, fix anchor index `i`, and run inward `left = i + 1` and `right = sorted.length - 1` pointers to solve two-sum in `O(N^2)` total time. Skip duplicate anchors (`sorted[i] === sorted[i - 1]`) and advance `left`/`right` past equal neighbors after every hit.
     - level: 3
-      message: >-
-        After recording a triplet, do left++ / right-- then while left < right and nums[left] === nums[left-1] left++.
+      message: |
+        1. Copy and sort `sorted = nums.slice().sort((a, b) => a - b)`; initialize `out = []`.
+        2. For `i = 0` to `sorted.length - 3`, skip if `i > 0 && sorted[i] === sorted[i - 1]`.
+        3. Set `left = i + 1`, `right = sorted.length - 1`; while `left < right`:
+           - Compute `sum = sorted[i] + sorted[left] + sorted[right]`.
+           - Move `left += 1` if `sum < 0`, `right -= 1` if `sum > 0`.
+           - On `sum === 0`, push triplet, step both pointers inward, and `while` away duplicate `sorted[left]` / `sorted[right]`.
+        4. Return `out`.
     - level: 4
       message: |
+        Sorting groups equal values adjacently and turns the inner search into a monotonic two-pointer scan where `sum < 0` requires a larger left value and `sum > 0` requires a smaller right value. Skipping repeated anchors at `i` and advancing past duplicate values on both pointers after recording a match emits each unique triplet once, including `[0, 0, 0]` or empty `[]` when no triplet sums to zero. Time complexity is `O(N^2)` and auxiliary space complexity is `O(N)` for the sorted copy (excluding output).
+
+        ```js
         function threeSum(nums) {
           const sorted = nums.slice().sort((a, b) => a - b);
           const out = [];
@@ -92,6 +108,7 @@ challenge:
             .map((t) => t.slice().sort((a, b) => a - b))
             .sort((a, b) => a.join(",").localeCompare(b.join(",")));
         }
+        ```
   reward: {xp: 60}
   requiresRun: false
   runtime: &workerRuntime

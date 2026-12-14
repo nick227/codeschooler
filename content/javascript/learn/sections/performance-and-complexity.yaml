@@ -33,6 +33,13 @@ lessons:
             ];
           }
         skills: [javascript.complexity_basics, javascript.conditionals, javascript.strings]
+        references:
+          - title: 'Asymptotic Time Complexity Classes (`O(1)`, `O(n)`, `O(n^2)`)'
+            summary: Constant-time work is `O(1)`, a single linear pass over input is `O(n)`, and a nested loop over pairs is `O(n^2)`.
+            relevance: '`complexityLabel(kind)` maps `"constant"`, `"single"`, and `"nested"` to their matching Big-O notation strings.'
+          - title: Exhaustive String Dispatch with Default Fallback
+            summary: Matching known category strings with `===` (or `switch`) and returning a default value at the end safely handles unexpected inputs.
+            relevance: '`demoComplexity()` passes `"mystery"` and expects `"unknown"` after checking the three known labels.'
         level: 12
         difficultyScore: 25
         tags: [performance, complexity]
@@ -43,13 +50,34 @@ lessons:
           - {type: functionReturns, name: demoComplexity, args: [], value: ["O(n)", "O(n^2)", "O(1)", "unknown"]}
         hints:
           - level: 1
-            message: Compare kind with ===.
+            message: >-
+              Complete `complexityLabel(kind)` to map loop-shape descriptors (`"single"`, `"nested"`,
+              `"constant"`) to Big-O strings (`"O(n)"`, `"O(n^2)"`, `"O(1)"`), and anything else to
+              `"unknown"`. Classifying loop structure builds intuition for how work scales with input size
+              `n`.
           - level: 2
-            message: Return the matching label string.
+            message: >-
+              Match `kind` against the three known strings using strict equality (`if` guards or a
+              `switch` statement) and return each exact Big-O notation string. Place `return "unknown"` at
+              the end as the default fallback for unrecognized labels.
           - level: 3
-            message: Default to unknown.
+            message: |
+              Dispatch each known `kind` string with early returns and fall back to `"unknown"`:
+              ```js
+              function complexityLabel(kind) {
+                if (kind === "single") return "O(n)";
+                if (kind === "nested") return ___; 
+                if (kind === "constant") return ___;
+                return "unknown";
+              }
+              ```
           - level: 4
             message: |
+              Checking each literal with `===` runs in O(1) time and O(1) space and guarantees exact
+              string formatting (`"O(n^2)"` with `^2`, `"O(1)"`). Any unexpected descriptor like
+              `"mystery"` in `demoComplexity()` falls through cleanly to `"unknown"`.
+
+              ```js
               function complexityLabel(kind) {
                 if (kind === "single") return "O(n)";
                 if (kind === "nested") return "O(n^2)";
@@ -65,6 +93,7 @@ lessons:
                   complexityLabel("mystery"),
                 ];
               }
+              ```
         reward: {xp: 25}
         requiresRun: false
         runtime: &workerRuntime
@@ -153,6 +182,13 @@ lessons:
             return uniqueValues(["a", "b", "a", "c", "b"]);
           }
         skills: [javascript.work_reduction, javascript.sets, javascript.arrays]
+        references:
+          - title: 'O(1) Membership Tracking with `Set.prototype.has`'
+            summary: A `Set` checks membership with `seen.has(value)` in average constant time, avoiding the `O(n^2)` cost of scanning the result array with `includes` on every element.
+            relevance: 'Tracking seen items in `new Set()` lets `uniqueValues` deduplicate `values` in a single `O(n)` pass.'
+          - title: 'Insertion-Order Preservation in JavaScript `Set`'
+            summary: JavaScript's `Set` iterates elements in first-insertion order, so either `Array.from(new Set(values))` or pushing on `!seen.has(value)` preserves original order.
+            relevance: '`demoUnique()` expects `["a", "b", "c"]` in first-seen order from `["a", "b", "a", "c", "b"]`.'
         level: 12
         difficultyScore: 35
         tags: [performance, dedupe]
@@ -163,13 +199,38 @@ lessons:
           - {type: functionReturns, name: demoUnique, args: [], value: ["a", "b", "c"]}
         hints:
           - level: 1
-            message: Track seen values in a Set.
+            message: >-
+              Implement `uniqueValues(values)` to return unique items from `values` in first-seen order
+              using a `Set`. Scanning a `result` array with `.includes()` would take O(n^2) time, whereas
+              checking a `Set` reduces deduplication to a single linear pass.
           - level: 2
-            message: Push to result only when the value is new.
+            message: >-
+              Create `const seen = new Set()` and `const result = []`, then loop over `values`. Whenever
+              `!seen.has(value)`, add `value` to `seen` and push it onto `result` (or use `Array.from(new
+              Set(values))`) in O(n) time and O(n) space.
           - level: 3
-            message: "if (!seen.has(value)) { seen.add(value); result.push(value); }"
+            message: |
+              Use `seen` to filter out repeats in one pass while preserving order:
+              ```js
+              function uniqueValues(values) {
+                const seen = new Set();
+                const result = [];
+                for (const value of values) {
+                  if (!seen.has(value)) {
+                    seen.add(___);
+                    result.push(___);
+                  }
+                }
+                return result;
+              }
+              ```
           - level: 4
             message: |
+              `Set.prototype.has` and `add` take O(1) average time, so scanning `values` once runs in O(n)
+              time and O(n) extra space while preserving first-seen order (`["a", "b", "c"]` in
+              `demoUnique()`). Empty input arrays naturally return `[]`.
+
+              ```js
               function uniqueValues(values) {
                 const seen = new Set();
                 const result = [];
@@ -185,6 +246,7 @@ lessons:
               function demoUnique() {
                 return uniqueValues(["a", "b", "a", "c", "b"]);
               }
+              ```
         reward: {xp: 35}
         requiresRun: false
         runtime: *workerRuntime
@@ -252,6 +314,16 @@ lessons:
             return [costly(3), costly(3), costly(4), calls];
           }
         skills: [javascript.memoization, javascript.functions, javascript.maps]
+        references:
+          - title: 'Closure-Scoped `Map` Cache'
+            summary: Creating `const cache = new Map()` inside `memoize(fn)` persists computed results across repeated calls to the returned wrapper function.
+            relevance: 'When `costly(3)` is called twice in `demoMemo()`, the second call hits the `Map` so `calls` increments only twice for `[3, 3, 4]`.'
+          - title: '`cache.has(arg)` Before Calling `fn(arg)`'
+            summary: Checking `cache.has(arg)` rather than truthiness of `cache.get(arg)` handles cached falsy results like `0` or `false` accurately.
+            relevance: 'Returning `cache.get(arg)` immediately on cache hit skips recomputing `fn(arg)` and avoids incrementing `calls`.'
+          - title: Compute-Store-Return on Cache Miss
+            summary: When an argument is absent from the cache, computing `const value = fn(arg)` and calling `cache.set(arg, value)` populates the cache for future lookups.
+            relevance: 'Storing the result of the first `costly(3)` call enables the second `costly(3)` to return `6` while `calls` remains `2`.'
         level: 12
         difficultyScore: 45
         tags: [performance, memoization]
@@ -262,13 +334,38 @@ lessons:
           - {type: functionReturns, name: demoMemo, args: [], value: [6, 6, 8, 2]}
         hints:
           - level: 1
-            message: Keep a Map from argument to result.
+            message: >-
+              Complete `memoize(fn)` so it returns a wrapper function that caches `fn`'s return value by
+              its single argument. Memoization trades O(k) memory for O(1) lookup on repeated pure inputs
+              so expensive computations only run once per distinct argument.
           - level: 2
-            message: If the cache has the argument, return the stored value.
+            message: >-
+              Allocate `const cache = new Map()` in `memoize(fn)`'s closure and return `function (arg) {
+              ... }`. Check `cache.has(arg)` first (so falsy cached values like `0` still hit) and return
+              `cache.get(arg)`; otherwise compute `fn(arg)`, store it with `cache.set(arg, value)`, and
+              return `value`.
           - level: 3
-            message: Otherwise call fn, store, and return.
+            message: |
+              Check `cache.has(arg)` before invoking `fn(arg)`, and save misses into the `Map`:
+              ```js
+              function memoize(fn) {
+                const cache = new Map();
+                return function (arg) {
+                  if (cache.has(arg)) return ___;
+                  const value = fn(arg);
+                  cache.set(___, ___);
+                  return value;
+                };
+              }
+              ```
           - level: 4
             message: |
+              Using a `Map` in closure scope supports any argument type with O(1) average cache lookups
+              and O(k) space for `k` distinct arguments. Checking `cache.has(arg)` rather than truthiness
+              ensures cached falsy outputs are reused properly, and `demoMemo()` returns `[6, 6, 8, 2]`
+              because `costly(3)` only runs once.
+
+              ```js
               function memoize(fn) {
                 const cache = new Map();
                 return function (arg) {
@@ -287,6 +384,7 @@ lessons:
                 });
                 return [costly(3), costly(3), costly(4), calls];
               }
+              ```
         reward: {xp: 45}
         requiresRun: false
         runtime: *workerRuntime
@@ -375,6 +473,13 @@ lessons:
             );
           }
         skills: [javascript.batch_updates, javascript.objects, javascript.arrays]
+        references:
+          - title: 'Single Shallow Clone Before Batch Mutation (`{ ...base }` / `Object.assign({}, base)`)'
+            summary: Cloning `base` once up front and applying all patches to the copy avoids allocating N intermediate objects while keeping `base` immutable.
+            relevance: '`applyPatches` copies `{ a: 1, b: 2 }` once and mutates only `next` across all patches instead of cloning inside the loop.'
+          - title: 'Sequential Computed-Key Assignment (`next[patch.key] = patch.value`)'
+            summary: Iterating `patches` in array order with bracket notation overwrites existing keys and adds new keys on the copied object.
+            relevance: '`demoBatch()` applies `{ key: "b", value: 9 }` and `{ key: "c", value: 3 }` onto `{ a: 1, b: 2 }` to produce `{ a: 1, b: 9, c: 3 }`.'
         level: 12
         difficultyScore: 35
         tags: [performance, batching]
@@ -385,13 +490,35 @@ lessons:
           - {type: functionReturns, name: demoBatch, args: [], value: { a: 1, b: 9, c: 3 }}
         hints:
           - level: 1
-            message: Start from a shallow copy of base.
+            message: >-
+              Write `applyPatches(base, patches)` to clone `base` once and apply an array of `{ key, value
+              }` updates in order without mutating `base`. Batching updates onto a single copy avoids
+              O(n*m) repeated object allocations when applying `m` patches.
           - level: 2
-            message: For each patch, assign next[patch.key] = patch.value.
+            message: >-
+              Create one shallow copy `const next = Object.assign({}, base)` (or `{ ...base }`) before the
+              loop. Iterate over `patches` in order, set `next[patch.key] = patch.value`, and return
+              `next`—taking O(k + m) time for `k` base keys and `m` patches.
           - level: 3
-            message: Return the final object after the loop.
+            message: |
+              Clone `base` once up front, mutate the clone per patch, and return it:
+              ```js
+              function applyPatches(base, patches) {
+                const next = Object.assign({}, base);
+                for (const patch of patches) {
+                  next[___] = ___;
+                }
+                return next;
+              }
+              ```
           - level: 4
             message: |
+              Copying `base` once upfront takes O(k) time and space, and applying all `m` patches directly
+              to `next` takes O(m) time while leaving `base` untouched and letting later patches overwrite
+              earlier keys. With empty `patches`, `next` is still a fresh copy of `base`; `demoBatch()`
+              returns `{ a: 1, b: 9, c: 3 }`.
+
+              ```js
               function applyPatches(base, patches) {
                 const next = Object.assign({}, base);
                 for (const patch of patches) {
@@ -406,6 +533,7 @@ lessons:
                   [{ key: "b", value: 9 }, { key: "c", value: 3 }],
                 );
               }
+              ```
         reward: {xp: 35}
         requiresRun: false
         runtime: *workerRuntime
@@ -488,6 +616,16 @@ lessons:
           - javascript.maps
           - javascript.closures
           - javascript.functions
+        references:
+          - title: 'Expiration Timestamp Storage (`{ value, expiresAt: clock() + ttlMs }`)'
+            summary: Computing `expiresAt = clock() + ttlMs` once at write time lets reads decide freshness with a single numeric comparison.
+            relevance: '`set("x", 1, 10)` at `t = 0` records `expiresAt: 10`, which `get("x")` compares against `clock()` on every read.'
+          - title: 'Half-Open Expiration Boundary (`clock() >= entry.expiresAt`)'
+            summary: Treating `clock() >= entry.expiresAt` as expired enforces exact TTL semantics where an entry expires at the instant its duration elapses.
+            relevance: 'In `demoTtl()`, advancing `t` to `10` makes `clock() >= 10` true, so `cache.get("x")` returns `null` (and optionally deletes the stale entry).'
+          - title: Injectable Clock Seam for Deterministic Tests
+            summary: Accepting a `clock()` function parameter instead of calling `Date.now()` lets tests advance virtual time instantaneously and deterministically.
+            relevance: '`demoTtl()` passes `() => t` and sets `t = 10` without waiting 10ms, testing both fresh (`1`) and expired (`null`) reads.'
         guidance: supported
         checks:
           - type: functionExists
@@ -503,20 +641,45 @@ lessons:
         hints:
           - level: 1
             message: >-
-              Understand: real caches forget stale data. Here `clock` is injected so tests can advance
-              time without waiting.
+              Complete `createTtlCache(clock)` so it returns `{ set(key, value, ttlMs), get(key) }` backed
+              by a `Map`, treating entries as expired when `clock() >= storedAt + ttlMs`. Accepting an
+              injectable `clock()` function makes time-based expiration deterministic in tests.
           - level: 2
             message: >-
-              Approach: store `{ value, expiresAt: clock() + ttlMs }`. On get, if missing or `clock()
-              >= expiresAt`, return null (optionally delete).
+              Keep `const store = new Map()` in closure scope. In `set`, store `{ value, expiresAt:
+              clock() + ttlMs }`; in `get`, look up the entry and return `null` if absent or if `clock()
+              >= entry.expiresAt` (deleting stale entries keeps space bounded to live keys), otherwise
+              return `entry.value`.
           - level: 3
-            message: >-
-              Implement: `expiresAt` on set; on get compare `clock()` to that field. At exactly
-              expiresAt the entry is expired.
+            message: |
+              Store `expiresAt` on write and enforce the half-open `clock() >= entry.expiresAt` check on read:
+              ```js
+              function createTtlCache(clock) {
+                const store = new Map();
+                return {
+                  set(key, value, ttlMs) {
+                    store.set(key, { value, expiresAt: ___ });
+                  },
+                  get(key) {
+                    const entry = store.get(key);
+                    if (!entry) return null;
+                    if (clock() >= ___) {
+                      store.delete(key);
+                      return null;
+                    }
+                    return entry.value;
+                  },
+                };
+              }
+              ```
           - level: 4
             message: |
-              Solution:
+              Precomputing `expiresAt = clock() + ttlMs` on `set` makes each `get` an O(1) `Map` lookup
+              and timestamp comparison while deleting expired entries prevents unbounded stale retention.
+              Using `>=` ensures an entry written at `t = 0` with `ttlMs = 10` expires at `t = 10`,
+              producing `[1, null]` in `demoTtl()`.
 
+              ```js
               function createTtlCache(clock) {
                 const store = new Map();
                 return {
@@ -544,6 +707,7 @@ lessons:
                 const expired = cache.get("x");
                 return [fresh, expired];
               }
+              ```
         reward:
           xp: 45
         requiresRun: false

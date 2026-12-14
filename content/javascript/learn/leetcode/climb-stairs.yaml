@@ -37,6 +37,16 @@ challenge:
       // ways(n) = ways(n-1) + ways(n-2); keep two rolling counts
     }
   skills: [javascript.algorithms_dp, javascript.functions]
+  references:
+    - title: Fibonacci Step Recurrence (`ways(i) = ways(i - 1) + ways(i - 2)`)
+      summary: Counts distinct paths to step `i` by summing paths ending in a 1-step hop from `i - 1` and a 2-step hop from `i - 2`.
+      relevance: Compute each step count once from the two prior counts instead of branching into exponential unmemoized recursion.
+    - title: Base Cases for Small Staircases (`n <= 2`)
+      summary: Handles `n = 1` (`1` way) and `n = 2` (`2` ways) directly before starting the iterative loop at `i = 3`.
+      relevance: Return `n` when `n <= 2` and seed the rolling state with `a = 1` and `b = 2`.
+    - title: O(1)-Space Rolling State Variables
+      summary: Replaces a full `dp` array with two sliding variables (`a`, `b`) updated in place each iteration.
+      relevance: Advance `const next = a + b; a = b; b = next` up to `n` and return `b` in linear time and constant space.
   guidance: independent
   checks:
     - {type: functionExists, name: climbStairs}
@@ -47,16 +57,20 @@ challenge:
     - {type: functionReturns, name: climbStairs, args: [10], value: 89}
   hints:
     - level: 1
-      message: >-
-        Base cases: if n is 1 or 2, return n. Otherwise build upward from those bases.
+      message: "In `climbStairs(n)`, each step advances by `1` or `2`, so reaching step `n` ends with either a 1-step hop from `n - 1` or a 2-step hop from `n - 2`. Base cases `n = 1` and `n = 2` return `1` and `2` directly."
     - level: 2
-      message: >-
-        Keep a = ways(i-2) and b = ways(i-1). At each i, next = a + b, then slide a/b forward.
+      message: "Plain recursion recomputes overlapping subproblems in `O(2^n)` time. Bottom-up DP reduces this to `O(n)`, and because each step only depends on the previous two counts (`a`, `b`), rolling variables take `O(1)` space."
     - level: 3
-      message: >-
-        Do not write a bare recursive tree without memo — interviewers expect linear work.
+      message: |
+        1. If `n <= 2`, return `n`.
+        2. Initialize `a = 1` (`ways(1)`) and `b = 2` (`ways(2)`).
+        3. Loop `i` from `3` to `n`: compute `next = a + b`, shift `a = b`, and set `b = next`.
+        4. Return `b`.
     - level: 4
       message: |
+        Every valid sequence ending at step `i` comes from appending `1` to a sequence ending at `i - 1` or `2` to a sequence ending at `i - 2`, and those two sets are disjoint. Handling `n <= 2` early prevents out-of-range logic on tiny inputs while `a` and `b` track the two most recent step counts. Time complexity is `O(n)` and space complexity is `O(1)`.
+
+        ```js
         function climbStairs(n) {
           if (n <= 2) return n;
           let a = 1;
@@ -68,6 +82,7 @@ challenge:
           }
           return b;
         }
+        ```
   reward: {xp: 45}
   requiresRun: false
   runtime: &workerRuntime

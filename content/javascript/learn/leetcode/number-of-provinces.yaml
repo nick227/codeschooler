@@ -40,6 +40,16 @@ challenge:
       // Union connected cities; count roots
     }
   skills: [javascript.algorithms_union_find, javascript.graphs, javascript.functions]
+  references:
+    - title: Disjoint-Set `parent` Array & Path Compression
+      summary: Initializes `parent[i] = i` for all nodes and flattens chains during `find(x)` via `parent[x] = find(parent[x])`.
+      relevance: Represent each city `0..n-1` in `findCircleNum` so transitive connections merge into a single shared root.
+    - title: Upper-Triangle Matrix Union
+      summary: Scans `j` from `i + 1` to `n - 1` on a symmetric adjacency matrix and links component roots whenever an edge exists.
+      relevance: Union `parent[find(i)] = find(j)` wherever `isConnected[i][j] === 1`, skipping self-loops and duplicate `(j, i)` pairs.
+    - title: Component Root Counting (`find(i) === i`)
+      summary: Counts how many nodes remain their own representative after all edge unions complete.
+      relevance: Tally indices where `find(i) === i` to return the exact number of connected provinces.
   guidance: independent
   checks:
     - {type: functionExists, name: findCircleNum}
@@ -50,15 +60,21 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Let n = isConnected.length. parent = Array.from({ length: n }, (_, i) => i).
+        In `findCircleNum(isConnected)`, the `n x n` matrix is symmetric with `1`s along the diagonal, and `isConnected[i][j] === 1` connects cities `i` and `j`. Indirect chains belong to the same province, and an isolated city forms a province of size `1`.
     - level: 2
       message: >-
-        For i from 0..n-1 and j from i+1..n-1, if isConnected[i][j] === 1, union the roots.
+        Use Union-Find (`parent` array of length `n` with path-compressing `find(x)`). Scanning only the upper triangle `j > i` avoids duplicate edges, and after merging connected roots, each city where `find(i) === i` represents one province.
     - level: 3
-      message: >-
-        After all unions, count indices where find(i) === i.
+      message: |
+        1. Set `n = isConnected.length` and `parent = Array.from({ length: n }, (_, i) => i)`.
+        2. Define recursive `find(x)` compressing `parent[x] = find(parent[x])` when `parent[x] !== x`.
+        3. Loop `i` from `0..n - 1` and `j` from `i + 1..n - 1`: if `isConnected[i][j] === 1`, set `parent[find(i)] = find(j)`.
+        4. Count indices `0..n - 1` satisfying `find(i) === i` and return the count.
     - level: 4
       message: |
+        Unioning every upper-triangle edge merges transitively connected cities into one shared tree root, so counting self-parented roots (`find(i) === i`) yields the exact number of provinces. This handles `1 x 1` matrices, fully disconnected cities, and single global components alike. Time complexity is `O(n^2 * alpha(n))` and space complexity is `O(n)`.
+
+        ```js
         function findCircleNum(isConnected) {
           const n = isConnected.length;
           const parent = Array.from({ length: n }, (_, i) => i);
@@ -75,6 +91,7 @@ challenge:
           for (let i = 0; i < n; i++) if (find(i) === i) provinces += 1;
           return provinces;
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

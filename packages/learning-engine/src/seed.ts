@@ -8,6 +8,7 @@ import {
   loadAllLeetCodeProblems,
   loadAllQuizSets,
 } from './loader'
+import { challengeToRevisionConfig } from './revisionConfig'
 
 export interface SeedOptions {
   dryRun?: boolean
@@ -222,13 +223,7 @@ export async function seedContentDatabase(options: SeedOptions = {}): Promise<Se
             instruction: c.instruction,
             starterCode: c.starterCode,
             solution: (c as any).solution,
-            config: {
-              checks: c.checks,
-              hints: c.hints,
-              guidance: c.guidance,
-              reward: c.reward,
-              evidence: c.evidence,
-            },
+            config: challengeToRevisionConfig(c),
           },
           dryRun,
         )
@@ -259,12 +254,7 @@ export async function seedContentDatabase(options: SeedOptions = {}): Promise<Se
           instruction: c.instruction,
           starterCode: c.starterCode,
           solution: (c as any).solution,
-          config: {
-            checks: c.checks,
-            hints: c.hints,
-            guidance: c.guidance,
-            reward: c.reward,
-          },
+          config: challengeToRevisionConfig(c),
         },
         dryRun,
       )
@@ -293,12 +283,7 @@ export async function seedContentDatabase(options: SeedOptions = {}): Promise<Se
         instruction: c.instruction,
         starterCode: c.starterCode,
         solution: (c as any).solution,
-        config: {
-          checks: c.checks,
-          hints: c.hints,
-          guidance: c.guidance,
-          reward: c.reward,
-        },
+        config: challengeToRevisionConfig(c),
       },
       dryRun,
     )

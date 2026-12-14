@@ -21,6 +21,16 @@ challenge:
       // Kahn's algorithm / cycle detection
     }
   skills: [javascript.algorithms_topo_sort, javascript.graphs, javascript.functions]
+  references:
+    - title: Prerequisite Adjacency List & In-Degree Table
+      summary: Maps each prerequisite `prep` to its dependent courses while counting how many prerequisites each `course` still needs.
+      relevance: Convert `[course, prep]` pairs into `graph[prep].push(course)` and `indegree[course] += 1`.
+    - title: Kahn's Topological BFS Queue
+      summary: Enqueues all courses with `indegree === 0`, counts each dequeued course, and decrements in-degrees of its dependents.
+      relevance: Enqueue any neighbor whose `indegree[next]` reaches `0` so courses unlock strictly after all their prerequisites.
+    - title: Completion Count Cycle Check (`taken === numCourses`)
+      summary: Compares the number of processed nodes against `numCourses` to detect whether any cycle blocked remaining courses from reaching in-degree `0`.
+      relevance: Return `taken === numCourses` so cyclic schedules like `[[1, 0], [0, 1]]` return `false`.
   guidance: independent
   checks:
     - {type: functionExists, name: canFinish}
@@ -30,13 +40,20 @@ challenge:
     - {type: functionReturns, name: canFinish, args: [1, []], value: true}
   hints:
     - level: 1
-      message: Build an adjacency list and an indegree array.
+      message: "In `canFinish(numCourses, prerequisites)`, `[course, prep]` requires `prep` before `course`. All `numCourses` are finishable iff the directed graph is acyclic, and empty `prerequisites` always returns `true`."
     - level: 2
-      message: Start a queue with every course that has indegree 0.
+      message: "Re-running path searches from every node wastes work. Build `graph[prep]` and `indegree[course]`, then run Kahn's BFS queue from all `indegree === 0` nodes: decrement neighbors as courses are taken and check whether `taken === numCourses`."
     - level: 3
-      message: Each time you take a course, reduce indegrees of its neighbors.
+      message: |
+        1. Initialize `graph` (`Array(numCourses)` of arrays) and `indegree` (`Array(numCourses).fill(0)`), filling `graph[prep].push(course)` and `indegree[course] += 1`.
+        2. Push every `i` with `indegree[i] === 0` into `queue`, and set `taken = 0`.
+        3. While `queue.length`: shift `node`, increment `taken`, decrement `indegree[next]` for each `next` in `graph[node]`, and push `next` when `indegree[next] === 0`.
+        4. Return `taken === numCourses`.
     - level: 4
       message: |
+        Every node with zero remaining prerequisites can safely be completed, unlocking its dependent courses. If a cycle exists, nodes in or downstream of that cycle never drop to `indegree === 0`, so `taken` finishes strictly below `numCourses`, whereas isolated or prerequisite-free courses start in `queue` immediately. Time complexity is `O(V + E)` (with an `O(1)` queue; `shift()` makes small inputs linear in practice) and space complexity is `O(V + E)`, where `V = numCourses` and `E = prerequisites.length`.
+
+        ```js
         function canFinish(numCourses, prerequisites) {
           const graph = Array.from({ length: numCourses }, () => []);
           const indegree = new Array(numCourses).fill(0);
@@ -57,6 +74,7 @@ challenge:
           }
           return taken === numCourses;
         }
+        ```
   reward: {xp: 60}
   requiresRun: false
   runtime:

@@ -43,6 +43,16 @@ challenge:
       // Sort cells by elevation; UF until start reaches end
     }
   skills: [javascript.algorithms_union_find, javascript.graphs, javascript.functions]
+  references:
+    - title: Elevation-Sorted Disjoint-Set Union (Kruskal Thresholding)
+      summary: Sorts grid cells by elevation, opens them in ascending order, and unions each opened cell with already-opened 4-neighbors using path-compressed `find`.
+      relevance: Pinpoints the minimum time `t` in `swimInWater(grid)` at the exact elevation where `find(0) === find(n * n - 1)`.
+    - title: 2D Coordinate Flattening (`r * n + c`)
+      summary: Maps each `(r, c)` coordinate of an `n x n` grid to a single integer index in `[0, n * n - 1]`.
+      relevance: Enables a flat `parent` array for Union-Find connectivity checks between `(0, 0)` and `(n - 1, n - 1)`.
+    - title: Binary Search on Elevation + Reachability BFS
+      summary: Searches the monotonic water threshold `t` in `[grid[0][0], maxElevation]` and checks via BFS whether `(n - 1, n - 1)` is reachable through cells `<= t`.
+      relevance: Provides an alternative `O(n^2 log n)` threshold-testing approach for `swimInWater(grid)` when avoiding global cell sorting.
   guidance: independent
   checks:
     - {type: functionExists, name: swimInWater}
@@ -52,15 +62,21 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Map (r, c) to id = r * n + c. parent[id] = id for all cells.
+        In an `n x n` `grid`, `swimInWater(grid)` returns the minimum time `t` when a 4-directional path connects `(0, 0)` to `(n - 1, n - 1)` using only cells with elevation `<= t`. Notice that a `1 x 1` grid finishes immediately at `grid[0][0]`.
     - level: 2
       message: >-
-        Sort [elevation, r, c] ascending. Track which cells are already opened.
+        Sort all `[grid[r][c], r, c]` cells by elevation and process them in ascending order with Disjoint-Set Union (`parent` + `find`). Flatten `(r, c)` to `r * n + c`, union each newly `opened` cell with already-`opened` 4-neighbors, and return the elevation the instant `find(0) === find(n * n - 1)`.
     - level: 3
-      message: >-
-        When opening (r, c), union with opened neighbors; if find(0) === find(n*n-1), return elevation.
+      message: |
+        1. Set `n = grid.length`, `parent` of `n * n` elements (`i => i`), and path-compressing `find(x)`.
+        2. Collect `[grid[r][c], r, c]` into `cells` and sort ascending by height.
+        3. Create an `n x n` `opened` boolean grid and `dirs`.
+        4. For each `[height, r, c]` in `cells`: set `opened[r][c] = true`, union `r * n + c` with each in-bounds `opened` neighbor, and return `height` if `find(0) === find(n * n - 1)`.
     - level: 4
       message: |
+        Opening cells in ascending elevation order maintains the exact connected components reachable at water level `t = height`, so the very first elevation that links `0` and `n * n - 1` is the minimum bottleneck time. Checking `find(0) === find(n * n - 1)` after opening each cell naturally handles `1 x 1` grids where start equals end, and path compression keeps `find` near constant time. Sorting all `n^2` cells gives `O(n^2 log n)` time and `O(n^2)` space.
+
+        ```js
         function swimInWater(grid) {
           const n = grid.length;
           const parent = Array.from({ length: n * n }, (_, i) => i);
@@ -89,6 +105,7 @@ challenge:
           }
           return grid[n - 1][n - 1];
         }
+        ```
   reward: {xp: 75}
   requiresRun: false
   runtime: &workerRuntime

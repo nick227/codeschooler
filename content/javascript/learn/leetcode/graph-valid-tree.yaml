@@ -42,6 +42,16 @@ challenge:
       // n-1 edges + Union-Find cycle check (or DFS connectivity)
     }
   skills: [javascript.algorithms_union_find, javascript.graphs, javascript.functions]
+  references:
+    - title: Tree Edge-Count Invariant (`edges.length === n - 1`)
+      summary: Uses the graph-theory property that any tree on `n` vertices must contain exactly `n - 1` edges.
+      relevance: Return `false` immediately when `edges.length !== n - 1` to reject disconnected forests or graphs with extra cycle edges.
+    - title: Disjoint-Set Union-Find with Path Compression
+      summary: Tracks connected components via a `parent` array and flattens trees during `find(x)` for near-`O(1)` root lookups.
+      relevance: For each `[a, b]`, if `find(a) === find(b)` the edge closes a cycle (`return false`); otherwise union the two roots.
+    - title: Acyclic + Edge-Count Connectivity Guarantee
+      summary: Shows that an acyclic graph on `n` nodes with `n - 1` edges must consist of a single connected component.
+      relevance: Once all `n - 1` edges merge distinct components without cycles, `validTree` can return `true` without an extra component scan.
   guidance: independent
   checks:
     - {type: functionExists, name: validTree}
@@ -52,16 +62,20 @@ challenge:
     - {type: functionReturns, name: validTree, args: [4, [[0, 1], [1, 2], [0, 2]]], value: false}
   hints:
     - level: 1
-      message: >-
-        If edges.length !== n - 1, return false. Trees need exactly n-1 edges.
+      message: "In `validTree(n, edges)`, nodes `0..n - 1` form a valid tree iff the undirected graph is connected and acyclic. Any tree on `n` nodes has exactly `n - 1` edges, and `n = 1, edges = []` is valid."
     - level: 2
-      message: >-
-        parent = Array.from({length: n}, (_, i) => i). find(x) with path compression.
+      message: "Checking connectivity from every node wastes work. Return `false` if `edges.length !== n - 1`, then run Union-Find with path compression on `parent`: any edge where `find(a) === find(b)` proves a cycle (`false`); otherwise return `true`."
     - level: 3
-      message: >-
-        For each [a,b], if find(a)===find(b) return false; else union the roots.
+      message: |
+        1. If `edges.length !== n - 1`, return `false`.
+        2. Initialize `parent = Array.from({ length: n }, (_, i) => i)` and path-compressing `find(x)`.
+        3. For each `[a, b]` in `edges`: find `ra = find(a)` and `rb = find(b)`; if `ra === rb` return `false`, else set `parent[ra] = rb`.
+        4. Return `true`.
     - level: 4
       message: |
+        A graph on `n` vertices with `n - 1` edges and zero cycles cannot leave any disconnected component, because every non-cyclic edge reduces the component count by `1` from `n` down to `1`. Checking `edges.length !== n - 1` upfront rejects disconnected forests (like `n = 2, []`) and extra-edge cyclic graphs immediately, while passing `n = 1, []` cleanly. Time complexity is `O(n * alpha(n))` with path compression and space complexity is `O(n)`.
+
+        ```js
         function validTree(n, edges) {
           if (edges.length !== n - 1) return false;
           const parent = Array.from({ length: n }, (_, i) => i);
@@ -77,6 +91,7 @@ challenge:
           }
           return true;
         }
+        ```
   reward: {xp: 50}
   requiresRun: false
   runtime: &workerRuntime

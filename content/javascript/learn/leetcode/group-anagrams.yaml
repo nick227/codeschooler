@@ -39,6 +39,13 @@ challenge:
         .sort((a, b) => a.join(",").localeCompare(b.join(",")));
     }
   skills: [javascript.algorithms_hash_maps, javascript.algorithms_sorting_strategy, javascript.strings, javascript.functions]
+  references:
+    - title: Canonical Sorted-Character Key (`word.split("").sort().join("")`)
+      summary: Normalizes every string by sorting its characters alphabetically so all anagrams map to the exact same signature string.
+      relevance: Compute `key` once per word so anagram comparison reduces to an `O(1)` hash lookup instead of pairwise character comparisons.
+    - title: Hash-Map Bucket Grouping (`Map<string, string[]>`)
+      summary: Collects original strings into array buckets keyed by their canonical signature inside a `Map`.
+      relevance: Initialize `groups.set(key, [])` on first sight of a key, push `word` into its bucket, and return `Array.from(groups.values())`.
   guidance: independent
   checks:
     - {type: functionExists, name: groupAnagrams}
@@ -48,16 +55,21 @@ challenge:
     - {type: functionReturns, name: sortedGroups, args: [["a"]], value: [["a"]]}
   hints:
     - level: 1
-      message: >-
-        For each word, build a key like word.split("").sort().join("").
+      message: "In `groupAnagrams(strs)`, words belong in the same bucket iff they contain the same characters with identical frequencies, including empty strings like `\"\"`. Keep `sortedGroups(strs)` intact for grading."
     - level: 2
-      message: >-
-        Store arrays in a Map keyed by that signature; push each original word into its bucket.
+      message: "Comparing every pair of words takes `O(n^2 * k)`. Normalize each string once into a canonical sorted-character key and group original strings in a `Map`, reducing grouping to `O(1)` average hash lookups per word."
     - level: 3
-      message: >-
-        Return Array.from(map.values()) (or equivalent). sortedGroups will sort for the checker.
+      message: |
+        1. Create `groups = new Map()`.
+        2. For each `word` in `strs`:
+           - Compute `key = word.split("").sort().join("")`.
+           - If `!groups.has(key)`, call `groups.set(key, [])`; then `groups.get(key).push(word)`.
+        3. Return `Array.from(groups.values())` and keep `sortedGroups(strs)` intact.
     - level: 4
       message: |
+        Sorting a word's characters maps every anagram to the exact same canonical string, turning anagram equivalence into hash-map key equality. Empty strings sort to `""` and group together cleanly without special cases, while `Array.from(groups.values())` collects all buckets into the expected array-of-arrays shape. For `n` words of maximum length `k`, time complexity is `O(n * k log k)` and space complexity is `O(n * k)`.
+
+        ```js
         function groupAnagrams(strs) {
           const groups = new Map();
           for (const word of strs) {
@@ -73,6 +85,7 @@ challenge:
             .map((group) => group.slice().sort())
             .sort((a, b) => a.join(",").localeCompare(b.join(",")));
         }
+        ```
   reward: {xp: 50}
   requiresRun: false
   runtime: &workerRuntime

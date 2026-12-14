@@ -104,4 +104,10 @@ describe('RichText', () => {
     expect(container.querySelector('.code-block')).toBeNull()
     expect(container.querySelector('code.inline-code')!.textContent).toBe('map')
   })
+
+  it('renders double-backtick template literals inline without breaking surrounding spans', () => {
+    const { container } = render(<p><RichText text={'Use `` `Seat ${row}` `` for `"12A"`.'} /></p>)
+    const chips = [...container.querySelectorAll('code.inline-code')].map((el) => el.textContent)
+    expect(chips).toEqual(['`Seat ${row}`', '"12A"'])
+  })
 })

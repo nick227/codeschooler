@@ -44,6 +44,16 @@ challenge:
       return out;
     }
   skills: [javascript.linked_lists, javascript.algorithms_two_pointers, javascript.functions]
+  references:
+    - title: Sentinel Dummy Head & Tail Pointer
+      summary: "Anchors the output chain with `{ val: 0, next: null }` and a moving `tail` reference so attaching the first node needs no special-case branch."
+      relevance: Return `dummy.next` at the end of `mergeTwoLists` so both non-empty merges and `(null, null)` work uniformly.
+    - title: In-Place Node Relinking (`list1.val <= list2.val`)
+      summary: Links `tail.next` to whichever list has the smaller current node value, then advances that list pointer and `tail`.
+      relevance: Splice existing `{ val, next }` nodes during `while (list1 && list2)` to keep extra space `O(1)`.
+    - title: Remainder Chain Splicing (`list1 || list2`)
+      summary: Attaches the non-null leftover list tail directly once the other list reaches `null`.
+      relevance: Assign `tail.next = list1 || list2` after the loop so remaining sorted nodes append in a single step.
   guidance: independent
   checks:
     - {type: functionExists, name: mergeTwoLists}
@@ -53,15 +63,23 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Create dummy = { val: 0, next: null } and tail = dummy. Loop while both lists are non-null.
+        `mergeTwoLists(list1, list2)` must splice two sorted `{ val, next }` chains into one ascending list. Either or both heads may be `null`, so your logic must handle empty inputs without failing on `.val` lookups.
     - level: 2
       message: >-
-        If list1.val <= list2.val, attach list1 and advance list1; otherwise attach list2.
+        Use a sentinel `dummy` node and `tail` pointer so the first node needs no special branch. While `list1` and `list2` exist, link `tail.next` to the smaller node and advance that list, then splice the remaining chain.
     - level: 3
-      message: >-
-        After the loop, set tail.next to whichever list still has nodes. Return dummy.next.
+      message: |
+        1. Set `dummy = { val: 0, next: null }` and `tail = dummy`.
+        2. While `list1 && list2`:
+           - If `list1.val <= list2.val`, link `tail.next = list1` and advance `list1`.
+           - Else link `tail.next = list2` and advance `list2`.
+           - Advance `tail = tail.next`.
+        3. Attach `tail.next = list1 || list2` and return `dummy.next`.
     - level: 4
       message: |
+        Relinking existing nodes behind a sentinel `dummy` keeps the head uniform and avoids extra node allocations, even when both inputs are `null`. Assigning `tail.next = list1 || list2` after the loop attaches the sorted remainder in `O(1)`. Time complexity is `O(n + m)` and extra space is `O(1)`.
+
+        ```js
         function mergeTwoLists(list1, list2) {
           const dummy = { val: 0, next: null };
           let tail = dummy;
@@ -91,6 +109,7 @@ challenge:
           }
           return out;
         }
+        ```
   reward: {xp: 50}
   requiresRun: false
   runtime: &workerRuntime

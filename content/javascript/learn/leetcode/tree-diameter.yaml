@@ -34,6 +34,13 @@ challenge:
       return [diameterOfBinaryTree(root), diameterOfBinaryTree(null)];
     }
   skills: [javascript.binary_trees, javascript.algorithms_dfs, javascript.algorithms_recursion]
+  references:
+    - title: Postorder Height-and-Diameter Dual Return
+      summary: Computes subtree depth `1 + Math.max(left, right)` bottom-up while updating an outer `best` variable with `left + right` at every node.
+      relevance: Finds the longest path between any two nodes in `diameterOfBinaryTree(root)` in `O(N)` time without assuming the path passes through `root`.
+    - title: Edge-Count vs. Node-Count Conversion
+      summary: Sums the node-count depths of the left and right subtrees to yield the exact number of edges on the longest path turning at that node.
+      relevance: Ensures `diameterOfBinaryTree(root)` returns `3` for a 4-node path and `0` for `null` or a single-node tree.
   guidance: independent
   checks:
     - {type: functionExists, name: diameterOfBinaryTree}
@@ -41,13 +48,25 @@ challenge:
     - {type: functionReturns, name: demoDiameter, args: [], value: [3, 0]}
   hints:
     - level: 1
-      message: Depth of a node is 1 + max(left depth, right depth).
+      message: >-
+        `diameterOfBinaryTree(root)` measures the longest path between any two nodes by edge count, not node count, and that path does not have to pass through `root`. Both an empty `null` tree and a single-node tree have diameter `0`.
     - level: 2
-      message: A path through a node uses left depth + right depth edges.
+      message: >-
+        Run a single postorder DFS helper `depth(node)` that returns a subtree's height (`1 + Math.max(left, right)`) while updating an outer `best` with `left + right` at every node. Beware of confusing edges with nodes: summing child node-depths gives the exact edge count through `node`.
     - level: 3
-      message: Keep a running maximum of those through-node paths.
+      message: |
+        1. Initialize `best = 0` inside `diameterOfBinaryTree(root)`.
+        2. Define `depth(node)`:
+           - If `!node`, return `0`.
+           - Compute `left = depth(node.left)` and `right = depth(node.right)`.
+           - Update `best = Math.max(best, left + right)`.
+           - Return `1 + Math.max(left, right)`.
+        3. Call `depth(root)` and return `best`.
     - level: 4
       message: |
+        Every simple path in a binary tree has a unique highest turning node where the left branch meets the right branch, so checking `left + right` at every node during postorder traversal evaluates every candidate longest path in one pass. Returning `0` for `null` nodes keeps `best = 0` for empty and single-node trees without extra edge cases. Time complexity is `O(N)` and space complexity is `O(H)` for the recursion stack of height `H`.
+
+        ```js
         function diameterOfBinaryTree(root) {
           let best = 0;
           function depth(node) {
@@ -73,6 +92,7 @@ challenge:
           };
           return [diameterOfBinaryTree(root), diameterOfBinaryTree(null)];
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

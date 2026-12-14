@@ -47,6 +47,16 @@ challenge:
       return shape(root);
     }
   skills: [javascript.binary_trees, javascript.algorithms_recursion, javascript.maps, javascript.functions]
+  references:
+    - title: Inorder Value-to-Index Lookup Map (`new Map()`)
+      summary: Pre-indexes each value's position in `inorder` so subtree boundaries can be split in `O(1)` time per node.
+      relevance: Map every value in `inorder` to its index before recursing so `index.get(val)` locates the root split without linear `indexOf` scans.
+    - title: Preorder Cursor Advancement (`preIndex++`)
+      summary: Tracks a shared index into `preorder` that yields each subtree's root in root-left-right visitation order.
+      relevance: Consume `preorder[preIndex++]` at each recursive call, building the left subtree before the right subtree to match preorder layout.
+    - title: Inorder Subtree Range Partitioning (`lo..mid - 1`, `mid + 1..hi`)
+      summary: Bounds each recursive call to an inclusive `[lo, hi]` slice of `inorder`, returning `null` when `lo > hi`.
+      relevance: Split `inorder` around `mid = index.get(val)` so `helper(lo, mid - 1)` constructs `left` and `helper(mid + 1, hi)` constructs `right`.
   guidance: independent
   checks:
     - {type: functionExists, name: buildTree}
@@ -55,16 +65,22 @@ challenge:
     - {type: functionReturns, name: buildTree, args: [[-1], [-1]], value: {val: -1, left: null, right: null}}
   hints:
     - level: 1
-      message: >-
-        Build const index = new Map(); inorder.forEach((v, i) => index.set(v, i)).
+      message: "In `buildTree(preorder, inorder)`, unique values let `preorder` name roots while `inorder` splits left and right subtrees. Return `null` when a subtree slice is empty, and keep `demoBuild()` intact."
     - level: 2
-      message: >-
-        Keep a mutable preIndex starting at 0. Helper(lo, hi) builds the subtree for inorder slice lo..hi.
+      message: "Calling `indexOf` on `inorder` and slicing arrays each call costs `O(n^2)`. Precompute a value-to-index `Map` over `inorder`, advance a shared `preIndex` cursor, and recurse over index bounds `[lo, hi]` in `O(n)` time."
     - level: 3
-      message: >-
-        Root val = preorder[preIndex++]. Split at index.get(val). Recurse left (lo, mid-1) then right (mid+1, hi).
+      message: |
+        1. Build `index = new Map()` mapping each `(v, i)` from `inorder`, and set `preIndex = 0`.
+        2. Define `helper(lo, hi)`:
+           - If `lo > hi`, return `null`.
+           - Pop root `val = preorder[preIndex++]` and look up `mid = index.get(val)`.
+           - Return `{ val, left: helper(lo, mid - 1), right: helper(mid + 1, hi) }`.
+        3. Return `helper(0, inorder.length - 1)` and keep `demoBuild()` as provided.
     - level: 4
       message: |
+        Preorder visits `root -> left -> right`, so advancing `preIndex` sequentially supplies each subtree root right as `helper` constructs the left subtree before the right subtree. The `index` map turns each `inorder` split into an `O(1)` lookup, and `lo > hi` cleanly handles empty subtrees and single-node trees like `[-1]`. Time complexity is `O(n)` and space complexity is `O(n)` for the index map and recursion stack.
+
+        ```js
         function buildTree(preorder, inorder) {
           const index = new Map();
           inorder.forEach((v, i) => index.set(v, i));
@@ -90,6 +106,7 @@ challenge:
           }
           return shape(root);
         }
+        ```
   reward: {xp: 60}
   requiresRun: false
   runtime: &workerRuntime

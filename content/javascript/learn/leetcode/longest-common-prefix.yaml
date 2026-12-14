@@ -22,6 +22,16 @@ challenge:
       // Shared prefix across all strings
     }
   skills: [javascript.strings, javascript.arrays, javascript.functions]
+  references:
+    - title: Horizontal Prefix Shrinking (`startsWith` + `slice`)
+      summary: "Initialize `prefix = strs[0]` and trim `prefix = prefix.slice(0, -1)` while `!strs[i].startsWith(prefix)`, returning `\"\"` if `prefix` empties."
+      relevance: "Finds the shared prefix of `[\"flower\", \"flow\", \"flight\"]` in a single pass over `strs` with early exit on `\"dog\", \"racecar\", \"car\"`."
+    - title: Vertical Column-by-Column Scan
+      summary: Compare character `strs[0][col]` at each column `col` against every other string `strs[i]`, stopping at the first mismatch or string end.
+      relevance: Avoids creating trimmed substring copies by slicing `strs[0].slice(0, col)` only once upon mismatch.
+    - title: Empty & Single-Element Input Guards
+      summary: "Return `\"\"` immediately when `strs.length === 0`, and return `strs[0]` untouched when only one word exists."
+      relevance: "Handles `longestCommonPrefix([]) === \"\"` and `longestCommonPrefix([\"alone\"]) === \"alone\"`."
   guidance: independent
   checks:
     - {type: functionExists, name: longestCommonPrefix}
@@ -32,20 +42,26 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Understand: the answer can only be as long as the shortest string, and
-        every character must match in every word.
+        `longestCommonPrefix(strs)` finds the longest prefix shared by every
+        string in `strs`, bounded by the shortest string. Return `""` if `strs`
+        is empty or shares no first letter, and `strs[0]` for a single string.
     - level: 2
       message: >-
-        Approach: start from `strs[0]` as a candidate and shrink it when another
-        string does not start with that candidate.
+        Start with `prefix = strs[0]` and scan `i = 1..strs.length - 1`.
+        Whenever `!strs[i].startsWith(prefix)`, trim the last character using
+        `prefix = prefix.slice(0, -1)` until it matches or becomes `""`.
     - level: 3
-      message: >-
-        Implement: while a string does not `startsWith(prefix)`, drop the last
-        character from `prefix`.
+      message: |
+        1. If `strs.length === 0`, return `""`.
+        2. Initialize `let prefix = strs[0]`.
+        3. For `i` from `1` to `strs.length - 1`:
+           - While `!strs[i].startsWith(prefix)`, trim `prefix = prefix.slice(0, -1)` and return `""` immediately if `prefix === ""`.
+        4. Return `prefix`.
     - level: 4
       message: |
-        Solution:
+        Because a shared prefix of all strings cannot be longer than any string in `strs`, shrinking `prefix` from `strs[0]` until every subsequent string `startsWith(prefix)` converges to the longest common prefix. Early returns handle `strs = []` and exit immediately as soon as `prefix` becomes `""`. Scanning across `n` strings with prefix length up to `L` takes `O(S)` character comparisons (up to `O(S * L)` with `.slice`) and `O(L)` space.
 
+        ```js
         function longestCommonPrefix(strs) {
           if (strs.length === 0) return "";
           let prefix = strs[0];
@@ -57,6 +73,7 @@ challenge:
           }
           return prefix;
         }
+        ```
   reward: {xp: 50}
   requiresRun: false
   runtime: &workerRuntime

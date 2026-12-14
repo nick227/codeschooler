@@ -22,6 +22,16 @@ challenge:
       // Smallest missing positive integer
     }
   skills: [javascript.arrays, javascript.functions, javascript.algorithms_hash_maps]
+  references:
+    - title: Pigeonhole Answer Bound (`1..n + 1`)
+      summary: Guarantees that for an array of length `n`, the smallest missing positive integer must lie in the closed range `[1, n + 1]`.
+      relevance: Caps the search scan at `n + 1` regardless of negative values, zeros, or huge integers in `nums`.
+    - title: Presence Hash Set Lookup (`new Set(nums)`)
+      summary: Indexes all values in `nums` into a `Set` for `O(1)` membership testing during the positive integer scan.
+      relevance: Build `const seen = new Set(nums)` and return the first `i` in `1..n + 1` where `!seen.has(i)`.
+    - title: Range-Filtered Presence Array (`1 <= value <= n + 1`)
+      summary: Ignores values below `1` or above `n + 1` when marking an `(n + 2)`-length boolean array so out-of-range numbers never break indexing.
+      relevance: Safely filters negatives and oversized values in inputs like `[3, 4, -1, 1]` and `[7, 8, 9, 11, 12]`.
   guidance: independent
   checks:
     - {type: functionExists, name: firstMissingPositive}
@@ -31,21 +41,20 @@ challenge:
     - {type: functionReturns, name: firstMissingPositive, args: [[1]], value: 2}
   hints:
     - level: 1
-      message: >-
-        Understand: the answer is always between 1 and `n + 1` inclusive for an
-        array of length `n`.
+      message: "In `firstMissingPositive(nums)`, negative values, zeros, and duplicates do not change the smallest missing integer `>= 1`. By the pigeonhole principle, an array of length `n` must miss some integer in `1..n + 1`."
     - level: 2
-      message: >-
-        Approach: put the positives you care about in a Set, then scan `1..n+1`
-        for the first missing value.
+      message: "Sorting takes `O(n log n)` and checking each candidate with `.includes` takes `O(n^2)`. Store `nums` in a `Set` called `seen`, then scan `i = 1..n + 1` in `O(n)` time and return the first integer absent from `seen`."
     - level: 3
-      message: >-
-        Implement: `const seen = new Set(nums); for (let i = 1; i <= n + 1; i++)
-        if (!seen.has(i)) return i;`
+      message: |
+        1. Build `seen = new Set(nums)` and let `n = nums.length`.
+        2. Loop `i` from `1` through `n + 1`:
+           - If `!seen.has(i)`, return `i`.
+        3. Return `n + 1` as fallback.
     - level: 4
       message: |
-        Solution:
+        If all integers `1..n` appear in `nums` (filling all `n` slots), the answer is `n + 1`; otherwise at least one number in `1..n` must be missing, regardless of negatives or huge values. Using a `Set` gives `O(1)` average membership checks across `1..n + 1` and handles empty arrays (`n = 0 -> 1`) cleanly (note: an in-place cyclic swap achieves `O(1)` extra space, while `Set` is the clean `O(n)`-space approach). Time complexity is `O(n)` and space complexity is `O(n)`.
 
+        ```js
         function firstMissingPositive(nums) {
           const seen = new Set(nums);
           const n = nums.length;
@@ -54,8 +63,7 @@ challenge:
           }
           return n + 1;
         }
-
-        An in-place index cycle is possible, but a Set is an accepted teaching path here.
+        ```
   reward: {xp: 75}
   requiresRun: false
   runtime: &workerRuntime

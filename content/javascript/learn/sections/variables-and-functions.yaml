@@ -28,6 +28,16 @@ lessons:
             return counter;
           }
         skills: [javascript.variables, javascript.loops, javascript.functions]
+        references:
+          - title: "`let` Declarations for Reassignable Bindings"
+            summary: "Variables declared with `let` can be updated or reassigned as a program runs, unlike `const`."
+            relevance: "Change `const counter = 0;` to `let counter = 0;` so `counter` can increment on each loop iteration."
+          - title: "Why `const` Throws `TypeError` on Reassignment"
+            summary: "Attempting to reassign or compound-assign (`+=`) a `const` variable throws `TypeError: Assignment to constant variable` at runtime."
+            relevance: "Fixing the declaration keyword removes the `TypeError` triggered by `counter += 1;`."
+          - title: "Compound Addition (`+=`) in a `for` Loop"
+            summary: "`counter += 1` is shorthand for `counter = counter + 1`, which requires a mutable binding."
+            relevance: "Keep the existing `for` loop and `counter += 1` intact so negative or zero `limit` values still return `0`."
         level: 2
         difficultyScore: 20
         tags: [variables, re-assignment, const-vs-let, bugfix-scenario]
@@ -50,20 +60,35 @@ lessons:
         hints:
           - level: 1
             message: >-
-              Understand: `const` creates a binding that cannot be reassigned. The loop tries to
-              update `counter` each iteration, which is why the runtime throws.
+              `countUp(limit)` currently declares `counter` with `const`, which forbids reassigning
+              the binding after initialization. Because `counter += 1` updates `counter` on every
+              iteration of the `for` loop, JavaScript throws a `TypeError` at runtime.
           - level: 2
             message: >-
-              Approach: keep the counting loop. Change only the declaration keyword so the binding
-              may be updated (`let`), then leave the increment and return as they are.
+              Keep the `for` loop intact and change only the declaration keyword for `counter` from
+              `const` to `let` so it can be reassigned. Leaving `i < limit` unchanged also ensures
+              `limit <= 0` (`0` or `-1`) skips the loop and returns `0`.
           - level: 3
-            message: >-
-              Implement: replace `const counter = 0` with `let counter = 0`. Guard negative limits
-              by never entering the loop when `limit` is not positive (the existing `for` already does).
+            message: |
+              Swap the declaration keyword on `counter` while keeping the rest of the counting loop
+              unchanged:
+
+              ```js
+              function countUp(limit) {
+                ___ counter = 0;
+                for (let i = 0; i < limit; i++) {
+                  counter += 1;
+                }
+                return counter;
+              }
+              ```
           - level: 4
             message: |
-              Solution — `let` allows reassignment; the loop still counts one step at a time:
+              Changing `const counter = 0` to `let counter = 0` allows `counter += 1` to reassign
+              `counter` on each pass without throwing. When `limit` is `0` or `-1`, `i < limit` is
+              immediately `false`, so the loop never runs and `countUp` returns `0`.
 
+              ```js
               function countUp(limit) {
                 let counter = 0;
                 for (let i = 0; i < limit; i++) {
@@ -71,6 +96,7 @@ lessons:
                 }
                 return counter;
               }
+              ```
         reward:
           xp: 20
         requiresRun: false
@@ -128,6 +154,13 @@ lessons:
             // Return a greeting string
           }
         skills: [javascript.functions, javascript.strings]
+        references:
+          - title: "Returning Values (`return`) vs Logging (`console.log`)"
+            summary: "`return` hands a computed value back to the caller, whereas `console.log` only prints text and leaves the function returning `undefined`."
+            relevance: "Use `return` inside `greet(name)` so the function-return checks receive the greeting string."
+          - title: "String Concatenation (`+`) with Function Parameters"
+            summary: "Joining a string literal and a string parameter with `+` produces a combined string value."
+            relevance: "Return `\"Hello, \" + name` (preserving the comma and trailing space) to produce `\"Hello, Ada\"`."
         level: 4
         difficultyScore: 25
         tags: [return, parameters]
@@ -148,16 +181,35 @@ lessons:
             value: "Hello, World"
         hints:
           - level: 1
-            message: Use return to send a value back to the caller.
+            message: >-
+              `greet(name)` must build and return `"Hello, "` followed by the `name` parameter. Using
+              `return` hands the string back to the caller, whereas `console.log()` only prints text and
+              leaves the function returning `undefined`.
           - level: 2
-            message: Join "Hello, " with the name parameter.
+            message: >-
+              Concatenate `"Hello, "` and `name` with `+` (or a template literal) and `return` that
+              string. Watch out for missing the space after the comma—`"Hello," + name` produces
+              `"Hello,Ada"` instead of `"Hello, Ada"`.
           - level: 3
-            message: 'return "Hello, " + name;'
+            message: |
+              Join the greeting prefix (with its comma and trailing space) to `name` and return it:
+
+              ```js
+              function greet(name) {
+                return "___" + ___;
+              }
+              ```
           - level: 4
             message: |
+              Using `return` passes the computed greeting back to the caller rather than returning
+              `undefined`. Keeping the comma and space inside `"Hello, "` produces `"Hello, Ada"` and
+              `"Hello, World"` for the test inputs.
+
+              ```js
               function greet(name) {
                 return "Hello, " + name;
               }
+              ```
         reward:
           xp: 25
         requiresRun: false
@@ -196,6 +248,13 @@ lessons:
             // Return the sum
           }
         skills: [javascript.functions, javascript.arithmetic]
+        references:
+          - title: "Multiple Function Parameters (`(a, b)`)"
+            summary: "Comma-separated parameters inside a function signature receive corresponding arguments passed by the caller."
+            relevance: "Use the parameters `a` and `b` inside `add(a, b)` rather than hardcoding numbers."
+          - title: "Numeric Addition (`+`) and `return`"
+            summary: "Evaluating `a + b` adds two numbers and `return` sends that sum back to the caller."
+            relevance: "Write `return a + b;` so positive, negative, and zero inputs all sum accurately."
         level: 4
         difficultyScore: 20
         tags: [parameters, arithmetic]
@@ -217,16 +276,35 @@ lessons:
             value: 0
         hints:
           - level: 1
-            message: Parameters a and b hold the values passed by the caller.
+            message: >-
+              `add(a, b)` receives two numeric arguments in parameters `a` and `b` and must return
+              their sum. Function parameters act like local variables holding whatever numbers the
+              caller passes in, including negative numbers and zero.
           - level: 2
-            message: Return a + b.
+            message: >-
+              Evaluate `a + b` using the `+` operator and send the sum back with `return`. Avoid
+              hardcoding numbers, multiplying with `*`, or logging instead of returning, since `checks`
+              test `add(2, 3)`, `add(10, -4)`, and `add(0, 0)`.
           - level: 3
-            message: "return a + b;"
+            message: |
+              Add parameters `a` and `b` together inside a `return` statement:
+
+              ```js
+              function add(a, b) {
+                return ___ + ___;
+              }
+              ```
           - level: 4
             message: |
+              `return a + b;` sums the two numeric parameters dynamically and returns the result to the
+              caller. It handles positive inputs `(2, 3) -> 5`, negative offsets `(10, -4) -> 6`, and
+              `(0, 0) -> 0` uniformly.
+
+              ```js
               function add(a, b) {
                 return a + b;
               }
+              ```
         reward:
           xp: 20
         requiresRun: false
@@ -271,6 +349,13 @@ lessons:
             // Call double(n), then add extra
           }
         skills: [javascript.functions, javascript.arithmetic]
+        references:
+          - title: "Calling Helper Functions (`double(n)`)"
+            summary: "Writing a function's name followed by parentheses and arguments executes it and evaluates to its return value."
+            relevance: "Call `double(n)` inside `doubleThenAdd` to reuse the doubling logic already defined above."
+          - title: "Composing Return Values in Expressions"
+            summary: "A function call that returns a value can be used directly inside larger arithmetic expressions or stored in a `const`."
+            relevance: "Add `extra` to the returned value (`return double(n) + extra;`) to compute the final result."
         level: 4
         difficultyScore: 30
         tags: [call, composition]
@@ -292,13 +377,31 @@ lessons:
             value: 7
         hints:
           - level: 1
-            message: Call double with n to get twice the value.
+            message: >-
+              `double(n)` is already defined to return `n * 2`, and `doubleThenAdd(n, extra)` must
+              reuse it before adding `extra`. Calling a helper function inside another expression
+              evaluates to that helper's returned number.
           - level: 2
-            message: Add extra to the value returned by double(n).
+            message: >-
+              Invoke `double(n)` inside `doubleThenAdd`, add `extra` to its return value, and `return`
+              the total. Don't forget to pass `n` into `double(n)` (writing `double` without
+              parentheses passes the function object instead of calling it).
           - level: 3
-            message: "return double(n) + extra;"
+            message: |
+              Call `double(n)` inside `doubleThenAdd`, add `extra`, and return the combined value:
+
+              ```js
+              function doubleThenAdd(n, extra) {
+                return double(___) + ___;
+              }
+              ```
           - level: 4
             message: |
+              Calling `double(n)` computes `n * 2`, and adding `extra` yields `2 * n + extra` before
+              returning it. Even when `n` is `0`, `double(0)` returns `0` and adding `7` gives `7` as
+              checked.
+
+              ```js
               function double(n) {
                 return n * 2;
               }
@@ -306,6 +409,7 @@ lessons:
               function doubleThenAdd(n, extra) {
                 return double(n) + extra;
               }
+              ```
         reward:
           xp: 30
         requiresRun: false
@@ -359,6 +463,13 @@ lessons:
             // Create a local total, then return it
           }
         skills: [javascript.functions, javascript.variables, javascript.arithmetic]
+        references:
+          - title: "Function-Scoped Local Variables (`const total`)"
+            summary: "Variables declared with `const` or `let` inside a function exist only during that call and do not leak to global scope."
+            relevance: "Declare `const total = price * quantity;` inside `orderTotal` to keep the intermediate value local."
+          - title: "Multiplication Operator (`*`) & Returning Locals"
+            summary: "The `*` operator multiplies two numbers, and `return total;` outputs the stored local value to the caller."
+            relevance: "Compute `price * quantity` into `total` and then `return total;`."
         level: 4
         difficultyScore: 25
         tags: [scope, locals]
@@ -380,17 +491,37 @@ lessons:
             value: 0
         hints:
           - level: 1
-            message: Declare total inside the function with const or let.
+            message: >-
+              `orderTotal(price, quantity)` must compute `price * quantity`, store it in a local
+              variable named `total`, and return `total`. Declaring `total` inside the function keeps
+              it scoped to that call instead of polluting global state.
           - level: 2
-            message: "const total = price * quantity;"
+            message: >-
+              Declare `const total = price * quantity;` inside `orderTotal`, then write `return total;`
+              on the next line. Watch out for using `+` instead of `*`, or declaring `total` outside
+              the function where calls could share state.
           - level: 3
-            message: Return total after assigning it.
+            message: |
+              Create the local `total` constant inside the function body and return it:
+
+              ```js
+              function orderTotal(price, quantity) {
+                const total = ___ * ___;
+                return ___;
+              }
+              ```
           - level: 4
             message: |
+              Declaring `const total = price * quantity;` binds `total` locally to `orderTotal` so
+              nothing leaks globally. Returning `total` handles standard quantities like `(5, 3) -> 15`
+              as well as zero quantity `(7, 0) -> 0`.
+
+              ```js
               function orderTotal(price, quantity) {
                 const total = price * quantity;
                 return total;
               }
+              ```
         reward:
           xp: 25
         requiresRun: false
@@ -442,6 +573,13 @@ lessons:
             }
           }
         skills: [javascript.conditionals, javascript.functions, javascript.defensive_coding]
+        references:
+          - title: "Guard Clauses with Early `return`"
+            summary: "A guard clause checks an invalid or edge condition at the top of a function and exits immediately with `return`."
+            relevance: "Check invalid inputs first (`return 0;`) so the valid discount calculation `return price * 0.1;` sits unnested at the bottom."
+          - title: "Logical Negation (`!user`) & Boundary Checks (`<= 0`)"
+            summary: "`!user` is `true` for nullish/falsy values like `null` or `undefined`, and `<= 0` catches zero and negative numbers."
+            relevance: "Combine them as `if (!user || price <= 0) return 0;` to reject both missing users and non-positive prices."
         level: 4
         difficultyScore: 35
         tags: [guard-clause, defensive-coding, refactoring]
@@ -464,22 +602,37 @@ lessons:
         hints:
           - level: 1
             message: >-
-              Understand: the nested version already works. Guard clauses flip the checks —
-              handle bad input first, then keep the happy path flat.
+              The starter `calculateDiscount(user, price)` works but nests `if/else` blocks deeply.
+              Guard clauses invert that structure by checking invalid inputs (`!user` or `price <= 0`)
+              at the top and returning `0` early, leaving the happy path unnested.
           - level: 2
             message: >-
-              Approach: if `!user` or `price <= 0`, return `0` immediately. After those
-              guards, return `price * 0.1` with no further nesting.
+              Check `if (!user || price <= 0) return 0;` first so null/undefined users and zero or
+              negative prices exit immediately. Then place `return price * 0.1;` directly below—use
+              `<= 0`, not `< 0`, so a zero price also gets `0`.
           - level: 3
-            message: 'Implement: `if (!user || price <= 0) return 0;` then `return price * 0.1;`'
+            message: |
+              Put the invalid-input guard at the top and leave the discount calculation unnested
+              underneath:
+
+              ```js
+              function calculateDiscount(user, price) {
+                if (!user || price <= ___) return ___;
+                return price * ___;
+              }
+              ```
           - level: 4
             message: |
-              Solution:
+              An early guard `if (!user || price <= 0) return 0;` rejects `(null, 100)` via `!user` and
+              `({ id: 1 }, -50)` via `price <= 0`. Valid calls like `({ id: 1 }, 100)` fall straight
+              through to `return price * 0.1`, returning `10` with flat control flow.
 
+              ```js
               function calculateDiscount(user, price) {
                 if (!user || price <= 0) return 0;
                 return price * 0.1;
               }
+              ```
         reward:
           xp: 35
         requiresRun: false
@@ -528,6 +681,16 @@ lessons:
             return [triple(2), triple(5)];
           }
         skills: [javascript.functions, javascript.arithmetic]
+        references:
+          - title: "Arrow Function Syntax (`(n) => ...`)"
+            summary: "Arrow functions provide a compact syntax for writing function expressions assigned to variables."
+            relevance: "Complete `const triple = (n) => ...` so it multiplies its parameter `n` by `3`."
+          - title: "Concise Body vs Block Body (`{ return ... }`)"
+            summary: "Without braces, `(n) => n * 3` implicitly returns the expression; with braces `{ ... }`, an explicit `return` statement is required."
+            relevance: "Either add `return n * 3;` inside the starter braces or replace the block with a concise `=> n * 3`."
+          - title: "Preserving Helper Callers (`demoTriple`)"
+            summary: "Functions can call other functions defined in the same scope, such as `demoTriple()` invoking `triple`."
+            relevance: "Leave `demoTriple()` untouched so it tests `triple(2)` and `triple(5)` to return `[6, 15]`."
         level: 4
         difficultyScore: 20
         tags: [arrow]
@@ -539,26 +702,38 @@ lessons:
         hints:
           - level: 1
             message: >-
-              Understand: `triple` should map an input number to three times that number.
-              Arrow functions (`=>`) can use a block body with `return`, or a concise
-              expression body.
+              `triple` is an arrow function that should take `n` and return `n * 3`, while `demoTriple()`
+              calls `triple(2)` and `triple(5)`. An arrow function with braces `{ ... }` returns
+              `undefined` unless you write `return`, whereas a concise arrow returns implicitly.
           - level: 2
             message: >-
-              Approach: inside the arrow parameter `n`, compute `n * 3` and make that the
-              function's result. Keep `demoTriple` untouched — it already calls `triple`.
+              Either write `return n * 3;` inside the `{ ... }` block or use the concise expression
+              form `(n) => n * 3`. Keep `demoTriple()` completely unchanged so it returns
+              `[triple(2), triple(5)]` (`[6, 15]`).
           - level: 3
-            message: >-
-              Implement: in the block body, `return n * 3;`, or rewrite as
-              `const triple = (n) => n * 3;`.
+            message: |
+              Complete `triple` using a concise arrow expression and keep `demoTriple()` intact:
+
+              ```js
+              const triple = (n) => ___ * ___;
+
+              function demoTriple() {
+                return [triple(2), triple(5)];
+              }
+              ```
           - level: 4
             message: |
-              Solution:
+              A concise arrow body `(n) => n * 3` implicitly returns three times `n` without needing
+              braces or `return`. Leaving `demoTriple()` untouched lets it invoke `triple(2)` and
+              `triple(5)` and return `[6, 15]`.
 
+              ```js
               const triple = (n) => n * 3;
 
               function demoTriple() {
                 return [triple(2), triple(5)];
               }
+              ```
         reward: {xp: 20}
         requiresRun: false
         runtime: *workerRuntime
@@ -600,6 +775,13 @@ lessons:
             // Return the larger value
           }
         skills: [javascript.functions, javascript.comparisons, javascript.conditionals]
+        references:
+          - title: "Relational Comparison (`>`) with Early `return`"
+            summary: "Comparing `a > b` inside an `if` lets you return `a` immediately when it is larger, falling through to `return b;` otherwise."
+            relevance: "Use `if (a > b) return a; return b;` so equal inputs (`maxOfTwo(4, 4)`) also return the shared value `4`."
+          - title: "Built-in `Math.max(a, b)`"
+            summary: "`Math.max(...values)` returns the largest of the given numeric arguments."
+            relevance: "Calling `return Math.max(a, b);` is a concise built-in alternative for two numbers."
         level: 3
         difficultyScore: 20
         tags: [comparisons]
@@ -611,17 +793,37 @@ lessons:
           - {type: functionReturns, name: maxOfTwo, args: [4, 4], value: 4}
         hints:
           - level: 1
-            message: Compare a and b with > or >=.
+            message: >-
+              `maxOfTwo(a, b)` must compare two numbers `a` and `b` and return whichever is larger, or
+              either one if they are equal. Comparing `a > b` separates the cases because when `a` is
+              not strictly greater, `b` is guaranteed to be at least as large.
           - level: 2
-            message: Return a when a is larger, otherwise return b.
+            message: >-
+              Use an early `if (a > b) return a;` followed by `return b;` (or `Math.max(a, b)`). If you
+              forget the `return` on `b` or use `else if (b > a)`, equal inputs like `maxOfTwo(4, 4)`
+              would return `undefined`.
           - level: 3
-            message: Math.max(a, b) is also fine.
+            message: |
+              Return `a` early if it beats `b`, and fall back to returning `b` otherwise:
+
+              ```js
+              function maxOfTwo(a, b) {
+                if (a > ___) return ___;
+                return ___;
+              }
+              ```
           - level: 4
             message: |
+              When `a` is strictly larger (`(9, 2)`), `if (a > b)` returns `a` immediately. Otherwise
+              execution falls through to `return b;`, which returns `8` for `(3, 8)` and `4` for equal
+              inputs `(4, 4)`.
+
+              ```js
               function maxOfTwo(a, b) {
                 if (a > b) return a;
                 return b;
               }
+              ```
         reward: {xp: 20}
         requiresRun: false
         runtime: *workerRuntime
@@ -661,6 +863,13 @@ lessons:
             // Return a seat label
           }
         skills: [javascript.functions, javascript.strings]
+        references:
+          - title: "Returning Formatted Strings from Functions (`return`)"
+            summary: "A `return` statement outputs the constructed string value to whatever code called the function."
+            relevance: "Return the formatted label from `seatLabel(row)` instead of logging it."
+          - title: "Prefix String Concatenation (`\"Seat \" + row`)"
+            summary: "Concatenating a fixed string literal with a parameter using `+` preserves every character, including trailing spaces."
+            relevance: "Include the space after `Seat` in `\"Seat \" + row` (or `` `Seat ${row}` ``) so `\"12A\"` becomes `\"Seat 12A\"`."
         level: 4
         difficultyScore: 20
         tags: [transfer, return]
@@ -672,21 +881,34 @@ lessons:
         hints:
           - level: 1
             message: >-
-              Understand: callers need a returned string, not a printed message. Join a
-              fixed prefix with the `row` argument.
+              `seatLabel(row)` must return the prefix `"Seat "` immediately followed by `row`, such as
+              `"Seat 12A"`. Returning the constructed string hands the value to callers instead of only
+              printing it with `console.log`.
           - level: 2
             message: >-
-              Approach: concatenate `"Seat "` with `row` (space after Seat) and return
-              that value.
+              Concatenate `"Seat "` (including the space after `Seat`) with `row` using `+` (or a
+              template literal) and `return` it. A common slip is writing `"Seat" + row` without the
+              trailing space, which produces `"Seat12A"` and fails the check.
           - level: 3
-            message: 'Implement: `return "Seat " + row;`'
+            message: |
+              Return `"Seat "` joined with the `row` parameter:
+
+              ```js
+              function seatLabel(row) {
+                return "Seat " + ___;
+              }
+              ```
           - level: 4
             message: |
-              Solution:
+              `"Seat " + row` preserves the required space between `"Seat"` and `row`, and `return`
+              delivers that string to the caller. This handles both alphanumeric rows (`"12A" ->
+              "Seat 12A"`) and numeric strings (`"1" -> "Seat 1"`).
 
+              ```js
               function seatLabel(row) {
                 return "Seat " + row;
               }
+              ```
         reward: {xp: 20}
         requiresRun: false
         runtime: *workerRuntime

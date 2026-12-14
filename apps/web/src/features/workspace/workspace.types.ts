@@ -14,6 +14,11 @@ export interface TeachingResponse {
   message: string
 }
 
+export interface RevealedHint {
+  level: number
+  message: string
+}
+
 export type EvaluationState =
   | { status: 'idle'; seq: number }
   | { status: 'running'; action: 'run' | 'submit'; seq: number }
@@ -66,6 +71,9 @@ export interface WorkspaceViewState {
   teaching?: TeachingResponse
   hintLevel: number
   hintsUsed: number
+  hints: RevealedHint[]
+  hintPending: boolean
+  hintError?: string
   saveStatus: 'idle' | 'saved' | 'error'
   completion?: { newlyCompleted: boolean; xpAwarded: number }
 }

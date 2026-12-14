@@ -56,6 +56,16 @@ challenge:
       });
     }
   skills: [javascript.binary_trees, javascript.algorithms_dfs, javascript.algorithms_dp, javascript.functions]
+  references:
+    - title: One-Sided Upward Gain vs. Bend-Through Path
+      summary: Update `best` using `node.val + left + right` (bending through both children), while returning only `node.val + Math.max(left, right)` to the parent.
+      relevance: Satisfies the non-branching path rule in `maxPathSum(root)` where a path can turn at one apex node at most.
+    - title: Zero-Clamped Child Gains (`Math.max(0, dfs(child))`)
+      summary: Clamp negative subtree contributions to `0` so unprofitable branches are excluded rather than subtracted.
+      relevance: Prevents negative subtrees from lowering the sum of a positive ancestor or sibling path.
+    - title: Negative-Safe `-Infinity` Sentinel
+      summary: Initialize `best = -Infinity` (or `root.val`) instead of `0` before starting `dfs(root)`.
+      relevance: Ensures trees containing all-negative values return the least-negative single node rather than falsely returning `0`.
   guidance: independent
   checks:
     - {type: functionExists, name: maxPathSum}
@@ -66,15 +76,28 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Keep let best = -Infinity. DFS(node) returns the best contribution this node can offer its parent.
+        `maxPathSum(root)` finds the largest sum of any non-empty path (bending
+        at most once), keeping `demoMax()` and `demoSimple()` intact. Values may
+        be negative, so never initialize the best sum to `0`.
     - level: 2
       message: >-
-        left = max(0, dfs(node.left)); right = max(0, dfs(node.right)).
+        Keep `let best = -Infinity` and run `dfs(node)` clamping child gains
+        with `Math.max(0, dfs(child))`. Update `best` with the bend-through sum
+        `node.val + left + right`, but return only one branch
+        `node.val + Math.max(left, right)` upward.
     - level: 3
-      message: >-
-        best = max(best, node.val + left + right). Return node.val + max(left, right).
+      message: |
+        1. Initialize `let best = -Infinity` inside `maxPathSum(root)`.
+        2. Define `dfs(node)`:
+           - If `!node`, return `0`.
+           - Compute `left = Math.max(0, dfs(node.left))` and `right = Math.max(0, dfs(node.right))`.
+           - Update `best = Math.max(best, node.val + left + right)` and return `node.val + Math.max(left, right)`.
+        3. Call `dfs(root)`, return `best`, and keep `demoMax()` and `demoSimple()` unchanged.
     - level: 4
       message: |
+        Separating the bend-through candidate (`node.val + left + right`) from the one-sided upward gain (`node.val + Math.max(left, right)`) guarantees no returned path forks through both children above its apex. Clamping child gains to `0` drops unprofitable negative subtrees while `-Infinity` lets single negative nodes win in all-negative trees. Every node is visited once in `O(n)` time and `O(h)` call-stack space.
+
+        ```js
         function maxPathSum(root) {
           let best = -Infinity;
           function dfs(node) {
@@ -108,6 +131,7 @@ challenge:
             right: { val: 3, left: null, right: null },
           });
         }
+        ```
   reward: {xp: 70}
   requiresRun: false
   runtime: &workerRuntime

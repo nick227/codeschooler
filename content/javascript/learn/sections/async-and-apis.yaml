@@ -26,6 +26,13 @@ lessons:
             return applyCallback(3, function (n) { return n * 2; });
           }
         skills: [javascript.functions]
+        references:
+          - title: "First-Class Callback Functions (`fn`)"
+            summary: Functions in JavaScript can be passed as arguments into other functions and invoked later with data.
+            relevance: "`applyCallback(value, fn)` receives `function (n) { return n * 2; }` as `fn` and delegates transforming `value` (`3`) to it."
+          - title: "Invoking and Returning Callback Results (`fn(value)`)"
+            summary: Calling `fn(value)` runs the callback on `value` and evaluates to the callback's return value, which must itself be returned.
+            relevance: Using `return fn(value);` forwards `6` back to `demo()`, rather than ignoring the return value or returning `value` unchanged.
         level: 8
         difficultyScore: 25
         tags: [callbacks]
@@ -36,13 +43,28 @@ lessons:
           - {type: functionReturns, name: demo, args: [], value: 6}
         hints:
           - level: 1
-            message: fn is a function you can call.
+            message: >-
+              `applyCallback(value, fn)` receives a data `value` (`3` in `demo()`) and a callback
+              function `fn` (`n => n * 2`). Because functions are first-class values in JavaScript,
+              `applyCallback` can invoke `fn` directly and pass back its result.
           - level: 2
-            message: Pass value as the argument to fn.
+            message: >-
+              Call `fn` with `value` as its argument (`fn(value)`) and return that expression from
+              `applyCallback`. Returning `value` ignores the callback, and forgetting `return` leaves
+              `applyCallback` returning `undefined`.
           - level: 3
-            message: "return fn(value);"
+            message: |
+              Invoke the callback parameter `fn` with `value` and return its result:
+              ```js
+              function applyCallback(value, fn) {
+                return ___(value);
+              }
+              ```
           - level: 4
             message: |
+              `applyCallback(value, fn)` delegates transforming `value` to the passed-in function `fn` and immediately returns its result. In `demo()`, `fn` receives `3`, computes `3 * 2`, and `applyCallback` forwards `6` back to the caller.
+
+              ```js
               function applyCallback(value, fn) {
                 return fn(value);
               }
@@ -50,6 +72,7 @@ lessons:
               function demo() {
                 return applyCallback(3, function (n) { return n * 2; });
               }
+              ```
         reward: {xp: 25}
         requiresRun: false
         runtime: &workerRuntime
@@ -109,6 +132,13 @@ lessons:
             return await getGreeting();
           }
         skills: [javascript.promises, javascript.async_await, javascript.functions]
+        references:
+          - title: "Creating Fulfilled Promises with `Promise.resolve()`"
+            summary: "`Promise.resolve(value)` wraps a plain value in a `Promise` that immediately fulfills with that value."
+            relevance: Returning `Promise.resolve("hello")` from `getGreeting()` gives `demo()` a Promise it can `await` to receive `"hello"`.
+          - title: "Implicit Promise Wrapping in `async` Functions"
+            summary: Declaring a function `async` automatically wraps its returned value in a fulfilled `Promise`.
+            relevance: Because `demo()` awaits `getGreeting()`, either `return Promise.resolve("hello");` or `async function getGreeting() { return "hello"; }` satisfies the check.
         level: 8
         difficultyScore: 35
         tags: [promises, async]
@@ -120,21 +150,27 @@ lessons:
         hints:
           - level: 1
             message: >-
-              Understand: `demo` uses `await`, so `getGreeting` must return a thenable
-              (a Promise) whose fulfilled value is the string `"hello"`.
+              `demo()` calls `await getGreeting()`, so `getGreeting()` must return a `Promise` whose
+              fulfilled value is the string `"hello"`. Simply calling a Promise helper without
+              returning it leaves `getGreeting()` returning `undefined`.
           - level: 2
             message: >-
-              Approach: create an already-fulfilled Promise around that string. The
-              standard helper is `Promise.resolve(value)`. An `async` function also
-              returns a Promise automatically.
+              Use `Promise.resolve("hello")` to wrap `"hello"` in an already-fulfilled `Promise` (or
+              mark `getGreeting` `async` and return `"hello"`). Returning that `Promise` ensures
+              `await getGreeting()` in `demo()` unwraps `"hello"`.
           - level: 3
-            message: >-
-              Implement: `return Promise.resolve("hello");` from `getGreeting`, or mark
-              `getGreeting` `async` and `return "hello"`.
+            message: |
+              Return a fulfilled Promise resolving to `"hello"` from `getGreeting()`:
+              ```js
+              function getGreeting() {
+                return Promise.___("___");
+              }
+              ```
           - level: 4
             message: |
-              Solution:
+              `Promise.resolve("hello")` constructs a `Promise` that immediately fulfills with `"hello"`, and returning it hands that `Promise` to `demo()`. When `demo()` runs `await getGreeting()`, `await` unwraps the fulfilled value and returns `"hello"`.
 
+              ```js
               function getGreeting() {
                 return Promise.resolve("hello");
               }
@@ -142,6 +178,7 @@ lessons:
               async function demo() {
                 return await getGreeting();
               }
+              ```
         reward: {xp: 35}
         requiresRun: false
         runtime: *workerRuntime
@@ -197,6 +234,13 @@ lessons:
             // Await loadNumber, then return double
           }
         skills: [javascript.async_await, javascript.promises, javascript.functions, javascript.arithmetic]
+        references:
+          - title: "Unwrapping Promises with `await` Inside `async` Functions"
+            summary: The `await` keyword pauses an `async` function until a `Promise` settles and evaluates to its fulfilled value.
+            relevance: Without `await`, `loadNumber()` returns a `Promise` object and `n * 2` yields `NaN`; awaiting it yields `21` so doubling produces `42`.
+          - title: "Computing on Resolved Values in `async` Functions"
+            summary: Once `await` unwraps a `Promise`, standard arithmetic runs synchronously on the resolved value and becomes the `async` function's result.
+            relevance: Storing `const n = await loadNumber();` and returning `n * 2` makes `doubleLoaded()` resolve to `42`.
         level: 8
         difficultyScore: 40
         tags: [async, promises]
@@ -206,13 +250,29 @@ lessons:
           - {type: functionReturns, name: doubleLoaded, args: [], value: 42}
         hints:
           - level: 1
-            message: Use await inside an async function.
+            message: >-
+              `loadNumber()` returns a `Promise` of `21`, not the raw number `21`. Inside
+              `doubleLoaded()`, multiplying the `Promise` object directly by `2` produces `NaN`
+              unless you unwrap its resolved value first.
           - level: 2
-            message: "const n = await loadNumber();"
+            message: >-
+              Because `doubleLoaded()` is already `async`, use `await loadNumber()` to pause until
+              the `Promise` resolves to `21`. Store that unwrapped number in `n` and return `n * 2`—the
+              `async` function automatically wraps `42` in a `Promise`.
           - level: 3
-            message: return n * 2;
+            message: |
+              Await `loadNumber()` inside `doubleLoaded()` before doubling the resolved number:
+              ```js
+              async function doubleLoaded() {
+                const n = ___ loadNumber();
+                return ___ * 2;
+              }
+              ```
           - level: 4
             message: |
+              Using `await loadNumber()` unwraps `Promise.resolve(21)` into the plain number `21` before arithmetic runs. Returning `n * 2` causes the `async` function `doubleLoaded()` to fulfill with `42`.
+
+              ```js
               function loadNumber() {
                 return Promise.resolve(21);
               }
@@ -221,6 +281,7 @@ lessons:
                 const n = await loadNumber();
                 return n * 2;
               }
+              ```
         reward: {xp: 40}
         requiresRun: false
         runtime: *workerRuntime
@@ -273,6 +334,16 @@ lessons:
             // Parse JSON and return payload.user.name
           }
         skills: [javascript.error_handling, javascript.objects, javascript.functions, javascript.strings]
+        references:
+          - title: "Deserializing API Strings with `JSON.parse()`"
+            summary: "`JSON.parse(jsonText)` converts a JSON response string into JavaScript objects and throws a `SyntaxError` on invalid JSON."
+            relevance: "`userNameFromPayload(jsonText)` receives a raw JSON string like `'{\"user\":{\"name\":\"Ada\"}}'` and must parse it before reading nested fields."
+          - title: "Protecting `JSON.parse()` with `try` / `catch`"
+            summary: Wrapping `JSON.parse()` in `try / catch` prevents malformed API payloads from crashing the caller and enables a safe fallback.
+            relevance: When given `"nope"`, `JSON.parse(jsonText)` throws and the `catch` block returns `null` as required.
+          - title: "Nested Property Extraction (`payload.user.name`)"
+            summary: Chained property access reads nested fields from a parsed JSON object (optionally guarded for missing intermediate keys).
+            relevance: After parsing `jsonText` into `payload`, reading `payload.user.name` extracts `"Ada"`.
         level: 8
         difficultyScore: 40
         tags: [api, json]
@@ -284,19 +355,33 @@ lessons:
         hints:
           - level: 1
             message: >-
-              Understand: the input is a JSON string, not an object. Parsing can throw;
-              callers need `null` instead of a crash when the text is invalid.
+              `userNameFromPayload(jsonText)` receives a raw JSON string such as
+              `'{"user":{"name":"Ada"}}'` or invalid text like `"nope"`, not a parsed object.
+              Calling `JSON.parse(jsonText)` on `"nope"` throws a `SyntaxError` instead of returning
+              `null`.
           - level: 2
             message: >-
-              Approach: wrap `JSON.parse` in try/catch. On success, read
-              `payload.user.name`. On failure, return `null`.
+              Wrap `JSON.parse(jsonText)` in a `try / catch` block so malformed JSON never crashes
+              the caller. Inside `try`, parse `jsonText` into `payload` and return `payload.user.name`;
+              inside `catch`, return `null` as the safe fallback.
           - level: 3
-            message: >-
-              Implement: `try { const payload = JSON.parse(jsonText); return payload.user.name; } catch { return null; }`
+            message: |
+              Parse `jsonText` inside `try`, read `payload.user.name`, and return `null` in `catch`:
+              ```js
+              function userNameFromPayload(jsonText) {
+                try {
+                  const payload = JSON.parse(___);
+                  return payload.___.___;
+                } catch (error) {
+                  return ___;
+                }
+              }
+              ```
           - level: 4
             message: |
-              Solution:
+              `JSON.parse(jsonText)` deserializes valid JSON strings into a JavaScript object so `payload.user.name` resolves to `"Ada"`. When invalid input like `"nope"` throws a `SyntaxError`, `catch (error)` intercepts it and returns `null`.
 
+              ```js
               function userNameFromPayload(jsonText) {
                 try {
                   const payload = JSON.parse(jsonText);
@@ -305,6 +390,7 @@ lessons:
                   return null;
                 }
               }
+              ```
         reward: {xp: 40}
         requiresRun: false
         runtime: *workerRuntime
@@ -358,6 +444,13 @@ lessons:
             return thenAddOne(Promise.resolve(4));
           }
         skills: [javascript.promises, javascript.functions]
+        references:
+          - title: "Chaining Transformations with `Promise.prototype.then()`"
+            summary: Calling `promise.then(onFulfilled)` runs a transform function with the resolved value and returns a new `Promise` for the transformed result.
+            relevance: Returning `promise.then((value) => value + 1)` turns `Promise.resolve(4)` into a Promise resolving to `5`.
+          - title: "Returning the Derived Promise Chain"
+            summary: Because `.then()` produces a new `Promise` rather than mutating the original, callers only see the transformation if you return the `.then(...)` result.
+            relevance: Returning `promise` directly leaves `demoThen()` at `4`, whereas returning `promise.then(...)` resolves `demoThen()` to `5`.
         level: 8
         difficultyScore: 30
         tags: [async, promises, then]
@@ -368,13 +461,28 @@ lessons:
           - {type: functionReturns, name: demoThen, args: [], value: 5}
         hints:
           - level: 1
-            message: Use promise.then to transform the resolved value.
+            message: >-
+              `thenAddOne(promise)` receives an existing `Promise` (`Promise.resolve(4)` in
+              `demoThen()`) and must return a `Promise` resolving to that value plus `1`. You cannot
+              add `1` directly to `promise` because it is a `Promise` object, not a number.
           - level: 2
-            message: "return promise.then((value) => value + 1);"
+            message: >-
+              Chain `.then(...)` onto `promise` with a callback receiving `value` and returning
+              `value + 1`. Because `.then()` produces a brand-new `Promise` without mutating the
+              original, you must `return promise.then(...)` from `thenAddOne`.
           - level: 3
-            message: demoThen awaits that returned promise via functionReturns.
+            message: |
+              Chain `.then()` onto `promise` and return the resulting Promise:
+              ```js
+              function thenAddOne(promise) {
+                return promise.then((value) => ___ + ___);
+              }
+              ```
           - level: 4
             message: |
+              `promise.then((value) => value + 1)` schedules a transformation on the resolved value (`4` becomes `5`) and returns a new fulfilled `Promise`. Returning that derived `Promise` lets `async function demoThen()` adopt and resolve to `5`.
+
+              ```js
               function thenAddOne(promise) {
                 return promise.then((value) => value + 1);
               }
@@ -382,6 +490,7 @@ lessons:
               async function demoThen() {
                 return thenAddOne(Promise.resolve(4));
               }
+              ```
         reward: {xp: 30}
         requiresRun: false
         runtime: *workerRuntime
@@ -436,6 +545,13 @@ lessons:
             ];
           }
         skills: [javascript.async_await, javascript.promises, javascript.error_handling]
+        references:
+          - title: "Catching Rejected Promises via `try` / `catch` Around `await`"
+            summary: When an awaited `Promise` rejects inside an `async` function, `await` throws the rejection reason so a surrounding `try / catch` catches it.
+            relevance: Placing `return await promise;` inside `try` returns `"ok"` for `Promise.resolve("ok")` and jumps to `catch` for `Promise.reject(new Error("x"))`.
+          - title: "Returning Fallback Values from Async `catch`"
+            summary: Returning a value inside the `catch` block of an `async` function turns a rejected `Promise` into a fulfilled one with that fallback.
+            relevance: Returning `fallback` in `catch` prevents `demoSafeAwait()` from rejecting and produces `["ok", "nope"]`.
         level: 8
         difficultyScore: 40
         tags: [async, await, try-catch]
@@ -446,13 +562,32 @@ lessons:
           - {type: functionReturns, name: demoSafeAwait, args: [], value: ["ok", "nope"]}
         hints:
           - level: 1
-            message: Wrap await promise in try/catch.
+            message: >-
+              `safeAwait(promise, fallback)` is an `async` helper that returns the fulfilled value
+              (`"ok"`) or `fallback` (`"nope"`) if `promise` rejects (`Promise.reject(new Error("x"))`).
+              An unguarded `await promise` propagates the rejection.
           - level: 2
-            message: Return the awaited value on success.
+            message: >-
+              Inside an `async` function, `await` turns a rejected `Promise` into a catchable error.
+              Wrap `return await promise;` in `try / catch` and return `fallback` from `catch`—using
+              `return await` (not bare `return promise`) ensures `try / catch` catches rejections.
           - level: 3
-            message: Return fallback in the catch block.
+            message: |
+              Keep `await promise` inside `try` so `catch` intercepts rejections and returns `fallback`:
+              ```js
+              async function safeAwait(promise, fallback) {
+                try {
+                  return ___ promise;
+                } catch (error) {
+                  return ___;
+                }
+              }
+              ```
           - level: 4
             message: |
+              Using `return await promise;` inside `try` settles `promise` within the `try` block, so `Promise.resolve("ok")` returns `"ok"` while `Promise.reject(...)` throws into `catch (error)` and returns `fallback` (`"nope"`). Thus `demoSafeAwait()` resolves to `["ok", "nope"]`.
+
+              ```js
               async function safeAwait(promise, fallback) {
                 try {
                   return await promise;
@@ -467,6 +602,7 @@ lessons:
                   await safeAwait(Promise.reject(new Error("x")), "nope"),
                 ];
               }
+              ```
         reward: {xp: 40}
         requiresRun: false
         runtime: *workerRuntime
@@ -533,6 +669,13 @@ lessons:
             return bothLabels(Promise.resolve("A"), Promise.resolve("B"));
           }
         skills: [javascript.async_composition, javascript.promises, javascript.async_await]
+        references:
+          - title: "Awaiting Concurrent Promises with `Promise.all([])`"
+            summary: "`Promise.all([p1, p2])` waits for every Promise in an array to fulfill and resolves to an array of their results in matching index order."
+            relevance: Passing `[left, right]` to `Promise.all([left, right])` combines the two promises into `["A", "B"]` while preserving left-then-right order.
+          - title: "Returning `Promise.all()` from an `async` Function"
+            summary: Returning a `Promise` (or `await Promise.all(...)`) from an `async` function resolves to the array of fulfilled values.
+            relevance: "`return Promise.all([left, right]);` makes `bothLabels` fulfill with `[\"A\", \"B\"]` for `demoBoth()`."
         level: 8
         difficultyScore: 35
         tags: [async, promises]
@@ -543,13 +686,28 @@ lessons:
           - {type: functionReturns, name: demoBoth, args: [], value: ["A", "B"]}
         hints:
           - level: 1
-            message: Pass both promises into Promise.all.
+            message: >-
+              `bothLabels(left, right)` accepts two Promises (`Promise.resolve("A")` and
+              `Promise.resolve("B")` in `demoBoth()`) and must resolve to `[leftValue, rightValue]`
+              in order. Returning `[left, right]` directly would yield an array of Promise objects.
           - level: 2
-            message: Await the combined promise.
+            message: >-
+              Pass `[left, right]` into `Promise.all([left, right])`, which waits for both Promises
+              concurrently and resolves to their values in matching index order. Returning
+              `Promise.all([left, right])` from an `async` function resolves to that array.
           - level: 3
-            message: Return the resulting array.
+            message: |
+              Combine `left` and `right` in order using `Promise.all` and return the result:
+              ```js
+              async function bothLabels(left, right) {
+                return Promise.all([___, ___]);
+              }
+              ```
           - level: 4
             message: |
+              `Promise.all([left, right])` resolves both Promises concurrently and preserves their `[left, right]` order in the resulting array. Returning `Promise.all([left, right])` from the `async` function (equivalent to `await Promise.all([left, right])`) makes `demoBoth()` resolve to `["A", "B"]`.
+
+              ```js
               async function bothLabels(left, right) {
                 return Promise.all([left, right]);
               }
@@ -557,6 +715,7 @@ lessons:
               async function demoBoth() {
                 return bothLabels(Promise.resolve("A"), Promise.resolve("B"));
               }
+              ```
         reward: {xp: 35}
         requiresRun: false
         runtime: *workerRuntime

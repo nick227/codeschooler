@@ -19,13 +19,29 @@ const mockProblem: InterviewProblem = {
     instruction: 'Find two unique numbers in an array that add up to target.',
     starterCode: 'function twoSum() {}',
     skills: ['javascript.algorithms_hash_maps'],
+    references: [
+      {
+        title: 'Hash Map Lookup (`Map`)',
+        summary: 'Stores previously seen values by key so complements can be checked in constant time.',
+        relevance: 'Track each visited number and its index while scanning the input array once.',
+      },
+    ],
     guidance: 'guided',
     checks: [{ type: 'functionExists', name: 'twoSum' }],
     hints: [
-      { level: 1, message: 'Hint level 1' },
-      { level: 2, message: 'Hint level 2' },
-      { level: 3, message: 'Hint level 3' },
-      { level: 4, message: 'return function solution()' },
+      { level: 1, message: 'Understand what target pair you are searching for and how revisiting earlier numbers affects time complexity.' },
+      { level: 2, message: 'Use a hash map to remember each element value and its index while scanning left to right.' },
+      { level: 3, message: 'Check `seen.has(target - nums[i])` before inserting `nums[i]` into `seen`.' },
+      {
+        level: 4,
+        message: [
+          'Checking the complement before recording the current number avoids pairing an index with itself while running in linear time.',
+          '',
+          '```js',
+          'function twoSum(nums, target) { return [0, 1]; }',
+          '```',
+        ].join('\n'),
+      },
     ],
     reward: { xp: 50 },
     requiresRun: false,
@@ -76,5 +92,18 @@ describe('qualityScorer module', () => {
     assert.strictEqual(result.passed, false)
     assert.ok(result.issues.some((i) => i.code === 'hint_quality'))
     assert.ok(result.issues.some((i) => i.code === 'progression_mismatch'))
+  })
+
+  it('flags missing references as missing_references issue in scoreInterviewProblem', () => {
+    const missingRefs: InterviewProblem = {
+      ...mockProblem,
+      challenge: {
+        ...mockProblem.challenge,
+        references: undefined,
+      },
+    }
+    const result = scoreInterviewProblem(missingRefs, [])
+    assert.strictEqual(result.passed, false)
+    assert.ok(result.issues.some((i) => i.code === 'missing_references'))
   })
 })

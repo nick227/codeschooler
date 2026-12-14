@@ -41,6 +41,16 @@ challenge:
       // Sort by start, then merge overlaps/touches into a result list
     }
   skills: [javascript.algorithms_intervals, javascript.algorithms_sorting_strategy, javascript.arrays, javascript.functions]
+  references:
+    - title: Non-Mutating Sort & Cloned Pairs
+      summary: Copies the outer array before sorting by start time and clones kept `[start, end]` pairs with `.slice()` to isolate output state from caller input.
+      relevance: Sort `intervals.slice().sort((a, b) => a[0] - b[0])` and push `cur.slice()` so extending merged end times never mutates input subarrays.
+    - title: Greedy Tail-Interval Extension
+      summary: Compares each sorted interval against the last merged interval and widens its end with `Math.max(last[1], cur[1])` whenever they overlap or touch.
+      relevance: Merge when `cur[0] <= last[1]` so both touching pairs like `[1, 4]` with `[4, 5]` and nested pairs like `[1, 4]` with `[2, 3]` coalesce properly.
+    - title: Empty-Array Base Guard
+      summary: Returns `[]` immediately before seeding the output list with the first sorted element.
+      relevance: Guard `intervals.length === 0` upfront so `sorted[0].slice()` never runs on an empty input.
   guidance: independent
   checks:
     - {type: functionExists, name: mergeIntervals}
@@ -52,15 +62,24 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Sort a shallow copy by start: intervals.slice().sort((a, b) => a[0] - b[0]).
+        `mergeIntervals(intervals)` must combine any overlapping or touching `[start, end]` pairs without mutating the input arrays. Guard `[]` upfront, and remember nested pairs like `[1, 4]` and `[2, 3]` must keep the larger end `4`.
     - level: 2
       message: >-
-        Seed merged with a copy of the first interval. For each later interval, compare against merged's last end.
+        Sort a shallow copy by start time `(a, b) => a[0] - b[0]` so every overlap is contiguous, then seed `merged` with `sorted[0].slice()`. For each next interval `cur`, extend `last[1]` with `Math.max` when `cur[0] <= last[1]`, or push a copy otherwise.
     - level: 3
-      message: >-
-        If cur[0] <= last[1], set last[1] = Math.max(last[1], cur[1]). Otherwise push cur.slice().
+      message: |
+        1. If `intervals.length === 0`, return `[]`.
+        2. Sort `intervals.slice()` by start time; set `merged = [sorted[0].slice()]`.
+        3. For `i` from `1` to `sorted.length - 1`:
+           - Let `last = merged[merged.length - 1]` and `cur = sorted[i]`.
+           - If `cur[0] <= last[1]`, set `last[1] = Math.max(last[1], cur[1])`.
+           - Else push `cur.slice()` onto `merged`.
+        4. Return `merged`.
     - level: 4
       message: |
+        Sorting by start time guarantees that if a later interval overlaps any earlier interval in the active group, its start is `<=` the last merged end. Using `Math.max` preserves nested spans, and `.slice()` isolates output pairs from caller arrays. Time complexity is `O(n log n)` and space complexity is `O(n)`.
+
+        ```js
         function mergeIntervals(intervals) {
           if (intervals.length === 0) return [];
           const sorted = intervals.slice().sort((a, b) => a[0] - b[0]);
@@ -73,6 +92,7 @@ challenge:
           }
           return merged;
         }
+        ```
   reward: {xp: 60}
   requiresRun: false
   runtime: &workerRuntime

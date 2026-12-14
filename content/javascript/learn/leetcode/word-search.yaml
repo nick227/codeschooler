@@ -45,6 +45,13 @@ challenge:
       // Try DFS from every cell; mark/unmark the path
     }
   skills: [javascript.algorithms_backtracking, javascript.algorithms_dfs, javascript.arrays, javascript.functions]
+  references:
+    - title: 4-Directional Grid DFS with Path Index (`dfs(r, c, index)`)
+      summary: Starts DFS from every cell matching `word[0]`, failing fast on out-of-bounds or character mismatch and succeeding when `index === word.length`.
+      relevance: Matches sequential adjacent characters of `word` along contiguous paths in `exist(board, word)`.
+    - title: In-Place Mark-and-Restore Backtracking (`board[r][c] = "#"`)
+      summary: Temporarily overwrites the current cell with a sentinel before recursing to 4 neighbors, then restores the saved character on return.
+      relevance: Prevents reusing a cell within the same path while allowing other branches and starting positions to visit it later.
   guidance: independent
   checks:
     - {type: functionExists, name: exist}
@@ -75,15 +82,22 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Nested loops over every start cell. Call a DFS(r, c, index) helper.
+        `exist(board, word)` checks if `word` can be traced along 4-directionally adjacent cells in `board` without visiting any cell twice in the same path. Even `1 x 1` grids must match, and a failed branch must release its cells for other routes.
     - level: 2
       message: >-
-        Base success: index === word.length. Base fail: bounds, board[r][c] !== word[index], or visited.
+        Launch recursive backtracking `dfs(r, c, index)` from every `(r, c)`, succeeding when `index === word.length` and failing fast on bounds or character mismatch. Before recursing to 4 neighbors, overwrite `board[r][c] = "#"` and restore the saved letter on return so sibling branches can reuse that cell.
     - level: 3
-      message: >-
-        Mark with board[r][c] = "#", recurse four ways, then restore the original character before returning.
+      message: |
+        1. Set `rows = board.length`, `cols = board[0].length`.
+        2. Define `dfs(r, c, index)`:
+           - Return `true` if `index === word.length`; return `false` if out of bounds or `board[r][c] !== word[index]`.
+           - Save `saved = board[r][c]`, set `board[r][c] = "#"`, test `dfs` in 4 directions with `index + 1`, restore `board[r][c] = saved`, and return `found`.
+        3. Loop all `(r, c)` and return `true` if `dfs(r, c, 0)` succeeds; otherwise return `false`.
     - level: 4
       message: |
+        Temporarily marking `board[r][c] = "#"` blocks the active path from revisiting the same cell without allocating a visited set, while restoring `saved` on unwind leaves the grid intact for alternative routes and later starting cells. Checking `index === word.length` before bounds validation also lets a `1 x 1` board succeed as soon as its single character matches. Time complexity is `O(m * n * 4^L)` where `L = word.length`, and recursion stack space is `O(L)`.
+
+        ```js
         function exist(board, word) {
           const rows = board.length;
           const cols = board[0].length;
@@ -108,6 +122,7 @@ challenge:
           }
           return false;
         }
+        ```
   reward: {xp: 60}
   requiresRun: false
   runtime: &workerRuntime

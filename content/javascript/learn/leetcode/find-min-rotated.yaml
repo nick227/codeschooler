@@ -38,6 +38,16 @@ challenge:
       // Binary search toward the rotation pivot
     }
   skills: [javascript.algorithms_binary_search, javascript.arrays, javascript.functions]
+  references:
+    - title: Right-Bound Pivot Comparison (`nums[mid] > nums[right]`)
+      summary: Compares the midpoint against `nums[right]` rather than `nums[left]` to determine whether the rotation drop lies in the right half.
+      relevance: Works uniformly for both rotated arrays (`[3, 4, 5, 1, 2]`) and unrotated sorted arrays (`[11, 13, 15, 17]`).
+    - title: Pivot-Preserving Interval Update (`left = mid + 1` / `right = mid`)
+      summary: Discards `mid` when `nums[mid] > nums[right]`, but keeps `mid` inside the search range when `nums[mid] <= nums[right]`.
+      relevance: Setting `right = mid` (not `mid - 1`) guarantees the minimum element is never skipped when `mid` lands on it.
+    - title: Strict Loop Convergence (`while (left < right)`)
+      summary: Shrinks the interval until `left === right`, which pinpoints the unique minimum element without an extra return check inside the loop.
+      relevance: Terminates cleanly even on single-element arrays (`[1]`) and returns `nums[left]`.
   guidance: independent
   checks:
     - {type: functionExists, name: findMin}
@@ -47,16 +57,21 @@ challenge:
     - {type: functionReturns, name: findMin, args: [[1]], value: 1}
   hints:
     - level: 1
-      message: >-
-        left = 0, right = n-1. Loop while left < right (not <=).
+      message: "In `findMin(nums)`, all values are unique and originally sorted ascending before `1..n` rotations. Both rotated arrays and fully sorted arrays (or single-element arrays like `[1]`) must return the smallest value."
     - level: 2
-      message: >-
-        mid = floor((left+right)/2). If nums[mid] > nums[right], set left = mid + 1.
+      message: "A linear scan costs `O(n)`. Use binary search with `while (left < right)` comparing `nums[mid]` to `nums[right]`: if `nums[mid] > nums[right]`, the drop lies right (`left = mid + 1`); otherwise keep `mid` with `right = mid`."
     - level: 3
-      message: >-
-        Otherwise set right = mid (mid might still be the minimum).
+      message: |
+        1. Set `left = 0` and `right = nums.length - 1`.
+        2. While `left < right`:
+           - Compute `mid = Math.floor((left + right) / 2)`.
+           - If `nums[mid] > nums[right]`, set `left = mid + 1`; else set `right = mid`.
+        3. Return `nums[left]`.
     - level: 4
       message: |
+        Whenever `nums[mid] > nums[right]`, the rotation pivot (and therefore the minimum) must lie strictly to the right of `mid`, making `left = mid + 1` safe. Conversely, when `nums[mid] <= nums[right]`, `mid` itself might be the minimum, so setting `right = mid` avoids discarding it and works uniformly on unrotated arrays and 1-element arrays (`left === right`). Time complexity is `O(log n)` and space complexity is `O(1)`.
+
+        ```js
         function findMin(nums) {
           let left = 0;
           let right = nums.length - 1;
@@ -67,6 +82,7 @@ challenge:
           }
           return nums[left];
         }
+        ```
   reward: {xp: 50}
   requiresRun: false
   runtime: &workerRuntime

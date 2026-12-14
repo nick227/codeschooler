@@ -38,6 +38,16 @@ challenge:
       // Before / merge-overlap / after
     }
   skills: [javascript.algorithms_intervals, javascript.arrays, javascript.functions]
+  references:
+    - title: Three-Phase Linear Interval Scan
+      summary: "Process intervals with one advancing index `i` across three sequential `while` loops: strictly before, overlapping, and strictly after."
+      relevance: Uses the already-sorted, non-overlapping `intervals` input to run in `O(N)` time without a full re-sort.
+    - title: Overlap Merge & Bound Expansion
+      summary: While `intervals[i][0] <= merged[1]`, expand `merged[0] = Math.min(...)` and `merged[1] = Math.max(...)` across every intersecting range.
+      relevance: Combines `newInterval` with one or multiple bridged intervals (such as `[4, 8]` merging `[3, 5]`, `[6, 7]`, and `[8, 10]`) before pushing.
+    - title: Non-Mutating Interval Cloning (`.slice()`)
+      summary: Copy `[start, end]` pairs with `.slice()` before modifying bounds or pushing to the output array.
+      relevance: Keeps `insert(intervals, newInterval)` pure and handles edge cases like `insert([], [5, 7])` and full containment `insert([[1, 5]], [2, 3])`.
   guidance: independent
   checks:
     - {type: functionExists, name: insert}
@@ -48,35 +58,49 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Walk with an index i. While intervals[i] ends before newInterval[0], push it.
+        In `insert(intervals, newInterval)`, `intervals` is already sorted and
+        non-overlapping. You must merge any overlapping ranges with
+        `newInterval` while handling empty `intervals` and full containment
+        without mutating the inputs.
     - level: 2
       message: >-
-        While intervals remain and intervals[i][0] <= newInterval[1], expand newInterval to cover them.
+        Scan once with index `i` and a cloned `merged = newInterval.slice()`:
+        push intervals ending before `merged[0]`, expand `merged` bounds while
+        `intervals[i][0] <= merged[1]`, then push `merged` and all trailing
+        intervals.
     - level: 3
-      message: >-
-        Push the merged newInterval, then concat/push the rest of intervals.
+      message: |
+        1. Create `out = []`, `i = 0`, `n = intervals.length`, and `merged = newInterval.slice()`.
+        2. While `i < n && intervals[i][1] < merged[0]`, push `intervals[i].slice()` and increment `i`.
+        3. While `i < n && intervals[i][0] <= merged[1]`, update `merged[0] = Math.min(...)`, `merged[1] = Math.max(...)`, and increment `i`.
+        4. Push `merged`, then push every remaining `intervals[i].slice()`, and return `out`.
     - level: 4
       message: |
+        Because `intervals` is already sorted and disjoint, every interval falls into exactly one of three contiguous phases relative to `newInterval`: strictly before, overlapping, or strictly after. Cloning `newInterval` into `merged` and copying pushed pairs with `.slice()` keeps inputs unmutated and handles empty lists or contained intervals cleanly. This single-pass algorithm runs in `O(n)` time and `O(n)` output space.
+
+        ```js
         function insert(intervals, newInterval) {
           const out = [];
           let i = 0;
           const n = intervals.length;
-          while (i < n && intervals[i][1] < newInterval[0]) {
+          const merged = newInterval.slice();
+          while (i < n && intervals[i][1] < merged[0]) {
             out.push(intervals[i].slice());
             i += 1;
           }
-          while (i < n && intervals[i][0] <= newInterval[1]) {
-            newInterval[0] = Math.min(newInterval[0], intervals[i][0]);
-            newInterval[1] = Math.max(newInterval[1], intervals[i][1]);
+          while (i < n && intervals[i][0] <= merged[1]) {
+            merged[0] = Math.min(merged[0], intervals[i][0]);
+            merged[1] = Math.max(merged[1], intervals[i][1]);
             i += 1;
           }
-          out.push(newInterval.slice());
+          out.push(merged);
           while (i < n) {
             out.push(intervals[i].slice());
             i += 1;
           }
           return out;
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

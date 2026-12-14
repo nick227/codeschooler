@@ -27,6 +27,16 @@ challenge:
         .sort((a, b) => a.join(",").localeCompare(b.join(",")));
     }
   skills: [javascript.algorithms_backtracking, javascript.arrays, javascript.functions]
+  references:
+    - title: Start-Index Backtracking (`walk(start, path)`)
+      summary: Builds combinations incrementally by iterating `i` from `start` to `nums.length - 1`, recursing with `i + 1`, and popping `nums[i]` on return.
+      relevance: Generates every subset in `subsets(nums)` once without emitting duplicate orderings like `[1, 2]` and `[2, 1]`.
+    - title: Defensive Path Snapshot (`path.slice()`)
+      summary: Clones the mutable working `path` array whenever recording a completed state into `result`.
+      relevance: Prevents later `path.push()` and `path.pop()` mutations from overwriting previously saved subsets.
+    - title: Bitmask Subset Enumeration (`1 << nums.length`)
+      summary: Iterates integers `0` through `2^n - 1` where bit `i` indicates whether `nums[i]` is included in the current subset.
+      relevance: Offers an iterative non-recursive alternative for generating the full power set of `nums`.
   guidance: independent
   checks:
     - {type: functionExists, name: subsets}
@@ -35,13 +45,22 @@ challenge:
     - {type: functionReturns, name: sortedSubsets, args: [[0]], value: [[], [0]]}
   hints:
     - level: 1
-      message: At each index, choose to include the value or skip it.
+      message: >-
+        `subsets(nums)` returns the complete power set of distinct integers in `nums`, including the empty subset `[]` and `nums` itself, in any order. Each subset must appear once without duplicates like `[1, 2]` and `[2, 1]`.
     - level: 2
-      message: Push a copy of the current path into the answer whenever you record a subset.
+      message: >-
+        Use start-index backtracking (`walk(start, path)`) that records `path.slice()` at every call and only explores indices `i >= start` to enforce ascending index order. Always push a shallow copy (`path.slice()`), not `path` itself, or later `pop()` mutations will erase recorded subsets.
     - level: 3
-      message: After exploring with a value included, pop it to backtrack.
+      message: |
+        1. Create `result = []` and helper `walk(start, path)`:
+           - `result.push(path.slice())`
+           - For `i = start` to `nums.length - 1`: push `nums[i]` to `path`, call `walk(i + 1, path)`, then `path.pop()`.
+        2. Call `walk(0, [])` and return `result`.
     - level: 4
       message: |
+        Advancing `start` to `i + 1` in each recursive call explores every combination of elements in strictly increasing index order, so all `2^N` subsets are generated exactly once including `[]` at the root call. Snapshotting `path.slice()` isolates saved subsets from subsequent `push` and `pop` backtracking mutations. Time complexity is `O(N * 2^N)` to copy all subsets, and auxiliary recursion/path space is `O(N)` excluding the `O(N * 2^N)` output.
+
+        ```js
         function subsets(nums) {
           const result = [];
           function walk(start, path) {
@@ -61,6 +80,7 @@ challenge:
             .map((subset) => subset.slice().sort((a, b) => a - b))
             .sort((a, b) => a.join(",").localeCompare(b.join(",")));
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime:

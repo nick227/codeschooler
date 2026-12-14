@@ -21,6 +21,13 @@ lessons:
             // Make a decision here
           }
         skills: [javascript.variables, javascript.numbers, javascript.comparisons, javascript.conditionals, javascript.functions]
+        references:
+          - title: "Inclusive Threshold Comparison (`>=`)"
+            summary: "The greater-than-or-equal operator (`>=`) evaluates to `true` when the left value is greater than or equal to the boundary."
+            relevance: "Use `score >= 10` rather than `score > 10` so a boundary score of `10` passes."
+          - title: "Returning a Comparison Boolean Directly"
+            summary: "Comparison operators produce `true` or `false`, which can be returned directly or branched on with `if`."
+            relevance: "Return `score >= 10` (or `if (score >= 10) return true; return false;`) inside `isPassing`."
         level: 3
         difficultyScore: 25
         tags: [comparisons, branching]
@@ -30,10 +37,36 @@ lessons:
           - {type: functionReturns, name: isPassing, args: [10], value: true}
           - {type: functionReturns, name: isPassing, args: [9], value: false}
         hints:
-          - {level: 1, message: Compare score with the passing boundary.}
-          - {level: 2, message: The >= operator includes the boundary value.}
-          - {level: 3, message: "return score >= ___"}
-          - {level: 4, message: "return score >= 10"}
+          - level: 1
+            message: >-
+              `isPassing(score)` checks whether `score` meets or exceeds the passing threshold of `10`.
+              Because "at least 10" includes `10` itself, the comparison must treat `10` as passing
+              and `9` as failing.
+          - level: 2
+            message: >-
+              Compare `score >= 10` using the inclusive greater-than-or-equal operator (`>=`) and
+              return that boolean directly (or inside an `if`). Using strict `>` is an off-by-one bug
+              that wrongly rejects `isPassing(10)`.
+          - level: 3
+            message: |
+              Return the inclusive threshold comparison against `10`:
+
+              ```js
+              function isPassing(score) {
+                return score ___ 10;
+              }
+              ```
+          - level: 4
+            message: |
+              Because `>=` evaluates to a boolean and includes the boundary, `score >= 10` returns `true`
+              for `10` and above, and `false` for `9` and below. Returning the expression directly
+              keeps the function concise without extra branches.
+
+              ```js
+              function isPassing(score) {
+                return score >= 10;
+              }
+              ```
         reward: {xp: 20}
         requiresRun: false
         runtime: &workerRuntime
@@ -77,6 +110,13 @@ lessons:
             // Use if / else
           }
         skills: [javascript.conditionals, javascript.functions]
+        references:
+          - title: "Two-Way Branching with `if` / `else`"
+            summary: "An `if (cond) { ... } else { ... }` statement runs the first block when `cond` is truthy and the `else` block otherwise."
+            relevance: "Return `\"open\"` inside the `if` block and `\"closed\"` inside the `else` block."
+          - title: "Testing Boolean Parameters Directly (`if (isOpen)`)"
+            summary: "A boolean variable can be used directly as an `if` condition without writing `=== true`."
+            relevance: "Write `if (isOpen)` to branch directly on the boolean parameter passed to `doorStatus`."
         level: 3
         difficultyScore: 25
         tags: [else, branching]
@@ -90,13 +130,35 @@ lessons:
           - {type: functionReturns, name: doorStatus, args: [false], value: "closed"}
         hints:
           - level: 1
-            message: An else block runs when the if condition is false.
+            message: >-
+              `doorStatus(isOpen)` maps a boolean `isOpen` to one of two exact strings: `"open"` when
+              true and `"closed"` otherwise. An `if / else` statement ensures exactly one of those two
+              return paths runs.
           - level: 2
-            message: 'if (isOpen) { return "open"; } else { return "closed"; }'
+            message: >-
+              Test `if (isOpen)` directly (without needing `isOpen === true`) to return `"open"`, and
+              put `return "closed";` in the `else` branch. Watch the spelling and lowercase casing of
+              `"open"` and `"closed"`.
           - level: 3
-            message: Return "open" on the true path and "closed" on the else path.
+            message: |
+              Branch on `isOpen` using `if / else` and return one string from each block:
+
+              ```js
+              function doorStatus(isOpen) {
+                if (isOpen) {
+                  return "___";
+                } else {
+                  return "___";
+                }
+              }
+              ```
           - level: 4
             message: |
+              `if (isOpen)` enters the first branch when `isOpen` is `true` and returns `"open"`. When
+              `isOpen` is `false`, execution jumps to the `else` block and returns `"closed"`, covering
+              both tested states cleanly.
+
+              ```js
               function doorStatus(isOpen) {
                 if (isOpen) {
                   return "open";
@@ -104,6 +166,7 @@ lessons:
                   return "closed";
                 }
               }
+              ```
         reward: {xp: 20}
         requiresRun: false
         runtime: *workerRuntime
@@ -146,6 +209,16 @@ lessons:
             // Use if / else if / else
           }
         skills: [javascript.conditionals, javascript.comparisons, javascript.functions]
+        references:
+          - title: "Multi-Branch Chains (`if` / `else if` / `else`)"
+            summary: "Chaining `else if` lets JavaScript test conditions sequentially and execute only the first matching branch."
+            relevance: "Use `if`, `else if`, and `else` to return `\"A\"`, `\"B\"`, or `\"C\"` across the three score tiers."
+          - title: "Ordering Threshold Checks Highest-to-Lowest"
+            summary: "In an `else if` chain, the first true condition wins, so overlapping thresholds must be ordered from strictest to broadest."
+            relevance: "Check `score >= 90` before `score >= 80`; otherwise scores like `95` would match `>= 80` first and return `\"B\"`."
+          - title: "Inclusive Grade Boundaries (`>= 90`, `>= 80`)"
+            summary: "`>=` includes the exact cutoff number in the higher bracket."
+            relevance: "Use `>= 90` and `>= 80` so `letterGrade(90)` returns `\"A\"` and `letterGrade(80)` returns `\"B\"`."
         level: 3
         difficultyScore: 30
         tags: [else-if, branching]
@@ -158,18 +231,39 @@ lessons:
           - {type: functionReturns, name: letterGrade, args: [90], value: "A"}
         hints:
           - level: 1
-            message: Check the highest threshold first, then the next.
+            message: >-
+              `letterGrade(score)` assigns `"A"` for `90` or higher, `"B"` for `80` or higher, and `"C"`
+              for anything lower. In an `if / else if / else` chain, JavaScript stops at the very
+              first true condition, so branch order matters.
           - level: 2
-            message: "if (score >= 90) ... else if (score >= 80) ... else ..."
+            message: >-
+              Test `score >= 90` first, then `else if (score >= 80)`, and `else` for `"C"`. Checking
+              `>= 80` before `>= 90` is a classic trap because `95` would match `>= 80` and return `"B"`,
+              and using `>` instead of `>=` breaks `80` and `90`.
           - level: 3
-            message: 'return "A"; // when score >= 90'
+            message: |
+              Order the inclusive grade thresholds from highest to lowest across the three branches:
+
+              ```js
+              function letterGrade(score) {
+                if (score >= 90) return "___";
+                else if (score >= ___) return "B";
+                else return "___";
+              }
+              ```
           - level: 4
             message: |
+              Checking `score >= 90` first catches `95` and the boundary `90` as `"A"`. Scores below
+              `90` fall through to `score >= 80` (returning `"B"` for `80`), while `79` reaches `else`
+              and returns `"C"`.
+
+              ```js
               function letterGrade(score) {
                 if (score >= 90) return "A";
                 else if (score >= 80) return "B";
                 else return "C";
               }
+              ```
         reward: {xp: 25}
         requiresRun: false
         runtime: *workerRuntime
@@ -217,6 +311,13 @@ lessons:
             // Combine both requirements
           }
         skills: [javascript.conditionals, javascript.comparisons, javascript.functions]
+        references:
+          - title: "Strict Less-Than (`<`) for Exclusive Upper Bounds"
+            summary: "`a < b` is `true` only when `a` is strictly smaller than `b`, excluding `b` itself."
+            relevance: "Use `age < 13` so `10` qualifies while `13` returns `false`."
+          - title: "Logical AND (`&&`) Requiring Both Conditions"
+            summary: "`cond1 && cond2` returns `true` only when both operands are truthy."
+            relevance: "Combine `age < 13` and `hasTicket` with `&&` (and `Boolean(hasTicket)` or `=== true`) so both conditions must hold."
         level: 3
         difficultyScore: 30
         tags: [compound, boolean-logic]
@@ -228,17 +329,35 @@ lessons:
           - {type: functionReturns, name: canEnterMatinee, args: [8, false], value: false}
         hints:
           - level: 1
-            message: Both age and ticket requirements must be true.
+            message: >-
+              `canEnterMatinee(age, hasTicket)` must return `true` only when `age` is strictly under
+              `13` AND `hasTicket` is true. Because `13` itself is excluded ("under 13"), `13` must
+              return `false` even with a ticket.
           - level: 2
-            message: Use && to combine age < 13 with hasTicket.
+            message: >-
+              Combine `age < 13` with `Boolean(hasTicket)` (or `hasTicket === true`) using logical AND
+              (`&&`) and return the result. Watch out for using `<= 13` (which lets 13-year-olds in) or
+              `||` (which admits an 8-year-old without a ticket).
           - level: 3
-            message: "return age < 13 && hasTicket;"
+            message: |
+              Combine the strict upper bound on `age` with the ticket check using `&&`:
+
+              ```js
+              function canEnterMatinee(age, hasTicket) {
+                return age < ___ && Boolean(___);
+              }
+              ```
           - level: 4
             message: |
+              `age < 13` rejects `13` while accepting `10`, and `&& Boolean(hasTicket)` ensures both
+              requirements hold while returning a strict boolean. This passes `(10, true) -> true` and
+              rejects `(13, true)` and `(8, false)`.
+
+              ```js
               function canEnterMatinee(age, hasTicket) {
-                if (age < 13 && hasTicket) return true;
-                return false;
+                return age < 13 && Boolean(hasTicket);
               }
+              ```
         reward: {xp: 25}
         requiresRun: false
         runtime: *workerRuntime
@@ -278,6 +397,13 @@ lessons:
             // Use a ternary
           }
         skills: [javascript.conditionals, javascript.comparisons, javascript.functions]
+        references:
+          - title: "Conditional (Ternary) Operator (`condition ? a : b`)"
+            summary: "The ternary operator evaluates `condition` and returns `a` if truthy or `b` if falsy in a single expression."
+            relevance: "Write `return score >= 60 ? \"pass\" : \"fail\";` to pick between the two outcome strings."
+          - title: "Inclusive Boundary Check (`score >= 60`)"
+            summary: "`>=` ensures values equal to the threshold satisfy the passing condition."
+            relevance: "Use `>= 60` so `resultLabel(60)` evaluates to `\"pass\"` while `resultLabel(59)` evaluates to `\"fail\"`."
         level: 3
         difficultyScore: 30
         tags: [ternary, expressions]
@@ -289,16 +415,35 @@ lessons:
           - {type: functionReturns, name: resultLabel, args: [100], value: "pass"}
         hints:
           - level: 1
-            message: "A ternary looks like condition ? valueIfTrue : valueIfFalse."
+            message: >-
+              `resultLabel(score)` must return `"pass"` when `score` is at least `60` and `"fail"`
+              otherwise, using a single ternary (`? :`) expression. A ternary evaluates a condition and
+              picks between two expressions inline.
           - level: 2
-            message: Compare score with 60, then choose "pass" or "fail".
+            message: >-
+              Write `score >= 60 ? "pass" : "fail"` and `return` it. Use `>=` rather than `>` so the
+              exact boundary `resultLabel(60)` returns `"pass"`, and put `"pass"` before the `:` so the
+              true and false outcomes aren't swapped.
           - level: 3
-            message: 'return score >= 60 ? "pass" : "fail";'
+            message: |
+              Return a ternary expression checking whether `score` is at least `60`:
+
+              ```js
+              function resultLabel(score) {
+                return score >= ___ ? "___" : "___";
+              }
+              ```
           - level: 4
             message: |
+              The ternary `score >= 60 ? "pass" : "fail"` evaluates `score >= 60` and returns `"pass"`
+              when true (`60`, `100`) or `"fail"` when false (`59`). Using `>=` includes `60` as passing
+              without needing a multi-line `if / else`.
+
+              ```js
               function resultLabel(score) {
                 return score >= 60 ? "pass" : "fail";
               }
+              ```
         reward: {xp: 25}
         requiresRun: false
         runtime: *workerRuntime
@@ -339,6 +484,13 @@ lessons:
             // Treat message as truthy / falsy
           }
         skills: [javascript.conditionals, javascript.functions]
+        references:
+          - title: "Truthy vs Falsy Values (`\"\"`, `0`, `null`, `undefined`)"
+            summary: "In boolean contexts, JavaScript treats `\"\"`, `0`, `NaN`, `null`, `undefined`, and `false` as falsy, and everything else as truthy."
+            relevance: "Test `message` directly in a condition rather than `=== null`, because `\"\"` and `0` must also trigger `\"No message\"`."
+          - title: "Ternary or `||` Fallback on Truthiness"
+            summary: "Both `message ? message : fallback` and `message || fallback` return `message` when truthy and `fallback` for any falsy value."
+            relevance: "Use `return message ? message : \"No message\";` (or `message || \"No message\"`) to handle all falsy inputs at once."
         level: 3
         difficultyScore: 30
         tags: [truthy, falsy]
@@ -351,16 +503,35 @@ lessons:
           - {type: functionReturns, name: displayMessage, args: [0], value: "No message"}
         hints:
           - level: 1
-            message: Values like "", 0, null, and undefined are falsy in JavaScript.
+            message: >-
+              `displayMessage(message)` should return `message` whenever it is truthy, and `"No message"`
+              for any falsy value (`""`, `0`, `null`, or `undefined`). In JavaScript, any falsy value
+              evaluates to `false` inside a condition.
           - level: 2
-            message: 'if (message) return message; else return "No message";'
+            message: >-
+              Use a truthiness check like `message ? message : "No message"` (or
+              `message || "No message"`). Do not check `message === null` alone or use `??`, because
+              checks test `""` and `0`, which are falsy but not nullish.
           - level: 3
-            message: 'return message || "No message";'
+            message: |
+              Branch directly on the truthiness of `message` and return the fallback string when falsy:
+
+              ```js
+              function displayMessage(message) {
+                return message ? ___ : "___";
+              }
+              ```
           - level: 4
             message: |
+              Evaluating `message` directly in a ternary treats `"Hello"` as truthy (returning
+              `"Hello"`) while routing `""`, `null`, and `0` to `"No message"`. Unlike `=== null` or
+              `??`, truthy evaluation catches all falsy inputs at once.
+
+              ```js
               function displayMessage(message) {
                 return message ? message : "No message";
               }
+              ```
         reward: {xp: 25}
         requiresRun: false
         runtime: *workerRuntime
@@ -396,6 +567,13 @@ lessons:
           variable named bookCount. Do not print it.
         starterCode: ""
         skills: [javascript.variables, javascript.numbers]
+        references:
+          - title: "Declaring a Variable (`const`) Without Printing"
+            summary: "Declaring a variable stores a value in memory for checks without writing anything to `console.log`."
+            relevance: "Create `bookCount` with `const` or `let` and omit `console.log` as instructed."
+          - title: "Multiplication Operator (`*`) & Exact Naming"
+            summary: "`*` multiplies two numeric quantities, and the variable name must match what downstream checks expect."
+            relevance: "Assign `3 * 4` (or `12`) to the exact identifier `bookCount`."
         level: 2
         difficultyScore: 20
         tags: [variables, transfer, arithmetic]
@@ -404,10 +582,32 @@ lessons:
           - {type: variableExists, name: bookCount}
           - {type: variableEquals, name: bookCount, value: 12}
         hints:
-          - {level: 1, message: Store the result in the requested variable.}
-          - {level: 2, message: Multiply the two quantities before storing them.}
-          - {level: 3, message: "const bookCount = __ * __"}
-          - {level: 4, message: "const bookCount = 3 * 4"}
+          - level: 1
+            message: >-
+              With `3` bags holding `4` books each, you need to compute the total number of books and
+              store it in a variable named `bookCount`. The instruction specifies not printing anything,
+              so only declare and assign `bookCount`.
+          - level: 2
+            message: >-
+              Declare `const bookCount = 3 * 4;` (or `let bookCount = 3 * 4;`) using `*` to multiply the
+              two counts. Check the exact camelCase spelling `bookCount` and avoid calling
+              `console.log`.
+          - level: 3
+            message: |
+              Create the `bookCount` variable and assign the product of the two quantities:
+
+              ```js
+              const bookCount = ___ * ___
+              ```
+          - level: 4
+            message: |
+              `const bookCount = 3 * 4` evaluates `3 * 4` to `12` and binds it to `bookCount` without
+              producing any console output. This satisfies both the `variableExists` check and the
+              `variableEquals` check for `12`.
+
+              ```js
+              const bookCount = 3 * 4
+              ```
         reward: {xp: 20}
         requiresRun: false
         runtime: *workerRuntime
@@ -438,6 +638,13 @@ lessons:
             // Use ||
           }
         skills: [javascript.conditionals, javascript.comparisons, javascript.functions]
+        references:
+          - title: "Logical OR (`||`) When Either Condition Suffices"
+            summary: "`a || b` evaluates to `true` if at least one of its operands is truthy."
+            relevance: "Connect `isMember` and `orderTotal >= 50` with `||` so qualifying on either condition returns `true`."
+          - title: "Inclusive Minimum Threshold (`orderTotal >= 50`)"
+            summary: "`>=` includes the exact threshold value in the qualifying range."
+            relevance: "Use `orderTotal >= 50` so an order total of `50` gets free shipping while `49` does not."
         level: 3
         difficultyScore: 20
         tags: [logical-or]
@@ -450,24 +657,34 @@ lessons:
         hints:
           - level: 1
             message: >-
-              Understand: free shipping unlocks when at least one of two facts is true —
-              the shopper is a member, or the order total reaches the threshold. Either
-              path is enough; both are not required.
+              `hasFreeShipping(isMember, orderTotal)` returns `true` if the shopper is a member OR
+              `orderTotal` is at least `50`. Logical OR (`||`) evaluates to `true` when either
+              condition holds, even if the other is false.
           - level: 2
             message: >-
-              Approach: combine the membership check with a comparison against 50 using
-              logical OR (`||`). Use `>=` so a total of exactly 50 still qualifies.
+              Combine `isMember` and `orderTotal >= 50` with `||` and return the boolean. Use `>=` so an
+              order total of `50` qualifies, and avoid `&&`, which would wrongly deny free shipping to
+              members with a `10` order.
           - level: 3
-            message: >-
-              Implement: return the expression `isMember || orderTotal >= 50`. You can
-              also write equivalent `if` branches that return true for each case.
+            message: |
+              Join the membership check and inclusive order-total check with `||`:
+
+              ```js
+              function hasFreeShipping(isMember, orderTotal) {
+                return isMember || orderTotal >= ___;
+              }
+              ```
           - level: 4
             message: |
-              Solution:
+              `isMember || orderTotal >= 50` returns `true` for `(true, 10)` via `isMember` and for
+              `(false, 50)` via `>= 50`. Only when both conditions fail, as in `(false, 49)`, does it
+              evaluate to `false`.
 
+              ```js
               function hasFreeShipping(isMember, orderTotal) {
                 return isMember || orderTotal >= 50;
               }
+              ```
         reward: {xp: 20}
         requiresRun: false
         runtime: *workerRuntime
@@ -503,6 +720,13 @@ lessons:
             // Clamp into 0..100
           }
         skills: [javascript.conditionals, javascript.comparisons, javascript.functions]
+        references:
+          - title: "Sequential Range Guards (`< 0` and `> 100`)"
+            summary: "Independent `if` guards with early `return` can enforce lower and upper bounds before handling normal values."
+            relevance: "Return `0` when `score < 0` and `100` when `score > 100`, then fall through to `return score;`."
+          - title: "Clamping with `Math.min()` & `Math.max()`"
+            summary: "Nesting `Math.min(max, Math.max(min, x))` constrains `x` to `[min, max]` in one expression."
+            relevance: "Alternatively, `return Math.min(100, Math.max(0, score));` clamps any out-of-bounds number into `0..100`."
         level: 3
         difficultyScore: 25
         tags: [clamp]
@@ -514,18 +738,39 @@ lessons:
           - {type: functionReturns, name: clampScore, args: [150], value: 100}
         hints:
           - level: 1
-            message: Check the low bound first, then the high bound.
+            message: >-
+              `clampScore(score)` constrains `score` to the range `0` to `100` inclusive: values under
+              `0` become `0`, values over `100` become `100`, and in-range values pass through unchanged.
+              Guarding each out-of-bounds side handles all three regions cleanly.
           - level: 2
-            message: "if (score < 0) return 0;"
+            message: >-
+              Check `if (score < 0) return 0;` first, then `if (score > 100) return 100;`, and finally
+              `return score;` (or use `Math.min(100, Math.max(0, score))`). Forgetting either guard
+              leaves `-5` or `150` unclamped.
           - level: 3
-            message: "if (score > 100) return 100;"
+            message: |
+              Add early returns for values below `0` and above `100`, then return `score` unchanged:
+
+              ```js
+              function clampScore(score) {
+                if (score < 0) return ___;
+                if (score > 100) return ___;
+                return ___;
+              }
+              ```
           - level: 4
             message: |
+              The first guard clamps negative inputs like `-5` to `0`, and the second clamps oversized
+              inputs like `150` to `100`. Any value in `0..100` such as `40` passes both guards and is
+              returned unchanged.
+
+              ```js
               function clampScore(score) {
                 if (score < 0) return 0;
                 if (score > 100) return 100;
                 return score;
               }
+              ```
         reward: {xp: 25}
         requiresRun: false
         runtime: *workerRuntime
@@ -569,6 +814,13 @@ lessons:
             return age > 18;
           }
         skills: [javascript.conditionals, javascript.functions]
+        references:
+          - title: "Off-by-One Boundary Bug (`>` vs `>=`)"
+            summary: "Using strict `>` instead of `>=` excludes the boundary value itself, creating a classic off-by-one error."
+            relevance: "The starter `age > 18` rejects `18`; replace `>` with `>=` so 18-year-olds pass."
+          - title: "Verifying Boundary Test Cases (`18` and `17`)"
+            summary: "Testing values right at and just below a cutoff catches inclusive-vs-exclusive comparison bugs."
+            relevance: "Check that `isAdult(18)` returns `true` while `isAdult(17)` remains `false`."
         level: 3
         difficultyScore: 20
         tags: [debugging, bugfix-scenario, comparisons]
@@ -581,20 +833,34 @@ lessons:
         hints:
           - level: 1
             message: >-
-              Understand: "18 or older" includes 18. A strict greater-than check treats
-              18 as too young.
+              `isAdult(age)` should return `true` when `age` is `18` or older, but the starter uses
+              `age > 18`. Strict `>` excludes `18` itself, causing an off-by-one boundary bug on
+              `isAdult(18)`.
           - level: 2
             message: >-
-              Approach: use greater-than-or-equal (`>=`) so the boundary age passes.
+              Replace `>` with greater-than-or-equal (`>=`) so `18` is included as an adult while `17`
+              stays `false`. Be careful not to use `<=` or change `18` to `17`, which obscures the
+              real threshold.
           - level: 3
-            message: "Implement: `return age >= 18;`"
+            message: |
+              Fix the comparison operator in `isAdult` so `18` itself passes:
+
+              ```js
+              function isAdult(age) {
+                return age ___ 18;
+              }
+              ```
           - level: 4
             message: |
-              Solution:
+              Switching `>` to `>=` fixes the boundary so `isAdult(18)` and `isAdult(21)` return
+              `true`, while `isAdult(17)` remains `false`. Returning `age >= 18` directly yields the
+              exact boolean required.
 
+              ```js
               function isAdult(age) {
                 return age >= 18;
               }
+              ```
         reward: {xp: 20}
         requiresRun: false
         runtime: *workerRuntime
@@ -634,6 +900,13 @@ lessons:
             // Use if / else
           }
         skills: [javascript.conditionals, javascript.functions]
+        references:
+          - title: "Mutually Exclusive `if` / `else` Branches"
+            summary: "An `if` / `else` statement guarantees exactly one of two code paths executes for any input."
+            relevance: "Use `if (isDaytime)` to return `\"day\"` and the `else` branch to return `\"night\"`."
+          - title: "Returning Exact Lowercase String Literals"
+            summary: "String return checks match exact spelling and casing."
+            relevance: "Return `\"day\"` and `\"night\"` in lowercase with no extra whitespace."
         level: 3
         difficultyScore: 20
         tags: [transfer, branching]
@@ -645,17 +918,34 @@ lessons:
         hints:
           - level: 1
             message: >-
-              Understand: two exclusive labels — daytime vs not. An if/else pair covers
-              both paths without overlapping.
+              `displayMode(isDaytime)` chooses between two theme strings: `"day"` when `isDaytime` is
+              true and `"night"` otherwise. Using an `if / else` statement guarantees exactly one of the
+              two branches executes.
           - level: 2
             message: >-
-              Approach: if `isDaytime` is true return `"day"`; otherwise return `"night"`.
+              Write `if (isDaytime)` to return `"day"`, and use `else` to return `"night"`. Watch out
+              for returning uppercase `"Day"` or forgetting the `else` return, which would leave
+              `displayMode(false)` returning `undefined`.
           - level: 3
-            message: 'Implement: `if (isDaytime) { return "day"; } else { return "night"; }`'
+            message: |
+              Complete the `if / else` branches with the two lowercase mode strings:
+
+              ```js
+              function displayMode(isDaytime) {
+                if (isDaytime) {
+                  return "___";
+                } else {
+                  return "___";
+                }
+              }
+              ```
           - level: 4
             message: |
-              Solution:
+              `if (isDaytime)` returns `"day"` for `true` and falls into the `else` branch to return
+              `"night"` for `false`. Exact lowercase strings satisfy both `functionReturns` checks with
+              zero ambiguity.
 
+              ```js
               function displayMode(isDaytime) {
                 if (isDaytime) {
                   return "day";
@@ -663,6 +953,7 @@ lessons:
                   return "night";
                 }
               }
+              ```
         reward: {xp: 20}
         requiresRun: false
         runtime: *workerRuntime

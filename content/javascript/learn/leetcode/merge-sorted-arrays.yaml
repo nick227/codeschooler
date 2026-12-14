@@ -22,6 +22,16 @@ challenge:
       // Merge two sorted arrays
     }
   skills: [javascript.arrays, javascript.functions, javascript.algorithms_two_pointers]
+  references:
+    - title: Dual-Index Sorted Merge Loop
+      summary: Walks two pre-sorted arrays simultaneously with indices `i` and `j`, pushing the smaller head element at each step in `O(n + m)` time.
+      relevance: Compare `a[i]` and `b[j]` while `i < a.length && j < b.length` instead of concatenating and re-sorting.
+    - title: Tail-Drain Loops for Leftovers
+      summary: Appends remaining elements from whichever input still has unvisited indices after the shared comparison loop exits.
+      relevance: Run separate `while (i < a.length)` and `while (j < b.length)` loops so empty or unequal-length inputs like `[]` and `[1, 2]` merge completely.
+    - title: Duplicate-Preserving Comparison (`<=`)
+      summary: Advances one pointer on ties without skipping elements so equal values from both inputs appear with their full multiplicity.
+      relevance: Keep `a[i] <= b[j]` so inputs containing repeated values like `[2, 2]` and `[2]` produce `[2, 2, 2]`.
   guidance: independent
   checks:
     - {type: functionExists, name: mergeSorted}
@@ -31,20 +41,23 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Understand: both inputs are already sorted. Walk them together and always
-        take the smaller next head.
+        `mergeSorted(a, b)` receives two arrays already sorted in ascending order and must return a combined sorted array preserving all duplicates. Either `a` or `b` may be empty or shorter than the other.
     - level: 2
       message: >-
-        Approach: two indices `i` and `j`. Push the smaller of `a[i]` / `b[j]`,
-        then append leftovers.
+        Walk two read pointers `i` and `j` from `0` instead of concatenating and sorting. While both are in bounds, push the smaller of `a[i]` and `b[j]` (`<=` keeps ties) and advance that pointer, then drain any leftover tail.
     - level: 3
-      message: >-
-        Implement: while both remain, compare; then `out.push(...a.slice(i))` and
-        the same for `b`.
+      message: |
+        1. Initialize `out = []`, `i = 0`, `j = 0`.
+        2. While `i < a.length && j < b.length`:
+           - If `a[i] <= b[j]`, push `a[i]` and increment `i`.
+           - Else push `b[j]` and increment `j`.
+        3. Append remaining `a[i..]` while `i < a.length`, then `b[j..]` while `j < b.length`.
+        4. Return `out`.
     - level: 4
       message: |
-        Solution:
+        Since both inputs are already non-decreasing, the smallest unvisited element globally must be either `a[i]` or `b[j]`. Once one array finishes, the remaining suffix of the other array is already sorted and appends directly, handling empty or unequal inputs cleanly. Time and space complexity are both `O(n + m)`.
 
+        ```js
         function mergeSorted(a, b) {
           const out = [];
           let i = 0;
@@ -68,6 +81,7 @@ challenge:
           }
           return out;
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

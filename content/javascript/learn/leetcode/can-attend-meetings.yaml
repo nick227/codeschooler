@@ -22,6 +22,13 @@ challenge:
       // true when no overlaps
     }
   skills: [javascript.arrays, javascript.functions, javascript.algorithms_sorting_strategy, javascript.algorithms_intervals]
+  references:
+    - title: Sorting Intervals by Start Time (`.sort((a, b) => a[0] - b[0])`)
+      summary: Orders intervals chronologically by start timestamp so any potential conflicts must occur between adjacent pairs.
+      relevance: Sort a shallow copy `intervals.slice()` by `a[0] - b[0]` before scanning consecutive meetings.
+    - title: Adjacent End-Exclusive Overlap Check (`sorted[i][0] < sorted[i - 1][1]`)
+      summary: Tests whether the next sorted interval starts strictly before the previous interval finishes.
+      relevance: Use strict `<` rather than `<=` so back-to-back meetings like `[1, 5]` and `[5, 8]` return `true`.
   guidance: independent
   checks:
     - {type: functionExists, name: canAttendMeetings}
@@ -31,20 +38,20 @@ challenge:
     - {type: functionReturns, name: canAttendMeetings, args: [[]], value: true}
   hints:
     - level: 1
-      message: >-
-        Understand: after sorting by start, only adjacent meetings can collide.
-        Touching at an endpoint (`[1,5]` then `[5,8]`) is allowed.
+      message: "In `canAttendMeetings(intervals)`, each interval `[start, end)` is end-exclusive, so back-to-back meetings like `[1, 5]` and `[5, 8]` do not conflict. Empty or single-meeting inputs trivially return `true`."
     - level: 2
-      message: >-
-        Approach: sort a copy by start; if any `intervals[i][0] < intervals[i-1][1]`,
-        return false.
+      message: "Comparing every pair takes `O(n^2)`. Sorting a shallow copy by start time places any conflicting intervals adjacent to each other, letting one scan check `sorted[i][0] < sorted[i - 1][1]` (strict `<` so touching endpoints pass)."
     - level: 3
-      message: >-
-        Implement: `sorted.sort((a, b) => a[0] - b[0])` then walk adjacent pairs.
+      message: |
+        1. Create `sorted = intervals.slice().sort((a, b) => a[0] - b[0])` without mutating `intervals`.
+        2. Loop `i` from `1` to `sorted.length - 1`:
+           - If `sorted[i][0] < sorted[i - 1][1]`, return `false`.
+        3. Return `true`.
     - level: 4
       message: |
-        Solution:
+        Once intervals are ordered by start time, if any earlier meeting overlaps a later one, it must overlap the immediately following meeting (or transitively earlier ones), so checking adjacent pairs suffices. Using strict `<` lets touching endpoints like `[1, 5]` and `[5, 8]` succeed, while empty or 1-element lists skip the loop and return `true`. Time complexity is `O(n log n)` for sorting and space complexity is `O(n)` for the shallow copy `sorted`.
 
+        ```js
         function canAttendMeetings(intervals) {
           const sorted = intervals.slice().sort((a, b) => a[0] - b[0]);
           for (let i = 1; i < sorted.length; i += 1) {
@@ -52,6 +59,7 @@ challenge:
           }
           return true;
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

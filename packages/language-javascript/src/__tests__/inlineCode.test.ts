@@ -24,6 +24,16 @@ describe('splitProse', () => {
   it('leaves text without code alone', () => {
     expect(splitProse('Plain words.')).toEqual([{ kind: 'text', text: 'Plain words.' }])
   })
+
+  it('parses double-backtick inline spans containing template literal backticks', () => {
+    expect(splitProse('Use `` `Seat ${row}` `` for `"12A"`.')).toEqual([
+      { kind: 'text', text: 'Use ' },
+      { kind: 'inline', code: '`Seat ${row}`' },
+      { kind: 'text', text: ' for ' },
+      { kind: 'inline', code: '"12A"' },
+      { kind: 'text', text: '.' },
+    ])
+  })
 })
 
 describe('isEmbeddedProgram', () => {

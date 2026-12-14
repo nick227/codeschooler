@@ -18,7 +18,7 @@ export * from './yaml-repository'
 export * from './prisma-repository'
 export * from './seed'
 export type {
-  Skill, Category, CurriculumCategory, Track, Section, Lesson, Challenge, ChallengeCheck, Hint, GuidancePolicy,
-  RuntimeManifest, LearningEvidence, Question, QuizSet, Project, InterviewProblem,
+  Skill, Category, CurriculumCategory, Track, Section, Lesson, Challenge, ChallengeCheck, ChallengeReference,
+  Hint, GuidancePolicy, RuntimeManifest, LearningEvidence, Question, QuizSet, Project, InterviewProblem,
 } from '@code-trainer/content-schema'
 export * from './interview'

@@ -36,6 +36,16 @@ challenge:
       // Multi-source BFS from all zeros
     }
   skills: [javascript.algorithms_bfs, javascript.queues, javascript.arrays, javascript.functions]
+  references:
+    - title: Multi-Source BFS Queue (`queue.push([r, c])`)
+      summary: Enqueues all source cells simultaneously at distance `0` so breadth-first expansion reaches every cell along a shortest path.
+      relevance: Seed `queue` with every `[r, c]` where `mat[r][c] === 0` so all `1` cells relax from their nearest zero in `O(m * n)` time.
+    - title: Distance Matrix Sentinel Initialization (`Infinity`)
+      summary: Pre-fills a `dist` grid with `Infinity` to distinguish unvisited cells from finalized distances during relaxation.
+      relevance: Initialize non-zero cells in `dist` to `Infinity` so you only relax and enqueue a neighbor when `dist[nr][nc] > dist[r][c] + 1`.
+    - title: 4-Directional Grid Delta Iteration
+      summary: Loops over orthogonal offsets `[[1, 0], [-1, 0], [0, 1], [0, -1]]` with bounds checks to visit valid adjacent cells.
+      relevance: Compute `[nr, nc]` from each dequeued `[r, c]` and skip out-of-bounds indices before checking whether `dist[nr][nc]` improves.
   guidance: independent
   checks:
     - {type: functionExists, name: updateMatrix}
@@ -51,16 +61,22 @@ challenge:
       value: [[0, 0, 0], [0, 1, 0], [0, 0, 0]]
   hints:
     - level: 1
-      message: >-
-        Create dist filled with Infinity; put every 0 cell into a queue with dist 0.
+      message: "In `updateMatrix(mat)`, each cell's value is its shortest 4-directional step count to any `0` cell. Cells already holding `0` have distance `0`, while every `1` cell needs a shortest path across the `m x n` grid."
     - level: 2
-      message: >-
-        BFS neighbors; if dist[nr][nc] > dist[r][c] + 1, relax and enqueue.
+      message: "Running a fresh search from every `1` repeats work and degrades to `O((m * n)^2)`. Instead, seed a multi-source BFS `queue` with all `0` cells at distance `0` and relax neighbors only when `dist[nr][nc] > dist[r][c] + 1`."
     - level: 3
-      message: >-
-        Return dist when the queue empties.
+      message: |
+        1. Create `dist` (`rows x cols`) filled with `Infinity` and an empty `queue`.
+        2. Loop over `(r, c)`: if `mat[r][c] === 0`, set `dist[r][c] = 0` and `queue.push([r, c])`.
+        3. While `queue.length`, shift `[r, c]` and check 4-directional `[nr, nc]` inside bounds:
+           - Skip if `dist[nr][nc] <= dist[r][c] + 1`.
+           - Otherwise set `dist[nr][nc] = dist[r][c] + 1` and push `[nr, nc]`.
+        4. Return `dist`.
     - level: 4
       message: |
+        Multi-source BFS starts simultaneously from every `0` at distance `0`, so the first time an `Infinity` cell is relaxed it receives its shortest Manhattan distance to any `0`. Checking `dist[nr][nc] <= dist[r][c] + 1` prevents revisiting already-settled cells or looping forever, and grids with all `0`s finish immediately after seeding. Time complexity is `O(m * n)` (note: `queue.shift()` is `O(1)` amortized with a head pointer, or up to `O(m * n)` per shift in naive array queues) and space complexity is `O(m * n)` for `dist` and `queue`.
+
+        ```js
         function updateMatrix(mat) {
           const rows = mat.length;
           const cols = mat[0].length;
@@ -88,6 +104,7 @@ challenge:
           }
           return dist;
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

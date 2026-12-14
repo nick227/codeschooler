@@ -2,6 +2,12 @@
 
 ## Required fields
 ```ts
+interface ChallengeReference {
+  title: string
+  summary: string
+  relevance?: string
+}
+
 interface Challenge {
   id: string
   revision: number
@@ -10,6 +16,7 @@ interface Challenge {
   instruction: string
   starterCode: string
   skills: string[]
+  references?: ChallengeReference[] // required for Learn challenges (with relevance)
   guidance: 'guided' | 'supported' | 'independent' | 'assessment'
   checks: ChallengeCheck[]
   hints?: Hint[]

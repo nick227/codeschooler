@@ -998,7 +998,38 @@ export interface components {
             /** @enum {string} */
             role: "guided-practice" | "transfer";
         };
+        ChallengeReference: {
+            title: string;
+            summary: string;
+            relevance?: string;
+        };
         Challenge: {
+            id: string;
+            revision: number;
+            /** @enum {string} */
+            language: "javascript";
+            title: string;
+            instruction: string;
+            starterCode: string;
+            skills: string[];
+            references?: components["schemas"]["ChallengeReference"][];
+            level?: number;
+            difficultyScore?: number;
+            tags?: string[];
+            /** @enum {string} */
+            guidance: "guided" | "supported" | "independent";
+            checks: components["schemas"]["ChallengeCheck"][];
+            reward: {
+                xp: number;
+                firstPassBonusXp?: number;
+                lowHintBonusXp?: number;
+            };
+            requiresRun: boolean;
+            runtime: components["schemas"]["RuntimeManifest"];
+            evidence?: components["schemas"]["LearningEvidence"];
+        };
+        /** @description Learner-safe Challenge projection for Interview mode; omits Learn-mode references. */
+        InterviewChallenge: {
             id: string;
             revision: number;
             /** @enum {string} */
@@ -1420,7 +1451,7 @@ export interface components {
             interviewer: string;
             code?: components["schemas"]["CodeSnippet"];
             question?: components["schemas"]["InterviewQuestion"];
-            challenge?: components["schemas"]["Challenge"];
+            challenge?: components["schemas"]["InterviewChallenge"];
             stages?: {
                 interviewer: string;
                 question: components["schemas"]["InterviewQuestion"];

@@ -22,6 +22,16 @@ challenge:
       // Shortest paths from k to all nodes
     }
   skills: [javascript.graphs, javascript.algorithms_bfs, javascript.functions]
+  references:
+    - title: Weighted Directed Adjacency List
+      summary: Stores outgoing `[to, weight]` pairs indexed by `1..n` so each node's neighbors can be iterated directly during relaxation.
+      relevance: Populate `graph` of length `n + 1` from `times` so directed edge weights are looked up per settled vertex.
+    - title: Dijkstra Unsettled-Minimum Selection
+      summary: Maintains `dist` (seeded with `dist[k] = 0` and `Infinity` elsewhere) plus a `seen` array, picking the closest unsettled node each step.
+      relevance: Select the unvisited `node` with smallest finite `dist[node]` over `n` iterations to settle shortest paths greedily without a heap.
+    - title: Edge Relaxation & Unreachable-Node Check
+      summary: Updates neighbor distances with `dist[node] + weight < dist[to]` and checks whether any vertex remains at `Infinity`.
+      relevance: Return `-1` if any node `1..n` still has `dist[i] === Infinity`, or the maximum `dist[i]` representing total broadcast time.
   guidance: independent
   checks:
     - {type: functionExists, name: networkDelayTime}
@@ -30,13 +40,22 @@ challenge:
     - {type: functionReturns, name: networkDelayTime, args: [[[1, 2, 1]], 2, 2], value: -1}
   hints:
     - level: 1
-      message: Build an adjacency list of weighted outgoing edges.
+      message: >-
+        In `networkDelayTime(times, n, k)`, nodes are `1`-indexed from `1..n` and edges `[from, to, weight]` are directed. The broadcast finishes at the maximum shortest-path arrival time from `k`, or `-1` if any node stays unreachable.
     - level: 2
-      message: Keep a distance array initialized to Infinity except distance[k] = 0.
+      message: >-
+        Build a weighted adjacency `graph` and run `O(n^2)` Dijkstra with `dist` (seeded at `Infinity`, `dist[k] = 0`) and `seen`. Repeatedly pick the unsettled vertex with smallest `dist[node]`, mark it `seen`, and relax its outgoing edges.
     - level: 3
-      message: Repeatedly relax edges until distances stabilize, or pick the unsettled node with smallest distance.
+      message: |
+        1. Build `graph` of size `n + 1` mapping `from -> [to, weight]`.
+        2. Initialize `dist` (`Infinity`, `dist[k] = 0`) and `seen` (`false`).
+        3. Repeat `n` times: find unsettled `node` with minimum `dist[node]`; stop if `-1` or `Infinity`, mark `seen[node] = true`, and relax `dist[to]`.
+        4. Scan `i = 1..n`: return `-1` if any `dist[i] === Infinity`, else return max `dist[i]`.
     - level: 4
       message: |
+        Greedy selection of the closest unsettled node guarantees its distance is final because edge weights are non-negative, so relaxing its neighbors propagates exact shortest paths outward from `k`. Scanning `1..n` afterward detects disconnected nodes (`Infinity`) and finds the bottleneck arrival time. Time complexity is `O(n^2 + E)` and space complexity is `O(n + E)`.
+
+        ```js
         function networkDelayTime(times, n, k) {
           const graph = Array.from({ length: n + 1 }, () => []);
           for (const [from, to, weight] of times) graph[from].push([to, weight]);
@@ -61,6 +80,7 @@ challenge:
           }
           return best;
         }
+        ```
   reward: {xp: 65}
   requiresRun: false
   runtime:

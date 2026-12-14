@@ -26,6 +26,16 @@ challenge:
         .sort((a, b) => a.join(",").localeCompare(b.join(",")));
     }
   skills: [javascript.algorithms_backtracking, javascript.arrays, javascript.functions]
+  references:
+    - title: Choose-Explore-Unchoose Backtracking with `used`
+      summary: Tracks active path membership in a boolean `used` array, marking `used[i] = true` and `path.push(nums[i])` before recursing and undoing both afterward.
+      relevance: Let `walk(path)` try every unused element at each depth without allocating a filtered subarray on every recursive call.
+    - title: Base-Case Snapshot (`path.slice()`)
+      summary: Copies the mutable `path` array with `.slice()` when `path.length === nums.length` before storing it in `result`.
+      relevance: Prevent subsequent `path.pop()` calls during backtracking from erasing previously recorded permutations.
+    - title: Full-Width Candidate Loop
+      summary: Iterates `i` from `0` to `nums.length - 1` at each recursion depth and skips indices where `used[i]` is already `true`.
+      relevance: Generate all `n!` orderings for `sortedPerms(nums)` rather than only subsets or sorted combinations.
   guidance: independent
   checks:
     - {type: functionExists, name: permute}
@@ -34,13 +44,23 @@ challenge:
     - {type: functionReturns, name: sortedPerms, args: [[1]], value: [[1]]}
   hints:
     - level: 1
-      message: Build a path and skip values already used in that path.
+      message: >-
+        `permute(nums)` generates all `n!` distinct orderings of the elements in `nums`. Every permutation uses each element exactly once, and a single-element array `[1]` yields `[[1]]`.
     - level: 2
-      message: When path length equals nums length, record a copy.
+      message: >-
+        Build `path` via backtracking with a boolean `used` array over indices `0..nums.length - 1`. Snapshot `path.slice()` when `path.length === nums.length` so later `pop()` calls do not mutate saved permutations.
     - level: 3
-      message: Mark a value used, recurse, then unmark to backtrack.
+      message: |
+        1. Initialize `result = []` and `used = new Array(nums.length).fill(false)`.
+        2. Define `walk(path)`:
+           - If `path.length === nums.length`, push `path.slice()` to `result` and return.
+           - Loop `i` from `0` to `nums.length - 1`: skip if `used[i]`; set `used[i] = true`, push `nums[i]`, call `walk(path)`, then `path.pop()` and reset `used[i] = false`.
+        3. Call `walk([])` and return `result`.
     - level: 4
       message: |
+        Tracking active indices in `used` explores every ordering without copying remaining subarrays at each depth, while `path.slice()` freezes each completed permutation before backtracking mutates `path`. Resetting `path.pop()` and `used[i] = false` restores state cleanly for sibling branches, including single-element inputs. Time complexity is `O(n * n!)` and auxiliary recursion space is `O(n)` excluding the output.
+
+        ```js
         function permute(nums) {
           const result = [];
           const used = new Array(nums.length).fill(false);
@@ -67,6 +87,7 @@ challenge:
             .map((row) => row.slice())
             .sort((a, b) => a.join(",").localeCompare(b.join(",")));
         }
+        ```
   reward: {xp: 60}
   requiresRun: false
   runtime:

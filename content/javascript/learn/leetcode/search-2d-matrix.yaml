@@ -36,6 +36,13 @@ challenge:
       // Binary search on flattened index space
     }
   skills: [javascript.algorithms_binary_search, javascript.arrays, javascript.functions]
+  references:
+    - title: Flattened 1D-to-2D Index Mapping (`Math.floor(mid / n)`, `mid % n`)
+      summary: Converts a linear index `mid` in `[0, m * n - 1]` into row `Math.floor(mid / n)` and column `mid % n` for an `m x n` grid.
+      relevance: Lets `searchMatrix(matrix, target)` treat the row-major sorted matrix as one contiguous sorted array without allocating extra space.
+    - title: Closed-Interval Binary Search (`left <= right`)
+      summary: Halves a sorted search range by comparing the midpoint value to `target` and updating `left = mid + 1` or `right = mid - 1`.
+      relevance: Locates `target` in `O(log(m * n))` time across the virtual flattened array and returns `false` once `left > right`.
   guidance: independent
   checks:
     - {type: functionExists, name: searchMatrix}
@@ -66,15 +73,23 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Let m = matrix.length, n = matrix[0].length. left=0, right=m*n-1.
+        Because each row in `matrix` is sorted and starts strictly larger than the previous row's end, every cell forms one sorted sequence of length `m * n`. `searchMatrix(matrix, target)` must return a boolean and handle `1 x 1` grids or missing `target` values.
     - level: 2
       message: >-
-        mid = floor((left+right)/2); value = matrix[floor(mid/n)][mid%n].
+        Run binary search over virtual indices `0` to `m * n - 1` using `left <= right` so `searchMatrix(matrix, target)` achieves `O(log(m * n))` time and `O(1)` space. Map each `mid` to `[Math.floor(mid / n)][mid % n]`, being careful to divide and mod by column count `n`.
     - level: 3
-      message: >-
-        Compare value to target and shrink left/right like classic binary search.
+      message: |
+        1. Set `m = matrix.length`, `n = matrix[0].length`, `left = 0`, `right = m * n - 1`.
+        2. While `left <= right`:
+           - `mid = Math.floor((left + right) / 2)`
+           - `value = matrix[Math.floor(mid / n)][mid % n]`
+           - If `value === target`, return `true`; if `value < target`, advance `left`; else shrink `right`.
+        3. Return `false` if the loop finishes without a match.
     - level: 4
       message: |
+        Treating the `m x n` grid as a flattened sorted array preserves row-major order, so standard binary search discards half the search space each iteration. Dividing `mid` by column count `n` gives the row index and `mid % n` gives the column index without allocating extra memory, and `left <= right` handles single-cell matrices and missing targets by returning `false`. Time complexity is `O(log(m * n))` and space complexity is `O(1)`.
+
+        ```js
         function searchMatrix(matrix, target) {
           const m = matrix.length;
           const n = matrix[0].length;
@@ -89,6 +104,7 @@ challenge:
           }
           return false;
         }
+        ```
   reward: {xp: 50}
   requiresRun: false
   runtime: &workerRuntime

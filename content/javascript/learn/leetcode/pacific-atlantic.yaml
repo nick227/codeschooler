@@ -40,6 +40,16 @@ challenge:
         .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     }
   skills: [javascript.algorithms_dfs, javascript.graphs, javascript.arrays, javascript.functions]
+  references:
+    - title: Reverse-Flow Uphill Ocean DFS
+      summary: Reverses water flow direction by flooding inland from ocean borders to neighbors with `heights[r][c] >= prev` instead of searching downhill from every cell.
+      relevance: Start `dfs` along border cells and stop whenever `heights[r][c] < prev` so water can reach that ocean in reverse.
+    - title: Dual-Ocean Reachability Grids
+      summary: Tracks cells reachable from the Pacific (top/left borders) and Atlantic (bottom/right borders) in two separate `rows x cols` boolean matrices.
+      relevance: Seed `pacific` from column `0` and row `0`, and `atlantic` from column `cols - 1` and row `rows - 1`.
+    - title: Two-Set Coordinate Intersection
+      summary: Collects all `[r, c]` cells marked `true` in both reachability grids after the border floods finish.
+      relevance: Push `[r, c]` whenever `pacific[r][c] && atlantic[r][c]` so `sortedCells` receives every dual-drainage coordinate.
   guidance: independent
   checks:
     - {type: functionExists, name: pacificAtlantic}
@@ -57,15 +67,21 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Create two boolean grids (or Sets) for Pacific-reachable and Atlantic-reachable cells.
+        `pacificAtlantic(heights)` returns every `[r, c]` cell from which rain can flow downhill (`<=`) to both the Pacific (top/left edges) and Atlantic (bottom/right edges). A single `1 x 1` cell touches all borders and reaches both oceans.
     - level: 2
       message: >-
-        DFS/BFS from every Pacific border cell, moving to neighbors with height >= current.
+        Reverse the flow by running DFS inland from each ocean's borders into two `rows x cols` boolean matrices `pacific` and `atlantic`. Only step onto neighbors with `heights[r][c] >= prev`, then collect cells marked `true` in both grids.
     - level: 3
-      message: >-
-        Repeat from Atlantic borders. Cells true in both sets are answers.
+      message: |
+        1. Create `rows x cols` boolean matrices `pacific` and `atlantic` filled with `false`.
+        2. Define `dfs(r, c, ocean, prev)`: stop if out of bounds, `ocean[r][c]` is `true`, or `heights[r][c] < prev`; mark `ocean[r][c] = true` and recurse in 4 directions with `heights[r][c]`.
+        3. Launch `dfs` from left/right columns and top/bottom rows for their respective oceans.
+        4. Collect and return all `[r, c]` where `pacific[r][c] && atlantic[r][c]`.
     - level: 4
       message: |
+        Flooding uphill from the borders visits every cell once per ocean instead of repeating searches from all `rows * cols` cells. Checking `heights[r][c] >= prev` models equal-or-lower downhill drainage in reverse, and intersecting the two boolean matrices handles single-cell and plateau grids cleanly. Time and space complexity are both `O(rows * cols)`.
+
+        ```js
         function pacificAtlantic(heights) {
           const rows = heights.length;
           const cols = heights[0].length;
@@ -103,6 +119,7 @@ challenge:
             .map((cell) => cell.slice())
             .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
         }
+        ```
   reward: {xp: 65}
   requiresRun: false
   runtime: &workerRuntime

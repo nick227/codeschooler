@@ -24,6 +24,13 @@ lessons:
         skills:
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: Zero-Based Array Indexing (`items[0]`)
+            summary: JavaScript arrays number positions starting at `0`, so the first element is at index `0` and the second is at index `1`.
+            relevance: Read `items[0]` rather than `items[1]` to retrieve the very first value in `items`.
+          - title: Returning a Value (`return`)
+            summary: Sends the evaluated expression back from the function to the caller.
+            relevance: Return `items[0]` directly from `getFirstItem(items)` so the checks receive the element.
         level: 1
         difficultyScore: 10
         tags:
@@ -48,18 +55,32 @@ lessons:
             value: 42
         hints:
           - level: 1
-            message: "Understand: arrays are zero-based. The first element lives at index 0, not 1."
+            message: >-
+              `getFirstItem(items)` receives an array such as `["apple", "banana", "cherry"]` or
+              `[42, 99]` and must return its leading element. JavaScript arrays are zero-indexed, so
+              positions count upward starting at `0` rather than `1`.
           - level: 2
-            message: "Approach: read `items[0]` and return that value from the function."
+            message: >-
+              Use bracket notation with index `0` (`items[0]`) to read the first element without
+              altering `items`. Make sure to `return` that expression directly rather than reading
+              `items[1]`, which retrieves the second element.
           - level: 3
-            message: "Implement: `return items[0];`"
+            message: |
+              Index position `0` of `items` and return it from `getFirstItem(items)`:
+              ```js
+              function getFirstItem(items) {
+                return items[___];
+              }
+              ```
           - level: 4
             message: |
-              Solution:
+              Because JavaScript arrays use zero-based indexing, `items[0]` always points to the very first slot in `items`. Returning `items[0]` handles string arrays (`"apple"`) and numeric arrays (`42`) uniformly without mutating `items`.
 
+              ```js
               function getFirstItem(items) {
                 return items[0];
               }
+              ```
         reward:
           xp: 15
         requiresRun: false
@@ -106,6 +127,16 @@ lessons:
         skills:
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: Zero-Based Start Index (`items[0]`)
+            summary: Accesses the first element of any non-empty array at position `0`.
+            relevance: Supply the first element of the two-item output array in `firstAndLast(items)`.
+          - title: Last Element Index (`items.length - 1`)
+            summary: Computes the final valid position in a zero-indexed array by subtracting `1` from `.length`, avoiding an out-of-bounds `undefined` at `items[items.length]`.
+            relevance: Read the final item reliably—even for single-element arrays where index `0` and `items.length - 1` point to the same element.
+          - title: Array Literal Pair (`[first, last]`)
+            summary: Creates a brand-new array containing the evaluated expressions listed inside square brackets.
+            relevance: Pack `[items[0], items[items.length - 1]]` into a two-element array and return it.
         level: 5
         difficultyScore: 25
         tags:
@@ -144,16 +175,32 @@ lessons:
               - two
         hints:
           - level: 1
-            message: Array indexes start at 0.
+            message: >-
+              `firstAndLast(items)` must return a two-element array `[first, last]` for any non-empty
+              `items` array, including single-item arrays like `[10]`. Because array indices start
+              at `0`, the last valid index is one less than `items.length`.
           - level: 2
-            message: The last index is items.length - 1.
+            message: >-
+              Read the first element at `items[0]` and the final element at `items[items.length - 1]`,
+              then pack them into a new array literal. Indexing `items[items.length]` steps past the
+              end and evaluates to `undefined`.
           - level: 3
-            message: return [items[0], items[items.length - 1]];
+            message: |
+              Combine the zero-indexed start and `length - 1` end into a two-element array:
+              ```js
+              function firstAndLast(items) {
+                return [items[___], items[items.length - ___]];
+              }
+              ```
           - level: 4
             message: |
+              `items[0]` reads the first element and `items[items.length - 1]` computes the final valid position without going out of bounds. Even for single-element arrays like `[10]`, both `0` and `1 - 1` resolve to index `0`, returning `[10, 10]` while `["a", "b", "c"]` returns `["a", "c"]`.
+
+              ```js
               function firstAndLast(items) {
                 return [items[0], items[items.length - 1]];
               }
+              ```
         reward:
           xp: 25
         requiresRun: false
@@ -202,6 +249,13 @@ lessons:
         skills:
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: Reading `Array.prototype.length`
+            summary: Every array tracks how many elements it holds on its built-in `.length` property (`0` when empty).
+            relevance: Return `items.length` directly in `itemCount(items)` instead of hardcoding a size or looping manually.
+          - title: Property Access vs. Method Call
+            summary: Unlike functions such as `.push()`, `.length` is a data property accessed without parentheses `()`.
+            relevance: Evaluate `items.length` rather than `items.length()` to avoid a `TypeError`.
         level: 5
         difficultyScore: 15
         tags:
@@ -229,16 +283,32 @@ lessons:
             value: 1
         hints:
           - level: 1
-            message: Arrays expose how many elements they contain.
+            message: >-
+              `itemCount(items)` must return how many elements are inside `items`, producing `3` for
+              `["a", "b", "c"]`, `1` for `[1]`, and `0` for `[]`. Every JavaScript array keeps track
+              of its size automatically on a built-in property.
           - level: 2
-            message: Use the length property.
+            message: >-
+              Read and return `items.length` directly instead of hardcoding a count or looping
+              manually. Remember that `.length` is a data property, not a method—calling
+              `items.length()` throws a `TypeError`.
           - level: 3
-            message: return items.length;
+            message: |
+              Read the built-in length property on `items` and return it:
+              ```js
+              function itemCount(items) {
+                return items.___;
+              }
+              ```
           - level: 4
             message: |
+              Every array's `.length` property stores its exact element count in constant time. Returning `items.length` handles multi-item arrays (`3`), single-item arrays (`1`), and empty arrays (`0`) cleanly without invoking `.length` as a function.
+
+              ```js
               function itemCount(items) {
                 return items.length;
               }
+              ```
         reward:
           xp: 15
         requiresRun: false
@@ -288,6 +358,13 @@ lessons:
         skills:
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: In-Place Appending with `Array.prototype.push()`
+            summary: Adds an element onto the end of an array in place and returns the new array length—not the array itself.
+            relevance: Call `list.push(item)` to mutate `list` rather than returning the numeric return value of `.push()`.
+          - title: Returning the Mutated Array (`return list`)
+            summary: Explicitly hands the modified array reference back to the caller after mutating it.
+            relevance: Return `list` on the line after `list.push(item)` so `appendItem(list, item)` returns the updated array.
         level: 5
         difficultyScore: 25
         tags:
@@ -324,17 +401,34 @@ lessons:
               - 20
         hints:
           - level: 1
-            message: push adds a value to the end of an array.
+            message: >-
+              `appendItem(list, item)` must add `item` onto the end of `list` in place using `push`,
+              then return `list`. A common trap is returning `list.push(item)`, because `.push()`
+              returns the new numeric length instead of the array.
           - level: 2
-            message: Call list.push(item), then return list.
+            message: >-
+              Call `list.push(item)` as its own statement to mutate `list` (working for both
+              populated arrays and `[]`). Then `return list;` on the next line so callers receive the
+              updated array reference.
           - level: 3
-            message: list.push(item); return list;
+            message: |
+              Mutate `list` with `.push(item)` first, then return `list` on the following line:
+              ```js
+              function appendItem(list, item) {
+                list.___(item);
+                return ___;
+              }
+              ```
           - level: 4
             message: |
+              `list.push(item)` appends `item` to the end of `list` in place for both non-empty arrays (`["a", "b"]` -> `["a", "b", "c"]`) and empty arrays (`[]` -> `[1]`). Returning `list` afterward hands back the mutated array rather than `.push()`'s numeric return value.
+
+              ```js
               function appendItem(list, item) {
                 list.push(item);
                 return list;
               }
+              ```
         reward:
           xp: 25
         requiresRun: false
@@ -386,6 +480,13 @@ lessons:
           - javascript.array_methods
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: Element Transformation with `Array.prototype.map()`
+            summary: Calls a callback on each element and returns a new array of the same length containing each returned value.
+            relevance: Transform every number `n` in `nums` into `n * 2` without mutating the original `nums` array.
+          - title: Arrow Transform Callback (`(n) => n * 2`)
+            summary: Concise inline function expression that implicitly returns the expression after `=>` when no braces are used.
+            relevance: Pass `(n) => n * 2` to `nums.map(...)` so each element is doubled cleanly in a single line.
         level: 5
         difficultyScore: 30
         tags:
@@ -422,21 +523,31 @@ lessons:
         hints:
           - level: 1
             message: >-
-              Understand: `map` walks every element, runs a callback, and builds a brand-new array
-              of the callback results. The original array stays intact.
+              `doubleAll(nums)` must return a brand-new array with every number in `nums` multiplied
+              by `2`, leaving `nums` unmutated and returning `[]` for empty arrays. `Array.prototype.map`
+              builds a new array of the same length from a callback's results.
           - level: 2
             message: >-
-              Approach: call `nums.map` with a function that receives each number `n` and returns `n
-              * 2`.
+              Call `nums.map(...)` with a callback that receives each number `n` and returns `n * 2`,
+              and `return` the resulting array. Using an arrow function `(n) => n * 2` avoids mutating
+              `nums` and returns each doubled value concisely.
           - level: 3
-            message: "Implement: `return nums.map((n) => n * 2);`"
+            message: |
+              Pass a doubling callback to `nums.map` and return the new array:
+              ```js
+              function doubleAll(nums) {
+                return nums.map((n) => ___ * ___);
+              }
+              ```
           - level: 4
             message: |
-              Solution:
+              `nums.map((n) => n * 2)` transforms each element of `nums` into a fresh array without modifying the original input. It maps `[1, 2, 3]` to `[2, 4, 6]`, `[10]` to `[20]`, and naturally produces `[]` for empty arrays.
 
+              ```js
               function doubleAll(nums) {
                 return nums.map((n) => n * 2);
               }
+              ```
         reward:
           xp: 30
         requiresRun: false
@@ -488,6 +599,13 @@ lessons:
           - javascript.array_methods
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: Predicate Filtering with `Array.prototype.filter()`
+            summary: Runs a boolean callback on each item and returns a new array keeping only elements where the callback returns truthy.
+            relevance: Select only the even values from `nums` into a fresh array without modifying `nums`.
+          - title: Even-Number Predicate (`n % 2 === 0`)
+            summary: Checks whether dividing by `2` leaves a remainder of `0`, which holds for `0`, positive evens, and negative evens.
+            relevance: Use `n % 2 === 0` inside `nums.filter(...)` rather than `n % 2 === 1` so `0` and all evens are retained accurately.
         level: 5
         difficultyScore: 30
         tags:
@@ -524,19 +642,31 @@ lessons:
         hints:
           - level: 1
             message: >-
-              Understand: `filter` keeps elements for which the callback returns a truthy value, and
-              builds a new array of those keepers.
+              `onlyEvens(nums)` must return a new array holding only the even numbers from `nums`
+              (e.g., `[2, 4]` from `[1, 2, 3, 4]`, or `[]` from `[1, 3]`). Remember that `0` is even
+              and must stay in the result.
           - level: 2
-            message: "Approach: a number is even when `n % 2 === 0`. Use that test inside `nums.filter`."
+            message: >-
+              Use `nums.filter(...)` with a predicate testing `n % 2 === 0`, which keeps elements
+              divisible by `2` in a brand-new array without mutating `nums`. Checking `n % 2 === 1`
+              would retain odds instead of evens.
           - level: 3
-            message: "Implement: `return nums.filter((n) => n % 2 === 0);`"
+            message: |
+              Pass an even-number predicate to `nums.filter` and return the filtered array:
+              ```js
+              function onlyEvens(nums) {
+                return nums.filter((n) => ___ % 2 === ___);
+              }
+              ```
           - level: 4
             message: |
-              Solution:
+              `nums.filter((n) => n % 2 === 0)` tests each element's remainder modulo `2` and retains only values with remainder `0`. That keeps `[2, 4]` and `[0, 8]`, returns `[]` when no elements match (`[1, 3]`), and leaves `nums` untouched.
 
+              ```js
               function onlyEvens(nums) {
                 return nums.filter((n) => n % 2 === 0);
               }
+              ```
         reward:
           xp: 30
         requiresRun: false
@@ -588,6 +718,16 @@ lessons:
           - javascript.array_methods
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: Folding Values with `Array.prototype.reduce()`
+            summary: Walks an array from left to right while threading an accumulator value through a reducer callback into a single output.
+            relevance: Collapse all numbers in `nums` into one numeric sum in `sumWithReduce(nums)`.
+          - title: Initial Accumulator Argument (`0`)
+            summary: Passing a second argument to `reduce(fn, 0)` sets the starting accumulator and prevents a `TypeError` on empty arrays.
+            relevance: Supply `0` as the initial value so `sumWithReduce([])` returns `0` instead of throwing.
+          - title: Reducer Callback (`(total, n) => total + n`)
+            summary: Receives the running accumulator first and the current element second, returning the next accumulator value.
+            relevance: Add each `n` onto `total` on every step to accumulate the array total.
         level: 5
         difficultyScore: 35
         tags:
@@ -617,21 +757,31 @@ lessons:
         hints:
           - level: 1
             message: >-
-              Understand: `reduce` walks the array while carrying an accumulator. You choose the
-              starting accumulator and how each element updates it.
+              `sumWithReduce(nums)` collapses all numbers in `nums` into a single sum using `reduce`,
+              and must return `0` when `nums` is `[]`. Calling `reduce` on an empty array with no
+              initial accumulator throws a `TypeError`.
           - level: 2
             message: >-
-              Approach: start the accumulator at 0, then add each number. Pass that initial value as
-              the second argument to `reduce`.
+              Pass a reducer callback `(total, n) => total + n` alongside `0` as the second argument
+              to `nums.reduce(...)`. Supplying `0` as the initial accumulator ensures `[]` returns `0`
+              and sums `[1, 2, 3]` to `6`.
           - level: 3
-            message: "Implement: `return nums.reduce((total, n) => total + n, 0);`"
+            message: |
+              Provide the running sum callback and `0` as the second argument to `nums.reduce`:
+              ```js
+              function sumWithReduce(nums) {
+                return nums.reduce((total, n) => ___ + ___, ___);
+              }
+              ```
           - level: 4
             message: |
-              Solution:
+              `nums.reduce((total, n) => total + n, 0)` starts the accumulator `total` at `0` and adds each element `n` from left to right. Because `0` is passed as the initial value, `sumWithReduce([])` safely returns `0` instead of throwing, while `[1, 2, 3]` sums to `6`.
 
+              ```js
               function sumWithReduce(nums) {
                 return nums.reduce((total, n) => total + n, 0);
               }
+              ```
         reward:
           xp: 35
         requiresRun: false
@@ -683,6 +833,13 @@ lessons:
           - javascript.array_methods
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: 1-to-1 Projection with `Array.prototype.map()`
+            summary: Produces a brand-new array by applying a formatting function to each input element, naturally returning `[]` for empty arrays.
+            relevance: Convert every numeric price in `prices` into a formatted string while leaving `prices` untouched.
+          - title: String Prefixing & Template Literals (`` `$${p}` ``)
+            summary: Combines a literal `"$"` character with a number using either `"$" + p` concatenation or template interpolation.
+            relevance: Prepend `"$"` to each price `p` (including `0` -> `"$0"`) inside the `map` callback.
         level: 5
         difficultyScore: 30
         tags:
@@ -717,19 +874,31 @@ lessons:
         hints:
           - level: 1
             message: >-
-              Understand: each number becomes a label string with a leading `$`. Build a new array;
-              leave `prices` unchanged.
+              `priceTags(prices)` formats each number in `prices` as a string starting with `"$"`
+              (such as `"$10"` or `"$0"`), returning `[]` when `prices` is empty. Each number maps
+              one-to-one into a new string array without altering `prices`.
           - level: 2
-            message: "Approach: `map` each price `p` to `\"$\" + p` (or a template literal)."
+            message: >-
+              Call `prices.map(...)` with a callback that converts each number `p` into `"$" + p` (or
+              `` `$${p}` ``) and `return` that new array. Using `String(p)` alone misses the `"$"`
+              prefix, while `map` handles `[0]` and `[]` cleanly.
           - level: 3
-            message: "Implement: `return prices.map((p) => \"$\" + p);`"
+            message: |
+              Map each price `p` to a `"$"`-prefixed string and return the new array:
+              ```js
+              function priceTags(prices) {
+                return prices.map((p) => "___" + ___);
+              }
+              ```
           - level: 4
             message: |
-              Solution:
+              `prices.map((p) => "$" + p)` formats every number `p` as a `"$"`-prefixed string in a brand-new array while leaving `prices` untouched. It turns `[10, 25]` into `["$10", "$25"]`, `[0]` into `["$0"]`, and `[]` into `[]`.
 
+              ```js
               function priceTags(prices) {
                 return prices.map((p) => "$" + p);
               }
+              ```
         reward:
           xp: 30
         requiresRun: false
@@ -778,6 +947,13 @@ lessons:
         skills:
           - javascript.objects
           - javascript.functions
+        references:
+          - title: "Object Literal Construction (`{ name: name, score: score }`)"
+            summary: "Curly braces `{ ... }` create a new plain object initialized with explicit `key: value` property pairs."
+            relevance: Return an object literal with exact keys `name` and `score` populated from the parameters of `makePlayer`.
+          - title: Shorthand Property Names (`{ name, score }`)
+            summary: "When a property key matches a variable name in scope, `{ name, score }` is valid shorthand for `{ name: name, score: score }`."
+            relevance: Concisely construct and return the player object without repeating property names.
         level: 5
         difficultyScore: 25
         tags:
@@ -806,16 +982,32 @@ lessons:
               score: 0
         hints:
           - level: 1
-            message: "Object literals use curly braces and key: value pairs."
+            message: >-
+              `makePlayer(name, score)` must construct and return a plain object with exact keys
+              `name` and `score` populated from the two parameters, including falsy scores like `0`.
+              Using different property names such as `player` or `points` fails the shape check.
           - level: 2
-            message: "Return { name: name, score: score }."
+            message: >-
+              Return an object literal `{ name: name, score: score }` (or ES6 property shorthand
+              `{ name, score }`) directly from `makePlayer`. Curly braces allocate a fresh object
+              every time the function is called.
           - level: 3
-            message: return { name, score };
+            message: |
+              Return an object literal mapping `name` and `score` keys to the function parameters:
+              ```js
+              function makePlayer(name, score) {
+                return { name: ___, score: ___ };
+              }
+              ```
           - level: 4
             message: |
+              Returning `{ name: name, score: score }` creates a new plain object whose `name` and `score` keys receive the passed arguments directly. That satisfies both `{ name: "Ada", score: 10 }` and `{ name: "Lin", score: 0 }`.
+
+              ```js
               function makePlayer(name, score) {
                 return { name: name, score: score };
               }
+              ```
         reward:
           xp: 25
         requiresRun: false
@@ -865,6 +1057,13 @@ lessons:
           - javascript.objects
           - javascript.functions
           - javascript.arithmetic
+        references:
+          - title: Dot-Notation Property Mutation (`player.score += points`)
+            summary: Reads and writes an existing property on an object reference directly using `obj.prop`.
+            relevance: Add `points` onto `player.score` in place inside `bumpScore(player, points)`.
+          - title: Returning the Updated Object (`return player`)
+            summary: Hands back the entire modified object rather than just the newly computed numeric property value.
+            relevance: Return `player` after updating `player.score` so callers receive `{ name, score }` instead of a lone number.
         level: 5
         difficultyScore: 30
         tags:
@@ -895,17 +1094,34 @@ lessons:
               score: 3
         hints:
           - level: 1
-            message: Dot notation reads and writes object properties.
+            message: >-
+              `bumpScore(player, points)` must add `points` to `player.score` and then return the
+              `player` object, keeping `player.name` intact. Returning just `player.score + points`
+              hands back a number instead of the player record.
           - level: 2
-            message: player.score = player.score + points;
+            message: >-
+              Use dot notation (`player.score += points;` or `player.score = player.score + points;`)
+              to update the `score` property on `player` in place. Then `return player;` on the next
+              line so the caller receives the updated `{ name, score }` object.
           - level: 3
-            message: player.score += points; return player;
+            message: |
+              Add `points` onto `player.score` and then return the `player` object:
+              ```js
+              function bumpScore(player, points) {
+                player.score += ___;
+                return ___;
+              }
+              ```
           - level: 4
             message: |
+              `player.score += points;` mutates `score` on the `player` object while preserving `player.name`. Returning `player` afterward produces `{ name: "Ada", score: 15 }` and `{ name: "Lin", score: 3 }` rather than a bare number.
+
+              ```js
               function bumpScore(player, points) {
                 player.score += points;
                 return player;
               }
+              ```
         reward:
           xp: 30
         requiresRun: false
@@ -957,6 +1173,13 @@ lessons:
           - javascript.arrays
           - javascript.objects
           - javascript.functions
+        references:
+          - title: Chained Indexing & Property Access (`players[0].name`)
+            summary: Selects an object from an array by index first and then reads one of its properties with dot or bracket notation.
+            relevance: Retrieve the first player object via `players[0]` and read `.name` rather than returning the whole object.
+          - title: Zero-Based Object Lookup (`players[0]`)
+            summary: Accesses the leading entry of an array of records at index `0`.
+            relevance: Target the first player in `players` before extracting its `name` field.
         level: 5
         difficultyScore: 30
         tags:
@@ -982,16 +1205,32 @@ lessons:
             value: Sam
         hints:
           - level: 1
-            message: Index into the array first, then read a property.
+            message: >-
+              `firstPlayerName(players)` takes a non-empty array of player objects (`{ name, score }`)
+              and must return the `name` string of the first player (`"Ada"` or `"Sam"`). Returning
+              `players[0]` gives the whole object instead of its `name` property.
           - level: 2
-            message: players[0] is the first player object.
+            message: >-
+              Chain zero-based array indexing with dot property access: select the first object via
+              `players[0]`, then read `.name` on it (`players[0].name`). Return that string directly
+              without modifying `players`.
           - level: 3
-            message: return players[0].name;
+            message: |
+              Index the first object in `players` and read its `name` property:
+              ```js
+              function firstPlayerName(players) {
+                return players[___].___;
+              }
+              ```
           - level: 4
             message: |
+              Chaining `players[0]` and `.name` fetches the leading player object and extracts its `name` string in one expression. Both multi-player arrays (`"Ada"`) and single-player arrays (`"Sam"`) return the first player's `name` without mutating `players`.
+
+              ```js
               function firstPlayerName(players) {
                 return players[0].name;
               }
+              ```
         reward:
           xp: 30
         requiresRun: false
@@ -1048,6 +1287,16 @@ lessons:
           - javascript.arrays
           - javascript.es6_destructuring
           - javascript.functions
+        references:
+          - title: Non-Mutating Array Spread (`[...list, item]`)
+            summary: Spreads every element of an existing array into a fresh array literal, allowing extra trailing items without mutating the source.
+            relevance: Append `item` to the end of a brand-new array so `original` inside `demoImmutableAdd()` remains `["a", "b"]`.
+          - title: Avoiding In-Place Mutation (`push`)
+            summary: Calling `.push()` modifies the caller's shared array reference, causing side effects for anyone else holding that reference.
+            relevance: Replace `list.push(item)` with `[...list, item]` or `list.concat(item)` to satisfy the immutability check.
+          - title: Copy-Append Alternative (`list.concat(item)`)
+            summary: Returns a new array containing all elements of `list` followed by `item` without altering `list`.
+            relevance: Provides an equivalent non-mutating way to append `item` at the end rather than prepending it.
         level: 5
         difficultyScore: 45
         tags:
@@ -1092,20 +1341,27 @@ lessons:
         hints:
           - level: 1
             message: >-
-              Understand: callers often keep a reference to `list`. If you `push` onto it, every
-              other holder of that reference sees the change — that is mutation.
+              `addItemUnmutated(list, item)` must return a brand-new array with `item` placed after
+              every element of `list`, leaving `list` untouched. In `demoImmutableAdd()`, mutating
+              `list` with `push` changes `original` too and fails the check.
           - level: 2
             message: >-
-              Approach: build a brand-new array that copies the old elements and appends `item`.
-              Spread (`[...list, item]`) or `list.concat(item)` both create a new array.
+              Copy all elements of `list` into a fresh array literal with spread syntax (`[...list, item]`)
+              or `list.concat(item)`, putting `item` at the end rather than the front (`[item, ...list]`).
+              This allocates a new array reference and leaves `original` as `["a", "b"]`.
           - level: 3
-            message: >-
-              Implement: `return [...list, item];` — do not call `list.push(item)` before returning.
-              `demoImmutableAdd` will fail if `original` grows.
+            message: |
+              Spread `list` into a new array literal with `item` appended at the end:
+              ```js
+              function addItemUnmutated(list, item) {
+                return [...___, ___];
+              }
+              ```
           - level: 4
             message: |
-              Solution — copy-on-write append:
+              `[...list, item]` creates a brand-new array containing every element of `list` followed by `item`, without altering the original array reference. In `demoImmutableAdd()`, `result` is `["a", "b", "c"]` while `original` stays `["a", "b"]`, and `([10], 20)` returns `[10, 20]`.
 
+              ```js
               function addItemUnmutated(list, item) {
                 return [...list, item];
               }
@@ -1115,6 +1371,7 @@ lessons:
                 const result = addItemUnmutated(original, "c");
                 return { result, original };
               }
+              ```
         reward:
           xp: 45
         requiresRun: false
@@ -1193,6 +1450,13 @@ lessons:
         skills:
           - javascript.objects
           - javascript.functions
+        references:
+          - title: "Object Key Remapping (`{ fullName: user.name, contactEmail: user.email }`)"
+            summary: Builds a new Data Transfer Object (DTO) literal that maps values from source fields onto renamed destination keys.
+            relevance: Return a new object with `fullName` and `contactEmail` keys instead of preserving the original `name` and `email` keys.
+          - title: Parameter Object Destructuring (`({ name, email })`)
+            summary: Unpacks specific properties directly in a function's parameter list into local variables.
+            relevance: "Optionally extract `name` and `email` from `user` cleanly before constructing `{ fullName: name, contactEmail: email }`."
         level: 5
         difficultyScore: 40
         tags:
@@ -1213,19 +1477,38 @@ lessons:
               contactEmail: alice@example.com
         hints:
           - level: 1
-            message: Return an object literal using curly braces `{ ... }`.
+            message: >-
+              `formatUserProfile(user)` transforms an input object `{ name, email }` into a new
+              object with renamed keys `fullName` and `contactEmail`. Returning `user` unchanged or
+              keeping `name` and `email` keys fails the expected output shape.
           - level: 2
-            message: Map property keys `fullName` to `user.name` and `contactEmail` to `user.email`.
+            message: >-
+              Construct and return a fresh object literal `{ fullName: user.name, contactEmail: user.email }`.
+              Reading `user.name` and `user.email` into those new keys leaves the original `user`
+              object untouched.
           - level: 3
-            message: "return { fullName: user.name, contactEmail: user.email };"
+            message: |
+              Build a new object literal mapping `user.name` and `user.email` to the renamed keys:
+              ```js
+              function formatUserProfile(user) {
+                return {
+                  fullName: user.___,
+                  contactEmail: user.___,
+                };
+              }
+              ```
           - level: 4
             message: |
+              Returning a new object literal maps `user.name` to `fullName` and `user.email` to `contactEmail` without mutating `user`. Given `{ name: "Alice", email: "alice@example.com" }`, it returns `{ fullName: "Alice", contactEmail: "alice@example.com" }`.
+
+              ```js
               function formatUserProfile(user) {
                 return {
                   fullName: user.name,
                   contactEmail: user.email
                 };
               }
+              ```
         reward:
           xp: 40
         requiresRun: false
@@ -1278,6 +1561,13 @@ lessons:
           - javascript.objects
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: Enumerating Own Keys (`Object.keys(obj)`)
+            summary: Returns an array containing all own enumerable string property names of `obj` (excluding prototype properties).
+            relevance: Obtain the list of keys on `obj` cleanly, producing `[]` when `obj` is `{}`.
+          - title: Counting Keys with `.length`
+            summary: Reads the length of the array returned by `Object.keys(obj)` to get the exact property count.
+            relevance: Return `Object.keys(obj).length` directly from `countKeys(obj)`.
         level: 5
         difficultyScore: 20
         tags:
@@ -1305,16 +1595,32 @@ lessons:
             value: 1
         hints:
           - level: 1
-            message: Object.keys returns an array of key names.
+            message: >-
+              `countKeys(obj)` must return how many own enumerable properties `obj` has (`2` for
+              `{ a: 1, b: 2 }`, `1` for `{ name: "Ada" }`, and `0` for `{}`). Plain objects do not
+              have a `.length` property of their own.
           - level: 2
-            message: Read the length of that array.
+            message: >-
+              Call `Object.keys(obj)` to obtain an array of `obj`'s own enumerable string keys, then
+              read `.length` on that array. When `obj` is `{}`, `Object.keys({})` returns `[]` so
+              `.length` evaluates to `0`.
           - level: 3
-            message: return Object.keys(obj).length;
+            message: |
+              Convert `obj`'s own keys to an array with `Object.keys` and return its length:
+              ```js
+              function countKeys(obj) {
+                return Object.keys(___).___;
+              }
+              ```
           - level: 4
             message: |
+              `Object.keys(obj)` returns an array containing all own enumerable property names of `obj`, and `.length` counts them directly. It returns `2` for `{ a: 1, b: 2 }`, `1` for `{ name: "Ada" }`, and `0` for `{}` without counting inherited prototype keys.
+
+              ```js
               function countKeys(obj) {
                 return Object.keys(obj).length;
               }
+              ```
         reward:
           xp: 20
         requiresRun: false
@@ -1367,6 +1673,16 @@ lessons:
         skills:
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: First Element Lookup (`items[0]`)
+            summary: Reads the element at position `0` in a zero-indexed array.
+            relevance: Fetch the first packing item from `items` for the opening slot of the returned pair.
+          - title: Last Valid Index (`items[items.length - 1]`)
+            summary: Subtracts `1` from `.length` to index the final element, avoiding an out-of-bounds `undefined` at `items[items.length]`.
+            relevance: Retrieve the last packing item accurately for both multi-item lists and single-item lists like `["only"]`.
+          - title: Two-Element Array Construction (`[first, last]`)
+            summary: Combines two computed values into a new array literal in order.
+            relevance: Return `[items[0], items[items.length - 1]]` without modifying `items`.
         level: 5
         difficultyScore: 25
         tags:
@@ -1402,18 +1718,32 @@ lessons:
               - b
         hints:
           - level: 1
-            message: "Understand: index `0` is the first element; the last index is `items.length - 1`."
+            message: >-
+              `packingEnds(items)` must return `[first, last]` from any non-empty `items` array,
+              whether it holds three entries (`["tent", "stove", "map"]`) or one (`["only"]` ->
+              `["only", "only"]`). Zero-based indexing puts the final slot at `length - 1`.
           - level: 2
-            message: "Approach: read both positions and return them together as a new array."
+            message: >-
+              Read `items[0]` for the first item and `items[items.length - 1]` for the last item, then
+              return them together as a two-element array literal `[items[0], items[items.length - 1]]`.
+              Avoid `items[items.length]`, which reads past the end and yields `undefined`.
           - level: 3
-            message: "Implement: `return [items[0], items[items.length - 1]];`"
+            message: |
+              Pack the first element (`0`) and final element (`items.length - 1`) into a new array:
+              ```js
+              function packingEnds(items) {
+                return [items[___], items[items.length - ___]];
+              }
+              ```
           - level: 4
             message: |
-              Solution:
+              `items[0]` reads the first item and `items[items.length - 1]` reads the last item without mutating `items`. On a single-item array like `["only"]`, both `0` and `1 - 1` evaluate to `0` and return `["only", "only"]`, while `["tent", "stove", "map"]` returns `["tent", "map"]`.
 
+              ```js
               function packingEnds(items) {
                 return [items[0], items[items.length - 1]];
               }
+              ```
         reward:
           xp: 25
         requiresRun: false
@@ -1470,6 +1800,16 @@ lessons:
           - javascript.arrays
           - javascript.loops
           - javascript.functions
+        references:
+          - title: Reverse-Index For Loop (`i = items.length - 1; i >= 0; i--`)
+            summary: Walks array indices backward from the last valid slot down to `0`, safely performing zero iterations on an empty array.
+            relevance: Push `items[i]` into a fresh `result` array in reverse order without mutating `items`.
+          - title: Non-Mutating Copy Before `reverse()` (`items.slice().reverse()`)
+            summary: Calling `.reverse()` mutates an array in place, so cloning with `.slice()` first keeps the caller's array intact.
+            relevance: Offers an alternative one-line way to produce a reversed copy of `items` safely.
+          - title: Building an Independent Output Array (`const result = []`)
+            summary: Allocates a fresh array container to hold reordered elements instead of swapping in place on the input.
+            relevance: Guarantee `items` remains unchanged while returning the reversed elements for all inputs including `[]`.
         guidance: independent
         checks:
           - type: functionExists
@@ -1498,21 +1838,31 @@ lessons:
         hints:
           - level: 1
             message: >-
-              Understand: you must return a new array whose order is the reverse of `items`, without
-              mutating the input. Empty and single-element arrays are valid edge cases.
+              `reverseArray(items)` must return a brand-new array with the elements of `items` in
+              reverse order, handling `["a", "b", "c"]`, single-element `[1]`, and `[]` without
+              mutating `items`. Calling `items.reverse()` directly mutates the input in place.
           - level: 2
             message: >-
-              Approach: allocate an empty result array, then walk indexes from the last element down
-              to `0`, pushing each value into the result. Alternatives like
-              `items.slice().reverse()` also produce a new array.
+              Allocate `const result = []` and loop backward from `i = items.length - 1` down to
+              `i >= 0`, pushing `items[i]` into `result` (or clone first via `items.slice().reverse()`).
+              For `[]`, `items.length - 1` is `-1`, so the loop runs zero times and returns `[]`.
           - level: 3
-            message: >-
-              Implement: start `i` at `items.length - 1`, loop while `i >= 0`,
-              `result.push(items[i])`, then decrement `i`. Finally return `result`.
+            message: |
+              Walk `items` backward from `items.length - 1` down to `0`, pushing into a new array:
+              ```js
+              function reverseArray(items) {
+                const result = [];
+                for (let i = items.length - 1; i >= ___; i--) {
+                  result.push(items[___]);
+                }
+                return result;
+              }
+              ```
           - level: 4
             message: |
-              Solution:
+              Iterating `i` from `items.length - 1` down to `0` copies every element into a fresh `result` array in reverse order without touching `items`. Single-element `[1]` returns `[1]`, empty `[]` skips the loop to return `[]`, and `["a", "b", "c"]` returns `["c", "b", "a"]`.
 
+              ```js
               function reverseArray(items) {
                 const result = [];
                 for (let i = items.length - 1; i >= 0; i--) {
@@ -1520,6 +1870,7 @@ lessons:
                 }
                 return result;
               }
+              ```
         reward:
           xp: 40
         requiresRun: false
@@ -1580,6 +1931,16 @@ lessons:
           - javascript.algorithms_two_pointers
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: Two Pointers (Read & Write)
+            summary: Uses a fast read index `i` to scan every element and a slower `write` index to track the next slot for kept values.
+            relevance: Pack every non-zero number toward the front of `out` in one pass while preserving their original relative order.
+          - title: Shallow Copy with `slice()`
+            summary: Calling `nums.slice()` allocates a shallow copy of the array so in-place index writes never mutate the caller's input.
+            relevance: Clone `nums` into `out` before overwriting positions via `out[write] = out[i]`, keeping `nums` unmutated.
+          - title: Filling Remaining Array Slots
+            summary: Overwrites trailing indices from `write` up to `out.length - 1` with `0` using a `while` loop or `out.fill(0, write)`.
+            relevance: Pad all slots past the packed non-zero prefix with zeroes once the forward scan finishes.
         guidance: independent
         checks:
           - type: functionExists
@@ -1616,13 +1977,40 @@ lessons:
               - 3
         hints:
           - level: 1
-            message: Copy non-zero values into a result in order first.
+            message: >-
+              `moveZeroes(nums)` must return a new array with every `0` shifted to the end while
+              keeping all non-zero numbers in their original relative order (`[0, 1, 0, 3, 12]` ->
+              `[1, 3, 12, 0, 0]`). Sorting ascending fails because it reorders non-zeros.
           - level: 2
-            message: Pad the remaining slots with zeros.
+            message: >-
+              Clone `nums` with `nums.slice()` into `out` so `nums` stays intact, then use a read
+              index `i` and a `write` pointer starting at `0`: copy every `out[i] !== 0` to
+              `out[write]` and advance `write`. Finally, fill positions `write .. out.length - 1` with `0`.
           - level: 3
-            message: A write pointer can pack non-zeros in place on a copy.
+            message: |
+              Copy `nums`, pack non-zero elements to the front with `write`, then zero-fill the tail:
+              ```js
+              function moveZeroes(nums) {
+                const out = nums.slice();
+                let write = 0;
+                for (let i = 0; i < out.length; i++) {
+                  if (out[i] !== ___) {
+                    out[write] = out[___];
+                    write += 1;
+                  }
+                }
+                while (write < out.length) {
+                  out[write] = ___;
+                  write += 1;
+                }
+                return out;
+              }
+              ```
           - level: 4
             message: |
+              `nums.slice()` keeps the input unmutated while the forward pass packs every non-zero value in order into slots `0` through `write - 1`. The trailing `while` loop fills every remaining index up to `out.length - 1` with `0`, handling `[0, 1, 0, 3, 12]`, `[0]`, and `[1, 2, 3]` cleanly.
+
+              ```js
               function moveZeroes(nums) {
                 const out = nums.slice();
                 let write = 0;
@@ -1638,6 +2026,7 @@ lessons:
                 }
                 return out;
               }
+              ```
         reward:
           xp: 45
         requiresRun: false
@@ -1709,6 +2098,16 @@ lessons:
           - javascript.algorithms_two_pointers
           - javascript.arrays
           - javascript.functions
+        references:
+          - title: Two-End Pointer Merge (`left` & `right`)
+            summary: Compares magnitudes at both ends of a sorted array because the largest squared values always come from the most negative left end or most positive right end.
+            relevance: Avoid an `O(n log n)` re-sort by stepping `left` inward or `right` inward based on which square is larger.
+          - title: Pre-Allocated Output Written Back-to-Front (`write = nums.length - 1`)
+            summary: Allocates `new Array(nums.length)` and fills slots from the largest index down to `0` as largest squares are picked.
+            relevance: Place each winning square directly into its final sorted position in `O(n)` time.
+          - title: Numeric Sort Comparator (`.sort((a, b) => a - b)`)
+            summary: JavaScript's `.sort()` sorts strings lexicographically by default, so numbers require a `(a, b) => a - b` comparator.
+            relevance: If squaring with `nums.map((n) => n * n)` first, pass `(a, b) => a - b` so `100` does not sort before `16`.
         guidance: independent
         checks:
           - type: functionExists
@@ -1753,16 +2152,33 @@ lessons:
               - 9
         hints:
           - level: 1
-            message: Squaring preserves magnitude; negatives become positive.
+            message: >-
+              `sortedSquares(nums)` takes a sorted integer array that may include negatives (such as
+              `[-4, -1, 0, 3, 10]`) and returns a new non-decreasing array of squares (`[0, 1, 9, 16, 100]`).
+              Because squaring flips negatives positive, squares can fall out of sorted order.
           - level: 2
-            message: Map to squares then sort, or fill from the largest magnitude inward.
+            message: >-
+              Square each value with `nums.map((n) => n * n)` into a new array and chain
+              `.sort((a, b) => a - b)`—always pass a numeric comparator because bare `.sort()`
+              sorts strings so `100` precedes `16`. (A two-pointer merge from both ends also works in
+              linear time.)
           - level: 3
-            message: Compare Math.abs at left and right ends.
+            message: |
+              Square each value into a new array with `.map` and sort numerically with a comparator:
+              ```js
+              function sortedSquares(nums) {
+                return nums.map((n) => ___ * ___).sort((a, b) => ___ - ___);
+              }
+              ```
           - level: 4
             message: |
+              `nums.map((n) => n * n)` computes every square in a fresh array without mutating `nums`, and `.sort((a, b) => a - b)` orders values numerically rather than lexicographically. That handles negative inputs (`[-7, -3, 2, 3, 11]` -> `[4, 9, 9, 49, 121]`) and positive inputs (`[1, 2, 3]` -> `[1, 4, 9]`).
+
+              ```js
               function sortedSquares(nums) {
                 return nums.map((n) => n * n).sort((a, b) => a - b);
               }
+              ```
         reward:
           xp: 40
         requiresRun: false
@@ -1834,6 +2250,16 @@ lessons:
           - javascript.algorithms_sorting_strategy
           - javascript.strings
           - javascript.functions
+        references:
+          - title: Early Length Mismatch Guard (`a.length !== b.length`)
+            summary: Strings of different lengths can never contain identical character frequencies, so comparing lengths immediately short-circuits mismatches.
+            relevance: Return `false` upfront in `isAnagram(a, b)` whenever `a.length !== b.length`.
+          - title: Canonical Character Sort (`split("").sort().join("")`)
+            summary: Splits a string into characters, sorts them into a canonical order, and rejoins them so any anagrams produce identical strings.
+            relevance: Compare sorted `a` and `b` with `===` to check whether they share the exact same multiset of characters.
+          - title: Character Frequency Map (`counts[ch]`)
+            summary: Counts occurrences of each character in the first string inside a plain object, then decrements counts while scanning the second string.
+            relevance: Offers an `O(n)` alternative to sorting by checking `!counts[ch]` and decrementing `counts[ch] -= 1`.
         guidance: independent
         checks:
           - type: functionExists
@@ -1858,17 +2284,34 @@ lessons:
             value: true
         hints:
           - level: 1
-            message: Anagrams become identical after sorting their characters.
+            message: >-
+              `isAnagram(a, b)` returns `true` only when `a` and `b` contain the exact same
+              characters with identical frequencies (`"anagram"` / `"nagaram"` -> `true`, `"rat"` /
+              `"car"` -> `false`, `""` / `""` -> `true`). Strings of unequal lengths cannot match.
           - level: 2
-            message: Different lengths can never be anagrams.
+            message: >-
+              Guard with `if (a.length !== b.length) return false;` to reject different lengths early.
+              Then normalize both strings into canonical sorted order via `.split("").sort().join("")`
+              and compare with `===` (or count character frequencies in an object).
           - level: 3
-            message: return [...a].sort().join("") === [...b].sort().join("")
+            message: |
+              Short-circuit mismatched lengths, then compare canonically sorted character strings:
+              ```js
+              function isAnagram(a, b) {
+                if (a.length !== b.length) return ___;
+                return a.split("").sort().join("") === b.split("").___().___("");
+              }
+              ```
           - level: 4
             message: |
+              Checking `a.length !== b.length` rejects unequal-length pairs immediately, and `split("").sort().join("")` converts any string into its canonical sorted character sequence. Two anagrams always yield identical sorted strings (including `""` and `""`), whereas `"rat"` and `"car"` differ and return `false`.
+
+              ```js
               function isAnagram(a, b) {
                 if (a.length !== b.length) return false;
                 return a.split("").sort().join("") === b.split("").sort().join("");
               }
+              ```
         reward:
           xp: 35
         requiresRun: false

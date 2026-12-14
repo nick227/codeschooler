@@ -271,8 +271,58 @@ components:
           type: string
           enum: [guided-practice, transfer]
 
+    ChallengeReference:
+      type: object
+      additionalProperties: false
+      required: [title, summary]
+      properties:
+        title: { type: string, minLength: 1 }
+        summary: { type: string, minLength: 1 }
+        relevance: { type: string, minLength: 1 }
+
     Challenge:
       type: object
+      required: [id, revision, language, title, instruction, starterCode, skills, guidance, checks, reward, requiresRun, runtime]
+      properties:
+        id: { type: string }
+        revision: { type: integer, minimum: 1 }
+        language: { type: string, enum: [javascript] }
+        title: { type: string }
+        instruction: { type: string }
+        starterCode: { type: string }
+        skills:
+          type: array
+          items: { type: string }
+        references:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/ChallengeReference' }
+        level: { type: integer, minimum: 1, maximum: 12 }
+        difficultyScore: { type: integer, minimum: 1, maximum: 100 }
+        tags:
+          type: array
+          items: { type: string }
+        guidance:
+          type: string
+          enum: [guided, supported, independent]
+        checks:
+          type: array
+          items: { $ref: '#/components/schemas/ChallengeCheck' }
+        reward:
+          type: object
+          required: [xp]
+          properties:
+            xp: { type: integer }
+            firstPassBonusXp: { type: integer }
+            lowHintBonusXp: { type: integer }
+        requiresRun: { type: boolean }
+        runtime: { $ref: '#/components/schemas/RuntimeManifest' }
+        evidence: { $ref: '#/components/schemas/LearningEvidence' }
+
+    InterviewChallenge:
+      description: Learner-safe Challenge projection for Interview mode; omits Learn-mode references.
+      type: object
+      additionalProperties: false
       required: [id, revision, language, title, instruction, starterCode, skills, guidance, checks, reward, requiresRun, runtime]
       properties:
         id: { type: string }
@@ -970,7 +1020,7 @@ components:
         interviewer: { type: string }
         code: { $ref: '#/components/schemas/CodeSnippet' }
         question: { $ref: '#/components/schemas/InterviewQuestion' }
-        challenge: { $ref: '#/components/schemas/Challenge' }
+        challenge: { $ref: '#/components/schemas/InterviewChallenge' }
         stages:
           type: array
           items:

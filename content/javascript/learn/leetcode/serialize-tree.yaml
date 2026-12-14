@@ -62,6 +62,16 @@ challenge:
       return deserialize(serialize(null));
     }
   skills: [javascript.binary_trees, javascript.algorithms_bfs, javascript.queues, javascript.strings, javascript.functions]
+  references:
+    - title: Level-Order BFS with `"null"` Sentinel Tokens
+      summary: Enqueues both real nodes and `null` child slots during breadth-first traversal, emitting `"null"` markers instead of skipping missing children.
+      relevance: Preserves exact left and right tree positions in `serialize(root)` so skewed or sparse trees reconstruct unambiguously.
+    - title: Two-Child Cursor Reconstruction (`queue` + Token Index `i`)
+      summary: Rebuilds a binary tree from split tokens by dequeuing each parent node and consuming the next two tokens for `node.left` and `node.right`.
+      relevance: Allows `deserialize(data)` to attach non-null children in level order and enqueue only newly created nodes for subsequent tokens.
+    - title: Empty-Tree Sentinel Guard (`!root`, `data === "null"`)
+      summary: Uses a dedicated sentinel string for an empty root and checks for it before splitting tokens or allocating nodes.
+      relevance: Ensures `deserialize(serialize(null))` returns `null` rather than creating a dummy node with `NaN` value.
   guidance: independent
   checks:
     - {type: functionExists, name: serialize}
@@ -73,15 +83,28 @@ challenge:
   hints:
     - level: 1
       message: >-
-        serialize: if !root return "null" (or ""). Otherwise BFS, recording val or "null" for each slot.
+        A plain value listing cannot distinguish left from right children, so `serialize(root)` must record explicit null markers for missing child slots. Both `serialize(root)` and `deserialize(data)` must also round-trip an empty `null` tree cleanly.
     - level: 2
       message: >-
-        Only enqueue real children when the dequeued node was non-null (still emit null markers for missing kids).
+        Run level-order BFS with a FIFO `queue`, pushing `"null"` whenever a dequeued slot is empty and queuing both children only for non-null nodes. In `deserialize(data)`, split on `","` and walk `tokens` with cursor `i`, attaching two child tokens per dequeued parent.
     - level: 3
-      message: >-
-        deserialize: split on commas; first token builds the root; queue assigns subsequent tokens as left then right.
+      message: |
+        serialize(root):
+        1. If `!root`, return `"null"`.
+        2. Seed `queue = [root]` and `out = []`; while `queue.length`, shift `node`:
+           - If `!node`, push `"null"` and `continue`.
+           - Push `String(node.val)` and enqueue `node.left`, `node.right`.
+        3. Return `out.join(",")`.
+
+        deserialize(data):
+        1. If `!data || data === "null"`, return `null`.
+        2. Split `tokens = data.split(",")`, build `root` from `Number(tokens[0])`, seed `queue = [root]`, `i = 1`.
+        3. While `queue.length && i < tokens.length`, shift `node`, assign `left`/`right` when `tokens[i] !== "null"`, enqueue non-null kids, and advance `i` after each child.
     - level: 4
       message: |
+        Level-order BFS emits one token per node and one `"null"` sentinel per missing child slot, which uniquely fixes every node's position during reconstruction. Checking for `"null"` or empty `data` upfront handles empty trees without creating bogus `NaN` nodes, and checking `i < tokens.length` guards the right-child read. Both `serialize` and `deserialize` visit each node once in `O(N)` time (with array `shift()` overhead in simple JS queues) and `O(N)` space.
+
+        ```js
         function serialize(root) {
           if (!root) return "null";
           const out = [];
@@ -142,6 +165,7 @@ challenge:
         function demoEmpty() {
           return deserialize(serialize(null));
         }
+        ```
   reward: {xp: 65}
   requiresRun: false
   runtime: &workerRuntime

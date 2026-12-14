@@ -36,6 +36,13 @@ challenge:
       // Shrink four boundaries while collecting values
     }
   skills: [javascript.arrays, javascript.functions]
+  references:
+    - title: Four-Boundary Shrinking Loop (`top`, `bottom`, `left`, `right`)
+      summary: Traverses the outer perimeter clockwise—top row, right column, bottom row, left column—and tightens the corresponding boundary index after each leg.
+      relevance: Collects all elements in `spiralOrder(matrix)` without needing a separate `visited` matrix.
+    - title: Single-Row / Single-Column Inner Guards (`top <= bottom`, `left <= right`)
+      summary: Re-checks that the remaining sub-rectangle is non-empty before walking the bottom row and left column after updating `top` and `right`.
+      relevance: Prevents `spiralOrder(matrix)` from double-counting elements on `1 x n`, `m x 1`, or odd-dimension grids.
   guidance: independent
   checks:
     - {type: functionExists, name: spiralOrder}
@@ -45,15 +52,25 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Initialize top=0, bottom=rows-1, left=0, right=cols-1 and an empty result array.
+        `spiralOrder(matrix)` walks an `m x n` grid clockwise from the top-left corner until every cell is visited once. Single-row, single-column, and empty matrices can easily double-count elements if boundaries cross mid-layer.
     - level: 2
       message: >-
-        Loop while top <= bottom && left <= right. Take the top row, then bump top.
+        Maintain four shrinking bounds `top`, `bottom`, `left`, and `right` and peel one perimeter layer per iteration in `O(m * n)` time and `O(1)` extra space. After advancing `top` and decrementing `right`, re-check `top <= bottom` and `left <= right` before walking the bottom row and left column.
     - level: 3
-      message: >-
-        After the right column, only walk bottom/left if the remaining band is still non-empty.
+      message: |
+        1. Guard `!matrix.length` by returning `[]`.
+        2. Set `top = 0`, `bottom = matrix.length - 1`, `left = 0`, `right = matrix[0].length - 1`, `out = []`.
+        3. While `top <= bottom && left <= right`:
+           - Walk `c` from `left` to `right` on `matrix[top][c]`; `top += 1`.
+           - Walk `r` from `top` to `bottom` on `matrix[r][right]`; `right -= 1`.
+           - If `top <= bottom`, walk `c` from `right` down to `left` on `matrix[bottom][c]`; `bottom -= 1`.
+           - If `left <= right`, walk `r` from `bottom` down to `top` on `matrix[r][left]`; `left += 1`.
+        4. Return `out`.
     - level: 4
       message: |
+        Shrinking `top`, `right`, `bottom`, and `left` after each edge guarantees each cell is visited on a shrinking rectangular ring without a `visited` matrix. Re-checking `top <= bottom` and `left <= right` before the return legs prevents re-reading the same row or column on `1 x n`, `m x 1`, or odd-dimension grids, while `!matrix.length` handles empty input. Time complexity is `O(m * n)` and auxiliary space complexity is `O(1)` excluding the output array.
+
+        ```js
         function spiralOrder(matrix) {
           const out = [];
           if (!matrix.length) return out;
@@ -77,6 +94,7 @@ challenge:
           }
           return out;
         }
+        ```
   reward: {xp: 50}
   requiresRun: false
   runtime: &workerRuntime

@@ -43,6 +43,13 @@ challenge:
       // Mark border-connected O's, then flip the rest
     }
   skills: [javascript.algorithms_dfs, javascript.graphs, javascript.arrays, javascript.functions]
+  references:
+    - title: Reverse Border-Flooding Insight
+      summary: Flood-fills only from `'O'` cells along the four outer borders instead of testing enclosure for each interior `'O'` component.
+      relevance: Marks every `'O'` in `solve(board)` that can escape to the boundary so every unmarked `'O'` is guaranteed to be captured.
+    - title: Three-State Temporary Sentinel Marking (`'O' -> 'S' -> 'O'`)
+      summary: Rewrites border-reachable `'O'` cells to `'S'` during DFS/BFS, then flips remaining `'O'`s to `'X'` and restores `'S'` back to `'O'`.
+      relevance: Tracks safe cells in place inside `board` without allocating a separate visited matrix.
   guidance: independent
   checks:
     - {type: functionExists, name: solve}
@@ -59,15 +66,21 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Walk every border cell; if it is 'O', DFS-mark the connected component as 'S'.
+        `solve(board)` must capture every `'O'` region 4-directionally enclosed by `'X'` in place and return `board`. Any `'O'` connected to a border cell can never be surrounded, so single-cell or border-touching `'O'`s stay `'O'`.
     - level: 2
       message: >-
-        DFS recurses to 4-neighbors while cells are 'O', writing 'S'.
+        Invert the problem by flooding with DFS (`mark(r, c)`) only from `'O'` cells along the four outer borders and temporarily rewriting them to `'S'`. A final grid pass flips unreached `'O'`s to `'X'` and restores `'S'` back to `'O'` without needing a separate visited matrix.
     - level: 3
-      message: >-
-        Final pass: 'O' becomes 'X', 'S' becomes 'O'. Return board.
+      message: |
+        1. Guard `!board.length` by returning `board`; read `rows` and `cols`.
+        2. Define `mark(r, c)`: return if out of bounds or `board[r][c] !== "O"`, set `board[r][c] = "S"`, and recurse to 4 neighbors.
+        3. Call `mark` on left/right border columns (`0`, `cols - 1`) and top/bottom border rows (`0`, `rows - 1`).
+        4. Scan all `(r, c)`: convert `"O"` to `"X"` and `"S"` back to `"O"`, then return `board`.
     - level: 4
       message: |
+        Flood-filling solely from border `'O'`s reaches every uncaptured `'O'` component in one pass, so any `'O'` still untouched afterward is guaranteed to be enclosed by `'X'` on all sides. Using `"S"` in place avoids a `visited` grid while guarding `!board.length` and matrix bounds prevents out-of-range errors on `1 x 1` or empty boards. Time complexity is `O(m * n)` and worst-case recursion stack space is `O(m * n)`.
+
+        ```js
         function solve(board) {
           if (!board.length) return board;
           const rows = board.length;
@@ -96,6 +109,7 @@ challenge:
           }
           return board;
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

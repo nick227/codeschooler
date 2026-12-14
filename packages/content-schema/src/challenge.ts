@@ -60,6 +60,13 @@ export const LearningEvidenceSchema = z.object({
 })
 export type LearningEvidence = z.infer<typeof LearningEvidenceSchema>
 
+export const ChallengeReferenceSchema = z.object({
+  title: z.string().min(1),
+  summary: z.string().min(1),
+  relevance: z.string().min(1).optional(),
+})
+export type ChallengeReference = z.infer<typeof ChallengeReferenceSchema>
+
 export const ChallengeSchema = z.object({
   id: z.string().min(1),
   revision: z.number().int().positive(),
@@ -68,6 +75,7 @@ export const ChallengeSchema = z.object({
   instruction: z.string().min(1),
   starterCode: z.string().default(''),
   skills: z.array(z.string()).min(1),
+  references: z.array(ChallengeReferenceSchema).min(1).optional(),
   level: z.number().int().min(1).max(12).optional(),
   difficultyScore: z.number().int().min(1).max(100).optional(),
   tags: z.array(z.string()).optional(),

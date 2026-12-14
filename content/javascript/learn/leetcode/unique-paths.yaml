@@ -21,6 +21,13 @@ challenge:
       // Grid DP or combinatorics
     }
   skills: [javascript.algorithms_dp, javascript.arrays, javascript.functions]
+  references:
+    - title: Grid Path Recurrence (`dp[r][c] = dp[r - 1][c] + dp[r][c - 1]`)
+      summary: Counts paths to cell `(r, c)` by summing paths entering from directly above and directly to the left, seeded with `1` along the top row and left column.
+      relevance: Models the right-or-down movement constraint of `uniquePaths(m, n)` without recomputing overlapping subproblems.
+    - title: 1D Rolling-Row Space Compression (`row[c] += row[c - 1]`)
+      summary: Reuses a single `n`-element array initialized to `1` across row sweeps so `row[c]` holds the above-cell count before addition and `row[c - 1]` holds the updated left-cell count.
+      relevance: Reduces the DP table in `uniquePaths(m, n)` from `O(m * n)` space to `O(n)` space.
   guidance: independent
   checks:
     - {type: functionExists, name: uniquePaths}
@@ -29,13 +36,22 @@ challenge:
     - {type: functionReturns, name: uniquePaths, args: [1, 1], value: 1}
   hints:
     - level: 1
-      message: Ways to reach a cell equal ways from above plus ways from the left.
+      message: >-
+        In `uniquePaths(m, n)`, you can only step right or down from `(0, 0)` to `(m - 1, n - 1)`, so every cell on the top row or left column has exactly `1` incoming path. Degenerate `1 x n` or `m x 1` grids (including `1 x 1`) always yield `1`.
     - level: 2
-      message: First row and first column are all 1s.
+      message: >-
+        Use 1D rolling-row dynamic programming (`row = new Array(n).fill(1)`) instead of an `O(m * n)` table, since each cell only depends on the cell above it and the cell to its left. Updating `row[c] += row[c - 1]` left-to-right adds the updated left value to the previous row's above value in `O(n)` space.
     - level: 3
-      message: Fill a 2D table or compress to one row.
+      message: |
+        1. Initialize `row = new Array(n).fill(1)` (represents row `0`, where every cell has `1` path).
+        2. For `r = 1` to `m - 1`:
+           - For `c = 1` to `n - 1`: set `row[c] += row[c - 1]`.
+        3. Return `row[n - 1]`.
     - level: 4
       message: |
+        Every path into `(r, c)` arrives either from `(r - 1, c)` above or `(r, c - 1)` to the left, and iterating `c` from `1` to `n - 1` reads `row[c]` (the above cell) and `row[c - 1]` (the already-updated left cell) in place. Seeding `row` with `1`s and skipping loops when `m === 1` or `n === 1` naturally returns `1` for `1 x 1` and single-strip grids. Time complexity is `O(m * n)` and space complexity is `O(n)`.
+
+        ```js
         function uniquePaths(m, n) {
           const row = new Array(n).fill(1);
           for (let r = 1; r < m; r++) {
@@ -45,6 +61,7 @@ challenge:
           }
           return row[n - 1];
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

@@ -36,6 +36,16 @@ challenge:
       // Two pointers from both ends
     }
   skills: [javascript.algorithms_two_pointers, javascript.arrays, javascript.functions]
+  references:
+    - title: Opposite-End Two-Pointer Shrinkage (`left`, `right`)
+      summary: Starts pointers at `0` and `height.length - 1` to maximize initial width and moves them inward while `left < right`.
+      relevance: Evaluates candidate containers in a single `O(N)` pass with `O(1)` space instead of `O(N^2)` all-pairs checks.
+    - title: Bottleneck Wall Area Formula (`Math.min(height[left], height[right]) * (right - left)`)
+      summary: Computes water capacity as the shorter vertical wall multiplied by the horizontal distance between the two pointers.
+      relevance: Update `best` with this formula at every step before advancing either pointer.
+    - title: Greedy Shorter-Wall Advancement
+      summary: Always moves the pointer at the shorter line inward because keeping the shorter wall while decreasing width can never yield a larger area.
+      relevance: Advance `left += 1` when `height[left] <= height[right]` and `right -= 1` otherwise to never skip the optimal pair.
   guidance: independent
   checks:
     - {type: functionExists, name: maxArea}
@@ -44,16 +54,21 @@ challenge:
     - {type: functionReturns, name: maxArea, args: [[4, 3, 2, 1, 4]], value: 16}
   hints:
     - level: 1
-      message: >-
-        Place left at 0 and right at height.length - 1. Compute area, then move the pointer at the shorter height.
+      message: "In `maxArea(height)`, any pair of indices `left < right` traps water of area `Math.min(height[left], height[right]) * (right - left)`. Even with equal or flat heights, at least two lines always form a non-negative area."
     - level: 2
-      message: >-
-        If height[left] <= height[right], increment left; otherwise decrement right. Always update best area first.
+      message: "Checking all pairs costs `O(n^2)`. Start two pointers at `0` and `height.length - 1`, record `area`, and advance only the shorter wall inward because shrinking width with the same bottleneck height can never beat the current area."
     - level: 3
-      message: >-
-        Continue while left < right. Width is right - left, height is Math.min of the two walls.
+      message: |
+        1. Initialize `left = 0`, `right = height.length - 1`, and `best = 0`.
+        2. While `left < right`:
+           - Compute `area = Math.min(height[left], height[right]) * (right - left)` and update `best`.
+           - If `height[left] <= height[right]`, increment `left`; else decrement `right`.
+        3. Return `best`.
     - level: 4
       message: |
+        At any `[left, right]`, water height is capped by the shorter wall, so pairing that shorter wall with any interior line reduces width without ever increasing height; discarding it is therefore provably safe. When walls have equal height, moving either inward works because no line between them paired with either wall can surpass the current width and height. Time complexity is `O(n)` and space complexity is `O(1)`.
+
+        ```js
         function maxArea(height) {
           let left = 0;
           let right = height.length - 1;
@@ -66,6 +81,7 @@ challenge:
           }
           return best;
         }
+        ```
   reward: {xp: 55}
   requiresRun: false
   runtime: &workerRuntime

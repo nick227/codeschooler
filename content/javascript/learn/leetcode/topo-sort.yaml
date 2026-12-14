@@ -43,6 +43,13 @@ challenge:
       // Kahn: indegrees, peel smallest ready node each step
     }
   skills: [javascript.algorithms_topo_sort, javascript.graphs, javascript.functions]
+  references:
+    - title: Kahn's Indegree-Zero Peeling + Cycle Check
+      summary: Tracks incoming edge counts in `indegree[]`, repeatedly removes a zero-indegree node, decrements its neighbors' indegrees, and verifies `order.length === n`.
+      relevance: Builds a valid topological ordering in `topoSort(n, edges)` and returns `[]` whenever a cycle leaves nodes unpeeled.
+    - title: Smallest-Ready Selection (`ready.sort((a, b) => a - b)`)
+      summary: Chooses the minimum node ID among all currently zero-indegree nodes (via sorting `ready` or a min-heap) at each peel step.
+      relevance: Guarantees the lexicographically smallest topological order required by `topoSort(n, edges)` when multiple nodes become ready at once.
   guidance: independent
   checks:
     - {type: functionExists, name: topoSort}
@@ -54,15 +61,23 @@ challenge:
   hints:
     - level: 1
       message: >-
-        graph[from].push(to) and indegree[to] += 1 for each edge.
+        Given `n` nodes `0..n-1` and directed `edges` `[from, to]`, `topoSort(n, edges)` must output the lexicographically smallest topological ordering, or `[]` if a cycle exists. Disconnected nodes with zero edges are immediately ready and still belong in the order.
     - level: 2
       message: >-
-        Keep ready ids in a list; each step sort or pick Math.min among ready.
+        Use Kahn's algorithm with an adjacency list `graph` and an `indegree` array, seeding `ready` with every node whose `indegree` is `0`. At each step, sort `ready` ascending to pick the smallest ready ID, decrement each neighbor's `indegree`, and check `order.length === n` at the end to detect cycles.
     - level: 3
-      message: >-
-        After taking node u, for each neighbor v: indegree[v]--; if 0, mark ready.
+      message: |
+        1. Build `graph` (`n` empty arrays) and `indegree` (`n` zeros) from `[from, to]` in `edges`.
+        2. Push every `i` with `indegree[i] === 0` into `ready`; initialize `order = []`.
+        3. While `ready.length`:
+           - Sort `ready` numerically (`(a, b) => a - b`), shift `node`, and push it to `order`.
+           - For each `next` of `graph[node]`, decrement `indegree[next]` and push `next` to `ready` if it hits `0`.
+        4. Return `order.length === n ? order : []`.
     - level: 4
       message: |
+        Any node with `indegree === 0` has all prerequisites satisfied, and always selecting the minimum ID in `ready` guarantees the lexicographically smallest valid ordering. If a directed cycle exists, nodes in or downstream of that cycle never reach `indegree === 0`, so `order.length < n` catches cycles and returns `[]` while edge-free graphs still emit `0..n-1`. Re-sorting `ready` each step takes `O(V^2 log V + E)` time (`O((V + E) log V)` with a min-heap) and `O(V + E)` space.
+
+        ```js
         function topoSort(n, edges) {
           const graph = Array.from({ length: n }, () => []);
           const indegree = new Array(n).fill(0);
@@ -84,6 +99,7 @@ challenge:
           }
           return order.length === n ? order : [];
         }
+        ```
   reward: {xp: 40}
   requiresRun: false
   runtime: &workerRuntime

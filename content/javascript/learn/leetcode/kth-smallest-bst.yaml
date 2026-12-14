@@ -58,6 +58,16 @@ challenge:
       return kthSmallest(demoTree(), 3);
     }
   skills: [javascript.binary_trees, javascript.algorithms_dfs, javascript.stacks, javascript.functions]
+  references:
+    - title: BST In-Order Sorted Traversal
+      summary: Traversing a binary search tree in `left -> node -> right` order visits every node in strictly ascending value order.
+      relevance: Lets `kthSmallest(root, k)` identify the `k`th smallest value by counting visits without collecting and sorting values.
+    - title: Iterative Stack In-Order Walk
+      summary: Push `cur` onto `stack` while stepping `cur = cur.left`, pop one `node` to visit it, then advance `cur = node.right`.
+      relevance: Stops immediately on the `k`th pop in `O(H + k)` time instead of traversing the entire tree.
+    - title: 1-Indexed Visit Countdown (`remaining = k`)
+      summary: Decrement `remaining` on each visited node and return `node.val` the moment `remaining === 0`.
+      relevance: Aligns 1-based `k` with traversal steps so `k = 1` returns `1` and `k = 3` returns `3` on `demoTree()`.
   guidance: independent
   checks:
     - {type: functionExists, name: kthSmallest}
@@ -68,15 +78,29 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Iterative: stack = [], cur = root, remaining = k.
+        `kthSmallest(root, k)` returns the 1-indexed `k`th smallest `val` in a
+        BST `{ val, left, right }`, keeping `demoTree()`, `demoKth()`, and
+        `demoKth3()` intact. Remember `k = 1` means the minimum node, not the
+        root.
     - level: 2
       message: >-
-        While cur, push and go left. Pop, remaining--. If remaining === 0 return node.val. Then cur = node.right.
+        An in-order walk (`left -> node -> right`) visits BST values in ascending
+        order. Use an explicit `stack`, a `cur` pointer, and `remaining = k`,
+        decrementing `remaining` on each pop so you stop immediately on the
+        `k`th node.
     - level: 3
-      message: >-
-        Recursive inorder with a shared counter also works — stop early when found.
+      message: |
+        1. Initialize `stack = []`, `cur = root`, and `remaining = k`.
+        2. Loop while searching:
+           - Push `cur` onto `stack` while stepping `cur = cur.left`.
+           - Pop `node = stack.pop()`, decrement `remaining -= 1`, and return `node.val` if `remaining === 0`.
+           - Advance `cur = node.right`.
+        3. Keep `demoTree()`, `demoKth()`, and `demoKth3()` unchanged.
     - level: 4
       message: |
+        Because every node in a BST is greater than its left subtree and smaller than its right subtree, an iterative in-order traversal pops nodes in strictly ascending order. Stopping the moment `remaining === 0` avoids traversing the rest of the tree once the `k`th smallest value is reached. For tree height `h`, it runs in `O(h + k)` time and `O(h)` stack space.
+
+        ```js
         function kthSmallest(root, k) {
           const stack = [];
           let cur = root;
@@ -112,6 +136,7 @@ challenge:
         function demoKth3() {
           return kthSmallest(demoTree(), 3);
         }
+        ```
   reward: {xp: 50}
   requiresRun: false
   runtime: &workerRuntime

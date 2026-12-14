@@ -5,6 +5,8 @@ import type { PublicChallenge, WorkspaceViewState } from './workspace.types'
 
 type RailTab = 'problem' | 'hints' | 'reference'
 
+const EMPTY_SKILLS: string[] = []
+
 export function InstructionRail({ challenge, state, onHint, onReveal }: {
   challenge: PublicChallenge
   state: WorkspaceViewState
@@ -45,7 +47,7 @@ export function InstructionRail({ challenge, state, onHint, onReveal }: {
           <HintLadder state={state} onHint={onHint} onReveal={onReveal} />
         )}
         {tab === 'reference' && (
-          <SkillsReference skills={challenge.skills ?? []} />
+          <SkillsReference references={challenge.references} skills={challenge.skills ?? EMPTY_SKILLS} />
         )}
       </div>
     </aside>

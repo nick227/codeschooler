@@ -21,6 +21,16 @@ challenge:
       // Bottom-up min cost
     }
   skills: [javascript.algorithms_dp, javascript.arrays, javascript.functions]
+  references:
+    - title: Step-Cost DP Recurrence
+      summary: Expresses the minimum cost from step `i` as `cost[i] + Math.min(one, two)`, choosing the cheaper 1-step or 2-step continuation.
+      relevance: Evaluate this transition backward from `cost.length - 1` down to `0` so each step reuses already-optimal future costs.
+    - title: Rolling-Variable Space Compression
+      summary: Replaces an `O(n)` DP table with two scalar variables (`one` and `two`) shifted on each iteration.
+      relevance: Update `two = one` and `one = curr` in the loop to compute the minimum climbing cost in `O(1)` extra space.
+    - title: Zero-Cost Top & Dual Start Choice
+      summary: Initializes `one = 0` and `two = 0` past the final stair and takes `Math.min(one, two)` after reaching index `0`.
+      relevance: Reflect that reaching beyond the last index incurs no extra fee and that a climb can begin at either index `0` or index `1`.
   guidance: independent
   checks:
     - {type: functionExists, name: minCostClimbingStairs}
@@ -28,13 +38,23 @@ challenge:
     - {type: functionReturns, name: minCostClimbingStairs, args: [[1, 100, 1, 1, 1, 100, 1, 1, 100, 1]], value: 6}
   hints:
     - level: 1
-      message: Work backward or forward, keeping the min cost to leave each step.
+      message: >-
+        In `minCostClimbingStairs(cost)`, stepping on index `i` pays `cost[i]` and lets you jump 1 or 2 steps, starting from either index `0` or `1`. The goal is reaching beyond `cost.length - 1`, which itself costs nothing.
     - level: 2
-      message: From i, total is cost[i] plus min of the next one or two steps' totals.
+      message: >-
+        Solve bottom-up from the top step backward so each index only depends on the next two optimal totals `one` and `two`. At step `i`, the best cost to finish is `cost[i] + Math.min(one, two)`, avoiding exponential recursion and `O(n)` DP arrays.
     - level: 3
-      message: Answer is the min of starting at 0 or starting at 1.
+      message: |
+        1. Initialize `one = 0` and `two = 0` (costs past the last stair).
+        2. Loop `i` from `cost.length - 1` down to `0`:
+           - Compute `curr = cost[i] + Math.min(one, two)`
+           - Shift `two = one` and `one = curr`
+        3. Return `Math.min(one, two)` to pick the cheaper start (`0` or `1`).
     - level: 4
       message: |
+        Working backward from the zero-cost top ensures both future choices (`i + 1` and `i + 2`) are already optimal when computing step `i`. Taking `Math.min(one, two)` at the end chooses between starting at index `0` or index `1`, which also handles short arrays cleanly. Time complexity is `O(n)` and extra space is `O(1)`.
+
+        ```js
         function minCostClimbingStairs(cost) {
           let one = 0;
           let two = 0;
@@ -45,6 +65,7 @@ challenge:
           }
           return Math.min(one, two);
         }
+        ```
   reward: {xp: 50}
   requiresRun: false
   runtime: &workerRuntime

@@ -42,6 +42,16 @@ challenge:
       // Sort by start; check adjacent overlaps
     }
   skills: [javascript.algorithms_intervals, javascript.arrays, javascript.functions]
+  references:
+    - title: Non-Mutating Numeric Interval Sort
+      summary: Clones the interval list with `.slice()` and sorts by start time via `(a, b) => a[0] - b[0]` so earlier meetings always precede later ones.
+      relevance: Order a copy of `intervals` by start time so `canAttendMeetings` detects overlaps regardless of input order without mutating caller data.
+    - title: Adjacent-Pair Overlap Sweep
+      summary: Checks only neighboring intervals `sorted[i]` and `sorted[i - 1]` once sorted by start time, because any conflict must involve adjacent pairs.
+      relevance: Loop `i` from `1` to `sorted.length - 1` and return `false` immediately on the first pair that overlaps.
+    - title: Strict Endpoint Inequality (`<`)
+      summary: Tests `sorted[i][0] < sorted[i - 1][1]` so intervals that meet exactly at an endpoint are treated as non-conflicting.
+      relevance: Allow back-to-back meetings like `[1, 5]` and `[5, 10]` to return `true` while rejecting strict overlaps such as `[0, 30]` and `[5, 10]`.
   guidance: independent
   checks:
     - {type: functionExists, name: canAttendMeetings}
@@ -52,15 +62,21 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Sort a shallow copy: intervals.slice().sort((a, b) => a[0] - b[0]).
+        `canAttendMeetings(intervals)` checks whether any two meetings overlap in time. An empty or single-meeting list has no conflicts, and touching intervals like `[1, 5]` and `[5, 10]` do not conflict because overlap requires a strict `<` gap.
     - level: 2
       message: >-
-        After sorting, only adjacent meetings can create a new conflict in the sweep.
+        Sort a shallow copy `intervals.slice()` by start time with `(a, b) => a[0] - b[0]` so you do not mutate the caller's array. Once sorted, any conflict must appear between adjacent pairs `sorted[i - 1]` and `sorted[i]`.
     - level: 3
-      message: >-
-        Conflict when sorted[i][0] < sorted[i - 1][1]. Touching equals is allowed.
+      message: |
+        1. Copy and sort `intervals` ascending by `a[0] - b[0]`.
+        2. Loop `i` from `1` to `sorted.length - 1`:
+           - If `sorted[i][0] < sorted[i - 1][1]`, return `false`.
+        3. Return `true` after the loop completes.
     - level: 4
       message: |
+        Ordering meetings by start time ensures each interval can only collide with an earlier interval whose end extends past the next start, making an adjacent check sufficient. Returning `true` after the loop handles `[]` and single-element inputs naturally, and `.slice()` keeps the input intact. Time complexity is `O(n log n)` and extra space is `O(n)` for the sorted copy.
+
+        ```js
         function canAttendMeetings(intervals) {
           const sorted = intervals.slice().sort((a, b) => a[0] - b[0]);
           for (let i = 1; i < sorted.length; i++) {
@@ -68,6 +84,7 @@ challenge:
           }
           return true;
         }
+        ```
   reward: {xp: 40}
   requiresRun: false
   runtime: &workerRuntime

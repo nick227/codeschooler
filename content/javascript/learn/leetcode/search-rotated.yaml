@@ -36,6 +36,13 @@ challenge:
       // Modified binary search on a rotated array
     }
   skills: [javascript.algorithms_binary_search, javascript.arrays, javascript.functions]
+  references:
+    - title: Sorted-Half Detection Invariant (`nums[left] <= nums[mid]`)
+      summary: Determines which side of `mid` in a rotated sorted array with unique values remains strictly ordered.
+      relevance: Guarantees at least one half around `mid` is monotonically increasing so `search(nums, target)` can reliably test whether `target` falls in that half.
+    - title: Range-Bounded Half Elimination
+      summary: Checks whether `target` lies inside the sorted half's endpoint bounds before discarding half the range.
+      relevance: Shrinks `[left, right]` in `O(log N)` time toward the half that can contain `target` while keeping `<=` bounds accurate on two-element slices.
   guidance: independent
   checks:
     - {type: functionExists, name: search}
@@ -46,15 +53,24 @@ challenge:
   hints:
     - level: 1
       message: >-
-        Keep left/right bounds. Mid = floor((left+right)/2). Compare nums[mid] to target first.
+        Even though `nums` is rotated around an unknown pivot, its values are unique, so splitting at any midpoint guarantees at least one side remains strictly sorted. `search(nums, target)` must return the matching index or `-1`, including on single-element or unrotated inputs.
     - level: 2
       message: >-
-        Detect the sorted half with nums[left] <= nums[mid]. Only then ask if target fits inside that half's range.
+        Use modified binary search in `O(log N)` time by checking `nums[left] <= nums[mid]` to identify which half is ordered. Test whether `target` lies inside that sorted half's inclusive outer bound (`nums[left] <= target` or `target <= nums[right]`) so you never discard the wrong side on two-element slices.
     - level: 3
-      message: >-
-        If target is in the sorted half's inclusive range (careful with mid endpoints), shrink to that half; otherwise take the other.
+      message: |
+        1. Initialize `left = 0`, `right = nums.length - 1`.
+        2. While `left <= right`, compute `mid` and return `mid` if `nums[mid] === target`.
+        3. If `nums[left] <= nums[mid]` (left half sorted):
+           - If `nums[left] <= target && target < nums[mid]`, set `right = mid - 1`; else `left = mid + 1`.
+        4. Else (right half sorted):
+           - If `nums[mid] < target && target <= nums[right]`, set `left = mid + 1`; else `right = mid - 1`.
+        5. Return `-1` if not found.
     - level: 4
       message: |
+        Because `nums` has unique elements and at most one rotation break, either `[left, mid]` or `[mid, right]` is guaranteed to be monotonically increasing at every step. Checking the outer bound of the sorted half tells us deterministically whether `target` sits inside it or in the other half, and `left <= right` handles 1-element arrays and missing targets cleanly. Time complexity is `O(log N)` and space complexity is `O(1)`.
+
+        ```js
         function search(nums, target) {
           let left = 0;
           let right = nums.length - 1;
@@ -72,6 +88,7 @@ challenge:
           }
           return -1;
         }
+        ```
   reward: {xp: 60}
   requiresRun: false
   runtime: &workerRuntime

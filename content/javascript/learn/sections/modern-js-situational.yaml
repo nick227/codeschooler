@@ -24,6 +24,16 @@ lessons:
             return user.address.city;
           }
         skills: [javascript.objects, javascript.defensive_coding]
+        references:
+          - title: "Optional Chaining (`?.`) for Nested Properties"
+            summary: The `?.` operator short-circuits and evaluates to `undefined` instead of throwing a `TypeError` when the left-hand receiver is `null` or `undefined`.
+            relevance: Writing `user?.address?.city` safely yields `undefined` instead of crashing when `user` is `null` or `user.address` is `null`.
+          - title: "Nullish Coalescing (`??`) for Default Fallbacks"
+            summary: The `??` operator returns its right-hand default only when the left-hand side evaluates to `null` or `undefined`.
+            relevance: Combining `user?.address?.city ?? "Unknown City"` returns `"Seattle"` when present and `"Unknown City"` when any segment is missing.
+          - title: "Explicit Truthiness Guard (`&&`) Alternative"
+            summary: Checking `if (user && user.address && user.address.city)` short-circuits before reading deeper properties on a missing object.
+            relevance: Guarding each nested object level explicitly avoids the production `TypeError` if you prefer `if` checks over `?.` and `??`.
         level: 4
         difficultyScore: 75
         tags: [real-world-debug, defensive-coding, bugfix-scenario, debugging]
@@ -46,21 +56,34 @@ lessons:
         hints:
           - level: 1
             message: >-
-              Understand: reading `.city` assumes both `user` and `user.address` exist.
-              Missing values throw at runtime — defend before diving into nested fields.
+              Fix `formatUserAddress(user)` so it returns `user.address.city` when present and `"Unknown
+              City"` when `user` or `user.address` is `null` or `undefined`. Accessing `.city` directly
+              throws a `TypeError` whenever any intermediate object segment is missing.
           - level: 2
             message: >-
-              Approach: use optional chaining (`user?.address?.city`) or explicit null checks,
-              then fall back to `"Unknown City"` when the path is missing.
+              Chain optional chaining (`user?.address?.city`) so JavaScript short-circuits to `undefined`
+              instead of throwing if `user` or `user.address` is nullish, then combine with nullish
+              coalescing (`?? "Unknown City"`) to provide the fallback.
           - level: 3
-            message: 'Implement: `return user?.address?.city ?? "Unknown City";`'
+            message: |
+              Guard both property hops with `?.` and supply the fallback with `??`:
+              ```js
+              function formatUserAddress(user) {
+                return user?.___?.___ ?? "Unknown City";
+              }
+              ```
           - level: 4
             message: |
-              Solution:
+              Optional chaining (`?.`) evaluates to `undefined` without throwing when `user` is `null` or
+              `user.address` is `null`/`undefined`, and nullish coalescing (`??`) substitutes `"Unknown
+              City"` whenever the left-hand expression is `null` or `undefined`. Present cities like
+              `"Seattle"` pass straight through untouched.
 
+              ```js
               function formatUserAddress(user) {
                 return user?.address?.city ?? "Unknown City";
               }
+              ```
         reward:
           xp: 85
         requiresRun: false
