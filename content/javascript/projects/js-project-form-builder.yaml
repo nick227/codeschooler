@@ -3,14 +3,29 @@ revision: 2
 category: engineering.practices
 title: Form Builder
 description: >-
-  Build a signup form generated from a JSON schema: pure validation rules,
-  field-level error messages, an accessible summary, and a schema you extend
-  with a new field without touching the rendering code.
-skills: [javascript.defensive_coding, javascript.error_handling, javascript.objects, javascript.arrays, javascript.strings, javascript.functions, javascript.conditionals, javascript.dom_selection, javascript.dom_events, javascript.modules_boundaries]
+  Build a signup form generated from a JSON schema: pure validation rules, field-level error
+  messages, an accessible summary, and a schema you extend with a new field without touching the
+  rendering code.
+skills:
+  - javascript.defensive_coding
+  - javascript.error_handling
+  - javascript.objects
+  - javascript.arrays
+  - javascript.strings
+  - javascript.functions
+  - javascript.conditionals
+  - javascript.dom_selection
+  - javascript.dom_events
+  - javascript.modules_boundaries
 application:
   kind: application
   difficulty: easy
-  technologies: [html, css, javascript, json, modules]
+  technologies:
+    - html
+    - css
+    - javascript
+    - json
+    - modules
   buildSummary: A schema-driven signup form with validation, field errors, and a submitted summary.
   outcomes:
     - The form's fields come from data/signup.json, not hard-coded HTML.
@@ -21,29 +36,36 @@ application:
   entry:
     html: /index.html
     js: /js/main.js
-    css: [/styles.css]
+    css:
+      - /styles.css
   runtime:
     network: false
     storage: false
     timers: false
     dom: true
     virtualApi: false
-  defaultOpen: [/js/validators.js, /data/signup.json, /js/renderForm.js, /js/main.js]
+  defaultOpen:
+    - /js/validators.js
+    - /data/signup.json
+    - /js/renderForm.js
+    - /js/main.js
 milestones:
   - id: js-project-form-builder-validate-email
     revision: 2
     title: Validate Email
     summary: Decide whether a string looks like an email address.
-    focusPaths: [/js/validators.js]
+    focusPaths:
+      - /js/validators.js
     evaluate: /__checks__/rules.js
     requirements:
-      - validateEmail(value) returns { ok true } for text with exactly one "@" and text on both sides.
+      - >-
+        validateEmail(value) returns { ok true } for text with exactly one "@" and text on both
+        sides.
       - Anything else, including non-strings, returns { ok false, error "invalid-email" }.
     solutionNotes: >-
-      Splitting on "@" turns the rule into counting: exactly two parts means
-      exactly one "@", and both parts must be non-empty. The typeof guard
-      returns early for missing values so split never runs on undefined. Real
-      email validation is famously hard; this rule catches typos without
+      Splitting on "@" turns the rule into counting: exactly two parts means exactly one "@", and
+      both parts must be non-empty. The typeof guard returns early for missing values so split never
+      runs on undefined. Real email validation is famously hard; this rule catches typos without
       rejecting unusual but valid addresses.
     challenge:
       id: js-project-form-email-001
@@ -51,149 +73,301 @@ milestones:
       language: javascript
       title: Validate Email
       instruction: >-
-        The preview already shows a form built from `data/signup.json` by
-        `js/renderForm.js` — read that file to see how. Now open
-        `js/validators.js` and complete `validateEmail(value)`: return
-        `{ ok: true }` when the value is a string with exactly one `@` and
-        text on both sides, otherwise `{ ok: false, error: "invalid-email" }`.
-      skills: [javascript.strings, javascript.conditionals, javascript.defensive_coding]
+        The preview already shows a form built from `data/signup.json` by `js/renderForm.js` — read
+        that file to see how. Now open `js/validators.js` and complete `validateEmail(value)`:
+        return `{ ok: true }` when the value is a string with exactly one `@` and text on both
+        sides, otherwise `{ ok: false, error: "invalid-email" }`.
+
+
+        Why this design: Isolating field-level rules like email validation into small pure functions
+        makes them easy to test and reuse across any schema.
+      skills:
+        - javascript.strings
+        - javascript.conditionals
+        - javascript.defensive_coding
       guidance: supported
       checks:
-        - {type: functionReturns, name: validateEmail, args: [ada@example.com], value: {ok: true}, label: ada@example.com is valid}
-        - {type: functionReturns, name: validateEmail, args: [nope], value: {ok: false, error: invalid-email}, label: Text without @ is invalid}
-        - {type: functionReturns, name: validateEmail, args: ["@x"], value: {ok: false, error: invalid-email}, label: A missing name before @ is invalid}
-        - {type: functionReturns, name: validateEmail, args: ["a@"], value: {ok: false, error: invalid-email}, label: A missing domain after @ is invalid}
-        - {type: functionReturns, name: validateEmail, args: ["a@b@c"], value: {ok: false, error: invalid-email}, label: Two @ signs are invalid}
+        - type: functionReturns
+          name: validateEmail
+          args:
+            - ada@example.com
+          value:
+            ok: true
+          label: ada@example.com is valid
+        - type: functionReturns
+          name: validateEmail
+          args:
+            - nope
+          value:
+            ok: false
+            error: invalid-email
+          label: Text without @ is invalid
+        - type: functionReturns
+          name: validateEmail
+          args:
+            - '@x'
+          value:
+            ok: false
+            error: invalid-email
+          label: A missing name before @ is invalid
+        - type: functionReturns
+          name: validateEmail
+          args:
+            - a@
+          value:
+            ok: false
+            error: invalid-email
+          label: A missing domain after @ is invalid
+        - type: functionReturns
+          name: validateEmail
+          args:
+            - a@b@c
+          value:
+            ok: false
+            error: invalid-email
+          label: Two @ signs are invalid
       hints:
         - level: 1
           message: >-
-            Understand: the rule has two parts — exactly one `@`, and something
-            on each side of it. Values that are not strings are invalid too.
+            Understand: the rule has two parts — exactly one `@`, and something on each side of it.
+            Values that are not strings are invalid too.
         - level: 2
           message: >-
-            Approach: `value.split('@')` returns the pieces around each `@`.
-            One `@` means two pieces; check that neither piece is empty.
+            Approach: `value.split('@')` returns the pieces around each `@`. One `@` means two
+            pieces; check that neither piece is empty.
         - level: 3
           message: >-
-            Implement: guard with `typeof value !== 'string'`, then
-            `const parts = value.split('@');` and return the error when
-            `parts.length !== 2 || parts[0] === '' || parts[1] === ''`.
-      reward: {xp: 25}
-      runtime: &workerRuntime
+            Implement: guard with `typeof value !== 'string'`, then `const parts =
+            value.split('@');` and return the error when `parts.length !== 2 || parts[0] === '' ||
+            parts[1] === ''`.
+      reward:
+        xp: 25
+      runtime:
         environment: worker
         timeoutMs: 2000
         maxOutputBytes: 16384
-        capabilities: {network: false, storage: false, timers: false, dom: false}
-
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: false
   - id: js-project-form-builder-validate-form
     revision: 2
     title: Validate Any Schema
     summary: Validate each field according to the schema that describes it.
-    focusPaths: [/js/validators.js, /data/signup.json]
+    focusPaths:
+      - /js/validators.js
+      - /data/signup.json
     evaluate: /__checks__/rules.js
     requirements:
-      - validateField(field, value) returns null for a valid value, "required" for a blank required field, and "invalid-email" for a non-blank email field that fails validateEmail.
+      - >-
+        validateField(field, value) returns null for a valid value, "required" for a blank required
+        field, and "invalid-email" for a non-blank email field that fails validateEmail.
       - Blank optional fields are valid.
-      - validateForm(schema, values) returns { ok true } or { ok false, errors } with one code per failing field.
+      - >-
+        validateForm(schema, values) returns { ok true } or { ok false, errors } with one code per
+        failing field.
     solutionNotes: >-
-      validateField reads the field description rather than its name, so the
-      same code validates any schema. Trimming first means whitespace-only
-      input counts as blank. Checking "blank" before the email rule gives an
-      empty required email the clearer "required" message, and lets optional
-      fields stay empty. validateForm only collects results; building errors
-      in schema order keeps messages predictable.
+      validateField reads the field description rather than its name, so the same code validates any
+      schema. Trimming first means whitespace-only input counts as blank. Checking "blank" before
+      the email rule gives an empty required email the clearer "required" message, and lets optional
+      fields stay empty. validateForm only collects results; building errors in schema order keeps
+      messages predictable.
     challenge:
       id: js-project-form-validate-002
       revision: 2
       language: javascript
       title: Validate Any Schema
       instruction: >-
-        In `js/validators.js`, complete `validateField(field, value)` and
-        `validateForm(schema, values)`. Each field object comes from the
-        schema (look at `data/signup.json`). Rules: blank after trimming is
-        `"required"` only when `field.required` is true; a non-blank email
-        field that fails `validateEmail` is `"invalid-email"`; otherwise
-        return `null`. `validateForm` returns `{ ok: true }` or
-        `{ ok: false, errors: { name: code } }`.
-      skills: [javascript.objects, javascript.arrays, javascript.conditionals, javascript.functions]
+        In `js/validators.js`, complete `validateField(field, value)` and `validateForm(schema,
+        values)`. Each field object comes from the schema (look at `data/signup.json`). Rules: blank
+        after trimming is `"required"` only when `field.required` is true; a non-blank email field
+        that fails `validateEmail` is `"invalid-email"`; otherwise return `null`. `validateForm`
+        returns `{ ok: true }` or `{ ok: false, errors: { name: code } }`.
+
+
+        Why this design: Validating every field in a schema in one pass gives users complete
+        feedback at once instead of surfacing one error per submit.
+      skills:
+        - javascript.objects
+        - javascript.arrays
+        - javascript.conditionals
+        - javascript.functions
       guidance: supported
       checks:
-        - {type: functionReturns, name: validateField, args: [{name: name, type: text, required: true}, "   "], value: required, label: A blank required field is "required"}
-        - {type: functionReturns, name: validateField, args: [{name: nickname, type: text}, ""], value: null, label: A blank optional field is valid}
-        - {type: functionReturns, name: validateField, args: [{name: email, type: email, required: true}, bad], value: invalid-email, label: A bad email is "invalid-email"}
-        - {type: functionReturns, name: validateBasic, args: [{name: Ada, email: ada@example.com}], value: {ok: true}, label: A complete form is valid}
-        - {type: functionReturns, name: validateBasic, args: [{name: "", email: bad}], value: {ok: false, errors: {name: required, email: invalid-email}}, label: Every failing field is reported}
+        - type: functionReturns
+          name: validateField
+          args:
+            - name: name
+              type: text
+              required: true
+            - '   '
+          value: required
+          label: A blank required field is "required"
+        - type: functionReturns
+          name: validateField
+          args:
+            - name: nickname
+              type: text
+            - ''
+          value: null
+          label: A blank optional field is valid
+        - type: functionReturns
+          name: validateField
+          args:
+            - name: email
+              type: email
+              required: true
+            - bad
+          value: invalid-email
+          label: A bad email is "invalid-email"
+        - type: functionReturns
+          name: validateBasic
+          args:
+            - name: Ada
+              email: ada@example.com
+          value:
+            ok: true
+          label: A complete form is valid
+        - type: functionReturns
+          name: validateBasic
+          args:
+            - name: ''
+              email: bad
+          value:
+            ok: false
+            errors:
+              name: required
+              email: invalid-email
+          label: Every failing field is reported
       hints:
         - level: 1
           message: >-
             Understand: a schema field like `{ "name": "email", "type": "email", "required": true }`
-            describes the rules. validateField looks at that description and
-            the value; validateForm just runs it for every field.
+            describes the rules. validateField looks at that description and the value; validateForm
+            just runs it for every field.
         - level: 2
           message: >-
-            Approach: trim the value first. If it is empty, return `'required'`
-            when the field is required and `null` otherwise. Only then apply the
-            email rule. In validateForm, loop over `schema.fields` and collect
-            non-null codes into an `errors` object.
+            Approach: trim the value first. If it is empty, return `'required'` when the field is
+            required and `null` otherwise. Only then apply the email rule. In validateForm, loop
+            over `schema.fields` and collect non-null codes into an `errors` object.
         - level: 3
-          message: |-
+          message: >-
             Implement:
-            ```js
-            const code = validateField(field, values[field.name]);
-            if (code) errors[field.name] = code;
-            ```
-            and finally `return Object.keys(errors).length === 0 ? { ok: true } : { ok: false, errors };`.
-      reward: {xp: 35}
-      runtime: *workerRuntime
 
+            ```js
+
+            const code = validateField(field, values[field.name]);
+
+            if (code) errors[field.name] = code;
+
+            ```
+
+            and finally `return Object.keys(errors).length === 0 ? { ok: true } : { ok: false,
+            errors };`.
+      reward:
+        xp: 35
+      runtime:
+        environment: worker
+        timeoutMs: 2000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: false
   - id: js-project-form-builder-feedback
     revision: 2
     title: Show Form Feedback
     summary: Show field errors and a summary when the form is submitted.
-    focusPaths: [/js/feedback.js, /js/main.js]
+    focusPaths:
+      - /js/feedback.js
+      - /js/main.js
     evaluate: /__checks__/app.js
     requirements:
       - Submitting validates the current values and never reloads the page.
-      - Each failing field shows its message under the input and marks the input aria-invalid="true".
-      - The summary reads "Please fix ..." with the failing labels, or "Thanks — your account is ready." when valid.
+      - >-
+        Each failing field shows its message under the input and marks the input
+        aria-invalid="true".
+      - >-
+        The summary reads "Please fix ..." with the failing labels, or "Thanks — your account is
+        ready." when valid.
       - Fixing the fields and submitting again clears the old errors.
     solutionNotes: >-
-      main.js connects the pieces in order: read values, validate, then show
-      the result twice — next to each field and as a summary. showFieldErrors
-      visits every schema field, not just the failing ones, so errors from a
-      previous submit are cleared. aria-invalid lets screen readers announce
-      which inputs need attention, and the role="status" summary is read out
-      automatically.
+      main.js connects the pieces in order: read values, validate, then show the result twice — next
+      to each field and as a summary. showFieldErrors visits every schema field, not just the
+      failing ones, so errors from a previous submit are cleared. aria-invalid lets screen readers
+      announce which inputs need attention, and the role="status" summary is read out automatically.
     challenge:
       id: js-project-form-feedback-003
       revision: 2
       language: javascript
       title: Show Form Feedback
       instruction: >-
-        In `js/main.js`, handle submit: read the values with `readValues`,
-        validate them with `validateForm`, then call `showFieldErrors` and
-        `renderSummary`. Complete both functions in `js/feedback.js` using the
-        ids `renderForm` creates (`#field-<name>` and `#<name>-error`). Submit
-        the form in the preview to see it work.
-      skills: [javascript.dom_selection, javascript.dom_events, javascript.objects, javascript.strings]
+        In `js/main.js`, handle submit: read the values with `readValues`, validate them with
+        `validateForm`, then call `showFieldErrors` and `renderSummary`. Complete both functions in
+        `js/feedback.js` using the ids `renderForm` creates (`#field-<name>` and `#<name>-error`).
+        Submit the form in the preview to see it work.
+
+
+        Why this design: Associating error messages directly with each field and a form summary
+        makes validation accessible and clear.
+      skills:
+        - javascript.dom_selection
+        - javascript.dom_events
+        - javascript.objects
+        - javascript.strings
       guidance: supported
       checks:
-        - {type: functionReturns, name: submitEmpty, args: [], value: {summary: "Please fix: Name, Email", errors: {name: This field is required., email: This field is required.}, invalid: [name, email]}, label: Submitting an empty form explains both fields}
-        - {type: functionReturns, name: badEmailOnly, args: [], value: {summary: "Please fix: Email", errors: {email: Enter an email like name@example.com.}, invalid: [email]}, label: Only the bad field is marked}
-        - {type: functionReturns, name: validSubmission, args: [], value: {summary: Thanks — your account is ready., errors: {}, invalid: []}, label: A valid form shows the success summary}
-        - {type: functionReturns, name: fixingClearsErrors, args: [], value: {summary: Thanks — your account is ready., errors: {}, invalid: []}, label: Fixing the form clears the old errors}
+        - type: functionReturns
+          name: submitEmpty
+          args: []
+          value:
+            summary: 'Please fix: Name, Email'
+            errors:
+              name: This field is required.
+              email: This field is required.
+            invalid:
+              - name
+              - email
+          label: Submitting an empty form explains both fields
+        - type: functionReturns
+          name: badEmailOnly
+          args: []
+          value:
+            summary: 'Please fix: Email'
+            errors:
+              email: Enter an email like name@example.com.
+            invalid:
+              - email
+          label: Only the bad field is marked
+        - type: functionReturns
+          name: validSubmission
+          args: []
+          value:
+            summary: Thanks — your account is ready.
+            errors: {}
+            invalid: []
+          label: A valid form shows the success summary
+        - type: functionReturns
+          name: fixingClearsErrors
+          args: []
+          value:
+            summary: Thanks — your account is ready.
+            errors: {}
+            invalid: []
+          label: Fixing the form clears the old errors
       hints:
         - level: 1
           message: >-
-            Understand: the submit handler is the conductor — it reads,
-            validates, and then asks feedback.js to show the result. feedback.js
-            never decides what is valid.
+            Understand: the submit handler is the conductor — it reads, validates, and then asks
+            feedback.js to show the result. feedback.js never decides what is valid.
         - level: 2
           message: >-
             Approach: in showFieldErrors, loop over `schema.fields` and look up
-            `errors[field.name]`. Set the error element's text and `hidden`, and
-            add or remove `aria-invalid` on the input. In renderSummary, unhide
-            the element and build the text from the failing fields' labels.
+            `errors[field.name]`. Set the error element's text and `hidden`, and add or remove
+            `aria-invalid` on the input. In renderSummary, unhide the element and build the text
+            from the failing fields' labels.
         - level: 3
           message: |-
             Implement in main.js:
@@ -203,19 +377,26 @@ milestones:
             showFieldErrors(form, formSchema, result.ok ? {} : result.errors);
             renderSummary(feedback, formSchema, result);
             ```
-      reward: {xp: 40}
-      runtime: &domRuntime
+      reward:
+        xp: 40
+      runtime:
         environment: dom
         timeoutMs: 3000
         maxOutputBytes: 16384
-        capabilities: {network: false, storage: false, timers: false, dom: true}
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: true
     fixtures:
       rejected:
         - name: errors are never cleared
           files:
             - path: /js/feedback.js
-              content: |
-                export const MESSAGES = { required: 'This field is required.', 'invalid-email': 'Enter an email like name@example.com.', 'too-short': 'This is too short.' };
+              content: >
+                export const MESSAGES = { required: 'This field is required.', 'invalid-email':
+                'Enter an email like name@example.com.', 'too-short': 'This is too short.' };
+
                 export function showFieldErrors(form, schema, errors) {
                   for (const [name, code] of Object.entries(errors)) {
                     const error = form.querySelector(`#${name}-error`);
@@ -224,69 +405,144 @@ milestones:
                     form.querySelector(`#field-${name}`).setAttribute('aria-invalid', 'true');
                   }
                 }
+
                 export function renderSummary(feedback, schema, result) {
                   feedback.hidden = false;
                   feedback.textContent = result.ok ? 'Thanks — your account is ready.' : 'Please fix: ' + schema.fields.filter((f) => result.errors[f.name]).map((f) => f.label).join(', ');
                 }
-                export function renderSubmitted() {}
 
+                export function renderSubmitted() {}
   - id: js-project-form-builder-schema
     revision: 1
     title: Extend the Schema
     summary: Add a password field in JSON and show what was submitted.
-    focusPaths: [/data/signup.json, /js/validators.js, /js/feedback.js, /js/main.js]
+    focusPaths:
+      - /data/signup.json
+      - /js/validators.js
+      - /js/feedback.js
+      - /js/main.js
     evaluate: /__checks__/app.js
     requirements:
-      - data/signup.json gains a third field - name "password", label "Password", type "password", required, minLength 8.
-      - validateField returns "too-short" when a field has minLength and the trimmed value is shorter.
-      - A valid submit shows #submitted listing "Label value" for each field, with the password shown as ••••••••.
-      - An invalid submit hides #submitted again.
+      - >-
+        data/signup.json gains a third field - name "password", label "Password", type "password",
+        required, minLength 8.
+      - >-
+        validateField returns "too-short" when a field has minLength and the trimmed value is
+        shorter.
+      - A valid submit shows
+      - An invalid submit hides
     solutionNotes: >-
-      The form grows without touching renderForm.js: the schema is data, and
-      the renderer and validator already loop over whatever fields it lists.
-      minLength is a new optional rule, so validateField only applies it when
-      the field defines it. renderSubmitted never prints the real password;
-      masking by type keeps that true for any future password field.
+      The form grows without touching renderForm.js: the schema is data, and the renderer and
+      validator already loop over whatever fields it lists. minLength is a new optional rule, so
+      validateField only applies it when the field defines it. renderSubmitted never prints the real
+      password; masking by type keeps that true for any future password field.
     challenge:
       id: js-project-form-schema-004
       revision: 1
       language: javascript
       title: Extend the Schema
       instruction: >-
-        Add a password field to `data/signup.json` (`name` "password", `label`
-        "Password", `type` "password", `required` true, `minLength` 8) and
-        watch the preview grow a new input. Teach `validateField` the
-        `minLength` rule (`"too-short"`), complete `renderSubmitted` in
-        `js/feedback.js`, and call it from `main.js` after a valid submit
-        (hide `#submitted` after an invalid one).
-      skills: [javascript.objects, javascript.arrays, javascript.strings, javascript.dom_selection, javascript.modules_boundaries]
+        Add a password field to `data/signup.json` (`name` "password", `label` "Password", `type`
+        "password", `required` true, `minLength` 8) and watch the preview grow a new input. Teach
+        `validateField` the `minLength` rule (`"too-short"`), complete `renderSubmitted` in
+        `js/feedback.js`, and call it from `main.js` after a valid submit (hide `#submitted` after
+        an invalid one).
+
+
+        Why this design: Driving new fields from JSON schema instead of hardcoded DOM lets forms
+        evolve cleanly without rewriting validation or rendering logic.
+      skills:
+        - javascript.objects
+        - javascript.arrays
+        - javascript.strings
+        - javascript.dom_selection
+        - javascript.modules_boundaries
       guidance: independent
       checks:
-        - {type: functionReturns, name: schemaFieldNames, args: [], value: [name, email, password], label: "signup.json lists name, email and password"}
-        - {type: functionReturns, name: passwordInputType, args: [], value: password, label: The password input hides what you type}
-        - {type: functionReturns, name: validateField, args: [{name: password, type: password, required: true, minLength: 8}, short], value: too-short, label: A short password is "too-short"}
-        - {type: functionReturns, name: shortPassword, args: [], value: {password: This is too short.}, label: The form explains a short password}
-        - {type: functionReturns, name: submittedValues, args: [], value: {visible: true, items: ["Name: Ada", "Email: ada@example.com", "Password: ••••••••"]}, label: A valid submit lists the values with the password masked}
-        - {type: functionReturns, name: invalidHidesSubmitted, args: [], value: true, label: An invalid submit hides the submitted values}
-        - {type: functionReturns, name: badEmailOnly, args: [], value: {summary: "Please fix: Email", errors: {email: Enter an email like name@example.com.}, invalid: [email]}, label: Field errors still work}
+        - type: functionReturns
+          name: schemaFieldNames
+          args: []
+          value:
+            - name
+            - email
+            - password
+          label: signup.json lists name, email and password
+        - type: functionReturns
+          name: passwordInputType
+          args: []
+          value: password
+          label: The password input hides what you type
+        - type: functionReturns
+          name: validateField
+          args:
+            - name: password
+              type: password
+              required: true
+              minLength: 8
+            - short
+          value: too-short
+          label: A short password is "too-short"
+        - type: functionReturns
+          name: shortPassword
+          args: []
+          value:
+            password: This is too short.
+          label: The form explains a short password
+        - type: functionReturns
+          name: submittedValues
+          args: []
+          value:
+            visible: true
+            items:
+              - 'Name: Ada'
+              - 'Email: ada@example.com'
+              - 'Password: ••••••••'
+          label: A valid submit lists the values with the password masked
+        - type: functionReturns
+          name: invalidHidesSubmitted
+          args: []
+          value: true
+          label: An invalid submit hides the submitted values
+        - type: functionReturns
+          name: badEmailOnly
+          args: []
+          value:
+            summary: 'Please fix: Email'
+            errors:
+              email: Enter an email like name@example.com.
+            invalid:
+              - email
+          label: Field errors still work
       hints:
         - level: 1
           message: >-
-            Understand: because renderForm and validateForm loop over the
-            schema, a new field is mostly a data change. Only the new rule
-            (minLength) and the submitted list need code.
+            Understand: because renderForm and validateForm loop over the schema, a new field is
+            mostly a data change. Only the new rule (minLength) and the submitted list need code.
         - level: 2
           message: >-
-            Approach: add the field object to the `fields` array in the JSON
-            (watch for the comma between objects). In validateField, check
-            `typeof field.minLength === 'number'` after the blank check. In
-            renderSubmitted, build one `<li>` per schema field.
+            Approach: add the field object to the `fields` array in the JSON (watch for the comma
+            between objects). In validateField, check `typeof field.minLength === 'number'` after
+            the blank check. In renderSubmitted, build one `<li>` per schema field.
         - level: 3
-          message: |-
-            Implement: `if (typeof field.minLength === 'number' && text.length < field.minLength) return 'too-short';` — and in main.js
+          message: >-
+            Implement: `if (typeof field.minLength === 'number' && text.length < field.minLength)
+            return 'too-short';` — and in main.js
+
             ```js
+
             if (result.ok) renderSubmitted(submitted, formSchema, values);
+
             else submitted.hidden = true;
+
             ```
-      reward: {xp: 45}
-      runtime: *domRuntime
+      reward:
+        xp: 45
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: true

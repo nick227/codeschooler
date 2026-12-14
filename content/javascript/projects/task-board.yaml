@@ -3,14 +3,32 @@ revision: 2
 category: engineering.architecture
 title: Task Board
 description: >-
-  Build a three-column task board around a small store: one module owns the
-  state and notifies subscribers, pure rules add and move tasks, a view module
-  renders the columns, and a persistence module remembers the board.
-skills: [javascript.state_management, javascript.array_methods, javascript.error_handling, javascript.defensive_coding, javascript.arrays, javascript.objects, javascript.functions, javascript.strings, javascript.closures, javascript.conditionals, javascript.dom_events, javascript.dom_selection, javascript.modules_boundaries]
+  Build a three-column task board around a small store: one module owns the state and notifies
+  subscribers, pure rules add and move tasks, a view module renders the columns, and a persistence
+  module remembers the board.
+skills:
+  - javascript.state_management
+  - javascript.array_methods
+  - javascript.error_handling
+  - javascript.defensive_coding
+  - javascript.arrays
+  - javascript.objects
+  - javascript.functions
+  - javascript.strings
+  - javascript.closures
+  - javascript.conditionals
+  - javascript.dom_events
+  - javascript.dom_selection
+  - javascript.modules_boundaries
 application:
   kind: application
   difficulty: medium
-  technologies: [html, css, javascript, modules, local storage]
+  technologies:
+    - html
+    - css
+    - javascript
+    - modules
+    - local storage
   buildSummary: A to-do / in-progress / done board with a subscribable store and saved state.
   outcomes:
     - One store owns the tasks; the page re-renders whenever it changes.
@@ -21,127 +39,206 @@ application:
   entry:
     html: /index.html
     js: /js/main.js
-    css: [/styles.css]
+    css:
+      - /styles.css
   runtime:
     network: false
     storage: local
     timers: false
     dom: true
     virtualApi: false
-  defaultOpen: [/js/store.js, /js/main.js, /js/tasks.js, /js/cards.js]
+  defaultOpen:
+    - /js/store.js
+    - /js/main.js
+    - /js/tasks.js
+    - /js/cards.js
 milestones:
   - id: js-project-task-board-store
     revision: 2
     title: Task Store
     summary: Own the task list and notify subscribers when it changes.
-    focusPaths: [/js/store.js]
+    focusPaths:
+      - /js/store.js
     evaluate: /__checks__/rules.js
     requirements:
       - get() returns the current tasks, starting with the initial array.
       - set(next) replaces the tasks and calls every subscriber with the new array.
       - subscribe(listener) returns a function that stops future notifications.
     solutionNotes: >-
-      The store is a closure: `tasks` and `listeners` live inside
-      createTaskStore and only the three returned functions can reach them.
-      A Set makes unsubscribing a single delete. Notifying after the
-      assignment guarantees listeners always see the new state, which is what
-      lets main.js re-render from one place.
+      The store is a closure: `tasks` and `listeners` live inside createTaskStore and only the three
+      returned functions can reach them. A Set makes unsubscribing a single delete. Notifying after
+      the assignment guarantees listeners always see the new state, which is what lets main.js
+      re-render from one place.
     challenge:
       id: js-project-task-store-001
       revision: 2
       language: javascript
       title: Task Store
       instruction: >-
-        Open `js/store.js` and complete `createTaskStore(initial)`. Keep the
-        current tasks and a `Set` of listeners in variables. `get()` returns
-        the tasks, `set(next)` replaces them and calls every listener with the
-        new array, and `subscribe(listener)` returns a function that removes
-        that listener.
-      skills: [javascript.closures, javascript.state_management, javascript.functions]
+        Open `js/store.js` and complete `createTaskStore(initial)`. Keep the current tasks and a
+        `Set` of listeners in variables. `get()` returns the tasks, `set(next)` replaces them and
+        calls every listener with the new array, and `subscribe(listener)` returns a function that
+        removes that listener.
+
+
+        Why this design: A lightweight pub/sub store decouples state updates from UI listeners so
+        multiple parts of the board can react without tight coupling.
+      skills:
+        - javascript.closures
+        - javascript.state_management
+        - javascript.functions
       guidance: supported
       checks:
-        - {type: functionReturns, name: storeRoundTrip, args: [], value: {before: 1, after: [2, 3]}, label: set replaces what get returns}
-        - {type: functionReturns, name: storeNotifies, args: [], value: [1, 10], label: Every subscriber hears about a change}
-        - {type: functionReturns, name: unsubscribeStops, args: [], value: 1, label: Unsubscribing stops notifications}
+        - type: functionReturns
+          name: storeRoundTrip
+          args: []
+          value:
+            before: 1
+            after:
+              - 2
+              - 3
+          label: set replaces what get returns
+        - type: functionReturns
+          name: storeNotifies
+          args: []
+          value:
+            - 1
+            - 10
+          label: Every subscriber hears about a change
+        - type: functionReturns
+          name: unsubscribeStops
+          args: []
+          value: 1
+          label: Unsubscribing stops notifications
       hints:
         - level: 1
           message: >-
-            Understand: a store is one variable plus a list of people to tell
-            when it changes. The returned object is the only way in.
+            Understand: a store is one variable plus a list of people to tell when it changes. The
+            returned object is the only way in.
         - level: 2
-          message: |-
+          message: >-
             Approach:
+
             ```js
+
             let tasks = initial;
+
             const listeners = new Set();
+
             ```
-            In set, assign first and then loop over the listeners. subscribe adds to the Set and returns `() => listeners.delete(listener)`.
+
+            In set, assign first and then loop over the listeners. subscribe adds to the Set and
+            returns `() => listeners.delete(listener)`.
         - level: 3
           message: >-
-            Implement: `set(next) { tasks = next; for (const listener of listeners) listener(tasks); }`
-            and `get: () => tasks`.
-      reward: {xp: 30}
-      runtime: &workerRuntime
+            Implement: `set(next) { tasks = next; for (const listener of listeners) listener(tasks);
+            }` and `get: () => tasks`.
+      reward:
+        xp: 30
+      runtime:
         environment: worker
         timeoutMs: 2000
         maxOutputBytes: 16384
-        capabilities: {network: false, storage: false, timers: false, dom: false}
-
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: false
   - id: js-project-task-board-filter
     revision: 2
     title: Tasks by Status
     summary: Pick a column's tasks and know which column comes next.
-    focusPaths: [/js/tasks.js]
+    focusPaths:
+      - /js/tasks.js
     evaluate: /__checks__/rules.js
     requirements:
       - tasksByStatus(tasks, status) returns the tasks with that status, in order.
       - nextStatus moves todo → doing → done; done stays done.
     solutionNotes: >-
-      Keeping the column order in one STATUSES array means nextStatus never
-      hard-codes pairs: it looks up the current position and takes the next
-      one, clamped at the last column. Unknown statuses are returned unchanged
-      rather than guessed.
+      Keeping the column order in one STATUSES array means nextStatus never hard-codes pairs: it
+      looks up the current position and takes the next one, clamped at the last column. Unknown
+      statuses are returned unchanged rather than guessed.
     challenge:
       id: js-project-task-filter-002
       revision: 2
       language: javascript
       title: Tasks by Status
       instruction: >-
-        In `js/tasks.js`, complete `tasksByStatus(tasks, status)` and
-        `nextStatus(status)`. Use the `STATUSES` array for the column order so
-        `todo` becomes `doing`, `doing` becomes `done`, and `done` stays
-        `done`.
-      skills: [javascript.arrays, javascript.array_methods, javascript.conditionals]
+        In `js/tasks.js`, complete `tasksByStatus(tasks, status)` and `nextStatus(status)`. Use the
+        `STATUSES` array for the column order so `todo` becomes `doing`, `doing` becomes `done`, and
+        `done` stays `done`.
+
+
+        Why this design: Deriving column lists from a single task array and an ordered `STATUSES`
+        list avoids out-of-sync duplicate arrays per column.
+      skills:
+        - javascript.arrays
+        - javascript.array_methods
+        - javascript.conditionals
       guidance: supported
       checks:
-        - {type: functionReturns, name: idsWithStatus, args: [doing], value: [2, 4], label: The doing column has tasks 2 and 4}
-        - {type: functionReturns, name: idsWithStatus, args: [done], value: [], label: An empty column has no tasks}
-        - {type: functionReturns, name: nextStatus, args: [todo], value: doing, label: To do moves to In progress}
-        - {type: functionReturns, name: nextStatus, args: [doing], value: done, label: In progress moves to Done}
-        - {type: functionReturns, name: nextStatus, args: [done], value: done, label: Done stays done}
+        - type: functionReturns
+          name: idsWithStatus
+          args:
+            - doing
+          value:
+            - 2
+            - 4
+          label: The doing column has tasks 2 and 4
+        - type: functionReturns
+          name: idsWithStatus
+          args:
+            - done
+          value: []
+          label: An empty column has no tasks
+        - type: functionReturns
+          name: nextStatus
+          args:
+            - todo
+          value: doing
+          label: To do moves to In progress
+        - type: functionReturns
+          name: nextStatus
+          args:
+            - doing
+          value: done
+          label: In progress moves to Done
+        - type: functionReturns
+          name: nextStatus
+          args:
+            - done
+          value: done
+          label: Done stays done
       hints:
         - level: 1
           message: >-
-            Understand: columns are just statuses. A column shows the tasks
-            whose status matches; moving a card means taking the next status
-            in the list.
+            Understand: columns are just statuses. A column shows the tasks whose status matches;
+            moving a card means taking the next status in the list.
         - level: 2
           message: >-
-            Approach: `filter` by status. For nextStatus, find
-            `STATUSES.indexOf(status)` and return the item after it, but never
-            past the end of the array.
+            Approach: `filter` by status. For nextStatus, find `STATUSES.indexOf(status)` and return
+            the item after it, but never past the end of the array.
         - level: 3
           message: >-
-            Implement: `return STATUSES[Math.min(index + 1, STATUSES.length - 1)];`
-            after returning early when the index is -1.
-      reward: {xp: 30}
-      runtime: *workerRuntime
-
+            Implement: `return STATUSES[Math.min(index + 1, STATUSES.length - 1)];` after returning
+            early when the index is -1.
+      reward:
+        xp: 30
+      runtime:
+        environment: worker
+        timeoutMs: 2000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: false
   - id: js-project-task-board-labels
     revision: 2
     title: Render the Board
     summary: Draw every column from the current tasks.
-    focusPaths: [/js/cards.js]
+    focusPaths:
+      - /js/cards.js
     evaluate: /__checks__/app.js
     requirements:
       - cardLabel(task) returns "#id title".
@@ -149,181 +246,379 @@ milestones:
       - Each column's .count shows how many cards it has.
       - Rendering again replaces the old cards.
     solutionNotes: >-
-      renderBoard reads the columns from the HTML (data-status) instead of
-      hard-coding them, so the markup decides the layout and the code fills
-      it. Each column is rebuilt with replaceChildren on every change — simple
-      and always correct for a board this size. createCard already hides the
-      Move button on done cards.
+      renderBoard reads the columns from the HTML (data-status) instead of hard-coding them, so the
+      markup decides the layout and the code fills it. Each column is rebuilt with replaceChildren
+      on every change — simple and always correct for a board this size. createCard already hides
+      the Move button on done cards.
     challenge:
       id: js-project-task-labels-003
       revision: 2
       language: javascript
       title: Render the Board
       instruction: >-
-        In `js/cards.js`, complete `cardLabel(task)` (for example `#3 Set up the repo`)
-        and `renderBoard(board, tasks)`: for each `section[data-status]`,
-        replace its `.cards` list with `createCard` for every task in that
-        status and set its `.count`. The preview fills in as soon as it works.
-      skills: [javascript.dom_selection, javascript.arrays, javascript.strings]
+        In `js/cards.js`, complete `cardLabel(task)` (for example `#3 Set up the repo`) and
+        `renderBoard(board, tasks)`: for each `section[data-status]`, replace its `.cards` list with
+        `createCard` for every task in that status and set its `.count`. The preview fills in as
+        soon as it works.
+
+
+        Why this design: Re-rendering each column from current store state guarantees card counts
+        and column contents always match.
+      skills:
+        - javascript.dom_selection
+        - javascript.arrays
+        - javascript.strings
       guidance: supported
       checks:
-        - {type: functionReturns, name: cardLabel, args: [{id: 3, title: Set up the repo, status: done}], value: "#3 Set up the repo", label: Cards are labelled with id and title}
-        - {type: functionReturns, name: boardOnLoad, args: [], value: {todo: {cards: ["#1 Plan the sprint"], count: "1"}, doing: {cards: ["#2 Design the board"], count: "1"}, done: {cards: ["#3 Set up the repo"], count: "1"}}, label: Each column shows its tasks and count}
-        - {type: functionReturns, name: doneCardsHaveNoMove, args: [], value: {done: 0, todo: 1}, label: Done cards have no Move button}
-        - {type: functionReturns, name: renderReplaces, args: [], value: {todo: {cards: [], count: "0"}, doing: {cards: ["#9 Only"], count: "1"}, done: {cards: [], count: "0"}}, label: Rendering again replaces old cards}
+        - type: functionReturns
+          name: cardLabel
+          args:
+            - id: 3
+              title: Set up the repo
+              status: done
+          value: '#3 Set up the repo'
+          label: Cards are labelled with id and title
+        - type: functionReturns
+          name: boardOnLoad
+          args: []
+          value:
+            todo:
+              cards:
+                - '#1 Plan the sprint'
+              count: '1'
+            doing:
+              cards:
+                - '#2 Design the board'
+              count: '1'
+            done:
+              cards:
+                - '#3 Set up the repo'
+              count: '1'
+          label: Each column shows its tasks and count
+        - type: functionReturns
+          name: doneCardsHaveNoMove
+          args: []
+          value:
+            done: 0
+            todo: 1
+          label: Done cards have no Move button
+        - type: functionReturns
+          name: renderReplaces
+          args: []
+          value:
+            todo:
+              cards: []
+              count: '0'
+            doing:
+              cards:
+                - '#9 Only'
+              count: '1'
+            done:
+              cards: []
+              count: '0'
+          label: Rendering again replaces old cards
       hints:
         - level: 1
           message: >-
-            Understand: the HTML already has one section per status. Your job
-            is to fill each one from the task list, every time it changes.
+            Understand: the HTML already has one section per status. Your job is to fill each one
+            from the task list, every time it changes.
         - level: 2
           message: >-
-            Approach: loop over `board.querySelectorAll('section[data-status]')`,
-            read `column.dataset.status`, and use `tasksByStatus` (import it
-            from tasks.js) to pick that column's tasks.
+            Approach: loop over `board.querySelectorAll('section[data-status]')`, read
+            `column.dataset.status`, and use `tasksByStatus` (import it from tasks.js) to pick that
+            column's tasks.
         - level: 3
           message: >-
-            Implement: `column.querySelector('.cards').replaceChildren(...matching.map(createCard));`
-            then `column.querySelector('.count').textContent = String(matching.length);`.
-      reward: {xp: 35}
-      runtime: &domRuntime
+            Implement:
+            `column.querySelector('.cards').replaceChildren(...matching.map(createCard));` then
+            `column.querySelector('.count').textContent = String(matching.length);`.
+      reward:
+        xp: 35
+      runtime:
         environment: dom
         timeoutMs: 3000
         maxOutputBytes: 16384
-        capabilities: {network: false, storage: false, timers: false, dom: true}
-
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: true
   - id: js-project-task-board-add
     revision: 1
     title: Add and Move Tasks
     summary: Add tasks from the form and move cards across columns.
-    focusPaths: [/js/tasks.js, /js/main.js]
+    focusPaths:
+      - /js/tasks.js
+      - /js/main.js
     evaluate: /__checks__/app.js
     requirements:
-      - addTask(tasks, title) trims the title, gives the new task the next id and status "todo", and returns { ok true, tasks } without changing the input.
-      - A blank title returns { ok false, error "empty-title" } and the page shows a message in #task-error.
+      - >-
+        addTask(tasks, title) trims the title, gives the new task the next id and status "todo", and
+        returns { ok true, tasks } without changing the input.
+      - A blank title returns { ok false, error "empty-title" } and the page shows a message in
       - Submitting a valid title adds the card to To do and clears the input.
       - Clicking a card's Move button moves it to the next column (one listener on the board).
     solutionNotes: >-
-      The rules return new data and the store's set() publishes it; the
-      subscriber from milestone 3 redraws the board, so the listeners never
-      touch cards directly. One click listener on the board handles every
-      Move button, including cards created later — closest('.move') finds the
-      button even if the click lands on its text. Ids come from the largest
-      existing id, so deleting or reordering never creates duplicates.
+      The rules return new data and the store's set() publishes it; the subscriber from milestone 3
+      redraws the board, so the listeners never touch cards directly. One click listener on the
+      board handles every Move button, including cards created later — closest('.move') finds the
+      button even if the click lands on its text. Ids come from the largest existing id, so deleting
+      or reordering never creates duplicates.
     challenge:
       id: js-project-task-add-004
       revision: 1
       language: javascript
       title: Add and Move Tasks
       instruction: >-
-        Complete `addTask` and `moveTask` in `js/tasks.js`. In `js/main.js`,
-        handle the form's submit (prevent the reload, add the task with
-        `store.set`, or show a message in `#task-error`) and add one click
-        listener on the board that moves the task whose `.move` button was
-        clicked (`button.dataset.id`).
-      skills: [javascript.dom_events, javascript.state_management, javascript.arrays, javascript.objects]
+        Complete `addTask` and `moveTask` in `js/tasks.js`. In `js/main.js`, handle the form's
+        submit (prevent the reload, add the task with `store.set`, or show a message in
+        `#task-error`) and add one click listener on the board that moves the task whose `.move`
+        button was clicked (`button.dataset.id`).
+
+
+        Why this design: Using event delegation on the board handles clicks on dynamically rendered
+        cards with a single listener.
+      skills:
+        - javascript.dom_events
+        - javascript.state_management
+        - javascript.arrays
+        - javascript.objects
       guidance: supported
       checks:
-        - {type: functionReturns, name: addResult, args: ["  Ship it "], value: {ok: true, added: {id: 5, title: Ship it, status: todo}, length: 4, inputLength: 3}, label: addTask trims and uses the next id}
-        - {type: functionReturns, name: addResult, args: ["   "], value: {ok: false, error: empty-title}, label: A blank title is refused}
-        - {type: functionReturns, name: moveResult, args: [1], value: {statuses: [doing, doing, doing], original: [todo, doing, doing], sameArray: false}, label: moveTask returns a new array}
-        - {type: functionReturns, name: addingTask, args: [], value: {todo: {cards: ["#1 Plan the sprint", "#4 Write docs"], count: "2"}, input: "", errorHidden: true}, label: The form adds a card and clears the input}
-        - {type: functionReturns, name: emptyTitle, args: [], value: {todo: "1", errorShown: true}, label: A blank title shows an error}
-        - {type: functionReturns, name: movingCards, args: [], value: {todo: [], doing: ["#1 Plan the sprint"], done: ["#2 Design the board", "#3 Set up the repo"]}, label: Move buttons advance cards}
+        - type: functionReturns
+          name: addResult
+          args:
+            - '  Ship it '
+          value:
+            ok: true
+            added:
+              id: 5
+              title: Ship it
+              status: todo
+            length: 4
+            inputLength: 3
+          label: addTask trims and uses the next id
+        - type: functionReturns
+          name: addResult
+          args:
+            - '   '
+          value:
+            ok: false
+            error: empty-title
+          label: A blank title is refused
+        - type: functionReturns
+          name: moveResult
+          args:
+            - 1
+          value:
+            statuses:
+              - doing
+              - doing
+              - doing
+            original:
+              - todo
+              - doing
+              - doing
+            sameArray: false
+          label: moveTask returns a new array
+        - type: functionReturns
+          name: addingTask
+          args: []
+          value:
+            todo:
+              cards:
+                - '#1 Plan the sprint'
+                - '#4 Write docs'
+              count: '2'
+            input: ''
+            errorHidden: true
+          label: The form adds a card and clears the input
+        - type: functionReturns
+          name: emptyTitle
+          args: []
+          value:
+            todo: '1'
+            errorShown: true
+          label: A blank title shows an error
+        - type: functionReturns
+          name: movingCards
+          args: []
+          value:
+            todo: []
+            doing:
+              - '#1 Plan the sprint'
+            done:
+              - '#2 Design the board'
+              - '#3 Set up the repo'
+          label: Move buttons advance cards
       hints:
         - level: 1
           message: >-
-            Understand: listeners should only call rules and store.set. The
-            subscriber you already have redraws the board, so you never build
-            cards here.
+            Understand: listeners should only call rules and store.set. The subscriber you already
+            have redraws the board, so you never build cards here.
         - level: 2
           message: >-
-            Approach: compute the next id with
-            `tasks.reduce((max, task) => Math.max(max, task.id), 0) + 1`. For
-            moving, `tasks.map(...)` and copy the matching task with a new
-            status. On the board, use `event.target.closest('.move')`.
+            Approach: compute the next id with `tasks.reduce((max, task) => Math.max(max, task.id),
+            0) + 1`. For moving, `tasks.map(...)` and copy the matching task with a new status. On
+            the board, use `event.target.closest('.move')`.
         - level: 3
           message: >-
-            Implement: `store.set(moveTask(store.get(), Number(button.dataset.id)));`
-            and in submit `const result = addTask(store.get(), input.value);`
-            followed by the error or `store.set(result.tasks)`.
-      reward: {xp: 45}
-      runtime: *domRuntime
+            Implement: `store.set(moveTask(store.get(), Number(button.dataset.id)));` and in submit
+            `const result = addTask(store.get(), input.value);` followed by the error or
+            `store.set(result.tasks)`.
+      reward:
+        xp: 45
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: true
     fixtures:
       rejected:
         - name: moveTask mutates the task in place
           files:
             - path: /js/tasks.js
-              content: |
+              content: >
                 export const STATUSES = ['todo', 'doing', 'done'];
-                export function tasksByStatus(tasks, status) { return tasks.filter((task) => task.status === status); }
+
+                export function tasksByStatus(tasks, status) { return tasks.filter((task) =>
+                task.status === status); }
+
                 export function nextStatus(status) {
                   const index = STATUSES.indexOf(status);
                   return index === -1 ? status : STATUSES[Math.min(index + 1, STATUSES.length - 1)];
                 }
+
                 export function addTask(tasks, title) {
                   const clean = String(title ?? '').trim();
                   if (clean === '') return { ok: false, error: 'empty-title' };
                   const id = tasks.reduce((max, task) => Math.max(max, task.id), 0) + 1;
                   return { ok: true, tasks: [...tasks, { id, title: clean, status: 'todo' }] };
                 }
+
                 export function moveTask(tasks, id) {
                   const task = tasks.find((item) => item.id === id);
                   if (task) task.status = nextStatus(task.status);
                   return tasks;
                 }
-
   - id: js-project-task-board-persist
     revision: 1
     title: Remember the Board
     summary: Save the board and recover safely from bad saved data.
-    focusPaths: [/js/persist.js, /js/main.js]
+    focusPaths:
+      - /js/persist.js
+      - /js/main.js
     evaluate: /__checks__/app.js
     requirements:
       - saveTasks(storage, tasks) stores JSON under STORAGE_KEY.
-      - loadTasks(storage, fallback) returns the saved tasks, or fallback when nothing is saved, the JSON is broken, or the data has the wrong shape.
-      - mountBoard starts from the saved tasks when a storage object is given and saves after every change.
+      - >-
+        loadTasks(storage, fallback) returns the saved tasks, or fallback when nothing is saved, the
+        JSON is broken, or the data has the wrong shape.
+      - >-
+        mountBoard starts from the saved tasks when a storage object is given and saves after every
+        change.
     solutionNotes: >-
-      Storage is injected, so the same code uses localStorage in the browser
-      and a fake in the checks. Saved data is untrusted input: it can be
-      edited, truncated or written by an older version, so loadTasks parses
-      inside try/catch and validates every task before using it. Saving is
-      just another subscriber — the store does not know persistence exists.
-      The preview keeps storage in memory, so it resets when the preview
-      reloads.
+      Storage is injected, so the same code uses localStorage in the browser and a fake in the
+      checks. Saved data is untrusted input: it can be edited, truncated or written by an older
+      version, so loadTasks parses inside try/catch and validates every task before using it. Saving
+      is just another subscriber — the store does not know persistence exists. The preview keeps
+      storage in memory, so it resets when the preview reloads.
     challenge:
       id: js-project-task-persist-005
       revision: 1
       language: javascript
       title: Remember the Board
       instruction: >-
-        Complete `saveTasks` and `loadTasks` in `js/persist.js` using
-        `storage.setItem` / `storage.getItem` and JSON. Treat saved data as
-        untrusted: fall back when it is missing, unparsable, or not an array of
-        valid tasks. In `js/main.js`, start the store from `loadTasks` when a
-        storage object is passed and subscribe `saveTasks` to every change.
-      skills: [javascript.error_handling, javascript.defensive_coding, javascript.state_management, javascript.objects]
+        Complete `saveTasks` and `loadTasks` in `js/persist.js` using `storage.setItem` /
+        `storage.getItem` and JSON. Treat saved data as untrusted: fall back when it is missing,
+        unparsable, or not an array of valid tasks. In `js/main.js`, start the store from
+        `loadTasks` when a storage object is passed and subscribe `saveTasks` to every change.
+
+
+        Why this design: Validating parsed `localStorage` data as untrusted input protects the app
+        from crashing when stored JSON is missing or corrupted.
+      skills:
+        - javascript.error_handling
+        - javascript.defensive_coding
+        - javascript.state_management
+        - javascript.objects
       guidance: independent
       checks:
-        - {type: functionReturns, name: savesJson, args: [], value: [{id: 5, title: Saved, status: done}], label: Tasks are saved as JSON}
-        - {type: functionReturns, name: survivesRemount, args: [], value: {todo: {cards: ["#4 Remember me"], count: "1"}, doing: {cards: ["#1 Plan the sprint", "#2 Design the board"], count: "2"}, done: {cards: ["#3 Set up the repo"], count: "1"}}, label: The board comes back after a reload}
-        - {type: functionReturns, name: corruptStorageFallsBack, args: [], value: ["#1 Plan the sprint"], label: Broken saved data falls back to the starting tasks}
-        - {type: functionReturns, name: wrongShapeFallsBack, args: [], value: fallback, label: Tasks with an unknown status are rejected}
-        - {type: functionReturns, name: movingCards, args: [], value: {todo: [], doing: ["#1 Plan the sprint"], done: ["#2 Design the board", "#3 Set up the repo"]}, label: Moving cards still works}
+        - type: functionReturns
+          name: savesJson
+          args: []
+          value:
+            - id: 5
+              title: Saved
+              status: done
+          label: Tasks are saved as JSON
+        - type: functionReturns
+          name: survivesRemount
+          args: []
+          value:
+            todo:
+              cards:
+                - '#4 Remember me'
+              count: '1'
+            doing:
+              cards:
+                - '#1 Plan the sprint'
+                - '#2 Design the board'
+              count: '2'
+            done:
+              cards:
+                - '#3 Set up the repo'
+              count: '1'
+          label: The board comes back after a reload
+        - type: functionReturns
+          name: corruptStorageFallsBack
+          args: []
+          value:
+            - '#1 Plan the sprint'
+          label: Broken saved data falls back to the starting tasks
+        - type: functionReturns
+          name: wrongShapeFallsBack
+          args: []
+          value: fallback
+          label: Tasks with an unknown status are rejected
+        - type: functionReturns
+          name: movingCards
+          args: []
+          value:
+            todo: []
+            doing:
+              - '#1 Plan the sprint'
+            done:
+              - '#2 Design the board'
+              - '#3 Set up the repo'
+          label: Moving cards still works
       hints:
         - level: 1
           message: >-
-            Understand: anything read from storage may be missing or damaged.
-            Loading must never crash the app — it falls back to a known-good
-            board instead.
+            Understand: anything read from storage may be missing or damaged. Loading must never
+            crash the app — it falls back to a known-good board instead.
         - level: 2
           message: >-
-            Approach: `getItem` returns null when nothing is saved. Wrap
-            `JSON.parse` in try/catch, then check `Array.isArray` and that every
-            task has an integer id, a string title and a status from STATUSES.
+            Approach: `getItem` returns null when nothing is saved. Wrap `JSON.parse` in try/catch,
+            then check `Array.isArray` and that every task has an integer id, a string title and a
+            status from STATUSES.
         - level: 3
           message: >-
-            Implement in main.js: `const store = createTaskStore(storage ? loadTasks(storage, initial) : initial);`
-            and `if (storage) store.subscribe((tasks) => saveTasks(storage, tasks));`.
-      reward: {xp: 45}
-      runtime: *domRuntime
+            Implement in main.js: `const store = createTaskStore(storage ? loadTasks(storage,
+            initial) : initial);` and `if (storage) store.subscribe((tasks) => saveTasks(storage,
+            tasks));`.
+      reward:
+        xp: 45
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: true

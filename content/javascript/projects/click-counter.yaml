@@ -3,14 +3,23 @@ revision: 2
 category: dom.manipulation
 title: Click Counter
 description: >-
-  Build a counter people can actually use: rules in one module, rendering in
-  another, and an entry module that wires buttons, a reset that knows when it
-  is useful, and step sizes with limits.
-skills: [javascript.dom_selection, javascript.dom_events, javascript.functions, javascript.arithmetic, javascript.conditionals, javascript.modules_boundaries]
+  Build a counter people can actually use: rules in one module, rendering in another, and an entry
+  module that wires buttons, a reset that knows when it is useful, and step sizes with limits.
+skills:
+  - javascript.dom_selection
+  - javascript.dom_events
+  - javascript.functions
+  - javascript.arithmetic
+  - javascript.conditionals
+  - javascript.modules_boundaries
 application:
   kind: application
   difficulty: beginner
-  technologies: [html, css, javascript, modules]
+  technologies:
+    - html
+    - css
+    - javascript
+    - modules
   buildSummary: An interactive counter with increment, reset, step sizes and limits.
   outcomes:
     - Counter rules live in counter.js with no DOM code.
@@ -21,112 +30,171 @@ application:
   entry:
     html: /index.html
     js: /js/main.js
-    css: [/styles.css]
+    css:
+      - /styles.css
   runtime:
     network: false
     storage: false
     timers: false
     dom: true
     virtualApi: false
-  defaultOpen: [/js/view.js, /js/main.js, /js/counter.js, /index.html]
+  defaultOpen:
+    - /js/view.js
+    - /js/main.js
+    - /js/counter.js
+    - /index.html
 milestones:
   - id: js-project-click-counter-display
     revision: 3
     title: Show the Count
     summary: Render the starting count on the page.
-    focusPaths: [/js/view.js]
+    focusPaths:
+      - /js/view.js
     evaluate: /__checks__/app.js
     requirements:
       - renderCount(output, count) sets the output's text to the count.
       - The page shows 0 as soon as it loads.
       - Rendering again replaces the old number instead of adding to it.
     solutionNotes: >-
-      view.js only turns a number into what the page shows. Assigning
-      textContent replaces whatever was there, so calling renderCount again
-      never stacks numbers. main.js already calls update() once on mount,
-      which is why the page shows 0 without any click.
+      view.js only turns a number into what the page shows. Assigning textContent replaces whatever
+      was there, so calling renderCount again never stacks numbers. main.js already calls update()
+      once on mount, which is why the page shows 0 without any click.
     challenge:
       id: js-project-click-display-001
       revision: 3
       language: javascript
       title: Show the Count
       instruction: >-
-        Open `js/view.js` and complete `renderCount(output, count)` so the
-        `<output id="count">` shows the current number. `main.js` already calls
-        it when the page loads, so the preview should change from `–` to `0`.
-      skills: [javascript.dom_selection, javascript.functions]
+        Open `js/view.js` and complete `renderCount(output, count)` so the `<output id="count">`
+        shows the current number. `main.js` already calls it when the page loads, so the preview
+        should change from `–` to `0`.
+
+
+        Why this design: Separating DOM rendering into `view.js` keeps presentation logic out of
+        your state calculations so you can update the UI from one predictable function.
+      skills:
+        - javascript.dom_selection
+        - javascript.functions
       guidance: supported
       checks:
-        - {type: functionReturns, name: startsAtZero, args: [], value: "0", label: The page shows 0 when it loads}
-        - {type: functionReturns, name: rendersLatest, args: [3, 7], value: "7", label: Rendering again replaces the old number}
+        - type: functionReturns
+          name: startsAtZero
+          args: []
+          value: '0'
+          label: The page shows 0 when it loads
+        - type: functionReturns
+          name: rendersLatest
+          args:
+            - 3
+            - 7
+          value: '7'
+          label: Rendering again replaces the old number
       hints:
         - level: 1
           message: >-
-            Understand: `output` is the `<output id="count">` element and
-            `count` is a number. Rendering means making the element's visible
-            text match the number.
+            Understand: `output` is the `<output id="count">` element and `count` is a number.
+            Rendering means making the element's visible text match the number.
         - level: 2
           message: >-
-            Approach: every element has a `textContent` property. Assigning to
-            it replaces all of the element's text at once.
+            Approach: every element has a `textContent` property. Assigning to it replaces all of
+            the element's text at once.
         - level: 3
           message: 'Implement: `output.textContent = String(count);` inside renderCount.'
-      reward: {xp: 25}
-      runtime: &domRuntime
+      reward:
+        xp: 25
+      runtime:
         environment: dom
         timeoutMs: 3000
         maxOutputBytes: 16384
-        capabilities: {network: false, storage: false, timers: false, dom: true}
-
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: true
   - id: js-project-click-counter-increment
     revision: 2
     title: Increment on Click
     summary: Increase the count when + is clicked.
-    focusPaths: [/js/counter.js, /js/main.js]
+    focusPaths:
+      - /js/counter.js
+      - /js/main.js
     evaluate: /__checks__/app.js
     requirements:
       - increment(count, step) returns count plus step (step defaults to 1).
       - Clicking + increases the number on the page by one each time.
     solutionNotes: >-
-      The rule (count + step) lives in counter.js; main.js owns the current
-      count and the click listener. Each click computes the next count with
-      the rule, stores it, and calls update() so the page shows it. Keeping
-      the rule pure means milestone 4 can add limits without touching the DOM
-      code.
+      The rule (count + step) lives in counter.js; main.js owns the current count and the click
+      listener. Each click computes the next count with the rule, stores it, and calls update() so
+      the page shows it. Keeping the rule pure means milestone 4 can add limits without touching the
+      DOM code.
     challenge:
       id: js-project-click-increment-002
       revision: 2
       language: javascript
       title: Increment on Click
       instruction: >-
-        In `js/counter.js`, complete `increment(count, step = 1)`. Then in
-        `js/main.js`, listen for clicks on `#increment`: compute the next count
-        with `increment`, store it in `count`, and call `update()`. Click + in
-        the preview to try it.
-      skills: [javascript.dom_events, javascript.functions, javascript.arithmetic]
+        In `js/counter.js`, complete `increment(count, step = 1)`. Then in `js/main.js`, listen for
+        clicks on `#increment`: compute the next count with `increment`, store it in `count`, and
+        call `update()`. Click + in the preview to try it.
+
+
+        Why this design: Keeping `increment` as a pure function in `counter.js` makes state
+        transitions easy to test in isolation, while `main.js` coordinates user events and
+        re-renders.
+      skills:
+        - javascript.dom_events
+        - javascript.functions
+        - javascript.arithmetic
       guidance: supported
       checks:
-        - {type: functionReturns, name: increment, args: [0], value: 1, label: increment(0) is 1}
-        - {type: functionReturns, name: increment, args: [4, 5], value: 9, label: "increment(4, 5) is 9"}
-        - {type: functionReturns, name: clicksShow, args: [3], value: "3", label: Clicking + three times shows 3}
-        - {type: functionReturns, name: startsAtZero, args: [], value: "0", label: The page still starts at 0}
+        - type: functionReturns
+          name: increment
+          args:
+            - 0
+          value: 1
+          label: increment(0) is 1
+        - type: functionReturns
+          name: increment
+          args:
+            - 4
+            - 5
+          value: 9
+          label: increment(4, 5) is 9
+        - type: functionReturns
+          name: clicksShow
+          args:
+            - 3
+          value: '3'
+          label: Clicking + three times shows 3
+        - type: functionReturns
+          name: startsAtZero
+          args: []
+          value: '0'
+          label: The page still starts at 0
       hints:
         - level: 1
           message: >-
-            Understand: two files cooperate. counter.js answers "what is the
-            next number?" and main.js reacts to the click and remembers the
-            answer.
+            Understand: two files cooperate. counter.js answers "what is the next number?" and
+            main.js reacts to the click and remembers the answer.
         - level: 2
           message: >-
-            Approach: `return count + step;` in counter.js. In main.js, find the
-            button with `app.querySelector('#increment')` and call
-            `addEventListener('click', …)`.
+            Approach: `return count + step;` in counter.js. In main.js, find the button with
+            `app.querySelector('#increment')` and call `addEventListener('click', …)`.
         - level: 3
           message: >-
-            Implement: inside the listener write `count = increment(count);`
-            then `update();` so the page re-renders with the new value.
-      reward: {xp: 30}
-      runtime: *domRuntime
+            Implement: inside the listener write `count = increment(count);` then `update();` so the
+            page re-renders with the new value.
+      reward:
+        xp: 30
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: true
     fixtures:
       rejected:
         - name: listener forgets to re-render
@@ -143,52 +211,83 @@ milestones:
                   });
                   renderCount(output, count);
                 }
-
   - id: js-project-click-counter-reset
     revision: 2
     title: Reset the Counter
     summary: Reset to zero, and disable Reset when there is nothing to reset.
-    focusPaths: [/js/counter.js, /js/main.js]
+    focusPaths:
+      - /js/counter.js
+      - /js/main.js
     evaluate: /__checks__/app.js
     requirements:
       - Clicking Reset sets the count back to 0.
       - canReset(count) is false at 0 and true otherwise.
       - The Reset button is disabled whenever the count is 0, including on load.
     solutionNotes: >-
-      update() is the single place that makes the page match the state, so
-      the disabled flag belongs there next to renderCount. Any change — a
-      click, a reset, the first render — then leaves the button in the right
-      state without each listener remembering to do it.
+      update() is the single place that makes the page match the state, so the disabled flag belongs
+      there next to renderCount. Any change — a click, a reset, the first render — then leaves the
+      button in the right state without each listener remembering to do it.
     challenge:
       id: js-project-click-reset-003
       revision: 2
       language: javascript
       title: Reset the Counter
       instruction: >-
-        Complete `canReset(count)` in `js/counter.js`. In `js/main.js`, make
-        `#reset` set the count back to 0, and set `resetButton.disabled` inside
-        `update()` so the button is only enabled when there is something to
-        reset.
-      skills: [javascript.dom_events, javascript.conditionals, javascript.functions]
+        Complete `canReset(count)` in `js/counter.js`. In `js/main.js`, make `#reset` set the count
+        back to 0, and set `resetButton.disabled` inside `update()` so the button is only enabled
+        when there is something to reset.
+
+
+        Why this design: Deriving button disabled state (`canReset`) from the current count inside
+        `update()` prevents the UI and state from drifting out of sync.
+      skills:
+        - javascript.dom_events
+        - javascript.conditionals
+        - javascript.functions
       guidance: supported
       checks:
-        - {type: functionReturns, name: canReset, args: [0], value: false, label: canReset(0) is false}
-        - {type: functionReturns, name: canReset, args: [3], value: true, label: canReset(3) is true}
-        - {type: functionReturns, name: resetAfterClicks, args: [], value: {shown: "0", resetDisabled: true}, label: Reset returns to 0 and disables itself}
-        - {type: functionReturns, name: resetEnabledAfterClick, args: [], value: {before: true, after: false}, label: Reset starts disabled and enables after a click}
-        - {type: functionReturns, name: clicksShow, args: [2], value: "2", label: + still counts up}
+        - type: functionReturns
+          name: canReset
+          args:
+            - 0
+          value: false
+          label: canReset(0) is false
+        - type: functionReturns
+          name: canReset
+          args:
+            - 3
+          value: true
+          label: canReset(3) is true
+        - type: functionReturns
+          name: resetAfterClicks
+          args: []
+          value:
+            shown: '0'
+            resetDisabled: true
+          label: Reset returns to 0 and disables itself
+        - type: functionReturns
+          name: resetEnabledAfterClick
+          args: []
+          value:
+            before: true
+            after: false
+          label: Reset starts disabled and enables after a click
+        - type: functionReturns
+          name: clicksShow
+          args:
+            - 2
+          value: '2'
+          label: + still counts up
       hints:
         - level: 1
           message: >-
-            Understand: a disabled button tells people an action is not
-            available. Its state should follow the count, so it needs updating
-            every time the count changes.
+            Understand: a disabled button tells people an action is not available. Its state should
+            follow the count, so it needs updating every time the count changes.
         - level: 2
           message: >-
-            Approach: `return count !== 0;` for canReset. Put
-            `resetButton.disabled = !canReset(count);` inside update(), then add
-            a click listener on `resetButton` that sets `count = 0` and calls
-            update().
+            Approach: `return count !== 0;` for canReset. Put `resetButton.disabled =
+            !canReset(count);` inside update(), then add a click listener on `resetButton` that sets
+            `count = 0` and calls update().
         - level: 3
           message: |-
             Implement:
@@ -199,8 +298,17 @@ milestones:
             });
             ```
             — update() already runs on mount, so the button starts disabled.
-      reward: {xp: 30}
-      runtime: *domRuntime
+      reward:
+        xp: 30
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: true
     fixtures:
       rejected:
         - name: disables only after a reset click
@@ -218,63 +326,118 @@ milestones:
                   resetButton.addEventListener('click', () => { count = 0; resetButton.disabled = !canReset(count); update(); });
                   update();
                 }
-
   - id: js-project-click-counter-step
     revision: 1
     title: Steps and Limits
     summary: Add a step selector and keep the count between 0 and 100.
-    focusPaths: [/index.html, /js/counter.js, /js/main.js]
+    focusPaths:
+      - /index.html
+      - /js/counter.js
+      - /js/main.js
     evaluate: /__checks__/app.js
     requirements:
       - index.html has a <select id="step"> with options 1, 5 and 10.
       - + and − change the count by the selected step.
       - increment never goes above MAX (100) and decrement never below MIN (0).
-      - When a limit stops a click, #message shows "Maximum is 100" or "Minimum is 0"; a click that changes the count clears it.
+      - When a limit stops a click,
     solutionNotes: >-
-      Limits are rules, so they go in counter.js with Math.min and Math.max.
-      main.js reads the step at click time, which works even before the select
-      exists, and compares the next count with the current one: if nothing
-      changed, a limit blocked the click and the message explains why.
-      update(text) clears the message by default, so a successful click hides
-      it again.
+      Limits are rules, so they go in counter.js with Math.min and Math.max. main.js reads the step
+      at click time, which works even before the select exists, and compares the next count with the
+      current one: if nothing changed, a limit blocked the click and the message explains why.
+      update(text) clears the message by default, so a successful click hides it again.
     challenge:
       id: js-project-click-step-004
       revision: 1
       language: javascript
       title: Steps and Limits
       instruction: >-
-        Add a labelled `<select id="step">` with options 1, 5 and 10 to
-        `index.html`. Make `increment` stop at `MAX` and complete `decrement`
-        so it stops at `MIN`. In `main.js`, wire `#decrement`, use the selected
-        step for both buttons, and show `Maximum is 100` or `Minimum is 0` in
-        `#message` (with `renderMessage`) when a limit blocks a click.
-      skills: [javascript.dom_selection, javascript.dom_events, javascript.conditionals, javascript.arithmetic]
+        Add a labelled `<select id="step">` with options 1, 5 and 10 to `index.html`. Make
+        `increment` stop at `MAX` and complete `decrement` so it stops at `MIN`. In `main.js`, wire
+        `#decrement`, use the selected step for both buttons, and show `Maximum is 100` or `Minimum
+        is 0` in `#message` (with `renderMessage`) when a limit blocks a click.
+
+
+        Why this design: Enforcing bounds inside the state module guarantees invalid counts can
+        never be reached regardless of which button or step size triggers the update.
+      skills:
+        - javascript.dom_selection
+        - javascript.dom_events
+        - javascript.conditionals
+        - javascript.arithmetic
       guidance: independent
       checks:
-        - {type: functionReturns, name: increment, args: [98, 5], value: 100, label: increment stops at 100}
-        - {type: functionReturns, name: decrement, args: [3, 5], value: 0, label: decrement stops at 0}
-        - {type: functionReturns, name: stepFiveTwice, args: [], value: "10", label: Step 5 clicked twice shows 10}
-        - {type: functionReturns, name: decrementAtZero, args: [], value: {shown: "0", message: "Minimum is 0"}, label: − at 0 explains the minimum}
-        - {type: functionReturns, name: stopsAtMaximum, args: [], value: {shown: "100", message: "Maximum is 100"}, label: The count stops at 100 with a message}
-        - {type: functionReturns, name: messageClearsAfterValidClick, args: [], value: {shown: "1", message: ""}, label: A successful click clears the message}
-        - {type: functionReturns, name: resetAfterClicks, args: [], value: {shown: "0", resetDisabled: true}, label: Reset still works}
+        - type: functionReturns
+          name: increment
+          args:
+            - 98
+            - 5
+          value: 100
+          label: increment stops at 100
+        - type: functionReturns
+          name: decrement
+          args:
+            - 3
+            - 5
+          value: 0
+          label: decrement stops at 0
+        - type: functionReturns
+          name: stepFiveTwice
+          args: []
+          value: '10'
+          label: Step 5 clicked twice shows 10
+        - type: functionReturns
+          name: decrementAtZero
+          args: []
+          value:
+            shown: '0'
+            message: Minimum is 0
+          label: − at 0 explains the minimum
+        - type: functionReturns
+          name: stopsAtMaximum
+          args: []
+          value:
+            shown: '100'
+            message: Maximum is 100
+          label: The count stops at 100 with a message
+        - type: functionReturns
+          name: messageClearsAfterValidClick
+          args: []
+          value:
+            shown: '1'
+            message: ''
+          label: A successful click clears the message
+        - type: functionReturns
+          name: resetAfterClicks
+          args: []
+          value:
+            shown: '0'
+            resetDisabled: true
+          label: Reset still works
       hints:
         - level: 1
           message: >-
-            Understand: this feature touches markup (the select), rules (the
-            limits) and wiring (reading the step, showing a message). Change one
-            layer at a time and use the preview after each.
+            Understand: this feature touches markup (the select), rules (the limits) and wiring
+            (reading the step, showing a message). Change one layer at a time and use the preview
+            after each.
         - level: 2
           message: >-
-            Approach: `Math.min(MAX, count + step)` and `Math.max(MIN, count - step)`
-            express the limits. In main.js, read `Number(app.querySelector('#step').value)`
-            when a button is clicked, and compare the next count with the old
-            one to know whether a limit blocked it.
+            Approach: `Math.min(MAX, count + step)` and `Math.max(MIN, count - step)` express the
+            limits. In main.js, read `Number(app.querySelector('#step').value)` when a button is
+            clicked, and compare the next count with the old one to know whether a limit blocked it.
         - level: 3
           message: >-
-            Implement: give update a `text = ''` parameter that calls
-            `renderMessage(message, text)`. In the + listener:
-            `const next = increment(count, step); const blocked = next === count; count = next; update(blocked ? `Maximum is ${MAX}` : '');`
-            and the mirror image for −.
-      reward: {xp: 45}
-      runtime: *domRuntime
+            Implement: give update a `text = ''` parameter that calls `renderMessage(message,
+            text)`. In the + listener: `const next = increment(count, step); const blocked = next
+            === count; count = next; update(blocked ? `Maximum is ${MAX}` : '');` and the mirror
+            image for −.
+      reward:
+        xp: 45
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: true
