@@ -24,13 +24,12 @@ interface RunState {
  * Run. Submit is re-evaluated by the server's QuickJS authority. Drafts use
  * the interview namespace, so a Learn draft for the same challenge is untouched.
  */
-export function CodingActivity({ sessionId, item, disabled, onDraft, onSubmit, onActivity }: {
+export function CodingActivity({ sessionId, item, disabled, onDraft, onSubmit }: {
   sessionId: string
   item: InterviewItemData
   disabled: boolean
   onDraft: (source: string) => void
   onSubmit: () => void
-  onActivity: (text: string) => void
 }) {
   const challenge = item.challenge!
   const [source, setSource] = useState(() => loadInterviewDraft(sessionId, item.id) ?? challenge.starterCode)
@@ -71,7 +70,6 @@ export function CodingActivity({ sessionId, item, disabled, onDraft, onSubmit, o
           raw: diag.raw,
         },
       }))
-      onActivity('Could not run code due to a syntax error.')
       return
     }
 
@@ -92,7 +90,6 @@ export function CodingActivity({ sessionId, item, disabled, onDraft, onSubmit, o
           raw: result.execution.error?.raw,
         },
       })
-      onActivity('Ran the code: it stopped with an error.')
       return
     }
     setRun({
@@ -102,7 +99,6 @@ export function CodingActivity({ sessionId, item, disabled, onDraft, onSubmit, o
       logs: result.execution.logs ?? [],
       outcomes,
     })
-    onActivity(`Ran the code: ${outcomes.filter((check) => check.passed).length} of ${outcomes.length} checks pass.`)
   }
 
   return (

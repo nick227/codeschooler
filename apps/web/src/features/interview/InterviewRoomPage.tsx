@@ -8,6 +8,7 @@ import { InterviewActivity } from './activities/InterviewActivity'
 import { containsCodeBlock, RichText } from '../../components/code'
 import { usePaneResize } from '../workspace/usePaneResize'
 import { formatActiveDuration } from './activeTimer'
+import { conversationalActionsFor, visibleConversationEntries, type ConversationalAction } from './conversationActions'
 import { interviewStore } from './interviewStore'
 import { browserVoice } from './speech/useBrowserVoice'
 import { useInterviewRoom, type InterviewRoomController } from './useInterviewRoom'
@@ -32,7 +33,8 @@ export function Transcript({ entries, interviewerName, codeItemIds }: { entries:
   const listRef = useRef<HTMLOListElement>(null)
   const end = useRef<HTMLLIElement>(null)
   const stickToBottom = useRef(true)
-  const previousLength = useRef(entries.length)
+  const visibleEntries = useMemo(() => visibleConversationEntries(entries), [entries])
+  const previousLength = useRef(visibleEntries.length)
 
   useEffect(() => {
     const container = listRef.current?.parentElement
@@ -46,8 +48,8 @@ export function Transcript({ entries, interviewerName, codeItemIds }: { entries:
   }, [])
 
   useEffect(() => {
-    const grew = entries.length > previousLength.current
-    previousLength.current = entries.length
+    const grew = visibleEntries.length > previousLength.current
+    previousLength.current = visibleEntries.length
     if (!stickToBottom.current) return
     const container = listRef.current?.parentElement
     if (container && container.scrollHeight > container.clientHeight) {
@@ -55,14 +57,14 @@ export function Transcript({ entries, interviewerName, codeItemIds }: { entries:
     } else if (grew) {
       end.current?.scrollIntoView?.({ block: 'nearest' })
     }
-  }, [entries.length])
+  }, [visibleEntries.length])
 
   const speakerName = (entry: ConversationEntry) => entry.speaker === 'interviewer' ? interviewerName : entry.speaker === 'coach' ? 'Coach' : entry.speaker === 'candidate' ? 'You' : ''
   return (
     <ol ref={listRef} className="interview-transcript" aria-label="Transcript">
-      {entries.map((entry, index) => (
+      {visibleEntries.map((entry, index) => (
         <li key={index} className={SPEAKER_CLASS[entry.speaker]}>
-          {entry.speaker !== 'event' && entries[index - 1]?.speaker !== entry.speaker ? <span className="interview-transcript__speaker">{speakerName(entry)}</span> : null}
+          {entry.speaker !== 'event' && visibleEntries[index - 1]?.speaker !== entry.speaker ? <span className="interview-transcript__speaker">{speakerName(entry)}</span> : null}
           <span className="interview-transcript__text">
             <RichText text={entry.text} code="reference" />
             {entry.kind === 'question' && entry.itemId && codeItemIds?.has(entry.itemId) && !containsCodeBlock(entry.text) ? <> <span className="code-reference">code on screen</span></> : null}
@@ -126,6 +128,13 @@ const noVoice: VoiceRoomIntegration['useVoice'] = () => ({ interviewerControls: 
 const DEFAULT_CONVERSATION_WIDTH = 430
 const MIN_CONVERSATION_WIDTH = 300
 const MAX_CONVERSATION_WIDTH = 620
+const PROMPT_LABEL: Record<ConversationalAction, string> = {
+  repeat: 'Repeat',
+  clarify: 'Clarify',
+  example: 'Example',
+  constraints: 'Constraints',
+  hint: 'Hint',
+}
 
 function Room({ sessionId, room, voice }: { sessionId: string; room: InterviewRoomController; voice?: VoiceRoomIntegration }) {
   const { loaded, item, actions, busy, guided, progress } = room
@@ -193,6 +202,10 @@ function Room({ sessionId, room, voice }: { sessionId: string; room: InterviewRo
 
   const started = state.phase !== 'not-started'
   const candidateName = user.data?.displayName ?? 'You'
+  const conversationalPrompts = item && (state.phase === 'asking' || state.phase === 'evaluating')
+    ? conversationalActionsFor(item as InterviewItemData, { hintsAllowed: script.plan.options.hints, phase: state.phase })
+    : []
+  const hintsRemaining = item ? Math.max(0, item.hintCount - (state.hintsUsed[item.id] ?? 0)) : 0
   return (
     <div className="interview-page interview-room interview-room--meeting">
       <header className="interview-room__bar">
@@ -271,6 +284,40 @@ function Room({ sessionId, room, voice }: { sessionId: string; room: InterviewRo
             )}
           </div>
 
+          {conversationalPrompts.length > 0 ? (
+            <div className="interview-conversation__prompts" role="group" aria-label="Ask the interviewer">
+              {room.hintError ? <p className="interview-conversation__error" role="alert">{room.hintError}</p> : null}
+              {conversationalPrompts.map((action) => {
+                if (action === 'hint') {
+                  const exhausted = hintsRemaining === 0
+                  return (
+                    <button
+                      key={action}
+                      type="button"
+                      className="interview-prompt-chip"
+                      onClick={() => void actions.hint()}
+                      disabled={state.phase === 'evaluating' || busy || exhausted}
+                      title={exhausted ? 'No hints remaining for this question' : undefined}
+                    >
+                      {exhausted ? 'No hints left' : `Hint (${hintsRemaining} left)`}
+                    </button>
+                  )
+                }
+                return (
+                  <button
+                    key={action}
+                    type="button"
+                    className="interview-prompt-chip"
+                    onClick={() => actions.request(action)}
+                    disabled={state.phase === 'evaluating'}
+                  >
+                    {PROMPT_LABEL[action]}
+                  </button>
+                )
+              })}
+            </div>
+          ) : null}
+
           <footer className="interview-conversation__participant" aria-label="You">
             <span className="interview-avatar interview-avatar--candidate" aria-hidden="true">{initials(candidateName)}</span>
             <span className="interview-participant__name">{candidateName}</span>
@@ -310,15 +357,10 @@ function Room({ sessionId, room, voice }: { sessionId: string; room: InterviewRo
               guided={guided}
               evaluation={evaluation}
               isLast={isLast}
-              hintsAllowed={script.plan.options.hints}
-              hintsUsed={state.hintsUsed[item.id] ?? 0}
               voiceInput={voiceState.answerInput}
-              onRequest={actions.request}
-              onHint={() => void actions.hint()}
               onSkip={() => void actions.skip()}
               onSubmit={(answer) => void actions.submit(answer)}
               onNext={() => void actions.next()}
-              onActivity={actions.activity}
               onInterviewerLine={actions.interviewerLine}
               submitError={room.submitError}
               onClearSubmitError={actions.clearSubmitError}

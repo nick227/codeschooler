@@ -141,11 +141,14 @@ export function reduceInterview(script: InterviewScriptLike, state: InterviewSta
     }
     case 'submit': {
       if (!item || state.phase !== 'asking') return state
+      const transcript = item.format === 'coding'
+        ? state.transcript
+        : [...state.transcript, entry('candidate', 'answer', describeAnswer(item, event.answer), event.at, item.id)]
       return {
         ...state,
         phase: 'evaluating',
         answers: { ...state.answers, [item.id]: event.answer },
-        transcript: [...state.transcript, entry('candidate', 'answer', describeAnswer(item, event.answer), event.at, item.id)],
+        transcript,
       }
     }
     case 'skip': {

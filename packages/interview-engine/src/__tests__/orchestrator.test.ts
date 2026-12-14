@@ -137,6 +137,21 @@ describe('interview orchestrator', () => {
     expect(authoredCoach.discuss(item, evaluation, 'stronger')).toBe('Model.')
     expect(authoredCoach.discuss(item, evaluation, 'study')).toMatch(/Myth\. Fact\./)
   })
+
+  it('omits coding submission notifications from transcript while recording answer and handling failure', () => {
+    const codingScript: InterviewScriptLike = {
+      ...script('mock'),
+      steps: [{ index: 0, sectionId: 's1', item: { id: 'c1', format: 'coding', interviewer: 'Solve it.', clarifications, hintCount: 1 }, followUps: [] }],
+    }
+    const submitted = run(codingScript, [{ type: 'start' }, { type: 'submit', answer: { source: 'function f() { return 1 }' } }])
+    expect(submitted.phase).toBe('evaluating')
+    expect(submitted.answers.c1).toEqual({ source: 'function f() { return 1 }' })
+    expect(submitted.transcript.some((entry) => entry.speaker === 'candidate')).toBe(false)
+
+    const failed = run(codingScript, [{ type: 'evaluation-failed', message: 'Server error' }], submitted)
+    expect(failed.phase).toBe('asking')
+    expect(failed.transcript).toEqual(submitted.transcript)
+  })
 })
 
 describe('ending early', () => {

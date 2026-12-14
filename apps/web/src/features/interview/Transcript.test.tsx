@@ -66,4 +66,21 @@ describe('Transcript', () => {
     )
     expect(stream.scrollTop).toBe(1000)
   })
+
+  it('hides operational events and historical coding submission logs while keeping speaker deduplication', () => {
+    const entries: ConversationEntry[] = [
+      { speaker: 'interviewer', kind: 'question', text: 'Implement uniq.', itemId: 'c1', at },
+      { speaker: 'event', kind: 'activity', text: 'Ran the code: 2 of 2 checks pass.', itemId: 'c1', at },
+      { speaker: 'candidate', kind: 'answer', text: 'Submitted code (8 lines).', itemId: 'c1', at },
+      { speaker: 'interviewer', kind: 'acknowledgement', text: 'Okay, noted.', itemId: 'c1', at },
+      { speaker: 'event', kind: 'ended', text: 'The candidate ended the interview early.', at },
+    ]
+    const { container } = render(<Transcript entries={entries} interviewerName="Sam" />)
+    expect(container).toHaveTextContent('Implement uniq.')
+    expect(container).toHaveTextContent('Okay, noted.')
+    expect(container).not.toHaveTextContent('Ran the code')
+    expect(container).not.toHaveTextContent('Submitted code')
+    expect(container).not.toHaveTextContent('ended the interview early')
+    expect(container.querySelectorAll('.interview-transcript__speaker')).toHaveLength(1)
+  })
 })
