@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import type { AnswerLike } from '@code-trainer/interview-engine'
 import type { InterviewEvaluation, InterviewItemData } from '@code-trainer/sdk'
 import type { SubmitError } from '../useInterviewRoom'
 import { ChoiceQuestion, isQuestionAnswered } from './ChoiceQuestion'
-import { CodingActivity } from './CodingActivity'
+import { CodingActivity, type CodingActivityHandle } from './CodingActivity'
 import { ResponseActivity } from './ResponseActivity'
 import { FactualActivity } from './FactualActivity'
 import { CodeBlock, RichText } from '../../../components/code'
@@ -23,11 +22,10 @@ function initialValue(item: InterviewItemData): string[] {
 
 /**
  * The context-sensitive activity area: renders the current item by format and
- * the activity controls (Skip, Submit / Next), which the room anchors in its
- * control bar. It reports a ready answer to the room; it never evaluates
- * anything itself.
+ * one consolidated contextual action bar at the bottom of the task surface.
+ * It reports a ready answer to the room; it never evaluates anything itself.
  */
-export function InterviewActivity({ sessionId, item, phase, busy, guided, evaluation, isLast, voiceInput, onSkip, onSubmit, onNext, onInterviewerLine, submitError, onClearSubmitError, controlBar }: {
+export function InterviewActivity({ sessionId, item, phase, busy, guided, evaluation, isLast, voiceInput, onSkip, onSubmit, onNext, onInterviewerLine, submitError, onClearSubmitError }: {
   sessionId: string
   item: InterviewItemData
   phase: 'asking' | 'evaluating' | 'answered'
@@ -42,8 +40,6 @@ export function InterviewActivity({ sessionId, item, phase, busy, guided, evalua
   onInterviewerLine: (text: string) => void
   submitError?: SubmitError
   onClearSubmitError?: () => void
-  /** The room's anchored control bar; the actions render inline without it. */
-  controlBar?: HTMLElement | null
 }) {
   const [selected, setSelected] = useState<string[]>(() => initialValue(item))
   const [text, setText] = useState('')
@@ -51,7 +47,9 @@ export function InterviewActivity({ sessionId, item, phase, busy, guided, evalua
   const [stage, setStage] = useState(0)
   const [stageSelections, setStageSelections] = useState<string[][]>([])
   const [inputMode, setInputMode] = useState<'text' | 'voice'>('text')
+  const [codingRunning, setCodingRunning] = useState(false)
   const draftInitializedRef = useRef(false)
+  const codingRef = useRef<CodingActivityHandle>(null)
   useEffect(() => {
     draftInitializedRef.current = false
     setSelected(initialValue(item))
@@ -59,6 +57,7 @@ export function InterviewActivity({ sessionId, item, phase, busy, guided, evalua
     setStage(0)
     setStageSelections([])
     setInputMode('text')
+    setCodingRunning(false)
   }, [item])
 
   const asking = phase === 'asking'
@@ -90,80 +89,108 @@ export function InterviewActivity({ sessionId, item, phase, busy, guided, evalua
     setStage(nextStage)
   }
 
-  const controls = (
-    <div className="interview-controls" role="group" aria-label="Interview actions">
-      <div className="interview-controls__main">
-        {asking && submitError ? (
-          <div className="interview-controls__error" role="alert">
-            <span>{submitError.message}</span>
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={() => (submitError.kind === 'skip' ? onSkip() : submit())}
-              disabled={busy || (submitError.kind === 'submit' && !ready)}
-            >
-              Retry
-            </button>
-          </div>
-        ) : null}
-        {asking ? (
-          <>
-            <button type="button" className="secondary-button" onClick={onSkip} disabled={busy}>Skip</button>
-            <button type="button" className="primary-button" onClick={submit} disabled={!ready || busy}>{busy ? 'Submitting…' : 'Submit'}</button>
-          </>
-        ) : null}
-        {phase === 'evaluating' ? <span className="interview-muted" role="status">Checking your answer…</span> : null}
-        {phase === 'answered' ? <button type="button" className="primary-button" onClick={onNext}>{isLast ? 'Finish interview' : 'Next'}</button> : null}
-      </div>
-    </div>
-  )
-
   return (
     <div className={`interview-activity interview-activity--${item.format}`} data-item-id={item.id}>
-      {item.format !== 'coding' ? <h2 className="interview-activity__prompt"><RichText text={item.interviewer} /></h2> : null}
-      {item.code ? <CodeBlock className="interview-activity__code" source={item.code.source} language={item.code.language} /> : null}
+      <div className="interview-activity__body">
+        {item.format !== 'coding' ? <h2 className="interview-activity__prompt"><RichText text={item.interviewer} /></h2> : null}
+        {item.code ? <CodeBlock className="interview-activity__code" source={item.code.source} language={item.code.language} /> : null}
 
-      {item.format === 'choice' && item.question ? (
-        <ChoiceQuestion question={item.question} value={selected} onChange={updateSelected} disabled={disabled} showPrompt={item.question.prompt !== item.interviewer} />
-      ) : null}
+        {item.format === 'choice' && item.question ? (
+          <ChoiceQuestion question={item.question} value={selected} onChange={updateSelected} disabled={disabled} showPrompt={item.question.prompt !== item.interviewer} />
+        ) : null}
 
-      {item.format === 'coding' ? (
-        <CodingActivity sessionId={sessionId} item={item} disabled={disabled} onDraft={onDraftSource} onSubmit={submit} />
-      ) : null}
+        {item.format === 'coding' ? (
+          <CodingActivity
+            key={item.id}
+            ref={codingRef}
+            sessionId={sessionId}
+            item={item}
+            disabled={disabled}
+            onDraft={onDraftSource}
+            onSubmit={submit}
+            onRunningChange={setCodingRunning}
+          />
+        ) : null}
 
-      {item.format === 'factual' ? (
-        <FactualActivity value={text} onChange={updateText} onSubmit={submit} disabled={disabled} voice={asking ? voiceInput?.(setVoiceText, text) : undefined} />
-      ) : null}
+        {item.format === 'factual' ? (
+          <FactualActivity value={text} onChange={updateText} onSubmit={submit} disabled={disabled} voice={asking ? voiceInput?.(setVoiceText, text) : undefined} />
+        ) : null}
 
-      {item.format === 'short-response' ? (
-        <ResponseActivity value={text} onChange={updateText} disabled={disabled} voice={asking ? voiceInput?.(setVoiceText, text) : undefined} />
-      ) : null}
+        {item.format === 'short-response' ? (
+          <ResponseActivity value={text} onChange={updateText} disabled={disabled} voice={asking ? voiceInput?.(setVoiceText, text) : undefined} />
+        ) : null}
 
-      {item.format === 'design' ? (
-        <div className="interview-design">
-          <ol className="interview-design__steps" aria-label="Design steps">
-            {stages.map((entry, index) => <li key={index} className={index === stage ? 'is-current' : index < stage ? 'is-done' : ''}>Step {index + 1}</li>)}
-            <li className={inWrapUp ? 'is-current' : ''}>Summary</li>
-          </ol>
-          {!inWrapUp && stages[stage] ? (
+        {item.format === 'design' ? (
+          <div className="interview-design">
+            <ol className="interview-design__steps" aria-label="Design steps">
+              {stages.map((entry, index) => <li key={index} className={index === stage ? 'is-current' : index < stage ? 'is-done' : ''}>Step {index + 1}</li>)}
+              <li className={inWrapUp ? 'is-current' : ''}>Summary</li>
+            </ol>
+            {!inWrapUp && stages[stage] ? (
+              <>
+                <p className="interview-design__stage"><RichText text={stages[stage]!.interviewer} /></p>
+                <ChoiceQuestion question={stages[stage]!.question} value={stageSelections[stage] ?? []} disabled={disabled} showPrompt={false}
+                  onChange={(value) => { setStageSelections((current) => { const next = [...current]; next[stage] = value; return next }); onClearSubmitError?.() }} />
+                <div className="interview-design__continue">
+                  <button type="button" className="secondary-button" disabled={disabled || !isQuestionAnswered(stages[stage]!.question, stageSelections[stage] ?? [])} onClick={continueStage}>Continue</button>
+                </div>
+              </>
+            ) : null}
+            {inWrapUp && item.wrapUp ? (
+              <ResponseActivity label={item.wrapUp.interviewer} value={text} onChange={updateText} disabled={disabled} voice={asking ? voiceInput?.(setVoiceText, text) : undefined} />
+            ) : null}
+          </div>
+        ) : null}
+
+        {phase === 'answered' && evaluation ? <CoachFeedback evaluation={evaluation} guided={guided} /> : null}
+      </div>
+
+      <div className="interview-activity__bar" role="group" aria-label="Interview actions">
+        <div className="interview-controls__main">
+          {asking && submitError ? (
+            <div className="interview-controls__error" role="alert">
+              <span>{submitError.message}</span>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => (submitError.kind === 'skip' ? onSkip() : submit())}
+                disabled={busy || (submitError.kind === 'submit' && !ready)}
+              >
+                Retry
+              </button>
+            </div>
+          ) : null}
+          {asking ? (
             <>
-              <p className="interview-design__stage"><RichText text={stages[stage]!.interviewer} /></p>
-              <ChoiceQuestion question={stages[stage]!.question} value={stageSelections[stage] ?? []} disabled={disabled} showPrompt={false}
-                onChange={(value) => { setStageSelections((current) => { const next = [...current]; next[stage] = value; return next }); onClearSubmitError?.() }} />
-              <div className="interview-design__continue">
-                <button type="button" className="secondary-button" disabled={disabled || !isQuestionAnswered(stages[stage]!.question, stageSelections[stage] ?? [])} onClick={continueStage}>Continue</button>
-              </div>
+              {item.format === 'coding' ? (
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => codingRef.current?.run()}
+                  disabled={disabled || codingRunning}
+                  title="Run code (Ctrl/⌘ + Enter)"
+                  aria-keyshortcuts="Control+Enter Meta+Enter"
+                >
+                  {codingRunning ? 'Running…' : 'Run'}
+                </button>
+              ) : null}
+              <button type="button" className="secondary-button" onClick={onSkip} disabled={busy}>Skip</button>
+              <button
+                type="button"
+                className="primary-button"
+                onClick={submit}
+                disabled={!ready || busy}
+                title={item.format === 'coding' ? 'Submit solution (Ctrl/⌘ + Shift + Enter)' : undefined}
+                aria-keyshortcuts={item.format === 'coding' ? 'Control+Shift+Enter Meta+Shift+Enter' : undefined}
+              >
+                {busy ? 'Submitting…' : 'Submit'}
+              </button>
             </>
           ) : null}
-          {inWrapUp && item.wrapUp ? (
-            <ResponseActivity label={item.wrapUp.interviewer} value={text} onChange={updateText} disabled={disabled} voice={asking ? voiceInput?.(setVoiceText, text) : undefined} />
-          ) : null}
+          {phase === 'evaluating' ? <span className="interview-muted" role="status">Checking your answer…</span> : null}
+          {phase === 'answered' ? <button type="button" className="primary-button" onClick={onNext}>{isLast ? 'Finish interview' : 'Next'}</button> : null}
         </div>
-      ) : null}
-
-      {phase === 'answered' && evaluation ? <CoachFeedback evaluation={evaluation} guided={guided} /> : null}
-
-      {controlBar ? createPortal(controls, controlBar) : controls}
+      </div>
     </div>
   )
 }

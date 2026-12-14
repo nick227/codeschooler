@@ -67,9 +67,9 @@ describe('interview orchestrator', () => {
     expect(state.transcript.slice(-2).map((entry) => `${entry.speaker}:${entry.text}`)).toEqual(['candidate:Beta', 'interviewer:Noted.'])
   })
 
-  it('coaches during guided interviews', () => {
+  it('coaches during guided interviews without duplicating detailed explanations', () => {
     const state = run(script('guided'), [{ type: 'start' }, { type: 'submit', answer: { selected: ['a'] } }, evaluated('q1', 'incorrect', { explanation: 'Because B', correctAnswer: ['Beta'] })])
-    expect(state.transcript.slice(-2).map((entry) => `${entry.speaker}:${entry.text}`)).toEqual(['interviewer:Not quite.', 'coach:Not quite. The answer is Beta. Because B.'])
+    expect(state.transcript.slice(-2).map((entry) => `${entry.speaker}:${entry.text}`)).toEqual(['interviewer:Not quite.', 'coach:Not quite. Review the explanation in the activity panel.'])
   })
 
   it('branches deterministically into follow-ups, then moves on with transitions', () => {

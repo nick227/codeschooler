@@ -28,7 +28,15 @@ async function stubApi(page: Page, requests: string[] = []) {
     requests.push(path)
     return route.fulfill({ status, json: { data: respond(route.request().postDataJSON()) } })
   })
-  await post('plans', () => fixture.script, 201)
+  await post('plans', (body) => {
+    const req = body as { mode?: string; options?: { mode?: string } } | undefined
+    const mode = req?.mode ?? req?.options?.mode
+    if (!mode || mode === fixture.script.plan.options.mode) return fixture.script
+    return {
+      ...fixture.script,
+      plan: { ...fixture.script.plan, options: { ...fixture.script.plan.options, mode } },
+    }
+  }, 201)
   await post('evaluations', (body) => JSON.parse(run(['evaluate'], body)))
   await post('hints', (body) => JSON.parse(run(['hint'], body)))
   await post('reviews', (body) => JSON.parse(run(['review'], body)))
@@ -70,8 +78,12 @@ async function fillCurrent(page: Page) {
   if (item.format === 'coding') {
     await replaceEditor(page, answer.source!)
     await page.getByRole('button', { name: 'Run', exact: true }).click()
+    await expect(page.locator('.interview-coding__results.is-passed')).toBeVisible()
+    await expect(page.locator('.interview-checks')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Show details' }).click()
     await expect(page.locator('.interview-checks .is-failed')).toHaveCount(0)
     await expect(page.locator('.interview-checks .is-passed').first()).toBeVisible()
+    await page.getByRole('button', { name: 'Hide details' }).click()
   }
   if (item.format === 'short-response') await activity.locator('textarea').fill(answer.text!)
   if (item.format === 'factual') await activity.locator('.interview-response--factual input').fill(answer.text!)
@@ -238,18 +250,19 @@ test.describe('Interview V2', () => {
     await expect(page.getByRole('tab', { name: 'Code' })).toHaveCount(0)
     await expect(page.getByRole('tab', { name: 'Settings' })).toHaveCount(0)
     await expect(page.locator('.interview-tile__caption')).toHaveCount(0)
+    await expect(page.locator('.interview-room__controls')).toHaveCount(0)
     const [conversation, stage, bar, participant] = await Promise.all([
       '.interview-conversation',
       '.interview-room__activity',
-      '.interview-room__controls',
+      '.interview-activity__bar',
       '.interview-conversation__participant',
     ].map((selector) => page.locator(selector).boundingBox()))
     const ratio = conversation!.width / (conversation!.width + stage!.width)
     expect(ratio).toBeGreaterThanOrEqual(0.28)
     expect(ratio).toBeLessThanOrEqual(0.38)
     expect(participant!.height).toBeLessThanOrEqual(64)
-    expect(bar!.width).toBeGreaterThan(conversation!.width + stage!.width)
-    // The control bar sits at the bottom of the window without scrolling.
+    expect(bar!.width).toBeGreaterThanOrEqual(stage!.width - 2)
+    // The action bar sits at the bottom of the window without scrolling.
     expect(bar!.y + bar!.height).toBeLessThanOrEqual(900)
     expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true)
 
@@ -277,8 +290,9 @@ test.describe('Interview V2', () => {
     await expect(settingsDialog).toHaveCount(0)
 
     await expect(page.locator('.interview-conversation__prompts').getByRole('button', { name: 'Clarify' })).toBeVisible()
-    await expect(page.locator('.interview-room__controls').getByRole('button', { name: 'Clarify' })).toHaveCount(0)
-    await expect(page.locator('.interview-room__controls').getByRole('button', { name: 'Submit', exact: true })).toBeVisible()
+    await expect(page.locator('.interview-activity__bar').getByRole('button', { name: 'Clarify' })).toHaveCount(0)
+    await expect(page.locator('.interview-activity__bar').getByRole('button', { name: 'Run', exact: true })).toHaveCount(0)
+    await expect(page.locator('.interview-activity__bar').getByRole('button', { name: 'Submit', exact: true })).toBeVisible()
   })
 
   test('voice: the interviewer speaks, and a spoken answer becomes editable text after an explicit microphone action', async ({ page }) => {
@@ -397,5 +411,62 @@ test.describe('Interview V2', () => {
     })
     await page.reload()
     await expect(clock).toHaveText(/^0:0[1-9]$/)
+  })
+
+  test('guided mode deduplicates coach feedback and coding uses consolidated action bar', async ({ page }) => {
+    test.setTimeout(180_000)
+    await stubApi(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/interview/setup/interview-frontend-javascript')
+    await page.getByRole('radio', { name: /^Mid/ }).check()
+    await page.getByRole('radio', { name: /^Short/ }).check()
+    await page.getByRole('radio', { name: /^Guided interview/ }).check()
+    await page.getByRole('button', { name: 'Start interview' }).click()
+    await page.getByRole('button', { name: 'Start interview' }).click()
+
+    // Non-coding item hides Run, and Guided mode places detailed coaching only in the activity panel.
+    const bar = page.locator('.interview-activity__bar')
+    await expect(bar.getByRole('button', { name: 'Run', exact: true })).toHaveCount(0)
+    await answerCurrent(page)
+    await expect(page.locator('.interview-transcript .is-coach').last()).toContainText('activity panel')
+    const detailedCoach = page.locator('.interview-activity .interview-feedback[aria-label="Coach feedback"]')
+    await expect(detailedCoach).toBeVisible()
+    const coachExplanation = ((await detailedCoach.locator('.interview-feedback__text').first().textContent()) ?? '').trim()
+    expect(coachExplanation.length).toBeGreaterThan(0)
+    await expect(page.locator('.interview-transcript .is-coach').last()).not.toContainText(coachExplanation)
+
+    // Advance to the coding question.
+    for (let guard = 0; guard < 10; guard++) {
+      await page.getByRole('button', { name: /^(Next|Finish interview)$/ }).click()
+      const itemId = await page.locator('.interview-activity').getAttribute('data-item-id')
+      if (itemId && items.get(itemId)?.format === 'coding') break
+      await answerCurrent(page)
+    }
+
+    const runBtn = bar.getByRole('button', { name: 'Run', exact: true })
+    const submitBtn = bar.getByRole('button', { name: 'Submit', exact: true })
+    await expect(runBtn).toBeVisible()
+    await expect(submitBtn).toBeVisible()
+    await expect(runBtn).toHaveAttribute('title', /Ctrl\/⌘/)
+    await expect(submitBtn).toHaveAttribute('title', /Ctrl\/⌘/)
+    await expect(page.locator('.interview-coding__shortcut')).toHaveCount(0)
+
+    // Task description can collapse to maximize editor height and expand back.
+    await expect(page.locator('.interview-coding__task-body')).toBeVisible()
+    await page.getByRole('button', { name: 'Hide task' }).click()
+    await expect(page.locator('.interview-coding__task-body')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Show task' }).click()
+    await expect(page.locator('.interview-coding__task-body')).toBeVisible()
+
+    // Failing run auto-expands details; passing run auto-collapses into compact bar.
+    await runBtn.click()
+    await expect(page.locator('.interview-coding__results.is-failed')).toBeVisible()
+    await expect(page.locator('.interview-checks')).toBeVisible()
+
+    const codingId = (await page.locator('.interview-activity').getAttribute('data-item-id'))!
+    await replaceEditor(page, fixture.answers[codingId]!.source!)
+    await runBtn.click()
+    await expect(page.locator('.interview-coding__results.is-passed')).toBeVisible()
+    await expect(page.locator('.interview-checks')).toHaveCount(0)
   })
 })
