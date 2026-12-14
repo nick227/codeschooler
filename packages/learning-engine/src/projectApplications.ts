@@ -149,11 +149,17 @@ export function prepareApplicationProjectRaw(raw: unknown, contentRoot = CONTENT
   }
 }
 
+const FENCE_LANGUAGE: Record<string, string> = { js: 'js', mjs: 'js', cjs: 'js', ts: 'ts', json: 'json', html: 'html', css: 'css' }
+
+/** Notes, then each solution file as a fenced block labelled with its path, so it shows as a code block. */
 function workedSolutionMessage(notes: string, overlay: ProjectFile[]): string {
   const parts = ['Worked solution', '']
   if (notes.trim()) parts.push(notes.trim(), '')
   for (const file of overlay) {
-    parts.push(`${file.path}`, '', file.content.trimEnd(), '')
+    const content = file.content.trimEnd()
+    const language = FENCE_LANGUAGE[file.path.split('.').pop() ?? ''] ?? 'text'
+    // A file containing a fence cannot be fenced; keep the old plain layout for it.
+    parts.push(...(content.includes('```') ? [file.path, '', content, ''] : [`\`\`\`${language} ${file.path}`, content, '```', '']))
   }
   return parts.join('\n').trimEnd()
 }

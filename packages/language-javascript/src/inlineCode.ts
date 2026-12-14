@@ -14,9 +14,13 @@ import { parse as acornParse, parseExpressionAt } from 'acorn'
 export type ProseSegment =
   | { kind: 'text'; text: string }
   | { kind: 'inline'; code: string }
-  | { kind: 'fence'; code: string; language?: string }
+  | { kind: 'fence'; code: string; language?: string; label?: string }
 
-const FENCE = /```([\w+-]*)[^\S\n]*\n?([\s\S]*?)\n?[^\S\n]*```/g
+/**
+ * ```lang optional label\n code ``` (the label, e.g. a file path, needs the
+ * newline after it), or a one-line fence such as ```x()```, which has no language.
+ */
+const FENCE = /```([\w+-]*)(?:[^\S\n]+([^\n`]*?))?[^\S\n]*\n([\s\S]*?)\n?[^\S\n]*```|```[^\S\n]*([\s\S]*?)[^\S\n]*```/g
 const INLINE = /`([^`\n]+)`/g
 
 /** Split prose into text, `inline code` and ```fenced``` blocks. */
@@ -34,7 +38,10 @@ export function splitProse(text: string): ProseSegment[] {
   let last = 0
   for (const match of text.matchAll(FENCE)) {
     if (match.index > last) pushInline(text.slice(last, match.index))
-    segments.push({ kind: 'fence', code: match[2]!, ...(match[1] ? { language: match[1] } : {}) })
+    const multiline = match[3] !== undefined
+    const language = multiline ? match[1] : undefined
+    const label = multiline ? match[2]?.trim() : undefined
+    segments.push({ kind: 'fence', code: multiline ? match[3]! : match[4]!, ...(language ? { language } : {}), ...(label ? { label } : {}) })
     last = match.index + match[0].length
   }
   if (last < text.length) pushInline(text.slice(last))

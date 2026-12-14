@@ -1,19 +1,23 @@
-import { Fragment, useState } from 'react'
+import { useState } from 'react'
+import { RichText } from '../../components/code'
 import { projectTabKeys } from './projectTabKeys'
 import type { ProjectWorkspaceController } from './useProjectWorkspaceController'
 
 type GuideTab = 'milestone' | 'hints' | 'overview'
 
-/** Preserve authored prose; make exact existing VFS references actionable. */
-export function RichText({ text, paths = [], onOpen }: { text: string; paths?: string[]; onOpen?: (path: string) => void }) {
-  return <>{text.split(/(`[^`]+`)/g).map((part, index) => {
-    if (!part.startsWith('`') || !part.endsWith('`') || part.length < 3) return <Fragment key={index}>{part}</Fragment>
-    const label = part.slice(1, -1)
-    const path = label.startsWith('/') ? label : `/${label}`
-    return paths.includes(path) && onOpen
-      ? <button key={index} type="button" className="project-inline-file" onClick={() => onOpen(path)} title={`Open ${path}`}><code>{label}</code></button>
-      : <code key={index}>{label}</code>
-  })}</>
+/** Authored prose through the shared RichText; inline references to existing VFS files open the file. */
+export function ProjectText({ text, paths = [], onOpen }: { text: string; paths?: string[]; onOpen?: (path: string) => void }) {
+  return (
+    <RichText
+      text={text}
+      renderInline={(label, key) => {
+        const path = label.startsWith('/') ? label : `/${label}`
+        return paths.includes(path) && onOpen
+          ? <button key={key} type="button" className="project-inline-file" onClick={() => onOpen(path)} title={`Open ${path}`}><code>{label}</code></button>
+          : <code key={key}>{label}</code>
+      }}
+    />
+  )
 }
 
 export function ProjectGuidePanel({ controller, onOpen }: { controller: ProjectWorkspaceController; onOpen: (path: string) => void }) {
@@ -36,7 +40,7 @@ export function ProjectGuidePanel({ controller, onOpen }: { controller: ProjectW
       <div className="project-guide__panel" role="tabpanel" id={`project-guide-panel-${tab}`} aria-labelledby={`project-guide-tab-${tab}`}>
         {tab === 'milestone' && (
           <div className="ui-stack">
-            {challenge ? <p className="problem-instruction"><RichText text={challenge.instruction} paths={controller.filePaths} onOpen={onOpen} /></p> : null}
+            {challenge ? <p className="problem-instruction"><ProjectText text={challenge.instruction} paths={controller.filePaths} onOpen={onOpen} /></p> : null}
             {milestone.focusPaths.length > 0 && (
               <section aria-label="Files for this milestone">
                 <h3 className="project-guide__heading">Files to work on</h3>
@@ -51,7 +55,7 @@ export function ProjectGuidePanel({ controller, onOpen }: { controller: ProjectW
               <section aria-label="Requirements">
                 <h3 className="project-guide__heading">Requirements</h3>
                 <ul className="project-requirements">
-                  {milestone.requirements.map((requirement) => <li key={requirement}><RichText text={requirement} paths={controller.filePaths} onOpen={onOpen} /></li>)}
+                  {milestone.requirements.map((requirement) => <li key={requirement}><ProjectText text={requirement} paths={controller.filePaths} onOpen={onOpen} /></li>)}
                 </ul>
               </section>
             )}
@@ -108,7 +112,9 @@ function ProjectHints({ controller, onOpen }: { controller: ProjectWorkspaceCont
       {milestoneState.hints.map((hint) => (
         <div key={hint.level} className={`hint-output-box project-hint is-level-${hint.level}`}>
           <p className="project-hint__label">{hint.level === 4 ? 'Worked solution' : `Hint ${hint.level}`}</p>
-          {hint.level === 4 ? <pre className="project-hint__solution" tabIndex={0} aria-label="Worked solution and explanation">{hint.message.replace(/^Worked solution\n\n/, '')}</pre> : <p><RichText text={hint.message} paths={controller.filePaths} onOpen={onOpen} /></p>}
+          {hint.level === 4
+            ? <div className="project-hint__solution" tabIndex={0} aria-label="Worked solution and explanation"><ProjectText text={hint.message.replace(/^Worked solution\n\n/, '')} paths={controller.filePaths} onOpen={onOpen} /></div>
+            : <div className="project-hint__text"><ProjectText text={hint.message} paths={controller.filePaths} onOpen={onOpen} /></div>}
         </div>
       ))}
       {milestoneState.teaching?.key === 'hint.offline' ? <p className="project-feedback is-hint">{milestoneState.teaching.message}</p> : null}

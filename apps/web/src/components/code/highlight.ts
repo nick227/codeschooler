@@ -11,10 +11,54 @@ type Parser = typeof javascriptLanguage.parser
 export interface CodeToken { text: string; className?: string }
 export type CodeLine = CodeToken[]
 
+/** JavaScript is the platform language and already in the editor chunk: highlighted on first render. */
 const PARSERS: Record<string, Parser> = {
   javascript: javascriptLanguage.parser, js: javascriptLanguage.parser, mjs: javascriptLanguage.parser, cjs: javascriptLanguage.parser,
   json: javascriptLanguage.parser, jsx: jsxLanguage.parser,
   typescript: typescriptLanguage.parser, ts: typescriptLanguage.parser, tsx: tsxLanguage.parser,
+}
+
+/** Other languages load on demand, once, the first time a block needs them. */
+const LOADERS: Record<string, () => Promise<Parser>> = {
+  python: () => import('@codemirror/lang-python').then((module) => module.pythonLanguage.parser),
+  java: () => import('@codemirror/lang-java').then((module) => module.javaLanguage.parser),
+  sql: () => import('@codemirror/lang-sql').then((module) => module.StandardSQL.language.parser),
+  html: () => import('@codemirror/lang-html').then((module) => module.htmlLanguage.parser),
+  css: () => import('@codemirror/lang-css').then((module) => module.cssLanguage.parser),
+}
+const ALIASES: Record<string, string> = { py: 'python', postgresql: 'sql', mysql: 'sql' }
+const loading = new Map<string, Promise<Parser | undefined>>()
+
+function canonical(language: string): string {
+  const lower = language.toLowerCase()
+  return ALIASES[lower] ?? lower
+}
+
+/** The parser if it is available now: JavaScript family, or a language already loaded. */
+export function loadedParser(language?: string): Parser | undefined {
+  if (!language) return undefined
+  const key = canonical(language)
+  return PARSERS[key]
+}
+
+/** Load a language's parser; resolves undefined for languages without one (shown as plain text). */
+export function loadParser(language?: string): Promise<Parser | undefined> {
+  if (!language) return Promise.resolve(undefined)
+  const key = canonical(language)
+  if (PARSERS[key]) return Promise.resolve(PARSERS[key])
+  const loader = LOADERS[key]
+  if (!loader) return Promise.resolve(undefined)
+  let pending = loading.get(key)
+  if (!pending) {
+    pending = loader().then((parser) => { PARSERS[key] = parser; return parser }, () => { loading.delete(key); return undefined })
+    loading.set(key, pending)
+  }
+  return pending
+}
+
+/** Whether a language has highlighting (now or after loading). */
+export function hasHighlighting(language?: string): boolean {
+  return Boolean(language && (PARSERS[canonical(language)] || LOADERS[canonical(language)]))
 }
 
 const NAMES: Record<string, string> = {
@@ -42,9 +86,12 @@ export function normalizeSource(source: string): string {
   return lines.map((line) => line.slice(shared).trimEnd()).join('\n')
 }
 
-/** Split source into lines of highlighted tokens. Unknown languages come back as plain text. */
-export function highlightLines(source: string, language?: string): CodeLine[] {
-  const parser = language ? PARSERS[language.toLowerCase()] : undefined
+/**
+ * Split source into lines of highlighted tokens with `parser`, or with the
+ * language's parser if it is already available. Without one the lines come
+ * back as plain text (a CodeBlock re-highlights once the language loads).
+ */
+export function highlightLines(source: string, language?: string, parser: Parser | undefined = loadedParser(language)): CodeLine[] {
   if (!parser) return source.split('\n').map((line) => (line ? [{ text: line }] : []))
   const lines: CodeLine[] = [[]]
   highlightCode(

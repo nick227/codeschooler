@@ -1,9 +1,13 @@
-import { useMemo } from 'react'
-import { highlightLines, languageName, normalizeSource } from './highlight'
+import { useEffect, useMemo, useState } from 'react'
+import { hasHighlighting, highlightLines, languageName, loadedParser, loadParser, normalizeSource } from './highlight'
 
 export interface CodeBlockProps {
   source: string
-  /** Lezer-highlighted for JavaScript, TypeScript, JSX and JSON; other languages show as plain text. */
+  /**
+   * Highlighted with the editor's Lezer grammars: JavaScript, TypeScript, JSX
+   * and JSON at once; Python, Java, SQL, HTML and CSS after their grammar
+   * loads on demand (plain text until then). Other languages stay plain.
+   */
   language?: string
   /** Caption above the code; defaults to the language name. */
   label?: string
@@ -17,7 +21,14 @@ export interface CodeBlockProps {
  */
 export function CodeBlock({ source, language, label, className }: CodeBlockProps) {
   const code = useMemo(() => normalizeSource(source), [source])
-  const lines = useMemo(() => highlightLines(code, language), [code, language])
+  const [parser, setParser] = useState(() => loadedParser(language))
+  useEffect(() => {
+    let current = true
+    setParser(loadedParser(language))
+    if (hasHighlighting(language) && !loadedParser(language)) void loadParser(language).then((loaded) => { if (current) setParser(() => loaded) })
+    return () => { current = false }
+  }, [language])
+  const lines = useMemo(() => highlightLines(code, language, parser), [code, language, parser])
   const caption = label ?? languageName(language)
   const digits = String(lines.length).length
   return (

@@ -1,8 +1,8 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { CodeBlock } from './CodeBlock'
 import { RichText } from './RichText'
-import { highlightLines, normalizeSource } from './highlight'
+import { highlightLines, loadParser, normalizeSource } from './highlight'
 
 describe('normalizeSource', () => {
   it('drops shared indentation and surrounding blank lines but keeps relative indentation', () => {
@@ -22,7 +22,18 @@ describe('highlightLines', () => {
     expect(classOf('// note')).toContain('tok-comment')
   })
   it('returns plain lines for languages without a grammar', () => {
-    expect(highlightLines('SELECT 1\nFROM t', 'sql')).toEqual([[{ text: 'SELECT 1' }], [{ text: 'FROM t' }]])
+    expect(highlightLines('FROM ubuntu\nRUN make', 'dockerfile')).toEqual([[{ text: 'FROM ubuntu' }], [{ text: 'RUN make' }]])
+  })
+
+  it.each([
+    ['python', 'def total(xs):\n    return sum(xs)', 'def'],
+    ['java', 'public class A {\n  int n = 1;\n}', 'public'],
+    ['sql', 'SELECT name FROM users WHERE id = 1', 'SELECT'],
+  ])('loads the %s grammar on demand', async (language, source, keyword) => {
+    const parser = await loadParser(language)
+    expect(parser).toBeDefined()
+    const tokens = highlightLines(source, language, parser).flat()
+    expect(tokens.find((token) => token.text === keyword)?.className).toContain('tok-keyword')
   })
 })
 
@@ -39,6 +50,13 @@ describe('CodeBlock', () => {
     expect(lines[1]!.querySelector('.code-block__text')!.textContent).toBe('  return a + b;\n')
     expect(container.querySelector('.tok-keyword')).toBeInTheDocument()
     expect(container.querySelector('.cm-editor')).toBeNull()
+  })
+
+  it('shows other languages as plain text first, then highlights once the grammar loads', async () => {
+    const { container } = render(<CodeBlock source={'SELECT id\nFROM orders'} language="sql" />)
+    expect(screen.getByText('SQL')).toBeInTheDocument()
+    expect(container.querySelectorAll('.code-block__line')).toHaveLength(2)
+    await waitFor(() => expect(container.querySelector('.tok-keyword')).toBeInTheDocument())
   })
 
   it('uses a given label', () => {
@@ -65,6 +83,19 @@ describe('RichText', () => {
     const { container } = render(<div><RichText text="What does this print? `function add(a, b) { return a + b; } console.log(add(2, 3));`" /></div>)
     expect(container.querySelector('.code-block')).toBeInTheDocument()
     expect(container.querySelector('code.inline-code')).toBeNull()
+  })
+
+  it('labels a fence with the text after its language and drops the newlines around a block', () => {
+    const { container } = render(<div><RichText text={'Notes.\n\n```js js/calc.js\nexport const a = 1\n```\n\nDone.'} /></div>)
+    expect(screen.getByRole('region', { name: 'js/calc.js, 1 line' })).toBeInTheDocument()
+    expect(container.firstChild!.firstChild!.textContent).toBe('Notes.')
+    expect(container.firstChild!.lastChild!.textContent).toBe('Done.')
+  })
+
+  it('lets a caller render short inline code, e.g. as a file link', () => {
+    const { container } = render(<p><RichText text="Open `js/calc.js` and use `map`." renderInline={(code, key) => code.endsWith('.js') ? <a key={key} href="#file">{code}</a> : undefined} /></p>)
+    expect(screen.getByRole('link', { name: 'js/calc.js' })).toBeInTheDocument()
+    expect(container.querySelector('code.inline-code')!.textContent).toBe('map')
   })
 
   it('replaces programs and blocks with a pointer on conversational surfaces', () => {
