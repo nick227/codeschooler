@@ -111,9 +111,13 @@ export function useProjectWorkspaceController(
   const milestone: PublicProjectMilestone = project.milestones[milestoneIndex]!
   const challenge = challengesById[milestone.challengeId]
   const [milestoneStates, setMilestoneStates] = useState<Record<string, MilestoneState>>({})
-  const milestoneState = milestoneStates[milestone.challengeId] ?? freshMilestoneState()
+  const initialMilestoneState = (challengeId: string): MilestoneState => {
+    const hints = localDraftRepository.loadStudyHints(challengeId, challengesById[challengeId]?.revision ?? 1)
+    return { ...freshMilestoneState(), hints, hintsUsed: hints.length, hintLevel: Math.max(0, ...hints.map((hint) => hint.level)) }
+  }
+  const milestoneState = milestoneStates[milestone.challengeId] ?? initialMilestoneState(milestone.challengeId)
   const updateMilestone = useCallback((challengeId: string, update: (current: MilestoneState) => MilestoneState) => {
-    setMilestoneStates((all) => ({ ...all, [challengeId]: update(all[challengeId] ?? freshMilestoneState()) }))
+    setMilestoneStates((all) => ({ ...all, [challengeId]: update(all[challengeId] ?? initialMilestoneState(challengeId)) }))
   }, [])
   const markMilestonesStale = useCallback(() => {
     setMilestoneStates((all) => {
@@ -394,6 +398,21 @@ export function useProjectWorkspaceController(
     run()
   }, [commit, markMilestonesStale, run, sync])
 
+  const loadSolutionFiles = useCallback((files: ProjectFileEntry[]) => {
+    if (!files.length || files.some((file) => isReservedProjectPath(file.path))) return
+    const next = new VirtualFileSystem(files)
+    sync.saveRecovery(snapshotRef.current)
+    setHasRecovery(true)
+    vfsRef.current = next
+    const paths = files.map((file) => file.path)
+    const activePath = paths.includes(snapshotRef.current.activePath) ? snapshotRef.current.activePath : paths[0]!
+    commit({ openPaths: [activePath], activePath })
+    setFileVersion((value) => value + 1)
+    markMilestonesStale()
+    setNotice({ kind: 'recovered', message: 'Worked solution loaded. Your previous files are available with Restore previous.' })
+    run()
+  }, [commit, markMilestonesStale, run, sync])
+
   // ---- milestones, Judgment, hints -------------------------------------
   const selectMilestone = useCallback((index: number) => {
     void sync.flush()
@@ -542,11 +561,11 @@ export function useProjectWorkspaceController(
   }, [challenge, currentUser.data, definition, log, milestone, milestoneState.hintsUsed, project.id, submitAttempt, sync, updateMilestone])
 
   const requestHint = useCallback(async (reveal = false) => {
-    if (!challenge || milestoneState.phase === 'complete') return
+    if (!challenge) return
     const challengeId = challenge.id
     if (hintPendingIdsRef.current.has(challengeId)) return
-    const currentLevel = milestoneState.hintLevel
-    if ((!reveal && currentLevel >= 3) || (reveal && currentLevel >= 4)) return
+    const currentLevel = Math.max(0, ...milestoneState.hints.filter((hint) => hint.level < 4).map((hint) => hint.level))
+    if ((!reveal && currentLevel >= 3) || (reveal && milestoneState.hints.some((hint) => hint.level === 4))) return
 
     hintPendingIdsRef.current.add(challengeId)
     let source = ''
@@ -565,8 +584,8 @@ export function useProjectWorkspaceController(
       })
       if (!result) throw new Error('No hint')
       updateMilestone(challengeId, (current) => {
-        if (current.phase === 'complete') return current
         const nextHints = upsertRevealedHint(current.hints, { level: result.level, message: result.message })
+        localDraftRepository.saveStudyHints(challengeId, challenge.revision, nextHints)
         return {
           ...current,
           hintLevel: Math.max(current.hintLevel, result.level),
@@ -576,7 +595,6 @@ export function useProjectWorkspaceController(
       })
     } catch {
       updateMilestone(challengeId, (current) => {
-        if (current.phase === 'complete') return current
         return {
           ...current,
           teaching: { key: 'hint.offline', kind: 'hint', message: hintErrorMessage(reveal) },
@@ -585,7 +603,7 @@ export function useProjectWorkspaceController(
     } finally {
       hintPendingIdsRef.current.delete(challengeId)
     }
-  }, [assistantHint, challenge, definition, milestone.evaluate, milestoneState.hintLevel, milestoneState.outcomes, milestoneState.phase, updateMilestone])
+  }, [assistantHint, challenge, definition, milestone.evaluate, milestoneState.hints, milestoneState.outcomes, updateMilestone])
 
   const filePaths = useMemo(() => snapshot.files.map((file) => file.path), [snapshot])
   const modifiedPaths = useMemo(() => new Set(snapshot.files.filter((file) => starterFiles.get(file.path) !== file.content).map((file) => file.path)), [snapshot, starterFiles])
@@ -613,6 +631,7 @@ export function useProjectWorkspaceController(
     dismissNotice: () => setNotice(null),
     hasRecovery,
     restoreRecovery,
+    loadSolutionFiles,
     consoleEntries,
     clearConsole,
     preview,
