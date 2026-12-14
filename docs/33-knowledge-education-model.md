@@ -1,25 +1,34 @@
 # Knowledge as an interactive textbook (MR3 proposal, for review)
 
-Status: **Web & HTTP pilot built, awaiting hands-on review.** The decisions in
-section 7 were approved (fold problem reviews into concept topics; inline checks
-count toward completion; prerequisites are recommendations; no separate studied
-tracking; Web & HTTP first). Product review then changed the interaction:
+Status: **Web & HTTP pilot (lesson model) built, awaiting hands-on review.**
+Approved decisions: fold problem reviews into concept lessons; embedded checks
+count toward completion; prerequisites are recommendations; Web & HTTP first.
+Product review then set the direction this pilot implements:
 
-- **No submission step.** Each question is checked when it is answered (one
-  pick, or every matching row filled; multiple-select and ordering keep a
-  per-question Check answer). There is no score panel and no full retake; any
-  question can be tried again on its own.
-- **Answer-specific feedback.** `answer.feedback` holds one note per choice. The
-  learner sees the note for their choice and for the correct answer inside the
-  question, followed by the key idea (the existing `explanation`). Topic
-  questions must have it (`content:validate`).
-- **Questions rewritten for realism.** The Web & HTTP questions were reviewed
-  for plain wording, real situations and plausible distractors; two changed
-  meaning and moved to revision 2 (`http-dashboard-003`,
-  `http-error-default-004`).
-- Quiz-set pages use the same instant, per-question interaction.
-- The topic API is `GET /knowledge-topics/{topicId}`; the page is
-  `/knowledge/topics/:topicId`.
+- **A library, not a quiz engine.** Subject → topic → lesson → section →
+  blocks. Subjects are curriculum categories, shared with Learn, Projects and
+  Interview. Lessons carry objectives, difficulty, technologies, canonical
+  skills, prerequisites, related content (Learn, Projects, Interview subjects,
+  other lessons), computed reading time, a revision and a publication status.
+- **Reading first, flexible structure.** A lesson is substantial reading;
+  questions mostly follow it as reinforcement, and a `check` block embeds one
+  only where it helps. No fixed distribution is enforced.
+- **Visuals are content.** Data-driven figures (anatomy, annotated listing,
+  bands, table, comparison, a sequence diagram the reader can step through, a
+  chart) plus registered image assets with alt text, provenance, attribution
+  and an accuracy review that gates publication.
+- **Instant, answer-specific feedback.** Each question is checked when
+  answered; `answer.feedback` explains each choice. No submission, score or
+  full retake; any question can be tried again.
+- **Reading is not understanding.** `ReadingProgress` (one row per learner and
+  lesson: visits, last position, optional "marked read") lets readers resume
+  and see what they have read. Understanding comes only from answers
+  (`QuestionAttempt`, `LearningEvidence`, mastery); completion still means
+  every question answered correctly at its current revision. Guests keep
+  reading on the device until they sign in.
+- API: `GET /knowledge-lessons/{id}`, `GET /knowledge-lessons/{id}/progress`,
+  `PUT /knowledge-lessons/{id}/reading`, `GET /knowledge-assets/{file}`. Page:
+  `/knowledge/lessons/:lessonId`.
 
 The rest of this document is the original proposal.
 

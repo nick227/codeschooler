@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { db } from '@code-trainer/db'
 import { expectedSelection } from '@code-trainer/evaluators'
-import { getKnowledgeTopic, getQuestionPrivate, getQuizSet } from '@code-trainer/learning-engine'
+import { getKnowledgeLesson, getQuestionPrivate, getQuizSet } from '@code-trainer/learning-engine'
+import { lessonQuestionIds } from '@code-trainer/content-schema'
 import { KnowledgeService } from './KnowledgeService'
 
 describe('KnowledgeService', () => {
@@ -69,11 +70,11 @@ describe('KnowledgeService', () => {
     }
   })
 
-  it('completes a topic from its own questions, wherever they were answered', async () => {
-    const topic = getKnowledgeTopic('http-methods-and-status')!
+  it('completes a lesson from its own questions, wherever they were answered', async () => {
+    const topic = getKnowledgeLesson('http-methods-and-status')!
     const learner = await db.user.create({ data: { email: `knowledge-topic-${randomUUID()}@example.test`, passwordHash: 'x', displayName: 'Reader' } })
     try {
-      const [last, ...rest] = [...topic.questions].reverse()
+      const [last, ...rest] = [...lessonQuestionIds(topic)].reverse()
       for (const questionId of rest) {
         const correct = expectedSelection(getQuestionPrivate(questionId)!.question)
         await service.submit(learner.id, { questionId, selectedOptionIds: correct, attemptId: randomUUID(), durationMs: 1 })
@@ -86,7 +87,7 @@ describe('KnowledgeService', () => {
       } })
       const completed = await service.listCompletedKnowledgeIds(learner.id)
       expect(completed).toContain(topic.id)
-      // The folded quiz sets the topic absorbed complete too, so earlier progress and new progress agree.
+      // The folded quiz sets the lesson absorbed complete too, so earlier progress and new progress agree.
       expect(completed).toContain('http-status-comparison')
     } finally {
       await db.learningEvidence.deleteMany({ where: { userId: learner.id } })

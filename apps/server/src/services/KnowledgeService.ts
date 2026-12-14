@@ -1,7 +1,7 @@
 import { answerFeedback, expectedSelection, matchQuestionAnswer } from '@code-trainer/evaluators'
 import { db, Prisma } from '@code-trainer/db'
-import { getQuestionPrivate, listKnowledgeTopics, listQuizSets } from '@code-trainer/learning-engine'
-import type { Question } from '@code-trainer/content-schema'
+import { getQuestionPrivate, listKnowledgeLessons, listQuizSets } from '@code-trainer/learning-engine'
+import { lessonQuestionIds, type Question } from '@code-trainer/content-schema'
 import { recordMasteryEvidenceForSkills, withLockRetry } from './mastery'
 
 export interface AnswerInput {
@@ -20,13 +20,14 @@ export class KnowledgeService {
   }
 
   /**
-   * Catalog ids (quiz sets and Knowledge topics) the learner has completed.
+   * Catalog ids (quiz sets and Knowledge lessons) the learner has completed.
    * Each is complete when every one of its questions has a correct answer at
    * the question's current revision. A question's revision is bumped when its
    * answer changes, so answers given to an earlier version no longer count;
    * wording-only edits keep the revision and keep the learner's completion.
-   * A topic only references questions, so an answer counts the same whether
-   * it was given in a topic's inline check, its practice or an older quiz set.
+   * A lesson only references questions, so an answer counts the same whether
+   * it was given in a lesson's embedded check, its reinforcement questions or
+   * an older quiz set. Reading a lesson never completes it (ReadingService).
    * Every graded answer writes verified evidence carrying the question
    * revision (see submit).
    */
@@ -47,10 +48,10 @@ export class KnowledgeService {
     const sets = listQuizSets()
       .filter((quiz) => quiz.questions.length > 0 && quiz.questions.every((question) => isPassed(question.id)))
       .map((quiz) => quiz.id)
-    const topics = listKnowledgeTopics()
-      .filter((topic) => topic.questions.every(isPassed))
-      .map((topic) => topic.id)
-    return [...sets, ...topics]
+    const lessons = listKnowledgeLessons()
+      .filter((lesson) => lessonQuestionIds(lesson).every(isPassed))
+      .map((lesson) => lesson.id)
+    return [...sets, ...lessons]
   }
 
   async submit(userId: string, input: AnswerInput) {

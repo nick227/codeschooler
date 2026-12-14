@@ -10,7 +10,9 @@ import {
   ProjectSchema,
   InterviewProblemSchema,
   QuizSetSchema,
-  KnowledgeTopicSchema,
+  KnowledgeLessonSchema,
+  KnowledgeLibrarySchema,
+  KnowledgeAssetRegistrySchema,
   type Skill,
   type CurriculumCategory,
   type Track,
@@ -18,7 +20,9 @@ import {
   type Project,
   type InterviewProblem,
   type QuizSet,
-  type KnowledgeTopic,
+  type KnowledgeLesson,
+  type KnowledgeLibrary,
+  type KnowledgeAsset,
 } from '@code-trainer/content-schema'
 import { CONTENT_ROOT } from './contentPaths'
 import { buildLeetCodeSection } from './leetcodeCatalog'
@@ -88,10 +92,39 @@ export function loadAllInterviewProblems(): InterviewProblem[] {
   }
 }
 
-export function loadAllKnowledgeTopics(): KnowledgeTopic[] {
-  return listYamlFiles('knowledge/topics')
-    .map((file) => KnowledgeTopicSchema.parse(readYaml(`knowledge/topics/${file}`)))
-    .sort((a, b) => a.category.localeCompare(b.category) || a.order - b.order)
+export function loadAllKnowledgeLessons(): KnowledgeLesson[] {
+  try {
+    return listYamlFiles('knowledge/lessons').map((file) => KnowledgeLessonSchema.parse(readYaml(`knowledge/lessons/${file}`)))
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
+    throw error
+  }
+}
+
+/** Subjects and topics: the library's structure and recommended reading order. */
+export function loadKnowledgeLibrary(): KnowledgeLibrary {
+  try {
+    return KnowledgeLibrarySchema.parse(readYaml('knowledge/subjects.yaml'))
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { subjects: [] }
+    throw error
+  }
+}
+
+/** Registered illustrations, diagrams and charts, with provenance and review status. */
+export function loadKnowledgeAssets(): KnowledgeAsset[] {
+  try {
+    return KnowledgeAssetRegistrySchema.parse(readYaml('knowledge/assets/assets.yaml')).assets
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
+    throw error
+  }
+}
+
+/** The bytes of a registered asset file; undefined for any name not in the registry. */
+export function readKnowledgeAssetFile(file: string): Buffer | undefined {
+  if (!loadKnowledgeAssets().some((asset) => asset.file === file)) return undefined
+  return readFileSync(join(CONTENT_ROOT, 'knowledge/assets', file))
 }
 
 export function loadAllQuizSets(): QuizSet[] {

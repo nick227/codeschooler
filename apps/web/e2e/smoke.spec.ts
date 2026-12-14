@@ -237,54 +237,6 @@ test('Knowledge checks a matching question once every row is chosen and marks ea
   expect(bodies.map((body) => body.selectedOptionIds)).toEqual([['s200:client', 's404:success']])
 })
 
-test('Knowledge topic teaches before it asks, and answers explain themselves', async ({ page }) => {
-  const question = (id: string, prompt: string) => ({ id, revision: 1, type: 'multiple-choice', prompt, skills: ['javascript.http_methods'], options: [{ id: 'get', label: 'GET' }, { id: 'post', label: 'POST' }] })
-  await page.route('**/knowledge-topics/http-methods-and-status', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: {
-    id: 'http-methods-and-status', revision: 1, category: 'engineering.http', order: 1, title: 'HTTP methods and status codes', summary: 'Read requests and responses.',
-    prerequisites: [], skills: ['javascript.http_methods'],
-    sections: [
-      { id: 'methods', title: 'Methods state intent', body: 'GET reads.\n\nPOST creates.', terms: [{ term: 'Safe', definition: 'Changes nothing.' }],
-        figure: { kind: 'bands', caption: 'Status classes.', bands: [{ label: '2xx', title: 'Success', description: 'It worked.', examples: ['200 OK'], tone: 'success' }, { label: '4xx', title: 'Client error', description: 'Fix it.', examples: [], tone: 'client-error' }] },
-        check: 'q1' },
-      { id: 'retries', title: 'Retries', body: 'Only idempotent requests are safe to retry.', terms: [],
-        example: { title: 'Twice', code: { language: 'javascript', source: 'console.log(2)' }, output: '2', walkthrough: 'It logs 2.' } },
-      { id: 'client', title: 'Client', body: 'Check response.ok.', terms: [] },
-    ],
-    misconceptions: [{ belief: 'fetch throws on 404.', reality: 'It resolves.', fix: 'Check ok.' }, { belief: 'GET can delete.', reality: 'It must be safe.', fix: 'Use DELETE.' }],
-    takeaways: ['GET is safe.', 'Check ok.'],
-    questions: [question('q1', 'Which method is a safe read?'), question('q2', 'Which method should list articles?')],
-    related: { learn: [{ id: 'js-http-method-084', title: 'Method Intent', path: '/learn/x/y/js-http-method-084' }], projects: [] },
-  } }) }))
-  await page.route('**/modes/knowledge', (route) => route.fulfill({ json: { data: { items: [] } } }))
-  const answered: string[] = []
-  await page.route('**/knowledge/answers', async (route) => {
-    const body = route.request().postDataJSON() as { questionId: string; selectedOptionIds: string[] }
-    answered.push(body.questionId)
-    const correct = body.selectedOptionIds[0] === 'get'
-    await route.fulfill({ status: 201, json: { data: { correct, explanation: 'GET reads without changing state.', expected: ['get'], duplicate: false,
-      feedback: { get: 'GET only reads.', ...(correct ? {} : { post: 'POST creates something.' }) } } } })
-  })
-  await page.goto('/knowledge/topics/http-methods-and-status')
-  await expect(page.getByRole('heading', { level: 1, name: 'HTTP methods and status codes' })).toBeVisible()
-  await expect(page.getByText('Figure 1', { exact: true })).toBeVisible()
-  await expect(page.getByLabel('Output')).toContainText('2')
-  await expect(page.getByRole('heading', { name: 'Common mistakes' })).toBeVisible()
-
-  const check = page.getByRole('article', { name: 'Check yourself' })
-  await check.getByLabel('POST').check()
-  await expect(check.getByRole('status')).toHaveText('Not quite')
-  await expect(check.getByText('POST creates something.')).toBeVisible()
-  await expect(check.getByText('GET reads without changing state.')).toBeVisible()
-  await check.getByRole('button', { name: 'Try again' }).click()
-  await check.getByLabel('GET').check()
-  await expect(check.getByRole('status')).toHaveText('That’s right')
-
-  await page.getByRole('article', { name: 'Practice 1 of 1' }).getByLabel('GET').check()
-  await expect(page.getByRole('heading', { name: 'Topic complete' })).toBeVisible()
-  await expect(page.getByText('2 of 2 questions correct')).toBeVisible()
-  expect(answered).toEqual(['q1', 'q1', 'q2'])
-})
-
 test('completion shows a toast while preserving editor focus and undo history', async ({ page }) => {
   await mockCreateScoreRoutes(page)
 

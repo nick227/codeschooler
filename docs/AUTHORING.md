@@ -186,36 +186,68 @@ Knowledge questions and Interview items follow one presentation standard.
   ```` ```js ```` fenced block. A project's worked solution shows each file
   as a block captioned with its path (```` ```js js/main.js ````).
 
-## Knowledge topics
+## Knowledge lessons
 
-Knowledge is a library of topics: one subject per page, written to be read
-without answering anything (docs/33). A topic lives in
-`content/knowledge/topics/<id>.yaml` (schema:
-`packages/content-schema/src/knowledgeTopic.ts`) and has, in order:
+Knowledge is a library: **subject → topic → lesson → section → blocks**
+(docs/33). Consistent quality matters more than consistent structure: let the
+subject decide a lesson's length, its sections and how many questions it asks.
 
-- **sections**, each a few paragraphs of `body` (blank lines separate them;
-  `inline code` is allowed), optional key `terms`, an optional `figure`
-  (`anatomy`, `annotated-code`, `bands` or `table`) and an optional worked
-  `example` whose `output` the gate runs and compares;
-- an optional `check`: one question id asked right after that section;
-- `misconceptions` (the tempting belief, what is true, what to do instead),
-  `takeaways`, and `related` Learn challenges and Projects.
+- **Library** (`content/knowledge/subjects.yaml`): each subject is a
+  curriculum category (`content/categories.yaml`), so Knowledge, Learn,
+  Projects and Interview share one taxonomy. Topics list their lessons in
+  recommended reading order; nothing is locked. Every lesson is placed once.
+- **Lesson** (`content/knowledge/lessons/<id>.yaml`, schema
+  `packages/content-schema/src/knowledgeLesson.ts`): `status` (`draft` is
+  hidden, `in-review` is visible for review, `published` may show approved
+  assets only), `summary`, `objectives` (what the reader will be able to do),
+  `difficulty`, `technologies`, canonical `skills`, recommended
+  `prerequisites`, an optional `hero` illustration, `sections`,
+  `misconceptions`, `takeaways`, `reinforcement` questions and `related`
+  Learn challenges, Projects, Interview subjects and other lessons. Reading
+  time is computed, not authored.
+- **Blocks** in a section, in reading order: `prose` (paragraphs separated by
+  blank lines, `inline code` allowed), `heading`, `terms` (shown in the
+  margin beside the prose before them on wide screens, so put them right
+  after the paragraph that introduces them), `callout` (`distinction`, `tip`
+  or `warning`), `example` (its `output` is run and compared by the gate),
+  `check` (one question asked at that point), and visuals: `anatomy`,
+  `annotated-code`, `bands`, `table`, `comparison`, `sequence` (readers can
+  step through it), `chart` (drawn to scale from your values; `summary` is
+  its text alternative) and `image`.
 
-Write the sections first, then the questions. Every question in `questions`
-must be answerable from the topic's own text. Questions still live in quiz-set
-files under `content/knowledge/javascript/`; a topic references them by id, so
-evidence, revisions and completion work as they always have. A quiz set whose
-questions are all taught by topics is hidden from the catalog.
+Write the reading first; it must stand on its own for someone who answers
+nothing. Then write questions from it: every question must be answerable from
+the lesson's text. Put most of them in `reinforcement` after the reading, and
+embed a `check` only where stopping to answer genuinely helps. A lesson needs
+explanatory prose, at least one visual and at least one question.
 
-Every question a topic teaches with needs answer-specific `feedback` in its
+Questions still live in quiz-set files under `content/knowledge/javascript/`
+and are referenced by id, so evidence, revisions and completion work as they
+always have. A quiz set whose questions are all taught by lessons leaves the
+catalog. Every question a lesson asks needs answer-specific `feedback` in its
 `answer`: one note per option (or `"true"` and `"false"`, or one per matching
 row) saying why that choice is right or what it gets wrong. The learner sees
 the note for their choice and for the correct answer the moment they answer.
-`content:validate` fails a topic question without it.
+`content:validate` fails a lesson question without it.
 
 Write questions about situations developers actually meet, in plain words.
 Each distractor should be a mistake a real person makes, and its feedback
 should correct that mistake. Avoid puzzles whose difficulty is in the wording.
+
+### Visual assets
+
+Prefer the data-driven visuals above whenever precision matters: they are
+exact, accessible, responsive and in the lesson's colours. Use an `image`
+when a picture explains something they cannot, such as an architecture or a
+journey through several systems. Register each file in
+`content/knowledge/assets/assets.yaml` with `alt` text that states the
+information shown, a `caption`, `provenance` (how it was made, by whom, and
+the tool for generated work), any `attribution`, and `review`. Only files in
+the registry are served. SVGs may not contain scripts, event handlers,
+`foreignObject` or outside references (`content:validate` checks). A person
+must check a generated or drawn image for technical accuracy and set
+`review.status: approved` (with reviewer and date) before a lesson that shows
+it can be `published`. No stock imagery or decoration.
 
 ## Knowledge question quality
 

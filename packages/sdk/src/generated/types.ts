@@ -196,14 +196,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/knowledge-topics/{topicId}": {
+    "/knowledge-lessons/{lessonId}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["getKnowledgeTopic"];
+        get: operations["getKnowledgeLesson"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/knowledge-lessons/{lessonId}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getKnowledgeLessonProgress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/knowledge-lessons/{lessonId}/reading": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["recordKnowledgeReading"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/knowledge-assets/{file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getKnowledgeAsset"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1103,10 +1151,12 @@ export interface components {
             purpose?: "knowledge" | "concept-check";
             completed?: boolean;
             /**
-             * @description Projects application or legacy; Knowledge topic (a taught page) or absent for a practice set.
+             * @description Projects application or legacy; Knowledge lesson (a taught page) or absent for a practice set.
              * @enum {string}
              */
-            kind?: "application" | "legacy" | "topic";
+            kind?: "application" | "legacy" | "lesson";
+            /** @description Knowledge lessons: estimated minutes to read */
+            readingMinutes?: number;
             technologies?: string[];
             milestoneCount?: number;
             /** @description Challenge id per milestone, in order (project progress). */
@@ -1198,11 +1248,42 @@ export interface components {
         };
         /** @enum {string} */
         KnowledgeFigureTone: "neutral" | "concept" | "info" | "success" | "redirect" | "client-error" | "server-error";
-        /** @description A visual reference. kind selects which of the other fields are present: anatomy (segments), annotated-code (language, lines), bands (bands) or table (columns, rows). */
-        KnowledgeFigure: {
+        /** @description A reviewed-or-in-review illustration served from /knowledge-assets. */
+        KnowledgeAsset: {
+            id: string;
+            /** @description Server path; prefix with the API origin */
+            src: string;
             /** @enum {string} */
-            kind: "anatomy" | "annotated-code" | "bands" | "table";
+            kind: "illustration" | "diagram" | "chart" | "photo";
+            width: number;
+            height: number;
+            alt: string;
             caption: string;
+            credit: string;
+        };
+        /** @description One piece of a lesson section. kind selects which fields are present: prose and heading (text); terms (items with term, definition); callout (tone, title, text); comparison (caption, items with title, tone, summary, points); example (title, code, output, walkthrough); check (question); anatomy (caption, segments); annotated-code (caption, language, lines); bands (caption, bands); table (caption, columns, rows); sequence (caption, participants, steps); chart (caption, summary, valueLabel, unit, bars); image (asset). */
+        KnowledgeBlock: {
+            /** @enum {string} */
+            kind: "prose" | "heading" | "terms" | "callout" | "comparison" | "example" | "check" | "anatomy" | "annotated-code" | "bands" | "table" | "sequence" | "chart" | "image";
+            text?: string;
+            title?: string;
+            /** @enum {string} */
+            tone?: "distinction" | "tip" | "warning";
+            caption?: string;
+            summary?: string;
+            items?: {
+                term?: string;
+                definition?: string;
+                title?: string;
+                tone?: components["schemas"]["KnowledgeFigureTone"];
+                summary?: string;
+                points?: string[];
+            }[];
+            code?: components["schemas"]["CodeSnippet"];
+            output?: string;
+            walkthrough?: string;
+            /** @description Question id asked at this point in the reading */
+            question?: string;
             language?: string;
             segments?: {
                 text: string;
@@ -1224,34 +1305,53 @@ export interface components {
             }[];
             columns?: string[];
             rows?: string[][];
+            participants?: {
+                id: string;
+                label: string;
+            }[];
+            steps?: {
+                from: string;
+                to: string;
+                label: string;
+                note?: string;
+                tone: components["schemas"]["KnowledgeFigureTone"];
+                lost: boolean;
+            }[];
+            valueLabel?: string;
+            unit?: string;
+            bars?: {
+                label: string;
+                value: number;
+                tone: components["schemas"]["KnowledgeFigureTone"];
+            }[];
+            asset?: components["schemas"]["KnowledgeAsset"];
         };
-        /** @description One Knowledge topic page (docs/33). It references existing questions by id, so their revisions, evidence and completion rules are unchanged. */
-        PublicKnowledgeTopic: {
+        /** @description One Knowledge lesson page (docs/33): reading first, questions without answers. Questions are referenced by id, so their revisions, evidence and completion rules are unchanged. */
+        PublicKnowledgeLesson: {
             id: string;
             revision: number;
-            category: string;
-            order: number;
             title: string;
             summary: string;
-            prerequisites: components["schemas"]["KnowledgeLink"][];
+            objectives: string[];
+            /** @enum {string} */
+            difficulty: "beginner" | "intermediate" | "advanced";
+            technologies: string[];
             skills: string[];
+            readingMinutes: number;
+            subject: {
+                id: string;
+                title: string;
+            };
+            topic: {
+                id: string;
+                title: string;
+                lessons: components["schemas"]["KnowledgeLink"][];
+            };
+            hero?: components["schemas"]["KnowledgeAsset"];
             sections: {
                 id: string;
                 title: string;
-                body: string;
-                terms: {
-                    term: string;
-                    definition: string;
-                }[];
-                figure?: components["schemas"]["KnowledgeFigure"];
-                example?: {
-                    title: string;
-                    code: components["schemas"]["CodeSnippet"];
-                    output?: string;
-                    walkthrough: string;
-                };
-                /** @description Question id asked as "Check yourself" after the section */
-                check?: string;
+                blocks: components["schemas"]["KnowledgeBlock"][];
             }[];
             misconceptions: {
                 belief: string;
@@ -1260,13 +1360,64 @@ export interface components {
                 code?: components["schemas"]["CodeSnippet"];
             }[];
             takeaways: string[];
-            /** @description Every question the topic teaches with, in authored order; answers omitted. */
+            /** @description Question ids asked after the reading, in order. */
+            reinforcement: string[];
+            /** @description Every question the lesson asks, embedded and reinforcement; answers omitted. */
             questions: components["schemas"]["PublicQuestion"][];
+            prerequisites: components["schemas"]["KnowledgeLink"][];
             related: {
                 learn: components["schemas"]["KnowledgeLink"][];
                 projects: components["schemas"]["KnowledgeLink"][];
+                interview: components["schemas"]["KnowledgeLink"][];
+                knowledge: components["schemas"]["KnowledgeLink"][];
             };
+            previous?: components["schemas"]["KnowledgeLink"];
             next?: components["schemas"]["KnowledgeLink"];
+        };
+        /** @description Reading activity for one lesson. Never evidence of understanding: mastery and completion come from answered questions only. */
+        KnowledgeReading: {
+            lessonId: string;
+            /** @description Lesson revision at the last update */
+            revision: number;
+            /** @description Section id where the reader last was */
+            position?: string;
+            visits: number;
+            /** Format: date-time */
+            firstVisitedAt: string;
+            /** Format: date-time */
+            lastVisitedAt: string;
+            /**
+             * Format: date-time
+             * @description When the reader marked the lesson read
+             */
+            readAt?: string;
+        };
+        KnowledgeReadingInput: {
+            revision: number;
+            position?: string;
+            /** @description Visits to add: 1 when a page opens, or the device total when merging */
+            visits?: number;
+            /** @description Mark the lesson read (true) or not read (false); omit to leave unchanged */
+            read?: boolean;
+            /**
+             * Format: date-time
+             * @description When this happened on the device; defaults to now
+             */
+            at?: string;
+        };
+        KnowledgeLessonProgress: {
+            lessonId: string;
+            reading?: components["schemas"]["KnowledgeReading"];
+            /** @description Each question at its current revision, from answer evidence. */
+            questions: {
+                questionId: string;
+                /** @enum {string} */
+                status: "correct" | "incorrect" | "unanswered";
+                attempts: number;
+                /** @description Answered wrongly first, then correctly */
+                corrected: boolean;
+            }[];
+            completed: boolean;
         };
         PublicQuizSet: {
             id: string;
@@ -2146,7 +2297,8 @@ export interface components {
     parameters: {
         Mode: "learn" | "projects" | "interview" | "knowledge";
         QuizSetId: string;
-        KnowledgeTopicId: string;
+        KnowledgeLessonId: string;
+        KnowledgeAssetFile: string;
         ChallengeId: string;
         TrackId: string;
         SectionId: string;
@@ -2694,26 +2846,103 @@ export interface operations {
             };
         };
     };
-    getKnowledgeTopic: {
+    getKnowledgeLesson: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                topicId: components["parameters"]["KnowledgeTopicId"];
+                lessonId: components["parameters"]["KnowledgeLessonId"];
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Learner-safe Knowledge topic: teaching sections plus the questions it teaches with, without answers or explanations. */
+            /** @description Learner-safe Knowledge lesson: reading sections plus the questions it asks, without answers or explanations. Drafts are not served. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["PublicKnowledgeTopic"];
+                        data: components["schemas"]["PublicKnowledgeLesson"];
                     };
+                };
+            };
+        };
+    };
+    getKnowledgeLessonProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lessonId: components["parameters"]["KnowledgeLessonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The signed-in learner's reading activity and question results for one lesson. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["KnowledgeLessonProgress"];
+                    };
+                };
+            };
+        };
+    };
+    recordKnowledgeReading: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lessonId: components["parameters"]["KnowledgeLessonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KnowledgeReadingInput"];
+            };
+        };
+        responses: {
+            /** @description Reading activity after this update. Safe to repeat and to merge a device's record: visits add, the newest position wins, and the earliest read time is kept. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["KnowledgeReading"];
+                    };
+                };
+            };
+        };
+    };
+    getKnowledgeAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file: components["parameters"]["KnowledgeAssetFile"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A registered Knowledge illustration, served with a restrictive content security policy. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/svg+xml": unknown;
+                    "image/png": unknown;
+                    "image/webp": unknown;
+                    "image/jpeg": unknown;
                 };
             };
         };

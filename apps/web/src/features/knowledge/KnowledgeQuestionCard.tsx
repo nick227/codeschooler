@@ -31,7 +31,7 @@ function isCompleteOnChange(question: KnowledgeQuestion, value: string[]) {
  * Multiple-select and ordering wait for "Check answer", since only the
  * learner knows when they are done. "Try again" clears just this question.
  */
-export function KnowledgeQuestionCard({ question, label, attemptPrefix, startedAt, onResult }: {
+export function KnowledgeQuestionCard({ question, label, attemptPrefix, startedAt, onResult, previously }: {
   question: KnowledgeQuestion
   /** Short context shown above the prompt, such as "Check yourself" or "Question 3 of 9". */
   label: string
@@ -40,6 +40,8 @@ export function KnowledgeQuestionCard({ question, label, attemptPrefix, startedA
   startedAt: number
   /** Reports the latest result, or undefined when the learner starts the question again. */
   onResult?: (questionId: string, result: CheckedAnswer | undefined) => void
+  /** The learner's earlier result on this question, from their saved progress. */
+  previously?: 'correct' | 'incorrect'
 }) {
   const [value, setValue] = useState<string[]>(() => initialSelection(question))
   const [result, setResult] = useState<CheckedAnswer>()
@@ -92,6 +94,8 @@ export function KnowledgeQuestionCard({ question, label, attemptPrefix, startedA
         <span className="kq__label">{label}</span>
         {result ? (
           <span className="kq__verdict" role="status">{result.correct ? 'That’s right' : 'Not quite'}</span>
+        ) : previously === 'correct' ? (
+          <span className="kq__before">Answered correctly before</span>
         ) : null}
       </header>
       <div className="kq__prompt"><RichText text={question.prompt} /></div>

@@ -22,3 +22,4 @@ export type {
   Hint, GuidancePolicy, RuntimeManifest, LearningEvidence, Question, QuizSet, Project, InterviewProblem,
 } from '@code-trainer/content-schema'
 export * from './interview'
+export * from './knowledge'

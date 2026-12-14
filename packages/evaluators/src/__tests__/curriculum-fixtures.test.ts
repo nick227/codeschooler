@@ -1,7 +1,7 @@
 import { format } from 'node:util'
 import { createContext, runInContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
-import { getChallenge, listInterviewProblems, listProjectCumulativeFixtures, listKnowledgeTopics, listProjects, listQuizSets, listSectionsForTrack } from '@code-trainer/learning-engine'
+import { getChallenge, listInterviewProblems, listProjectCumulativeFixtures, loadAllKnowledgeLessons, listProjects, listQuizSets, listSectionsForTrack } from '@code-trainer/learning-engine'
 import { buildProgram, installMinimalDom, type ExecutionResult } from '@code-trainer/language-javascript'
 import { evaluateChecks, isComplete } from '../evaluate'
 import { probesForChecks } from '../probes'
@@ -111,9 +111,11 @@ describe('Knowledge predict-output answers', () => {
   }
 })
 
-describe('Knowledge topic examples', () => {
-  const examples = listKnowledgeTopics().flatMap((topic) => topic.sections.flatMap((section) =>
-    section.example?.output ? [{ id: `${topic.id}#${section.id}`, example: section.example, output: section.example.output }] : []))
+describe('Knowledge lesson examples', () => {
+  // Every lesson, drafts included: an example is wrong before it is published.
+  const examples = loadAllKnowledgeLessons().flatMap((lesson) => lesson.sections.flatMap((section) =>
+    section.blocks.flatMap((block) => block.kind === 'example' && block.output
+      ? [{ id: `${lesson.id}#${section.id} ${block.title}`, example: block, output: block.output }] : [])))
 
   for (const { id, example, output } of examples) {
     it(`${id} prints its stated output`, async () => {

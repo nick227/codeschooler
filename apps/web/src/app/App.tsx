@@ -21,7 +21,7 @@ const ResumeConsultationPage = lazy(() => import('../features/interview/resume/R
 const InterviewHistoryPage = lazy(() => import('../features/interview/InterviewHistoryPage').then((module) => ({ default: module.InterviewHistoryPage })))
 const LegacyRedirectPage = lazy(() => import('../features/legacy/LegacyRedirectPage').then((module) => ({ default: module.LegacyRedirectPage })))
 const KnowledgeQuizPage = lazy(() => import('../features/knowledge/KnowledgeQuizPage').then((module) => ({ default: module.KnowledgeQuizPage })))
-const KnowledgeTopicPage = lazy(() => import('../features/knowledge/KnowledgeTopicPage').then((module) => ({ default: module.KnowledgeTopicPage })))
+const KnowledgeLessonPage = lazy(() => import('../features/knowledge/KnowledgeLessonPage').then((module) => ({ default: module.KnowledgeLessonPage })))
 const AdminContentListPage = lazy(() => import('../features/admin/AdminContentListPage').then((module) => ({ default: module.AdminContentListPage })))
 const AdminContentEditorPage = lazy(() => import('../features/admin/AdminContentEditorPage').then((module) => ({ default: module.AdminContentEditorPage })))
 const AdminAuditPage = lazy(() => import('../features/admin/AdminAuditPage').then((module) => ({ default: module.AdminAuditPage })))
@@ -70,7 +70,7 @@ export function App() {
         <Route path="/knowledge" element={<ModeCatalogPage mode="knowledge" />} />
         <Route path="/knowledge/:itemId/complete" element={<ModeModuleCompletePage mode="knowledge" />} />
         <Route path="/knowledge/quiz/:quizId" element={<KnowledgeQuizPage />} />
-        <Route path="/knowledge/topics/:topicId" element={<KnowledgeTopicPage />} />
+        <Route path="/knowledge/lessons/:lessonId" element={<KnowledgeLessonPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>

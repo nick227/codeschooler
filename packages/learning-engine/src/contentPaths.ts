@@ -16,7 +16,9 @@ export const RUNTIME_CONTENT_GLOBS = [
   'javascript/projects',
   'javascript/interview',
   'knowledge/javascript',
-  'knowledge/topics',
+  'knowledge/lessons',
+  'knowledge/subjects.yaml',
+  'knowledge/assets',
   'interview',
 ] as const
 

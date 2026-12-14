@@ -46,8 +46,20 @@ export async function getMode(request: any, reply: any) {
   return reply.send({ data: catalog })
 }
 
-export async function getKnowledgeTopic(request: any, reply: any) {
-  return reply.send({ data: contentService.getKnowledgeTopic(request.params.topicId) })
+export async function getKnowledgeLesson(request: any, reply: any) {
+  return reply.send({ data: contentService.getKnowledgeLesson(request.params.lessonId) })
+}
+
+export async function getKnowledgeAsset(request: any, reply: any) {
+  const { bytes, type } = contentService.getKnowledgeAsset(request.params.file)
+  return reply
+    .type(type)
+    .header('cache-control', 'public, max-age=3600')
+    .header('x-content-type-options', 'nosniff')
+    // Opened directly, an SVG is a document: forbid scripts and outside loads.
+    .header('content-security-policy', "default-src 'none'; style-src 'unsafe-inline'; img-src data:")
+    .header('cross-origin-resource-policy', 'cross-origin')
+    .send(bytes)
 }
 
 export async function getQuizSet(request: any, reply: any) {
