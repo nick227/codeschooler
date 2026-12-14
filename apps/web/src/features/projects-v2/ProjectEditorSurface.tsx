@@ -15,6 +15,7 @@ interface Props {
   /** Bumps when files change outside the editor (reset, restore, rename, sync). */
   externalVersion: number
   diagnostic: ModuleSyntaxDiagnostic | null
+  revealTarget?: { path: string; line: number; seq: number } | null
   onChange: (source: string) => void
   onRun: () => void
   onCheck: () => void
@@ -24,7 +25,7 @@ interface Props {
  * One CodeMirror view with an EditorState per file, so each tab keeps its own
  * cursor, scroll position and undo history.
  */
-export function ProjectEditorSurface({ path, source, externalVersion, diagnostic, onChange, onRun, onCheck }: Props) {
+export function ProjectEditorSurface({ path, source, externalVersion, diagnostic, revealTarget, onChange, onRun, onCheck }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const viewRef = useRef<EditorView>()
   const states = useRef(new Map<string, EditorState>())
@@ -100,6 +101,18 @@ export function ProjectEditorSurface({ path, source, externalVersion, diagnostic
     }] : []
     view.dispatch(setDiagnostics(view.state, items))
   }, [diagnostic, path])
+
+  useEffect(() => {
+    const view = viewRef.current
+    if (!view || !revealTarget || revealTarget.path !== path) return
+    const targetLine = Math.max(1, Math.min(revealTarget.line, view.state.doc.lines))
+    const lineInfo = view.state.doc.line(targetLine)
+    view.dispatch({
+      selection: { anchor: lineInfo.from },
+      effects: EditorView.scrollIntoView(lineInfo.from, { y: 'center' }),
+    })
+    view.focus()
+  }, [path, revealTarget])
 
   return <div ref={host} className="editor-host project-editor-host" />
 }

@@ -88,6 +88,13 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>('guide')
   const [output, setOutput] = useState<'results' | 'console' | null>(null)
   const [helpOpen, setHelpOpen] = useState(false)
+  const [revealTarget, setRevealTarget] = useState<{ path: string; line: number; seq: number } | null>(null)
+  const openInEditor = (path: string, line?: number) => {
+    controller.openPath(path)
+    setMobilePanel('code')
+    if (line) setRevealTarget((current) => ({ path, line, seq: (current?.seq ?? 0) + 1 }))
+    else requestAnimationFrame(() => document.querySelector<HTMLElement>('.project-editor-host .cm-content')?.focus())
+  }
   const previousCheck = useRef('')
   const lastError = controller.consoleEntries.filter((entry) => entry.level === 'error').at(-1)?.id
   useEffect(() => {
@@ -254,11 +261,7 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
           <ProjectGuidePanel
             controller={controller}
             onLoadSolution={() => setMobilePanel('code')}
-            onOpen={(path) => {
-              controller.openPath(path)
-              setMobilePanel('code')
-              requestAnimationFrame(() => document.querySelector<HTMLElement>('.project-editor-host .cm-content')?.focus())
-            }}
+            onOpen={openInEditor}
           />
         </div>
         <Splitter label="Resize guide" resize={guide} min={280} max={680} />
@@ -298,6 +301,7 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
               source={controller.activeSource}
               externalVersion={controller.fileVersion}
               diagnostic={controller.diagnostic}
+              revealTarget={revealTarget}
               onChange={controller.changeActiveFile}
               onRun={() => controller.run()}
               onCheck={() => void controller.check()}
@@ -329,7 +333,7 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
         <div className="project-output" hidden={!output}>
           <div className="workspace-splitter is-horizontal" role="separator" aria-orientation="horizontal" aria-label="Resize output" aria-valuemin={72} aria-valuemax={360} aria-valuenow={consolePane.size} tabIndex={0} onPointerDown={consolePane.onPointerDown} onKeyDown={consolePane.onKeyDown} />
           <div className="project-output-heading"><strong>{output === 'results' ? 'Results' : 'Console'}</strong><button type="button" className="text-button" onClick={closeOutput}>Close output</button></div>
-          <div id="project-output-results" tabIndex={0} aria-label="Submission results" hidden={output !== 'results'} className="project-results-body" style={{ height: consolePane.size }}><ProjectResults controller={controller} /></div>
+          <div id="project-output-results" tabIndex={0} aria-label="Submission results" hidden={output !== 'results'} className="project-results-body" style={{ height: consolePane.size }}><ProjectResults controller={controller} onOpen={openInEditor} /></div>
           <div id="project-output-console" hidden={output !== 'console'}><ProjectConsole entries={controller.consoleEntries} height={consolePane.size} onClear={controller.clearConsole} /></div>
         </div>
         <div className="action-dock project-action-dock" aria-label="Project actions">
