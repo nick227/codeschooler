@@ -26,7 +26,7 @@ describe('project rows', () => {
     const fresh = summarizeProjectProgress({ id: 'p', milestoneChallengeIds: ['a', 'b'] }, () => 'not_started')
     expect(projectRowMeta({ difficulty: 'easy', technologies: ['html', 'javascript'] }, fresh)).toBe('Easy · 2 milestones')
   })
-  it('deep-links in-progress projects to the next milestone', () => {
-    expect(projectHref({ id: 'js-project-crud-app' }, started)).toBe('/projects/v2/js-project-crud-app?milestone=2')
+  it('routes projects through the project introduction page', () => {
+    expect(projectHref({ id: 'js-project-crud-app' }, started)).toBe('/projects/v2/js-project-crud-app')
   })
 })
