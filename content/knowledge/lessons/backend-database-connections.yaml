@@ -1,0 +1,29 @@
+id: backend-database-connections
+revision: 1
+status: published
+title: "Database connections and pools"
+summary: "Reusing connections with a pool, and the bugs caused by opening one per request."
+objectives:
+  - "Use a connection pool correctly and avoid connection leaks."
+difficulty: intermediate
+technologies: ["Node.js"]
+skills: [javascript.node_backend, javascript.sql_select_basics, javascript.sql_transactions]
+prerequisites: [node-runtime, sql-transactions]
+
+sections:
+  - id: main
+    title: "Database connections and pools"
+    blocks:
+      - kind: prose
+        text: |-
+          Opening a database connection takes time, a network round trip plus authentication, and databases allow only a limited number at once. A server that opens a new connection for every request is slow and, under load, exhausts the database's limit with "too many connections" errors. A connection pool keeps a set of open connections and lends one to each query, returning it afterwards.
+
+          Create the pool once when the server starts and share it, rather than creating it inside a handler. If you check out a connection manually, for a transaction for example, always release it in a `finally` block; a connection that is never released is a leak, and after enough requests the pool runs dry and every query waits forever. ORMs and query builders such as Prisma or Knex manage a pool for you.
+
+reinforcement:
+  - be-pool-create-001
+  - be-pool-leak-002
+  - be-pool-orm-003
+
+related:
+  interview: [http-apis, databases]
