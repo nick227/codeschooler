@@ -149,7 +149,7 @@ async function assertSharedHeaderFits(page: Page, width: number, signedIn = fals
     await expect(navigation).not.toContainText('Explore Code Trainer')
     await expect(navigation).not.toContainText('Current area')
   }
-  for (const linkName of ['Learn', 'Projects', 'Interview', 'Knowledge']) {
+  for (const linkName of ['Challenges', 'Projects', 'Interview', 'Knowledge']) {
     await expectWithinViewport(navigation.getByRole('link', { name: new RegExp(`^${linkName}`) }), `Nav link ${linkName}`, width)
   }
   await expectWithinViewport(
@@ -170,7 +170,7 @@ async function assertSharedHeaderFits(page: Page, width: number, signedIn = fals
 
 const WORKSPACES = [
   { name: 'Projects', url: `/projects/v2/${projectFixture.project.id}/workspace`, ready: '.cm-content' },
-  { name: 'Learn', url: '/learn/javascript-fundamentals/getting-started/js-create-variable-004', ready: '.cm-content' },
+  { name: 'Challenges', url: '/learn/javascript-fundamentals/getting-started/js-create-variable-004', ready: '.cm-content' },
   { name: 'Knowledge', url: '/knowledge/quiz/variables-concept-check', ready: '.kq' },
   { name: 'Interview', url: '/interview', ready: '.interview-catalog, .catalog-layout' },
 ]
@@ -195,7 +195,7 @@ for (const workspace of WORKSPACES) {
       await page.keyboard.press('Tab')
       reached.push(await page.evaluate(() => document.activeElement?.textContent?.trim() ?? ''))
     }
-    for (const label of ['Learn', 'Projects', 'Interview', 'Knowledge', 'Profile', 'Save progress']) {
+    for (const label of ['Challenges', 'Projects', 'Interview', 'Knowledge', 'Profile', 'Save progress']) {
       expect(reached.some((text) => text.includes(label)), `Tab order should reach ${label}`).toBe(true)
     }
     const dropdown = page.locator('#mobile-navigation')
@@ -270,7 +270,7 @@ for (const allowed of [false, true]) {
   })
 }
 
-test('navigating between Knowledge, Learn, Projects, Interview, and Home keeps the outer shell persistent with zero horizontal header shift', async ({ page }) => {
+test('navigating between Knowledge, Challenges, Projects, Interview, and Home keeps the outer shell persistent with zero horizontal header shift', async ({ page }) => {
   await stubWorkspaces(page)
   const manyLessons = Array.from({ length: 24 }, (_, idx) => ({
     id: `lesson-${idx + 1}`,
@@ -367,7 +367,7 @@ test('navigating between Knowledge, Learn, Projects, Interview, and Home keeps t
     }
 
     const steps: Array<{ link: string; ready: () => ReturnType<Page['getByRole']>; checkScroll?: boolean }> = [
-      { link: 'Learn', ready: () => page.getByRole('heading', { level: 1, name: 'Learn' }), checkScroll: true },
+      { link: 'Challenges', ready: () => page.getByRole('heading', { level: 1, name: 'Challenges' }), checkScroll: true },
       { link: 'Projects', ready: () => page.getByRole('heading', { level: 1, name: 'Projects' }) },
       { link: 'Interview', ready: () => page.getByRole('heading', { level: 1, name: 'Mock Interviews' }) },
       { link: 'Code Trainer', ready: () => page.locator('.site-header') },
@@ -393,7 +393,7 @@ test('navigating between Knowledge, Learn, Projects, Interview, and Home keeps t
 
       if (step.checkScroll && !viewport.mobile) {
         const learnOverflows = await page.evaluate(() => document.documentElement.scrollHeight > document.documentElement.clientHeight)
-        expect(learnOverflows, `Learn overflows vertically at ${viewport.width}px`).toBe(true)
+        expect(learnOverflows, `Challenges overflows vertically at ${viewport.width}px`).toBe(true)
       }
 
       const current = await measureHeader(viewport.mobile)

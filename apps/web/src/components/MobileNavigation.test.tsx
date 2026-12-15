@@ -76,7 +76,7 @@ describe('MobileNavigation', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(document.body.style.overflow).toBe('')
 
-    for (const label of ['Learn', 'Projects', 'Interview', 'Knowledge']) {
+    for (const label of ['Challenges', 'Projects', 'Interview', 'Knowledge']) {
       expect(screen.getByRole('link', { name: label })).toBeInTheDocument()
     }
     const activeLink = screen.getByRole('link', { name: 'Projects' })
