@@ -13,7 +13,7 @@ import {
   type ProjectSnapshot,
 } from '@code-trainer/project-runtime'
 import { projectDraftApi, useAssistantHint, useCurrentUser, useSubmitAttempt } from '@code-trainer/sdk'
-import { localRewardDecision, resolveSubmissionOutcome, teachingForIncompleteCheck } from '../workspace/attemptLifecycle'
+import { localRewardDecision, resolveSubmissionOutcome } from '../workspace/attemptLifecycle'
 import { hintErrorMessage, upsertRevealedHint } from '../workspace/hintState'
 import { localDraftRepository } from '../workspace/persistence/LocalDraftRepository'
 import type { PublicChallenge, TeachingResponse } from '../workspace/workspace.types'
@@ -116,6 +116,15 @@ export function useProjectWorkspaceController(
     return { ...freshMilestoneState(), hints, hintsUsed: hints.length, hintLevel: Math.max(0, ...hints.map((hint) => hint.level)) }
   }
   const milestoneState = milestoneStates[milestone.challengeId] ?? initialMilestoneState(milestone.challengeId)
+  const [firstFailingId, setFirstFailingId] = useState<string | null>(null)
+  const hintMilestone = useMemo(() => {
+    if (firstFailingId) {
+      const failing = project.milestones.find((item) => item.challengeId === firstFailingId)
+      if (failing) return failing
+    }
+    return project.milestones.find((item) => !(isMilestoneComplete(item.challengeId) || milestoneStates[item.challengeId]?.phase === 'complete')) ?? milestone
+  }, [firstFailingId, isMilestoneComplete, milestone, milestoneStates, project.milestones])
+  const hintMilestoneState = milestoneStates[hintMilestone.challengeId] ?? initialMilestoneState(hintMilestone.challengeId)
   const updateMilestone = useCallback((challengeId: string, update: (current: MilestoneState) => MilestoneState) => {
     setMilestoneStates((all) => ({ ...all, [challengeId]: update(all[challengeId] ?? initialMilestoneState(challengeId)) }))
   }, [])
@@ -430,147 +439,176 @@ export function useProjectWorkspaceController(
 
   const check = useCallback(async () => {
     if (!challenge) return
-    const challengeId = challenge.id
-    updateMilestone(challengeId, (current) => ({ ...current, phase: 'checking', evaluationStatus: 'running', teaching: undefined }))
-    let source: string
-    try {
-      source = resolveProjectEvaluationSource(definition, milestone.evaluate, learnerFiles()).source
-    } catch (error) {
-      const message = fileError(error)
-      const seq = ++evalSeqRef.current
-      log('error', message)
-      updateMilestone(challengeId, (current) => ({
-        ...current,
-        phase: 'feedback',
-        evaluationSeq: seq,
-        evaluationStatus: 'blocked-runtime',
-        blockedError: { title: 'Could not link project files', message },
-        isStale: false,
-        teaching: { key: 'link.error', kind: 'diagnostic', message: `Your project could not be loaded for checking: ${message}` },
-      }))
-      return
-    }
-    const checked = await checkChallenge(source, challenge as never, {
-      executionOptions: {
-        timeoutMs: challenge.runtime.timeoutMs,
-        maxOutputBytes: challenge.runtime.maxOutputBytes,
-        capabilities: challenge.runtime.capabilities,
-      },
-    })
-    const seq = ++evalSeqRef.current
-    if (!checked.execution.success) {
-      const errMsg = checked.execution.error?.message ?? 'unknown error'
-      log('error', `Submit: ${errMsg}`)
-      updateMilestone(challengeId, (current) => ({
-        ...current,
-        phase: 'feedback',
-        evaluationSeq: seq,
-        evaluationStatus: 'blocked-runtime',
-        blockedError: {
+    const activeId = challenge.id
+    updateMilestone(activeId, (current) => ({ ...current, phase: 'checking', evaluationStatus: 'running', teaching: undefined }))
+
+    const authenticated = Boolean(currentUser.data)
+    if (authenticated) await sync.flush()
+    const rewards = localRewardDecision({ authenticated, isTransfer: false })
+
+    const aggregatedOutcomes: CheckOutcome[] = []
+    let allPassed = true
+    let nextFirstFailing: string | null = null
+    let blockedResult: MilestoneState['blockedError'] | undefined
+    let blockedTeaching: TeachingResponse | undefined
+    let latestCompletion: MilestoneState['completion'] | undefined
+
+    for (const item of project.milestones) {
+      const itemChallenge = challengesById[item.challengeId]
+      if (!itemChallenge) continue
+      let source: string
+      try {
+        source = resolveProjectEvaluationSource(definition, item.evaluate, learnerFiles()).source
+      } catch (error) {
+        const message = fileError(error)
+        log('error', message)
+        blockedResult = { title: 'Could not link project files', message }
+        blockedTeaching = { key: 'link.error', kind: 'diagnostic', message: `Your project could not be loaded for checking: ${message}` }
+        allPassed = false
+        break
+      }
+
+      const checked = await checkChallenge(source, itemChallenge as never, {
+        executionOptions: {
+          timeoutMs: itemChallenge.runtime.timeoutMs,
+          maxOutputBytes: itemChallenge.runtime.maxOutputBytes,
+          capabilities: itemChallenge.runtime.capabilities,
+        },
+      })
+
+      if (!checked.execution.success) {
+        const errMsg = checked.execution.error?.message ?? 'unknown error'
+        log('error', `Submit: ${errMsg}`)
+        blockedResult = {
           title: checked.execution.timedOut ? 'Execution timed out' : 'Runtime error prevented checks from running',
           message: errMsg,
           raw: checked.execution.error?.raw,
-        },
-        isStale: false,
-        teaching: { key: 'check.runtime-error', kind: 'diagnostic', message: `Your code threw an error while being checked: ${errMsg}` },
-      }))
-      return
+        }
+        blockedTeaching = { key: 'check.runtime-error', kind: 'diagnostic', message: `Your code threw an error while being checked: ${errMsg}` }
+        allPassed = false
+        break
+      }
+
+      aggregatedOutcomes.push(...checked.outcomes)
+
+      if (!checked.complete) {
+        allPassed = false
+        if (!nextFirstFailing) nextFirstFailing = item.challengeId
+        updateMilestone(item.challengeId, (current) => ({
+          ...current,
+          phase: 'feedback',
+          outcomes: checked.outcomes,
+          isStale: false,
+        }))
+        continue
+      }
+
+      let locallyNew = false
+      let localSaveFailed = false
+      if (rewards.writeLocalReward) {
+        try {
+          locallyNew = localDraftRepository.markCompleted(item.challengeId, itemChallenge.reward.xp)
+        } catch {
+          localSaveFailed = true
+        }
+      }
+      let submitResult: { authoritative: { complete: boolean }; newlyCompleted: boolean; xpJustAwarded: number } | null = null
+      let submitFailed = false
+      if (authenticated) {
+        try {
+          submitResult = (await submitAttempt.mutateAsync({
+            clientAttemptId: crypto.randomUUID(),
+            challengeId: item.challengeId,
+            source: '',
+            hintsUsed: milestoneStates[item.challengeId]?.hintsUsed ?? 0,
+            durationMs: Math.min(86_400_000, Date.now() - startedAt.current),
+            projectId: project.id,
+            projectFiles: learnerFiles(),
+          })) ?? null
+        } catch {
+          submitFailed = true
+        }
+      }
+      const outcome = resolveSubmissionOutcome({
+        authenticated,
+        isTransfer: false,
+        locallyNew,
+        localSaveFailed,
+        challengeXp: itemChallenge.reward.xp,
+        submitResult,
+        submitFailed,
+      })
+      if (outcome.status === 'complete') {
+        latestCompletion = outcome.completion
+        updateMilestone(item.challengeId, (current) => ({
+          ...current,
+          phase: 'complete',
+          outcomes: checked.outcomes,
+          isStale: false,
+          completion: outcome.completion,
+        }))
+      }
     }
-    if (!checked.complete) {
-      const teaching = teachingForIncompleteCheck({ challenge, source, outcomes: checked.outcomes, freshRun: true, runRequired: false, executionSuccess: true })
-      updateMilestone(challengeId, (current) => ({
+
+    const seq = ++evalSeqRef.current
+    setFirstFailingId(nextFirstFailing)
+    if (blockedResult) {
+      updateMilestone(activeId, (current) => ({
         ...current,
         phase: 'feedback',
-        outcomes: checked.outcomes,
         evaluationSeq: seq,
-        evaluationStatus: 'evaluated',
-        blockedError: undefined,
+        evaluationStatus: 'blocked-runtime',
+        blockedError: blockedResult,
         isStale: false,
-        teaching,
+        teaching: blockedTeaching,
       }))
       return
     }
 
-    const authenticated = Boolean(currentUser.data)
-    const rewards = localRewardDecision({ authenticated, isTransfer: false })
-    let locallyNew = false
-    let localSaveFailed = false
-    if (rewards.writeLocalReward) {
-      try {
-        locallyNew = localDraftRepository.markCompleted(challengeId, challenge.reward.xp)
-      } catch {
-        localSaveFailed = true
-      }
-    }
-    let submitResult: { authoritative: { complete: boolean }; newlyCompleted: boolean; xpJustAwarded: number } | null = null
-    let submitFailed = false
-    if (authenticated) {
-      await sync.flush()
-      try {
-        submitResult = (await submitAttempt.mutateAsync({
-          clientAttemptId: crypto.randomUUID(),
-          challengeId,
-          source: '',
-          hintsUsed: milestoneState.hintsUsed,
-          durationMs: Math.min(86_400_000, Date.now() - startedAt.current),
-          projectId: project.id,
-          projectFiles: learnerFiles(),
-        })) ?? null
-      } catch {
-        submitFailed = true
-      }
-    }
-    const outcome = resolveSubmissionOutcome({
-      authenticated,
-      isTransfer: false,
-      locallyNew,
-      localSaveFailed,
-      challengeXp: challenge.reward.xp,
-      submitResult,
-      submitFailed,
-    })
-    if (outcome.status !== 'complete') {
-      updateMilestone(challengeId, (current) => ({
+    if (!allPassed) {
+      const passedCount = aggregatedOutcomes.filter((o) => o.status === 'passed').length
+      updateMilestone(activeId, (current) => ({
         ...current,
         phase: 'feedback',
-        outcomes: checked.outcomes,
+        outcomes: aggregatedOutcomes,
         evaluationSeq: seq,
         evaluationStatus: 'evaluated',
         blockedError: undefined,
         isStale: false,
-        teaching: outcome.teaching,
+        teaching: {
+          key: 'project.incremental',
+          kind: 'diagnostic',
+          message: `${passedCount} of ${aggregatedOutcomes.length} checks passing. Keep building and run Submit again anytime.`,
+        },
       }))
       return
     }
-    const persistenceNote = outcome.persistence === 'account'
-      ? 'Progress saved.'
-      : outcome.persistence === 'local'
-        ? 'Saved on this device.'
-        : 'All checks passed, though local storage could not be written.'
-    updateMilestone(challengeId, (current) => ({
+
+    updateMilestone(activeId, (current) => ({
       ...current,
       phase: 'complete',
-      outcomes: checked.outcomes,
+      outcomes: aggregatedOutcomes,
       evaluationSeq: seq,
       evaluationStatus: 'evaluated',
       blockedError: undefined,
       isStale: false,
-      completion: outcome.completion,
-      teaching: { key: 'milestone.complete', kind: 'complete', message: `Milestone complete: ${milestone.title}. ${persistenceNote}` },
+      completion: latestCompletion,
+      teaching: { key: 'project.complete', kind: 'complete', message: `All ${aggregatedOutcomes.length} checks passing for ${project.title}.` },
     }))
-  }, [challenge, currentUser.data, definition, log, milestone, milestoneState.hintsUsed, project.id, submitAttempt, sync, updateMilestone])
+  }, [challenge, challengesById, currentUser.data, definition, log, milestoneStates, project.id, project.milestones, project.title, submitAttempt, sync, updateMilestone])
 
   const requestHint = useCallback(async (reveal = false) => {
-    if (!challenge) return
-    const challengeId = challenge.id
+    const targetChallenge = challengesById[hintMilestone.challengeId]
+    if (!targetChallenge) return
+    const challengeId = targetChallenge.id
     if (hintPendingIdsRef.current.has(challengeId)) return
-    const currentLevel = Math.max(0, ...milestoneState.hints.filter((hint) => hint.level < 4).map((hint) => hint.level))
-    if ((!reveal && currentLevel >= 3) || (reveal && milestoneState.hints.some((hint) => hint.level === 4))) return
+    const currentLevel = Math.max(0, ...hintMilestoneState.hints.filter((hint) => hint.level < 4).map((hint) => hint.level))
+    if ((!reveal && currentLevel >= 3) || (reveal && hintMilestoneState.hints.some((hint) => hint.level === 4))) return
 
     hintPendingIdsRef.current.add(challengeId)
     let source = ''
     try {
-      source = resolveProjectEvaluationSource(definition, milestone.evaluate, learnerFiles()).source
+      source = resolveProjectEvaluationSource(definition, hintMilestone.evaluate, learnerFiles()).source
     } catch {
       // Hints still work when the project does not link yet.
     }
@@ -580,12 +618,12 @@ export function useProjectWorkspaceController(
         source: source.slice(0, 100_000),
         previousHintLevel: currentLevel,
         userRequestedReveal: reveal,
-        checkOutcomes: milestoneState.outcomes.map(({ label, passed }) => ({ label, passed })),
+        checkOutcomes: hintMilestoneState.outcomes.map(({ label, passed }) => ({ label, passed })),
       })
       if (!result) throw new Error('No hint')
       updateMilestone(challengeId, (current) => {
         const nextHints = upsertRevealedHint(current.hints, { level: result.level, message: result.message })
-        localDraftRepository.saveStudyHints(challengeId, challenge.revision, nextHints)
+        localDraftRepository.saveStudyHints(challengeId, targetChallenge.revision, nextHints)
         return {
           ...current,
           hintLevel: Math.max(current.hintLevel, result.level),
@@ -603,17 +641,24 @@ export function useProjectWorkspaceController(
     } finally {
       hintPendingIdsRef.current.delete(challengeId)
     }
-  }, [assistantHint, challenge, definition, milestone.evaluate, milestoneState.hints, milestoneState.outcomes, updateMilestone])
+  }, [assistantHint, challengesById, definition, hintMilestone.challengeId, hintMilestone.evaluate, hintMilestoneState.hints, hintMilestoneState.outcomes, updateMilestone])
 
   const filePaths = useMemo(() => snapshot.files.map((file) => file.path), [snapshot])
   const modifiedPaths = useMemo(() => new Set(snapshot.files.filter((file) => starterFiles.get(file.path) !== file.content).map((file) => file.path)), [snapshot, starterFiles])
 
+  const projectChecks = useMemo(
+    () => project.milestones.flatMap((item) => challengesById[item.challengeId]?.checks ?? []),
+    [challengesById, project.milestones],
+  )
+
   return {
     definition,
     project,
+    projectChecks,
     milestone,
     milestoneIndex,
     milestoneState,
+    hintMilestoneState,
     challenge,
     isMilestoneComplete: (challengeId: string) => isMilestoneComplete(challengeId) || milestoneStates[challengeId]?.phase === 'complete',
     selectMilestone,

@@ -17,7 +17,7 @@ export function mountTipCalculator(app) {
   const error = app.querySelector('#error');
 
   function update() {
-    // Milestone 4: validate the form values. Show an error (and clear the
+    // Validate the form values. Show an error (and clear the
     // receipt) when they are invalid; otherwise render the receipt.
   }
 

@@ -8,7 +8,7 @@ export function serviceRow(service) {
 }
 
 export function dashboardState(result) {
-  // Milestone 4: return { status, message, rows }.
+  // Return { status, message, rows }.
   //   result null (still loading) → "loading", "Loading services…", []
   //   result not ok               → "error", "Could not load services (STATUS).", []
   //   no services                 → "empty", "No services to show.", []

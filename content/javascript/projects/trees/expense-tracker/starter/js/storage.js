@@ -6,11 +6,11 @@ import { CATEGORIES } from './categories.js';
 export const STORAGE_KEY = 'expense-tracker:v1';
 
 export function saveLedger(storage, ledger) {
-  // Milestone 4: store the ledger as JSON under STORAGE_KEY.
+  // Store the ledger as JSON under STORAGE_KEY.
 }
 
 export function loadLedger(storage) {
-  // Milestone 4: return the saved ledger, or [] when nothing is saved, the
+  // Return the saved ledger, or [] when nothing is saved, the
   // JSON is broken, or any entry is not { id: integer, description: string,
   // cents: positive integer, category: known id }.
   return [];

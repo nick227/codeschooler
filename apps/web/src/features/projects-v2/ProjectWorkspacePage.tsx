@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueries } from '@tanstack/react-query'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { getApiClient, useProject } from '@code-trainer/sdk'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { useCompletionMap } from '../progress/useCompletionMap'
 import { usePaneResize } from '../workspace/usePaneResize'
 import { CompletionToast } from '../workspace/CompletionToast'
 import type { PublicChallenge } from '../workspace/workspace.types'
-import { useProjectLayout, type PreviewMode } from './useProjectLayout'
+import { useProjectLayout } from './useProjectLayout'
 import { useDetachedPreview } from './useDetachedPreview'
 import { projectTabKeys } from './projectTabKeys'
 import { ProjectResults } from './ProjectResults'
@@ -15,7 +15,6 @@ import { ProjectConsole } from './ProjectConsole'
 import { ProjectEditorSurface } from './ProjectEditorSurface'
 import { ProjectEditorTabs } from './ProjectEditorTabs'
 import { ProjectFileExplorer } from './ProjectFileExplorer'
-import { ProjectMilestones } from './ProjectMilestones'
 import { ProjectGuidePanel } from './ProjectGuidePanel'
 import { ProjectPreviewPane } from './ProjectPreviewPane'
 import type { PublicProject } from './projectTypes'
@@ -54,7 +53,7 @@ export function ProjectWorkspacePage() {
   if (milestones.some((milestone) => !challengesById[milestone.challengeId])) {
     return (
       <div className="workspace-loading">
-        <ErrorState message="This project's milestones could not be loaded." retry={() => challengeQueries.forEach((query) => void query.refetch())} />
+        <ErrorState message="This project's checks could not be loaded." retry={() => challengeQueries.forEach((query) => void query.refetch())} />
       </div>
     )
   }
@@ -80,26 +79,32 @@ function ProjectWorkspace({ project, challengesById, isComplete }: {
 type MobilePanel = 'guide' | 'code' | 'preview'
 
 function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceController }) {
-  const { project, milestone, milestoneIndex, milestoneState, snapshot } = controller
-  const guide = usePaneResize(420, 280, 680, 'x', { storageKey: 'project-guide' })
+  const { project, milestone, milestoneState, snapshot } = controller
+  const guide = usePaneResize(440, 280, 720, 'x', { storageKey: 'project-guide' })
   const files = usePaneResize(260, 160, 340, 'x', { storageKey: 'project-files' })
   const preview = usePaneResize(380, 260, 900, 'x', { invert: true, storageKey: 'project-preview' })
   const consolePane = usePaneResize(240, 72, 360, 'y', { storageKey: 'project-console' })
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>('guide')
   const [output, setOutput] = useState<'results' | 'console' | null>(null)
-  const [helpOpen, setHelpOpen] = useState(false)
   const [revealTarget, setRevealTarget] = useState<{ path: string; line: number; seq: number } | null>(null)
+
+  // Auto-refresh is always on.
+  useEffect(() => {
+    if (!controller.autoRun) controller.setAutoRun(true)
+  }, [controller])
+
   const openInEditor = (path: string, line?: number) => {
     controller.openPath(path)
     setMobilePanel('code')
     if (line) setRevealTarget((current) => ({ path, line, seq: (current?.seq ?? 0) + 1 }))
     else requestAnimationFrame(() => document.querySelector<HTMLElement>('.project-editor-host .cm-content')?.focus())
   }
+
   const previousCheck = useRef('')
   const lastError = controller.consoleEntries.filter((entry) => entry.level === 'error').at(-1)?.id
   useEffect(() => {
     if (lastError && milestoneState.phase !== 'checking' && milestoneState.phase !== 'feedback') setOutput('console')
-  }, [lastError])
+  }, [lastError, milestoneState.phase])
   useEffect(() => {
     if (previousCheck.current === `${milestone.id}:checking` && ['feedback', 'complete'].includes(milestoneState.phase)) setOutput('results')
     previousCheck.current = `${milestone.id}:${milestoneState.phase}`
@@ -122,6 +127,7 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
               : ''
 
   const { root, bounds, filesOpen, previewMode, setFilesOpen, setPreviewMode } = useProjectLayout(false)
+  const [inlinePreviewOpen, setInlinePreviewOpen] = useState(false)
   const detached = useDetachedPreview({
     projectId: project.id,
     projectTitle: project.title,
@@ -129,30 +135,33 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
     preview: controller.preview,
     onMessage: controller.onPreviewMessage,
     onLoaded: controller.onPreviewLoaded,
-    onClose: () => setPreviewMode('docked'),
+    onClose: () => setPreviewMode('hidden'),
   })
-  const handlePreviewModeChange = (next: PreviewMode | 'focus') => {
-    if (next === 'focus') {
-      const focused = detached.focusWindow()
-      setPreviewMode(focused ? 'detached' : 'docked')
+
+  const handlePreviewButton = () => {
+    if (previewMode === 'detached') {
+      detached.focusWindow()
       return
     }
-    if (next === 'detached') {
-      const opened = detached.openWindow()
-      setPreviewMode(opened ? 'detached' : 'docked')
+    if (inlinePreviewOpen) {
+      setInlinePreviewOpen(false)
       return
     }
-    setPreviewMode(next)
+    const opened = detached.openWindow()
+    if (opened) {
+      setPreviewMode('detached')
+    } else {
+      setInlinePreviewOpen(true)
+    }
   }
-  const previewHidden = previewMode === 'hidden' || previewMode === 'detached'
-  const previewFull = previewMode === 'full'
+
+  const showInlinePreview = inlinePreviewOpen || (bounds.width < 700 && mobilePanel === 'preview')
+  const previewHidden = !showInlinePreview
   const mode = bounds.width < 700 ? 'single' : bounds.width < Math.max(1200, guide.size + (previewHidden ? 0 : preview.size) + 460) ? 'split' : 'wide'
   const activePanel = mode === 'split' && mobilePanel === 'guide' ? 'code' : mobilePanel
   const closeFiles = () => { setFilesOpen(false); requestAnimationFrame(() => root.current?.querySelector<HTMLButtonElement>('[aria-controls="project-files"]')?.focus()) }
   const closeOutput = () => { setOutput(null); requestAnimationFrame(() => root.current?.querySelector<HTMLButtonElement>(`[data-output="${output}"]`)?.focus()) }
-  const [confirmReset, setConfirmReset] = useState(false)
-  const nextIndex = milestoneIndex + 1 < project.milestones.length ? milestoneIndex + 1 : null
-  const complete = milestoneState.phase === 'complete' || controller.isMilestoneComplete(milestone.challengeId)
+  const complete = milestoneState.phase === 'complete' && project.milestones.every((m) => controller.isMilestoneComplete(m.challengeId))
   const checking = milestoneState.phase === 'checking'
 
   return (
@@ -162,72 +171,30 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
       style={{ height: bounds.height }}
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
-          if (helpOpen) setHelpOpen(false)
-          else if (filesOpen) closeFiles()
+          if (filesOpen) closeFiles()
           else if (output) closeOutput()
           else return
           event.preventDefault()
           event.stopPropagation()
         }
       }}
-      className={`workspace-page project-workspace-page show-${activePanel}${previewHidden ? ' preview-hidden' : ''}${previewFull ? ' preview-full' : ''}`}
+      className={`workspace-page project-workspace-page show-${activePanel}${previewHidden ? ' preview-hidden' : ''}`}
     >
       <CompletionToast completion={milestoneState.phase === 'complete' ? milestoneState.completion : undefined} />
       <header className="project-header">
-        <Link className="workspace-back" to={`/projects/v2/${project.id}`}>← Overview</Link>
         <div className="project-header__title">
           <h1>{project.title}</h1>
         </div>
-        <ProjectMilestones controller={controller} />
         <div className="project-header__actions">
-          <SyncBadge status={controller.syncStatus} authenticated={controller.authenticated} />
-          <label className="project-preview-select">
-            <span>Preview</span>
-            <select
-              aria-label="Preview"
-              value={previewMode}
-              onChange={(event) => handlePreviewModeChange(event.target.value as PreviewMode | 'focus')}
-            >
-              <option value="docked">Docked</option>
-              <option value="detached">Separate window</option>
-              {previewMode === 'detached' ? <option value="focus">Bring window to front</option> : null}
-              <option value="full">Full width</option>
-              <option value="hidden">Hidden</option>
-            </select>
-          </label>
           <button
             type="button"
-            className="text-button"
-            aria-expanded={helpOpen}
-            aria-controls="project-workspace-help"
-            onClick={() => setHelpOpen((open) => !open)}
+            className="secondary-button project-preview-button"
+            onClick={handlePreviewButton}
           >
-            Help
+            {previewMode === 'detached' ? 'Reopen preview' : inlinePreviewOpen ? 'Hide preview' : 'Open preview'}
           </button>
-          {controller.hasRecovery ? (
-            <button type="button" className="text-button" onClick={controller.restoreRecovery} title="Restore the version saved before your last reset, delete or sync">
-              Restore previous
-            </button>
-          ) : null}
-          {confirmReset ? (
-            <span className="project-header__confirm" role="alertdialog" aria-label="Reset project?">
-              Reset every file to the starter?
-              <button type="button" className="text-button danger-text" onClick={() => { setConfirmReset(false); controller.resetProject() }}>Reset</button>
-              <button type="button" className="text-button" onClick={() => setConfirmReset(false)}>Cancel</button>
-            </span>
-          ) : (
-            <button type="button" className="text-button" onClick={() => setConfirmReset(true)}>Reset project</button>
-          )}
         </div>
       </header>
-      {helpOpen ? (
-        <div id="project-workspace-help" className="project-help-banner" role="region" aria-label="Using the workspace">
-          <p>
-            Read the milestone <strong>Instructions</strong> on the left, edit files from <strong>Files</strong>, use <strong>Run</strong> to update the live <strong>Preview</strong>, and <strong>Submit</strong> to check your work. You can browse milestones, <strong>Hints</strong>, and <strong>Solution</strong> freely at any time.
-          </p>
-          <button type="button" className="text-button" onClick={() => setHelpOpen(false)}>Got it</button>
-        </div>
-      ) : null}
       {controller.notice ? (
         <div className={`project-notice is-${controller.notice.kind}`} role="status">
           <span>{controller.notice.message}</span>
@@ -264,7 +231,7 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
             onOpen={openInEditor}
           />
         </div>
-        <Splitter label="Resize guide" resize={guide} min={280} max={680} />
+        <Splitter label="Resize guide" resize={guide} min={280} max={720} />
         <section className="project-pane is-editor project-editor-column" aria-label="Code editor" id="project-pane-code" role="tabpanel">
           <div className="project-editor-toolbar">
             <button type="button" aria-expanded={filesOpen} aria-controls="project-files" onClick={() => filesOpen ? closeFiles() : setFilesOpen(true)}>
@@ -320,10 +287,6 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
             preview={previewMode === 'detached' ? null : controller.preview}
             status={controller.previewStatus}
             stale={controller.previewStale}
-            virtualApi={controller.definition.capabilities.virtualApi}
-            autoRun={controller.autoRun}
-            onToggleAutoRun={controller.setAutoRun}
-            onRun={() => controller.run()}
             onMessage={controller.onPreviewMessage}
             onLoaded={controller.onPreviewLoaded}
           />
@@ -366,15 +329,6 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
             >
               {checking ? 'Submitting…' : complete ? 'Submit again' : 'Submit'}
             </button>
-            {nextIndex !== null ? (
-              <button type="button" className={`action-btn ${complete ? 'primary-button' : 'secondary-button'}`} onClick={() => controller.selectMilestone(nextIndex)} aria-label="Next milestone">
-                Next <span aria-hidden="true">→</span>
-              </button>
-            ) : (
-              <Link className={`action-btn ${complete ? 'primary-button' : 'secondary-button'}`} to="/projects">
-                Finish <span aria-hidden="true">→</span>
-              </Link>
-            )}
           </div>
         </div>
       </div>
@@ -397,10 +351,4 @@ function Splitter({ label, resize, min, max }: { label: string; resize: ReturnTy
       onKeyDown={resize.onKeyDown}
     />
   )
-}
-
-function SyncBadge({ status, authenticated }: { status: string; authenticated: boolean }) {
-  if (!authenticated) return <span className="project-sync is-local" title="Sign in to keep this project in your account">Saved on this device</span>
-  const label = status === 'synced' ? 'Saved to your account' : status === 'syncing' ? 'Saving…' : status === 'offline' ? 'Offline — saved on this device' : status === 'error' ? 'Sync failed — saved on this device' : 'Saved on this device'
-  return <span className={`project-sync is-${status}`} aria-live="polite">{label}</span>
 }

@@ -18,17 +18,17 @@ export function createApp({
 } = {}) {
   const app = createServer();
 
-  // Milestone 2: POST /api/register
+  // POST /api/register
   //   invalid input        → 422 { error: "Invalid registration", errors }
   //   email already used   → 409 { error: "That email is already registered" }
   //   otherwise store { name (trimmed), email (normalised), passwordHash } and
   //   reply 201 { user: publicUser(user) }.
 
-  // Milestone 3: POST /api/login
+  // POST /api/login
   //   wrong email or wrong password → 401 { error: "Invalid email or password" }
   //   otherwise 200 { token: sessions.create(user.id), user: publicUser(user) }
 
-  // Milestone 4: a requireAuth middleware that reads "Authorization: Bearer <token>",
+  // A requireAuth middleware that reads "Authorization: Bearer <token>",
   //   replies 401 { error: "Sign in required" } when the token is missing or
   //   unknown, and otherwise sets req.user and calls next().
   //   GET /api/me      (protected) → { user: publicUser(req.user) }

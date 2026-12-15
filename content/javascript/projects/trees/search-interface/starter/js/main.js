@@ -17,7 +17,7 @@ export function mountSearch(app, records = people) {
     renderEmpty(empty, matches.length === 0 ? state.query : '');
   }
 
-  // Milestone 4: update state.query when #search changes (input event) and
+  // Update state.query when #search changes (input event) and
   // state.activeOnly when #active-only changes, then call update().
 
   update();
