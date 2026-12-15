@@ -1,0 +1,193 @@
+id: js-project-image-carousel
+revision: 1
+category: dom.manipulation
+title: Image Carousel
+description: >-
+  Build an accessible media carousel with wrapping index math, button and dot indicator controls,
+  keyboard navigation, swipe gestures, and hover-pausing autoplay.
+skills:
+  - javascript.dom_selection
+  - javascript.dom_events
+  - javascript.functions
+  - javascript.arithmetic
+  - javascript.modules_boundaries
+application:
+  kind: application
+  track: frontend
+  difficulty: easy
+  technologies:
+    - html
+    - css
+    - javascript
+    - modules
+  buildSummary: An accessible carousel with slide transitions, indicators, keyboard/swipe controls, and autoplay.
+  outcomes:
+    - Pure index wrapping and swipe-threshold math live in state.js with no DOM dependencies.
+    - view.js keeps track transforms, aria-hidden slides, dot indicators, and status text in sync.
+    - main.js wires button clicks, dot tabs, ArrowLeft/ArrowRight/Home/End keys, and pointer swipe gestures.
+    - Autoplay advances slides on an interval, pauses on hover/focus, and cleans up timers cleanly.
+  tree: image-carousel
+  entry:
+    html: /index.html
+    js: /js/main.js
+    css:
+      - /styles.css
+  runtime:
+    network: false
+    storage: false
+    timers: true
+    dom: true
+    virtualApi: false
+  defaultOpen:
+    - /js/state.js
+    - /js/view.js
+    - /js/main.js
+    - /index.html
+milestones:
+  - id: js-project-image-carousel-navigation
+    revision: 1
+    title: Slide Math and Rendering
+    summary: Implement wrapping index helpers, swipe threshold detection, and DOM rendering.
+    focusPaths:
+      - /js/state.js
+      - /js/view.js
+    evaluate: /__checks__/app.js
+    requirements:
+      - wrapIndex(index, total) wraps negative and overflow indices into [0, total - 1].
+      - nextIndex(current, total) and prevIndex(current, total) advance or rewind with wrap-around.
+      - swipeDirection(deltaX, threshold) returns 'next', 'prev', or null.
+      - renderCarousel(elements, state) updates track transform, aria-hidden, dot states, status text, and autoplay button.
+    solutionNotes: >-
+      Keeping wrapIndex, nextIndex, prevIndex, and swipeDirection pure in state.js ensures boundary
+      cases like index -1 or empty slide lists can be verified independently of the DOM.
+    challenge:
+      id: js-project-image-carousel-001
+      revision: 1
+      language: javascript
+      title: Slide Math and Rendering
+      instruction: >-
+        Complete the wrapping math in `js/state.js` and the DOM renderer `renderCarousel` in `js/view.js`.
+      skills:
+        - javascript.arithmetic
+        - javascript.dom_selection
+        - javascript.functions
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: testWrappingMath
+          args: []
+          value:
+            neg: 3
+            over: 1
+            zero: 0
+            next: 0
+            prev: 3
+            swipeLeft: next
+            swipeRight: prev
+            swipeSmall: null
+          label: Wrapping index and swipe direction helpers handle boundaries
+        - type: functionReturns
+          name: testRenderCarousel
+          args: []
+          value:
+            transform: translateX(-100%)
+            status: Slide 2 of 4
+            activeDot: true
+            slide1Hidden: 'false'
+          label: renderCarousel updates track transform, status text, dot state, and aria-hidden
+      hints:
+        - level: 1
+          message: Use `((index % total) + total) % total` in `wrapIndex` so negative indices wrap cleanly.
+        - level: 2
+          message: In `renderCarousel`, set `track.style.transform = \`translateX(-\${state.index * 100}%)\`` and toggle `aria-hidden` and `aria-selected`.
+        - level: 3
+          message: Update `status.textContent = \`Slide \${state.index + 1} of \${state.total}\`` and sync `autoplayToggle`'s `aria-pressed` attribute and label.
+      reward:
+        xp: 35
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: true
+          dom: true
+  - id: js-project-image-carousel-autoplay
+    revision: 1
+    title: Interactions, Swipe, and Autoplay
+    summary: Connect buttons, dot indicators, keyboard navigation, swipe gestures, and hover-pausing autoplay.
+    focusPaths:
+      - /js/main.js
+    evaluate: /__checks__/app.js
+    requirements:
+      - Prev, Next, and dot tab clicks navigate to the expected slide and wrap at the ends.
+      - ArrowLeft, ArrowRight, Home, and End keys navigate the carousel.
+      - Pointer/touch swipe gestures advance or rewind when exceeding the drag threshold.
+      - Autoplay advances every AUTOPLAY_MS, pauses on hover/focus, and clears its interval when toggled off or destroyed.
+    solutionNotes: >-
+      main.js delegates all navigation through goTo(index), keeping button clicks, dot tabs,
+      keyboard shortcuts, swipe gestures, and autoplay intervals synchronized through one state update.
+    challenge:
+      id: js-project-image-carousel-002
+      revision: 1
+      language: javascript
+      title: Interactions, Swipe, and Autoplay
+      instruction: >-
+        Wire all navigation controls, keyboard/swipe handlers, and hover-pausing autoplay in `js/main.js`.
+      skills:
+        - javascript.dom_events
+        - javascript.modules_boundaries
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: testButtonAndDotNavigation
+          args: []
+          value:
+            afterNext: Slide 2 of 4
+            afterWrapPrev: Slide 4 of 4
+            afterDot: Slide 3 of 4
+            trackTransform: translateX(-200%)
+            dotSelected: 'true'
+            slideHidden0: 'true'
+            slideHidden2: 'false'
+          label: Buttons and dot indicators update the active slide and ARIA attributes
+        - type: functionReturns
+          name: testKeyboardAndSwipe
+          args: []
+          value:
+            afterRight: Slide 2 of 4
+            afterEnd: Slide 4 of 4
+            afterHome: Slide 1 of 4
+            afterSwipeNext: Slide 2 of 4
+            afterSwipePrev: Slide 1 of 4
+          label: Keyboard shortcuts and swipe gestures navigate slides
+        - type: functionReturns
+          name: testAutoplayAndPause
+          args: []
+          value:
+            pressedOn: 'true'
+            afterOneTick: Slide 2 of 4
+            whilePaused: Slide 2 of 4
+            afterResume: Slide 3 of 4
+            pressedOff: 'false'
+            timersLeft: 0
+          label: Autoplay advances on schedule, pauses on hover, and clears its timer
+      hints:
+        - level: 1
+          message: Route every navigation trigger through `goTo(index)` so `render()` runs consistently.
+        - level: 2
+          message: Clear the existing interval before creating a new one in `startAutoplay()`, and pause on `mouseenter` / `focusin`.
+        - level: 3
+          message: Call `swipeDirection(endX - startX)` on `pointerup`/`touchend` and `clearInterval(timerId)` inside `stopAutoplay()` and `destroy()`.
+      reward:
+        xp: 50
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: true
+          dom: true

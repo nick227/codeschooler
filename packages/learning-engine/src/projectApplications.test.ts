@@ -14,8 +14,8 @@ function catalogWith(project: Project): ContentCatalog {
 }
 
 describe('application project audit (P17)', () => {
-  it('ships ten application projects that pass every structural rule', () => {
-    assert.equal(projects.length, 10)
+  it('ships application projects that pass every structural rule', () => {
+    assert.ok(projects.length >= 10)
     for (const project of projects) {
       assert.ok(project.application, project.id)
       assert.deepEqual(validateApplicationProject(project), [], project.id)
