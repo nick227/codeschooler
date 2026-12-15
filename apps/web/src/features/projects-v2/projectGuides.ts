@@ -6,27 +6,27 @@ export interface ProjectGuideContent {
 export const PROJECT_GUIDES: Record<string, ProjectGuideContent> = {
   'js-project-parallax-website': {
     paragraphs: [
-      'Style a multi-layer parallax showcase where working HTML (`index.html`) and scroll tracking (`js/scroll.js`, `js/main.js`) are already wired for you. Focus your work in `styles.css` using design tokens, semantic BEM classes, and GPU-friendly transforms.',
-      'As the user scrolls, JavaScript updates `--scroll-y` and `--scroll-progress` on `#parallax-app`. Your CSS layers use those custom properties to move at different speeds while respecting `prefers-reduced-motion`.',
+      'Style a multi-layer parallax showcase in `styles.css`. The page markup (`index.html`) and scroll tracking (`js/scroll.js`, `js/reveal.js`, `js/main.js`) are complete and already connected.',
+      'As the user scrolls, JavaScript updates `--scroll-y` and `--scroll-progress` on `#parallax-app`. Using `:root` custom properties lets you drive each layer at a different speed, keep spacing and colors consistent, and disable motion cleanly when `prefers-reduced-motion` is enabled.',
     ],
     requirements: [
-      'Define `:root` custom properties for colors, spacing, `z-index` layers, and parallax speeds, and reference them via `var(--...)` in `styles.css`.',
-      'Frame `.parallax-stage` (`position: relative` or `sticky`, `overflow: hidden`) and position `.parallax-layer` elements (`position: absolute`, `z-index`) with depth-scaled `transform` rules driven by `--scroll-y`.',
-      'Lay out `.story-grid` with CSS Grid or Flexbox and adapt the layout inside a responsive `@media` breakpoint.',
-      'Disable parallax transforms and transitions inside `@media (prefers-reduced-motion: reduce)`.',
+      'Define `:root` custom properties for colors, spacing, `z-index` layers, and parallax speeds, and reference them with `var(--...)` in `styles.css`.',
+      'Frame `.parallax-stage` (`position: relative` or `sticky`, `overflow: hidden`) and position `.parallax-layer` elements (`position: absolute`, `z-index`) so each layer moves at its own speed using `transform` (`translate3d` or `translateY`) and `--scroll-y`.',
+      'Lay out `.story-grid` with CSS Grid or Flexbox and stack it into a single column inside a responsive `@media` breakpoint.',
+      'Turn off parallax transforms and transitions inside `@media (prefers-reduced-motion: reduce)`.',
     ],
   },
 
   'js-project-autocomplete-search': {
     paragraphs: [
-      'Build a debounced autocomplete search bar backed by a prebuilt `/api/search` endpoint in `server/app.js`. Timing helpers live in `js/debounce.js`, query and highlight helpers live in `js/search.js`, DOM rendering lives in `js/view.js`, and event coordination lives in `js/main.js`.',
-      'Using safe DOM nodes instead of `innerHTML` prevents XSS in highlighted suggestions, and tracking a request ID ensures slow, out-of-order responses never overwrite newer search results.',
+      'Build an autocomplete search bar backed by a simulated `/api/search` endpoint in `server/app.js`. Debounce timing lives in `js/debounce.js`, API and match helpers live in `js/search.js`, DOM rendering lives in `js/view.js`, and event coordination lives in `js/main.js`.',
+      'Building suggestion items with DOM nodes and `textContent` instead of `innerHTML` keeps user-typed queries safe from script injection, and tracking the latest request ID prevents slow responses from overwriting newer search results.',
     ],
     requirements: [
       'Implement `debounce(fn, delayMs = 250)` in `js/debounce.js` with a `.cancel()` method so pending timers can be cleared on `Escape`, `Clear`, or teardown.',
       'Implement `fetchSuggestions(query)`, `splitMatch(text, query)`, and `nextHighlightIndex(current, key, total)` in `js/search.js` (for example, `splitMatch(\'Async and Await\', \'await\')` returns `{ before: \'Async and \', match: \'Await\', after: \'\' }`).',
-      'Implement `renderAutocomplete(elements, state)` in `js/view.js` to build `<li role="option" id="option-0">` items with `<mark>` match highlights and keep `aria-expanded` and `aria-activedescendant` accurate.',
-      'In `js/main.js`, debounce `input` events by `SEARCH_DEBOUNCE_MS`, discard stale async responses, and wire `ArrowDown`, `ArrowUp`, `Enter`, `Escape`, option clicks, and `#search-clear`.',
+      'Implement `renderAutocomplete(elements, state)` in `js/view.js` to render `<li role="option" id="option-0">` items with `<mark>` match highlights and keep `aria-expanded` and `aria-activedescendant` accurate.',
+      'In `js/main.js`, debounce `input` events by `SEARCH_DEBOUNCE_MS`, ignore stale async responses, and wire `ArrowDown`, `ArrowUp`, `Enter`, `Escape`, option clicks, and `#search-clear`.',
     ],
   },
 
