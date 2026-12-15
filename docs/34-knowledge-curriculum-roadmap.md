@@ -241,3 +241,30 @@ concurrent requests, and polling. New set: `async-requests-review`, 36
 questions. No existing question or lesson changed. The Knowledge fixture test
 now also provides `clearTimeout`, interval timers, `AbortController`,
 `AbortSignal`, `DOMException` and `Response` to example programs.
+
+## Done: every subject to at least 13 modules
+
+Thin subjects were filled out to at least 13 modules each (76 new modules,
+249 questions), in the same module format: one concept, 1–3 paragraphs, a
+short example where useful, and three questions with feedback for every
+answer. Each subject was regrouped into a few topics. No existing question,
+set or module id changed.
+
+| Subject | Before → after | Set |
+|---|---|---|
+| Control Flow | 3 → 13 | `control-flow-review` |
+| Practices | 2 → 13 | `practices-review` |
+| Performance | 2 → 13 | `performance-review` |
+| Debugging | 5 → 13 | `debugging-patterns-review` |
+| Tooling | 5 → 13 | `tooling-workflow-review` |
+| Testing | 6 → 13 | `testing-applications-review` |
+| Backend | 6 → 13 | `backend-production-review` |
+| TypeScript | 7 → 13 | `typescript-modelling-review` |
+| Data | 7 → 13 | `data-sql-practice-review` |
+| Fundamentals | 8 → 13 | `fundamentals-values-review` |
+| Modern JS | 9 → 13 | `modern-js-tools-review` |
+| DOM | 9 → 13 | `dom-browser-features-review` |
+| Collections | 10 → 13 | `collections-everyday-review` |
+
+New skills: `javascript.readable_code`, `javascript.team_practices`,
+`javascript.web_performance`, `javascript.build_tooling`.
