@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { MAX_GUIDED_HINT_LEVEL, SOLUTION_HINT_LEVEL } from '../../utils/hintFormatting'
 import { WorkspaceTabs } from './WorkspaceTabs'
 import type { RailTab } from './InstructionRail'
@@ -19,7 +18,6 @@ export function ChallengeWorkspace({
   trackId,
   sectionId,
   continueTo,
-  previousTo,
   returnToOverride,
 }: {
   challenge: PublicChallenge
@@ -29,7 +27,6 @@ export function ChallengeWorkspace({
   sectionTitle?: string
   position?: string
   continueTo?: string
-  previousTo?: string
   returnToOverride?: string
 }) {
   const editor = useRef<EditorHandle>(null)
@@ -64,10 +61,6 @@ export function ChallengeWorkspace({
     <div className="workspace-page learn-workspace">
       <CompletionToast completion={state.phase === 'complete' ? state.completion : undefined} />
       <WorkspaceHeader title={challenge.title} />
-      <nav className="workspace-pagination" aria-label="Challenge navigation">
-        {previousTo ? <Link to={previousTo}>← Previous</Link> : <span />}
-        <Link to={continueTo ?? returnTo}>Next →</Link>
-      </nav>
       <WorkspaceTabs id="learn" label="Learning surfaces" selected={tab} onSelect={selectTab} tabs={[
         { id: 'problem', label: 'Problem' }, { id: 'hints', label: 'Hints' },
         { id: 'solution', label: 'Solution' }, { id: 'reference', label: 'Reference' },
