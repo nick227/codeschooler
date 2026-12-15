@@ -182,7 +182,8 @@ test('full Learn curriculum keeps independent progress stable across module sele
     expect(coverageBox.x).toBe(gridBox.x)
     expect(coverageBox.width).toBe(gridBox.width)
     await links.nth(1).click()
-    await expect(page.locator('.catalog-item-link')).toHaveCount(sections[1].lessons.length)
+    // The section lists each exercise, not each lesson.
+    await expect(page.locator('.catalog-item-link')).toHaveCount(navigation[1].challengeIds.length)
     expect((await coverage.boundingBox())!.y).toBe(coverageBox.y)
     await page.screenshot({ path: `test-results/catalog-full-${width}.png`, fullPage: true })
   }

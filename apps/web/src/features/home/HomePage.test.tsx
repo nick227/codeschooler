@@ -22,7 +22,7 @@ function renderHomePage() {
 }
 
 describe('HomePage', () => {
-  it('puts the first coding action ahead of account creation with no-account note', () => {
+  it('puts the first coding action ahead of account creation', () => {
     renderHomePage()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       'Write real code, build real software, and walk into interviews ready.',
@@ -32,14 +32,16 @@ describe('HomePage', () => {
       'href',
       '/learn/javascript-fundamentals/getting-started/js-create-variable-004',
     )
-    expect(screen.getByText(/no account needed/i)).toBeVisible()
+    // The coding action comes before account creation in the hero.
+    const createAccount = screen.getAllByRole('button', { name: /create a free account/i })[0]!
+    expect(startLinks[0]!.compareDocumentPosition(createAccount) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('omits eyebrows and keeps the 5-row structure without a hero widget', () => {
+  it('omits eyebrows and keeps the four-section structure without a hero widget', () => {
     const { container } = renderHomePage()
     expect(container.querySelector('.eyebrow')).toBeNull()
     expect(container.querySelector('.hero-workbench')).toBeNull()
-    expect(container.querySelectorAll('.home-page > section')).toHaveLength(5)
+    expect(container.querySelectorAll('.home-page > section')).toHaveLength(4)
   })
 
   it('opens the AuthDialog when clicking Create a free account', () => {

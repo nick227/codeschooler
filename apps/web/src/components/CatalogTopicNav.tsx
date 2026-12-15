@@ -40,6 +40,7 @@ export function CatalogTopicNav({ label = 'Topics', topics, activeId }: {
               <CatalogTopicIcon subject={topic.title} />
               <span className="item-title">{topic.title}</span>
               <span className="catalog-module-progress ui-cluster" aria-hidden="true">
+                <span className="section-count">{topic.progress.total > 0 ? `${topic.progress.completed}/${topic.progress.total}` : '—'}</span>
                 <svg className="catalog-progress-ring" width="24" height="24" viewBox="0 0 24 24" fill="none" strokeWidth="2">
                   <circle className="catalog-ring-track" cx="12" cy="12" r="9" />
                   <circle className="catalog-ring-value" cx="12" cy="12" r="9" pathLength="100"
@@ -47,7 +48,6 @@ export function CatalogTopicNav({ label = 'Topics', topics, activeId }: {
                   {topic.progress.stage === 'completed' ? <path className="catalog-ring-value" d="m8 12 3 3 5-6" strokeLinecap="round" strokeLinejoin="round" /> : null}
                   {topic.progress.stage === 'in_progress' ? <circle className="catalog-ring-active" cx="12" cy="12" r="2.5" stroke="none" /> : null}
                 </svg>
-                <span className="section-count">{topic.progress.total > 0 ? `${topic.progress.completed}/${topic.progress.total}` : '—'}</span>
               </span>
             </Link>
           </li>
