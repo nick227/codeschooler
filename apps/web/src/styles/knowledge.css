@@ -21,13 +21,14 @@
 /* ---------- Question ----------
    No card around it: the prompt, square answer rows and one feedback area.
    Answering only changes state: the chosen row turns pale green or red with a
-   mark, and the explanation fills space already reserved beneath the rows. */
+   mark, and the explanation opens beneath the rows. Nothing is reserved for it
+   before an answer, so unanswered questions sit close together. */
 
 .kq { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-16); min-width: 0; }
 
 .kq__prompt {
   color: var(--ink);
-  font: var(--weight-medium) var(--text-18)/1.55 var(--font-ui);
+  font: var(--weight-semibold) var(--text-18)/1.5 var(--font-ui);
   overflow-wrap: anywhere;
 }
 
@@ -120,11 +121,10 @@
 
 .kq__actions { display: flex; }
 
-/* One explanation, in space reserved before anyone answers. */
+/* One explanation, opened beneath the rows once an answer is chosen. */
 .kq__feedback {
   display: grid;
   gap: var(--space-8);
-  min-height: 4.8em;
   padding: var(--space-4) 0 var(--space-4) var(--space-20);
   border-left: 2px solid transparent;
   color: var(--kl-text, var(--ink));
@@ -133,6 +133,9 @@
 }
 
 .kq__feedback p { margin: 0; }
+/* Kept in the page (empty) so screen readers announce it, but it takes no room
+   and cancels the grid gap above it until there is something to say. */
+.kq__feedback:empty { padding-block: 0; margin-top: calc(var(--space-16) * -1); }
 .kq__feedback.is-correct { border-left-color: var(--spruce); }
 .kq__feedback.is-wrong { border-left-color: var(--copper); }
 .kq__checking { color: var(--slate); }
@@ -289,7 +292,9 @@
 /* Questions sit on a quiet neutral surface beside the reading: no border, radius or shadow. */
 .kl-practice { padding: var(--space-24); background: var(--tone-neutral-surface); }
 @media (max-width: 640px) { .kl-practice { margin-inline: calc(var(--space-8) * -1); padding: var(--space-20) var(--space-16); } }
-.kl-practice__list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-40); }
+.kl-practice__list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-32); }
+/* A thin rule between questions so each one reads as its own unit. */
+.kl-practice__list > * + * { padding-top: var(--space-32); border-top: 1px solid var(--kl-question-rule, #d3dbe1); }
 .kl-practice .kl-section__title { font-size: clamp(22px, 2vw, 26px); }
 .kl-practice .kl-section__title + .kl-practice__list { margin-top: var(--space-4); }
 
@@ -563,4 +568,3 @@
 .kl-practice .kq .question-matching label { grid-template-columns: minmax(0, 1fr) 24px; row-gap: var(--space-8); padding-block: var(--space-12); }
 .kl-practice .kq .question-matching select { grid-column: 1; }
 /* Nothing follows the last question, so its unused feedback space would only pad the panel. */
-.kl-practice__list > :last-child .kq__feedback:empty { min-height: 0; padding-block: 0; }
