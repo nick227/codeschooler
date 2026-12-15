@@ -1,0 +1,29 @@
+id: sql-join-pitfalls
+revision: 1
+status: published
+title: "Join pitfalls: double counting and lost rows"
+summary: "Why totals inflate after a join, and how a WHERE clause can undo a LEFT JOIN."
+objectives:
+  - "Avoid inflated aggregates and accidentally filtered outer joins."
+difficulty: intermediate
+technologies: ["SQL"]
+skills: [javascript.data_joins, javascript.sql_select_basics]
+prerequisites: [data-normalization-and-joins, sql-group-by]
+
+sections:
+  - id: main
+    title: "Join pitfalls: double counting and lost rows"
+    blocks:
+      - kind: prose
+        text: |-
+          A join repeats each row of one table for every matching row of the other. Joining `orders` to `order_items` gives one row per item, so `SUM(orders.total)` over that join counts an order with three items three times, and a revenue report comes out inflated. Aggregate at the right level: sum the items themselves, aggregate in a subquery before joining, or use `COUNT(DISTINCT orders.id)` for counts.
+
+          A LEFT JOIN keeps rows with no match, filling the right side with NULL, but a condition on the right table in `WHERE` then removes those rows, turning it back into an inner join. To list every customer with their 2026 orders, including customers with none, put the date condition in the `ON` clause: `LEFT JOIN orders o ON o.customer_id = c.id AND o.created_at >= '2026-01-01'`.
+
+reinforcement:
+  - data-join-double-010
+  - data-join-where-011
+  - data-join-distinct-012
+
+related:
+  interview: [databases]
