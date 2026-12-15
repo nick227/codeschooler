@@ -1,4 +1,4 @@
-import type { SpeechHandle, SpeechOutput, SpeechOutcome } from './types'
+import type { SpeechHandle, SpeechOutput, SpeechOutcome, SpeechOptions } from './types'
 
 /** Stable, authored-text positions rather than fabricated audio timestamps. */
 export interface NarrationSegment { id: string; text: string }
@@ -6,7 +6,6 @@ export interface NarrationState {
   status: 'idle' | 'playing' | 'paused' | 'ended' | 'error'
   index: number
 }
-type Options = { voiceId?: string; rate?: number }
 
 /** Provider-independent sequential playback. Seeking and pausing restart the
  * selected segment; a hosted audio adapter can use the same segment contract. */
@@ -19,7 +18,7 @@ export class NarrationPlayer {
   constructor(
     private readonly output: SpeechOutput,
     readonly segments: readonly NarrationSegment[],
-    private readonly options: () => Options = () => ({}),
+    private readonly options: (segment: NarrationSegment) => SpeechOptions = () => ({}),
   ) {}
 
   getSnapshot = () => this.state
@@ -72,7 +71,7 @@ export class NarrationPlayer {
     if (!segment) return
     this.update({ status: 'playing', index })
     try {
-      const handle = this.output.speak(segment.text, this.options())
+      const handle = this.output.speak(segment.text, this.options(segment))
       this.handle = handle
       const outcome = handle.outcome ?? handle.done.then((): SpeechOutcome => 'completed')
       void outcome.then((result) => {

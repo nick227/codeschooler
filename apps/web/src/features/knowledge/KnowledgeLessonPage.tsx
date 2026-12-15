@@ -10,6 +10,9 @@ import { localDraftRepository } from '../workspace/persistence/LocalDraftReposit
 import { KnowledgeFigure, VISUAL_KINDS, type KnowledgeAsset, type KnowledgeVisualData } from './KnowledgeFigure'
 import { KnowledgeQuestionCard, type KnowledgeQuestion } from './KnowledgeQuestionCard'
 import type { CheckedAnswer } from './knowledgeAnswers'
+import { KnowledgeAudioButton, NarratedParagraph, type ReadingSentence } from './KnowledgeAudio'
+import { narrationSentences } from './narrationText'
+import { useKnowledgeNarration } from './useKnowledgeNarration'
 import { fetchLessonProgress, readLocalReading, recordLocalReading, saveReading, type Reading, type ReadingUpdate } from './readingProgress'
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3001'
@@ -127,6 +130,24 @@ export function KnowledgeLessonPage() {
   }, [lessonId])
 
   const data = lesson.data
+  const narrationDocument = useMemo(() => {
+    const segments: ReadingSentence[] = []
+    const byBlock = new Map<ReadingBlock, ReadingSentence[][]>()
+    for (const section of data?.sections ?? []) {
+      section.blocks.forEach((block, blockIndex) => {
+        if (block.kind !== 'prose') return
+        const readings = paragraphs(block.text).map((paragraph, paragraphIndex) =>
+          narrationSentences(paragraph).map((text, sentenceIndex) => {
+            const sentence = { id: `${section.id}:${blockIndex}:${paragraphIndex}:${sentenceIndex}`, text, index: segments.length }
+            segments.push(sentence)
+            return sentence
+          }))
+        byBlock.set(block, readings)
+      })
+    }
+    return { segments, byBlock }
+  }, [data])
+  const narration = useKnowledgeNarration(narrationDocument.segments, data?.id, data?.revision)
 
   const recordReading = useCallback((update: Omit<ReadingUpdate, 'revision'>) => {
     if (!data) return
@@ -227,7 +248,7 @@ export function KnowledgeLessonPage() {
   const renderReading = (block: ReadingBlock, key: number): ReactNode => {
     switch (block.kind) {
       case 'prose':
-        return <div key={key} className="kl-prose">{paragraphs(block.text).map((paragraph, index) => <p key={index}><RichText text={paragraph} code="inline" /></p>)}</div>
+        return <div key={key} className="kl-prose">{narrationDocument.byBlock.get(block)?.map((sentences, index) => <NarratedParagraph key={index} sentences={sentences} narration={narration} />)}</div>
       case 'heading':
         return <h3 key={key} className="kl-subhead">{block.text}</h3>
       case 'terms':
@@ -264,7 +285,11 @@ export function KnowledgeLessonPage() {
           <div className={`kl-spread${reinforcement.length ? '' : ' is-reading-only'}`}>
           <div className="kl-reading">
           {/* The title belongs to the reading column, so it never runs under the Review panel and its top shares an eyeline with the panel. */}
-          <h1 className="kl-hero__title">{data.title}</h1>
+          <div className="kl-title-row">
+            <h1 className="kl-hero__title">{data.title}</h1>
+            <KnowledgeAudioButton narration={narration} />
+          </div>
+          {narration.state.status === 'error' ? <p className="kl-audio-error" role="status">Audio stopped. Select Play to try again.</p> : null}
           {data.sections.map((section) => (
             <section key={section.id} id={section.id} className="kl-section" aria-label={section.title}>
               {data.sections.length > 1 ? <h2 className="kl-section__title">{section.title}</h2> : null}

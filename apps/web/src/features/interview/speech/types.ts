@@ -14,10 +14,23 @@ export interface SpeechHandle {
   cancel(): void
 }
 
+/** Optional identity for cached/aligned narration. No learner-specific data. */
+export interface SpeechSource {
+  lessonId: string
+  revision: number
+  segmentId: string
+}
+
+export interface SpeechOptions {
+  voiceId?: string
+  rate?: number
+  source?: SpeechSource
+}
+
 export interface SpeechOutput {
   readonly kind: 'browser' | 'none' | 'fake' | 'hosted'
   capability(): Promise<{ available: boolean; voices: VoiceInfo[] }>
-  speak(text: string, options?: { voiceId?: string; rate?: number }): SpeechHandle
+  speak(text: string, options?: SpeechOptions): SpeechHandle
   cancel(): void
 }
 
