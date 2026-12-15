@@ -33,6 +33,7 @@
 }
 
 .kq__prompt p { margin: 0; }
+.kq__prompt-text > * + * { margin-top: var(--space-8); }
 .kq__code { max-width: 100%; margin: 0; }
 
 .kq .question-options { gap: var(--space-8); }
@@ -288,15 +289,17 @@
 .kl-example__output pre { margin: 0; font: var(--text-15)/1.6 var(--font-code); white-space: pre-wrap; overflow-wrap: anywhere; }
 .kl-example__walkthrough { margin: 0; color: var(--kl-text); font-size: var(--text-17); line-height: 1.7; }
 
-.kl-practice { gap: var(--space-24); }
-/* Questions sit on a quiet neutral surface beside the reading: no border, radius or shadow. */
-.kl-practice { padding: var(--space-24); background: var(--tone-neutral-surface); }
-@media (max-width: 640px) { .kl-practice { margin-inline: calc(var(--space-8) * -1); padding: var(--space-20) var(--space-16); } }
-.kl-practice__list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-32); }
-/* A thin rule between questions so each one reads as its own unit. */
-.kl-practice__list > * + * { padding-top: var(--space-32); border-top: 1px solid var(--kl-question-rule, #d3dbe1); }
-.kl-practice .kl-section__title { font-size: clamp(22px, 2vw, 26px); }
-.kl-practice .kl-section__title + .kl-practice__list { margin-top: var(--space-4); }
+/* Review: a plain heading, then each question on its own quiet neutral
+   surface (no border, radius or shadow), numbered, with gaps between them. */
+.kl-practice { gap: var(--space-20); }
+.kl-practice__list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-20); counter-reset: kl-question; }
+.kl-practice__list > * { padding: var(--space-24); background: var(--tone-neutral-surface); counter-increment: kl-question; }
+@media (max-width: 640px) { .kl-practice__list > * { margin-inline: calc(var(--space-8) * -1); padding: var(--space-20) var(--space-16); } }
+/* The number sits in its own column so wrapped prompt lines stay aligned. */
+.kl-practice .kq__prompt { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-10); }
+.kl-practice .kq__prompt::before { content: counter(kl-question) "."; color: var(--blueprint); font-variant-numeric: tabular-nums; }
+.kl-practice .kq__prompt-text { grid-column: 2; min-width: 0; }
+.kl-practice .kl-section__title { font-size: clamp(22px, 2vw, 26px); text-box: trim-both cap alphabetic; }
 
 .kl-note { margin: 0; color: var(--kl-text); font-size: var(--text-17); line-height: 1.6; }
 .kl-note .text-button { padding: 0; font: inherit; font-weight: var(--weight-semibold); }

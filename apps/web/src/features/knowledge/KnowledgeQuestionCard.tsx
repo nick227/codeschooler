@@ -120,7 +120,7 @@ export function KnowledgeQuestionCard({ question, attemptPrefix, startedAt, onRe
   const needsButton = !SINGLE_PICK.has(question.type) && question.type !== 'matching'
   return (
     <article className="kq" aria-labelledby={promptId} aria-busy={pending}>
-      <div className="kq__prompt" id={promptId}><RichText text={question.prompt} /></div>
+      <div className="kq__prompt" id={promptId}><div className="kq__prompt-text"><RichText text={question.prompt} /></div></div>
       {question.code ? <CodeBlock className="kq__code" source={question.code.source} language={question.code.language} /> : null}
       <ChoiceQuestion
         question={question}
