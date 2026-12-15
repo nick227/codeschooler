@@ -16,6 +16,7 @@ const CATEGORY_NAMES: Record<string, string> = {
   'engineering.performance': 'Performance',
   'algorithms.patterns': 'Algorithms',
   'engineering.debugging': 'Debugging',
+  'typescript.fundamentals': 'TypeScript',
   general: 'General',
 }
 

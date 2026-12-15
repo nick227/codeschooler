@@ -80,7 +80,10 @@ export const SKILL_CATEGORIES: Record<string, string> = {
   "javascript.work_reduction": "engineering.performance",
   "javascript.memoization": "engineering.performance",
   "javascript.batch_updates": "engineering.performance",
-  "javascript.debugging": "engineering.debugging"
+  "javascript.debugging": "engineering.debugging",
+  "typescript.types": "typescript.fundamentals",
+  "typescript.narrowing": "typescript.fundamentals",
+  "typescript.generics": "typescript.fundamentals"
 }
 
 export function skillCategory(skillId: string): string {
