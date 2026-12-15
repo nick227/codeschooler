@@ -1,0 +1,379 @@
+id: debugging-patterns-review
+revision: 1
+category: engineering.debugging
+title: "Debugging Patterns Review"
+description: "Common bug patterns, browser tools and a dependable debugging process."
+mode: practice
+purpose: knowledge
+questions:
+  - id: dbg-async-pending-001
+    revision: 1
+    type: predict-output
+    prompt: "A greeting shows the wrong text. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        async function getUser() {
+          return { name: "Ada" }
+        }
+        const user = getUser()
+        console.log(`Hello, ${user.name}`)
+    skills: [javascript.debugging, javascript.async_await]
+    options:
+      - {id: "ada", label: "Hello, Ada"}
+      - {id: "und", label: "Hello, undefined"}
+      - {id: "err", label: "TypeError: user.name is not defined"}
+    answer:
+      correctOptionIds: ["und"]
+      explanation: "getUser returns a promise. Without await, user is that promise, and reading .name on it gives undefined instead of an error."
+      feedback:
+        "ada": "Without `await`, `user` is a promise, not the user object."
+        "und": "Right. A promise has no `name` property."
+        "err": "Reading a missing property gives undefined; it does not throw."
+  - id: dbg-async-unhandled-002
+    revision: 1
+    type: multiple-choice
+    prompt: "The console shows \"Uncaught (in promise) Error: 403\". What does that mean?"
+    skills: [javascript.debugging, javascript.promises]
+    options:
+      - {id: "net", label: "The browser blocked the request for security reasons"}
+      - {id: "syntax", label: "A syntax error in an async function"}
+      - {id: "unhandled", label: "A promise rejected and nothing awaited it or attached a catch"}
+    answer:
+      correctOptionIds: ["unhandled"]
+      explanation: "An unhandled rejection means some promise failed with no await inside try...catch and no .catch. The fix is to handle it where the call is made."
+      feedback:
+        "net": "A 403 is a server response; the message is about how it was handled."
+        "syntax": "Syntax errors are reported when the file loads."
+        "unhandled": "Right. Find the call that is neither awaited nor handled."
+  - id: dbg-async-lint-003
+    revision: 1
+    type: true-false
+    prompt: "Lint rules can catch promises that are created but never awaited or handled."
+    skills: [javascript.debugging]
+    answer:
+      value: true
+      explanation: "Rules such as no-floating-promises flag calls whose returned promise is ignored, catching missing awaits before the code runs."
+      feedback:
+        "true": "Right. Linters catch floating promises."
+        "false": "This one is true. Static analysis can spot ignored promises."
+  - id: dbg-mut-alias-004
+    revision: 1
+    type: predict-output
+    prompt: "An edit form works on a draft of an order. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const order = { status: "paid" }
+        const draft = order
+        draft.status = "cancelled"
+        console.log(order.status)
+    skills: [javascript.debugging, javascript.objects]
+    options:
+      - {id: "paid", label: "paid"}
+      - {id: "und", label: "undefined"}
+      - {id: "cancel", label: "cancelled"}
+    answer:
+      correctOptionIds: ["cancel"]
+      explanation: "Assignment copies the reference, not the object. Use { ...order } or structuredClone(order) to make a real copy before editing."
+      feedback:
+        "paid": "`draft` is not a copy; both names refer to the same object."
+        "und": "The property exists on the shared object."
+        "cancel": "Right. Changing the draft changes the one object both variables point to."
+  - id: dbg-mut-freeze-005
+    revision: 1
+    type: multiple-choice
+    prompt: "A shared `defaultSettings` object keeps changing, and you cannot find where. What is a quick way to locate the change?"
+    skills: [javascript.debugging]
+    options:
+      - {id: "freeze", label: "Call `Object.freeze(defaultSettings)` and look at the error's stack trace"}
+      - {id: "log", label: "Log the object once at the start of the program"}
+      - {id: "rename", label: "Rename the object everywhere it is used"}
+    answer:
+      correctOptionIds: ["freeze"]
+      explanation: "A frozen object rejects changes. In modules and classes, which use strict mode, the attempt throws a TypeError whose stack trace names the culprit."
+      feedback:
+        "freeze": "Right. In strict mode the mutating line throws."
+        "log": "One log shows the starting value, not who changed it."
+        "rename": "Renaming does not reveal the mutation."
+  - id: dbg-mut-sort-006
+    revision: 1
+    type: true-false
+    prompt: "Calling `items.sort()` inside a helper function leaves the caller's array unchanged."
+    skills: [javascript.debugging, javascript.array_methods]
+    answer:
+      value: false
+      explanation: "sort reorders the array in place, and the helper received a reference to the caller's array. Use toSorted() or copy first."
+      feedback:
+        "true": "This one is false. sort mutates the shared array."
+        "false": "Right. In-place methods change the caller's data."
+  - id: dbg-wrong-concat-007
+    revision: 1
+    type: predict-output
+    prompt: "A cart adds a shipping fee to a price read from a form. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const price = "19.99"
+        const shipping = 5
+        console.log(price + shipping)
+    skills: [javascript.debugging, javascript.numbers]
+    options:
+      - {id: "sum", label: "24.99"}
+      - {id: "concat", label: "19.995"}
+      - {id: "nan", label: "NaN"}
+    answer:
+      correctOptionIds: ["concat"]
+      explanation: "When either operand of + is a string, JavaScript concatenates. Convert input with Number() where it enters the program."
+      feedback:
+        "sum": "One operand is a string, so `+` joins text instead of adding."
+        "concat": "Right. The number is converted to text and appended."
+        "nan": "`+` with a string concatenates; it does not produce NaN."
+  - id: dbg-wrong-nan-008
+    revision: 1
+    type: predict-output
+    prompt: "A report averages scores. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const scores = [80, 90, undefined]
+        const total = scores.reduce((a, b) => a + b, 0)
+        console.log(total, Number.isNaN(total))
+    skills: [javascript.debugging, javascript.numbers]
+    options:
+      - {id: "nan", label: "NaN true"}
+      - {id: "170", label: "170 false"}
+      - {id: "nanf", label: "NaN false"}
+    answer:
+      correctOptionIds: ["nan"]
+      explanation: "Any arithmetic with undefined yields NaN, and every later operation keeps it. Number.isNaN is the reliable test because NaN is not equal to itself."
+      feedback:
+        "nan": "Right. Adding undefined gives NaN, and it spreads to the total."
+        "170": "undefined is not skipped; 170 + undefined is NaN."
+        "nanf": "Number.isNaN correctly reports true for NaN."
+  - id: dbg-wrong-nan-eq-009
+    revision: 1
+    type: true-false
+    prompt: "`value === NaN` is a reliable way to check whether a calculation produced NaN."
+    skills: [javascript.debugging, javascript.comparisons]
+    answer:
+      value: false
+      explanation: "NaN is the only value that is not equal to itself, so value === NaN is always false. Use Number.isNaN(value)."
+      feedback:
+        "true": "This one is false. NaN never equals anything, even itself."
+        "false": "Right. Use Number.isNaN."
+  - id: dbg-net-which-010
+    revision: 1
+    type: multiple-choice
+    prompt: "A form submits, the Network panel shows `POST /api/profile` returned 200 with the updated profile, but the page still shows the old name. Where is the bug?"
+    skills: [javascript.debugging, javascript.fetch_api]
+    options:
+      - {id: "server", label: "On the server, which did not save the change"}
+      - {id: "client", label: "In the client code that handles the response"}
+      - {id: "network", label: "In the network connection"}
+    answer:
+      correctOptionIds: ["client"]
+      explanation: "The Network panel separates the layers: a correct request and response mean the remaining problem is in how the page updates its state."
+      feedback:
+        "server": "The response shows the updated profile, so the server did its part."
+        "client": "Right. The data arrived; the page did not use it."
+        "network": "The request completed with a 200 and a body."
+  - id: dbg-net-cors-011
+    revision: 1
+    type: multiple-choice
+    prompt: "The console shows \"blocked by CORS policy: No 'Access-Control-Allow-Origin' header\". Where is the fix?"
+    skills: [javascript.debugging, javascript.web_security]
+    options:
+      - {id: "fetch", label: "Add `mode: \"no-cors\"` to the fetch call"}
+      - {id: "browser", label: "Ask users to change a browser setting"}
+      - {id: "server", label: "The server must allow your origin in its response headers"}
+    answer:
+      correctOptionIds: ["server"]
+      explanation: "CORS is the server granting permission. Until the API sends Access-Control-Allow-Origin for your origin, the browser withholds the response from your code."
+      feedback:
+        "fetch": "That makes the response unreadable, so your code still cannot use it."
+        "browser": "CORS is enforced by every browser and is not a user setting."
+        "server": "Right. Only the server can permit cross-origin access."
+  - id: dbg-net-curl-012
+    revision: 1
+    type: true-false
+    prompt: "\"Copy as cURL\" in the Network panel lets you replay the exact request from a terminal."
+    skills: [javascript.debugging]
+    answer:
+      value: true
+      explanation: "It copies the URL, method, headers and body as a curl command, which is useful for testing the server directly or sharing a reproducible request."
+      feedback:
+        "true": "Right. It reproduces the exact request."
+        "false": "This one is true. It copies the full request."
+  - id: dbg-css-struck-013
+    revision: 1
+    type: multiple-choice
+    prompt: "In the Styles pane, your `.button { color: white }` rule appears with a line through it. What does that mean?"
+    skills: [javascript.debugging]
+    options:
+      - {id: "override", label: "Another rule with higher priority set `color` instead"}
+      - {id: "invalid", label: "The rule has a syntax error"}
+      - {id: "unused", label: "No element on the page has the class"}
+    answer:
+      correctOptionIds: ["override"]
+      explanation: "Struck-through declarations lost to a more specific or later rule. The Computed tab links to the declaration that actually applies."
+      feedback:
+        "override": "Right. The Computed tab shows which rule won."
+        "invalid": "Invalid values show a warning icon, not just a line through them."
+        "unused": "Rules only appear when they match the selected element."
+  - id: dbg-css-missing-014
+    revision: 1
+    type: multiple-choice
+    prompt: "A success banner never appears. You search the Elements panel and it is not in the DOM at all. Where should you look?"
+    skills: [javascript.debugging, javascript.dom_selection]
+    options:
+      - {id: "css", label: "At the CSS for `display` and `visibility`"}
+      - {id: "js", label: "At the JavaScript that should render it"}
+      - {id: "zindex", label: "At the `z-index` of nearby elements"}
+    answer:
+      correctOptionIds: ["js"]
+      explanation: "If an element is absent from the DOM, styles are irrelevant; the rendering condition or code path that creates it is where the bug is."
+      feedback:
+        "css": "CSS can only hide elements that exist."
+        "js": "Right. The element was never created or was removed."
+        "zindex": "Stacking only matters for elements that are present."
+  - id: dbg-css-live-015
+    revision: 1
+    type: true-false
+    prompt: "You can edit CSS rules live in the Elements panel to try a fix before changing your source files."
+    skills: [javascript.debugging]
+    answer:
+      value: true
+      explanation: "Edits in DevTools apply immediately to the current page, which makes them a fast way to test a fix. They are lost on reload, so copy the change back."
+      feedback:
+        "true": "Right. Try fixes live, then copy them into code."
+        "false": "This one is true. Live edits are for experiments."
+  - id: dbg-bisect-when-016
+    revision: 1
+    type: multiple-choice
+    prompt: "Checkout totals were correct in last month's release and are wrong now. 300 commits have landed since. What is the most efficient way to find the cause?"
+    skills: [javascript.debugging, javascript.git_workflow]
+    options:
+      - {id: "read", label: "Read all 300 diffs looking for pricing changes"}
+      - {id: "bisect", label: "Use `git bisect` between the release tag and now"}
+      - {id: "revert", label: "Revert the last 300 commits"}
+    answer:
+      correctOptionIds: ["bisect"]
+      explanation: "Binary search halves the range with each test, so even hundreds of commits need only a handful of checks to identify the one that introduced the bug."
+      feedback:
+        "read": "Slow, and the cause may be in code that does not look related."
+        "bisect": "Right. About nine tests narrow 300 commits to one."
+        "revert": "That throws away a month of work to find one bug."
+  - id: dbg-bisect-steps-017
+    revision: 1
+    type: multiple-choice
+    prompt: "Roughly how many tests does `git bisect` need to search 1,000 commits?"
+    skills: [javascript.debugging]
+    options:
+      - {id: "ten", label: "About 10"}
+      - {id: "hundred", label: "About 100"}
+      - {id: "500", label: "About 500"}
+    answer:
+      correctOptionIds: ["ten"]
+      explanation: "Binary search needs about log2(n) steps, so the number of tests grows very slowly as history gets longer."
+      feedback:
+        "ten": "Right. Each test halves the range: 2 to the power of 10 is 1,024."
+        "hundred": "That would be a tenth of the commits; bisect is far faster."
+        "500": "That is the average for checking commits one by one."
+  - id: dbg-bisect-run-018
+    revision: 1
+    type: true-false
+    prompt: "`git bisect run` can repeat the search automatically using a command that exits with success or failure."
+    skills: [javascript.debugging, javascript.git_workflow]
+    answer:
+      value: true
+      explanation: "Given a test command, bisect run marks each commit good or bad from the exit code and finishes without manual steps."
+      feedback:
+        "true": "Right. A failing test can drive the search."
+        "false": "This one is true. Exit codes mark commits automatically."
+  - id: dbg-reg-order-019
+    revision: 1
+    type: multiple-choice
+    prompt: "You have reproduced a bug where a refund is issued twice. What is the recommended order of work?"
+    skills: [javascript.debugging, javascript.assertions]
+    options:
+      - {id: "fix", label: "Fix the code, then manually check the refund screen"}
+      - {id: "after", label: "Fix the code, then write a test that passes"}
+      - {id: "test", label: "Write a test that fails because of the bug, then fix the code"}
+    answer:
+      correctOptionIds: ["test"]
+      explanation: "Watching the test fail first confirms that it detects the bug. The passing test then proves the fix and protects against regressions."
+      feedback:
+        "fix": "Without a test, nothing stops the bug from coming back."
+        "after": "A test written after the fix may never have failed, so it may not capture the bug."
+        "test": "Right. Seeing it fail proves the test captures the bug."
+  - id: dbg-reg-value-020
+    revision: 1
+    type: multiple-choice
+    prompt: "Why keep the test after the bug is fixed?"
+    skills: [javascript.debugging, javascript.assertions]
+    options:
+      - {id: "guard", label: "It fails if a later change reintroduces the bug"}
+      - {id: "coverage", label: "Only to increase the coverage percentage"}
+      - {id: "doc", label: "Tests must never be deleted"}
+    answer:
+      correctOptionIds: ["guard"]
+      explanation: "Bugs often return when code is refactored or extended. A regression test turns that silent return into an immediate failure."
+      feedback:
+        "guard": "Right. It guards against regressions."
+        "coverage": "Coverage is a side effect; catching regressions is the point."
+        "doc": "Tests can be removed when behaviour changes; this one still protects real behaviour."
+  - id: dbg-reg-see-fail-021
+    revision: 1
+    type: true-false
+    prompt: "A new test for a bug should be seen failing before the fix is applied."
+    skills: [javascript.debugging]
+    answer:
+      value: true
+      explanation: "A test that passes before the fix does not detect the bug, so it proves nothing about the fix. Seeing it fail first confirms it is testing the right thing."
+      feedback:
+        "true": "Right. A test must fail for the right reason first."
+        "false": "This one is true. Otherwise it may not test the bug."
+  - id: dbg-help-report-022
+    revision: 1
+    type: multiple-choice
+    prompt: "Which bug report is most likely to get a fast, useful answer?"
+    skills: [javascript.debugging, javascript.team_practices]
+    options:
+      - {id: "vague", label: "\"The date picker is broken, please fix urgently.\""}
+      - {id: "full", label: "Steps, expected and actual result, the exact error, versions and a link to a minimal example"}
+      - {id: "shot", label: "A screenshot of the page with the error message circled"}
+    answer:
+      correctOptionIds: ["full"]
+      explanation: "A report with steps, expectations, the exact error and a minimal reproduction lets someone confirm and investigate the bug without guessing."
+      feedback:
+        "vague": "It says nothing about what happens or how to see it."
+        "full": "Right. Someone can reproduce it immediately."
+        "shot": "Screenshots cannot be searched or run, and lack steps and versions."
+  - id: dbg-help-minimal-023
+    revision: 1
+    type: multiple-choice
+    prompt: "While shrinking a reproduction, you remove the caching layer and the bug disappears. What have you learned?"
+    skills: [javascript.debugging]
+    options:
+      - {id: "cache", label: "The caching layer is involved in the bug"}
+      - {id: "fixed", label: "The bug is fixed"}
+      - {id: "nothing", label: "Nothing, since reproductions do not reveal causes"}
+    answer:
+      correctOptionIds: ["cache"]
+      explanation: "Every removal is an experiment. When the bug vanishes, the part just removed is involved, which narrows the search considerably."
+      feedback:
+        "cache": "Right. That is where to look next."
+        "fixed": "Removing a layer only hides the bug; the real code still has it."
+        "nothing": "Each removal that changes the outcome narrows the cause."
+  - id: dbg-help-text-024
+    revision: 1
+    type: true-false
+    prompt: "Pasting an error message as text is more useful than a screenshot of it."
+    skills: [javascript.debugging]
+    answer:
+      value: true
+      explanation: "Text can be searched, copied into a search engine, and compared exactly. Screenshots of errors cannot be searched and often cut off details."
+      feedback:
+        "true": "Right. Text errors are searchable."
+        "false": "This one is true. Paste errors as text."
