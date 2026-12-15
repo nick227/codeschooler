@@ -98,6 +98,28 @@ like practice sets; they stay loadable by id for Interview banks.
 index question (`fundamentals-array-002`) in Collections; Interview banks
 still load the set by id, so it is kept as storage.
 
+## Done: batches 2 to 6
+
+Every question in every Knowledge set is now taught by a module, so no old
+question set is listed in the catalog any more. The set files stay as storage
+because Interview banks load them by id. Every taught question has
+answer-specific feedback, and prompts that trailed off with "..." or relied on
+a problem name alone are now complete questions.
+
+| Batch | Subject | Modules | Questions |
+|---|---|---|---|
+| 2 | Collections | 10: array indexes, map/filter/reduce, object properties, maps and sets, grids, transpose and rotate, grid graphs, stacks, linked lists, binary trees | 31 |
+| 3 | Async, Modern JS, Advanced | 8: event loop, promise chains, async errors, destructuring, references and copies, `this` and arrows, closures in practice, throwing errors | 22, plus a new `runtime-foundations-review` set of 5 |
+| 4 | DOM, Testing, Practices, Architecture, Data, Performance | 15 | 31 |
+| 5 | Algorithm patterns | 25 across five topics; the bracket questions joined Stacks | 123 |
+| 6 | Web & HTTP: caching, cookies, CORS, XSS and CSRF | 4 | 16, in a new `web-foundations-review` set |
+
+Revisions bumped because the meaning of a question changed:
+`fundamentals-array-002` (batch 2, now about `indexOf`). Batch 6 added two
+skills, `javascript.http_caching` and `javascript.web_security`. No questions
+were retired: problem-specific questions became worked applications of their
+pattern, which kept every learner's earlier answers counting.
+
 ## Plan by subject
 
 Module counts are estimates from the questions in each set; the questions
