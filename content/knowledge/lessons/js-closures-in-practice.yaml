@@ -1,0 +1,48 @@
+id: js-closures-in-practice
+revision: 1
+status: published
+title: "Closures in practice: factories and private state"
+summary: "Functions that build configured functions, and data no outside code can touch."
+objectives:
+  - "Build function factories and keep state private with closures."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.closures, javascript.objects]
+prerequisites: [js-scope-and-closures]
+
+sections:
+  - id: closures
+    title: "Closures in practice: factories and private state"
+    blocks:
+      - kind: prose
+        text: |-
+          Every call to a function creates a fresh scope. A function factory uses this to produce configured functions: `makeMultiplier(2)` and `makeMultiplier(3)` each create their own `factor`, and each returned function remembers its own. The same idea gives you a logger per module, a formatter per currency or a validator per form field.
+
+          Closures also keep state private. If a function declares `let on = false` and returns an object of methods that use it, outside code can only read or change `on` through those methods, because the returned object has no `on` property at all. This is how JavaScript modules have long hidden their internals, and it guarantees that every change goes through code you control.
+      - kind: example
+        title: "Private state behind two methods"
+        code:
+          language: javascript
+          source: |-
+            function makeToggle() {
+              let on = false
+              return {
+                get: () => on,
+                flip: () => { on = !on },
+              }
+            }
+            const light = makeToggle()
+            light.flip()
+            console.log(light.get(), light.on)
+        output: "true undefined"
+        walkthrough: >-
+          `flip` and `get` share the hidden `on`. The object itself has no `on` property, so
+          `light.on` is `undefined` and setting it would change nothing.
+
+reinforcement:
+  - closure-factor-001
+  - closure-toggle-002
+
+related:
+  learn: [js-make-multiplier-107, js-make-greeter-108, js-private-toggle-109]
+  interview: [functions-scope]

@@ -9,7 +9,7 @@ questions:
   - id: async-then-001
     revision: 1
     type: multiple-choice
-    prompt: "`promise.then((value) => value + 1)` returns..."
+    prompt: "What does `promise.then((value) => value + 1)` return?"
     skills: [javascript.promises]
     options:
       - {id: num, label: "The number value + 1, available immediately"}
@@ -21,6 +21,10 @@ questions:
         then always returns a new promise. Whatever its callback returns becomes that promise's value,
         which is what makes chains like fetch().then(parse).then(render) work. The value is never
         available synchronously, and the original promise is not changed.
+      feedback:
+        next: "`then` always returns a new promise, which resolves to whatever the callback returns. That is what makes chaining work."
+        num: "The callback runs later, so its result cannot be available immediately. `then` returns a promise for it."
+        void: "The original promise is never changed. `then` creates a new one for the callback's result."
 
   - id: async-all-002
     revision: 2
@@ -35,11 +39,14 @@ questions:
         Promise.all rejects as soon as any input rejects, and you lose the other results. When you need
         every outcome, successes and failures alike, use Promise.allSettled, which resolves to an array
         of { status, value } or { status, reason } objects.
+      feedback:
+        "false": "Right. `Promise.all` rejects as soon as any input rejects. To get every outcome, use `Promise.allSettled`."
+        "true": "`Promise.all` fails fast: one rejection rejects the whole thing, and the other results are lost. `Promise.allSettled` reports each result."
 
   - id: async-safe-003
     revision: 1
     type: multiple-choice
-    prompt: "Wrapping `await promise` in try/catch is useful because..."
+    prompt: "Why wrap `await promise` in `try`/`catch`?"
     skills: [javascript.async_await, javascript.error_handling]
     options:
       - {id: fallback, label: "A rejection is thrown at the await, where catch can handle it"}
@@ -51,6 +58,10 @@ questions:
         await turns a rejected promise into an exception thrown at that line. A surrounding try/catch
         can then log it, show a message, or return a fallback value. Without it, the async function's
         own promise rejects and the error goes to the caller, or becomes an unhandled rejection.
+      feedback:
+        fallback: "`await` turns a rejection into an exception at that line, so a surrounding `catch` can recover, log or show a message."
+        faster: "`try`/`catch` has no effect on timing. It only decides what happens when the promise rejects."
+        sync: "Nothing can stop a promise from rejecting. `catch` lets you handle the rejection instead of passing it on."
 
   - id: async-reject-004
     revision: 1
@@ -77,3 +88,7 @@ questions:
       explanation: >-
         The rejected promise throws at the await, so execution jumps straight to catch and the
         console.log("ok") line never runs. Only "nope" is printed.
+      feedback:
+        nope: "The rejection throws at the `await`, so execution jumps to `catch` and the `\"ok\"` line is skipped."
+        ok: "The `await` throws before `console.log(\"ok\")` is reached, so that line never runs."
+        both: "Execution leaves the `try` block at the `await`. The `\"ok\"` line after it never runs."

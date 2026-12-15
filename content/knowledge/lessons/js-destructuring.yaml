@@ -1,0 +1,45 @@
+id: js-destructuring
+revision: 1
+status: published
+title: "Destructuring and default values"
+summary: "Unpacking properties into variables, and exactly when a default applies."
+objectives:
+  - "Destructure objects with defaults and predict the resulting values."
+difficulty: beginner
+technologies: ["JavaScript"]
+skills: [javascript.es6_destructuring, javascript.objects]
+prerequisites: [js-object-properties]
+
+sections:
+  - id: destructuring
+    title: "Destructuring and default values"
+    blocks:
+      - kind: prose
+        text: |-
+          Destructuring reads several properties into variables in one statement: `const { name, email } = user` is shorthand for two separate reads. It only reads, so the source object is left exactly as it was. The same syntax works in function parameters, which makes the options a function expects visible at a glance: `function connect({ host, port = 5432 })`.
+
+          A default, written `role = "guest"`, applies when the value is `undefined`. That includes a property that exists but holds `undefined`, not just a missing one. `null` is a real value, so it does not trigger the default; if `null` should also fall back, use `?? "guest"` instead.
+      - kind: example
+        title: "Defaults cover undefined, not null"
+        code:
+          language: javascript
+          source: |-
+            const read = ({ name, role = "guest" }) => `${name}: ${role}`
+
+            console.log(read({ name: "Ada" }))
+            console.log(read({ name: "Grace", role: undefined }))
+            console.log(read({ name: "Linus", role: null }))
+        output: |-
+          Ada: guest
+          Grace: guest
+          Linus: null
+        walkthrough: >-
+          A missing property and an `undefined` one both get the default. `null` is kept as it is.
+
+reinforcement:
+  - modern-destructure-001
+  - modern-compare-004
+
+related:
+  learn: [js-defensive-user-lookup-002, js-nullish-coalescing-013]
+  interview: [language-features]

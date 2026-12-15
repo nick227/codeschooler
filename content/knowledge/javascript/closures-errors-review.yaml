@@ -30,13 +30,15 @@ questions:
         Each call to makeMultiplier creates a new scope with its own factor, and the returned arrow
         function closes over that scope. double keeps factor = 2 and triple keeps factor = 3, even after
         makeMultiplier has returned, so the output is 10 15.
+      feedback:
+        own: "Each call to `makeMultiplier` creates a new `factor`, and each returned function keeps its own."
+        global: "The second call does not overwrite the first `factor`. Each returned function closes over a separate one."
+        lose: "`factor` is still available after `makeMultiplier` returns, because the returned function closes over it."
 
   - id: closure-toggle-002
     revision: 2
     type: true-false
-    prompt: >-
-      In `makeToggle()`, which keeps `let on = false` inside the function and returns `{ get, flip }`,
-      callers can still set `on` directly from outside.
+    prompt: "`makeToggle()` keeps `let on = false` inside the function and returns `{ get, flip }`. Code outside can still set `on` directly."
     skills: [javascript.closures, javascript.objects]
     answer:
       value: false
@@ -44,11 +46,14 @@ questions:
         on lives in makeToggle's scope. The returned methods close over it, but the returned object has
         no on property, so outside code can only read or change it through get and flip. That makes
         closures a simple way to keep state private.
+      feedback:
+        "false": "Right. `on` exists only inside the function's scope, so outside code can reach it only through `get` and `flip`."
+        "true": "The returned object has no `on` property. The variable lives in the closure, so only `get` and `flip` can touch it."
 
   - id: error-throw-003
     revision: 1
     type: multiple-choice
-    prompt: "`throw new Error(\"must be positive\")` is appropriate when..."
+    prompt: "When is `throw new Error(\"must be positive\")` the right response?"
     skills: [javascript.error_handling]
     options:
       - {id: invalid, label: "A function receives a value it cannot work with, such as a negative quantity"}
@@ -60,13 +65,15 @@ questions:
         Throw when the function cannot do its job and continuing would give wrong results. Expected
         outcomes, like "no results found", are better returned as values (an empty array or null) so
         callers do not need try/catch for routine cases.
+      feedback:
+        invalid: "The function cannot do its job with a negative quantity, and carrying on would give a wrong answer. That is what exceptions are for."
+        success: "Finding nothing is a normal outcome. Return an empty array or `null`, so callers do not need `try`/`catch` for routine cases."
+        log: "`throw` stops the function. For progress messages, log them and carry on."
 
   - id: error-fallback-004
     revision: 1
     type: true-false
-    prompt: >-
-      A helper that returns a fallback value when `fn()` throws converts a hard failure into a
-      recoverable result.
+    prompt: "A helper that catches an error from `fn()` and returns a default value turns a crash into a result the caller can use."
     skills: [javascript.error_handling, javascript.functions]
     answer:
       value: true
@@ -74,3 +81,6 @@ questions:
         Wrapping fn() in try/catch and returning a default turns a crash into a value the caller can
         use, as in safeParse(text, {}). Use it when a default really is acceptable; otherwise it hides
         real bugs, so log the error or limit the catch to the failures you expect.
+      feedback:
+        "true": "Catching the error and returning a default, as in `safeParse(text, {})`, gives the caller something usable. Use it only where a default is genuinely acceptable."
+        "false": "This one is true. The helper turns a thrown error into a value. The risk is hiding real bugs, so log the error or catch only expected failures."

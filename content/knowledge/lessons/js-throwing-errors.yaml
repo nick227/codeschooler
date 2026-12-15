@@ -1,0 +1,45 @@
+id: js-throwing-errors
+revision: 1
+status: published
+title: "When to throw and when to recover"
+summary: "Throwing for broken assumptions, returning values for normal outcomes, and safe fallbacks."
+objectives:
+  - "Decide between throwing, returning an empty result and falling back to a default."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.error_handling, javascript.functions]
+
+sections:
+  - id: throwing
+    title: "When to throw and when to recover"
+    blocks:
+      - kind: prose
+        text: |-
+          Throw when a function cannot do its job and carrying on would produce a wrong answer, such as a negative quantity in an order or a missing required setting. The exception stops the work at the point of failure, where the cause is still obvious. Expected outcomes are different: a search that finds nothing should return an empty array or `null`, so callers handle it with a normal `if` rather than `try`/`catch`.
+
+          At the edges of a program, a fallback can turn a failure into something usable. `safeParse(text, {})` catches the error from `JSON.parse` and returns an empty object instead. Use this only where the default is genuinely acceptable, and log what you caught. A blanket `catch` that silently returns a default hides real bugs.
+      - kind: example
+        title: "Throw on bad input, fall back at the edge"
+        code:
+          language: javascript
+          source: |-
+            function lineTotal(price, quantity) {
+              if (quantity < 0) throw new Error("quantity must not be negative")
+              return price * quantity
+            }
+            function safeParse(text, fallback) {
+              try { return JSON.parse(text) } catch { return fallback }
+            }
+            console.log(lineTotal(5, 3), safeParse("{oops", {}))
+        output: "15 {}"
+        walkthrough: >-
+          `lineTotal` refuses impossible input outright. `safeParse` sits where untrusted text enters
+          the program and supplies a safe default.
+
+reinforcement:
+  - error-throw-003
+  - error-fallback-004
+
+related:
+  learn: [js-safe-parse-041, js-require-positive-110, js-with-fallback-111]
+  interview: [errors-debugging]

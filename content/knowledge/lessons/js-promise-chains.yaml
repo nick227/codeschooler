@@ -1,0 +1,48 @@
+id: js-promise-chains
+revision: 1
+status: published
+title: "Chaining and combining promises"
+summary: "What then returns, and how Promise.all differs from Promise.allSettled when something fails."
+objectives:
+  - "Build promise chains and choose between Promise.all and Promise.allSettled."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.promises, javascript.async_composition]
+prerequisites: [js-promises-and-await]
+
+sections:
+  - id: chains
+    title: "Chaining and combining promises"
+    blocks:
+      - kind: prose
+        text: |-
+          `then` never changes the promise it is called on. It returns a new promise, which resolves to whatever its callback returns. If the callback returns another promise, the chain waits for that one too. This is what lets `fetch(url).then(parse).then(render)` read as a sequence of steps, each receiving the previous step's result.
+
+          To run several operations at once and wait for all of them, use a combinator. `Promise.all` resolves to an array of results, but it rejects as soon as any input rejects, and the other results are lost. That suits work that is useless unless every part succeeds. When you want every outcome regardless, such as a dashboard where one failed panel should not blank the others, use `Promise.allSettled`, which reports each result as fulfilled or rejected.
+      - kind: example
+        title: "One failure, two combinators"
+        code:
+          language: javascript
+          source: |-
+            const ok = Promise.resolve("profile")
+            const failed = Promise.reject(new Error("timeout"))
+
+            Promise.all([ok, failed])
+              .catch((error) => console.log("all:", error.message))
+
+            Promise.allSettled([ok, failed])
+              .then((results) => console.log(results.map((r) => r.status)))
+        output: |-
+          all: timeout
+          [ 'fulfilled', 'rejected' ]
+        walkthrough: >-
+          `Promise.all` gives up on the first rejection. `Promise.allSettled` waits for both and
+          reports each one, so the working result is still usable.
+
+reinforcement:
+  - async-then-001
+  - async-all-002
+
+related:
+  learn: [js-promise-then-add-116, js-promise-all-labels-118]
+  interview: [async]

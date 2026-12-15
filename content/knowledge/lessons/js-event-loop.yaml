@@ -1,0 +1,36 @@
+id: js-event-loop
+revision: 1
+status: published
+title: "The event loop"
+summary: "Why JavaScript runs one thing at a time, and the order in which waiting callbacks get their turn."
+objectives:
+  - "Predict the order of synchronous code, promise callbacks and timers."
+difficulty: intermediate
+technologies: ["JavaScript", "Browser", "Node.js"]
+skills: [javascript.promises, javascript.async_await]
+prerequisites: [js-promises-and-await]
+
+sections:
+  - id: loop
+    title: "The event loop"
+    blocks:
+      - kind: prose
+        text: |-
+          JavaScript runs on a single thread: one piece of code at a time, each to completion. Timers, network replies and clicks do not interrupt running code. Their callbacks wait in a queue, and the event loop starts the next one only when the current code has finished. That is why a long loop freezes the page, and why `setTimeout(fn, 0)` means "as soon as possible after the current work", not "now".
+
+          There are two queues with different priorities. Promise callbacks (`then`, and code resuming after `await`) are microtasks. Timers and events are tasks. After each task, the engine empties the entire microtask queue before taking the next task. So the order is: the current synchronous code, then every pending promise callback, then the next timer or event.
+      - kind: table
+        columns: ["Step", "What runs", "Printed"]
+        rows:
+          - ["1", "The script itself, top to bottom", "A, D"]
+          - ["2", "All microtasks: the promise callback", "C"]
+          - ["3", "The next task: the 0 ms timer", "B"]
+        caption: "For console.log(\"A\"); setTimeout(B, 0); Promise.resolve().then(C); console.log(\"D\")."
+
+reinforcement:
+  - event-loop-order-001
+  - event-loop-block-002
+
+related:
+  learn: [js-promise-then-add-116]
+  interview: [async]

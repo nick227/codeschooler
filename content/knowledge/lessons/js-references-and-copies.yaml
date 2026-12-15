@@ -1,0 +1,44 @@
+id: js-references-and-copies
+revision: 1
+status: published
+title: "References, spread and shallow copies"
+summary: "Why two variables can share one array, and how far a spread copy really goes."
+objectives:
+  - "Predict when a change through one variable is visible through another, and copy data safely."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.objects, javascript.arrays, javascript.functions]
+prerequisites: [js-object-properties]
+
+sections:
+  - id: references
+    title: "References, spread and shallow copies"
+    blocks:
+      - kind: prose
+        text: |-
+          Numbers, strings and booleans are copied when you assign them. Objects and arrays are not: a variable holds a reference to them, and assignment copies the reference. After `const b = a`, both names point at the same array, so `b.push(4)` changes what `a` sees as well. `const` does not help here; it stops the name from being reassigned, not the array from being changed.
+
+          To get a separate array or object, copy it: `[...xs, item]` builds a new array with an extra element, and `{ ...user, name: "Ada" }` builds a new object with one property replaced. React state updates rely on exactly this. These copies are shallow. Only the top level is new; nested objects and arrays are still shared, so changing `copy.tags` also changes `original.tags`. Use `structuredClone(value)` when you need a deep copy.
+      - kind: example
+        title: "Shallow means one level"
+        code:
+          language: javascript
+          source: |-
+            const original = { title: "Draft", tags: ["news"] }
+            const copy = { ...original, title: "Final" }
+            copy.tags.push("urgent")
+
+            console.log(original.title, original.tags)
+        output: "Draft [ 'news', 'urgent' ]"
+        walkthrough: >-
+          Replacing `title` on the copy leaves the original alone. The `tags` array was never copied,
+          so the push reaches both.
+
+reinforcement:
+  - reference-assign-004
+  - modern-spread-002
+  - reference-shared-003
+
+related:
+  learn: [js-array-push-immutable-016, js-object-transform-017]
+  interview: [language-features, javascript-core]

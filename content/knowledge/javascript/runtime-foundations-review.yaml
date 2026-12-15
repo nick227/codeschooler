@@ -1,0 +1,125 @@
+id: runtime-foundations-review
+revision: 1
+category: javascript.async
+title: "Runtime Foundations Review"
+description: "The event loop, references and copying, and what this refers to."
+mode: practice
+purpose: knowledge
+questions:
+  - id: event-loop-order-001
+    revision: 1
+    type: predict-output
+    prompt: "In what order are the letters printed?"
+    code:
+      language: javascript
+      source: |-
+        console.log("A");
+        setTimeout(() => console.log("B"), 0);
+        Promise.resolve().then(() => console.log("C"));
+        console.log("D");
+    skills: [javascript.promises, javascript.async_await]
+    options:
+      - {id: adbc, label: "A, D, B, C"}
+      - {id: adcb, label: "A, D, C, B"}
+      - {id: abcd, label: "A, B, C, D"}
+    answer:
+      correctOptionIds: [adcb]
+      explanation: >-
+        The synchronous lines run first, printing A and D. Then the microtask queue empties, running the
+        promise callback (C), and only after that does the timer callback (B) get its turn.
+      feedback:
+        adcb: "Synchronous code first (A, D), then promise callbacks (C), then timers (B), even a 0 ms timer."
+        adbc: "A promise callback is a microtask, and all microtasks run before the next timer callback. So C comes before B."
+        abcd: "Callbacks never interrupt running code. The two `console.log` lines finish first, so D is printed before B or C."
+
+  - id: event-loop-block-002
+    revision: 1
+    type: true-false
+    prompt: "A `setTimeout(callback, 0)` scheduled before a loop that runs for two seconds fires only after the loop finishes."
+    skills: [javascript.promises, javascript.async_await]
+    answer:
+      value: true
+      explanation: >-
+        JavaScript runs one task at a time. The timer only makes the callback eligible to run; it waits
+        until the current code, including the long loop, has finished.
+      feedback:
+        "true": "The delay is a minimum, not a promise. The callback waits until the loop, and any other running code, has finished."
+        "false": "This one is true. Nothing interrupts running JavaScript, so the callback waits for the loop to end. Long loops freeze timers and the page alike."
+
+  - id: reference-shared-003
+    revision: 1
+    type: predict-output
+    prompt: "What does this print?"
+    code:
+      language: javascript
+      source: |-
+        const original = { tags: ["draft"] };
+        const copy = { ...original };
+        copy.tags.push("urgent");
+        console.log(original.tags.length);
+    skills: [javascript.objects, javascript.arrays]
+    options:
+      - {id: one, label: "1"}
+      - {id: error, label: "It throws, because original is a const"}
+      - {id: two, label: "2"}
+    answer:
+      correctOptionIds: [two]
+      explanation: >-
+        Spread makes a shallow copy: copy is a new object, but its tags property points at the same array
+        as original.tags. Pushing through either name changes that one shared array.
+      feedback:
+        two: "The copy is shallow. `copy.tags` and `original.tags` are the same array, so the push shows up in both."
+        one: "Spread copies only the top level. The nested array is shared, not duplicated, so `original` sees the push."
+        error: "`const` stops the name `original` from being reassigned. It does not freeze the object or the arrays inside it."
+
+  - id: reference-assign-004
+    revision: 1
+    type: multiple-choice
+    prompt: "After this code runs, what is `a`?"
+    code:
+      language: javascript
+      source: |-
+        const a = [1, 2, 3];
+        const b = a;
+        b.push(4);
+    skills: [javascript.arrays, javascript.objects]
+    options:
+      - {id: unchanged, label: "[1, 2, 3]"}
+      - {id: changed, label: "[1, 2, 3, 4]"}
+      - {id: error, label: "It throws, because a is a const"}
+    answer:
+      correctOptionIds: [changed]
+      explanation: >-
+        Assigning an array to another variable copies the reference, not the array. a and b are two names
+        for one array, so a change through b is visible through a.
+      feedback:
+        changed: "`b = a` gives the same array a second name. There is still only one array, and it now has four elements."
+        unchanged: "That would need a copy, such as `[...a]`. Plain assignment shares the array."
+        error: "`const` prevents reassigning `a`, not changing the array it refers to. `push` is allowed."
+
+  - id: this-handler-005
+    revision: 1
+    type: multiple-choice
+    prompt: "`button.addEventListener(\"click\", counter.increment)` runs, but `counter.count` never changes. Why?"
+    code:
+      language: javascript
+      source: |-
+        const counter = {
+          count: 0,
+          increment() { this.count += 1; },
+        };
+    skills: [javascript.functions, javascript.objects]
+    options:
+      - {id: copy, label: "addEventListener copies counter, so the original never changes"}
+      - {id: async, label: "Click handlers run asynchronously, so the change happens later"}
+      - {id: this-button, label: "The method is called without counter in front, so this is the button, not counter"}
+    answer:
+      correctOptionIds: [this-button]
+      explanation: >-
+        this is decided by how a function is called, not where it was written. Passing counter.increment
+        hands over the bare function; the browser calls it with this set to the button. Pass
+        () => counter.increment() or counter.increment.bind(counter) instead.
+      feedback:
+        this-button: "`this` comes from the call. The browser calls the bare function with `this` set to the button. Use `() => counter.increment()`."
+        copy: "Nothing is copied. The method runs, but `this` points at the button, so it updates `button.count` instead."
+        async: "The handler does run on each click. It just updates the wrong object, because `this` is the button."

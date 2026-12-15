@@ -1,0 +1,51 @@
+id: js-async-errors
+revision: 1
+status: published
+title: "Handling errors with async and await"
+summary: "How a rejected promise becomes an exception at await, and where to catch it."
+objectives:
+  - "Catch a rejected promise with try/catch and predict which lines run."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.async_await, javascript.error_handling]
+prerequisites: [js-promises-and-await]
+
+sections:
+  - id: errors
+    title: "Handling errors with async and await"
+    blocks:
+      - kind: prose
+        text: |-
+          When an awaited promise rejects, `await` throws the rejection reason as an exception at that line. Execution jumps straight to the nearest `catch`, skipping everything after the `await` in the `try` block. This lets asynchronous code handle failure the same way synchronous code does.
+
+          Catch where you can do something useful: show a message, retry, or return a fallback value. If nothing catches the error, the `async` function's own promise rejects and the error passes to its caller. If no caller handles it either, it becomes an unhandled rejection, which browsers log and Node.js treats as a crash by default.
+      - kind: example
+        title: "A fallback when loading fails"
+        code:
+          language: javascript
+          source: |-
+            async function loadSettings(fetchSettings) {
+              try {
+                const settings = await fetchSettings()
+                return settings
+              } catch (error) {
+                console.log("Using defaults:", error.message)
+                return { theme: "light" }
+              }
+            }
+            loadSettings(() => Promise.reject(new Error("offline")))
+              .then((settings) => console.log(settings.theme))
+        output: |-
+          Using defaults: offline
+          light
+        walkthrough: >-
+          The rejection throws at the `await`, so `return settings` is skipped and the `catch` block
+          supplies a usable default.
+
+reinforcement:
+  - async-safe-003
+  - async-reject-004
+
+related:
+  learn: [js-async-safe-117, js-try-catch-message-042]
+  interview: [async, errors-debugging]
