@@ -18,6 +18,16 @@ export interface QuestionReview {
   expected: string[]
   /** Answer-specific notes keyed like the selection (option id, 'true'/'false', matching left id), shown under that answer. */
   feedback?: Record<string, string>
+  /**
+   * `review` (default): read-only, marks the learner's answer and the correct
+   * one, with notes and tags inside the options. `state`: stays answerable and
+   * only colours what the learner chose, right or wrong; the caller explains it.
+   */
+  mode?: 'review' | 'state'
+}
+
+function StateMark({ correct }: { correct: boolean }) {
+  return <span className={`question-mark ${correct ? 'is-correct' : 'is-wrong'}`} aria-hidden="true">{correct ? '✓' : '✕'}</span>
 }
 
 function AnswerNote({ text }: { text?: string }) {
@@ -41,7 +51,8 @@ export function ChoiceQuestion({ question, value, onChange, disabled, showPrompt
   review?: QuestionReview
 }) {
   const name = useId()
-  const locked = disabled || Boolean(review)
+  const stateOnly = review?.mode === 'state'
+  const locked = disabled || (Boolean(review) && !stateOnly)
   const prompt = showPrompt ? <div className="question-prompt"><RichText text={question.prompt} /></div> : null
 
   if (question.type === 'ordering') {
@@ -55,7 +66,7 @@ export function ChoiceQuestion({ question, value, onChange, disabled, showPrompt
       ;[next[index], next[target]] = [next[target]!, next[index]!]
       onChange(next)
     }
-    const misordered = review && review.expected.some((id, index) => order[index] !== id)
+    const misordered = review && !stateOnly && review.expected.some((id, index) => order[index] !== id)
     return (
       <fieldset className="question-options" disabled={locked}>
         <legend className="sr-only">{question.prompt}</legend>
@@ -64,7 +75,7 @@ export function ChoiceQuestion({ question, value, onChange, disabled, showPrompt
           {order.map((id, index) => (
             <li key={id} data-id={id}>
               <span><RichText text={labelFor(id)} /></span>
-              {review ? null : (
+              {review && !stateOnly ? null : (
                 <>
                   <button type="button" className="text-button" onClick={() => move(index, -1)} disabled={index === 0} aria-label="Move up">Up</button>
                   <button type="button" className="text-button" onClick={() => move(index, 1)} disabled={index === order.length - 1} aria-label="Move down">Down</button>
@@ -97,14 +108,15 @@ export function ChoiceQuestion({ question, value, onChange, disabled, showPrompt
             const expected = review ? pairIn(review.expected, entry.id) : ''
             const state = review ? (chosen === expected ? 'is-correct' : 'is-wrong') : ''
             return (
-              <label key={entry.id} className={state}>
+              <label key={entry.id} className={state || undefined}>
                 <span><RichText text={entry.label} /></span>
                 <select data-left-id={entry.id} value={chosen} onChange={(event) => onChange([...value.filter((pair) => !pair.startsWith(`${entry.id}:`)), ...(event.target.value ? [`${entry.id}:${event.target.value}`] : [])])}>
                   <option value="">Choose…</option>
                   {right.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
                 </select>
-                {review && chosen !== expected ? <span className="question-tag question-tag--answer">Correct: {rightLabel(expected)}</span> : null}
-                <AnswerNote text={review?.feedback?.[entry.id]} />
+                {stateOnly && review ? <StateMark correct={chosen === expected} /> : null}
+                {review && !stateOnly && chosen !== expected ? <span className="question-tag question-tag--answer">Correct: {rightLabel(expected)}</span> : null}
+                {stateOnly ? null : <AnswerNote text={review?.feedback?.[entry.id]} />}
               </label>
             )
           })}
@@ -125,7 +137,12 @@ export function ChoiceQuestion({ question, value, onChange, disabled, showPrompt
         const isAnswer = review?.expected.includes(option.id) ?? false
         let tag: ReactNode = null
         let state = checked ? ' is-selected' : ''
-        if (review) {
+        if (review && stateOnly) {
+          if (checked) {
+            state += isAnswer ? ' is-correct' : ' is-wrong'
+            tag = <StateMark correct={isAnswer} />
+          }
+        } else if (review) {
           if (isAnswer) state += ' is-correct'
           else if (checked) state += ' is-wrong'
           if (checked && isAnswer) tag = <span className="question-tag question-tag--answer">Your answer · correct</span>
@@ -143,7 +160,7 @@ export function ChoiceQuestion({ question, value, onChange, disabled, showPrompt
             />
             <span className="question-option__label"><RichText text={option.label} /></span>
             {tag}
-            <AnswerNote text={review?.feedback?.[option.id]} />
+            {stateOnly ? null : <AnswerNote text={review?.feedback?.[option.id]} />}
           </label>
         )
       })}

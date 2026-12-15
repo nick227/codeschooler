@@ -29,6 +29,8 @@ export interface ReadingUpdate {
 export interface QuestionProgress {
   questionId: string
   status: 'correct' | 'incorrect' | 'unanswered'
+  /** For a correct question: the learner's latest correct selection and its explanation, to show again. */
+  review?: { selected: string[]; explanation: string; expected?: string[]; feedback?: Record<string, string> }
   attempts: number
   corrected: boolean
 }

@@ -1,4 +1,5 @@
 import { db } from '@code-trainer/db'
+import { KnowledgeService } from './KnowledgeService'
 import { getQuestionPrivate, getKnowledgeLesson } from '@code-trainer/learning-engine'
 import { lessonQuestionIds } from '@code-trainer/content-schema'
 
@@ -94,23 +95,31 @@ export class ReadingService {
   async progress(userId: string, lessonId: string) {
     const lesson = this.lessonOr404(lessonId)
     const questionIds = lessonQuestionIds(lesson)
-    const [reading, evidence] = await Promise.all([
+    const [reading, evidence, attempts] = await Promise.all([
       db.readingProgress.findUnique({ where: { userId_lessonId: { userId, lessonId } } }),
       db.learningEvidence.findMany({
         where: { userId, kind: 'CONCEPT_CHECK', verified: true, challengeId: { in: questionIds }, clientEventId: { startsWith: 'question:' } },
         select: { challengeId: true, contentRevision: true, result: true },
         orderBy: { occurredAt: 'asc' },
       }),
+      db.questionAttempt.findMany({
+        where: { userId, correct: true, questionId: { in: questionIds } },
+        select: { questionId: true, selectedOptionIds: true },
+        orderBy: { createdAt: 'desc' },
+      }),
     ])
+    const grader = new KnowledgeService()
     const questions = questionIds.map((questionId) => {
       const revision = getQuestionPrivate(questionId)?.question.revision
       const results = evidence.filter((entry) => entry.challengeId === questionId && entry.contentRevision === revision).map((entry) => entry.result !== 'FAILED')
       const firstCorrect = results.indexOf(true)
+      const status = firstCorrect >= 0 ? 'correct' as const : results.length ? 'incorrect' as const : 'unanswered' as const
       return {
         questionId,
-        status: firstCorrect >= 0 ? 'correct' as const : results.length ? 'incorrect' as const : 'unanswered' as const,
+        status,
         attempts: results.length,
         corrected: firstCorrect > 0,
+        ...(status === 'correct' ? reviewOf(grader, questionId, attempts) : {}),
       }
     })
     return {
@@ -120,4 +129,20 @@ export class ReadingService {
       completed: questions.length > 0 && questions.every((question) => question.status === 'correct'),
     }
   }
+}
+
+/**
+ * The learner's latest correct selection, re-graded against the question as it
+ * is now, so a correct answer shows again with its explanation when they return.
+ * A selection that no longer matches (the answer changed) is not restored.
+ */
+function reviewOf(grader: KnowledgeService, questionId: string, attempts: Array<{ questionId: string; selectedOptionIds: unknown }>) {
+  for (const attempt of attempts) {
+    if (attempt.questionId !== questionId || !Array.isArray(attempt.selectedOptionIds)) continue
+    const selected = attempt.selectedOptionIds.filter((id): id is string => typeof id === 'string')
+    const graded = grader.grade({ questionId, selectedOptionIds: selected, attemptId: '', durationMs: 0 })
+    if (!graded.correct) continue
+    return { review: { selected, explanation: graded.explanation, expected: graded.expected, feedback: graded.feedback } }
+  }
+  return {}
 }

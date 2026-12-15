@@ -29,10 +29,10 @@ export type KnowledgeVisualData =
 export const VISUAL_KINDS = new Set(['anatomy', 'annotated-code', 'bands', 'table', 'comparison', 'sequence', 'chart', 'image'])
 
 /**
- * A numbered figure in a lesson. Every visual is drawn from authored data or a
+ * A figure in a lesson, with a plain descriptive caption. Every visual is drawn from authored data or a
  * registered asset, so it stays exact, accessible and in the lesson's colours.
  */
-export function KnowledgeFigure({ figure, number }: { figure: KnowledgeVisualData; number: number }) {
+export function KnowledgeFigure({ figure }: { figure: KnowledgeVisualData }) {
   const caption = figure.kind === 'image' ? figure.asset.caption : figure.caption
   return (
     <figure className={`kf kf--${figure.kind}`}>
@@ -47,7 +47,6 @@ export function KnowledgeFigure({ figure, number }: { figure: KnowledgeVisualDat
         {figure.kind === 'image' ? <AssetImage asset={figure.asset} /> : null}
       </div>
       <figcaption className="kf__caption">
-        <span className="kf__number">Figure {number}</span>
         <span className="kf__text"><RichText text={caption} code="inline" /></span>
         {figure.kind === 'image' && figure.asset.attribution ? <span className="kf__credit">{figure.asset.attribution}</span> : null}
       </figcaption>

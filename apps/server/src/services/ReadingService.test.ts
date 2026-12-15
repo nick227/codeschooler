@@ -64,5 +64,12 @@ describe('ReadingService', () => {
     await knowledge.submit(userId, { questionId, selectedOptionIds: expectedSelection(getQuestionPrivate(questionId)!.question), attemptId: randomUUID(), durationMs: 1 })
     state = (await reading.progress(userId, lessonId)).questions.find((question) => question.questionId === questionId)
     expect(state).toMatchObject({ status: 'correct', attempts: 2, corrected: true })
+    // The correct answer comes back with its explanation, so revisiting shows it again.
+    expect(state?.review?.selected).toEqual(expectedSelection(getQuestionPrivate(questionId)!.question))
+    expect(state?.review?.explanation.length).toBeGreaterThan(10)
+    // A later wrong pick changes neither the status nor what is restored.
+    await knowledge.submit(userId, { questionId, selectedOptionIds: ['wrong'], attemptId: randomUUID(), durationMs: 1 })
+    state = (await reading.progress(userId, lessonId)).questions.find((question) => question.questionId === questionId)
+    expect(state).toMatchObject({ status: 'correct', review: { selected: expectedSelection(getQuestionPrivate(questionId)!.question) } })
   })
 })

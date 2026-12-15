@@ -46,3 +46,23 @@ export function answerCheckMessage(error: unknown) {
     ? 'Something went wrong on our side while checking this answer. Choose it again to retry.'
     : 'We couldn’t reach the server to check this answer. Check your connection, then choose it again.'
 }
+
+/** A correct answer to show again when the learner comes back: their selection and its explanation. */
+export interface RestoredAnswer { selected: string[]; result: CheckedAnswer }
+
+const CORRECT_KEY = 'code-trainer:knowledge-correct:v1'
+
+function correctAnswers(): Record<string, RestoredAnswer> {
+  try { return JSON.parse(localStorage.getItem(CORRECT_KEY) ?? '{}') as Record<string, RestoredAnswer> } catch { return {} }
+}
+
+/** The last correct answer given on this device, at this revision of the question. */
+export function readCorrectAnswer(questionId: string, revision: number): RestoredAnswer | undefined {
+  return correctAnswers()[`${questionId}@${revision}`]
+}
+
+export function rememberCorrectAnswer(questionId: string, revision: number, answer: RestoredAnswer) {
+  try {
+    localStorage.setItem(CORRECT_KEY, JSON.stringify({ ...correctAnswers(), [`${questionId}@${revision}`]: answer }))
+  } catch { /* storage full or blocked: the answer simply isn't restored next time */ }
+}

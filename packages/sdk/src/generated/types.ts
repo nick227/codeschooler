@@ -1449,6 +1449,15 @@ export interface components {
                 attempts: number;
                 /** @description Answered wrongly first, then correctly */
                 corrected: boolean;
+                /** @description For a correct question, the latest correct selection and its explanation, so it can be shown again. */
+                review?: {
+                    selected: string[];
+                    explanation: string;
+                    expected?: string[];
+                    feedback?: {
+                        [key: string]: string;
+                    };
+                };
             }[];
             completed: boolean;
         };

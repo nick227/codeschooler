@@ -182,11 +182,16 @@ export function KnowledgeLessonPage() {
   const completedBefore = Boolean(catalog.data?.items.find((item) => item.id === data?.id)?.completed) || Boolean(progress.data?.completed)
   const complete = justCompleted || completedBefore
 
-  const record = (questionId: string, result: CheckedAnswer | undefined) => {
+  const restoredById = useMemo(() => new Map((progress.data?.questions ?? []).flatMap((entry) => entry.review ? [[entry.questionId, {
+    selected: entry.review.selected,
+    result: { questionId: entry.questionId, correct: true, explanation: entry.review.explanation, expected: entry.review.expected, feedback: entry.review.feedback },
+  }] as const] : [])), [progress.data])
+
+  const record = (questionId: string, result: CheckedAnswer) => {
     if (!data) return
-    const next = { ...results }
-    if (result) next[questionId] = result
-    else delete next[questionId]
+    // Once a question has been answered correctly, a later wrong pick does not take that back.
+    if (!result.correct && results[questionId]?.correct) return
+    const next = { ...results, [questionId]: result }
     setResults(next)
     const isPassed = (id: string) => next[id]?.correct ?? earlier.get(id) === 'correct'
     if (!justCompleted && !completedBefore && data.questions.every((question) => isPassed(question.id))) {
@@ -205,14 +210,13 @@ export function KnowledgeLessonPage() {
       attemptPrefix={`lesson-${visit.current}`}
       startedAt={startedAt.current}
       onResult={record}
-      previously={earlier.get(question.id) === 'unanswered' ? undefined : earlier.get(question.id) as 'correct' | 'incorrect' | undefined}
+      restored={restoredById.get(question.id)}
     />
   )
 
   if (lesson.isLoading) return <AppShell><div className="kl"><LoadingState label="Opening lesson…" /></div></AppShell>
   if (!data) return <AppShell><div className="kl"><ErrorState message="This lesson could not be loaded." retry={() => void lesson.refetch()} /></div></AppShell>
 
-  let figureNumber = 0
   const subjectPath = `/knowledge?topic=${encodeURIComponent(data.subject.id)}`
   const related = [
     ...data.related.learn.map((link) => ({ ...link, kind: 'learn' })),
@@ -266,7 +270,7 @@ export function KnowledgeLessonPage() {
                 if (part.type === 'plate') {
                   return part.block.kind === 'example'
                     ? <Example key={partIndex} block={part.block} />
-                    : <KnowledgeFigure key={partIndex} figure={part.block} number={++figureNumber} />
+                    : <KnowledgeFigure key={partIndex} figure={part.block} />
                 }
                 return (
                   <div key={partIndex} className="kl-run">
@@ -330,7 +334,7 @@ function Terms({ block }: { block: Extract<ReadingBlock, { kind: 'terms' }> }) {
 function Example({ block }: { block: Extract<ReadingBlock, { kind: 'example' }> }) {
   return (
     <div className="kl-example">
-      <p className="kl-example__title"><span>Worked example</span>{block.title}</p>
+      <p className="kl-example__title">{block.title}</p>
       <div className="kl-example__run">
         <CodeBlock className="kl-example__code" source={block.code.source} language={block.code.language} />
         {block.output ? (
