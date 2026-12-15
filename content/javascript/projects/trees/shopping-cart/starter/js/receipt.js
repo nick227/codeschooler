@@ -1,7 +1,7 @@
 import { formatCents } from './money.js';
 
 export function lineText(line) {
-  // Milestone 3: "2 × Green tea — $9.00" (the line's total, not the unit price)
+  // "2 × Green tea — $9.00" (the line's total, not the unit price)
   return '';
 }
 
@@ -36,7 +36,7 @@ function createLine(line) {
 }
 
 export function renderCart(elements, cart, checkout) {
-  // Milestone 3: show one createLine per cart line in elements.lines, the
+  // Show one createLine per cart line in elements.lines, the
   // formatted subtotal and total from checkout, and hide elements.empty
   // whenever the cart has lines.
 }

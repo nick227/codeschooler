@@ -75,9 +75,13 @@ test('hostile learner code cannot leave the preview sandbox', async ({ page, con
     activePath: '/client/main.js',
     updatedAt: '2026-12-01T00:00:00.000Z',
   }
-  await page.addInitScript(([key, value]) => { if (window === window.top) localStorage.setItem(key, value) }, [`code-trainer:project-draft:v1:${fixture.project.id}`, JSON.stringify(snapshot)] as const)
+  await page.addInitScript(([key, value]) => {
+    window.open = () => null
+    if (window === window.top) localStorage.setItem(key, value)
+  }, [`code-trainer:project-draft:v1:${fixture.project.id}`, JSON.stringify(snapshot)] as const)
   const shellUrl = `/projects/v2/${fixture.project.id}/workspace`
   await page.goto(shellUrl)
+  await page.getByRole('button', { name: 'Open preview', exact: true }).click()
   await expect(page.locator('.project-preview__status')).toHaveText('Up to date')
 
   await page.getByRole('button', { name: /^Console \(/ }).click()

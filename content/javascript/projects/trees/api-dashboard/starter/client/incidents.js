@@ -25,7 +25,7 @@ export function renderIncidents(list, incidents, services) {
 }
 
 export function incidentMessage(result) {
-  // Milestone 5: describe the POST result for #incident-message.
+  // Describe the POST result for #incident-message.
   //   201 → "Incident inc-1 reported."
   //   422 → the FIELD_MESSAGES for each field in result.details, joined with " "
   //   other failures → "Could not report the incident (STATUS)."

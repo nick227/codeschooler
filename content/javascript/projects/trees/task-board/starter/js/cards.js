@@ -3,7 +3,7 @@ import { nextStatus } from './tasks.js';
 const STATUS_NAMES = { todo: 'To do', doing: 'In progress', done: 'Done' };
 
 export function cardLabel(task) {
-  // Milestone 3: "#3 Set up the repo"
+  // "#3 Set up the repo"
   return '';
 }
 
@@ -28,7 +28,7 @@ export function createCard(task) {
 }
 
 export function renderBoard(board, tasks) {
-  // Milestone 3: for every column (section[data-status]) put one card per
+  // For every column (section[data-status]) put one card per
   // matching task into its .cards list, replacing old cards, and show how many
   // tasks it has in its .count.
 }

@@ -6,12 +6,12 @@ import { subtotalCents } from './cart.js';
 export const noDiscount = { apply: (cents) => cents };
 
 export function percentOff(percent) {
-  // Milestone 2: a strategy that takes percent% off, rounded to whole cents.
+  // A strategy that takes percent% off, rounded to whole cents.
   return noDiscount;
 }
 
 export function createCartCheckout(pricing) {
-  // Milestone 2: return { subtotal(cart), total(cart) } where total applies
+  // Return { subtotal(cart), total(cart) } where total applies
   // the pricing strategy to the subtotal.
   return {
     subtotal: () => 0,
@@ -20,7 +20,7 @@ export function createCartCheckout(pricing) {
 }
 
 export function pricingForCode(code, promos) {
-  // Milestone 4: a blank code → { ok: true, pricing: noDiscount }.
+  // A blank code → { ok: true, pricing: noDiscount }.
   // A known code (case-insensitive) → { ok: true, pricing: percentOff(promos[CODE]) }.
   // Anything else → { ok: false, error: "unknown-code" }.
   return { ok: true, pricing: noDiscount };

@@ -9,7 +9,7 @@ export function mountAuth(app) {
   let token = null;
   const value = (selector) => app.querySelector(selector).value;
 
-  // Milestone 5: wire the page.
+  // Wire the page.
   //   Register form: check validateRegistration first (show the
   //   REGISTRATION_MESSAGES for failing fields, joined with " "), then POST
   //   /api/register. 201 → "Account created. You can sign in now."; otherwise

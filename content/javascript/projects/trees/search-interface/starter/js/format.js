@@ -1,7 +1,7 @@
 // Turns records into the text people see.
 
 export function itemLabel(item) {
-  // Milestone 3: "Ada Lovelace (#1) · Engineer"
+  // "Ada Lovelace (#1) · Engineer"
   return '';
 }
 

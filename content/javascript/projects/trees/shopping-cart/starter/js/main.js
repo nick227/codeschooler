@@ -22,9 +22,9 @@ export function mountShop(app, { catalog = products, codes = promos } = {}) {
 
   renderProducts(app.querySelector('#products'), catalog);
 
-  // Milestone 3: when an .add button inside #products is clicked, add that
+  // When an .add button inside #products is clicked, add that
   // product (find it in catalog by data-id) to the cart and update.
-  // Milestone 4: handle the − / + buttons in #cart-lines and the promo form.
+  // Handle the − / + buttons in #cart-lines and the promo form.
 
   update();
 }

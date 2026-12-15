@@ -10,11 +10,11 @@ export function mountCounter(app) {
 
   function update() {
     renderCount(output, count);
-    // Milestone 3: disable the reset button when there is nothing to reset.
+    // Disable the reset button when there is nothing to reset.
   }
 
-  // Milestone 2: when #increment is clicked, increase the count and update.
-  // Milestone 3: when #reset is clicked, set the count back to 0 and update.
+  // When #increment is clicked, increase the count and update.
+  // When #reset is clicked, set the count back to 0 and update.
 
   update();
 }

@@ -13,9 +13,9 @@ export function mountSignup(app, formSchema = schema) {
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    // Milestone 3: read the values, validate them against the schema, then
+    // Read the values, validate them against the schema, then
     // show the field errors and the summary.
-    // Milestone 4: on success, also show the submitted values.
+    // On success, also show the submitted values.
   });
 }
 
