@@ -1,0 +1,206 @@
+/*
+ * Parallax Website — Cascade Field Journal
+ * Token-driven CSS architecture with semantic BEM classes, GPU-friendly depth
+ * transforms, responsive grid layout, and reduced-motion accessibility.
+ */
+
+:root {
+  --color-bg: #0f172a;
+  --color-surface: #162235;
+  --color-surface-border: #2a3c54;
+  --color-ink: #f8fafc;
+  --color-muted: #cbd5e1;
+  --color-accent: #f2cc8f;
+  --space-sm: 0.75rem;
+  --space-md: 1.5rem;
+  --space-lg: 3rem;
+  --radius-card: 14px;
+  --z-sky: 1;
+  --z-back: 2;
+  --z-mid: 3;
+  --z-front: 4;
+  --speed-back: 0.18;
+  --speed-mid: 0.35;
+  --speed-front: 0.12;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: "Atkinson Hyperlegible", "Segoe UI", sans-serif;
+  line-height: 1.6;
+}
+
+.scroll-meter {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: 4px;
+  background: rgb(255 255 255 / 12%);
+}
+
+.scroll-meter__fill {
+  height: 100%;
+  width: 100%;
+  background: var(--color-accent);
+  transform-origin: left center;
+  transform: scaleX(var(--scroll-progress, 0));
+}
+
+.parallax-stage {
+  position: relative;
+  min-height: 72vh;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+.parallax-layer {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.parallax-layer--sky {
+  z-index: var(--z-sky);
+}
+
+.parallax-layer--back {
+  z-index: var(--z-back);
+  transform: translate3d(0, calc(var(--scroll-y, 0px) * var(--speed-back)), 0);
+}
+
+.parallax-layer--mid {
+  z-index: var(--z-mid);
+  transform: translate3d(0, calc(var(--scroll-y, 0px) * var(--speed-mid)), 0);
+}
+
+.parallax-layer--front {
+  z-index: var(--z-front);
+  display: grid;
+  place-items: center;
+  padding: var(--space-lg) var(--space-md);
+  transform: translate3d(0, calc(var(--scroll-y, 0px) * var(--speed-front) * -1), 0);
+}
+
+.parallax-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-copy {
+  max-width: 36rem;
+  text-align: center;
+  padding: var(--space-md);
+  background: rgb(15 23 42 / 58%);
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: var(--radius-card);
+  backdrop-filter: blur(6px);
+}
+
+.hero-copy__eyebrow {
+  margin: 0 0 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.hero-copy__title {
+  margin: 0 0 0.5rem;
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  line-height: 1.1;
+}
+
+.hero-copy__lead {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.story-main {
+  position: relative;
+  z-index: 10;
+  background: var(--color-bg);
+  padding: var(--space-lg) var(--space-md) 4rem;
+}
+
+.story-section {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.story-section__title {
+  margin: 0 0 var(--space-md);
+  font-size: 1.5rem;
+}
+
+.story-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+
+.story-card {
+  padding: var(--space-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-surface-border);
+  border-radius: var(--radius-card);
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 320ms ease, transform 320ms ease;
+}
+
+.story-card.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.story-card__tag {
+  margin: 0 0 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.story-card__title {
+  margin: 0 0 0.4rem;
+  font-size: 1.15rem;
+}
+
+.story-card__body {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.95rem;
+}
+
+@media (max-width: 760px) {
+  .parallax-stage {
+    min-height: 58vh;
+  }
+
+  .story-grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-sm);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parallax-layer--back,
+  .parallax-layer--mid,
+  .parallax-layer--front,
+  .story-card {
+    transform: none;
+    transition: none;
+  }
+}
