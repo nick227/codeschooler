@@ -19,10 +19,10 @@ export function createApp(db = createDatabase(SEED)) {
     res.json({ services: db.listServices() });
   });
 
-  // Milestone 3: GET /api/services/:id → { service } or 404 { error: "Service not found" }.
+  // GET /api/services/:id → { service } or 404 { error: "Service not found" }.
 
-  // Milestone 5: GET /api/incidents → { incidents } (newest first).
-  // Milestone 5: POST /api/incidents → validate, insert with status "open",
+  // GET /api/incidents → { incidents } (newest first).
+  // POST /api/incidents → validate, insert with status "open",
   //   apply the severity to the service, and reply 201 { incident };
   //   invalid input → 422 { error: "Invalid incident", errors }.
 

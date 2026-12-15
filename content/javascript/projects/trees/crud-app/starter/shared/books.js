@@ -3,7 +3,7 @@
 export const STATUSES = ['to-read', 'reading', 'done'];
 
 export function validateBook(input) {
-  // Milestone 1: turn raw input into a clean record, or explain what is wrong.
+  // Turn raw input into a clean record, or explain what is wrong.
   //   title:  trimmed, required ("required"), at most 100 characters ("too-long")
   //   author: trimmed, required ("required")
   //   year:   optional — undefined, null or "" become null; otherwise it must be

@@ -18,19 +18,19 @@ export function mountTracker(app, { storage = null, initial = [] } = {}) {
     totals: app.querySelector('#category-totals'),
     grand: app.querySelector('#grand-total'),
   };
-  // Milestone 4: start from loadLedger(storage) when storage is given.
+  // Start from loadLedger(storage) when storage is given.
   let ledger = initial;
 
   function update() {
     renderExpenses(elements, ledger);
     renderSummary(elements, ledger);
-    // Milestone 4: save the ledger when storage is given.
+    // Save the ledger when storage is given.
   }
 
-  // Milestone 3: on submit, parse the form values. Show MESSAGES[error] in
+  // On submit, parse the form values. Show MESSAGES[error] in
   // #form-error when invalid; otherwise add the entry, hide the error, clear
   // the description and amount, and update.
-  // Milestone 4: clicking a .delete button removes that entry.
+  // Clicking a .delete button removes that entry.
 
   update();
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PROJECT_CAPSTONES } from './projectCapstones'
+import { PROJECT_GUIDES } from './projectGuides'
 
 const TEN_PROJECTS = [
   'js-project-click-counter',
@@ -14,12 +14,13 @@ const TEN_PROJECTS = [
   'js-project-tip-calculator',
 ]
 
-describe('PROJECT_CAPSTONES', () => {
-  it('provides an optional capstone extension for all ten projects', () => {
+describe('PROJECT_GUIDES', () => {
+  it('provides concise natural-prose guides for all ten projects', () => {
     for (const id of TEN_PROJECTS) {
-      const capstone = PROJECT_CAPSTONES[id]
-      expect(capstone).toBeDefined()
-      expect(capstone!.ideas.length).toBeGreaterThanOrEqual(2)
+      const guide = PROJECT_GUIDES[id]
+      expect(guide).toBeDefined()
+      expect(guide!.paragraphs.length).toBeGreaterThanOrEqual(2)
+      expect(guide!.requirements.length).toBeGreaterThanOrEqual(3)
     }
   })
 })

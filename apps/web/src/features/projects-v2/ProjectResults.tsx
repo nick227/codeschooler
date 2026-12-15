@@ -2,7 +2,7 @@ import { TestResultsList } from '../workspace/TestResultsList'
 import type { ProjectWorkspaceController } from './useProjectWorkspaceController'
 
 export function ProjectResults({ controller, onOpen }: { controller: ProjectWorkspaceController; onOpen?: (path: string, line?: number) => void }) {
-  const { milestoneState, challenge, milestone, diagnostic, snapshot } = controller
+  const { milestoneState, projectChecks, milestone, diagnostic, snapshot } = controller
   if (milestoneState.phase === 'checking') return <p className="rail-quiet">Submitting your project…</p>
   if (milestoneState.evaluationStatus === 'idle' && !milestoneState.teaching) {
     return <p className="rail-quiet">Use Run to try your app, then Submit when you are ready. Submitting checks your whole project.</p>
@@ -11,9 +11,9 @@ export function ProjectResults({ controller, onOpen }: { controller: ProjectWork
   const focusPath = milestone.focusPaths[0]
   return (
     <section aria-label="Check results" className="ui-stack">
-      {challenge && (
+      {projectChecks.length > 0 && (
         <TestResultsList
-          checks={challenge.checks}
+          checks={projectChecks}
           outcomes={milestoneState.outcomes}
           evaluationStatus={milestoneState.evaluationStatus}
           evaluationSeq={milestoneState.evaluationSeq}

@@ -19,8 +19,9 @@ for (const id of ['js-project-auth-app', 'js-project-crud-app']) {
     await page.goto(`/projects/v2/${id}?milestone=${fixture.project.milestones.length}`)
     await page.getByRole('button', { name: 'Submit', exact: true }).click()
     await expect(page.locator('.project-feedback.is-complete')).toBeVisible()
-    await expect(page.locator('.project-checks > li')).toHaveCount(authority.checks.length)
-    await expect(page.locator('.project-checks > li.is-passed')).toHaveCount(authority.checks.length)
+    const totalChecks = (Object.values(fixture.challenges) as Array<{ checks: unknown[] }>).reduce((sum, item) => sum + item.checks.length, 0)
+    await expect(page.locator('.project-checks > li')).toHaveCount(totalChecks)
+    await expect(page.locator('.project-checks > li.is-passed')).toHaveCount(totalChecks)
     for (const check of authority.checks) await expect(page.locator('.project-checks')).toContainText(check.label)
   })
 }

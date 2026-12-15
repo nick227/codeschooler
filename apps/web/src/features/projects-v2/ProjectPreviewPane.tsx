@@ -1,14 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 
 interface Props {
   projectTitle: string
   preview: { html: string; token: string; runId: number } | null
   status: 'idle' | 'running' | 'ready' | 'error'
   stale: boolean
-  virtualApi: boolean
-  autoRun: boolean
-  onToggleAutoRun: (value: boolean) => void
-  onRun: () => void
   onMessage: (level: string, text: string) => void
   onLoaded: () => void
 }
@@ -19,10 +15,9 @@ interface Props {
  * is relayed by postMessage and accepted only from this frame with this run's token.
  * allow-forms lets submit events fire; the preview CSP (form-action 'none') still blocks navigation.
  */
-export function ProjectPreviewPane({ projectTitle, preview, status, stale, virtualApi, autoRun, onToggleAutoRun, onRun, onMessage, onLoaded }: Props) {
+export function ProjectPreviewPane({ projectTitle, preview, status, stale, onMessage, onLoaded }: Props) {
   const frameRef = useRef<HTMLIFrameElement>(null)
   const handlers = useRef({ onMessage, onLoaded })
-  const [device, setDevice] = useState<'browser' | 'mobile'>('browser')
   handlers.current = { onMessage, onLoaded }
 
   useEffect(() => {
@@ -45,22 +40,10 @@ export function ProjectPreviewPane({ projectTitle, preview, status, stale, virtu
   }, [preview])
 
   return (
-    <section className={`project-preview is-${device}`} aria-label="Application preview">
+    <section className="project-preview" aria-label="Application preview">
       <div className="project-preview__header">
         <span className="project-preview__title">{projectTitle}</span>
         <span className={`project-preview__status is-${status}`} role="status">{statusLabel(status, stale)}</span>
-      </div>
-      <div className="project-preview__controls">
-        {virtualApi ? <span className="project-preview__badge" title="Server files run in your browser through a simulated HTTP layer — not Node.js">Simulated server</span> : null}
-        <div className="project-preview__device" role="group" aria-label="Preview size">
-          <button type="button" className={device === 'browser' ? 'is-active' : undefined} aria-pressed={device === 'browser'} onClick={() => setDevice('browser')}>Browser</button>
-          <button type="button" className={device === 'mobile' ? 'is-active' : undefined} aria-pressed={device === 'mobile'} onClick={() => setDevice('mobile')}>Mobile</button>
-        </div>
-        <label className="project-preview__auto">
-          <input type="checkbox" checked={autoRun} onChange={(event) => onToggleAutoRun(event.target.checked)} />
-          Auto-refresh
-        </label>
-        <button type="button" className="secondary-button project-preview__reload" onClick={onRun}>Reload</button>
       </div>
       <div className="project-preview__stage">
         <iframe
@@ -77,7 +60,7 @@ export function ProjectPreviewPane({ projectTitle, preview, status, stale, virtu
 
 function statusLabel(status: Props['status'], stale: boolean): string {
   if (status === 'running') return 'Starting'
-  if (status === 'ready') return stale ? 'Changes not run' : 'Up to date'
+  if (status === 'ready') return stale ? 'Updating' : 'Up to date'
   if (status === 'error') return 'Error — see console'
   return 'Idle'
 }

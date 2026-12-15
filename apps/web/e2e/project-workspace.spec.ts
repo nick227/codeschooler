@@ -28,27 +28,41 @@ async function replaceEditor(page: Page, content: string) {
 
 test.describe('Projects V2 workspace', () => {
   test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => { window.open = () => null })
     await stubApi(page)
     await page.goto(`/projects/v2/${fixture.project.id}/workspace`)
     await expect(page.locator('.cm-content')).toBeVisible()
   })
 
-  test('runs the multi-file app in an opaque preview and checks the whole project', async ({ page }) => {
+  test('runs the multi-file app in an opaque preview and checks the whole project incrementally', async ({ page }) => {
+    await page.getByRole('button', { name: 'Open preview', exact: true }).click()
     const preview = page.frameLocator('.project-preview__frame')
     await expect(preview.locator('#tip-form')).toBeVisible()
     await expect(page.locator('.project-preview__frame')).toHaveAttribute('sandbox', 'allow-scripts allow-forms')
 
     await page.getByRole('button', { name: 'Submit', exact: true }).click()
     await expect(page.locator('.project-checks li.is-failed').first()).toBeVisible()
-
     await page.getByRole('button', { name: 'Close output' }).click()
-    const solution = fixture.solutionFiles.find((file) => file.path === '/js/calc.js')!
-    await replaceEditor(page, solution.content)
+
+    // Out-of-order implementation: implement tipBreakdown (and calculateTotal) while splitTotal remains stubbed.
+    await replaceEditor(page, [
+      'export function calculateTotal(bill, tipRate) { return bill + bill * tipRate; }',
+      'export function validateTipInputs(bill, tipRate) { if (!Number.isFinite(bill) || bill < 0) return { ok: false, error: "invalid-bill" }; if (!Number.isFinite(tipRate) || tipRate < 0 || tipRate > 1) return { ok: false, error: "invalid-rate" }; return { ok: true }; }',
+      'export function tipBreakdown(bill, tipRate) { const tip = bill * tipRate; return { tip, total: calculateTotal(bill, tipRate) }; }',
+      'export function validatePeople() { return { ok: false, error: "invalid-people" }; }',
+      'export function splitTotal() { return 0; }',
+    ].join('\n'))
+    await page.getByRole('button', { name: 'Submit', exact: true }).click()
+    await expect(page.locator('.project-checks li.is-passed').first()).toBeVisible()
+    await expect(page.locator('.project-checks li.is-failed').first()).toBeVisible()
+    await expect(page.locator('.project-feedback')).toContainText('passing')
+    await page.getByRole('button', { name: 'Close output' }).click()
+
+    // Load full solution and verify consolidated submission passes and is recoverable.
+    await page.getByRole('button', { name: 'Load solution', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Restore previous', exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Submit', exact: true }).click()
     await expect(page.locator('.project-feedback.is-complete')).toBeVisible()
-    await expect(page.getByRole('combobox', { name: 'Choose milestone' }).locator('option').first()).toContainText('✓')
-    await page.getByRole('button', { name: 'Next milestone' }).click()
-    await expect(page.locator('.project-guide__title').first()).toHaveText('Validate the Inputs')
   })
 
   test('learner code cannot reach the application shell and console output is relayed', async ({ page }) => {
@@ -94,10 +108,9 @@ test.describe('Projects V2 workspace', () => {
     await expect(page.getByRole('button', { name: 'Close files', exact: true })).toBeVisible()
     await expect(page.locator('.project-tree__name', { hasText: 'util.js' })).toBeVisible()
 
-    await page.getByRole('button', { name: 'Reset project' }).click()
-    await page.getByRole('alertdialog', { name: 'Reset project?' }).getByRole('button', { name: 'Reset' }).click()
+    await page.getByRole('button', { name: 'Load solution', exact: true }).click()
     await expect(page.locator('.project-tree__name', { hasText: 'util.js' })).toHaveCount(0)
-    await page.getByRole('button', { name: 'Restore previous' }).click()
+    await page.getByRole('button', { name: 'Restore previous', exact: true }).click()
     await expect(page.locator('.project-tree__name', { hasText: 'util.js' })).toBeVisible()
   })
 
@@ -106,33 +119,30 @@ test.describe('Projects V2 workspace', () => {
     await expect(page.locator('.project-diagnostic')).toContainText('/js/calc.js:2:')
   })
 
-  test('project introduction page shows working preview, architecture, and enters workspace', async ({ page }) => {
+  test('project introduction page shows concise overview and enters workspace', async ({ page }) => {
     for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(viewport)
       await page.goto(`/projects/v2/${fixture.project.id}`)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-      await expect(page.getByRole('region', { name: 'What you will build' })).toBeVisible()
-      await expect(page.getByRole('region', { name: 'Application files' })).toBeVisible()
-      await expect(page.getByRole('link', { name: /Start project/ })).toBeInViewport({ ratio: 1 })
-      await expect(page.frameLocator('.project-intro-preview .project-preview__frame').locator('#tip-form')).toBeVisible()
+      await expect(page.getByRole('region', { name: 'What you will learn' })).toBeVisible()
+      await expect(page.getByRole('link', { name: 'Start Project' })).toBeInViewport({ ratio: 1 })
+      await expect(page.locator('.project-preview__frame')).toHaveCount(0)
       const overflow = await page.locator('.project-intro-page').evaluate((el) => el.scrollWidth > el.clientWidth)
       expect(overflow).toBe(false)
     }
-    await page.getByRole('link', { name: /Start project/ }).click()
+    await page.getByRole('link', { name: 'Start Project' }).click()
     await expect(page.locator('.project-guide')).toBeVisible()
     await page.getByRole('tab', { name: 'Code', exact: true }).click()
     await expect(page.locator('.cm-content')).toBeVisible()
-    await page.getByRole('link', { name: '← Overview' }).click()
-    await expect(page.getByRole('region', { name: 'Working application preview' })).toBeVisible()
   })
 
-  test('solution comparison shows compact diff hunks without modifying draft and symbol links jump to editor', async ({ page }) => {
+  test('symbol links jump to editor and expandable hints target failing checks', async ({ page }) => {
     await page.route('**/assistant/hint', async (route) => {
       await route.fulfill({
         json: {
           data: {
-            level: 4,
-            message: 'Worked solution\n\n```js /js/calc.js\nexport function calculateTotal(bill, tipRate) {\n  return bill + bill * tipRate;\n}\n```',
+            level: 1,
+            message: 'Check `js/calc.js` for `calculateTotal`.',
           },
         },
       })
@@ -140,10 +150,9 @@ test.describe('Projects V2 workspace', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.locator('.project-inline-file', { hasText: /calculateTotal/ }).first().click()
     await expect(page.locator('.cm-content')).toBeFocused()
-    await page.getByRole('tab', { name: 'Solution', exact: true }).click()
-    await page.getByRole('button', { name: 'Compare with my draft' }).click()
-    await expect(page.locator('.project-solution-diff')).toBeVisible()
-    await expect(page.locator('.project-solution-diff__line.is-add').first()).toBeVisible()
+    await page.locator('.project-hints-disclosure summary').click()
+    await page.getByRole('button', { name: 'Show hint', exact: true }).click()
+    await expect(page.locator('.project-hint')).toHaveCount(1)
   })
 })
 
@@ -178,10 +187,9 @@ test('instruction links open files on phone and hints require explicit requests'
   let requests = 0
   await page.route('**/assistant/hint', async (route) => {
     requests++
-    const body = route.request().postDataJSON() as { previousHintLevel: number; userRequestedReveal: boolean }
+    const body = route.request().postDataJSON() as { previousHintLevel: number }
     const level = body.previousHintLevel + 1
-    if (level === 4) expect(body.userRequestedReveal).toBe(true)
-    await route.fulfill({ json: { data: { level, message: level === 4 ? 'Worked solution\n\nExample solution and explanation.' : `Hint ${level}: inspect \`js/calc.js\`.` } } })
+    await route.fulfill({ json: { data: { level, message: `Hint ${level}: inspect \`js/calc.js\`.` } } })
   })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`/projects/v2/${fixture.project.id}/workspace`)
@@ -190,49 +198,43 @@ test('instruction links open files on phone and hints require explicit requests'
   await expect(page.locator('.cm-content')).toBeVisible()
   await expect(page.locator('.cm-content')).toBeFocused()
   await page.getByRole('tab', { name: 'Guide', exact: true }).click()
-  await page.getByRole('tab', { name: 'Hints', exact: true }).click()
+  await page.locator('.project-hints-disclosure summary').click()
   expect(requests).toBe(0)
-  await page.getByRole('button', { name: 'Show first hint' }).click()
+  await page.getByRole('button', { name: 'Show hint', exact: true }).click()
   await expect(page.locator('.project-hint')).toHaveCount(1)
   for (let count = 2; count <= 3; count++) {
     await page.getByRole('button', { name: 'Next hint', exact: true }).click()
     await expect(page.locator('.project-hint')).toHaveCount(count)
   }
-  await page.getByRole('tab', { name: 'Solution', exact: true }).click()
-  await expect(page.locator('.project-hint__solution')).toContainText('Example solution and explanation.')
-  expect(requests).toBe(4)
-  await page.locator('.project-hint__solution').focus()
-  await expect(page.locator('.project-hint__solution')).toBeFocused()
 })
 
-test('failed checks surface over a stable layout and preview reports unrun edits', async ({ page }) => {
+test('failed checks surface over a stable layout and preview auto-updates on edits', async ({ page }) => {
+  await page.addInitScript(() => { window.open = () => null })
   await stubApi(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`/projects/v2/${fixture.project.id}/workspace`)
-  await page.getByRole('checkbox', { name: 'Auto-refresh' }).uncheck()
   const editor = page.locator('.is-editor')
   const before = await editor.boundingBox()
-  await page.getByRole('tab', { name: 'Hints', exact: true }).click()
   await page.getByRole('button', { name: 'Submit', exact: true }).click()
   await expect(page.locator('.project-checks li.is-failed').first()).toBeVisible()
   expect(await editor.boundingBox()).toEqual(before)
   await page.locator('#project-output-results').focus()
   await expect(page.locator('#project-output-results')).toBeFocused()
-  await expect(page.getByRole('tab', { name: 'Hints', exact: true })).toHaveAttribute('aria-selected', 'true')
   await page.getByRole('button', { name: 'Close output' }).click()
   await expect(page.getByRole('button', { name: /Results · \d+ failed/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Open preview', exact: true }).click()
   await replaceEditor(page, 'export function calculateTotal() { return 42; }')
-  await expect(page.locator('.project-preview__status')).toHaveText('Changes not run')
   await page.getByRole('button', { name: 'Run', exact: true }).click()
   await expect(page.locator('.project-preview__status')).toHaveText('Up to date')
 })
 
 test('visual controls preserve editor selection, undo, draft and preview without requests', async ({ page }) => {
+  await page.addInitScript(() => { window.open = () => null })
   await stubApi(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`/projects/v2/${fixture.project.id}/workspace`)
+  await page.getByRole('button', { name: 'Open preview', exact: true }).click()
   await expect(page.locator('.project-preview__status')).toHaveText('Up to date')
-  await page.getByRole('checkbox', { name: 'Auto-refresh' }).uncheck()
   const original = await page.locator('.cm-content').innerText()
   await page.locator('.cm-content').click()
   await page.keyboard.press('ControlOrMeta+Home')
@@ -247,18 +249,6 @@ test('visual controls preserve editor selection, undo, draft and preview without
   page.on('request', (request) => { if (/\/(auth|projects|challenges|project-drafts|assistant|attempts|progress|telemetry)(\/|\?|$)/.test(request.url())) requests.push(request.url()) })
   await page.getByRole('separator', { name: 'Resize guide', exact: true }).focus()
   await page.keyboard.press('ArrowRight')
-  await page.getByRole('separator', { name: 'Resize preview', exact: true }).focus()
-  await page.keyboard.press('ArrowLeft')
-  await page.getByRole('tab', { name: 'Hints', exact: true }).click()
-  await page.getByRole('tab', { name: 'Instructions', exact: true }).click()
-  await page.getByRole('combobox', { name: 'Preview', exact: true }).selectOption('hidden')
-  await expect(page.locator('.is-preview')).toBeHidden()
-  await page.getByRole('combobox', { name: 'Preview', exact: true }).selectOption('full')
-  await expect(page.locator('.project-workspace-page')).toHaveClass(/preview-full/)
-  await page.getByRole('combobox', { name: 'Preview', exact: true }).selectOption('docked')
-  await page.getByRole('button', { name: 'Help', exact: true }).click()
-  await expect(page.locator('#project-workspace-help')).toBeVisible()
-  await page.keyboard.press('Escape')
   await page.getByRole('button', { name: /^Console \(/ }).click()
   await page.getByRole('separator', { name: 'Resize output', exact: true }).focus()
   await page.keyboard.press('ArrowUp')
@@ -285,18 +275,13 @@ test('outer width, saved sizes, panel preferences and keyboard navigation remain
   await page.addInitScript(() => {
     localStorage.setItem('code-trainer:pane:project-guide', '400')
     localStorage.setItem('code-trainer:pane:project-preview', '800')
-    localStorage.setItem('code-trainer:projects-ux:v1', '{broken json')
+    localStorage.setItem('code-trainer:projects-ux:v2', '{broken json')
   })
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`/projects/v2/${fixture.project.id}/workspace`)
-  await expect(page.locator('.project-workspace-page')).toHaveAttribute('data-layout', 'split')
+  await expect(page.locator('.project-workspace-page')).toHaveAttribute('data-layout', 'wide')
   await page.evaluate(() => { document.documentElement.style.setProperty('--screen-width', '60%') })
   expect(await page.evaluate(() => localStorage.getItem('code-trainer:pane:project-preview'))).toBe('800')
-  await page.getByRole('tab', { name: 'Code', exact: true }).focus()
-  await page.keyboard.press('ArrowRight')
-  await expect(page.getByRole('tab', { name: 'Preview', exact: true })).toHaveAttribute('aria-selected', 'true')
-  await expect(page.locator('.project-preview__frame')).toBeVisible()
-  await page.keyboard.press('ArrowLeft')
   await page.getByRole('button', { name: 'Files', exact: true }).click()
   await page.getByRole('button', { name: 'New folder', exact: true }).click()
   await page.getByLabel('New path').fill('/helpers')
@@ -309,7 +294,7 @@ for (const width of [390, 720, 1024, 1280, 1440, 1920]) {
     await stubApi(page)
     await page.setViewportSize({ width, height: width === 720 ? 450 : 844 })
     await page.goto(`/projects/v2/${fixture.project.id}/workspace`)
-    for (const name of ['Run', 'Submit', 'Next milestone']) {
+    for (const name of ['Run', 'Submit']) {
       const action = page.getByRole('button', { name, exact: true })
       await expect(action).toBeInViewport({ ratio: 1 })
     }
@@ -322,6 +307,7 @@ for (const width of [390, 720, 1024, 1280, 1440, 1920]) {
 }
 
 test('account drafts retain their tabs and visual controls do not sync or submit', async ({ page }) => {
+  await page.addInitScript(() => { window.open = () => null })
   await stubApi(page)
   const appFixture = fixture as unknown as { project: { id: string; revision: number; application: { files: Array<{ path: string; content: string }> } } }
   const snapshot = {
@@ -339,11 +325,10 @@ test('account drafts retain their tabs and visual controls do not sync or submit
   await page.route('**/attempts', (route) => { attempts++; return route.fulfill({ status: 500, json: {} }) })
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`/projects/v2/${fixture.project.id}?milestone=4`)
-  await expect(page.getByText('Saved to your account', { exact: true })).toBeVisible()
   await expect(page.locator('.project-editor-tab.is-active')).toHaveText('index.html')
   await expect(page.locator('.project-editor-tab')).toHaveCount(1)
-  await page.getByRole('combobox', { name: 'Preview', exact: true }).selectOption('hidden')
-  await page.getByRole('combobox', { name: 'Preview', exact: true }).selectOption('docked')
+  await page.getByRole('button', { name: 'Open preview', exact: true }).click()
+  await page.getByRole('button', { name: 'Hide preview', exact: true }).click()
   await page.getByRole('button', { name: 'Files', exact: true }).click()
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: /^Console \(/ }).click()

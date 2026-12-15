@@ -3,7 +3,7 @@ import { formatCents } from './money.js';
 import { totalsByCategory, grandTotal } from './totals.js';
 
 export function expenseSummary(label, cents) {
-  // Milestone 3: "Food: $12.50"
+  // "Food: $12.50"
   return '';
 }
 
@@ -24,12 +24,12 @@ function createRow(entry) {
 }
 
 export function renderExpenses(elements, ledger) {
-  // Milestone 3: fill elements.list with one createRow per entry (replacing
+  // Fill elements.list with one createRow per entry (replacing
   // old rows) and show elements.empty only when the ledger is empty.
 }
 
 export function renderSummary(elements, ledger) {
-  // Milestone 3: fill elements.totals with one <li> per category using
+  // Fill elements.totals with one <li> per category using
   // expenseSummary(label, total), in CATEGORIES order, and set
   // elements.grand to "Total: $…".
 }

@@ -22,7 +22,7 @@ export function mountLibrary(app) {
     status.textContent = listStatus(result.data.books.length, filters.q);
   }
 
-  // Milestone 5: make the page interactive.
+  // Make the page interactive.
   //   #search input event and #status-filter change event → update filters, load().
   //   Form submit → POST /api/books (or PATCH /api/books/<id> while editing).
   //     Success: message 'Added "Title".' or 'Saved "Title".', back to add mode, load().

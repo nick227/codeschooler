@@ -1,0 +1,135 @@
+export interface ProjectGuideContent {
+  paragraphs: string[]
+  requirements: string[]
+}
+
+export const PROJECT_GUIDES: Record<string, ProjectGuideContent> = {
+  'js-project-click-counter': {
+    paragraphs: [
+      'Build an interactive counter where pure counting rules live in `js/counter.js`, DOM updates live in `js/view.js`, and user events are wired together in `js/main.js`. Keeping the math separate from the page lets you test bounds and step changes without touching the DOM.',
+      'Start by rendering the count into `<output id="count">`, then connect the increment, decrement, and reset controls so the UI always reflects the current state.',
+    ],
+    requirements: [
+      'Implement `renderCount(output, count)` in `js/view.js` so `#count` displays the current number instead of `–`.',
+      'Implement `increment(count, step = 1)`, `decrement(count, step = 1)`, and `canReset(count)` in `js/counter.js`, clamping values between `MIN` (`0`) and `MAX` (`100`) (for example, `increment(98, 5)` returns `100`).',
+      'Add a labelled `<select id="step">` with options `1`, `5`, and `10` in `index.html`.',
+      'In `js/main.js`, wire `#increment`, `#decrement`, and `#reset`, disable `#reset` when `canReset(count)` is false, and show `Maximum is 100` or `Minimum is 0` via `renderMessage` in `#message` when a click hits a limit.',
+    ],
+  },
+
+  'js-project-filtered-list': {
+    paragraphs: [
+      'Build a live-searchable directory backed by `data/people.json`. Your filtering functions in `js/filters.js` will return new arrays without mutating the loaded data, while `js/format.js` and `js/view.js` handle formatting and rendering.',
+      'Combining small single-purpose filters makes it easy to toggle active-only filtering and text search independently.',
+    ],
+    requirements: [
+      'Implement `activeItems(items)` and `itemsMatchingQuery(items, query)` in `js/filters.js` (matching `name` or `role`, case-insensitive and trimmed; a blank query keeps all items).',
+      'Combine them in `searchResults(items, { query, activeOnly })` without mutating `items`.',
+      'Format each row with `itemLabel(item)` in `js/format.js` (for example, `Ada Lovelace (#1) · Engineer`) and render `<li>` items with `renderResults(list, labels)` in `js/view.js`.',
+      'In `js/main.js`, update `state.query` on `input` and `state.activeOnly` on `change`, re-rendering the list or calling `renderEmpty` when nothing matches.',
+    ],
+  },
+
+  'js-project-http-toolkit': {
+    paragraphs: [
+      'Build a service health dashboard backed by a simulated client/server boundary. Shared HTTP helpers live in `shared/http.js`, the client request layer and view states live in `client/api.js` and `client/dashboard.js`, and API routes live in `server/app.js`.',
+      'Modeling explicit loading, error, empty, and ready states prevents blank screens during async requests, and validating incident reports on the server keeps bad payloads out of storage.',
+    ],
+    requirements: [
+      'Complete `methodIntent(method)` and `statusClass(status)` in `shared/http.js` (`statusClass(204)` → `\'success\'`, `statusClass(404)` → `\'client-error\'`, `statusClass(99)` → `\'invalid\'`).',
+      'Implement `buildRequest(method, path, body)` and `requestJson(method, path, body)` in `client/api.js`, and add `GET /api/services/:id` in `server/app.js` (returning `404` with `{ error: "Service not found" }` when missing).',
+      'Implement `dashboardState(result)` in `client/dashboard.js` and `refresh()` in `client/main.js` to render loading, error, empty, and ready screens.',
+      'Validate and persist new incidents on the server and refresh the dashboard after submission.',
+    ],
+  },
+
+  'js-project-auth-app': {
+    paragraphs: [
+      'Build a complete sign-up, sign-in, and protected-resource flow using a simulated server. Validation rules are shared so the client can give immediate feedback while the server remains the authoritative gatekeeper.',
+      'Credentials are never stored in plaintext, failed logins return generic errors, and authenticated routes verify opaque session tokens before returning user data.',
+    ],
+    requirements: [
+      'Implement shared credential validation rules for email and password strength.',
+      'Register accounts on the server without storing plaintext passwords, and issue session tokens on valid sign-in.',
+      'Guard protected routes with token-checking middleware and invalidate sessions on sign-out.',
+      'Connect the client sign-up, sign-in, and sign-out forms to the API and update the UI for every session state.',
+    ],
+  },
+
+  'js-project-crud-app': {
+    paragraphs: [
+      'Build a reading list application with full create, read, update, and delete endpoints on the simulated server and an interactive client UI. Records are validated at the server boundary before storage.',
+      'Returning authoritative records from `POST` and `PATCH` and re-rendering from current state keeps the list, search filter, and form aligned.',
+    ],
+    requirements: [
+      'Validate and normalize incoming book records (`title`, `author`, `status`) before saving.',
+      'Support listing, searching, filtering, and single-book lookups on the server.',
+      'Handle `POST` (`201 Created`), `PATCH` (`404` on missing IDs, `400` on invalid updates), and `DELETE` routes cleanly.',
+      'Wire search, add, inline edit, and delete controls in the client UI.',
+    ],
+  },
+
+  'js-project-expense-tracker': {
+    paragraphs: [
+      'Build an expense ledger that avoids floating-point rounding bugs by storing all amounts as integer cents. Form validation, category aggregation, and `localStorage` persistence work together around one update cycle.',
+      'Treating saved `localStorage` data as untrusted input ensures the tracker recovers cleanly if stored JSON is missing or malformed.',
+    ],
+    requirements: [
+      'Validate raw form values (description, category, amount) and record valid expenses in whole cents.',
+      'Aggregate spending per category and overall using `reduce` without mutating the ledger array.',
+      'Render the expense list and category summary totals together after every change.',
+      'Support deleting expenses and persisting/restoring the ledger safely via `localStorage`.',
+    ],
+  },
+
+  'js-project-form-builder': {
+    paragraphs: [
+      'Build a schema-driven form validator and feedback renderer. Field rules are small pure functions that run across any JSON form definition in one pass, surfacing all field errors together.',
+      'Driving fields and error messages from a schema lets you add new fields—such as a password input—in JSON without rewriting validation or rendering logic.',
+    ],
+    requirements: [
+      'Implement `validateEmail` and schema-wide validation so every field is checked in one pass.',
+      'Render field-level error messages and a form-level summary when validation fails.',
+      'Extend the JSON schema with a password field and display the submitted payload when valid.',
+    ],
+  },
+
+  'js-project-shopping-cart': {
+    paragraphs: [
+      'Build Corner Shop: products load from `data/products.json`, money is stored as whole cents (`450` = `$4.50`), and cart helpers in `js/cart.js` always return new arrays instead of mutating existing state.',
+      'In `js/pricing.js`, checkout pricing is passed as a strategy object so discount rules can be swapped without changing the checkout logic itself. Finally, `index.html` and `js/main.js` connect product buttons, quantity controls, and promo codes.',
+    ],
+    requirements: [
+      'Complete `addItem(cart, product)`, `subtotalCents(cart)`, and `setQuantity(cart, id, qty)` in `js/cart.js` without mutating `cart` (for example, `subtotalCents([{ priceCents: 450, qty: 2 }])` returns `900`, and `qty <= 0` removes the line).',
+      'Complete `percentOff(percent)`, `createCartCheckout(pricing)`, and `pricingForCode(code)` in `js/pricing.js` (`apply(cents)` rounds with `Math.round`).',
+      'Add `form#promo-form`, `input#promo-code`, a submit button, and `p#promo-message` to `index.html`.',
+      'In `js/main.js`, wire the product `Add` buttons, `−` / `+` quantity buttons (`data-id`, `data-change`), and promo form, rendering cart lines and formatted totals.',
+    ],
+  },
+
+  'js-project-task-board': {
+    paragraphs: [
+      'Build a Kanban-style task board backed by a lightweight pub/sub store in `js/store.js`. Keeping tasks in one store with `subscribe` listeners lets the board and `localStorage` persistence react automatically whenever tasks change.',
+      'Column lists are derived from the ordered `STATUSES` array (`todo` → `doing` → `done`), and saved `localStorage` data is validated before hydrating the store.',
+    ],
+    requirements: [
+      'Implement `createTaskStore(initial)` in `js/store.js` with `get()`, `set(next)`, and `subscribe(listener)` (returning an unsubscribe function).',
+      'Implement `tasksByStatus(tasks, status)`, `nextStatus(status)`, `addTask`, and `moveTask` in `js/tasks.js`.',
+      'Complete `cardLabel(task)` and `renderBoard(board, tasks)` in `js/cards.js` to populate each column’s `.cards` list and `.count`.',
+      'Wire task creation and delegated `.move` clicks in `js/main.js`, and implement `saveTasks` / `loadTasks` in `js/persist.js` with safe JSON validation.',
+    ],
+  },
+
+  'js-project-tip-calculator': {
+    paragraphs: [
+      'Build a tip and bill-splitting calculator with pure calculation and validation helpers in `js/calc.js`, DOM rendering in `js/receipt.js`, and live form wiring in `js/main.js`.',
+      'Validating inputs at the boundary—rejecting non-finite numbers, negative bills, or out-of-range tip rates—keeps `NaN` values from ever reaching the receipt.',
+    ],
+    requirements: [
+      'Complete `calculateTotal(bill, tipRate)`, `validateTipInputs(bill, tipRate)`, `tipBreakdown(bill, tipRate)`, `validatePeople(people)`, and `splitTotal(total, people)` in `js/calc.js` (for example, `tipBreakdown(20, 0.2)` returns `{ tip: 4, total: 24 }`).',
+      'Complete `renderReceipt(container, breakdown)` in `js/receipt.js` using `formatMoney` to render `#tip-amount`, `#tip-total`, and `#per-person` (when splitting among 2+ people).',
+      'Add `<input id="people" type="number" min="1" value="1">` with a label in `index.html`.',
+      'In `js/main.js`, implement `update()` to validate inputs, show errors when invalid, and render the live receipt.',
+    ],
+  },
+}
