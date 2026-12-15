@@ -4,6 +4,7 @@ export { executeDom, resetDomSandbox, buildDomSandboxDocument } from './domRunne
 export { buildProgram, buildSyncProgram } from './sandboxWrap'
 export { MINIMAL_DOM_FACTORY, minimalDomPrelude, installMinimalDom } from './minimalDom'
 export { DETERMINISTIC_TIMERS_FACTORY, deterministicTimersPrelude } from './deterministicTimers'
+export { structuredClonePrelude } from './structuredClonePrelude'
 export { snapshotValue, formatSnapshot, truncateErrorText, SNAPSHOT_LIMITS } from './snapshot'
 export type {
   Diagnostic,

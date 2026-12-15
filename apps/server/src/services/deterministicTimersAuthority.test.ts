@@ -4,7 +4,8 @@ import { resolveProjectEvaluationSource, type ProjectRuntimeDefinition } from '@
 import { AuthoritativeEvaluationService } from './AuthoritativeEvaluationService'
 
 function timerChallenge(): Challenge {
-  return {
+  // Only the fields the evaluator reads; hints and authoring are irrelevant here.
+  return ({
     id: 'timer-parity-test',
     revision: 1,
     language: 'javascript',
@@ -12,17 +13,17 @@ function timerChallenge(): Challenge {
     instruction: 'Test deterministic timers.',
     starterCode: '',
     skills: ['javascript.async'],
-    guidance: '',
+    guidance: 'guided',
     checks: [
       {
-        id: 'debounce-works',
+        label: 'debounce-works',
         type: 'functionReturns',
         name: '__debounceResult',
         args: [],
         value: { count: 1, last: 'search-c' },
       },
       {
-        id: 'bounded-timers',
+        label: 'bounded-timers',
         type: 'functionReturns',
         name: '__intervalBounded',
         args: [],
@@ -37,7 +38,7 @@ function timerChallenge(): Challenge {
       maxOutputBytes: 16384,
       capabilities: { network: false, storage: false, timers: true, dom: true },
     },
-  }
+  }) as unknown as Challenge
 }
 
 describe('Deterministic timers in QuickJS authority', () => {
