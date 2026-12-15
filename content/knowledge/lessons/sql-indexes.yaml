@@ -1,0 +1,29 @@
+id: sql-indexes
+revision: 1
+status: published
+title: "Indexes"
+summary: "Why some queries scan the whole table, and how an index finds rows directly."
+objectives:
+  - "Choose which columns to index, and understand what indexes cost."
+difficulty: intermediate
+technologies: ["SQL"]
+skills: [javascript.sql_indexes]
+prerequisites: [sql-select-and-where]
+
+sections:
+  - id: main
+    title: "Indexes"
+    blocks:
+      - kind: prose
+        text: |-
+          Without an index, a query like `SELECT * FROM orders WHERE customer_id = 42` reads every row in the table. An index on `customer_id` is a sorted structure, like a book's index, that lets the database jump to the matching rows; on a large table that turns seconds into milliseconds. Index the columns used to find rows: in `WHERE`, in `JOIN ... ON`, and in `ORDER BY` for paginated lists. Primary keys and unique constraints are indexed automatically.
+
+          Indexes are not free. Every insert and update must also update each index, and they use storage, so index for the queries you actually run, not every column. A composite index on `(customer_id, created_at)` serves queries filtering by customer and sorting by date, but generally not queries filtering by date alone, because the order of columns matters. Ask the database how it plans to run a query with `EXPLAIN`, and look for full table scans on big tables.
+
+reinforcement:
+  - sql-index-which-007
+  - sql-index-cost-008
+  - sql-index-explain-009
+
+related:
+  interview: [databases]

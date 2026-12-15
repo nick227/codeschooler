@@ -1,0 +1,29 @@
+id: sql-n-plus-one
+revision: 1
+status: published
+title: "The N+1 query problem"
+summary: "How a loop of small queries slows a page down, and how to fetch in one go."
+objectives:
+  - "Recognise N+1 queries and replace them with a join or a batched query."
+difficulty: intermediate
+technologies: ["SQL", "JavaScript"]
+skills: [javascript.work_reduction, javascript.data_joins]
+prerequisites: [data-normalization-and-joins]
+
+sections:
+  - id: main
+    title: "The N+1 query problem"
+    blocks:
+      - kind: prose
+        text: |-
+          A page lists 50 orders with each customer's name. The code fetches the orders with one query, then loops over them and fetches each customer separately: 1 + 50 queries. Each query is fast, but every round trip to the database adds latency, and the page slows down in proportion to the data. This N+1 pattern is the most common database performance bug, and ORMs make it easy to write by accident when you access a related record inside a loop.
+
+          Fetch related data in bulk instead. Either join it, `SELECT orders.id, customers.name FROM orders JOIN customers ON customers.id = orders.customer_id`, or collect the IDs and run one more query, `WHERE id IN (...)`, then match the results in code with a map. ORMs offer the same through eager loading (`include` or `with` options). Query logs and counts per request make N+1 easy to spot.
+
+reinforcement:
+  - sql-n1-spot-013
+  - sql-n1-fix-014
+  - sql-n1-orm-015
+
+related:
+  interview: [databases]
