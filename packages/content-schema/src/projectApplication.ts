@@ -34,8 +34,19 @@ export type ProjectRuntimeCapabilities = z.infer<typeof ProjectRuntimeCapabiliti
  *   checks/**                      authored check harness, served at /__checks__/**
  * The loader fills `files`, `checkFiles` and `solutions` from disk.
  */
+export const ProjectTrackSchema = z.enum([
+  'frontend',
+  'css-design',
+  'backend',
+  'fullstack',
+  'data-design',
+  'web-security',
+])
+export type ProjectTrack = z.infer<typeof ProjectTrackSchema>
+
 export const ProjectApplicationSchema = z.object({
   kind: z.literal('application'),
+  track: ProjectTrackSchema.default('frontend'),
   difficulty: z.enum(['beginner', 'easy', 'medium', 'hard']).default('beginner'),
   technologies: z.array(z.string().min(1)).min(1),
   buildSummary: z.string().min(1),

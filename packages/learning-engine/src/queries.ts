@@ -41,6 +41,8 @@ export interface PublicModeItem {
   pattern?: string
   /** Interview subsection (LeetCode patterns vs explanation/design). */
   track?: 'leetcode-patterns' | 'explanation' | 'system-design'
+  /** Projects track (frontend, css-design, backend, fullstack, data-design, web-security). */
+  projectTrack?: 'frontend' | 'css-design' | 'backend' | 'fullstack' | 'data-design' | 'web-security'
   progression?: 'intro' | 'standard' | 'transfer' | 'advanced'
   skills?: string[]
   mode?: 'practice' | 'checkpoint' | 'interview-review'
@@ -197,6 +199,7 @@ export function getProjectPublic(id: string) {
     kind: application ? 'application' as const : 'legacy' as const,
     application: application
       ? {
+          track: application.track,
           difficulty: application.difficulty,
           technologies: application.technologies,
           buildSummary: application.buildSummary,
@@ -349,6 +352,7 @@ export function listModeItems(mode: ContentMode): PublicModeCatalog {
         skills: project.skills,
         topic: project.category,
         kind: project.application ? 'application' as const : 'legacy' as const,
+        projectTrack: project.application?.track ?? 'frontend',
         difficulty: project.application?.difficulty,
         technologies: project.application?.technologies,
         milestoneCount: project.milestones.length,

@@ -1,7 +1,7 @@
 import { getQuickJS } from 'quickjs-emscripten'
 import type { Challenge } from '@code-trainer/content-schema'
 import { evaluateChecks, isComplete, probesForChecks } from '@code-trainer/evaluators'
-import { buildSyncProgram, minimalDomPrelude, type ExecutionResult } from '@code-trainer/language-javascript'
+import { buildSyncProgram, deterministicTimersPrelude, minimalDomPrelude, type ExecutionResult } from '@code-trainer/language-javascript'
 import { parse } from 'acorn'
 import { randomBytes } from 'node:crypto'
 
@@ -39,7 +39,8 @@ export class AuthoritativeEvaluationService {
     const context = runtime.newContext()
 
     try {
-      const learnerSource = challenge.runtime.environment === 'dom' ? `${minimalDomPrelude()}${source}` : source
+      const domSource = challenge.runtime.environment === 'dom' ? `${minimalDomPrelude()}${source}` : source
+      const learnerSource = challenge.runtime.capabilities.timers ? `${deterministicTimersPrelude()}${domSource}` : domSource
       const program = buildSyncProgram(learnerSource, probesForChecks(challenge.checks), {
         maxOutputBytes: outputBytes,
         localPrefix: `__ct_${randomBytes(16).toString('hex')}_`,
