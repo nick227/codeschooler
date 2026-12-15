@@ -925,3 +925,246 @@ lessons:
                 root.appendChild(status);
                 root.appendChild(go);
                 console.log(status.textContent);
+
+  - id: dynamic-lists-and-classes
+    revision: 1
+    title: Lists & Class Toggling
+    summary: Build lists dynamically and toggle CSS classes on interaction.
+    challenges:
+      - id: js-dom-101
+        revision: 1
+        language: javascript
+        title: Render List Items
+        instruction: Create a `ul` element with id `items` inside `#preview-root`, append three `li` elements with text `One`, `Two`, and `Three`, and `console.log` the number of `li` children inside `#items` (`ul.children.length`).
+        examples:
+          - label: Expected DOM & console output
+            output: '3'
+            explanation: Appends `<ul id="items"><li>One</li><li>Two</li><li>Three</li></ul>` to `#preview-root` and logs `3`.
+        starterCode: |
+          const labels = ["One", "Two", "Three"];
+          // Create ul#items, append <li> for each label, mount to #preview-root, log ul.children.length
+        skills: [javascript.dom_selection, javascript.loops, javascript.arrays]
+        references:
+          - title: "Creating List Containers (`ul`) and Items (`li`)"
+            summary: "`document.createElement(\"ul\")` and `document.createElement(\"li\")` build list containers and list items that can be nested with `ul.appendChild(li)`."
+            relevance: Creating one `li` per label and appending each to `ul#items` builds the three-item list before mounting `ul` into `#preview-root`.
+          - title: "Counting Child Elements with `.children.length`"
+            summary: "`element.children` returns a live `HTMLCollection` of child elements, whose `.length` reports how many element nodes were appended."
+            relevance: Logging `ul.children.length` confirms all three `<li>` nodes are inside `#items`.
+        level: 7
+        difficultyScore: 35
+        tags: [dom, createelement, lists]
+        guidance: supported
+        checks:
+          - type: outputEquals
+            value: "3"
+        hints:
+          - level: 1
+            message: >-
+              You need a `<ul id="items">` inside `#preview-root` containing three `<li>` elements
+              (`"One"`, `"Two"`, `"Three"`), then log how many child elements `ul` has.
+          - level: 2
+            message: >-
+              Select `#preview-root`, create `ul` with `id = "items"`, loop over `labels` creating an
+              `li` with `li.textContent = label` and calling `ul.appendChild(li)`, append `ul` to
+              `root`, and `console.log(ul.children.length)`.
+          - level: 3
+            message: |
+              Build `ul#items`, populate its `li` children in a loop, mount it, and log the child count:
+              ```js
+              const labels = ["One", "Two", "Three"];
+              const root = document.getElementById("preview-root");
+              const ul = document.createElement("ul");
+              ul.id = "items";
+              for (const label of labels) {
+                const li = document.createElement("___");
+                li.textContent = label;
+                ul.appendChild(li);
+              }
+              root.appendChild(ul);
+              console.log(ul.children.___);
+              ```
+          - level: 4
+            message: |
+              Iterating over `labels` creates three `<li>` elements, sets each item's `textContent`,
+              and appends them to `ul#items` before mounting `ul` into `#preview-root`. Logging
+              `ul.children.length` prints `3`.
+
+              ```js
+              const labels = ["One", "Two", "Three"];
+              const root = document.getElementById("preview-root");
+              const ul = document.createElement("ul");
+              ul.id = "items";
+              for (const label of labels) {
+                const li = document.createElement("li");
+                li.textContent = label;
+                ul.appendChild(li);
+              }
+              root.appendChild(ul);
+              console.log(ul.children.length);
+              ```
+        reward: {xp: 35}
+        requiresRun: true
+        runtime: *domRuntime
+        authoring:
+          referenceSolution: |
+            const labels = ["One", "Two", "Three"];
+            const root = document.getElementById("preview-root");
+            const ul = document.createElement("ul");
+            ul.id = "items";
+            for (const label of labels) {
+              const li = document.createElement("li");
+              li.textContent = label;
+              ul.appendChild(li);
+            }
+            root.appendChild(ul);
+            console.log(ul.children.length);
+          acceptedSolutions:
+            - name: forEach loop
+              source: |
+                const labels = ["One", "Two", "Three"];
+                const root = document.getElementById("preview-root");
+                const ul = document.createElement("ul");
+                ul.id = "items";
+                labels.forEach(function (label) {
+                  const li = document.createElement("li");
+                  li.textContent = label;
+                  ul.appendChild(li);
+                });
+                root.appendChild(ul);
+                console.log(document.getElementById("items").children.length);
+          rejectedSolutions:
+            - name: missing one item
+              source: |
+                const labels = ["One", "Two"];
+                const root = document.getElementById("preview-root");
+                const ul = document.createElement("ul");
+                ul.id = "items";
+                for (const label of labels) {
+                  const li = document.createElement("li");
+                  li.textContent = label;
+                  ul.appendChild(li);
+                }
+                root.appendChild(ul);
+                console.log(ul.children.length);
+
+      - id: js-dom-102
+        revision: 1
+        language: javascript
+        title: Toggle Class on Click
+        instruction: Create a `div` with id `card` and a `button` with id `toggle-btn` inside `#preview-root`. Clicking `#toggle-btn` should toggle the `"active"` class on `#card`. Call `btn.click()` once and `console.log` `card.classList.contains("active")`.
+        examples:
+          - label: Expected DOM & console output
+            input: btn.click()
+            output: 'true'
+            explanation: Toggles `"active"` onto `#card` on click and logs `true`.
+        starterCode: |
+          // Create #card and #toggle-btn in #preview-root, toggle "active" on click, click once, log result
+        skills: [javascript.dom_selection, javascript.dom_events]
+        references:
+          - title: "Toggling CSS Classes with `element.classList.toggle()`"
+            summary: "`element.classList.toggle(className)` adds the class if absent and removes it if already present."
+            relevance: Calling `card.classList.toggle("active")` inside the click handler switches `#card` between inactive and active states.
+          - title: "Checking Class Membership with `classList.contains()`"
+            summary: "`element.classList.contains(className)` returns `true` when the element currently has that class, and `false` otherwise."
+            relevance: Logging `card.classList.contains("active")` after `btn.click()` outputs `true`.
+        level: 7
+        difficultyScore: 40
+        tags: [dom, classlist, events]
+        guidance: supported
+        checks:
+          - type: outputEquals
+            value: "true"
+        hints:
+          - level: 1
+            message: >-
+              Create `#card` and `#toggle-btn` inside `#preview-root`, attach a `"click"` listener to
+              `#toggle-btn` that toggles `"active"` on `#card`, call `btn.click()` once, and log
+              `card.classList.contains("active")`.
+          - level: 2
+            message: >-
+              Use `card.classList.toggle("active")` inside `btn.addEventListener("click", ...)`. After
+              appending both elements to `root`, call `btn.click()` and `console.log(card.classList.contains("active"))`.
+          - level: 3
+            message: |
+              Wire the click listener to toggle `"active"` on `#card`, trigger a click, and log:
+              ```js
+              const root = document.getElementById("preview-root");
+              const card = document.createElement("div");
+              card.id = "card";
+              const btn = document.createElement("button");
+              btn.id = "toggle-btn";
+              btn.addEventListener("click", function () {
+                card.classList.___("active");
+              });
+              root.appendChild(card);
+              root.appendChild(btn);
+              btn.click();
+              console.log(card.classList.contains("active"));
+              ```
+          - level: 4
+            message: |
+              `card.classList.toggle("active")` adds `"active"` on the first click (since `#card` starts
+              without it), and `card.classList.contains("active")` returns `true`, which `console.log`
+              prints.
+
+              ```js
+              const root = document.getElementById("preview-root");
+              const card = document.createElement("div");
+              card.id = "card";
+              const btn = document.createElement("button");
+              btn.id = "toggle-btn";
+              btn.addEventListener("click", function () {
+                card.classList.toggle("active");
+              });
+              root.appendChild(card);
+              root.appendChild(btn);
+              btn.click();
+              console.log(card.classList.contains("active"));
+              ```
+        reward: {xp: 40}
+        requiresRun: true
+        runtime: *domRuntime
+        authoring:
+          referenceSolution: |
+            const root = document.getElementById("preview-root");
+            const card = document.createElement("div");
+            card.id = "card";
+            const btn = document.createElement("button");
+            btn.id = "toggle-btn";
+            btn.addEventListener("click", function () {
+              card.classList.toggle("active");
+            });
+            root.appendChild(card);
+            root.appendChild(btn);
+            btn.click();
+            console.log(card.classList.contains("active"));
+          acceptedSolutions:
+            - name: classList.add on click
+              source: |
+                const root = document.getElementById("preview-root");
+                const card = document.createElement("div");
+                card.id = "card";
+                const btn = document.createElement("button");
+                btn.id = "toggle-btn";
+                btn.onclick = function () {
+                  card.classList.toggle("active");
+                };
+                root.appendChild(card);
+                root.appendChild(btn);
+                btn.click();
+                console.log(card.classList.contains("active"));
+          rejectedSolutions:
+            - name: never clicks button
+              source: |
+                const root = document.getElementById("preview-root");
+                const card = document.createElement("div");
+                card.id = "card";
+                const btn = document.createElement("button");
+                btn.id = "toggle-btn";
+                btn.addEventListener("click", function () {
+                  card.classList.toggle("active");
+                });
+                root.appendChild(card);
+                root.appendChild(btn);
+                console.log(card.classList.contains("active"));

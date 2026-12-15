@@ -152,6 +152,296 @@ lessons:
                   ]);
                 }
 
+      - id: js-db-101
+        revision: 1
+        language: javascript
+        title: Index Records by ID
+        instruction: 'Complete `indexById(records)` so it returns a plain object mapping each record''s `id` to the record itself. Keep `demoIndex()` as written.'
+        examples:
+          - input: 'records = [{ id: 1, name: "Ada" }, { id: 2, name: "Lin" }]'
+            output: '{ "1": { id: 1, name: "Ada" }, "2": { id: 2, name: "Lin" } }'
+        starterCode: |
+          function indexById(records) {
+            // Map each record.id to the record object
+          }
+
+          function demoIndex() {
+            return indexById([
+              { id: 1, name: "Ada" },
+              { id: 2, name: "Lin" },
+            ]);
+          }
+        skills: [javascript.data_normalization, javascript.objects, javascript.arrays]
+        references:
+          - title: Primary-Key Indexing (`byId[record.id] = record`)
+            summary: Indexing an array of records into a dictionary keyed by unique ID enables O(1) lookups without scanning the entire array.
+            relevance: '`indexById` stores each `{ id, name }` object under its `record.id` key so callers can look up records directly by ID.'
+          - title: Dynamic Object Property Assignment
+            summary: Using bracket notation (`index[record.id] = record`) assigns a key evaluated from a variable or property rather than a literal key name.
+            relevance: 'Using `index[record.id]` avoids creating a literal `"record.id"` key.'
+        level: 12
+        difficultyScore: 35
+        tags: [data, normalization, indexing]
+        guidance: guided
+        checks:
+          - {type: functionExists, name: indexById}
+          - {type: functionExists, name: demoIndex}
+          - {type: functionReturns, name: demoIndex, args: [], value: {"1": { id: 1, name: "Ada" }, "2": { id: 2, name: "Lin" }}}
+        hints:
+          - level: 1
+            message: >-
+              Build `indexById(records)` to convert an array of `{ id, ... }` objects into a lookup
+              object keyed by each record's `id`. This pattern is the foundation of normalized state
+              and fast in-memory record lookups.
+          - level: 2
+            message: >-
+              Start with an empty object `const byId = {}` (or use `reduce`), loop over `records` with
+              `for...of`, assign `byId[record.id] = record`, and return `byId`.
+          - level: 3
+            message: |
+              Assign each record under its `id` key using bracket notation:
+              ```js
+              function indexById(records) {
+                const byId = {};
+                for (const record of records) {
+                  byId[___] = ___;
+                }
+                return byId;
+              }
+              ```
+          - level: 4
+            message: |
+              Iterating over `records` and assigning `byId[record.id] = record` builds a plain object
+              keyed by ID. In `demoIndex()`, this returns `{ "1": { id: 1, name: "Ada" }, "2": { id: 2,
+              name: "Lin" } }`.
+
+              ```js
+              function indexById(records) {
+                const byId = {};
+                for (const record of records) {
+                  byId[record.id] = record;
+                }
+                return byId;
+              }
+
+              function demoIndex() {
+                return indexById([
+                  { id: 1, name: "Ada" },
+                  { id: 2, name: "Lin" },
+                ]);
+              }
+              ```
+        reward: {xp: 35}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function indexById(records) {
+              const byId = {};
+              for (const record of records) {
+                byId[record.id] = record;
+              }
+              return byId;
+            }
+
+            function demoIndex() {
+              return indexById([
+                { id: 1, name: "Ada" },
+                { id: 2, name: "Lin" },
+              ]);
+            }
+          acceptedSolutions:
+            - name: reduce
+              source: |
+                function indexById(records) {
+                  return records.reduce((acc, record) => {
+                    acc[record.id] = record;
+                    return acc;
+                  }, {});
+                }
+
+                function demoIndex() {
+                  return indexById([
+                    { id: 1, name: "Ada" },
+                    { id: 2, name: "Lin" },
+                  ]);
+                }
+          rejectedSolutions:
+            - name: returns array
+              source: |
+                function indexById(records) {
+                  return records;
+                }
+
+                function demoIndex() {
+                  return indexById([
+                    { id: 1, name: "Ada" },
+                    { id: 2, name: "Lin" },
+                  ]);
+                }
+
+      - id: js-db-102
+        revision: 1
+        language: javascript
+        title: Group Rows by Key
+        instruction: 'Complete `groupBy(rows, key)` so it groups an array of row objects into an object where each property is a distinct `row[key]` value mapped to an array of matching rows. Keep `demoGroup()` as written.'
+        examples:
+          - input: 'rows = [{ dept: "eng", name: "Ada" }, { dept: "ops", name: "Lin" }, { dept: "eng", name: "Grace" }], key = "dept"'
+            output: '{ eng: [{ dept: "eng", name: "Ada" }, { dept: "eng", name: "Grace" }], ops: [{ dept: "ops", name: "Lin" }] }'
+        starterCode: |
+          function groupBy(rows, key) {
+            // Group rows into { [row[key]]: [...] }
+          }
+
+          function demoGroup() {
+            return groupBy(
+              [
+                { dept: "eng", name: "Ada" },
+                { dept: "ops", name: "Lin" },
+                { dept: "eng", name: "Grace" },
+              ],
+              "dept"
+            );
+          }
+        skills: [javascript.data_normalization, javascript.objects, javascript.arrays]
+        references:
+          - title: Lazy Bucket Initialization (`if (!groups[groupKey])`)
+            summary: Before pushing a row into a group bucket, initialize `groups[groupKey] = []` if that key has not been seen yet.
+            relevance: 'Initializing missing buckets prevents `TypeError: Cannot read properties of undefined (reading ''push'')` on the first `"eng"` or `"ops"` row.'
+          - title: Dynamic Key Lookup (`row[key]`)
+            summary: Reading `row[key]` accesses whichever property name was passed in `key` rather than hardcoding `"dept"`.
+            relevance: 'Using `row[key]` keeps `groupBy` reusable for any grouping column.'
+        level: 12
+        difficultyScore: 40
+        tags: [data, normalization, grouping]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: groupBy}
+          - {type: functionExists, name: demoGroup}
+          - {type: functionReturns, name: demoGroup, args: [], value: { eng: [{ dept: "eng", name: "Ada" }, { dept: "eng", name: "Grace" }], ops: [{ dept: "ops", name: "Lin" }] }}
+        hints:
+          - level: 1
+            message: >-
+              Implement `groupBy(rows, key)` to bucket rows into an object keyed by `row[key]`, where
+              each value is an array of all rows sharing that key value.
+          - level: 2
+            message: >-
+              Create `const groups = {}` and loop over `rows`. For each `row`, compute `const k =
+              row[key]`, initialize `if (!groups[k]) groups[k] = []`, and then call `groups[k].push(row)`.
+          - level: 3
+            message: |
+              Initialize each bucket array on first sight before pushing the row:
+              ```js
+              function groupBy(rows, key) {
+                const groups = {};
+                for (const row of rows) {
+                  const k = row[key];
+                  if (!groups[k]) groups[k] = [];
+                  groups[k].push(___);
+                }
+                return groups;
+              }
+              ```
+          - level: 4
+            message: |
+              Checking `if (!groups[k])` ensures each distinct `row[key]` starts with an empty array
+              before `groups[k].push(row)` appends the record. In `demoGroup()`, `"eng"` collects Ada
+              and Grace while `"ops"` collects Lin.
+
+              ```js
+              function groupBy(rows, key) {
+                const groups = {};
+                for (const row of rows) {
+                  const k = row[key];
+                  if (!groups[k]) {
+                    groups[k] = [];
+                  }
+                  groups[k].push(row);
+                }
+                return groups;
+              }
+
+              function demoGroup() {
+                return groupBy(
+                  [
+                    { dept: "eng", name: "Ada" },
+                    { dept: "ops", name: "Lin" },
+                    { dept: "eng", name: "Grace" },
+                  ],
+                  "dept"
+                );
+              }
+              ```
+        reward: {xp: 40}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function groupBy(rows, key) {
+              const groups = {};
+              for (const row of rows) {
+                const k = row[key];
+                if (!groups[k]) {
+                  groups[k] = [];
+                }
+                groups[k].push(row);
+              }
+              return groups;
+            }
+
+            function demoGroup() {
+              return groupBy(
+                [
+                  { dept: "eng", name: "Ada" },
+                  { dept: "ops", name: "Lin" },
+                  { dept: "eng", name: "Grace" },
+                ],
+                "dept"
+              );
+            }
+          acceptedSolutions:
+            - name: nullish assignment
+              source: |
+                function groupBy(rows, key) {
+                  return rows.reduce((groups, row) => {
+                    const k = row[key];
+                    (groups[k] ??= []).push(row);
+                    return groups;
+                  }, {});
+                }
+
+                function demoGroup() {
+                  return groupBy(
+                    [
+                      { dept: "eng", name: "Ada" },
+                      { dept: "ops", name: "Lin" },
+                      { dept: "eng", name: "Grace" },
+                    ],
+                    "dept"
+                  );
+                }
+          rejectedSolutions:
+            - name: overwrites instead of array
+              source: |
+                function groupBy(rows, key) {
+                  const groups = {};
+                  for (const row of rows) {
+                    groups[row[key]] = row;
+                  }
+                  return groups;
+                }
+
+                function demoGroup() {
+                  return groupBy(
+                    [
+                      { dept: "eng", name: "Ada" },
+                      { dept: "ops", name: "Lin" },
+                      { dept: "eng", name: "Grace" },
+                    ],
+                    "dept"
+                  );
+                }
+
   - id: key-value
     revision: 1
     title: Key-Value Stores
@@ -289,6 +579,182 @@ lessons:
                   const kv = createKv();
                   kv.set("a", 1);
                   return [kv.get("a"), kv.get("missing")];
+                }
+
+      - id: js-db-103
+        revision: 1
+        language: javascript
+        title: KV Store Delete and Count
+        instruction: 'Complete `createKvStore()` so it returns `{ set(key, value), get(key), remove(key), count() }` backed by an internal `Map`. `get(key)` returns `null` when missing, `remove(key)` deletes the key and returns `true`/`false`, and `count()` returns the number of stored entries. Keep `demoKvStore()` as written.'
+        examples:
+          - input: 'store.set("x", 10); store.set("y", 20); store.remove("x")'
+            output: '[true, false, null, 20, 1]'
+        starterCode: |
+          function createKvStore() {
+            // Internal Map with set, get, remove, count
+          }
+
+          function demoKvStore() {
+            const store = createKvStore();
+            store.set("x", 10);
+            store.set("y", 20);
+            return [
+              store.remove("x"),
+              store.remove("missing"),
+              store.get("x"),
+              store.get("y"),
+              store.count(),
+            ];
+          }
+        skills: [javascript.key_value_stores, javascript.maps, javascript.functions]
+        references:
+          - title: '`Map.prototype.delete()` Return Value'
+            summary: '`store.delete(key)` removes the entry if present and returns `true`, or returns `false` if the key was not in the `Map`.'
+            relevance: '`remove(key)` can return `store.delete(key)` directly to report whether a key was actually deleted.'
+          - title: '`Map.prototype.size` Property'
+            summary: '`store.size` tracks the current number of key-value pairs in O(1) time without iterating.'
+            relevance: '`count()` returns `store.size`, which drops from `2` to `1` after removing `"x"` in `demoKvStore()`.'
+        level: 12
+        difficultyScore: 40
+        tags: [data, key-value, map]
+        guidance: guided
+        checks:
+          - {type: functionExists, name: createKvStore}
+          - {type: functionExists, name: demoKvStore}
+          - {type: functionReturns, name: demoKvStore, args: [], value: [true, false, null, 20, 1]}
+        hints:
+          - level: 1
+            message: >-
+              Extend the `Map`-backed key-value store pattern with `remove(key)` and `count()` alongside
+              `set(key, value)` and `get(key)`.
+          - level: 2
+            message: >-
+              Keep `const store = new Map()` in a closure. Use `store.set(key, value)`, `store.has(key) ?
+              store.get(key) : null`, `store.delete(key)` for `remove`, and `store.size` for `count()`.
+          - level: 3
+            message: |
+              Expose all four methods around a private `Map`:
+              ```js
+              function createKvStore() {
+                const store = new Map();
+                return {
+                  set(key, value) { store.set(key, value); },
+                  get(key) { return store.has(key) ? store.get(key) : null; },
+                  remove(key) { return store.___(key); },
+                  count() { return store.___; },
+                };
+              }
+              ```
+          - level: 4
+            message: |
+              `store.delete(key)` both deletes the entry and returns `true` if `"x"` existed or `false`
+              for `"missing"`. After deleting `"x"`, `get("x")` returns `null`, `get("y")` returns `20`,
+              and `store.size` returns `1`.
+
+              ```js
+              function createKvStore() {
+                const store = new Map();
+                return {
+                  set(key, value) { store.set(key, value); },
+                  get(key) { return store.has(key) ? store.get(key) : null; },
+                  remove(key) { return store.delete(key); },
+                  count() { return store.size; },
+                };
+              }
+
+              function demoKvStore() {
+                const store = createKvStore();
+                store.set("x", 10);
+                store.set("y", 20);
+                return [
+                  store.remove("x"),
+                  store.remove("missing"),
+                  store.get("x"),
+                  store.get("y"),
+                  store.count(),
+                ];
+              }
+              ```
+        reward: {xp: 40}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function createKvStore() {
+              const store = new Map();
+              return {
+                set(key, value) { store.set(key, value); },
+                get(key) { return store.has(key) ? store.get(key) : null; },
+                remove(key) { return store.delete(key); },
+                count() { return store.size; },
+              };
+            }
+
+            function demoKvStore() {
+              const store = createKvStore();
+              store.set("x", 10);
+              store.set("y", 20);
+              return [
+                store.remove("x"),
+                store.remove("missing"),
+                store.get("x"),
+                store.get("y"),
+                store.count(),
+              ];
+            }
+          acceptedSolutions:
+            - name: explicit has check on delete
+              source: |
+                function createKvStore() {
+                  const store = new Map();
+                  return {
+                    set: (key, value) => { store.set(key, value); },
+                    get: (key) => (store.has(key) ? store.get(key) : null),
+                    remove: (key) => {
+                      if (!store.has(key)) return false;
+                      store.delete(key);
+                      return true;
+                    },
+                    count: () => store.size,
+                  };
+                }
+
+                function demoKvStore() {
+                  const store = createKvStore();
+                  store.set("x", 10);
+                  store.set("y", 20);
+                  return [
+                    store.remove("x"),
+                    store.remove("missing"),
+                    store.get("x"),
+                    store.get("y"),
+                    store.count(),
+                  ];
+                }
+          rejectedSolutions:
+            - name: count returns 0
+              source: |
+                function createKvStore() {
+                  const store = new Map();
+                  return {
+                    set(key, value) { store.set(key, value); },
+                    get(key) { return store.has(key) ? store.get(key) : null; },
+                    remove(key) { return store.delete(key); },
+                    count() { return 0; },
+                  };
+                }
+
+                function demoKvStore() {
+                  const store = createKvStore();
+                  store.set("x", 10);
+                  store.set("y", 20);
+                  return [
+                    store.remove("x"),
+                    store.remove("missing"),
+                    store.get("x"),
+                    store.get("y"),
+                    store.count(),
+                  ];
                 }
 
   - id: select-where
@@ -430,6 +896,278 @@ lessons:
                     { name: "Grace", role: "admin" },
                   ];
                   return selectWhere(rows, "role", "admin");
+                }
+
+      - id: js-db-104
+        revision: 1
+        language: javascript
+        title: Project Columns (SELECT)
+        instruction: 'Complete `selectColumns(rows, keys)` so it returns a new array where each row object only contains the properties listed in `keys`. Keep `demoColumns()` as written.'
+        examples:
+          - input: 'rows = [{ id: 1, name: "Ada", secret: "x" }], keys = ["id", "name"]'
+            output: '[{ id: 1, name: "Ada" }]'
+        starterCode: |
+          function selectColumns(rows, keys) {
+            // Return projected objects with only the requested keys
+          }
+
+          function demoColumns() {
+            const rows = [
+              { id: 1, name: "Ada", secret: "x" },
+              { id: 2, name: "Lin", secret: "y" },
+            ];
+            return selectColumns(rows, ["id", "name"]);
+          }
+        skills: [javascript.sql_select_basics, javascript.arrays, javascript.objects]
+        references:
+          - title: Column Projection (`SELECT col1, col2`)
+            summary: Selecting a subset of fields from each row creates leaner objects and strips sensitive or unneeded columns.
+            relevance: 'In `demoColumns()`, `selectColumns` keeps `"id"` and `"name"` while dropping `"secret"`.'
+          - title: Building Projected Objects with `for...of`
+            summary: Iterating over `keys` for each row and copying `projected[key] = row[key]` works for any list of column names.
+            relevance: 'Dynamic key copying avoids hardcoding `id` and `name`.'
+        level: 12
+        difficultyScore: 35
+        tags: [data, select, projection]
+        guidance: guided
+        checks:
+          - {type: functionExists, name: selectColumns}
+          - {type: functionExists, name: demoColumns}
+          - {type: functionReturns, name: demoColumns, args: [], value: [{ id: 1, name: "Ada" }, { id: 2, name: "Lin" }]}
+        hints:
+          - level: 1
+            message: >-
+              `selectColumns(rows, keys)` models SQL column projection: each output row should only
+              include the properties named in `keys`, omitting extra fields like `secret`.
+          - level: 2
+            message: >-
+              Map over `rows` (or push into a results array). For each `row`, create `const projected =
+              {}`, loop over `const key of keys`, set `projected[key] = row[key]`, and return `projected`.
+          - level: 3
+            message: |
+              Build a new object per row containing only the keys in `keys`:
+              ```js
+              function selectColumns(rows, keys) {
+                return rows.map((row) => {
+                  const projected = {};
+                  for (const key of keys) {
+                    projected[key] = ___;
+                  }
+                  return projected;
+                });
+              }
+              ```
+          - level: 4
+            message: |
+              Copying only `keys` into a fresh `projected` object strips `"secret"` without mutating
+              the original `rows` array. `demoColumns()` returns `[{ id: 1, name: "Ada" }, { id: 2,
+              name: "Lin" }]`.
+
+              ```js
+              function selectColumns(rows, keys) {
+                return rows.map((row) => {
+                  const projected = {};
+                  for (const key of keys) {
+                    projected[key] = row[key];
+                  }
+                  return projected;
+                });
+              }
+
+              function demoColumns() {
+                const rows = [
+                  { id: 1, name: "Ada", secret: "x" },
+                  { id: 2, name: "Lin", secret: "y" },
+                ];
+                return selectColumns(rows, ["id", "name"]);
+              }
+              ```
+        reward: {xp: 35}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function selectColumns(rows, keys) {
+              return rows.map((row) => {
+                const projected = {};
+                for (const key of keys) {
+                  projected[key] = row[key];
+                }
+                return projected;
+              });
+            }
+
+            function demoColumns() {
+              const rows = [
+                { id: 1, name: "Ada", secret: "x" },
+                { id: 2, name: "Lin", secret: "y" },
+              ];
+              return selectColumns(rows, ["id", "name"]);
+            }
+          acceptedSolutions:
+            - name: fromEntries
+              source: |
+                function selectColumns(rows, keys) {
+                  return rows.map((row) =>
+                    Object.fromEntries(keys.map((key) => [key, row[key]]))
+                  );
+                }
+
+                function demoColumns() {
+                  const rows = [
+                    { id: 1, name: "Ada", secret: "x" },
+                    { id: 2, name: "Lin", secret: "y" },
+                  ];
+                  return selectColumns(rows, ["id", "name"]);
+                }
+          rejectedSolutions:
+            - name: returns full rows
+              source: |
+                function selectColumns(rows, keys) {
+                  return rows;
+                }
+
+                function demoColumns() {
+                  const rows = [
+                    { id: 1, name: "Ada", secret: "x" },
+                    { id: 2, name: "Lin", secret: "y" },
+                  ];
+                  return selectColumns(rows, ["id", "name"]);
+                }
+
+      - id: js-db-105
+        revision: 1
+        language: javascript
+        title: Summarize by Category
+        instruction: 'Complete `summarizeByCategory(rows)` so it sums `row.amount` for each `row.category` and returns an object `{ [category]: total }`. Keep `demoSummary()` as written.'
+        examples:
+          - input: 'rows = [{ category: "food", amount: 12 }, { category: "books", amount: 20 }, { category: "food", amount: 8 }]'
+            output: '{ food: 20, books: 20 }'
+        starterCode: |
+          function summarizeByCategory(rows) {
+            // Sum amounts per category
+          }
+
+          function demoSummary() {
+            return summarizeByCategory([
+              { category: "food", amount: 12 },
+              { category: "books", amount: 20 },
+              { category: "food", amount: 8 },
+            ]);
+          }
+        skills: [javascript.sql_select_basics, javascript.objects, javascript.arrays]
+        references:
+          - title: Grouped Aggregation (`GROUP BY category`, `SUM(amount)`)
+            summary: Accumulating numeric totals per group key turns raw transaction rows into a compact summary map.
+            relevance: '`summarizeByCategory` adds `12 + 8` under `"food"` and keeps `20` under `"books"`.'
+          - title: Defaulting Missing Totals to `0`
+            summary: Using `(totals[row.category] || 0) + row.amount` initializes unseen categories cleanly before adding.
+            relevance: 'Without defaulting to `0`, adding to `undefined` produces `NaN`.'
+        level: 12
+        difficultyScore: 40
+        tags: [data, aggregation, sum]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: summarizeByCategory}
+          - {type: functionExists, name: demoSummary}
+          - {type: functionReturns, name: demoSummary, args: [], value: { food: 20, books: 20 }}
+        hints:
+          - level: 1
+            message: >-
+              Implement `summarizeByCategory(rows)` to compute the total `amount` for each `category`,
+              returning an object mapping category names to their summed totals.
+          - level: 2
+            message: >-
+              Initialize `const totals = {}`, iterate over `rows`, and update `totals[row.category] =
+              (totals[row.category] || 0) + row.amount`.
+          - level: 3
+            message: |
+              Accumulate each row's `amount` into `totals[row.category]` with a `0` fallback:
+              ```js
+              function summarizeByCategory(rows) {
+                const totals = {};
+                for (const row of rows) {
+                  totals[row.category] = (totals[row.category] || 0) + ___;
+                }
+                return totals;
+              }
+              ```
+          - level: 4
+            message: |
+              Defaulting unseen categories to `0` avoids `undefined + amount` (`NaN`), so `"food"`
+              accumulates `12 + 8 = 20` and `"books"` accumulates `20`.
+
+              ```js
+              function summarizeByCategory(rows) {
+                const totals = {};
+                for (const row of rows) {
+                  totals[row.category] = (totals[row.category] || 0) + row.amount;
+                }
+                return totals;
+              }
+
+              function demoSummary() {
+                return summarizeByCategory([
+                  { category: "food", amount: 12 },
+                  { category: "books", amount: 20 },
+                  { category: "food", amount: 8 },
+                ]);
+              }
+              ```
+        reward: {xp: 40}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function summarizeByCategory(rows) {
+              const totals = {};
+              for (const row of rows) {
+                totals[row.category] = (totals[row.category] || 0) + row.amount;
+              }
+              return totals;
+            }
+
+            function demoSummary() {
+              return summarizeByCategory([
+                { category: "food", amount: 12 },
+                { category: "books", amount: 20 },
+                { category: "food", amount: 8 },
+              ]);
+            }
+          acceptedSolutions:
+            - name: reduce
+              source: |
+                function summarizeByCategory(rows) {
+                  return rows.reduce((acc, row) => {
+                    acc[row.category] = (acc[row.category] ?? 0) + row.amount;
+                    return acc;
+                  }, {});
+                }
+
+                function demoSummary() {
+                  return summarizeByCategory([
+                    { category: "food", amount: 12 },
+                    { category: "books", amount: 20 },
+                    { category: "food", amount: 8 },
+                  ]);
+                }
+          rejectedSolutions:
+            - name: overwrites instead of summing
+              source: |
+                function summarizeByCategory(rows) {
+                  const totals = {};
+                  for (const row of rows) {
+                    totals[row.category] = row.amount;
+                  }
+                  return totals;
+                }
+
+                function demoSummary() {
+                  return summarizeByCategory([
+                    { category: "food", amount: 12 },
+                    { category: "books", amount: 20 },
+                    { category: "food", amount: 8 },
+                  ]);
                 }
 
   - id: joins
@@ -597,5 +1335,143 @@ lessons:
                   return joinById(
                     [{ id: 1, name: "Ada" }, { id: 2, name: "Lin" }],
                     [{ id: 1, name: "admin" }, { id: 3, name: "guest" }],
+                  );
+                }
+
+      - id: js-db-106
+        revision: 1
+        language: javascript
+        title: Left Join with Default Role
+        instruction: 'Complete `leftJoinById(left, right)` to return one `{ id, name, role }` object for every row in `left`. Match each `left` row to a `right` row by `id`, and use `"none"` when no `right` row matches. Keep `demoLeftJoin()` as written.'
+        examples:
+          - input: 'left = [{ id: 1, name: "Ada" }, { id: 2, name: "Lin" }], right = [{ id: 1, role: "admin" }]'
+            output: '[{ id: 1, name: "Ada", role: "admin" }, { id: 2, name: "Lin", role: "none" }]'
+        starterCode: |
+          function leftJoinById(left, right) {
+            // Left join on id with "none" fallback for role
+          }
+
+          function demoLeftJoin() {
+            return leftJoinById(
+              [{ id: 1, name: "Ada" }, { id: 2, name: "Lin" }],
+              [{ id: 1, role: "admin" }]
+            );
+          }
+        skills: [javascript.data_joins, javascript.arrays, javascript.objects]
+        references:
+          - title: Left Outer Join Semantics
+            summary: A left join keeps every record from the left collection and supplies a fallback value when the right collection has no matching key.
+            relevance: 'In `demoLeftJoin()`, `{ id: 2, name: "Lin" }` has no matching `right` row, so it still appears with `role: "none"`.'
+          - title: Indexing the Right Table with `Map`
+            summary: Building `new Map(right.map(r => [r.id, r]))` lets each left row look up its partner in O(1) time.
+            relevance: 'Using `byId.get(l.id)` returns either the matching `{ id, role }` object or `undefined`.'
+        level: 12
+        difficultyScore: 45
+        tags: [data, joins, left-join]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: leftJoinById}
+          - {type: functionExists, name: demoLeftJoin}
+          - {type: functionReturns, name: demoLeftJoin, args: [], value: [{ id: 1, name: "Ada", role: "admin" }, { id: 2, name: "Lin", role: "none" }]}
+        hints:
+          - level: 1
+            message: >-
+              Unlike an inner join, `leftJoinById(left, right)` must emit one row for every item in
+              `left`, using `"none"` for `role` when `right` has no matching `id`.
+          - level: 2
+            message: >-
+              Index `right` by `id` (or search `right` with `.find(r => r.id === l.id)`). Map each `l`
+              in `left` to `{ id: l.id, name: l.name, role: match ? match.role : "none" }`.
+          - level: 3
+            message: |
+              Keep every left row and fall back to `"none"` when `match` is missing:
+              ```js
+              function leftJoinById(left, right) {
+                const byId = new Map(right.map((r) => [r.id, r]));
+                return left.map((l) => {
+                  const match = byId.get(l.id);
+                  return { id: l.id, name: l.name, role: match ? ___ : "none" };
+                });
+              }
+              ```
+          - level: 4
+            message: |
+              Indexing `right` into a `Map` gives fast O(1) lookups per left row, and `match ?
+              match.role : "none"` preserves unmatched left rows like `{ id: 2, name: "Lin" }` with the
+              default `"none"` role.
+
+              ```js
+              function leftJoinById(left, right) {
+                const byId = new Map(right.map((r) => [r.id, r]));
+                return left.map((l) => {
+                  const match = byId.get(l.id);
+                  return {
+                    id: l.id,
+                    name: l.name,
+                    role: match ? match.role : "none",
+                  };
+                });
+              }
+
+              function demoLeftJoin() {
+                return leftJoinById(
+                  [{ id: 1, name: "Ada" }, { id: 2, name: "Lin" }],
+                  [{ id: 1, role: "admin" }]
+                );
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function leftJoinById(left, right) {
+              const byId = new Map(right.map((r) => [r.id, r]));
+              return left.map((l) => {
+                const match = byId.get(l.id);
+                return {
+                  id: l.id,
+                  name: l.name,
+                  role: match ? match.role : "none",
+                };
+              });
+            }
+
+            function demoLeftJoin() {
+              return leftJoinById(
+                [{ id: 1, name: "Ada" }, { id: 2, name: "Lin" }],
+                [{ id: 1, role: "admin" }]
+              );
+            }
+          acceptedSolutions:
+            - name: find per row
+              source: |
+                function leftJoinById(left, right) {
+                  return left.map((l) => {
+                    const match = right.find((r) => r.id === l.id);
+                    return { id: l.id, name: l.name, role: match ? match.role : "none" };
+                  });
+                }
+
+                function demoLeftJoin() {
+                  return leftJoinById(
+                    [{ id: 1, name: "Ada" }, { id: 2, name: "Lin" }],
+                    [{ id: 1, role: "admin" }]
+                  );
+                }
+          rejectedSolutions:
+            - name: inner join drops unmatched
+              source: |
+                function leftJoinById(left, right) {
+                  const byId = new Map(right.map((r) => [r.id, r]));
+                  return left
+                    .filter((l) => byId.has(l.id))
+                    .map((l) => ({ id: l.id, name: l.name, role: byId.get(l.id).role }));
+                }
+
+                function demoLeftJoin() {
+                  return leftJoinById(
+                    [{ id: 1, name: "Ada" }, { id: 2, name: "Lin" }],
+                    [{ id: 1, role: "admin" }]
                   );
                 }

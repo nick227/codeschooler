@@ -966,3 +966,92 @@ lessons:
                 function seatLabel(row) {
                   return "Seat" + row;
                 }
+
+      - id: js-vars-fn-101
+        revision: 1
+        language: javascript
+        title: Apply Capped Discount
+        instruction: 'Complete `applyDiscount(price, discount)` so it returns `price - discount`, clamped so it never drops below `0` and ignores non-positive discounts (`discount <= 0` returns `price`).'
+        examples:
+          - input: 'price = 50, discount = 12'
+            output: '38'
+          - input: 'price = 20, discount = 30'
+            output: '0'
+          - input: 'price = 50, discount = -5'
+            output: '50'
+        starterCode: |
+          function applyDiscount(price, discount) {
+            // Return discounted price, clamped at 0
+          }
+        skills: [javascript.functions, javascript.conditionals, javascript.arithmetic]
+        references:
+          - title: 'Guard Clauses for Invalid Discounts (`discount <= 0`)'
+            summary: 'Checking edge cases with an early `return` prevents negative discounts from increasing the price.'
+            relevance: 'When `discount <= 0`, returning `price` immediately guarantees `-5` does not turn `50` into `55`.'
+          - title: 'Lower-Bound Clamping (`Math.max(0, ...)`)'
+            summary: '`Math.max(0, value)` ensures a calculation never drops below zero.'
+            relevance: 'When `discount` (`30`) exceeds `price` (`20`), clamping returns `0` instead of `-10`.'
+        level: 4
+        difficultyScore: 25
+        tags: [functions, conditionals, guard-clauses]
+        guidance: independent
+        checks:
+          - {type: functionExists, name: applyDiscount}
+          - {type: functionReturns, name: applyDiscount, args: [50, 12], value: 38}
+          - {type: functionReturns, name: applyDiscount, args: [20, 30], value: 0}
+          - {type: functionReturns, name: applyDiscount, args: [50, -5], value: 50}
+        hints:
+          - level: 1
+            message: >-
+              `applyDiscount(price, discount)` must handle two edge cases: a non-positive discount
+              (`<= 0`) leaves `price` unchanged, and a discount larger than `price` clamps the total at
+              `0`.
+          - level: 2
+            message: >-
+              Start with `if (discount <= 0) return price;`. Then return `Math.max(0, price - discount)`
+              (or check `if (discount >= price) return 0;`).
+          - level: 3
+            message: |
+              Guard against non-positive discounts first, then clamp the subtraction at `0`:
+
+              ```js
+              function applyDiscount(price, discount) {
+                if (discount <= 0) return price;
+                return Math.max(0, ___ - ___);
+              }
+              ```
+          - level: 4
+            message: |
+              Returning `price` early when `discount <= 0` prevents negative discounts from inflating
+              the price, and `Math.max(0, price - discount)` prevents negative totals when the discount
+              exceeds `price`.
+
+              ```js
+              function applyDiscount(price, discount) {
+                if (discount <= 0) return price;
+                return Math.max(0, price - discount);
+              }
+              ```
+        reward: {xp: 25}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function applyDiscount(price, discount) {
+              if (discount <= 0) return price;
+              return Math.max(0, price - discount);
+            }
+          acceptedSolutions:
+            - name: explicit if branches
+              source: |
+                function applyDiscount(price, discount) {
+                  if (discount <= 0) return price;
+                  if (discount >= price) return 0;
+                  return price - discount;
+                }
+          rejectedSolutions:
+            - name: unclamped subtraction
+              source: |
+                function applyDiscount(price, discount) {
+                  return price - discount;
+                }

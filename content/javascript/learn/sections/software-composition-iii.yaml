@@ -165,6 +165,161 @@ lessons:
                   return checkout.total([{ price: 10 }, { price: 30 }]);
                 }
 
+      - id: js-comp3-101
+        revision: 1
+        language: javascript
+        title: Injected Transport Notifier
+        instruction: Complete `createNotifier(transport)` so `notify(user, message)` formats `"[to:" + user + "] " + message`, passes that formatted text to `transport.send(text)`, and returns the formatted string. Keep `demoNotifier()` as written.
+        examples:
+          - label: Example
+            input: |
+              const sent = [];
+              const notifier = createNotifier({ send(msg) { sent.push(msg); } });
+              const out = notifier.notify("ada", "welcome");
+              [out, sent]
+            output: '["[to:ada] welcome", ["[to:ada] welcome"]]'
+        starterCode: |
+          function createNotifier(transport) {
+            // Return { notify(user, message) } using transport.send
+          }
+
+          function demoNotifier() {
+            const sent = [];
+            const notifier = createNotifier({
+              send(text) { sent.push(text); },
+            });
+            const out = notifier.notify("ada", "welcome");
+            return [out, sent];
+          }
+        skills: [javascript.dependency_direction, javascript.functions, javascript.objects]
+        references:
+          - title: Injected Collaborator Transport
+            summary: Accepting a `transport` dependency with a `send(text)` method lets notification formatting stay decoupled from email, SMS, or test-double delivery.
+            relevance: '`createNotifier(transport)` delegates delivery to `transport.send(text)` rather than writing to a global array.'
+          - title: 'Consistent Format-Send-Return Sequence'
+            summary: Formatting the message once, passing it to `transport.send(text)`, and returning `text` keeps callers and transports aligned.
+            relevance: '`demoNotifier()` verifies both the returned string and the `sent` array equal `"[to:ada] welcome"`.'
+        level: 12
+        difficultyScore: 40
+        tags: [composition, dependency-injection]
+        guidance: guided
+        checks:
+          - {type: functionExists, name: createNotifier}
+          - {type: functionExists, name: demoNotifier}
+          - {type: functionReturns, name: demoNotifier, args: [], value: ["[to:ada] welcome", ["[to:ada] welcome"]]}
+        hints:
+          - level: 1
+            message: >-
+              Implement `createNotifier(transport)` so `notify(user, message)` builds `"[to:" + user +
+              "] " + message`, sends it via `transport.send(text)`, and returns `text`.
+          - level: 2
+            message: >-
+              Return `{ notify(user, message) { ... } }`. Inside `notify`, construct `const text =
+              "[to:" + user + "] " + message`, call `transport.send(text)`, and `return text`.
+          - level: 3
+            message: |
+              Format the message, send it through the injected `transport`, and return it:
+              ```js
+              function createNotifier(transport) {
+                return {
+                  notify(user, message) {
+                    const text = "[to:" + ___ + "] " + ___;
+                    transport.send(___);
+                    return text;
+                  },
+                };
+              }
+              ```
+          - level: 4
+            message: |
+              Building `text` once and passing it to `transport.send(text)` decouples formatting from
+              delivery, so `demoNotifier()` can capture `sent` with an in-memory stub and receive
+              `["[to:ada] welcome", ["[to:ada] welcome"]]`.
+
+              ```js
+              function createNotifier(transport) {
+                return {
+                  notify(user, message) {
+                    const text = "[to:" + user + "] " + message;
+                    transport.send(text);
+                    return text;
+                  },
+                };
+              }
+
+              function demoNotifier() {
+                const sent = [];
+                const notifier = createNotifier({
+                  send(text) { sent.push(text); },
+                });
+                const out = notifier.notify("ada", "welcome");
+                return [out, sent];
+              }
+              ```
+        reward: {xp: 40}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function createNotifier(transport) {
+              return {
+                notify(user, message) {
+                  const text = "[to:" + user + "] " + message;
+                  transport.send(text);
+                  return text;
+                },
+              };
+            }
+
+            function demoNotifier() {
+              const sent = [];
+              const notifier = createNotifier({
+                send(text) { sent.push(text); },
+              });
+              const out = notifier.notify("ada", "welcome");
+              return [out, sent];
+            }
+          acceptedSolutions:
+            - name: template literal
+              source: |
+                function createNotifier(transport) {
+                  return {
+                    notify(user, message) {
+                      const text = `[to:${user}] ${message}`;
+                      transport.send(text);
+                      return text;
+                    },
+                  };
+                }
+
+                function demoNotifier() {
+                  const sent = [];
+                  const notifier = createNotifier({
+                    send(text) { sent.push(text); },
+                  });
+                  const out = notifier.notify("ada", "welcome");
+                  return [out, sent];
+                }
+          rejectedSolutions:
+            - name: skips transport send
+              source: |
+                function createNotifier(transport) {
+                  return {
+                    notify(user, message) {
+                      return "[to:" + user + "] " + message;
+                    },
+                  };
+                }
+
+                function demoNotifier() {
+                  const sent = [];
+                  const notifier = createNotifier({
+                    send(text) { sent.push(text); },
+                  });
+                  const out = notifier.notify("ada", "welcome");
+                  return [out, sent];
+                }
+
   - id: declarative-architecture
     revision: 1
     title: Declarative Architecture
@@ -331,6 +486,137 @@ lessons:
                   );
                 }
 
+      - id: js-comp3-102
+        revision: 1
+        language: javascript
+        title: Declarative Route Matcher
+        instruction: Complete `matchRoute(routes, path)` given an array of `{ path, handler }` descriptors and a `path` string. Find the first route whose `route.path === path` and return `route.handler(path)`, or `null` if no route matches. Keep `demoRoutes()` as written.
+        examples:
+          - label: Example
+            input: |
+              routes = [{ path: "/home", handler: (p) => "page:" + p }]
+              [matchRoute(routes, "/home"), matchRoute(routes, "/404")]
+            output: '["page:/home", null]'
+        starterCode: |
+          function matchRoute(routes, path) {
+            // Find matching { path, handler } and invoke handler(path) or return null
+          }
+
+          function demoRoutes() {
+            const routes = [
+              { path: "/home", handler: (p) => "page:" + p },
+              { path: "/about", handler: (p) => "info:" + p },
+            ];
+            return [matchRoute(routes, "/about"), matchRoute(routes, "/missing")];
+          }
+        skills: [javascript.declarative_architecture, javascript.arrays, javascript.functions]
+        references:
+          - title: 'Declarative Route Table (`Array.prototype.find`)'
+            summary: Storing `{ path, handler }` entries in a data array lets `matchRoute` locate and invoke the matching handler without hardcoded `switch` branches.
+            relevance: '`routes.find((r) => r.path === path)` locates the `{ path: "/about", handler }` entry cleanly.'
+          - title: 'Explicit Unmatched Sentinel (`null`)'
+            summary: Returning `null` when `find` yields `undefined` gives callers a predictable fallback instead of throwing on `undefined.handler`.
+            relevance: '`demoRoutes()` tests `matchRoute(routes, "/missing")` and expects `null`.'
+        level: 12
+        difficultyScore: 40
+        tags: [composition, declarative, routing]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: matchRoute}
+          - {type: functionExists, name: demoRoutes}
+          - {type: functionReturns, name: demoRoutes, args: [], value: ["info:/about", null]}
+        hints:
+          - level: 1
+            message: >-
+              Implement `matchRoute(routes, path)` to search `routes` for `{ path, handler }` matching
+              `path`, calling `route.handler(path)` if found or returning `null` otherwise.
+          - level: 2
+            message: >-
+              Use `const route = routes.find((r) => r.path === path)`. If `!route`, return `null`;
+              otherwise return `route.handler(path)`.
+          - level: 3
+            message: |
+              Locate the matching route descriptor and guard the missing case:
+              ```js
+              function matchRoute(routes, path) {
+                const route = routes.find((r) => r.path === ___);
+                if (!route) return ___;
+                return route.handler(___);
+              }
+              ```
+          - level: 4
+            message: |
+              `routes.find(...)` scans the declarative route list in order and returns the first match,
+              while `if (!route) return null` safely handles unknown paths like `"/missing"`.
+              `demoRoutes()` returns `["info:/about", null]`.
+
+              ```js
+              function matchRoute(routes, path) {
+                const route = routes.find((r) => r.path === path);
+                if (!route) return null;
+                return route.handler(path);
+              }
+
+              function demoRoutes() {
+                const routes = [
+                  { path: "/home", handler: (p) => "page:" + p },
+                  { path: "/about", handler: (p) => "info:" + p },
+                ];
+                return [matchRoute(routes, "/about"), matchRoute(routes, "/missing")];
+              }
+              ```
+        reward: {xp: 40}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function matchRoute(routes, path) {
+              const route = routes.find((r) => r.path === path);
+              if (!route) return null;
+              return route.handler(path);
+            }
+
+            function demoRoutes() {
+              const routes = [
+                { path: "/home", handler: (p) => "page:" + p },
+                { path: "/about", handler: (p) => "info:" + p },
+              ];
+              return [matchRoute(routes, "/about"), matchRoute(routes, "/missing")];
+            }
+          acceptedSolutions:
+            - name: for-of loop
+              source: |
+                function matchRoute(routes, path) {
+                  for (const route of routes) {
+                    if (route.path === path) return route.handler(path);
+                  }
+                  return null;
+                }
+
+                function demoRoutes() {
+                  const routes = [
+                    { path: "/home", handler: (p) => "page:" + p },
+                    { path: "/about", handler: (p) => "info:" + p },
+                  ];
+                  return [matchRoute(routes, "/about"), matchRoute(routes, "/missing")];
+                }
+          rejectedSolutions:
+            - name: returns 404 string on miss
+              source: |
+                function matchRoute(routes, path) {
+                  const route = routes.find((r) => r.path === path);
+                  if (!route) return "404";
+                  return route.handler(path);
+                }
+
+                function demoRoutes() {
+                  const routes = [
+                    { path: "/home", handler: (p) => "page:" + p },
+                    { path: "/about", handler: (p) => "info:" + p },
+                  ];
+                  return [matchRoute(routes, "/about"), matchRoute(routes, "/missing")];
+                }
+
   - id: refactoring
     revision: 1
     title: Refactoring
@@ -457,6 +743,140 @@ lessons:
 
                 function demoGrade() {
                   return [grade(95), grade(85), grade(72), grade(40)];
+                }
+
+      - id: js-comp3-103
+        revision: 1
+        language: javascript
+        title: Table-Driven Shipping Rate
+        instruction: Complete `shippingCost(tier)` using a lookup table object mapping `"standard"` to `5`, `"express"` to `15`, and `"overnight"` to `30`, returning `null` for any unknown tier (including prototype keys like `"toString"`). Keep `demoShipping()` as written.
+        examples:
+          - label: Example
+            input: '[shippingCost("standard"), shippingCost("express"), shippingCost("drone")]'
+            output: '[5, 15, null]'
+        starterCode: |
+          function shippingCost(tier) {
+            // Use a lookup table; return null for unknown tiers
+          }
+
+          function demoShipping() {
+            return [
+              shippingCost("standard"),
+              shippingCost("express"),
+              shippingCost("overnight"),
+              shippingCost("toString"),
+            ];
+          }
+        skills: [javascript.refactoring, javascript.objects, javascript.functions]
+        references:
+          - title: 'Table-Driven Lookup Replacing Conditional Chains'
+            summary: Replacing repetitive `if`/`else` or `switch` branches with a plain key-value table makes mappings clear and easy to extend.
+            relevance: '`const rates = { standard: 5, express: 15, overnight: 30 }` replaces three branches with one lookup.'
+          - title: 'Prototype-Safe Own-Property Check (`Object.hasOwn`)'
+            summary: Plain objects inherit properties like `toString` from `Object.prototype`, so `Object.hasOwn(rates, tier)` (or `Object.prototype.hasOwnProperty.call`) prevents false hits on inherited keys.
+            relevance: '`demoShipping()` passes `"toString"` and expects `null` rather than `Object.prototype.toString`.'
+        level: 12
+        difficultyScore: 40
+        tags: [composition, refactoring, lookup-table]
+        guidance: guided
+        checks:
+          - {type: functionExists, name: shippingCost}
+          - {type: functionExists, name: demoShipping}
+          - {type: functionReturns, name: demoShipping, args: [], value: [5, 15, 30, null]}
+        hints:
+          - level: 1
+            message: >-
+              Implement `shippingCost(tier)` with a lookup table mapping `"standard"`, `"express"`, and
+              `"overnight"` to `5`, `15`, and `30`, and returning `null` for any key not owned by the
+              table.
+          - level: 2
+            message: >-
+              Define `const rates = { standard: 5, express: 15, overnight: 30 }`. Check
+              `Object.hasOwn(rates, tier)` (or use `Object.create(null)` / a `Map`) so inherited
+              properties like `"toString"` return `null`.
+          - level: 3
+            message: |
+              Use a table lookup guarded by `Object.hasOwn`:
+              ```js
+              function shippingCost(tier) {
+                const rates = { standard: 5, express: 15, overnight: 30 };
+                return Object.hasOwn(rates, ___) ? rates[___] : null;
+              }
+              ```
+          - level: 4
+            message: |
+              `Object.hasOwn(rates, tier)` ensures `"toString"` is rejected as an unknown tier while
+              `"standard"`, `"express"`, and `"overnight"` resolve to `5`, `15`, and `30`.
+              `demoShipping()` returns `[5, 15, 30, null]`.
+
+              ```js
+              function shippingCost(tier) {
+                const rates = { standard: 5, express: 15, overnight: 30 };
+                return Object.hasOwn(rates, tier) ? rates[tier] : null;
+              }
+
+              function demoShipping() {
+                return [
+                  shippingCost("standard"),
+                  shippingCost("express"),
+                  shippingCost("overnight"),
+                  shippingCost("toString"),
+                ];
+              }
+              ```
+        reward: {xp: 40}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function shippingCost(tier) {
+              const rates = { standard: 5, express: 15, overnight: 30 };
+              return Object.hasOwn(rates, tier) ? rates[tier] : null;
+            }
+
+            function demoShipping() {
+              return [
+                shippingCost("standard"),
+                shippingCost("express"),
+                shippingCost("overnight"),
+                shippingCost("toString"),
+              ];
+            }
+          acceptedSolutions:
+            - name: Map lookup
+              source: |
+                function shippingCost(tier) {
+                  const rates = new Map([
+                    ["standard", 5],
+                    ["express", 15],
+                    ["overnight", 30],
+                  ]);
+                  return rates.has(tier) ? rates.get(tier) : null;
+                }
+
+                function demoShipping() {
+                  return [
+                    shippingCost("standard"),
+                    shippingCost("express"),
+                    shippingCost("overnight"),
+                    shippingCost("toString"),
+                  ];
+                }
+          rejectedSolutions:
+            - name: falls back to zero
+              source: |
+                function shippingCost(tier) {
+                  const rates = { standard: 5, express: 15, overnight: 30 };
+                  return Object.hasOwn(rates, tier) ? rates[tier] : 0;
+                }
+
+                function demoShipping() {
+                  return [
+                    shippingCost("standard"),
+                    shippingCost("express"),
+                    shippingCost("overnight"),
+                    shippingCost("toString"),
+                  ];
                 }
 
   - id: system-decomposition
@@ -947,5 +1367,132 @@ lessons:
                   return [
                     safeCall(() => 7),
                     safeCall(() => { throw new Error("boom"); }),
+                  ];
+                }
+
+      - id: js-comp3-104
+        revision: 1
+        language: javascript
+        title: Safe Async Handler
+        instruction: 'Complete `async` `safeAsync(fn)` so resolved calls return `{ ok: true, value }` and rejected or thrown errors return `{ ok: false, error: error.message }`. Keep `demoSafeAsync()` as written.'
+        examples:
+          - label: Example
+            input: 'fn = async () => { throw new Error("timeout"); }'
+            output: '{ ok: false, error: "timeout" }'
+        starterCode: |
+          async function safeAsync(fn) {
+            // Never reject; return { ok: true, value } or { ok: false, error }
+          }
+
+          async function demoSafeAsync() {
+            return [
+              await safeAsync(async () => 42),
+              await safeAsync(async () => { throw new Error("timeout"); }),
+            ];
+          }
+        skills: [javascript.production_readiness, javascript.async_await, javascript.promises]
+        references:
+          - title: 'Async Exception Boundary (`try { return { ok: true, value: await fn() }; }`)'
+            summary: Awaiting `fn()` inside `try` converts both synchronous throws and rejected promises into the `catch (error)` branch so callers receive a consistent result object.
+            relevance: '`demoSafeAsync()` awaits `safeAsync` on both a resolving function and a rejecting function without needing an outer `try`/`catch`.'
+        level: 12
+        difficultyScore: 45
+        tags: [composition, production, async]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: safeAsync}
+          - {type: functionExists, name: demoSafeAsync}
+          - {type: functionReturns, name: demoSafeAsync, args: [], value: [{ ok: true, value: 42 }, { ok: false, error: "timeout" }]}
+        hints:
+          - level: 1
+            message: >-
+              Implement `async function safeAsync(fn)` to await `fn()` inside `try`/`catch`, returning
+              `{ ok: true, value }` on fulfillment or `{ ok: false, error: error.message }` on failure.
+          - level: 2
+            message: >-
+              Await `fn()` inside a `try` block and return `{ ok: true, value }`. In the `catch`
+              block, return `{ ok: false, error: error.message }`.
+          - level: 3
+            message: |
+              Await `fn()` inside `try` and convert any rejection in `catch`:
+              ```js
+              async function safeAsync(fn) {
+                try {
+                  return { ok: true, value: await ___() };
+                } catch (error) {
+                  return { ok: false, error: ___ };
+                }
+              }
+              ```
+          - level: 4
+            message: |
+              Because `await fn()` suspends until the promise settles, any rejection enters `catch` and
+              produces `{ ok: false, error: error.message }`. `demoSafeAsync()` returns `[{ ok: true,
+              value: 42 }, { ok: false, error: "timeout" }]`.
+
+              ```js
+              async function safeAsync(fn) {
+                try {
+                  return { ok: true, value: await fn() };
+                } catch (error) {
+                  return { ok: false, error: error.message };
+                }
+              }
+
+              async function demoSafeAsync() {
+                return [
+                  await safeAsync(async () => 42),
+                  await safeAsync(async () => { throw new Error("timeout"); }),
+                ];
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            async function safeAsync(fn) {
+              try {
+                return { ok: true, value: await fn() };
+              } catch (error) {
+                return { ok: false, error: error.message };
+              }
+            }
+
+            async function demoSafeAsync() {
+              return [
+                await safeAsync(async () => 42),
+                await safeAsync(async () => { throw new Error("timeout"); }),
+              ];
+            }
+          acceptedSolutions:
+            - name: promise then catch
+              source: |
+                async function safeAsync(fn) {
+                  return Promise.resolve()
+                    .then(() => fn())
+                    .then(
+                      (value) => ({ ok: true, value }),
+                      (error) => ({ ok: false, error: error.message }),
+                    );
+                }
+
+                async function demoSafeAsync() {
+                  return [
+                    await safeAsync(async () => 42),
+                    await safeAsync(async () => { throw new Error("timeout"); }),
+                  ];
+                }
+          rejectedSolutions:
+            - name: rethrows without catching
+              source: |
+                async function safeAsync(fn) {
+                  return { ok: true, value: await fn() };
+                }
+
+                async function demoSafeAsync() {
+                  return [
+                    await safeAsync(async () => 42),
+                    await safeAsync(async () => { throw new Error("timeout"); }),
                   ];
                 }

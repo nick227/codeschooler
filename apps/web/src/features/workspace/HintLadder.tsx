@@ -1,7 +1,6 @@
 import { memo, useMemo } from 'react'
 import { CodeBlock, RichText } from '../../components/code'
 import {
-  MAX_GUIDED_HINT_LEVEL,
   SOLUTION_HINT_LEVEL,
   parseHintSegments,
   stageLabel,
@@ -38,10 +37,25 @@ export function HintLadder({ state, onHint }: {
   onHint: () => void
 }) {
   const hints = state.hints.filter((hint) => hint.level < SOLUTION_HINT_LEVEL)
-  return <div className="hint-panel ui-stack">
-    <p className="rail-quiet">Hints support your own approach. For the complete implementation and explanation, open Solution.</p>
-    {hints.length > 0 && <ol className="hint-list" aria-live="polite" aria-label="Revealed hints">{hints.map((hint) => <HintCard key={hint.level} hint={hint} />)}</ol>}
-    {state.hintError && <p className="hint-error" role="alert">{state.hintError}</p>}
-    {Math.max(0, ...hints.map((hint) => hint.level)) < MAX_GUIDED_HINT_LEVEL && <button type="button" className="text-button" disabled={state.hintPending} onClick={onHint}>{hints.length ? 'Next hint' : 'Show first hint'}</button>}
-  </div>
+  return (
+    <div className="hint-panel ui-stack">
+      {hints.length > 0 && (
+        <ol className="hint-list" aria-live="polite" aria-label="Hints">
+          {hints.map((hint) => <HintCard key={hint.level} hint={hint} />)}
+        </ol>
+      )}
+      {hints.length === 0 && state.hintPending && (
+        <p className="rail-quiet" role="status">Loading hints…</p>
+      )}
+      {hints.length === 0 && !state.hintPending && !state.hintError && state.phase === 'complete' && (
+        <p className="rail-empty">No hints were used for this challenge.</p>
+      )}
+      {state.hintError && (
+        <>
+          <p className="hint-error" role="alert">{state.hintError}</p>
+          <button type="button" className="text-button" disabled={state.hintPending} onClick={onHint}>Retry</button>
+        </>
+      )}
+    </div>
+  )
 }

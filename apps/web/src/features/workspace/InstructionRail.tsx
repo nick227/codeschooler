@@ -4,7 +4,7 @@ import { HintLadder } from './HintLadder'
 import { SkillsReference } from './SkillsReference'
 import type { PublicChallenge, WorkspaceViewState } from './workspace.types'
 
-export type RailTab = 'problem' | 'hints' | 'solution' | 'reference' | 'code'
+export type RailTab = 'problem' | 'hints' | 'solution' | 'reference'
 
 const EMPTY_SKILLS: string[] = []
 
@@ -31,7 +31,16 @@ export function InstructionRail({ challenge, state, onHint, onReveal, tab, onLoa
         {tab === 'hints' && (
           <HintLadder state={state} onHint={onHint} />
         )}
-        {tab === 'solution' && <><SolutionPanel message={state.hints.find((hint) => hint.level === 4)?.message} pending={state.hintPending} error={state.hintError} onRetry={onReveal} onLoad={onLoad} />{challenge.examples?.length ? <section className="solution-examples"><h3>Worked examples</h3><ProblemStatement instruction="Follow the inputs through the implementation above." examples={challenge.examples} /></section> : null}</>}
+        {tab === 'solution' && (
+          <SolutionPanel
+            message={state.hints.find((hint) => hint.level === 4)?.message}
+            examples={challenge.examples}
+            pending={state.hintPending}
+            error={state.hintError}
+            onRetry={onReveal}
+            onLoad={onLoad}
+          />
+        )}
         {tab === 'reference' && (
           <SkillsReference references={challenge.references} skills={challenge.skills ?? EMPTY_SKILLS} />
         )}

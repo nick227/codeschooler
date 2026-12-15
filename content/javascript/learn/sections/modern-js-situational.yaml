@@ -120,3 +120,812 @@ lessons:
                 function formatUserAddress(user) {
                   return user.address.city;
                 }
+
+      - id: js-modern-situational-101
+        revision: 1
+        language: javascript
+        title: Preserve Zero With Nullish Coalescing
+        instruction: |
+          A service configuration bug replaces `timeoutMs: 0` (meaning "no timeout") with `5000` because it uses `||`.
+
+          Fix `getTimeoutMs(config)` so it returns `config.timeoutMs` when it is not `null` or `undefined` (preserving `0`), and `5000` when `config` or `config.timeoutMs` is `null` or `undefined`.
+        examples:
+          - input: 'config = { timeoutMs: 0 }'
+            output: '0'
+          - input: 'config = { timeoutMs: 1200 }'
+            output: '1200'
+          - input: 'config = null'
+            output: '5000'
+        starterCode: |
+          function getTimeoutMs(config) {
+            // FIX BUG: || treats 0 as missing, and crashes if config is null
+            return config.timeoutMs || 5000;
+          }
+        skills: [javascript.defensive_coding, javascript.objects, javascript.conditionals]
+        references:
+          - title: "Nullish Coalescing (`??`) vs Logical OR (`||`)"
+            summary: "`??` only falls back on `null` or `undefined`, whereas `||` falls back on any falsy value (`0`, `\"\"`, `false`, `NaN`)."
+            relevance: "Using `config?.timeoutMs ?? 5000` preserves `0` while still defaulting `null` or `undefined` to `5000`."
+          - title: "Optional Chaining (`?.`) on Nullable Config Objects"
+            summary: "`config?.timeoutMs` safely evaluates to `undefined` when `config` is `null` or `undefined`."
+            relevance: "Guarding `config` with `?.` prevents a `TypeError` when `getTimeoutMs(null)` is called."
+        level: 4
+        difficultyScore: 70
+        tags: [real-world-debug, defensive-coding, nullish-coalescing]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: getTimeoutMs}
+          - {type: functionReturns, name: getTimeoutMs, args: [{ timeoutMs: 0 }], value: 0}
+          - {type: functionReturns, name: getTimeoutMs, args: [{ timeoutMs: 1200 }], value: 1200}
+          - {type: functionReturns, name: getTimeoutMs, args: [{}], value: 5000}
+          - {type: functionReturns, name: getTimeoutMs, args: [null], value: 5000}
+        hints:
+          - level: 1
+            message: >-
+              `||` treats `0` as falsy and overwrites `timeoutMs: 0` with `5000`, and reading
+              `config.timeoutMs` crashes when `config` is `null`.
+          - level: 2
+            message: >-
+              Replace `.` with `?.` and `||` with `??`: `return config?.timeoutMs ?? 5000;`.
+          - level: 3
+            message: |
+              Use optional chaining and nullish coalescing together:
+              ```js
+              function getTimeoutMs(config) {
+                return config?.timeoutMs ___ 5000;
+              }
+              ```
+          - level: 4
+            message: |
+              `config?.timeoutMs` evaluates to `undefined` when `config` is `null` or `timeoutMs` is
+              omitted, and `?? 5000` only triggers for `null` or `undefined` so `0` is returned as `0`.
+
+              ```js
+              function getTimeoutMs(config) {
+                return config?.timeoutMs ?? 5000;
+              }
+              ```
+        reward: {xp: 75}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function getTimeoutMs(config) {
+              return config?.timeoutMs ?? 5000;
+            }
+          acceptedSolutions:
+            - name: explicit nullish check
+              source: |
+                function getTimeoutMs(config) {
+                  if (config == null || config.timeoutMs == null) {
+                    return 5000;
+                  }
+                  return config.timeoutMs;
+                }
+          rejectedSolutions:
+            - name: logical OR loses zero
+              source: |
+                function getTimeoutMs(config) {
+                  return config?.timeoutMs || 5000;
+                }
+
+      - id: js-modern-situational-102
+        revision: 1
+        language: javascript
+        title: Safe Nested Array Access
+        instruction: |
+          `getPrimaryEmail(user)` crashes when `user`, `user.emails`, or `user.emails[0]` is missing.
+
+          Update `getPrimaryEmail(user)` using optional chaining (`?.` and `?.[0]`) and nullish coalescing (`??`) to return `user.emails[0].address` when present, or `"no-email"` otherwise.
+        examples:
+          - input: 'user = { emails: [{ address: "ada@example.com" }] }'
+            output: '"ada@example.com"'
+          - input: 'user = { emails: [] }'
+            output: '"no-email"'
+          - input: 'user = null'
+            output: '"no-email"'
+        starterCode: |
+          function getPrimaryEmail(user) {
+            // FIX BUG: crashes if user, emails, or emails[0] is missing
+            return user.emails[0].address;
+          }
+        skills: [javascript.defensive_coding, javascript.objects, javascript.arrays]
+        references:
+          - title: "Optional Chaining with Bracket Indexing (`?.[]`)"
+            summary: "`arr?.[0]` safely accesses index `0` only if `arr` is neither `null` nor `undefined`, otherwise evaluating to `undefined`."
+            relevance: "Chaining `user?.emails?.[0]?.address` handles missing `user`, missing `emails`, and empty `emails: []` without throwing."
+          - title: "Fallback with Nullish Coalescing (`??`)"
+            summary: "Appending `?? \"no-email\"` converts `undefined` from any short-circuited `?.` hop into the default string."
+            relevance: "Ensures empty arrays and `null` users consistently return `\"no-email\"`."
+        level: 4
+        difficultyScore: 75
+        tags: [real-world-debug, defensive-coding, optional-chaining]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: getPrimaryEmail}
+          - {type: functionReturns, name: getPrimaryEmail, args: [{ emails: [{ address: "ada@example.com" }] }], value: "ada@example.com"}
+          - {type: functionReturns, name: getPrimaryEmail, args: [{ emails: [] }], value: "no-email"}
+          - {type: functionReturns, name: getPrimaryEmail, args: [{}], value: "no-email"}
+          - {type: functionReturns, name: getPrimaryEmail, args: [null], value: "no-email"}
+        hints:
+          - level: 1
+            message: >-
+              Even if `user.emails` exists, an empty array `[]` makes `user.emails[0]` `undefined`,
+              so reading `.address` throws a `TypeError`.
+          - level: 2
+            message: >-
+              Use `?.` at every step, including `?.[` for the array index:
+              `user?.emails?.[0]?.address ?? "no-email"`.
+          - level: 3
+            message: |
+              Guard each property and index access with optional chaining:
+              ```js
+              function getPrimaryEmail(user) {
+                return user?.emails?.[0]?.___ ?? "no-email";
+              }
+              ```
+          - level: 4
+            message: |
+              `user?.emails?.[0]?.address` short-circuits safely to `undefined` whether `user` is
+              `null`, `emails` is missing, or `emails` is empty (`[]`). `?? "no-email"` supplies the
+              fallback string.
+
+              ```js
+              function getPrimaryEmail(user) {
+                return user?.emails?.[0]?.address ?? "no-email";
+              }
+              ```
+        reward: {xp: 75}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function getPrimaryEmail(user) {
+              return user?.emails?.[0]?.address ?? "no-email";
+            }
+          acceptedSolutions:
+            - name: explicit guards
+              source: |
+                function getPrimaryEmail(user) {
+                  if (user && Array.isArray(user.emails) && user.emails[0] && user.emails[0].address) {
+                    return user.emails[0].address;
+                  }
+                  return "no-email";
+                }
+          rejectedSolutions:
+            - name: missing index guard
+              source: |
+                function getPrimaryEmail(user) {
+                  return user?.emails[0].address ?? "no-email";
+                }
+
+  - id: modern-destructuring-and-spread
+    revision: 1
+    title: Destructuring & Immutable Spread
+    summary: Use destructuring defaults, rest properties, and spread to write safe, immutable helpers.
+    challenges:
+      - id: js-modern-situational-103
+        revision: 1
+        language: javascript
+        title: Destructuring With Defaults
+        instruction: |
+          Complete `buildPageQuery(options)` using object destructuring with default values so that `page` defaults to `1`, `pageSize` defaults to `20`, and calling `buildPageQuery()` with no arguments (or `undefined`) does not crash. Return `{ page, pageSize }`.
+        examples:
+          - input: 'options = { page: 3 }'
+            output: '{ page: 3, pageSize: 20 }'
+          - input: 'options = undefined'
+            output: '{ page: 1, pageSize: 20 }'
+        starterCode: |
+          function buildPageQuery({ page = 1, pageSize = 20 } = {}) {
+            // Return { page, pageSize }
+          }
+        skills: [javascript.es6_destructuring, javascript.objects, javascript.defensive_coding]
+        references:
+          - title: "Object Destructuring with Default Values (`{ a = 1 } = {}`)"
+            summary: "Providing `= {}` as the parameter default prevents a `TypeError` when the caller omits the options object or passes `undefined`."
+            relevance: "`{ page = 1, pageSize = 20 } = {}` safely defaults both missing keys and a missing `options` argument."
+          - title: "Shorthand Property Names (`{ page, pageSize }`)"
+            summary: "When variable names match object property names, `{ page, pageSize }` constructs `{ page: page, pageSize: pageSize }`."
+            relevance: "Returning `{ page, pageSize }` builds the normalized pagination object concisely."
+        level: 4
+        difficultyScore: 60
+        tags: [es6, destructuring, defaults]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: buildPageQuery}
+          - {type: functionReturns, name: buildPageQuery, args: [{ page: 3 }], value: { page: 3, pageSize: 20 }}
+          - {type: functionReturns, name: buildPageQuery, args: [{ page: 2, pageSize: 50 }], value: { page: 2, pageSize: 50 }}
+          - {type: functionReturns, name: buildPageQuery, args: [{}], value: { page: 1, pageSize: 20 }}
+          - {type: functionReturns, name: buildPageQuery, args: [], value: { page: 1, pageSize: 20 }}
+        hints:
+          - level: 1
+            message: >-
+              With `{ page = 1, pageSize = 20 } = {}` in the parameter list, `page` and `pageSize`
+              are already bound local variables with defaults applied.
+          - level: 2
+            message: >-
+              Because the parameter destructuring already binds `page` and `pageSize` with defaults,
+              return an object containing both properties using object shorthand.
+          - level: 3
+            message: |
+              Return the destructured variables using object shorthand:
+              ```js
+              function buildPageQuery({ page = 1, pageSize = 20 } = {}) {
+                return { ___, ___ };
+              }
+              ```
+          - level: 4
+            message: |
+              The `= {}` parameter default guards against `buildPageQuery()` being called with no
+              arguments, while `page = 1` and `pageSize = 20` fill in any omitted keys.
+
+              ```js
+              function buildPageQuery({ page = 1, pageSize = 20 } = {}) {
+                return { page, pageSize };
+              }
+              ```
+        reward: {xp: 60}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function buildPageQuery({ page = 1, pageSize = 20 } = {}) {
+              return { page, pageSize };
+            }
+          acceptedSolutions:
+            - name: body destructuring
+              source: |
+                function buildPageQuery(options = {}) {
+                  const { page = 1, pageSize = 20 } = options;
+                  return { page, pageSize };
+                }
+          rejectedSolutions:
+            - name: missing default object
+              source: |
+                function buildPageQuery({ page = 1, pageSize = 20 }) {
+                  return { page, pageSize };
+                }
+
+      - id: js-modern-situational-104
+        revision: 1
+        language: javascript
+        title: Strip Internal Fields With Rest
+        instruction: |
+          Complete `stripInternalFields(record)` using object rest destructuring so it returns a new object containing all properties of `record` except `_internal` and `__v`, without mutating `record`.
+        examples:
+          - input: 'record = { id: 1, name: "Ada", _internal: true, __v: 2 }'
+            output: '{ id: 1, name: "Ada" }'
+        starterCode: |
+          function stripInternalFields(record) {
+            // Use rest destructuring to omit _internal and __v without mutating record
+          }
+        skills: [javascript.es6_destructuring, javascript.objects, javascript.defensive_coding]
+        references:
+          - title: "Object Rest Destructuring (`{ a, b, ...rest }`)"
+            summary: "Rest syntax in object destructuring collects all remaining own enumerable properties into a brand-new object without modifying the source."
+            relevance: "Writing `const { _internal, __v, ...publicFields } = record;` cleanly excludes internal fields while leaving `record` untouched."
+        level: 4
+        difficultyScore: 65
+        tags: [es6, destructuring, immutability]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: stripInternalFields}
+          - {type: functionReturns, name: stripInternalFields, args: [{ id: 1, name: "Ada", _internal: true, __v: 2 }], value: { id: 1, name: "Ada" }}
+          - {type: functionReturns, name: stripInternalFields, args: [{ id: 2, role: "admin" }], value: { id: 2, role: "admin" }}
+        hints:
+          - level: 1
+            message: >-
+              Use object rest destructuring to pull out `_internal` and `__v` and collect every
+              remaining key into a new object to return.
+          - level: 2
+            message: >-
+              Destructure `_internal` and `__v` alongside a `...rest` binding, then return the
+              collected rest object. Unlike `delete record._internal`, this never mutates `record`.
+          - level: 3
+            message: |
+              Destructure `_internal` and `__v` and return the rest object:
+              ```js
+              function stripInternalFields(record) {
+                const { _internal, __v, ...publicFields } = record;
+                return ___;
+              }
+              ```
+          - level: 4
+            message: |
+              Object rest destructuring creates a shallow copy of `record` with `_internal` and `__v`
+              omitted, leaving the original `record` unmutated.
+
+              ```js
+              function stripInternalFields(record) {
+                const { _internal, __v, ...publicFields } = record;
+                return publicFields;
+              }
+              ```
+        reward: {xp: 65}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function stripInternalFields(record) {
+              const { _internal, __v, ...publicFields } = record;
+              return publicFields;
+            }
+          acceptedSolutions:
+            - name: clone then delete
+              source: |
+                function stripInternalFields(record) {
+                  const copy = { ...record };
+                  delete copy._internal;
+                  delete copy.__v;
+                  return copy;
+                }
+          rejectedSolutions:
+            - name: only strips _internal
+              source: |
+                function stripInternalFields(record) {
+                  const { _internal, ...publicFields } = record;
+                  return publicFields;
+                }
+
+  - id: modern-collections-and-entries
+    revision: 1
+    title: Map, Set & Object Entries
+    summary: Leverage Map, Set, template literals, and Object.entries/fromEntries in real-world helpers.
+    challenges:
+      - id: js-modern-situational-105
+        revision: 1
+        language: javascript
+        title: Map Lookup With Fallback
+        instruction: |
+          Complete `lookupStatusLabel(entries, code)` to build a `Map` from `entries` (an array of `[code, label]` pairs). Return the label for `code`, or `"Unknown"` if `code` is missing.
+        examples:
+          - input: 'entries = [[200, "OK"], [404, "Not Found"]], code = 404'
+            output: '"Not Found"'
+          - input: 'entries = [[200, "OK"], [404, "Not Found"]], code = 500'
+            output: '"Unknown"'
+        starterCode: |
+          function lookupStatusLabel(entries, code) {
+            // Build a Map from entries and return label for code or "Unknown"
+          }
+        skills: [javascript.maps, javascript.key_value_stores, javascript.defensive_coding]
+        references:
+          - title: "Constructing and Querying a `Map`"
+            summary: "`new Map(entries)` accepts an iterable of `[key, value]` pairs and preserves key types (such as numeric HTTP status codes) without stringifying them."
+            relevance: "`statusMap.get(code) ?? \"Unknown\"` looks up `code` in O(1) and returns `\"Unknown\"` when missing."
+        level: 4
+        difficultyScore: 65
+        tags: [map, lookup, modern-js]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: lookupStatusLabel}
+          - {type: functionReturns, name: lookupStatusLabel, args: [[[200, "OK"], [404, "Not Found"]], 404], value: "Not Found"}
+          - {type: functionReturns, name: lookupStatusLabel, args: [[[200, "OK"], [404, "Not Found"]], 200], value: "OK"}
+          - {type: functionReturns, name: lookupStatusLabel, args: [[[200, "OK"], [404, "Not Found"]], 500], value: "Unknown"}
+        hints:
+          - level: 1
+            message: >-
+              Construct a `Map` from `entries`, call `.get(code)`, and fall back to `"Unknown"` when
+              `.get(code)` returns `undefined`.
+          - level: 2
+            message: >-
+              Pass `entries` to `new Map(entries)`, call `.get(code)` on the resulting map, and use
+              nullish coalescing (`??`) to fall back to `"Unknown"` when the key is missing.
+          - level: 3
+            message: |
+              Create the `Map` and look up `code` with a nullish fallback:
+              ```js
+              function lookupStatusLabel(entries, code) {
+                const map = new Map(entries);
+                return map.get(___) ?? "Unknown";
+              }
+              ```
+          - level: 4
+            message: |
+              `new Map(entries)` indexes `[code, label]` pairs while preserving numeric keys, and
+              `map.get(code) ?? "Unknown"` returns the matching label or `"Unknown"` if absent.
+
+              ```js
+              function lookupStatusLabel(entries, code) {
+                const map = new Map(entries);
+                return map.get(code) ?? "Unknown";
+              }
+              ```
+        reward: {xp: 65}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function lookupStatusLabel(entries, code) {
+              const map = new Map(entries);
+              return map.get(code) ?? "Unknown";
+            }
+          acceptedSolutions:
+            - name: has check
+              source: |
+                function lookupStatusLabel(entries, code) {
+                  const map = new Map(entries);
+                  return map.has(code) ? map.get(code) : "Unknown";
+                }
+          rejectedSolutions:
+            - name: missing fallback
+              source: |
+                function lookupStatusLabel(entries, code) {
+                  const map = new Map(entries);
+                  return map.get(code);
+                }
+
+      - id: js-modern-situational-106
+        revision: 1
+        language: javascript
+        title: Deduplicate Tags With Set
+        instruction: |
+          Complete `uniqueTags(tags)` so it returns a new array containing each unique tag from `tags` in first-seen order. If `tags` is not an array, return `[]`.
+        examples:
+          - input: 'tags = ["js", "node", "js", "api"]'
+            output: '["js", "node", "api"]'
+          - input: 'tags = null'
+            output: '[]'
+        starterCode: |
+          function uniqueTags(tags) {
+            // Guard with Array.isArray and deduplicate using Set
+          }
+        skills: [javascript.sets, javascript.arrays, javascript.defensive_coding]
+        references:
+          - title: "Deduplicating Arrays with `new Set()` and Spread"
+            summary: "`[...new Set(arr)]` removes duplicate values while preserving insertion order."
+            relevance: "Converting `new Set(tags)` back to an array produces `[\"js\", \"node\", \"api\"]` cleanly."
+          - title: "Guarding Array Inputs (`Array.isArray`)"
+            summary: "`Array.isArray(val)` returns `true` only for real arrays, preventing `new Set(null)` or string-splitting bugs."
+            relevance: "Returning `[]` when `!Array.isArray(tags)` keeps `uniqueTags(null)` safe."
+        level: 4
+        difficultyScore: 65
+        tags: [set, arrays, defensive-coding]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: uniqueTags}
+          - {type: functionReturns, name: uniqueTags, args: [["js", "node", "js", "api"]], value: ["js", "node", "api"]}
+          - {type: functionReturns, name: uniqueTags, args: [[]], value: []}
+          - {type: functionReturns, name: uniqueTags, args: [null], value: []}
+          - {type: functionReturns, name: uniqueTags, args: ["js"], value: []}
+        hints:
+          - level: 1
+            message: >-
+              First check `Array.isArray(tags)` so non-array inputs like `null` or `"js"` return `[]`,
+              then deduplicate with `Set`.
+          - level: 2
+            message: >-
+              Guard with `Array.isArray(tags)` to return `[]` for non-arrays, then pass `tags` into
+              `new Set(tags)` and spread it back into a fresh array.
+          - level: 3
+            message: |
+              Guard with `Array.isArray` and spread a `Set` back into an array:
+              ```js
+              function uniqueTags(tags) {
+                if (!Array.isArray(tags)) return [];
+                return [...new ___(tags)];
+              }
+              ```
+          - level: 4
+            message: |
+              `Array.isArray(tags)` rejects `null` and strings (`"js"` would otherwise iterate
+              character-by-character in `new Set("js")`), and `[...new Set(tags)]` preserves first-seen
+              order while removing duplicates.
+
+              ```js
+              function uniqueTags(tags) {
+                if (!Array.isArray(tags)) return [];
+                return [...new Set(tags)];
+              }
+              ```
+        reward: {xp: 65}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function uniqueTags(tags) {
+              if (!Array.isArray(tags)) return [];
+              return [...new Set(tags)];
+            }
+          acceptedSolutions:
+            - name: Array.from
+              source: |
+                function uniqueTags(tags) {
+                  if (!Array.isArray(tags)) return [];
+                  return Array.from(new Set(tags));
+                }
+          rejectedSolutions:
+            - name: missing Array.isArray guard
+              source: |
+                function uniqueTags(tags) {
+                  return [...new Set(tags ?? [])];
+                }
+
+      - id: js-modern-situational-107
+        revision: 1
+        language: javascript
+        title: Safe Template Literal Summary
+        instruction: |
+          `formatOrderSummary(order)` crashes when `order` or `order.items` is missing.
+
+          Fix `formatOrderSummary(order)` using optional chaining, nullish coalescing, and a template literal to return `"Order #<id>: <count> item(s)"`, defaulting `id` to `"N/A"` and item count to `0`.
+        examples:
+          - input: 'order = { id: 42, items: ["a", "b"] }'
+            output: '"Order #42: 2 item(s)"'
+          - input: 'order = { id: 7 }'
+            output: '"Order #7: 0 item(s)"'
+          - input: 'order = null'
+            output: '"Order #N/A: 0 item(s)"'
+        starterCode: |
+          function formatOrderSummary(order) {
+            // FIX BUG: crashes if order or order.items is missing
+            return `Order #${order.id}: ${order.items.length} item(s)`;
+          }
+        skills: [javascript.strings, javascript.defensive_coding, javascript.objects]
+        references:
+          - title: "Template Literals with Defensive Expressions"
+            summary: "Expressions inside `${...}` can combine `?.` and `??` to format safe defaults inline."
+            relevance: "`${order?.id ?? \"N/A\"}` and `${order?.items?.length ?? 0}` prevent crashes on partial or `null` orders."
+        level: 4
+        difficultyScore: 65
+        tags: [real-world-debug, template-literals, defensive-coding]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: formatOrderSummary}
+          - {type: functionReturns, name: formatOrderSummary, args: [{ id: 42, items: ["a", "b"] }], value: "Order #42: 2 item(s)"}
+          - {type: functionReturns, name: formatOrderSummary, args: [{ id: 7 }], value: "Order #7: 0 item(s)"}
+          - {type: functionReturns, name: formatOrderSummary, args: [null], value: "Order #N/A: 0 item(s)"}
+        hints:
+          - level: 1
+            message: >-
+              Both `order.id` and `order.items.length` can throw when `order` is `null` or `items` is
+              omitted. Guard both interpolations inside the template literal.
+          - level: 2
+            message: >-
+              Use `order?.id ?? "N/A"` for the ID and `order?.items?.length ?? 0` for the count.
+          - level: 3
+            message: |
+              Add optional chaining and nullish coalescing inside each `${...}`:
+              ```js
+              function formatOrderSummary(order) {
+                return `Order #${order?.id ?? "N/A"}: ${order?.items?.___ ?? 0} item(s)`;
+              }
+              ```
+          - level: 4
+            message: |
+              Guarding both `order?.id` and `order?.items?.length` with `??` defaults ensures missing
+              fields or `null` orders produce `"Order #N/A: 0 item(s)"` without throwing.
+
+              ```js
+              function formatOrderSummary(order) {
+                return `Order #${order?.id ?? "N/A"}: ${order?.items?.length ?? 0} item(s)`;
+              }
+              ```
+        reward: {xp: 65}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function formatOrderSummary(order) {
+              return `Order #${order?.id ?? "N/A"}: ${order?.items?.length ?? 0} item(s)`;
+            }
+          acceptedSolutions:
+            - name: local variables
+              source: |
+                function formatOrderSummary(order) {
+                  const id = order?.id ?? "N/A";
+                  const count = order?.items?.length ?? 0;
+                  return `Order #${id}: ${count} item(s)`;
+                }
+          rejectedSolutions:
+            - name: missing items optional chain
+              source: |
+                function formatOrderSummary(order) {
+                  return `Order #${order?.id ?? "N/A"}: ${order.items.length ?? 0} item(s)`;
+                }
+
+      - id: js-modern-situational-108
+        revision: 1
+        language: javascript
+        title: Filter Nullish Query Params
+        instruction: |
+          Complete `compactQueryParams(params)` using `Object.entries` and `Object.fromEntries` so it returns a new object keeping only entries whose value is not `null` and not `undefined` (preserving `0`, `false`, and `""`). If `params` is `null` or `undefined`, return `{}`.
+        examples:
+          - input: 'params = { q: "js", page: 0, tag: null }'
+            output: '{ q: "js", page: 0 }'
+          - input: 'params = null'
+            output: '{}'
+        starterCode: |
+          function compactQueryParams(params) {
+            // Return a new object without null/undefined values (keep 0, false, "")
+          }
+        skills: [javascript.objects, javascript.array_methods, javascript.defensive_coding]
+        references:
+          - title: "Transforming Objects with `Object.entries` + `Object.fromEntries`"
+            summary: "`Object.entries(obj)` turns an object into `[key, value]` pairs for filtering/mapping, and `Object.fromEntries(pairs)` rebuilds an object."
+            relevance: "Filtering `[key, value]` pairs where `value !== null && value !== undefined` removes only nullish params while keeping `0` and `false`."
+        level: 4
+        difficultyScore: 75
+        tags: [modern-js, objects, defensive-coding]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: compactQueryParams}
+          - {type: functionReturns, name: compactQueryParams, args: [{ q: "js", page: 0, tag: null }], value: { q: "js", page: 0 }}
+          - {type: functionReturns, name: compactQueryParams, args: [{ active: false, empty: "", drop: null }], value: { active: false, empty: "" }}
+          - {type: functionReturns, name: compactQueryParams, args: [null], value: {}}
+        hints:
+          - level: 1
+            message: >-
+              Guard against `null`/`undefined` `params`, convert `params` to `[key, value]` pairs with
+              `Object.entries`, keep pairs where `value !== null && value !== undefined`, and rebuild
+              with `Object.fromEntries`.
+          - level: 2
+            message: >-
+              Avoid `Boolean(value)` because it would drop `0`, `false`, and `""`. Check `value !==
+              null && value !== undefined` (or `value != null`).
+          - level: 3
+            message: |
+              Filter `Object.entries(params ?? {})` and pass the result to `Object.fromEntries`:
+              ```js
+              function compactQueryParams(params) {
+                return Object.fromEntries(
+                  Object.entries(params ?? {}).filter(([, value]) => value !== null && value !== ___)
+                );
+              }
+              ```
+          - level: 4
+            message: |
+              `Object.entries(params ?? {})` safely handles `null`/`undefined` inputs, `.filter(([,
+              value]) => value !== null && value !== undefined)` retains falsy values like `0`, `false`,
+              and `""`, and `Object.fromEntries` reconstructs the clean object.
+
+              ```js
+              function compactQueryParams(params) {
+                return Object.fromEntries(
+                  Object.entries(params ?? {}).filter(([, value]) => value !== null && value !== undefined)
+                );
+              }
+              ```
+        reward: {xp: 75}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function compactQueryParams(params) {
+              return Object.fromEntries(
+                Object.entries(params ?? {}).filter(([, value]) => value !== null && value !== undefined)
+              );
+            }
+          acceptedSolutions:
+            - name: for-of loop
+              source: |
+                function compactQueryParams(params) {
+                  if (!params) return {};
+                  const out = {};
+                  for (const [k, v] of Object.entries(params)) {
+                    if (v != null) out[k] = v;
+                  }
+                  return out;
+                }
+          rejectedSolutions:
+            - name: drops falsy values like 0
+              source: |
+                function compactQueryParams(params) {
+                  return Object.fromEntries(
+                    Object.entries(params ?? {}).filter(([, value]) => Boolean(value))
+                  );
+                }
+
+      - id: js-modern-situational-109
+        revision: 1
+        language: javascript
+        title: Fix Array.isArray Production Crash
+        instruction: |
+          An API endpoint sometimes returns `tags` as an array of strings, sometimes as a single string, and sometimes as `null`, causing `tags.map is not a function` in production.
+
+          Fix `normalizeTags(input)` so:
+          - If `Array.isArray(input)`, return a new array of trimmed non-empty strings.
+          - If `typeof input === "string"`, trim it and return `[trimmed]` if non-empty, or `[]` if blank.
+          - Otherwise return `[]`.
+        examples:
+          - input: 'input = [" js ", "", "node"]'
+            output: '["js", "node"]'
+          - input: 'input = "  react  "'
+            output: '["react"]'
+          - input: 'input = null'
+            output: '[]'
+        starterCode: |
+          function normalizeTags(input) {
+            // FIX BUG: crashes when input is a string or null
+            return input.map((t) => t.trim()).filter(Boolean);
+          }
+        skills: [javascript.defensive_coding, javascript.arrays, javascript.strings, javascript.array_methods]
+        references:
+          - title: "Type-Narrowing with `Array.isArray` and `typeof`"
+            summary: "Checking `Array.isArray(input)` before calling `.map` and `typeof input === \"string\"` before calling `.trim` prevents runtime `TypeError`s on inconsistent API payloads."
+            relevance: "Handling array, string, and nullish shapes explicitly eliminates `tags.map is not a function`."
+        level: 4
+        difficultyScore: 80
+        tags: [real-world-debug, defensive-coding, bugfix-scenario, arrays]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: normalizeTags}
+          - {type: functionReturns, name: normalizeTags, args: [[" js ", "", "node"]], value: ["js", "node"]}
+          - {type: functionReturns, name: normalizeTags, args: ["  react  "], value: ["react"]}
+          - {type: functionReturns, name: normalizeTags, args: ["   "], value: []}
+          - {type: functionReturns, name: normalizeTags, args: [null], value: []}
+        hints:
+          - level: 1
+            message: >-
+              Calling `input.map(...)` directly crashes whenever `input` is a string or `null`. Branch
+              on `Array.isArray(input)` first, then `typeof input === "string"`, and otherwise return
+              `[]`.
+          - level: 2
+            message: >-
+              For arrays, return `input.map((t) => String(t).trim()).filter(Boolean)`. For strings,
+              trim `input` and return `trimmed ? [trimmed] : []`.
+          - level: 3
+            message: |
+              Handle the three input shapes with explicit guards:
+              ```js
+              function normalizeTags(input) {
+                if (Array.isArray(input)) {
+                  return input.map((t) => String(t).trim()).filter(Boolean);
+                }
+                if (typeof input === "string") {
+                  const trimmed = input.trim();
+                  return trimmed ? [___] : [];
+                }
+                return [];
+              }
+              ```
+          - level: 4
+            message: |
+              Guarding with `Array.isArray(input)` and `typeof input === "string"` ensures `.map` is
+              only called on real arrays and `.trim` on strings, while `null`/`undefined`/other types
+              safely return `[]`.
+
+              ```js
+              function normalizeTags(input) {
+                if (Array.isArray(input)) {
+                  return input.map((t) => String(t).trim()).filter(Boolean);
+                }
+                if (typeof input === "string") {
+                  const trimmed = input.trim();
+                  return trimmed ? [trimmed] : [];
+                }
+                return [];
+              }
+              ```
+        reward: {xp: 80}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function normalizeTags(input) {
+              if (Array.isArray(input)) {
+                return input.map((t) => String(t).trim()).filter(Boolean);
+              }
+              if (typeof input === "string") {
+                const trimmed = input.trim();
+                return trimmed ? [trimmed] : [];
+              }
+              return [];
+            }
+          acceptedSolutions:
+            - name: normalize to array first
+              source: |
+                function normalizeTags(input) {
+                  const rawList = Array.isArray(input)
+                    ? input
+                    : typeof input === "string"
+                      ? [input]
+                      : [];
+                  return rawList.map((t) => String(t).trim()).filter(Boolean);
+                }
+          rejectedSolutions:
+            - name: crashes on string input
+              source: |
+                function normalizeTags(input) {
+                  if (!input) return [];
+                  return input.map((t) => t.trim()).filter(Boolean);
+                }

@@ -114,6 +114,100 @@ lessons:
                   return JSON.parse(text);
                 }
 
+      - id: js-err-101
+        revision: 1
+        language: javascript
+        title: Safe JSON Parse With Default
+        instruction: Complete `safeParseOr(text, fallback)` so it returns `JSON.parse(text)` when `text` is valid JSON, and `fallback` when parsing throws.
+        examples:
+          - input: 'text = ''{"k":2}'', fallback = {}'
+            output: '{ k: 2 }'
+          - input: 'text = "bad", fallback = { ok: false }'
+            output: '{ ok: false }'
+        starterCode: |
+          function safeParseOr(text, fallback) {
+            // Return parsed JSON, or fallback if JSON.parse throws
+          }
+        skills: [javascript.error_handling, javascript.functions]
+        references:
+          - title: Fallback Value in `catch`
+            summary: Instead of hardcoding `null` on failure, returning a caller-provided `fallback` lets callers supply a domain-appropriate default.
+            relevance: '`safeParseOr("bad", { ok: false })` returns `{ ok: false }` when `JSON.parse` throws.'
+        level: 8
+        difficultyScore: 35
+        tags: [errors, try-catch, json, fallback]
+        guidance: guided
+        checks:
+          - {type: functionExists, name: safeParseOr}
+          - {type: functionReturns, name: safeParseOr, args: ['{"k":2}', {}], value: {k: 2}}
+          - {type: functionReturns, name: safeParseOr, args: ["bad", {ok: false}], value: {ok: false}}
+        hints:
+          - level: 1
+            message: >-
+              Wrap `JSON.parse(text)` in a `try / catch` block so invalid JSON does not throw an
+              unhandled `SyntaxError`.
+          - level: 2
+            message: >-
+              Return `JSON.parse(text)` inside `try`, and return `fallback` inside `catch`.
+          - level: 3
+            message: |
+              Return the parsed value in `try` and `fallback` in `catch`:
+              ```js
+              function safeParseOr(text, fallback) {
+                try {
+                  return JSON.parse(___);
+                } catch (error) {
+                  return ___;
+                }
+              }
+              ```
+          - level: 4
+            message: |
+              Valid JSON like `'{"k":2}'` returns `{ k: 2 }` from `try`, while malformed input like
+              `"bad"` jumps to `catch` and returns `fallback`.
+
+              ```js
+              function safeParseOr(text, fallback) {
+                try {
+                  return JSON.parse(text);
+                } catch (error) {
+                  return fallback;
+                }
+              }
+              ```
+        reward: {xp: 35}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function safeParseOr(text, fallback) {
+              try {
+                return JSON.parse(text);
+              } catch (error) {
+                return fallback;
+              }
+            }
+          acceptedSolutions:
+            - name: catch without binding
+              source: |
+                function safeParseOr(text, fallback) {
+                  try {
+                    return JSON.parse(text);
+                  } catch {
+                    return fallback;
+                  }
+                }
+          rejectedSolutions:
+            - name: always returns null on error
+              source: |
+                function safeParseOr(text, fallback) {
+                  try {
+                    return JSON.parse(text);
+                  } catch (error) {
+                    return null;
+                  }
+                }
+
   - id: catch-message
     revision: 1
     title: Error Messages
@@ -265,6 +359,140 @@ lessons:
                   return runOrMessage(function () { throw new Error("boom"); });
                 }
 
+      - id: js-err-103
+        revision: 1
+        language: javascript
+        title: Classify Error Name
+        instruction: >-
+          Complete `runCatchingName(fn)` so it returns `{ ok: true, value: fn() }` on success, or
+          `{ ok: false, name: error.name }` when `fn` throws. Keep `demoClassify()` as written.
+        examples:
+          - input: fn = () => 10
+            output: '{ ok: true, value: 10 }'
+          - input: 'fn = () => { throw new TypeError("bad"); }'
+            output: '{ ok: false, name: "TypeError" }'
+        starterCode: |
+          function runCatchingName(fn) {
+            // Return { ok: true, value } or { ok: false, name: error.name }
+          }
+
+          function demoClassify() {
+            return [
+              runCatchingName(function () { return 10; }),
+              runCatchingName(function () { throw new TypeError("bad"); }),
+            ];
+          }
+        skills: [javascript.error_handling, javascript.functions]
+        references:
+          - title: Inspecting `error.name` on Caught Exceptions
+            summary: Built-in error types like `TypeError`, `RangeError`, and `SyntaxError` expose their class name on `error.name`.
+            relevance: '`demoClassify()` throws `new TypeError("bad")` and expects `{ ok: false, name: "TypeError" }`.'
+          - title: 'Structured Result Objects (`{ ok: true, value }` / `{ ok: false, name }`)'
+            summary: Returning a tagged result object lets callers branch on `result.ok` without needing `try / catch` at every call site.
+            relevance: '`runCatchingName` wraps both success and failure outcomes in consistent `{ ok, ... }` objects.'
+        level: 8
+        difficultyScore: 40
+        tags: [errors, try-catch, results]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: runCatchingName}
+          - {type: functionExists, name: demoClassify}
+          - {type: functionReturns, name: demoClassify, args: [], value: [{ok: true, value: 10}, {ok: false, name: "TypeError"}]}
+        hints:
+          - level: 1
+            message: >-
+              Call `fn()` inside `try` and wrap its return value in `{ ok: true, value }`.
+          - level: 2
+            message: >-
+              In `catch (error)`, read `error.name` and return `{ ok: false, name: error.name }`.
+          - level: 3
+            message: |
+              Return tagged result objects from both `try` and `catch`:
+              ```js
+              function runCatchingName(fn) {
+                try {
+                  return { ok: true, value: ___() };
+                } catch (error) {
+                  return { ok: false, name: error.___ };
+                }
+              }
+              ```
+          - level: 4
+            message: |
+              Capturing `(error)` in `catch` exposes `error.name` (`"TypeError"`), while a normal
+              return produces `{ ok: true, value: 10 }`.
+
+              ```js
+              function runCatchingName(fn) {
+                try {
+                  return { ok: true, value: fn() };
+                } catch (error) {
+                  return { ok: false, name: error.name };
+                }
+              }
+
+              function demoClassify() {
+                return [
+                  runCatchingName(function () { return 10; }),
+                  runCatchingName(function () { throw new TypeError("bad"); }),
+                ];
+              }
+              ```
+        reward: {xp: 40}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function runCatchingName(fn) {
+              try {
+                return { ok: true, value: fn() };
+              } catch (error) {
+                return { ok: false, name: error.name };
+              }
+            }
+
+            function demoClassify() {
+              return [
+                runCatchingName(function () { return 10; }),
+                runCatchingName(function () { throw new TypeError("bad"); }),
+              ];
+            }
+          acceptedSolutions:
+            - name: value variable
+              source: |
+                function runCatchingName(fn) {
+                  try {
+                    const value = fn();
+                    return { ok: true, value };
+                  } catch (error) {
+                    return { ok: false, name: error.name };
+                  }
+                }
+
+                function demoClassify() {
+                  return [
+                    runCatchingName(function () { return 10; }),
+                    runCatchingName(function () { throw new TypeError("bad"); }),
+                  ];
+                }
+          rejectedSolutions:
+            - name: uses error.message instead of name
+              source: |
+                function runCatchingName(fn) {
+                  try {
+                    return { ok: true, value: fn() };
+                  } catch (error) {
+                    return { ok: false, name: error.message };
+                  }
+                }
+
+                function demoClassify() {
+                  return [
+                    runCatchingName(function () { return 10; }),
+                    runCatchingName(function () { throw new TypeError("bad"); }),
+                  ];
+                }
+
   - id: defensive-divide
     revision: 1
     title: Defensive Checks
@@ -355,6 +583,155 @@ lessons:
                 function safeDivide(a, b) {
                   if (b === 0) return a;
                   return a / b;
+                }
+
+      - id: js-err-102
+        revision: 1
+        language: javascript
+        title: Require Non-Empty String
+        instruction: Complete `requireNonEmpty(value)` so it returns `value` when `value` is a string with at least one non-whitespace character, and throws `new Error("expected non-empty string")` otherwise. Keep `demoNonEmpty()` as written.
+        examples:
+          - input: value = "Ada"
+            output: '"Ada"'
+          - input: value = "   "
+            output: throws Error("expected non-empty string")
+        starterCode: |
+          function requireNonEmpty(value) {
+            // Throw if value is not a string or is blank after trim()
+          }
+
+          function demoNonEmpty() {
+            const results = [];
+            for (const input of ["Ada", "   ", 42]) {
+              try {
+                results.push(requireNonEmpty(input));
+              } catch (error) {
+                results.push(error.message);
+              }
+            }
+            return results;
+          }
+        skills: [javascript.defensive_coding, javascript.error_handling, javascript.conditionals, javascript.functions]
+        references:
+          - title: Type and Content Guard (`typeof value !== "string" || value.trim().length === 0`)
+            summary: Checking `typeof value !== "string"` before calling `.trim()` prevents a `TypeError` on non-string inputs like numbers or `null`.
+            relevance: '`demoNonEmpty()` passes `"Ada"`, `"   "`, and `42`, expecting `["Ada", "expected non-empty string", "expected non-empty string"]`.'
+        level: 8
+        difficultyScore: 35
+        tags: [errors, defensive, strings, throw]
+        guidance: guided
+        checks:
+          - {type: functionExists, name: requireNonEmpty}
+          - {type: functionExists, name: demoNonEmpty}
+          - {type: functionReturns, name: demoNonEmpty, args: [], value: ["Ada", "expected non-empty string", "expected non-empty string"]}
+        hints:
+          - level: 1
+            message: >-
+              Check `typeof value !== "string"` first, then check whether `value.trim().length === 0`.
+              If either fails, throw `new Error("expected non-empty string")`.
+          - level: 2
+            message: >-
+              Use `if (typeof value !== "string" || value.trim().length === 0)` so non-strings
+              like `42` stop early before `.trim()` is called.
+          - level: 3
+            message: |
+              Validate both the type and trimmed length before returning `value`:
+              ```js
+              function requireNonEmpty(value) {
+                if (typeof value !== "string" || value.trim().length === 0) {
+                  throw new Error("___");
+                }
+                return value;
+              }
+              ```
+          - level: 4
+            message: |
+              Checking `typeof value !== "string"` first ensures `.trim()` only runs on strings.
+              Throwing `new Error("expected non-empty string")` handles both `"   "` and `42`.
+
+              ```js
+              function requireNonEmpty(value) {
+                if (typeof value !== "string" || value.trim().length === 0) {
+                  throw new Error("expected non-empty string");
+                }
+                return value;
+              }
+
+              function demoNonEmpty() {
+                const results = [];
+                for (const input of ["Ada", "   ", 42]) {
+                  try {
+                    results.push(requireNonEmpty(input));
+                  } catch (error) {
+                    results.push(error.message);
+                  }
+                }
+                return results;
+              }
+              ```
+        reward: {xp: 35}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function requireNonEmpty(value) {
+              if (typeof value !== "string" || value.trim().length === 0) {
+                throw new Error("expected non-empty string");
+              }
+              return value;
+            }
+
+            function demoNonEmpty() {
+              const results = [];
+              for (const input of ["Ada", "   ", 42]) {
+                try {
+                  results.push(requireNonEmpty(input));
+                } catch (error) {
+                  results.push(error.message);
+                }
+              }
+              return results;
+            }
+          acceptedSolutions:
+            - name: separate guards
+              source: |
+                function requireNonEmpty(value) {
+                  if (typeof value !== "string") throw new Error("expected non-empty string");
+                  if (!value.trim()) throw new Error("expected non-empty string");
+                  return value;
+                }
+
+                function demoNonEmpty() {
+                  const results = [];
+                  for (const input of ["Ada", "   ", 42]) {
+                    try {
+                      results.push(requireNonEmpty(input));
+                    } catch (error) {
+                      results.push(error.message);
+                    }
+                  }
+                  return results;
+                }
+          rejectedSolutions:
+            - name: forgets trim
+              source: |
+                function requireNonEmpty(value) {
+                  if (typeof value !== "string" || value.length === 0) {
+                    throw new Error("expected non-empty string");
+                  }
+                  return value;
+                }
+
+                function demoNonEmpty() {
+                  const results = [];
+                  for (const input of ["Ada", "   ", 42]) {
+                    try {
+                      results.push(requireNonEmpty(input));
+                    } catch (error) {
+                      results.push(error.message);
+                    }
+                  }
+                  return results;
                 }
 
   - id: more-errors
@@ -772,4 +1149,159 @@ lessons:
 
                 function demoSafeLength() {
                   return [safeLength("hi"), safeLength([1, 2, 3]), safeLength(null), safeLength(5)];
+                }
+
+      - id: js-err-104
+        revision: 1
+        language: javascript
+        title: Cleanup With Finally
+        instruction: Complete `withCleanup(fn, cleanup)` so it runs `fn()`, always calls `cleanup()` in a `finally` block whether `fn()` succeeds or throws, and returns `fn()`'s result on success or `null` if `fn()` threw. Keep `demoCleanup()` as written.
+        examples:
+          - input: 'cleaned = 0; [withCleanup(() => 10, () => { cleaned += 1; }), cleaned]'
+            output: '[10, 1]'
+        starterCode: |
+          function withCleanup(fn, cleanup) {
+            // try fn(), catch -> null, finally cleanup()
+          }
+
+          function demoCleanup() {
+            let cleaned = 0;
+            const cleanup = function () { cleaned += 1; };
+            const first = withCleanup(function () { return 10; }, cleanup);
+            const c1 = cleaned;
+            const second = withCleanup(function () { throw new Error("fail"); }, cleanup);
+            const c2 = cleaned;
+            return [first, c1, second, c2];
+          }
+        skills: [javascript.error_handling, javascript.functions]
+        references:
+          - title: Guaranteed Teardown with `try / catch / finally`
+            summary: Code inside a `finally` block executes after `try` (and `catch`, if an error occurred) even when `try` or `catch` executes a `return` statement.
+            relevance: '`demoCleanup()` verifies `cleanup()` ran once after `return 10` (`cleaned === 1`) and once after a thrown error (`cleaned === 2`).'
+        level: 8
+        difficultyScore: 40
+        tags: [errors, try-catch, finally]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: withCleanup}
+          - {type: functionExists, name: demoCleanup}
+          - {type: functionReturns, name: demoCleanup, args: [], value: [10, 1, null, 2]}
+        hints:
+          - level: 1
+            message: >-
+              Use `try / catch / finally` so `cleanup()` runs in every outcome, even when `fn()`
+              returns early or throws.
+          - level: 2
+            message: >-
+              Return `fn()` in `try`, return `null` in `catch`, and call `cleanup()` inside `finally`.
+          - level: 3
+            message: |
+              Combine `try`, `catch`, and `finally`:
+              ```js
+              function withCleanup(fn, cleanup) {
+                try {
+                  return ___();
+                } catch (error) {
+                  return null;
+                } finally {
+                  ___();
+                }
+              }
+              ```
+          - level: 4
+            message: |
+              JavaScript runs `finally` before completing the `return` from either `try` or `catch`.
+              That guarantees `cleanup()` runs on both the success path (`10`, `cleaned = 1`) and
+              the failure path (`null`, `cleaned = 2`).
+
+              ```js
+              function withCleanup(fn, cleanup) {
+                try {
+                  return fn();
+                } catch (error) {
+                  return null;
+                } finally {
+                  cleanup();
+                }
+              }
+
+              function demoCleanup() {
+                let cleaned = 0;
+                const cleanup = function () { cleaned += 1; };
+                const first = withCleanup(function () { return 10; }, cleanup);
+                const c1 = cleaned;
+                const second = withCleanup(function () { throw new Error("fail"); }, cleanup);
+                const c2 = cleaned;
+                return [first, c1, second, c2];
+              }
+              ```
+        reward: {xp: 40}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function withCleanup(fn, cleanup) {
+              try {
+                return fn();
+              } catch (error) {
+                return null;
+              } finally {
+                cleanup();
+              }
+            }
+
+            function demoCleanup() {
+              let cleaned = 0;
+              const cleanup = function () { cleaned += 1; };
+              const first = withCleanup(function () { return 10; }, cleanup);
+              const c1 = cleaned;
+              const second = withCleanup(function () { throw new Error("fail"); }, cleanup);
+              const c2 = cleaned;
+              return [first, c1, second, c2];
+            }
+          acceptedSolutions:
+            - name: result variable
+              source: |
+                function withCleanup(fn, cleanup) {
+                  let result = null;
+                  try {
+                    result = fn();
+                  } catch (error) {
+                    result = null;
+                  } finally {
+                    cleanup();
+                  }
+                  return result;
+                }
+
+                function demoCleanup() {
+                  let cleaned = 0;
+                  const cleanup = function () { cleaned += 1; };
+                  const first = withCleanup(function () { return 10; }, cleanup);
+                  const c1 = cleaned;
+                  const second = withCleanup(function () { throw new Error("fail"); }, cleanup);
+                  const c2 = cleaned;
+                  return [first, c1, second, c2];
+                }
+          rejectedSolutions:
+            - name: cleanup only in try
+              source: |
+                function withCleanup(fn, cleanup) {
+                  try {
+                    const value = fn();
+                    cleanup();
+                    return value;
+                  } catch (error) {
+                    return null;
+                  }
+                }
+
+                function demoCleanup() {
+                  let cleaned = 0;
+                  const cleanup = function () { cleaned += 1; };
+                  const first = withCleanup(function () { return 10; }, cleanup);
+                  const c1 = cleaned;
+                  const second = withCleanup(function () { throw new Error("fail"); }, cleanup);
+                  const c2 = cleaned;
+                  return [first, c1, second, c2];
                 }

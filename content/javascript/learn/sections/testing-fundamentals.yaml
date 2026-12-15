@@ -261,6 +261,260 @@ lessons:
                   ];
                 }
 
+      - id: js-test-101
+        revision: 1
+        language: javascript
+        title: Assert Close
+        instruction: Complete `assertClose(actual, expected, tolerance)` so it returns `true` when `Math.abs(actual - expected) <= tolerance` and `false` otherwise. Keep `demoClose()` as written.
+        examples:
+          - input: actual = 0.1 + 0.2, expected = 0.3, tolerance = 1e-9
+            output: 'true'
+          - input: actual = 1.5, expected = 2.0, tolerance = 0.1
+            output: 'false'
+        starterCode: |
+          function assertClose(actual, expected, tolerance) {
+            // Return true when |actual - expected| <= tolerance
+          }
+
+          function demoClose() {
+            return [
+              assertClose(0.1 + 0.2, 0.3, 1e-9),
+              assertClose(1.5, 2.0, 0.1),
+            ];
+          }
+        skills: [javascript.assertions, javascript.conditionals, javascript.functions]
+        references:
+          - title: Floating-Point Tolerance Checks (`Math.abs(actual - expected) <= tolerance`)
+            summary: Binary floating-point arithmetic can introduce tiny rounding errors (like `0.1 + 0.2 !== 0.3`), so numeric assertions often compare absolute difference against a small tolerance.
+            relevance: '`assertClose(0.1 + 0.2, 0.3, 1e-9)` returns `true` while `assertClose(1.5, 2.0, 0.1)` returns `false`.'
+        level: 12
+        difficultyScore: 30
+        tags: [testing, assertions]
+        guidance: guided
+        checks:
+          - {type: functionExists, name: assertClose}
+          - {type: functionExists, name: demoClose}
+          - {type: functionReturns, name: demoClose, args: [], value: [true, false]}
+        hints:
+          - level: 1
+            message: >-
+              Compare the absolute difference between `actual` and `expected` against `tolerance`
+              instead of using `===`, which fails on `0.1 + 0.2 === 0.3`.
+          - level: 2
+            message: >-
+              Compute `Math.abs(actual - expected)` and return whether it is `<= tolerance`.
+          - level: 3
+            message: |
+              Return the tolerance comparison directly:
+              ```js
+              function assertClose(actual, expected, tolerance) {
+                return Math.abs(___ - ___) <= ___;
+              }
+              ```
+          - level: 4
+            message: |
+              Using `Math.abs(actual - expected) <= tolerance` handles both positive and negative
+              differences symmetrically, yielding `[true, false]` in `demoClose()`.
+
+              ```js
+              function assertClose(actual, expected, tolerance) {
+                return Math.abs(actual - expected) <= tolerance;
+              }
+
+              function demoClose() {
+                return [
+                  assertClose(0.1 + 0.2, 0.3, 1e-9),
+                  assertClose(1.5, 2.0, 0.1),
+                ];
+              }
+              ```
+        reward: {xp: 30}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function assertClose(actual, expected, tolerance) {
+              return Math.abs(actual - expected) <= tolerance;
+            }
+
+            function demoClose() {
+              return [
+                assertClose(0.1 + 0.2, 0.3, 1e-9),
+                assertClose(1.5, 2.0, 0.1),
+              ];
+            }
+          acceptedSolutions:
+            - name: manual abs
+              source: |
+                function assertClose(actual, expected, tolerance) {
+                  const diff = actual >= expected ? actual - expected : expected - actual;
+                  return diff <= tolerance;
+                }
+
+                function demoClose() {
+                  return [
+                    assertClose(0.1 + 0.2, 0.3, 1e-9),
+                    assertClose(1.5, 2.0, 0.1),
+                  ];
+                }
+          rejectedSolutions:
+            - name: strict equality
+              source: |
+                function assertClose(actual, expected, tolerance) {
+                  return actual === expected;
+                }
+
+                function demoClose() {
+                  return [
+                    assertClose(0.1 + 0.2, 0.3, 1e-9),
+                    assertClose(1.5, 2.0, 0.1),
+                  ];
+                }
+
+      - id: js-test-102
+        revision: 1
+        language: javascript
+        title: Assert Throws
+        instruction: Complete `assertThrows(fn, expectedMessage)` to call `fn()` inside `try / catch`. Return `true` if `fn` throws an error matching `expectedMessage` (or any error if `expectedMessage === undefined`), and `false` otherwise. Keep `demoThrows()` as written.
+        examples:
+          - input: 'fn = () => { throw new Error("bad"); }, expectedMessage = "bad"'
+            output: 'true'
+          - input: 'fn = () => 42, expectedMessage = "bad"'
+            output: 'false'
+        starterCode: |
+          function assertThrows(fn, expectedMessage) {
+            // Return true if fn() throws the expected error message
+          }
+
+          function demoThrows() {
+            return [
+              assertThrows(() => { throw new Error("bad"); }, "bad"),
+              assertThrows(() => 42, "bad"),
+              assertThrows(() => { throw new Error("other"); }, "bad"),
+            ];
+          }
+        skills: [javascript.assertions, javascript.conditionals, javascript.functions]
+        references:
+          - title: Testing Expected Exceptions with `try / catch`
+            summary: An assertion helper for thrown errors runs `fn()` in `try`, returns `false` if `fn()` completes normally, and inspects the caught error in `catch`.
+            relevance: '`demoThrows()` tests a matching throw (`true`), a non-throwing call (`false`), and a mismatched message (`false`).'
+        level: 12
+        difficultyScore: 35
+        tags: [testing, assertions, errors]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: assertThrows}
+          - {type: functionExists, name: demoThrows}
+          - {type: functionReturns, name: demoThrows, args: [], value: [true, false, false]}
+        hints:
+          - level: 1
+            message: >-
+              Call `fn()` inside `try` and return `false` right after it—if `fn()` does not throw,
+              the assertion fails.
+          - level: 2
+            message: >-
+              In `catch (error)`, check if `expectedMessage === undefined` (any throw passes) or
+              `error.message === expectedMessage`.
+          - level: 3
+            message: |
+              Return `false` after `fn()` in `try`, and verify the error message in `catch`:
+              ```js
+              function assertThrows(fn, expectedMessage) {
+                try {
+                  fn();
+                  return false;
+                } catch (error) {
+                  if (expectedMessage === undefined) return true;
+                  return error.message === ___;
+                }
+              }
+              ```
+          - level: 4
+            message: |
+              Returning `false` on the line after `fn()` ensures non-throwing functions fail the
+              assertion. In `catch (error)`, checking `error.message === expectedMessage` verifies
+              the error text when a message is provided, producing `[true, false, false]` in `demoThrows()`.
+
+              ```js
+              function assertThrows(fn, expectedMessage) {
+                try {
+                  fn();
+                  return false;
+                } catch (error) {
+                  if (expectedMessage === undefined) return true;
+                  return error.message === expectedMessage;
+                }
+              }
+
+              function demoThrows() {
+                return [
+                  assertThrows(() => { throw new Error("bad"); }, "bad"),
+                  assertThrows(() => 42, "bad"),
+                  assertThrows(() => { throw new Error("other"); }, "bad"),
+                ];
+              }
+              ```
+        reward: {xp: 35}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function assertThrows(fn, expectedMessage) {
+              try {
+                fn();
+                return false;
+              } catch (error) {
+                if (expectedMessage === undefined) return true;
+                return error.message === expectedMessage;
+              }
+            }
+
+            function demoThrows() {
+              return [
+                assertThrows(() => { throw new Error("bad"); }, "bad"),
+                assertThrows(() => 42, "bad"),
+                assertThrows(() => { throw new Error("other"); }, "bad"),
+              ];
+            }
+          acceptedSolutions:
+            - name: boolean expression
+              source: |
+                function assertThrows(fn, expectedMessage) {
+                  try {
+                    fn();
+                    return false;
+                  } catch (error) {
+                    return expectedMessage === undefined || (error && error.message === expectedMessage);
+                  }
+                }
+
+                function demoThrows() {
+                  return [
+                    assertThrows(() => { throw new Error("bad"); }, "bad"),
+                    assertThrows(() => 42, "bad"),
+                    assertThrows(() => { throw new Error("other"); }, "bad"),
+                  ];
+                }
+          rejectedSolutions:
+            - name: ignores message
+              source: |
+                function assertThrows(fn, expectedMessage) {
+                  try {
+                    fn();
+                    return false;
+                  } catch (error) {
+                    return true;
+                  }
+                }
+
+                function demoThrows() {
+                  return [
+                    assertThrows(() => { throw new Error("bad"); }, "bad"),
+                    assertThrows(() => 42, "bad"),
+                    assertThrows(() => { throw new Error("other"); }, "bad"),
+                  ];
+                }
+
   - id: mocks
     revision: 1
     title: Mock Functions
@@ -415,6 +669,142 @@ lessons:
                   return mock.calls;
                 }
 
+      - id: js-test-103
+        revision: 1
+        language: javascript
+        title: Stub Return Values
+        instruction: Complete `createStub(values)` to return a callable function with a `.calls` array that records each call's arguments. Return `values[i]` on the `i`-th call, repeating the last element once `i >= values.length` (or `undefined` if `values` is empty). Keep `demoStub()` as written.
+        examples:
+          - input: 'stub = createStub(["first", "second"]); [stub("x"), stub("y"), stub("z"), stub.calls]'
+            output: '["first", "second", "second", [["x"], ["y"], ["z"]]]'
+        starterCode: |
+          function createStub(values) {
+            // Return a callable stub with .calls and sequential return values
+          }
+
+          function demoStub() {
+            const stub = createStub(["first", "second"]);
+            return [stub("x"), stub("y"), stub("z"), stub.calls];
+          }
+        skills: [javascript.mocks, javascript.functions, javascript.arrays]
+        references:
+          - title: Combining Spy Recording with Scripted Return Values
+            summary: A test stub both records incoming calls on `.calls` and returns preconfigured responses so the code under test can proceed.
+            relevance: '`demoStub()` calls `stub("x")`, `stub("y")`, and `stub("z")`, expecting `"first"`, `"second"`, `"second"`, and all three call argument lists.'
+        level: 12
+        difficultyScore: 45
+        tags: [testing, mocks, stubs]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: createStub}
+          - {type: functionExists, name: demoStub}
+          - {type: functionReturns, name: demoStub, args: [], value: ["first", "second", "second", [["x"], ["y"], ["z"]]]}
+        hints:
+          - level: 1
+            message: >-
+              Track `calls = []` in closure scope and attach `stub.calls = calls`. Use `calls.length`
+              (before pushing, or an index counter) to pick the next response from `values`.
+          - level: 2
+            message: >-
+              If `values.length === 0`, return `undefined`. Otherwise pick index
+              `Math.min(index, values.length - 1)` so calls past the end reuse the last value.
+          - level: 3
+            message: |
+              Record each call's arguments and clamp the lookup index to `values.length - 1`:
+              ```js
+              function createStub(values) {
+                const calls = [];
+                function stub(...args) {
+                  const idx = Math.min(calls.length, values.length - 1);
+                  calls.push(args);
+                  return values.length === 0 ? undefined : values[___];
+                }
+                stub.calls = calls;
+                return stub;
+              }
+              ```
+          - level: 4
+            message: |
+              Clamping `idx` with `Math.min(calls.length, values.length - 1)` returns `"first"` on
+              call `0`, `"second"` on call `1`, and `"second"` again on call `2`, while `.calls`
+              records `[["x"], ["y"], ["z"]]`.
+
+              ```js
+              function createStub(values) {
+                const calls = [];
+                function stub(...args) {
+                  const idx = Math.min(calls.length, values.length - 1);
+                  calls.push(args);
+                  return values.length === 0 ? undefined : values[idx];
+                }
+                stub.calls = calls;
+                return stub;
+              }
+
+              function demoStub() {
+                const stub = createStub(["first", "second"]);
+                return [stub("x"), stub("y"), stub("z"), stub.calls];
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function createStub(values) {
+              const calls = [];
+              function stub(...args) {
+                const idx = Math.min(calls.length, values.length - 1);
+                calls.push(args);
+                return values.length === 0 ? undefined : values[idx];
+              }
+              stub.calls = calls;
+              return stub;
+            }
+
+            function demoStub() {
+              const stub = createStub(["first", "second"]);
+              return [stub("x"), stub("y"), stub("z"), stub.calls];
+            }
+          acceptedSolutions:
+            - name: explicit index
+              source: |
+                function createStub(values) {
+                  const calls = [];
+                  let i = 0;
+                  function stub(...args) {
+                    calls.push(args);
+                    if (values.length === 0) return undefined;
+                    const out = i < values.length ? values[i] : values[values.length - 1];
+                    i += 1;
+                    return out;
+                  }
+                  stub.calls = calls;
+                  return stub;
+                }
+
+                function demoStub() {
+                  const stub = createStub(["first", "second"]);
+                  return [stub("x"), stub("y"), stub("z"), stub.calls];
+                }
+          rejectedSolutions:
+            - name: always returns first
+              source: |
+                function createStub(values) {
+                  const calls = [];
+                  function stub(...args) {
+                    calls.push(args);
+                    return values[0];
+                  }
+                  stub.calls = calls;
+                  return stub;
+                }
+
+                function demoStub() {
+                  const stub = createStub(["first", "second"]);
+                  return [stub("x"), stub("y"), stub("z"), stub.calls];
+                }
+
   - id: test-seams
     revision: 1
     title: Test Seams
@@ -547,6 +937,126 @@ lessons:
                 function demoSeam() {
                   const greeter = createGreeter({ now() { return "noon"; } });
                   return greeter.greet("Ada");
+                }
+
+      - id: js-test-104
+        revision: 1
+        language: javascript
+        title: Injectable Random Picker
+        instruction: Complete `pickItem(items, random)` so it uses `random()` (which returns a float in `[0, 1)`) to pick `items[Math.floor(random() * items.length)]`, or returns `null` when `items.length === 0`. Keep `demoPick()` as written.
+        examples:
+          - input: 'items = ["a", "b", "c"], random = () => 0.9'
+            output: '"c"'
+          - input: 'items = [], random = () => 0.5'
+            output: 'null'
+        starterCode: |
+          function pickItem(items, random) {
+            // Pick an item using random(), or return null if empty
+          }
+
+          function demoPick() {
+            return [
+              pickItem(["a", "b", "c"], () => 0),
+              pickItem(["a", "b", "c"], () => 0.9),
+              pickItem([], () => 0.5),
+            ];
+          }
+        skills: [javascript.test_seams, javascript.dependency_direction, javascript.arrays]
+        references:
+          - title: Injecting `random()` as a Deterministic Test Seam
+            summary: Passing a `random` function instead of calling `Math.random()` directly lets tests control which index is selected.
+            relevance: '`demoPick()` supplies `() => 0` and `() => 0.9` to verify boundary index selection (`"a"` and `"c"`).'
+        level: 12
+        difficultyScore: 35
+        tags: [testing, seams]
+        guidance: guided
+        checks:
+          - {type: functionExists, name: pickItem}
+          - {type: functionExists, name: demoPick}
+          - {type: functionReturns, name: demoPick, args: [], value: ["a", "c", null]}
+        hints:
+          - level: 1
+            message: >-
+              Guard against an empty `items` array first (`items.length === 0` -> `null`), then
+              scale `random()` by `items.length` with `Math.floor`.
+          - level: 2
+            message: >-
+              Compute `const index = Math.floor(random() * items.length);` and return `items[index]`.
+          - level: 3
+            message: |
+              Return `null` on empty arrays and index with `Math.floor(random() * items.length)`:
+              ```js
+              function pickItem(items, random) {
+                if (items.length === 0) return null;
+                const index = Math.floor(___() * items.length);
+                return items[index];
+              }
+              ```
+          - level: 4
+            message: |
+              Checking `items.length === 0` prevents indexing an empty array, and
+              `Math.floor(random() * items.length)` maps `0` to index `0` (`"a"`) and `0.9` to index `2` (`"c"`).
+
+              ```js
+              function pickItem(items, random) {
+                if (items.length === 0) return null;
+                const index = Math.floor(random() * items.length);
+                return items[index];
+              }
+
+              function demoPick() {
+                return [
+                  pickItem(["a", "b", "c"], () => 0),
+                  pickItem(["a", "b", "c"], () => 0.9),
+                  pickItem([], () => 0.5),
+                ];
+              }
+              ```
+        reward: {xp: 35}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function pickItem(items, random) {
+              if (items.length === 0) return null;
+              const index = Math.floor(random() * items.length);
+              return items[index];
+            }
+
+            function demoPick() {
+              return [
+                pickItem(["a", "b", "c"], () => 0),
+                pickItem(["a", "b", "c"], () => 0.9),
+                pickItem([], () => 0.5),
+              ];
+            }
+          acceptedSolutions:
+            - name: one-liner
+              source: |
+                function pickItem(items, random) {
+                  return items.length ? items[Math.floor(random() * items.length)] : null;
+                }
+
+                function demoPick() {
+                  return [
+                    pickItem(["a", "b", "c"], () => 0),
+                    pickItem(["a", "b", "c"], () => 0.9),
+                    pickItem([], () => 0.5),
+                  ];
+                }
+          rejectedSolutions:
+            - name: always first
+              source: |
+                function pickItem(items, random) {
+                  return items.length ? items[0] : null;
+                }
+
+                function demoPick() {
+                  return [
+                    pickItem(["a", "b", "c"], () => 0),
+                    pickItem(["a", "b", "c"], () => 0.9),
+                    pickItem([], () => 0.5),
+                  ];
                 }
 
   - id: test-runner
@@ -714,5 +1224,156 @@ lessons:
                     { name: "ok", fn: () => true },
                     { name: "bad", fn: () => false },
                     { name: "also", fn: () => true },
+                  ]);
+                }
+
+      - id: js-test-105
+        revision: 1
+        language: javascript
+        title: Collect Failure Names
+        instruction: Complete `collectFailures(tests)` where each entry is `{ name, fn }`. Run each `test.fn()` inside `try / catch`; if it returns anything other than `true` or throws an error, add `test.name` to the returned array. Keep `demoFailures()` as written.
+        examples:
+          - input: 'tests = [{ name: "ok", fn: () => true }, { name: "bad", fn: () => false }, { name: "boom", fn: () => { throw new Error("x"); } }]'
+            output: '["bad", "boom"]'
+        starterCode: |
+          function collectFailures(tests) {
+            // Return names of tests that return non-true or throw
+          }
+
+          function demoFailures() {
+            return collectFailures([
+              { name: "ok", fn: () => true },
+              { name: "bad", fn: () => false },
+              { name: "boom", fn: () => { throw new Error("x"); } },
+            ]);
+          }
+        skills: [javascript.assertions, javascript.test_seams, javascript.functions, javascript.arrays]
+        references:
+          - title: Isolating Throwing Tests in a Test Runner
+            summary: Wrapping each `test.fn()` in `try / catch` ensures one throwing test is recorded as a failure without aborting the rest of the suite.
+            relevance: '`demoFailures()` includes `"boom"`, which throws `new Error("x")`, and expects `["bad", "boom"]`.'
+        level: 12
+        difficultyScore: 45
+        tags: [testing, runner, errors]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: collectFailures}
+          - {type: functionExists, name: demoFailures}
+          - {type: functionReturns, name: demoFailures, args: [], value: ["bad", "boom"]}
+        hints:
+          - level: 1
+            message: >-
+              Loop over `tests`, run each `test.fn()` inside `try / catch`, and push `test.name`
+              into `failures` whenever `test.fn() !== true` or an exception is caught.
+          - level: 2
+            message: >-
+              Initialize `const failures = [];`. In `try`, check `if (test.fn() !== true) failures.push(test.name);`,
+              and in `catch`, also push `test.name`.
+          - level: 3
+            message: |
+              Wrap each test invocation in `try / catch` so throws are recorded as failures:
+              ```js
+              function collectFailures(tests) {
+                const failures = [];
+                for (const test of tests) {
+                  try {
+                    if (test.fn() !== true) failures.push(___);
+                  } catch (error) {
+                    failures.push(___);
+                  }
+                }
+                return failures;
+              }
+              ```
+          - level: 4
+            message: |
+              Isolating each `test.fn()` in `try / catch` keeps the loop running after `"boom"` throws
+              and collects both `"bad"` and `"boom"` in `["bad", "boom"]`.
+
+              ```js
+              function collectFailures(tests) {
+                const failures = [];
+                for (const test of tests) {
+                  try {
+                    if (test.fn() !== true) failures.push(test.name);
+                  } catch (error) {
+                    failures.push(test.name);
+                  }
+                }
+                return failures;
+              }
+
+              function demoFailures() {
+                return collectFailures([
+                  { name: "ok", fn: () => true },
+                  { name: "bad", fn: () => false },
+                  { name: "boom", fn: () => { throw new Error("x"); } },
+                ]);
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function collectFailures(tests) {
+              const failures = [];
+              for (const test of tests) {
+                try {
+                  if (test.fn() !== true) failures.push(test.name);
+                } catch (error) {
+                  failures.push(test.name);
+                }
+              }
+              return failures;
+            }
+
+            function demoFailures() {
+              return collectFailures([
+                { name: "ok", fn: () => true },
+                { name: "bad", fn: () => false },
+                { name: "boom", fn: () => { throw new Error("x"); } },
+              ]);
+            }
+          acceptedSolutions:
+            - name: helper flag
+              source: |
+                function collectFailures(tests) {
+                  const failures = [];
+                  for (const test of tests) {
+                    let passed = false;
+                    try {
+                      passed = test.fn() === true;
+                    } catch (error) {
+                      passed = false;
+                    }
+                    if (!passed) failures.push(test.name);
+                  }
+                  return failures;
+                }
+
+                function demoFailures() {
+                  return collectFailures([
+                    { name: "ok", fn: () => true },
+                    { name: "bad", fn: () => false },
+                    { name: "boom", fn: () => { throw new Error("x"); } },
+                  ]);
+                }
+          rejectedSolutions:
+            - name: no try catch
+              source: |
+                function collectFailures(tests) {
+                  const failures = [];
+                  for (const test of tests) {
+                    if (test.fn() !== true) failures.push(test.name);
+                  }
+                  return failures;
+                }
+
+                function demoFailures() {
+                  return collectFailures([
+                    { name: "ok", fn: () => true },
+                    { name: "bad", fn: () => false },
+                    { name: "boom", fn: () => { throw new Error("x"); } },
                   ]);
                 }

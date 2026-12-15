@@ -278,19 +278,11 @@ test('Learn workspace appends hints 1 through 4 and preserves them across edits'
 
   await page.goto('/learn/javascript-fundamentals/getting-started/js-create-variable-004')
   await page.getByRole('tab', { name: 'Hints' }).click()
-  await page.getByRole('button', { name: 'Show first hint' }).click()
-  await expect(page.locator('.hint-output-box')).toHaveCount(1)
-  await expect(page.locator('.hint-output-box').nth(0)).toContainText('A variable names a value in memory')
-
-  await page.getByRole('textbox', { name: 'JavaScript code editor' }).fill('const score = 5')
-  await expect(page.locator('.hint-output-box')).toHaveCount(1)
-
-  await page.getByRole('button', { name: 'Next hint' }).click()
-  await expect(page.locator('.hint-output-box')).toHaveCount(2)
+  await expect(page.locator('.hint-output-box')).toHaveCount(3)
   await expect(page.locator('.hint-output-box').nth(0)).toContainText('A variable names a value in memory')
   await expect(page.locator('.hint-output-box').nth(1)).toContainText('Use const when the binding')
 
-  await page.getByRole('button', { name: 'Next hint' }).click()
+  await page.getByRole('textbox', { name: 'JavaScript code editor' }).fill('const score = 5')
   await expect(page.locator('.hint-output-box')).toHaveCount(3)
 
   await page.getByRole('tab', { name: 'Solution', exact: true }).click()

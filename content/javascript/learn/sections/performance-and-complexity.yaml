@@ -165,6 +165,152 @@ lessons:
                   ];
                 }
 
+      - id: js-perf-101
+        revision: 1
+        language: javascript
+        title: Rank Complexity Labels
+        instruction: Complete `rankComplexity(label)` so `"O(1)"` returns `1`, `"O(log n)"` returns `2`, `"O(n)"` returns `3`, `"O(n^2)"` returns `4`, and any other string returns `0`. Keep `demoRank()` as written.
+        examples:
+          - input: label = "O(1)"
+            output: '1'
+          - input: label = "O(n^2)"
+            output: '4'
+          - input: label = "O(n!)"
+            output: '0'
+        starterCode: |
+          function rankComplexity(label) {
+            // Return numeric rank 1..4, or 0 for unknown
+          }
+
+          function demoRank() {
+            return [
+              rankComplexity("O(1)"),
+              rankComplexity("O(log n)"),
+              rankComplexity("O(n)"),
+              rankComplexity("O(n^2)"),
+              rankComplexity("O(n!)"),
+            ];
+          }
+        skills: [javascript.complexity_basics, javascript.conditionals, javascript.strings]
+        references:
+          - title: Ordering Big-O Growth Rates
+            summary: From fastest to slowest growth for large inputs, `O(1) < O(log n) < O(n) < O(n^2)`.
+            relevance: '`rankComplexity(label)` assigns ascending integer ranks `1` through `4` to these four classes.'
+          - title: Lookup Table Mapping for Fixed Categories
+            summary: Using a plain object or `switch` statement maps known label strings to numeric ranks in `O(1)` time with a clean fallback.
+            relevance: Unrecognized labels like `"O(n!)"` fall back to `0` in `demoRank()`.
+        level: 12
+        difficultyScore: 30
+        tags: [performance, complexity]
+        guidance: guided
+        checks:
+          - {type: functionExists, name: rankComplexity}
+          - {type: functionExists, name: demoRank}
+          - {type: functionReturns, name: demoRank, args: [], value: [1, 2, 3, 4, 0]}
+        hints:
+          - level: 1
+            message: >-
+              Map the four Big-O strings `"O(1)"`, `"O(log n)"`, `"O(n)"`, and `"O(n^2)"` to their
+              ascending growth ranks `1`, `2`, `3`, and `4`, returning `0` for any other label.
+          - level: 2
+            message: >-
+              You can use a `switch` statement or an object lookup table with `Object.prototype.hasOwnProperty.call`
+              (or `?? 0`) so unknown strings like `"O(n!)"` return `0`.
+          - level: 3
+            message: |
+              Match each exact Big-O string and return `0` as the default:
+              ```js
+              function rankComplexity(label) {
+                if (label === "O(1)") return 1;
+                if (label === "O(log n)") return ___;
+                if (label === "O(n)") return ___;
+                if (label === "O(n^2)") return ___;
+                return 0;
+              }
+              ```
+          - level: 4
+            message: |
+              Checking each literal with `===` runs in `O(1)` time and returns `[1, 2, 3, 4, 0]` in `demoRank()`.
+
+              ```js
+              function rankComplexity(label) {
+                if (label === "O(1)") return 1;
+                if (label === "O(log n)") return 2;
+                if (label === "O(n)") return 3;
+                if (label === "O(n^2)") return 4;
+                return 0;
+              }
+
+              function demoRank() {
+                return [
+                  rankComplexity("O(1)"),
+                  rankComplexity("O(log n)"),
+                  rankComplexity("O(n)"),
+                  rankComplexity("O(n^2)"),
+                  rankComplexity("O(n!)"),
+                ];
+              }
+              ```
+        reward: {xp: 30}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function rankComplexity(label) {
+              if (label === "O(1)") return 1;
+              if (label === "O(log n)") return 2;
+              if (label === "O(n)") return 3;
+              if (label === "O(n^2)") return 4;
+              return 0;
+            }
+
+            function demoRank() {
+              return [
+                rankComplexity("O(1)"),
+                rankComplexity("O(log n)"),
+                rankComplexity("O(n)"),
+                rankComplexity("O(n^2)"),
+                rankComplexity("O(n!)"),
+              ];
+            }
+          acceptedSolutions:
+            - name: lookup map
+              source: |
+                function rankComplexity(label) {
+                  const ranks = { "O(1)": 1, "O(log n)": 2, "O(n)": 3, "O(n^2)": 4 };
+                  return Object.prototype.hasOwnProperty.call(ranks, label) ? ranks[label] : 0;
+                }
+
+                function demoRank() {
+                  return [
+                    rankComplexity("O(1)"),
+                    rankComplexity("O(log n)"),
+                    rankComplexity("O(n)"),
+                    rankComplexity("O(n^2)"),
+                    rankComplexity("O(n!)"),
+                  ];
+                }
+          rejectedSolutions:
+            - name: wrong log rank
+              source: |
+                function rankComplexity(label) {
+                  if (label === "O(1)") return 1;
+                  if (label === "O(log n)") return 3;
+                  if (label === "O(n)") return 2;
+                  if (label === "O(n^2)") return 4;
+                  return 0;
+                }
+
+                function demoRank() {
+                  return [
+                    rankComplexity("O(1)"),
+                    rankComplexity("O(log n)"),
+                    rankComplexity("O(n)"),
+                    rankComplexity("O(n^2)"),
+                    rankComplexity("O(n!)"),
+                  ];
+                }
+
   - id: work-reduction
     revision: 1
     title: Work Reduction
@@ -291,6 +437,264 @@ lessons:
 
                 function demoUnique() {
                   return uniqueValues(["a", "b", "a", "c", "b"]);
+                }
+
+      - id: js-perf-102
+        revision: 1
+        language: javascript
+        title: Common Items With Set
+        instruction: Complete `commonItems(a, b)` so it returns unique elements present in both `a` and `b`, preserving `a`'s first-seen order, using a `Set` for `O(n + m)` work. Keep `demoCommon()` as written.
+        examples:
+          - input: a = ["a", "b", "c", "b"], b = ["b", "c", "d"]
+            output: '["b", "c"]'
+        starterCode: |
+          function commonItems(a, b) {
+            // Use Sets to find unique shared items in O(n + m)
+          }
+
+          function demoCommon() {
+            return commonItems(["a", "b", "c", "b"], ["b", "c", "d"]);
+          }
+        skills: [javascript.work_reduction, javascript.sets, javascript.arrays]
+        references:
+          - title: 'Replacing `b.includes(x)` with `bSet.has(x)`'
+            summary: Converting the second array into a `Set` once turns each membership test from `O(m)` into `O(1)` average time.
+            relevance: '`commonItems(a, b)` avoids nested scans over `a` and `b` by building `new Set(b)` upfront.'
+          - title: Deduplicating Matches While Preserving Order
+            summary: Tracking already-emitted items in a `seen` `Set` prevents duplicates when `a` repeats a shared element.
+            relevance: 'In `demoCommon()`, `"b"` appears twice in `a` but only once in the returned `["b", "c"]`.'
+        level: 12
+        difficultyScore: 40
+        tags: [performance, sets, dedupe]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: commonItems}
+          - {type: functionExists, name: demoCommon}
+          - {type: functionReturns, name: demoCommon, args: [], value: ["b", "c"]}
+        hints:
+          - level: 1
+            message: >-
+              Build `const inB = new Set(b)` so checking whether an item of `a` exists in `b` takes
+              `O(1)` time instead of scanning `b` on every iteration.
+          - level: 2
+            message: >-
+              Also keep a `seen = new Set()` (or delete from `inB` after matching) so repeated items in
+              `a` like `"b"` are only pushed to `result` once.
+          - level: 3
+            message: |
+              Check membership in `inB` and track emitted items in `seen`:
+              ```js
+              function commonItems(a, b) {
+                const inB = new Set(b);
+                const seen = new Set();
+                const result = [];
+                for (const item of a) {
+                  if (inB.has(item) && !seen.has(item)) {
+                    seen.add(___);
+                    result.push(___);
+                  }
+                }
+                return result;
+              }
+              ```
+          - level: 4
+            message: |
+              Building `inB` takes `O(m)` time and scanning `a` takes `O(n)` time, giving `O(n + m)`
+              overall while preserving `a`'s first-seen order (`["b", "c"]`).
+
+              ```js
+              function commonItems(a, b) {
+                const inB = new Set(b);
+                const seen = new Set();
+                const result = [];
+                for (const item of a) {
+                  if (inB.has(item) && !seen.has(item)) {
+                    seen.add(item);
+                    result.push(item);
+                  }
+                }
+                return result;
+              }
+
+              function demoCommon() {
+                return commonItems(["a", "b", "c", "b"], ["b", "c", "d"]);
+              }
+              ```
+        reward: {xp: 40}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function commonItems(a, b) {
+              const inB = new Set(b);
+              const seen = new Set();
+              const result = [];
+              for (const item of a) {
+                if (inB.has(item) && !seen.has(item)) {
+                  seen.add(item);
+                  result.push(item);
+                }
+              }
+              return result;
+            }
+
+            function demoCommon() {
+              return commonItems(["a", "b", "c", "b"], ["b", "c", "d"]);
+            }
+          acceptedSolutions:
+            - name: delete from set
+              source: |
+                function commonItems(a, b) {
+                  const inB = new Set(b);
+                  const result = [];
+                  for (const item of a) {
+                    if (inB.has(item)) {
+                      inB.delete(item);
+                      result.push(item);
+                    }
+                  }
+                  return result;
+                }
+
+                function demoCommon() {
+                  return commonItems(["a", "b", "c", "b"], ["b", "c", "d"]);
+                }
+          rejectedSolutions:
+            - name: includes duplicates
+              source: |
+                function commonItems(a, b) {
+                  const inB = new Set(b);
+                  return a.filter((item) => inB.has(item));
+                }
+
+                function demoCommon() {
+                  return commonItems(["a", "b", "c", "b"], ["b", "c", "d"]);
+                }
+
+      - id: js-perf-103
+        revision: 1
+        language: javascript
+        title: Index By ID Once
+        instruction: Complete `indexById(items)` so it returns a plain object mapping each `item.id` to `item` in a single `O(n)` pass. Keep `demoIndex()` as written.
+        examples:
+          - input: 'items = [{ id: "u1", name: "Ada" }, { id: "u2", name: "Lin" }]'
+            output: '{ u1: { id: "u1", name: "Ada" }, u2: { id: "u2", name: "Lin" } }'
+        starterCode: |
+          function indexById(items) {
+            // Build an { [id]: item } lookup object in one pass
+          }
+
+          function demoIndex() {
+            return indexById([
+              { id: "u1", name: "Ada" },
+              { id: "u2", name: "Lin" },
+            ]);
+          }
+        skills: [javascript.work_reduction, javascript.objects, javascript.arrays]
+        references:
+          - title: Pre-Indexing Arrays for `O(1)` Lookups
+            summary: 'Converting an array of records into a `{ [id]: item }` dictionary once in `O(n)` time avoids repeated `O(n)` `.find()` scans later.'
+            relevance: '`indexById(items)` builds that lookup index in one loop over `items`.'
+          - title: Dynamic Property Assignment on Objects
+            summary: Writing `byId[item.id] = item` assigns each record under its string identifier key.
+            relevance: '`demoIndex()` expects `{ u1: { id: "u1", name: "Ada" }, u2: { id: "u2", name: "Lin" } }`.'
+        level: 12
+        difficultyScore: 35
+        tags: [performance, indexing, objects]
+        guidance: guided
+        checks:
+          - {type: functionExists, name: indexById}
+          - {type: functionExists, name: demoIndex}
+          - {type: functionReturns, name: demoIndex, args: [], value: { u1: { id: "u1", name: "Ada" }, u2: { id: "u2", name: "Lin" } }}
+        hints:
+          - level: 1
+            message: >-
+              Create an empty object `byId = {}` and loop over `items` once, storing each `item` under
+              `byId[item.id]`.
+          - level: 2
+            message: >-
+              In a `for (const item of items)` loop, assign `byId[item.id] = item;` and return `byId`
+              at the end.
+          - level: 3
+            message: |
+              Populate `byId` in a single pass over `items`:
+              ```js
+              function indexById(items) {
+                const byId = {};
+                for (const item of items) {
+                  byId[___] = ___;
+                }
+                return byId;
+              }
+              ```
+          - level: 4
+            message: |
+              Assigning `byId[item.id] = item` in one `O(n)` pass creates an `O(1)` lookup table for
+              future reads without scanning the array repeatedly.
+
+              ```js
+              function indexById(items) {
+                const byId = {};
+                for (const item of items) {
+                  byId[item.id] = item;
+                }
+                return byId;
+              }
+
+              function demoIndex() {
+                return indexById([
+                  { id: "u1", name: "Ada" },
+                  { id: "u2", name: "Lin" },
+                ]);
+              }
+              ```
+        reward: {xp: 35}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function indexById(items) {
+              const byId = {};
+              for (const item of items) {
+                byId[item.id] = item;
+              }
+              return byId;
+            }
+
+            function demoIndex() {
+              return indexById([
+                { id: "u1", name: "Ada" },
+                { id: "u2", name: "Lin" },
+              ]);
+            }
+          acceptedSolutions:
+            - name: reduce
+              source: |
+                function indexById(items) {
+                  return items.reduce((acc, item) => {
+                    acc[item.id] = item;
+                    return acc;
+                  }, {});
+                }
+
+                function demoIndex() {
+                  return indexById([
+                    { id: "u1", name: "Ada" },
+                    { id: "u2", name: "Lin" },
+                  ]);
+                }
+          rejectedSolutions:
+            - name: returns array
+              source: |
+                function indexById(items) {
+                  return items;
+                }
+
+                function demoIndex() {
+                  return indexById([
+                    { id: "u1", name: "Ada" },
+                    { id: "u2", name: "Lin" },
+                  ]);
                 }
 
   - id: memoization
@@ -458,6 +862,167 @@ lessons:
                   return [costly(3), costly(3), costly(4), calls];
                 }
 
+      - id: js-perf-104
+        revision: 1
+        language: javascript
+        title: Memoize Two Arguments
+        instruction: Complete `memoizePair(fn)` so repeated calls with the same `(a, b)` arguments reuse the cached result instead of invoking `fn` again. Keep `demoMemoPair()` as written.
+        examples:
+          - input: 'calls = 0; add = memoizePair((a, b) => { calls += 1; return a + b; }); [add(2, 3), add(2, 3), add(2, 5), calls]'
+            output: '[5, 5, 7, 2]'
+        starterCode: |
+          function memoizePair(fn) {
+            // Cache results keyed by both a and b
+          }
+
+          function demoMemoPair() {
+            let calls = 0;
+            const add = memoizePair(function (a, b) {
+              calls += 1;
+              return a + b;
+            });
+            return [add(2, 3), add(2, 3), add(2, 5), calls];
+          }
+        skills: [javascript.memoization, javascript.functions, javascript.maps]
+        references:
+          - title: Composite Cache Keys for Multiple Arguments
+            summary: Joining two primitive arguments into a delimited string key (or nesting `Map`s) prevents `(2, 3)` from colliding with `(4, 1)` or `(23, "")`.
+            relevance: '`memoizePair(fn)` must distinguish `(2, 3)` from `(4, 1)` even though both sum to `5`.'
+          - title: 'Closure-Scoped `Map` Cache'
+            summary: Checking `cache.has(key)` before calling `fn(a, b)` ensures cached falsy values are still returned on hit.
+            relevance: 'In `demoMemoPair()`, the second `add(2, 3)` hits the cache so `calls` stays `2`.'
+        level: 12
+        difficultyScore: 50
+        tags: [performance, memoization]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: memoizePair}
+          - {type: functionExists, name: demoMemoPair}
+          - {type: functionReturns, name: demoMemoPair, args: [], value: [5, 5, 7, 2]}
+        hints:
+          - level: 1
+            message: >-
+              `memoizePair(fn)` wraps a two-argument function `fn(a, b)` so repeated calls with the
+              same pair `(a, b)` return the cached result without calling `fn` again.
+          - level: 2
+            message: >-
+              Create `const cache = new Map()` in `memoizePair(fn)`. Inside the returned function,
+              build a combined key such as `JSON.stringify([a, b])`. Check `cache.has(key)` first,
+              and on a miss call `fn(a, b)` and store the result with `cache.set(key, value)`.
+          - level: 3
+            message: |
+              Build a composite key from `(a, b)` and check `cache.has(key)`:
+              ```js
+              function memoizePair(fn) {
+                const cache = new Map();
+                return function (a, b) {
+                  const key = JSON.stringify([a, b]);
+                  if (cache.has(key)) return ___;
+                  const value = fn(___, ___);
+                  cache.set(key, value);
+                  return value;
+                };
+              }
+              ```
+          - level: 4
+            message: |
+              Keying the `Map` by `JSON.stringify([a, b])` distinguishes `(2, 3)` from `(2, 5)` cleanly
+              and avoids collisions across numbers and strings. `demoMemoPair()` calls `fn` twice and
+              returns `[5, 5, 7, 2]`.
+
+              ```js
+              function memoizePair(fn) {
+                const cache = new Map();
+                return function (a, b) {
+                  const key = JSON.stringify([a, b]);
+                  if (cache.has(key)) return cache.get(key);
+                  const value = fn(a, b);
+                  cache.set(key, value);
+                  return value;
+                };
+              }
+
+              function demoMemoPair() {
+                let calls = 0;
+                const add = memoizePair(function (a, b) {
+                  calls += 1;
+                  return a + b;
+                });
+                return [add(2, 3), add(2, 3), add(2, 5), calls];
+              }
+              ```
+        reward: {xp: 50}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function memoizePair(fn) {
+              const cache = new Map();
+              return function (a, b) {
+                const key = JSON.stringify([a, b]);
+                if (cache.has(key)) return cache.get(key);
+                const value = fn(a, b);
+                cache.set(key, value);
+                return value;
+              };
+            }
+
+            function demoMemoPair() {
+              let calls = 0;
+              const add = memoizePair(function (a, b) {
+                calls += 1;
+                return a + b;
+              });
+              return [add(2, 3), add(2, 3), add(2, 5), calls];
+            }
+          acceptedSolutions:
+            - name: nested maps
+              source: |
+                function memoizePair(fn) {
+                  const cache = new Map();
+                  return function (a, b) {
+                    let inner = cache.get(a);
+                    if (!inner) {
+                      inner = new Map();
+                      cache.set(a, inner);
+                    }
+                    if (inner.has(b)) return inner.get(b);
+                    const value = fn(a, b);
+                    inner.set(b, value);
+                    return value;
+                  };
+                }
+
+                function demoMemoPair() {
+                  let calls = 0;
+                  const add = memoizePair(function (a, b) {
+                    calls += 1;
+                    return a + b;
+                  });
+                  return [add(2, 3), add(2, 3), add(2, 5), calls];
+                }
+          rejectedSolutions:
+            - name: keys only first arg
+              source: |
+                function memoizePair(fn) {
+                  const cache = new Map();
+                  return function (a, b) {
+                    if (cache.has(a)) return cache.get(a);
+                    const value = fn(a, b);
+                    cache.set(a, value);
+                    return value;
+                  };
+                }
+
+                function demoMemoPair() {
+                  let calls = 0;
+                  const add = memoizePair(function (a, b) {
+                    calls += 1;
+                    return a + b;
+                  });
+                  return [add(2, 3), add(2, 3), add(2, 5), calls];
+                }
+
   - id: batch-updates
     revision: 1
     title: Batch Updates
@@ -590,6 +1155,157 @@ lessons:
                   return applyPatches(
                     { a: 1, b: 2 },
                     [{ key: "b", value: 9 }, { key: "c", value: 3 }],
+                  );
+                }
+
+      - id: js-perf-105
+        revision: 1
+        language: javascript
+        title: Coalesce Counter Deltas
+        instruction: Complete `applyDeltas(base, deltas)` so it shallow-copies `base` once and adds each `{ key, delta }` into the copy (defaulting missing keys to `0`) without mutating `base`. Keep `demoDeltas()` as written.
+        examples:
+          - input: 'base = { a: 2, b: 1 }, deltas = [{ key: "a", delta: 3 }, { key: "c", delta: 5 }, { key: "a", delta: -1 }]'
+            output: '{ a: 4, b: 1, c: 5 }'
+        starterCode: |
+          function applyDeltas(base, deltas) {
+            // Copy base once and accumulate each { key, delta }
+          }
+
+          function demoDeltas() {
+            return applyDeltas(
+              { a: 2, b: 1 },
+              [
+                { key: "a", delta: 3 },
+                { key: "c", delta: 5 },
+                { key: "a", delta: -1 },
+              ],
+            );
+          }
+        skills: [javascript.batch_updates, javascript.objects, javascript.arrays]
+        references:
+          - title: Single-Copy Batch Accumulation
+            summary: Cloning `base` once before the loop and mutating the clone accumulates `m` deltas in `O(k + m)` time without mutating `base`.
+            relevance: '`applyDeltas` copies `{ a: 2, b: 1 }` once and applies all three delta entries to `next`.'
+          - title: Defaulting Missing Keys (`(next[key] ?? 0) + delta`)
+            summary: Using `?? 0` (or `|| 0`) prevents `undefined + delta` from producing `NaN` when a delta targets a new key.
+            relevance: 'Applying `{ key: "c", delta: 5 }` initializes `"c"` from `0` to `5`.'
+        level: 12
+        difficultyScore: 40
+        tags: [performance, batching]
+        guidance: guided
+        checks:
+          - {type: functionExists, name: applyDeltas}
+          - {type: functionExists, name: demoDeltas}
+          - {type: functionReturns, name: demoDeltas, args: [], value: { a: 4, b: 1, c: 5 }}
+        hints:
+          - level: 1
+            message: >-
+              Clone `base` once up front, then loop over `deltas` and add each `entry.delta` to
+              `next[entry.key]`, defaulting missing keys to `0`.
+          - level: 2
+            message: >-
+              Use `const next = { ...base };` and for each `{ key, delta }` in `deltas`, update
+              `next[key] = (next[key] ?? 0) + delta;`.
+          - level: 3
+            message: |
+              Clone `base` once and accumulate each delta with a `0` fallback for new keys:
+              ```js
+              function applyDeltas(base, deltas) {
+                const next = { ...base };
+                for (const entry of deltas) {
+                  next[entry.key] = (next[entry.key] ?? 0) + ___;
+                }
+                return next;
+              }
+              ```
+          - level: 4
+            message: |
+              Cloning `base` once takes `O(k)` time and applying `m` deltas takes `O(m)` time.
+              Defaulting missing keys to `0` ensures `"c"` becomes `5` and `"a"` accumulates `2 + 3 - 1 = 4`.
+
+              ```js
+              function applyDeltas(base, deltas) {
+                const next = { ...base };
+                for (const entry of deltas) {
+                  next[entry.key] = (next[entry.key] ?? 0) + entry.delta;
+                }
+                return next;
+              }
+
+              function demoDeltas() {
+                return applyDeltas(
+                  { a: 2, b: 1 },
+                  [
+                    { key: "a", delta: 3 },
+                    { key: "c", delta: 5 },
+                    { key: "a", delta: -1 },
+                  ],
+                );
+              }
+              ```
+        reward: {xp: 40}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function applyDeltas(base, deltas) {
+              const next = { ...base };
+              for (const entry of deltas) {
+                next[entry.key] = (next[entry.key] ?? 0) + entry.delta;
+              }
+              return next;
+            }
+
+            function demoDeltas() {
+              return applyDeltas(
+                { a: 2, b: 1 },
+                [
+                  { key: "a", delta: 3 },
+                  { key: "c", delta: 5 },
+                  { key: "a", delta: -1 },
+                ],
+              );
+            }
+          acceptedSolutions:
+            - name: Object.assign
+              source: |
+                function applyDeltas(base, deltas) {
+                  const next = Object.assign({}, base);
+                  for (const { key, delta } of deltas) {
+                    next[key] = (next[key] || 0) + delta;
+                  }
+                  return next;
+                }
+
+                function demoDeltas() {
+                  return applyDeltas(
+                    { a: 2, b: 1 },
+                    [
+                      { key: "a", delta: 3 },
+                      { key: "c", delta: 5 },
+                      { key: "a", delta: -1 },
+                    ],
+                  );
+                }
+          rejectedSolutions:
+            - name: overwrites instead of adding
+              source: |
+                function applyDeltas(base, deltas) {
+                  const next = { ...base };
+                  for (const entry of deltas) {
+                    next[entry.key] = entry.delta;
+                  }
+                  return next;
+                }
+
+                function demoDeltas() {
+                  return applyDeltas(
+                    { a: 2, b: 1 },
+                    [
+                      { key: "a", delta: 3 },
+                      { key: "c", delta: 5 },
+                      { key: "a", delta: -1 },
+                    ],
                   );
                 }
 

@@ -27,11 +27,12 @@ function makeState(overrides: Partial<WorkspaceViewState> = {}): WorkspaceViewSt
 }
 
 describe('HintLadder', () => {
-  it('requests hints independently of solution access', () => {
+  it('renders only guided hints and offers retry on error', () => {
     const onHint = vi.fn()
-    render(<HintLadder state={makeState({ hintLevel: 4, hints: [{ level: 4, message: 'Complete answer' }] })} onHint={onHint} />)
+    render(<HintLadder state={makeState({ hintLevel: 4, hints: [{ level: 4, message: 'Complete answer' }], hintError: 'Try again.' })} onHint={onHint} />)
     expect(screen.queryByText('Complete answer')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Show first hint' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Try again.')
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(onHint).toHaveBeenCalledOnce()
     expect(screen.queryByText(/confirm|penalty|eligibility/i)).not.toBeInTheDocument()
   })
@@ -40,7 +41,7 @@ describe('HintLadder', () => {
     render(<HintLadder state={makeState({ hints: [{ level: 1, message: 'Understand: Keep a running total.' }], hintLevel: 1, hintError: 'Try again.' })} onHint={vi.fn()} />)
     expect(screen.getByText('Keep a running total.')).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('Try again.')
-    expect(screen.getByRole('button', { name: 'Next hint' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeVisible()
   })
 
   it('highlights a hint fence in its own language', async () => {

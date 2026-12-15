@@ -175,6 +175,134 @@ lessons:
                   ];
                 }
 
+      - id: js-http-101
+        revision: 1
+        language: javascript
+        title: Safe HTTP Methods
+        instruction: 'Complete `isSafeMethod(method)` so it returns `true` for safe, read-only HTTP methods (`"GET"`, `"HEAD"`, `"OPTIONS"`) and `false` for mutating methods like `"POST"`, `"PUT"`, `"PATCH"`, or `"DELETE"`. Keep `demoSafe()` as written.'
+        examples:
+          - input: 'method = "GET"'
+            output: 'true'
+          - input: 'method = "POST"'
+            output: 'false'
+        starterCode: |
+          function isSafeMethod(method) {
+            // Return true for GET, HEAD, or OPTIONS
+          }
+
+          function demoSafe() {
+            return [
+              isSafeMethod("GET"),
+              isSafeMethod("HEAD"),
+              isSafeMethod("OPTIONS"),
+              isSafeMethod("POST"),
+              isSafeMethod("DELETE"),
+            ];
+          }
+        skills: [javascript.http_methods, javascript.conditionals, javascript.strings]
+        references:
+          - title: Safe HTTP Methods (`GET`, `HEAD`, `OPTIONS`)
+            summary: In HTTP, safe methods are intended only for retrieval or metadata inspection and should not alter server state.
+            relevance: '`isSafeMethod` returns `true` for `"GET"`, `"HEAD"`, and `"OPTIONS"`, and `false` for state-changing verbs like `"POST"` and `"DELETE"`.'
+          - title: Membership Check (`Set.has` or `||`)
+            summary: Checking against a small fixed list with `===` / `||` or `new Set(["GET", "HEAD", "OPTIONS"]).has(method)` keeps the check short and clear.
+            relevance: 'Either approach classifies all five test verbs in `demoSafe()` cleanly.'
+        level: 12
+        difficultyScore: 30
+        tags: [http, methods, safety]
+        guidance: guided
+        checks:
+          - {type: functionExists, name: isSafeMethod}
+          - {type: functionExists, name: demoSafe}
+          - {type: functionReturns, name: demoSafe, args: [], value: [true, true, true, false, false]}
+        hints:
+          - level: 1
+            message: >-
+              HTTP defines `"GET"`, `"HEAD"`, and `"OPTIONS"` as safe methods because they do not
+              modify server resources. Return `true` for those three and `false` for everything else.
+          - level: 2
+            message: >-
+              Compare `method === "GET" || method === "HEAD" || method === "OPTIONS"` directly as a
+              boolean return expression, or check `["GET", "HEAD", "OPTIONS"].includes(method)`.
+          - level: 3
+            message: |
+              Return the boolean result of checking all three safe verbs:
+              ```js
+              function isSafeMethod(method) {
+                return method === "GET" || method === ___ || method === ___;
+              }
+              ```
+          - level: 4
+            message: |
+              Returning the `||` expression directly evaluates to `true` for `"GET"`, `"HEAD"`, and
+              `"OPTIONS"`, and `false` for `"POST"` and `"DELETE"`.
+
+              ```js
+              function isSafeMethod(method) {
+                return method === "GET" || method === "HEAD" || method === "OPTIONS";
+              }
+
+              function demoSafe() {
+                return [
+                  isSafeMethod("GET"),
+                  isSafeMethod("HEAD"),
+                  isSafeMethod("OPTIONS"),
+                  isSafeMethod("POST"),
+                  isSafeMethod("DELETE"),
+                ];
+              }
+              ```
+        reward: {xp: 30}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function isSafeMethod(method) {
+              return method === "GET" || method === "HEAD" || method === "OPTIONS";
+            }
+
+            function demoSafe() {
+              return [
+                isSafeMethod("GET"),
+                isSafeMethod("HEAD"),
+                isSafeMethod("OPTIONS"),
+                isSafeMethod("POST"),
+                isSafeMethod("DELETE"),
+              ];
+            }
+          acceptedSolutions:
+            - name: includes
+              source: |
+                function isSafeMethod(method) {
+                  return ["GET", "HEAD", "OPTIONS"].includes(method);
+                }
+
+                function demoSafe() {
+                  return [
+                    isSafeMethod("GET"),
+                    isSafeMethod("HEAD"),
+                    isSafeMethod("OPTIONS"),
+                    isSafeMethod("POST"),
+                    isSafeMethod("DELETE"),
+                  ];
+                }
+          rejectedSolutions:
+            - name: only GET
+              source: |
+                function isSafeMethod(method) {
+                  return method === "GET";
+                }
+
+                function demoSafe() {
+                  return [
+                    isSafeMethod("GET"),
+                    isSafeMethod("HEAD"),
+                    isSafeMethod("OPTIONS"),
+                    isSafeMethod("POST"),
+                    isSafeMethod("DELETE"),
+                  ];
+                }
+
   - id: http-status
     revision: 1
     title: Status Codes
@@ -309,6 +437,260 @@ lessons:
                   return [statusClass(201), statusClass(404), statusClass(503), statusClass(100)];
                 }
 
+      - id: js-http-102
+        revision: 1
+        language: javascript
+        title: Retryable Status Codes
+        instruction: 'Complete `isRetryableStatus(code)` so it returns `true` for transient HTTP status codes (`429`, `502`, `503`, `504`) and `false` otherwise. Keep `demoRetry()` as written.'
+        examples:
+          - input: 'code = 503'
+            output: 'true'
+          - input: 'code = 404'
+            output: 'false'
+        starterCode: |
+          function isRetryableStatus(code) {
+            // Return true for 429, 502, 503, or 504
+          }
+
+          function demoRetry() {
+            return [
+              isRetryableStatus(429),
+              isRetryableStatus(503),
+              isRetryableStatus(404),
+              isRetryableStatus(200),
+            ];
+          }
+        skills: [javascript.http_status, javascript.conditionals, javascript.numbers]
+        references:
+          - title: Transient vs. Permanent HTTP Errors
+            summary: Codes like `429` (Too Many Requests) and `502`/`503`/`504` (gateway/unavailable) often succeed on retry, whereas `404` or `400` will not.
+            relevance: '`isRetryableStatus` returns `true` only for `[429, 502, 503, 504]` and `false` for `404` and `200`.'
+          - title: Array Membership with `Array.prototype.includes`
+            summary: Placing allowed numeric codes in an array literal and calling `.includes(code)` avoids long `||` chains.
+            relevance: '`[429, 502, 503, 504].includes(code)` checks all four retryable codes in one expression.'
+        level: 12
+        difficultyScore: 30
+        tags: [http, status, retries]
+        guidance: guided
+        checks:
+          - {type: functionExists, name: isRetryableStatus}
+          - {type: functionExists, name: demoRetry}
+          - {type: functionReturns, name: demoRetry, args: [], value: [true, true, false, false]}
+        hints:
+          - level: 1
+            message: >-
+              Only transient status codes (`429`, `502`, `503`, `504`) should trigger a retry; permanent
+              client errors like `404` and successes like `200` must return `false`.
+          - level: 2
+            message: >-
+              Check if `code` is one of `429`, `502`, `503`, or `504` using
+              `[429, 502, 503, 504].includes(code)` or chained `===` comparisons.
+          - level: 3
+            message: |
+              Check membership in the retryable status code list:
+              ```js
+              function isRetryableStatus(code) {
+                return [429, 502, ___, ___].includes(code);
+              }
+              ```
+          - level: 4
+            message: |
+              `[429, 502, 503, 504].includes(code)` returns `true` for `429` and `503`, and `false` for
+              `404` and `200`.
+
+              ```js
+              function isRetryableStatus(code) {
+                return [429, 502, 503, 504].includes(code);
+              }
+
+              function demoRetry() {
+                return [
+                  isRetryableStatus(429),
+                  isRetryableStatus(503),
+                  isRetryableStatus(404),
+                  isRetryableStatus(200),
+                ];
+              }
+              ```
+        reward: {xp: 30}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function isRetryableStatus(code) {
+              return [429, 502, 503, 504].includes(code);
+            }
+
+            function demoRetry() {
+              return [
+                isRetryableStatus(429),
+                isRetryableStatus(503),
+                isRetryableStatus(404),
+                isRetryableStatus(200),
+              ];
+            }
+          acceptedSolutions:
+            - name: or chain
+              source: |
+                function isRetryableStatus(code) {
+                  return code === 429 || code === 502 || code === 503 || code === 504;
+                }
+
+                function demoRetry() {
+                  return [
+                    isRetryableStatus(429),
+                    isRetryableStatus(503),
+                    isRetryableStatus(404),
+                    isRetryableStatus(200),
+                  ];
+                }
+          rejectedSolutions:
+            - name: all 5xx and 4xx
+              source: |
+                function isRetryableStatus(code) {
+                  return code >= 400;
+                }
+
+                function demoRetry() {
+                  return [
+                    isRetryableStatus(429),
+                    isRetryableStatus(503),
+                    isRetryableStatus(404),
+                    isRetryableStatus(200),
+                  ];
+                }
+
+      - id: js-http-103
+        revision: 1
+        language: javascript
+        title: Build Response Object
+        instruction: 'Complete `buildResponse(code, message)` to return `{ ok: true, status: code, error: null }` when `code < 400`. When `code >= 400`, return `{ ok: false, status: code, error: message }`. Keep `demoEnvelope()` as written.'
+        examples:
+          - input: 'code = 200, message = "OK"'
+            output: '{ ok: true, status: 200, error: null }'
+          - input: 'code = 404, message = "Not Found"'
+            output: '{ ok: false, status: 404, error: "Not Found" }'
+        starterCode: |
+          function buildResponse(code, message) {
+            // Return { ok, status, error } envelope
+          }
+
+          function demoEnvelope() {
+            return [
+              buildResponse(200, "OK"),
+              buildResponse(404, "Not Found"),
+            ];
+          }
+        skills: [javascript.http_status, javascript.objects, javascript.conditionals]
+        references:
+          - title: Consistent API Response Shapes
+            summary: Returning a uniform `{ ok, status, error }` shape lets callers check `res.ok` before reading data or handling errors.
+            relevance: 'Both success (`200`) and error (`404`) branches return the exact same three keys.'
+          - title: Error Threshold (`code >= 400`)
+            summary: 'HTTP `4xx` and `5xx` status codes represent errors (`ok: false`), while codes below `400` are non-error responses (`ok: true`, `error: null`).'
+            relevance: '`buildResponse(200, "OK")` sets `error: null` rather than `"OK"`.'
+        level: 12
+        difficultyScore: 35
+        tags: [http, status, objects]
+        guidance: guided
+        checks:
+          - {type: functionExists, name: buildResponse}
+          - {type: functionExists, name: demoEnvelope}
+          - {type: functionReturns, name: demoEnvelope, args: [], value: [{ ok: true, status: 200, error: null }, { ok: false, status: 404, error: "Not Found" }]}
+        hints:
+          - level: 1
+            message: >-
+              `buildResponse(code, message)` formats a uniform `{ ok, status, error }` object.
+              Status codes below `400` return `ok: true` with `error: null`, while `400+` codes
+              return `ok: false` with `error: message`.
+          - level: 2
+            message: >-
+              Compute `const ok = code < 400;` and return `{ ok, status: code, error: ok ? null : message }`.
+          - level: 3
+            message: |
+              Derive `ok` from `code < 400` and conditionally include `message`:
+              ```js
+              function buildResponse(code, message) {
+                const ok = code < 400;
+                return {
+                  ok,
+                  status: code,
+                  error: ok ? ___ : ___,
+                };
+              }
+              ```
+          - level: 4
+            message: |
+              Computing `const ok = code < 400` keeps the object literal in one place and sets `error`
+              to `null` on `200` and `"Not Found"` on `404`.
+
+              ```js
+              function buildResponse(code, message) {
+                const ok = code < 400;
+                return {
+                  ok,
+                  status: code,
+                  error: ok ? null : message,
+                };
+              }
+
+              function demoEnvelope() {
+                return [
+                  buildResponse(200, "OK"),
+                  buildResponse(404, "Not Found"),
+                ];
+              }
+              ```
+        reward: {xp: 35}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function buildResponse(code, message) {
+              const ok = code < 400;
+              return {
+                ok,
+                status: code,
+                error: ok ? null : message,
+              };
+            }
+
+            function demoEnvelope() {
+              return [
+                buildResponse(200, "OK"),
+                buildResponse(404, "Not Found"),
+              ];
+            }
+          acceptedSolutions:
+            - name: if else
+              source: |
+                function buildResponse(code, message) {
+                  if (code >= 400) {
+                    return { ok: false, status: code, error: message };
+                  }
+                  return { ok: true, status: code, error: null };
+                }
+
+                function demoEnvelope() {
+                  return [
+                    buildResponse(200, "OK"),
+                    buildResponse(404, "Not Found"),
+                  ];
+                }
+          rejectedSolutions:
+            - name: always includes message
+              source: |
+                function buildResponse(code, message) {
+                  return { ok: code < 400, status: code, error: message };
+                }
+
+                function demoEnvelope() {
+                  return [
+                    buildResponse(200, "OK"),
+                    buildResponse(404, "Not Found"),
+                  ];
+                }
+
   - id: query-strings
     revision: 1
     title: Query Strings
@@ -437,6 +819,138 @@ lessons:
 
                 function demoQuery() {
                   return [parseQuery("a=1&b=2"), parseQuery(""), parseQuery("x=hi")];
+                }
+
+      - id: js-http-104
+        revision: 1
+        language: javascript
+        title: Build Query String
+        instruction: 'Complete `buildQuery(params)` so it serializes a plain object into a `"key=value&..."` query string (no URL encoding), skipping any key whose value is `null` or `undefined`. Return `""` if no keys remain. Keep `demoBuildQuery()` as written.'
+        examples:
+          - input: 'params = { page: 2, sort: "asc", filter: null }'
+            output: '"page=2&sort=asc"'
+          - input: 'params = {}'
+            output: '""'
+        starterCode: |
+          function buildQuery(params) {
+            // Serialize non-nullish entries to "k=v&..."
+          }
+
+          function demoBuildQuery() {
+            return [
+              buildQuery({ page: 2, sort: "asc", filter: null }),
+              buildQuery({}),
+            ];
+          }
+        skills: [javascript.query_strings, javascript.objects, javascript.strings]
+        references:
+          - title: Filtering Nullish Query Parameters (`value !== null && value !== undefined`)
+            summary: Skipping `null` and `undefined` entries prevents serializing `"filter=null"` or `"filter=undefined"` into request URLs.
+            relevance: 'In `demoBuildQuery()`, `filter: null` must be omitted so only `"page=2&sort=asc"` is produced.'
+          - title: Joining Key-Value Pairs (`Array.prototype.join("&")`)
+            summary: Mapping each `[key, value]` entry to `` `${key}=${value}` `` and joining with `"&"` automatically returns `""` for an empty array.
+            relevance: 'Using `.join("&")` handles `{}` cleanly without trailing ampersands.'
+        level: 12
+        difficultyScore: 40
+        tags: [http, query, strings]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: buildQuery}
+          - {type: functionExists, name: demoBuildQuery}
+          - {type: functionReturns, name: demoBuildQuery, args: [], value: ["page=2&sort=asc", ""]}
+        hints:
+          - level: 1
+            message: >-
+              `buildQuery(params)` is the reverse of `parseQuery`: turn object entries into `key=value`
+              strings joined by `&`, while ignoring `null` and `undefined` values.
+          - level: 2
+            message: >-
+              Use `Object.entries(params)`, filter out `[k, v]` where `v === null || v === undefined`
+              (or `v != null`), map each remaining pair to `` `${k}=${v}` ``, and call `.join("&")`.
+          - level: 3
+            message: |
+              Filter out nullish values, format each entry, and join with `"&"`:
+              ```js
+              function buildQuery(params) {
+                return Object.entries(params)
+                  .filter(([, value]) => value !== null && value !== undefined)
+                  .map(([key, value]) => ___)
+                  .join("&");
+              }
+              ```
+          - level: 4
+            message: |
+              `Object.entries(params)` preserves property insertion order, `.filter(...)` drops `filter:
+              null`, `.map(...)` formats `"page=2"` and `"sort=asc"`, and `.join("&")` produces
+              `"page=2&sort=asc"` (or `""` for `{}`).
+
+              ```js
+              function buildQuery(params) {
+                return Object.entries(params)
+                  .filter(([, value]) => value !== null && value !== undefined)
+                  .map(([key, value]) => `${key}=${value}`)
+                  .join("&");
+              }
+
+              function demoBuildQuery() {
+                return [
+                  buildQuery({ page: 2, sort: "asc", filter: null }),
+                  buildQuery({}),
+                ];
+              }
+              ```
+        reward: {xp: 40}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function buildQuery(params) {
+              return Object.entries(params)
+                .filter(([, value]) => value !== null && value !== undefined)
+                .map(([key, value]) => `${key}=${value}`)
+                .join("&");
+            }
+
+            function demoBuildQuery() {
+              return [
+                buildQuery({ page: 2, sort: "asc", filter: null }),
+                buildQuery({}),
+              ];
+            }
+          acceptedSolutions:
+            - name: for of loop
+              source: |
+                function buildQuery(params) {
+                  const parts = [];
+                  for (const key of Object.keys(params)) {
+                    const value = params[key];
+                    if (value !== null && value !== undefined) {
+                      parts.push(key + "=" + value);
+                    }
+                  }
+                  return parts.join("&");
+                }
+
+                function demoBuildQuery() {
+                  return [
+                    buildQuery({ page: 2, sort: "asc", filter: null }),
+                    buildQuery({}),
+                  ];
+                }
+          rejectedSolutions:
+            - name: keeps null
+              source: |
+                function buildQuery(params) {
+                  return Object.entries(params)
+                    .map(([key, value]) => `${key}=${value}`)
+                    .join("&");
+                }
+
+                function demoBuildQuery() {
+                  return [
+                    buildQuery({ page: 2, sort: "asc", filter: null }),
+                    buildQuery({}),
+                  ];
                 }
 
   - id: rest-routing
@@ -605,5 +1119,294 @@ lessons:
                     matchRoute("GET", "/users", routes).name,
                     matchRoute("POST", "/users", routes).name,
                     matchRoute("DELETE", "/users", routes),
+                  ];
+                }
+
+      - id: js-http-105
+        revision: 1
+        language: javascript
+        title: Extract Path Parameter
+        instruction: 'Complete `matchUserPath(path)` so it matches `/users/:id` paths (exactly two non-empty segments starting with `"users"`), returning `{ id }` on match or `null` otherwise. Keep `demoUserPath()` as written.'
+        examples:
+          - input: 'path = "/users/42"'
+            output: '{ id: "42" }'
+          - input: 'path = "/users/42/posts"'
+            output: 'null'
+          - input: 'path = "/users/"'
+            output: 'null'
+        starterCode: |
+          function matchUserPath(path) {
+            // Return { id } for "/users/<id>" or null
+          }
+
+          function demoUserPath() {
+            return [
+              matchUserPath("/users/42"),
+              matchUserPath("/users/"),
+              matchUserPath("/users/42/posts"),
+              matchUserPath("/posts/1"),
+            ];
+          }
+        skills: [javascript.rest_routing, javascript.strings, javascript.conditionals]
+        references:
+          - title: Segment Splitting (`path.split("/")`)
+            summary: Splitting a leading-slash path like `"/users/42"` on `"/"` yields `["", "users", "42"]`, which has length `3`.
+            relevance: 'Checking `parts.length === 3 && parts[0] === "" && parts[1] === "users" && parts[2].length > 0` rejects `"/users/"`, `"/users/42/posts"`, and `"/posts/1"`.'
+          - title: Returning Extracted Route Params (`{ id }`)
+            summary: 'Returning `{ id: parts[2] }` packages dynamic URL segments into a params object, or `null` when the pattern does not match.'
+            relevance: '`matchUserPath("/users/42")` returns `{ id: "42" }`.'
+        level: 12
+        difficultyScore: 45
+        tags: [http, rest, routing, params]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: matchUserPath}
+          - {type: functionExists, name: demoUserPath}
+          - {type: functionReturns, name: demoUserPath, args: [], value: [{ id: "42" }, null, null, null]}
+        hints:
+          - level: 1
+            message: >-
+              Match only paths of the exact form `"/users/<id>"` where `<id>` is a single non-empty
+              segment with no extra slashes. Return `{ id }` on match and `null` otherwise.
+          - level: 2
+            message: >-
+              Split `path` by `"/"` into `parts`. A valid `"/users/42"` path produces `["", "users",
+              "42"]`: check `parts.length === 3`, `parts[0] === ""`, `parts[1] === "users"`, and
+              `parts[2] !== ""`.
+          - level: 3
+            message: |
+              Validate the exact segment count and prefix before returning `{ id }`:
+              ```js
+              function matchUserPath(path) {
+                const parts = path.split("/");
+                if (parts.length !== 3 || parts[0] !== "" || parts[1] !== "users" || !parts[2]) {
+                  return null;
+                }
+                return { id: ___ };
+              }
+              ```
+          - level: 4
+            message: |
+              Splitting on `"/"` gives `["", "users", ""]` for `"/users/"` (rejected by `!parts[2]`).
+              It gives 4 elements for `"/users/42/posts"` (rejected by `parts.length !== 3`) and
+              `"posts"` at index `1` for `"/posts/1"` (rejected by `parts[1] !== "users"`). Only
+              `"/users/42"` returns `{ id: "42" }`.
+
+              ```js
+              function matchUserPath(path) {
+                const parts = path.split("/");
+                if (parts.length !== 3 || parts[0] !== "" || parts[1] !== "users" || !parts[2]) {
+                  return null;
+                }
+                return { id: parts[2] };
+              }
+
+              function demoUserPath() {
+                return [
+                  matchUserPath("/users/42"),
+                  matchUserPath("/users/"),
+                  matchUserPath("/users/42/posts"),
+                  matchUserPath("/posts/1"),
+                ];
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function matchUserPath(path) {
+              const parts = path.split("/");
+              if (parts.length !== 3 || parts[0] !== "" || parts[1] !== "users" || !parts[2]) {
+                return null;
+              }
+              return { id: parts[2] };
+            }
+
+            function demoUserPath() {
+              return [
+                matchUserPath("/users/42"),
+                matchUserPath("/users/"),
+                matchUserPath("/users/42/posts"),
+                matchUserPath("/posts/1"),
+              ];
+            }
+          acceptedSolutions:
+            - name: regex
+              source: |
+                function matchUserPath(path) {
+                  const match = /^\/users\/([^/]+)$/.exec(path);
+                  return match ? { id: match[1] } : null;
+                }
+
+                function demoUserPath() {
+                  return [
+                    matchUserPath("/users/42"),
+                    matchUserPath("/users/"),
+                    matchUserPath("/users/42/posts"),
+                    matchUserPath("/posts/1"),
+                  ];
+                }
+          rejectedSolutions:
+            - name: startsWith only
+              source: |
+                function matchUserPath(path) {
+                  if (!path.startsWith("/users/")) return null;
+                  return { id: path.slice("/users/".length) };
+                }
+
+                function demoUserPath() {
+                  return [
+                    matchUserPath("/users/42"),
+                    matchUserPath("/users/"),
+                    matchUserPath("/users/42/posts"),
+                    matchUserPath("/posts/1"),
+                  ];
+                }
+
+      - id: js-http-106
+        revision: 1
+        language: javascript
+        title: Allowed Methods for Path
+        instruction: 'Complete `allowedMethods(path, routes)` so it returns an array of `route.method` strings for every route in `routes` whose `route.path === path`. Keep `demoAllowed()` as written.'
+        examples:
+          - input: 'path = "/users", routes = [{ method: "GET", path: "/users" }, { method: "POST", path: "/users" }, { method: "GET", path: "/health" }]'
+            output: '["GET", "POST"]'
+        starterCode: |
+          function allowedMethods(path, routes) {
+            // Return array of route.method values matching path
+          }
+
+          function demoAllowed() {
+            const routes = [
+              { method: "GET", path: "/users" },
+              { method: "POST", path: "/users" },
+              { method: "GET", path: "/health" },
+            ];
+            return [
+              allowedMethods("/users", routes),
+              allowedMethods("/missing", routes),
+            ];
+          }
+        skills: [javascript.rest_routing, javascript.http_methods, javascript.arrays]
+        references:
+          - title: HTTP `Allow` Header Discovery
+            summary: Servers inspect all registered handlers for a path to determine which HTTP methods are supported (e.g., for `405 Method Not Allowed` or `OPTIONS`).
+            relevance: '`allowedMethods("/users", routes)` collects `["GET", "POST"]` and returns `[]` for `"/missing"`.'
+          - title: Filter-Then-Map Pipeline
+            summary: Chaining `.filter(r => r.path === path).map(r => r.method)` selects matching routes and projects just their method names.
+            relevance: 'Using `.filter().map()` preserves route table order and returns an empty array when nothing matches.'
+        level: 12
+        difficultyScore: 35
+        tags: [http, rest, routing]
+        guidance: guided
+        checks:
+          - {type: functionExists, name: allowedMethods}
+          - {type: functionExists, name: demoAllowed}
+          - {type: functionReturns, name: demoAllowed, args: [], value: [["GET", "POST"], []]}
+        hints:
+          - level: 1
+            message: >-
+              Find all route entries in `routes` whose `path` equals `path`, and return an array of
+              their `method` strings in order.
+          - level: 2
+            message: >-
+              Filter `routes` where `route.path === path`, then map each matching route to
+              `route.method`.
+          - level: 3
+            message: |
+              Filter matching routes by `path` and extract `method`:
+              ```js
+              function allowedMethods(path, routes) {
+                return routes
+                  .filter((route) => route.path === ___)
+                  .map((route) => ___);
+              }
+              ```
+          - level: 4
+            message: |
+              Filtering by `route.path === path` keeps both `GET /users` and `POST /users` while
+              dropping `GET /health`, and `.map((route) => route.method)` returns `["GET", "POST"]`
+              (and `[]` for `"/missing"`).
+
+              ```js
+              function allowedMethods(path, routes) {
+                return routes
+                  .filter((route) => route.path === path)
+                  .map((route) => route.method);
+              }
+
+              function demoAllowed() {
+                const routes = [
+                  { method: "GET", path: "/users" },
+                  { method: "POST", path: "/users" },
+                  { method: "GET", path: "/health" },
+                ];
+                return [
+                  allowedMethods("/users", routes),
+                  allowedMethods("/missing", routes),
+                ];
+              }
+              ```
+        reward: {xp: 35}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function allowedMethods(path, routes) {
+              return routes
+                .filter((route) => route.path === path)
+                .map((route) => route.method);
+            }
+
+            function demoAllowed() {
+              const routes = [
+                { method: "GET", path: "/users" },
+                { method: "POST", path: "/users" },
+                { method: "GET", path: "/health" },
+              ];
+              return [
+                allowedMethods("/users", routes),
+                allowedMethods("/missing", routes),
+              ];
+            }
+          acceptedSolutions:
+            - name: for of loop
+              source: |
+                function allowedMethods(path, routes) {
+                  const methods = [];
+                  for (const route of routes) {
+                    if (route.path === path) methods.push(route.method);
+                  }
+                  return methods;
+                }
+
+                function demoAllowed() {
+                  const routes = [
+                    { method: "GET", path: "/users" },
+                    { method: "POST", path: "/users" },
+                    { method: "GET", path: "/health" },
+                  ];
+                  return [
+                    allowedMethods("/users", routes),
+                    allowedMethods("/missing", routes),
+                  ];
+                }
+          rejectedSolutions:
+            - name: returns route objects
+              source: |
+                function allowedMethods(path, routes) {
+                  return routes.filter((route) => route.path === path);
+                }
+
+                function demoAllowed() {
+                  const routes = [
+                    { method: "GET", path: "/users" },
+                    { method: "POST", path: "/users" },
+                    { method: "GET", path: "/health" },
+                  ];
+                  return [
+                    allowedMethods("/users", routes),
+                    allowedMethods("/missing", routes),
                   ];
                 }

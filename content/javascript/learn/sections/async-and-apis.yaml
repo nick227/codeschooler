@@ -761,3 +761,374 @@ lessons:
                 async function demoBoth() {
                   return bothLabels(Promise.resolve("A"), Promise.resolve("B"));
                 }
+
+      - id: js-async-101
+        revision: 1
+        language: javascript
+        title: Sequential Async Map
+        instruction: 'Complete `async` `mapAsync(items, fn)` so it awaits `fn(item)` for each element of `items` in order and returns an array of the resolved values. Keep `demoMapAsync()` as written.'
+        examples:
+          - input: 'items = [1, 2, 3], fn = async (n) => n * 10'
+            output: '[10, 20, 30]'
+        starterCode: |
+          async function mapAsync(items, fn) {
+            // Await fn(item) for each item and return results
+          }
+
+          async function demoMapAsync() {
+            return mapAsync([1, 2, 3], async (n) => n * 10);
+          }
+        skills: [javascript.async_await, javascript.async_composition, javascript.arrays]
+        references:
+          - title: 'Awaiting Inside `for...of` Loops'
+            summary: Using `await fn(item)` inside a `for...of` loop processes each async call sequentially and pushes resolved values rather than Promises.
+            relevance: '`items.map(fn)` without `Promise.all` returns an array of unresolved Promises, whereas `for...of` with `await` collects `[10, 20, 30]`.'
+          - title: 'Concurrent Alternative (`Promise.all(items.map(fn))`)'
+            summary: Passing `items.map(fn)` to `Promise.all(...)` awaits all returned Promises concurrently while preserving order.
+            relevance: 'Both sequential `for...of` + `await` and `Promise.all(items.map(fn))` resolve to `[10, 20, 30]` in `demoMapAsync()`.'
+        level: 8
+        difficultyScore: 35
+        tags: [async, await, arrays]
+        guidance: guided
+        checks:
+          - {type: functionExists, name: mapAsync}
+          - {type: functionExists, name: demoMapAsync}
+          - {type: functionReturns, name: demoMapAsync, args: [], value: [10, 20, 30]}
+        hints:
+          - level: 1
+            message: >-
+              Calling `items.map(fn)` directly with an `async` callback produces an array of Promises
+              instead of resolved values. You need to `await` each result.
+          - level: 2
+            message: >-
+              Create `const results = []`, loop with `for (const item of items)`, push `await fn(item)`
+              into `results`, and return `results` (or return `Promise.all(items.map(fn))`).
+          - level: 3
+            message: |
+              Await each callback invocation inside a `for...of` loop:
+              ```js
+              async function mapAsync(items, fn) {
+                const results = [];
+                for (const item of items) {
+                  results.push(await ___(item));
+                }
+                return results;
+              }
+              ```
+          - level: 4
+            message: |
+              Awaiting `fn(item)` on each iteration unwraps the Promise returned by the `async`
+              callback before pushing to `results`, so `demoMapAsync()` resolves to `[10, 20, 30]`.
+
+              ```js
+              async function mapAsync(items, fn) {
+                const results = [];
+                for (const item of items) {
+                  results.push(await fn(item));
+                }
+                return results;
+              }
+
+              async function demoMapAsync() {
+                return mapAsync([1, 2, 3], async (n) => n * 10);
+              }
+              ```
+        reward: {xp: 35}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            async function mapAsync(items, fn) {
+              const results = [];
+              for (const item of items) {
+                results.push(await fn(item));
+              }
+              return results;
+            }
+
+            async function demoMapAsync() {
+              return mapAsync([1, 2, 3], async (n) => n * 10);
+            }
+          acceptedSolutions:
+            - name: Promise.all
+              source: |
+                async function mapAsync(items, fn) {
+                  return Promise.all(items.map((item) => fn(item)));
+                }
+
+                async function demoMapAsync() {
+                  return mapAsync([1, 2, 3], async (n) => n * 10);
+                }
+          rejectedSolutions:
+            - name: forgets await
+              source: |
+                async function mapAsync(items, fn) {
+                  return items.map((item) => fn(item));
+                }
+
+                async function demoMapAsync() {
+                  return mapAsync([1, 2, 3], async (n) => n * 10);
+                }
+
+      - id: js-async-102
+        revision: 1
+        language: javascript
+        title: Async Fallback Request
+        instruction: 'Complete `async` `withFallback(primary, fallback)` so it awaits `primary` and returns its value; if `primary` rejects, it awaits `fallback` and returns that value instead. Keep `demoFallback()` as written.'
+        examples:
+          - input: 'primary = Promise.resolve("live"), fallback = Promise.resolve("cached")'
+            output: '"live"'
+          - input: 'primary = Promise.reject(new Error("down")), fallback = Promise.resolve("cached")'
+            output: '"cached"'
+        starterCode: |
+          async function withFallback(primary, fallback) {
+            // Try primary, otherwise await fallback
+          }
+
+          async function demoFallback() {
+            return [
+              await withFallback(Promise.resolve("live"), Promise.resolve("cached")),
+              await withFallback(Promise.reject(new Error("down")), Promise.resolve("cached")),
+            ];
+          }
+        skills: [javascript.async_await, javascript.promises, javascript.error_handling]
+        references:
+          - title: '`try / catch` Around `await` for Recovery'
+            summary: Wrapping `await primary` in a `try` block catches rejected Promises in `catch` so an async function can recover with a fallback Promise.
+            relevance: 'When `primary` rejects (`new Error("down")`), the `catch` block runs `return await fallback;` to return `"cached"`.'
+          - title: Returning `await` Inside `try`
+            summary: Using `return await primary;` inside `try` (rather than `return primary;`) ensures rejections are caught locally by the `try/catch` instead of escaping to the caller.
+            relevance: 'Without `await` on `primary`, the `catch` block would never execute.'
+        level: 8
+        difficultyScore: 40
+        tags: [async, await, error-handling]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: withFallback}
+          - {type: functionExists, name: demoFallback}
+          - {type: functionReturns, name: demoFallback, args: [], value: ["live", "cached"]}
+        hints:
+          - level: 1
+            message: >-
+              Use `try / catch` inside `withFallback(primary, fallback)` so a rejection from `primary`
+              transfers control to the `catch` block, where you can await `fallback`.
+          - level: 2
+            message: >-
+              Inside `try`, use `return await primary;` (the `await` is required so `try` catches the
+              rejection!). Inside `catch`, return `await fallback`.
+          - level: 3
+            message: |
+              Wrap `await primary` in `try` and recover with `await fallback` in `catch`:
+              ```js
+              async function withFallback(primary, fallback) {
+                try {
+                  return await ___;
+                } catch {
+                  return await ___;
+                }
+              }
+              ```
+          - level: 4
+            message: |
+              Using `return await primary` inside `try` ensures that a rejected `primary` Promise
+              triggers `catch`, which awaits and returns `fallback` (`"cached"`). When `primary`
+              fulfills, `"live"` is returned immediately.
+
+              ```js
+              async function withFallback(primary, fallback) {
+                try {
+                  return await primary;
+                } catch {
+                  return await fallback;
+                }
+              }
+
+              async function demoFallback() {
+                return [
+                  await withFallback(Promise.resolve("live"), Promise.resolve("cached")),
+                  await withFallback(Promise.reject(new Error("down")), Promise.resolve("cached")),
+                ];
+              }
+              ```
+        reward: {xp: 40}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            async function withFallback(primary, fallback) {
+              try {
+                return await primary;
+              } catch {
+                return await fallback;
+              }
+            }
+
+            async function demoFallback() {
+              return [
+                await withFallback(Promise.resolve("live"), Promise.resolve("cached")),
+                await withFallback(Promise.reject(new Error("down")), Promise.resolve("cached")),
+              ];
+            }
+          acceptedSolutions:
+            - name: promise catch
+              source: |
+                async function withFallback(primary, fallback) {
+                  return primary.catch(() => fallback);
+                }
+
+                async function demoFallback() {
+                  return [
+                    await withFallback(Promise.resolve("live"), Promise.resolve("cached")),
+                    await withFallback(Promise.reject(new Error("down")), Promise.resolve("cached")),
+                  ];
+                }
+          rejectedSolutions:
+            - name: return without await in try
+              source: |
+                async function withFallback(primary, fallback) {
+                  try {
+                    return primary;
+                  } catch {
+                    return await fallback;
+                  }
+                }
+
+                async function demoFallback() {
+                  return [
+                    await withFallback(Promise.resolve("live"), Promise.resolve("cached")),
+                    await withFallback(Promise.reject(new Error("down")), Promise.resolve("cached")),
+                  ];
+                }
+
+      - id: js-async-103
+        revision: 1
+        language: javascript
+        title: Collect Fulfilled Results
+        instruction: 'Complete `async` `collectFulfilled(promises)` using `Promise.allSettled` so it returns an array of `.value` results for all fulfilled promises, skipping any rejected ones. Keep `demoSettled()` as written.'
+        examples:
+          - input: 'promises = [Promise.resolve(1), Promise.reject(new Error("fail")), Promise.resolve(3)]'
+            output: '[1, 3]'
+        starterCode: |
+          async function collectFulfilled(promises) {
+            // Use Promise.allSettled and return fulfilled values
+          }
+
+          async function demoSettled() {
+            return collectFulfilled([
+              Promise.resolve(1),
+              Promise.reject(new Error("fail")),
+              Promise.resolve(3),
+            ]);
+          }
+        skills: [javascript.promises, javascript.async_composition, javascript.arrays]
+        references:
+          - title: '`Promise.allSettled` Result Objects'
+            summary: '`Promise.allSettled(promises)` never rejects; it resolves to objects shaped `{ status: "fulfilled", value }` or `{ status: "rejected", reason }`.'
+            relevance: 'Filtering by `item.status === "fulfilled"` and mapping to `item.value` keeps `1` and `3` while ignoring the rejected promise.'
+          - title: Tolerating Partial Failures
+            summary: Unlike `Promise.all`, which fails fast on the first rejection, `Promise.allSettled` lets batch callers keep all successful results.
+            relevance: '`demoSettled()` includes a rejected promise in the middle and expects `[1, 3]`.'
+        level: 8
+        difficultyScore: 40
+        tags: [async, promises, allSettled]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: collectFulfilled}
+          - {type: functionExists, name: demoSettled}
+          - {type: functionReturns, name: demoSettled, args: [], value: [1, 3]}
+        hints:
+          - level: 1
+            message: >-
+              `Promise.all` would reject as soon as any promise fails. Use `Promise.allSettled(promises)`
+              so every promise finishes and you can keep only the fulfilled ones.
+          - level: 2
+            message: >-
+              Await `Promise.allSettled(promises)`, filter the settled array for `r.status ===
+              "fulfilled"`, and map each entry to `r.value`.
+          - level: 3
+            message: |
+              Await `Promise.allSettled`, filter by `status`, and extract `value`:
+              ```js
+              async function collectFulfilled(promises) {
+                const settled = await Promise.allSettled(promises);
+                return settled
+                  .filter((r) => r.status === "___")
+                  .map((r) => r.___);
+              }
+              ```
+          - level: 4
+            message: |
+              `Promise.allSettled` returns `{ status: "fulfilled", value }` for successes and `{ status:
+              "rejected", reason }` for failures. Filtering for `"fulfilled"` and mapping to `.value`
+              produces `[1, 3]` in `demoSettled()`.
+
+              ```js
+              async function collectFulfilled(promises) {
+                const settled = await Promise.allSettled(promises);
+                return settled
+                  .filter((r) => r.status === "fulfilled")
+                  .map((r) => r.value);
+              }
+
+              async function demoSettled() {
+                return collectFulfilled([
+                  Promise.resolve(1),
+                  Promise.reject(new Error("fail")),
+                  Promise.resolve(3),
+                ]);
+              }
+              ```
+        reward: {xp: 40}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            async function collectFulfilled(promises) {
+              const settled = await Promise.allSettled(promises);
+              return settled
+                .filter((r) => r.status === "fulfilled")
+                .map((r) => r.value);
+            }
+
+            async function demoSettled() {
+              return collectFulfilled([
+                Promise.resolve(1),
+                Promise.reject(new Error("fail")),
+                Promise.resolve(3),
+              ]);
+            }
+          acceptedSolutions:
+            - name: for of loop
+              source: |
+                async function collectFulfilled(promises) {
+                  const settled = await Promise.allSettled(promises);
+                  const values = [];
+                  for (const entry of settled) {
+                    if (entry.status === "fulfilled") {
+                      values.push(entry.value);
+                    }
+                  }
+                  return values;
+                }
+
+                async function demoSettled() {
+                  return collectFulfilled([
+                    Promise.resolve(1),
+                    Promise.reject(new Error("fail")),
+                    Promise.resolve(3),
+                  ]);
+                }
+          rejectedSolutions:
+            - name: uses Promise.all
+              source: |
+                async function collectFulfilled(promises) {
+                  return Promise.all(promises);
+                }
+
+                async function demoSettled() {
+                  return collectFulfilled([
+                    Promise.resolve(1),
+                    Promise.reject(new Error("fail")),
+                    Promise.resolve(3),
+                  ]);
+                }

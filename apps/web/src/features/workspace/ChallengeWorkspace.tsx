@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { MAX_GUIDED_HINT_LEVEL, SOLUTION_HINT_LEVEL } from '../../utils/hintFormatting'
 import { WorkspaceTabs } from './WorkspaceTabs'
 import type { RailTab } from './InstructionRail'
 import { CompletionToast } from './CompletionToast'
@@ -13,19 +14,10 @@ import { WorkspaceActionDock } from './WorkspaceActionDock'
 import { WorkspaceHeader } from './WorkspaceHeader'
 import type { PublicChallenge } from './workspace.types'
 
-function guidanceLabel(guidance: PublicChallenge['guidance']): string {
-  if (guidance === 'independent') return 'Independent'
-  if (guidance === 'supported') return 'Supported'
-  return 'Guided'
-}
-
 export function ChallengeWorkspace({
   challenge,
   trackId,
   sectionId,
-  backLabel = 'Learn',
-  sectionTitle,
-  position,
   continueTo,
   previousTo,
   returnToOverride,
@@ -48,32 +40,30 @@ export function ChallengeWorkspace({
   const dock = usePaneResize(310, 140, 520, 'y', { storageKey: 'workspace-diagnostics-dock' })
   const [dockCollapsed, setDockCollapsed] = useState(true)
   const [tab, setTab] = useState<RailTab>('problem')
-  const [readingTab, setReadingTab] = useState<RailTab>('problem')
   const selectTab = (next: RailTab) => {
     setTab(next)
-    if (next !== 'code') setReadingTab(next)
     if (next === 'solution') void controller.requestHint(true)
   }
 
-
   useEffect(() => {
-    if (tab === 'solution' && !state.hintPending && !state.hintError && !state.hints.some((hint) => hint.level === 4)) void controller.requestHint(true)
-  }, [tab, state.hintPending, state.hintError, state.hints, controller.requestHint])
+    if (tab === 'hints' && state.phase !== 'complete' && !state.hintPending && !state.hintError) {
+      const maxGuidedLevel = Math.max(
+        0,
+        ...state.hints.filter((hint) => hint.level < SOLUTION_HINT_LEVEL).map((hint) => hint.level),
+      )
+      if (maxGuidedLevel < MAX_GUIDED_HINT_LEVEL) void controller.requestHint()
+    }
+    if (tab === 'solution' && !state.hintPending && !state.hintError && !state.hints.some((hint) => hint.level === SOLUTION_HINT_LEVEL)) {
+      void controller.requestHint(true)
+    }
+  }, [tab, state.phase, state.hintPending, state.hintError, state.hints, controller.requestHint])
 
   const invalidDiagnostic = state.observation.state === 'invalid' ? state.observation.diagnostic : undefined
 
   return (
-    <div className={`workspace-page learn-workspace show-${tab}`}>
+    <div className="workspace-page learn-workspace">
       <CompletionToast completion={state.phase === 'complete' ? state.completion : undefined} />
-      <WorkspaceHeader
-        title={challenge.title}
-        returnTo={returnTo}
-        backLabel={backLabel}
-        sectionTitle={sectionTitle}
-        position={position}
-        language={challenge.language}
-        guidance={guidanceLabel(challenge.guidance)}
-      />
+      <WorkspaceHeader title={challenge.title} />
       <nav className="workspace-pagination" aria-label="Challenge navigation">
         {previousTo ? <Link to={previousTo}>← Previous</Link> : <span />}
         <Link to={continueTo ?? returnTo}>Next →</Link>
@@ -81,7 +71,6 @@ export function ChallengeWorkspace({
       <WorkspaceTabs id="learn" label="Learning surfaces" selected={tab} onSelect={selectTab} tabs={[
         { id: 'problem', label: 'Problem' }, { id: 'hints', label: 'Hints' },
         { id: 'solution', label: 'Solution' }, { id: 'reference', label: 'Reference' },
-        { id: 'code', label: 'Code', className: 'workspace-code-tab' },
       ]} />
       <main
         className="workspace-layout"
@@ -89,8 +78,8 @@ export function ChallengeWorkspace({
       >
         <InstructionRail
           challenge={challenge}
-          tab={tab === 'code' ? readingTab : tab}
-          onLoad={(source) => { controller.changeSource(source); setTab('code') }}
+          tab={tab}
+          onLoad={(source) => controller.changeSource(source)}
           state={state}
           onHint={() => void controller.requestHint()}
           onReveal={() => void controller.requestHint(true)}
@@ -110,7 +99,6 @@ export function ChallengeWorkspace({
         <section className="code-column" id="learn-panel-code" aria-label="Coding workspace">
           <div className="file-tabbar">
             <span className="file-tab"><i aria-hidden="true">JS</i> main.js</span>
-            <span className="editor-language">JavaScript</span>
           </div>
           {invalidDiagnostic && (
             <div className="editor-diagnostic-strip" role="status" aria-live="polite">

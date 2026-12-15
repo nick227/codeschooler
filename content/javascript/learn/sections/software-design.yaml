@@ -386,3 +386,833 @@ lessons:
                 function doubleThenIncrement(n) {
                   return double(increment(n));
                 }
+
+  - id: pure-helpers-and-immutability
+    revision: 1
+    title: Pure Helpers & Immutable Updates
+    summary: Extract pure calculations and update nested collections without mutation.
+    challenges:
+      - id: js-design-101
+        revision: 1
+        language: javascript
+        title: Order Subtotal & Total
+        instruction: 'Complete `calculateSubtotal(items)` to sum `item.price * item.qty` for an array of `{ price, qty }` items, and complete `calculateOrderTotal(items, taxRate)` to return `calculateSubtotal(items) * (1 + taxRate)`.'
+        examples:
+          - input: 'items = [{ price: 20, qty: 2 }, { price: 10, qty: 1 }]'
+            output: '50'
+          - input: 'items = [{ price: 20, qty: 2 }, { price: 10, qty: 1 }], taxRate = 0.5'
+            output: '75'
+        starterCode: |
+          function calculateSubtotal(items) {
+            // Sum item.price * item.qty
+          }
+
+          function calculateOrderTotal(items, taxRate) {
+            // Use calculateSubtotal(items) and apply taxRate
+          }
+        skills: [javascript.system_design_utility, javascript.functions, javascript.arrays, javascript.loops]
+        references:
+          - title: "Separating Subtotal Calculation from Tax Application"
+            summary: "Isolating line-item summation in `calculateSubtotal(items)` keeps `calculateOrderTotal(items, taxRate)` short and reusable."
+            relevance: "`calculateOrderTotal` delegates the loop to `calculateSubtotal(items)` and multiplies the result by `1 + taxRate`."
+          - title: "Accumulator Pattern for Array Totals"
+            summary: "Initializing `let total = 0` and adding `item.price * item.qty` per element computes a deterministic sum."
+            relevance: "Returning `total` from `calculateSubtotal` works for both empty arrays (`0`) and multi-item orders."
+        level: 12
+        difficultyScore: 40
+        tags: [design, decomposition, functions]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: calculateSubtotal}
+          - {type: functionExists, name: calculateOrderTotal}
+          - {type: functionReturns, name: calculateSubtotal, args: [[{ price: 20, qty: 2 }, { price: 10, qty: 1 }]], value: 50}
+          - {type: functionReturns, name: calculateSubtotal, args: [[]], value: 0}
+          - {type: functionReturns, name: calculateOrderTotal, args: [[{ price: 20, qty: 2 }, { price: 10, qty: 1 }], 0.5], value: 75}
+        hints:
+          - level: 1
+            message: >-
+              Split the work into two pure functions: `calculateSubtotal(items)` sums `item.price *
+              item.qty` across all items, and `calculateOrderTotal(items, taxRate)` applies the tax
+              multiplier to that subtotal.
+          - level: 2
+            message: >-
+              In `calculateSubtotal`, loop over `items` accumulating `item.price * item.qty` into a
+              `total` variable starting at `0`. In `calculateOrderTotal`, return
+              `calculateSubtotal(items) * (1 + taxRate)`.
+          - level: 3
+            message: |
+              Implement the summation helper first, then compose it in `calculateOrderTotal`:
+              ```js
+              function calculateSubtotal(items) {
+                let total = 0;
+                for (const item of items) {
+                  total += item.price * item.___;
+                }
+                return total;
+              }
+
+              function calculateOrderTotal(items, taxRate) {
+                return calculateSubtotal(items) * (1 + ___);
+              }
+              ```
+          - level: 4
+            message: |
+              `calculateSubtotal` computes the pre-tax sum (`50`), and `calculateOrderTotal` multiplies
+              it by `1 + taxRate` (`50 * 1.5 = 75`). Keeping them separate lets callers inspect the
+              subtotal independently without duplicating loop logic.
+
+              ```js
+              function calculateSubtotal(items) {
+                let total = 0;
+                for (const item of items) {
+                  total += item.price * item.qty;
+                }
+                return total;
+              }
+
+              function calculateOrderTotal(items, taxRate) {
+                return calculateSubtotal(items) * (1 + taxRate);
+              }
+              ```
+        reward: {xp: 40}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function calculateSubtotal(items) {
+              let total = 0;
+              for (const item of items) {
+                total += item.price * item.qty;
+              }
+              return total;
+            }
+
+            function calculateOrderTotal(items, taxRate) {
+              return calculateSubtotal(items) * (1 + taxRate);
+            }
+          acceptedSolutions:
+            - name: reduce
+              source: |
+                function calculateSubtotal(items) {
+                  return items.reduce((sum, item) => sum + item.price * item.qty, 0);
+                }
+
+                function calculateOrderTotal(items, taxRate) {
+                  return calculateSubtotal(items) * (1 + taxRate);
+                }
+          rejectedSolutions:
+            - name: forgets quantity
+              source: |
+                function calculateSubtotal(items) {
+                  let total = 0;
+                  for (const item of items) {
+                    total += item.price;
+                  }
+                  return total;
+                }
+
+                function calculateOrderTotal(items, taxRate) {
+                  return calculateSubtotal(items) * (1 + taxRate);
+                }
+
+      - id: js-design-102
+        revision: 1
+        language: javascript
+        title: Immutable Todo Toggle
+        instruction: 'Complete `toggleTodo(todos, targetId)` so it returns a new array where only the item with `id === targetId` has its `done` boolean flipped, without mutating `todos` or any original todo object. Keep `demoToggle()` as written.'
+        examples:
+          - input: 'todos = [{ id: 1, done: false }, { id: 2, done: true }], targetId = 1'
+            output: '[{ id: 1, done: true }, { id: 2, done: true }]'
+        starterCode: |
+          function toggleTodo(todos, targetId) {
+            // Return a new array with targetId's done flag flipped immutably
+          }
+
+          function demoToggle() {
+            const todos = [{ id: 1, done: false }, { id: 2, done: true }];
+            const next = toggleTodo(todos, 1);
+            return [next[0].done, todos[0].done, next !== todos, next[0] !== todos[0]];
+          }
+        skills: [javascript.system_design_utility, javascript.arrays, javascript.objects, javascript.array_methods]
+        references:
+          - title: "Immutable Array Mapping (`Array.prototype.map`)"
+            summary: "`todos.map(...)` creates a brand-new array of the same length without modifying the original array reference."
+            relevance: "Using `map` guarantees `next !== todos` and preserves item order."
+          - title: "Cloning Updated Items (`{ ...todo, done: !todo.done }`)"
+            summary: "Spreading a matched object into a new literal avoids mutating the existing object in place."
+            relevance: "Returning `{ ...todo, done: !todo.done }` when `todo.id === targetId` leaves `todos[0].done` as `false` while setting `next[0].done` to `true`."
+        level: 12
+        difficultyScore: 50
+        tags: [design, immutability, state]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: toggleTodo}
+          - {type: functionExists, name: demoToggle}
+          - {type: functionReturns, name: demoToggle, args: [], value: [true, false, true, true]}
+          - {type: functionReturns, name: toggleTodo, args: [[{ id: 1, done: false }, { id: 2, done: true }], 2], value: [{ id: 1, done: false }, { id: 2, done: false }]}
+        hints:
+          - level: 1
+            message: >-
+              `toggleTodo(todos, targetId)` must return a new array and a new object for the toggled
+              todo so `todos[0].done` stays `false` and `next[0] !== todos[0]` is `true`.
+          - level: 2
+            message: >-
+              Call `todos.map(...)`. Inside the callback, if `todo.id === targetId`, return
+              `{ ...todo, done: !todo.done }`; otherwise return `todo`.
+          - level: 3
+            message: |
+              Map over `todos` and clone only the matching item:
+              ```js
+              function toggleTodo(todos, targetId) {
+                return todos.map((todo) =>
+                  todo.id === targetId ? { ...todo, done: !___ } : todo
+                );
+              }
+              ```
+          - level: 4
+            message: |
+              `todos.map` allocates a new outer array, and `{ ...todo, done: !todo.done }` allocates a
+              new object only for the matched `targetId`. Original `todos` and `todos[0]` remain
+              untouched, so `demoToggle()` returns `[true, false, true, true]`.
+
+              ```js
+              function toggleTodo(todos, targetId) {
+                return todos.map((todo) =>
+                  todo.id === targetId ? { ...todo, done: !todo.done } : todo
+                );
+              }
+
+              function demoToggle() {
+                const todos = [{ id: 1, done: false }, { id: 2, done: true }];
+                const next = toggleTodo(todos, 1);
+                return [next[0].done, todos[0].done, next !== todos, next[0] !== todos[0]];
+              }
+              ```
+        reward: {xp: 50}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function toggleTodo(todos, targetId) {
+              return todos.map((todo) =>
+                todo.id === targetId ? { ...todo, done: !todo.done } : todo
+              );
+            }
+
+            function demoToggle() {
+              const todos = [{ id: 1, done: false }, { id: 2, done: true }];
+              const next = toggleTodo(todos, 1);
+              return [next[0].done, todos[0].done, next !== todos, next[0] !== todos[0]];
+            }
+          acceptedSolutions:
+            - name: for loop push
+              source: |
+                function toggleTodo(todos, targetId) {
+                  const result = [];
+                  for (const todo of todos) {
+                    if (todo.id === targetId) {
+                      result.push({ ...todo, done: !todo.done });
+                    } else {
+                      result.push(todo);
+                    }
+                  }
+                  return result;
+                }
+
+                function demoToggle() {
+                  const todos = [{ id: 1, done: false }, { id: 2, done: true }];
+                  const next = toggleTodo(todos, 1);
+                  return [next[0].done, todos[0].done, next !== todos, next[0] !== todos[0]];
+                }
+          rejectedSolutions:
+            - name: mutates item in place
+              source: |
+                function toggleTodo(todos, targetId) {
+                  return todos.map((todo) => {
+                    if (todo.id === targetId) {
+                      todo.done = !todo.done;
+                    }
+                    return todo;
+                  });
+                }
+
+                function demoToggle() {
+                  const todos = [{ id: 1, done: false }, { id: 2, done: true }];
+                  const next = toggleTodo(todos, 1);
+                  return [next[0].done, todos[0].done, next !== todos, next[0] !== todos[0]];
+                }
+
+      - id: js-design-103
+        revision: 1
+        language: javascript
+        title: Pure Discount Helper
+        instruction: 'Complete `applyDiscount(price, percent)` to return `price * (1 - percent / 100)`, and complete `formatReceiptLine(item, percent)` to return `"<name>: $<discounted>"` using `applyDiscount(item.price, percent)` without mutating `item`.'
+        examples:
+          - input: 'applyDiscount(100, 20)'
+            output: '80'
+          - input: 'formatReceiptLine({ name: "Book", price: 50 }, 10)'
+            output: '"Book: $45"'
+        starterCode: |
+          function applyDiscount(price, percent) {
+            // Return discounted price
+          }
+
+          function formatReceiptLine(item, percent) {
+            // Return "<name>: $<discounted>" without mutating item
+          }
+        skills: [javascript.system_design_utility, javascript.functions, javascript.strings, javascript.objects]
+        references:
+          - title: "Pure Calculation Helpers"
+            summary: "A pure helper computes a value solely from its inputs without modifying external objects or mutating arguments."
+            relevance: "`applyDiscount(price, percent)` computes the reduced price cleanly so `formatReceiptLine` never needs to mutate `item.price`."
+          - title: "Formatting Output from Pure Results"
+            summary: "Template literals interpolate object fields and helper return values into a formatted display string."
+            relevance: "Returning `` `${item.name}: $${applyDiscount(item.price, percent)}` `` keeps calculation and formatting cleanly separated."
+        level: 12
+        difficultyScore: 40
+        tags: [design, pure-functions, composition]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: applyDiscount}
+          - {type: functionExists, name: formatReceiptLine}
+          - {type: functionReturns, name: applyDiscount, args: [100, 20], value: 80}
+          - {type: functionReturns, name: formatReceiptLine, args: [{ name: "Book", price: 50 }, 10], value: "Book: $45"}
+        hints:
+          - level: 1
+            message: >-
+              Implement `applyDiscount(price, percent)` as a pure math helper and call it inside
+              `formatReceiptLine(item, percent)` to build the `"Name: $Price"` string.
+          - level: 2
+            message: >-
+              Compute `price * (1 - percent / 100)` in `applyDiscount`, then return
+              `` `${item.name}: $${applyDiscount(item.price, percent)}` `` in `formatReceiptLine`.
+          - level: 3
+            message: |
+              Keep `item` untouched and compose `applyDiscount` inside `formatReceiptLine`:
+              ```js
+              function applyDiscount(price, percent) {
+                return price * (1 - ___ / 100);
+              }
+
+              function formatReceiptLine(item, percent) {
+                return `${item.name}: $${applyDiscount(___, percent)}`;
+              }
+              ```
+          - level: 4
+            message: |
+              `applyDiscount(100, 20)` returns `80`, and `formatReceiptLine({ name: "Book", price: 50 }, 10)`
+              interpolates `item.name` and `applyDiscount(50, 10)` (`45`) into `"Book: $45"` without
+              mutating `item`.
+
+              ```js
+              function applyDiscount(price, percent) {
+                return price * (1 - percent / 100);
+              }
+
+              function formatReceiptLine(item, percent) {
+                return `${item.name}: $${applyDiscount(item.price, percent)}`;
+              }
+              ```
+        reward: {xp: 40}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function applyDiscount(price, percent) {
+              return price * (1 - percent / 100);
+            }
+
+            function formatReceiptLine(item, percent) {
+              return `${item.name}: $${applyDiscount(item.price, percent)}`;
+            }
+          acceptedSolutions:
+            - name: subtraction formula
+              source: |
+                function applyDiscount(price, percent) {
+                  return price - (price * percent) / 100;
+                }
+
+                function formatReceiptLine(item, percent) {
+                  const finalPrice = applyDiscount(item.price, percent);
+                  return item.name + ": $" + finalPrice;
+                }
+          rejectedSolutions:
+            - name: forgets percent division
+              source: |
+                function applyDiscount(price, percent) {
+                  return price - percent;
+                }
+
+                function formatReceiptLine(item, percent) {
+                  return `${item.name}: $${applyDiscount(item.price, percent)}`;
+                }
+
+  - id: validation-and-guards
+    revision: 1
+    title: Validation & Guard Clauses
+    summary: Separate validation from formatting and flatten conditionals with early returns.
+    challenges:
+      - id: js-design-104
+        revision: 1
+        language: javascript
+        title: Separate Validation & Formatting
+        instruction: 'Complete `isValidHandle(raw)` to return `true` only if `raw` is a string whose trimmed value has length at least `3` and contains no spaces. Complete `formatHandle(raw)` to return `null` when `isValidHandle(raw)` is `false`, or `"@" + raw.trim().toLowerCase()` when valid.'
+        examples:
+          - input: 'raw = "  Ada  "'
+            output: '"@ada"'
+          - input: 'raw = "a b"'
+            output: 'null'
+          - input: 'raw = "hi"'
+            output: 'null'
+        starterCode: |
+          function isValidHandle(raw) {
+            // Return true if raw is a string, trimmed length >= 3, and no internal spaces
+          }
+
+          function formatHandle(raw) {
+            // Return "@" + trimmed lowercase handle, or null if invalid
+          }
+        skills: [javascript.system_design_utility, javascript.strings, javascript.conditionals, javascript.functions]
+        references:
+          - title: "Separating Validation from Formatting"
+            summary: "Keeping `isValidHandle` as a boolean check lets callers validate input without formatting, while `formatHandle` checks it before transforming."
+            relevance: "`formatHandle(raw)` checks `if (!isValidHandle(raw)) return null;` before trimming and lowercasing."
+          - title: "String Trimming & Whitespace Checks"
+            summary: "`str.trim()` strips leading/trailing spaces, and `!trimmed.includes(\" \")` rejects embedded spaces."
+            relevance: "Checking `typeof raw === \"string\"` first prevents runtime errors on non-string inputs."
+        level: 12
+        difficultyScore: 50
+        tags: [design, validation, separation-of-concerns]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: isValidHandle}
+          - {type: functionExists, name: formatHandle}
+          - {type: functionReturns, name: isValidHandle, args: ["  Ada  "], value: true}
+          - {type: functionReturns, name: isValidHandle, args: ["a b"], value: false}
+          - {type: functionReturns, name: isValidHandle, args: [123], value: false}
+          - {type: functionReturns, name: formatHandle, args: ["  Ada  "], value: "@ada"}
+          - {type: functionReturns, name: formatHandle, args: ["hi"], value: null}
+        hints:
+          - level: 1
+            message: >-
+              `isValidHandle(raw)` should check that `raw` is a string, its trimmed length is at
+              least `3`, and the trimmed string contains no spaces. `formatHandle(raw)` returns
+              `null` if invalid or `"@" + raw.trim().toLowerCase()` if valid.
+          - level: 2
+            message: >-
+              In `isValidHandle(raw)`, return `false` when `typeof raw !== "string"`, trim `raw`, and
+              verify the trimmed length is at least `3` with no `" "` spaces.
+          - level: 3
+            message: |
+              Validate first in `isValidHandle`, then guard on it in `formatHandle`:
+              ```js
+              function isValidHandle(raw) {
+                if (typeof raw !== "string") return false;
+                const trimmed = raw.trim();
+                return trimmed.length >= 3 && !trimmed.includes("___");
+              }
+
+              function formatHandle(raw) {
+                if (!isValidHandle(raw)) return ___;
+                return "@" + raw.trim().toLowerCase();
+              }
+              ```
+          - level: 4
+            message: |
+              Separating validation (`isValidHandle`) from formatting (`formatHandle`) ensures non-strings,
+              short strings (`"hi"`), and strings with spaces (`"a b"`) return `null`, while `"  Ada  "`
+              becomes `"@ada"`.
+
+              ```js
+              function isValidHandle(raw) {
+                if (typeof raw !== "string") return false;
+                const trimmed = raw.trim();
+                return trimmed.length >= 3 && !trimmed.includes(" ");
+              }
+
+              function formatHandle(raw) {
+                if (!isValidHandle(raw)) return null;
+                return "@" + raw.trim().toLowerCase();
+              }
+              ```
+        reward: {xp: 50}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function isValidHandle(raw) {
+              if (typeof raw !== "string") return false;
+              const trimmed = raw.trim();
+              return trimmed.length >= 3 && !trimmed.includes(" ");
+            }
+
+            function formatHandle(raw) {
+              if (!isValidHandle(raw)) return null;
+              return "@" + raw.trim().toLowerCase();
+            }
+          acceptedSolutions:
+            - name: regex space check
+              source: |
+                function isValidHandle(raw) {
+                  if (typeof raw !== "string") return false;
+                  const trimmed = raw.trim();
+                  return trimmed.length >= 3 && !/\s/.test(trimmed);
+                }
+
+                function formatHandle(raw) {
+                  if (!isValidHandle(raw)) return null;
+                  return `@${raw.trim().toLowerCase()}`;
+                }
+          rejectedSolutions:
+            - name: forgets space check
+              source: |
+                function isValidHandle(raw) {
+                  if (typeof raw !== "string") return false;
+                  return raw.trim().length >= 3;
+                }
+
+                function formatHandle(raw) {
+                  if (!isValidHandle(raw)) return null;
+                  return "@" + raw.trim().toLowerCase();
+                }
+
+      - id: js-design-105
+        revision: 1
+        language: javascript
+        title: Guard Clauses for Authorization
+        instruction: 'Refactor `authorizeDelete(user, post)` using flat guard clauses (early returns): return `"unauthenticated"` if `!user`, `"inactive"` if `!user.isActive`, `"ok"` if `user.role === "admin"` or `post?.authorId === user.id`, and `"forbidden"` otherwise.'
+        examples:
+          - input: 'user = null, post = { authorId: 1 }'
+            output: '"unauthenticated"'
+          - input: 'user = { id: 1, isActive: false, role: "admin" }, post = { authorId: 1 }'
+            output: '"inactive"'
+          - input: 'user = { id: 2, isActive: true, role: "member" }, post = { authorId: 1 }'
+            output: '"forbidden"'
+        starterCode: |
+          function authorizeDelete(user, post) {
+            // Use flat guard clauses to return:
+            // "unauthenticated", "inactive", "ok", or "forbidden"
+          }
+        skills: [javascript.system_design_utility, javascript.conditionals, javascript.defensive_coding]
+        references:
+          - title: "Guard Clauses & Early Returns"
+            summary: "Checking failure or edge conditions at the top of a function and returning early eliminates deeply nested `if/else` blocks."
+            relevance: "Returning `\"unauthenticated\"` when `!user` and `\"inactive\"` when `!user.isActive` keeps the happy path at top-level indentation."
+          - title: "Authorization Precedence"
+            summary: "Account status checks (`!user.isActive`) must run before role or ownership checks so suspended admins cannot delete posts."
+            relevance: "Checking `!user.isActive` before `user.role === \"admin\"` ensures an inactive admin gets `\"inactive\"`."
+        level: 12
+        difficultyScore: 50
+        tags: [design, guard-clauses, readability]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: authorizeDelete}
+          - {type: functionReturns, name: authorizeDelete, args: [null, { authorId: 1 }], value: "unauthenticated"}
+          - {type: functionReturns, name: authorizeDelete, args: [{ id: 1, isActive: false, role: "admin" }, { authorId: 1 }], value: "inactive"}
+          - {type: functionReturns, name: authorizeDelete, args: [{ id: 9, isActive: true, role: "admin" }, { authorId: 1 }], value: "ok"}
+          - {type: functionReturns, name: authorizeDelete, args: [{ id: 1, isActive: true, role: "member" }, { authorId: 1 }], value: "ok"}
+          - {type: functionReturns, name: authorizeDelete, args: [{ id: 2, isActive: true, role: "member" }, { authorId: 1 }], value: "forbidden"}
+        hints:
+          - level: 1
+            message: >-
+              Handle the failure cases in order at the top of `authorizeDelete(user, post)` using early
+              returns. Check missing `user` first, then inactive `user`, then allow admins or the post
+              author, and finally return `"forbidden"`.
+          - level: 2
+            message: >-
+              Write `if (!user) return "unauthenticated";`, `if (!user.isActive) return "inactive";`,
+              `if (user.role === "admin" || post?.authorId === user.id) return "ok";`, and `return
+              "forbidden";`.
+          - level: 3
+            message: |
+              Flatten the authorization checks with sequential early returns:
+              ```js
+              function authorizeDelete(user, post) {
+                if (!user) return "unauthenticated";
+                if (!user.isActive) return "___";
+                if (user.role === "admin" || post?.authorId === user.id) return "___";
+                return "forbidden";
+              }
+              ```
+          - level: 4
+            message: |
+              Each guard clause exits immediately once its condition is known, avoiding nested `else`
+              pyramids. Checking `!user` and `!user.isActive` before role/ownership guarantees suspended
+              users are always rejected with `"inactive"`.
+
+              ```js
+              function authorizeDelete(user, post) {
+                if (!user) return "unauthenticated";
+                if (!user.isActive) return "inactive";
+                if (user.role === "admin" || post?.authorId === user.id) return "ok";
+                return "forbidden";
+              }
+              ```
+        reward: {xp: 50}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function authorizeDelete(user, post) {
+              if (!user) return "unauthenticated";
+              if (!user.isActive) return "inactive";
+              if (user.role === "admin" || post?.authorId === user.id) return "ok";
+              return "forbidden";
+            }
+          acceptedSolutions:
+            - name: separate admin and owner guards
+              source: |
+                function authorizeDelete(user, post) {
+                  if (!user) return "unauthenticated";
+                  if (!user.isActive) return "inactive";
+                  if (user.role === "admin") return "ok";
+                  if (post && post.authorId === user.id) return "ok";
+                  return "forbidden";
+                }
+          rejectedSolutions:
+            - name: checks admin before active
+              source: |
+                function authorizeDelete(user, post) {
+                  if (!user) return "unauthenticated";
+                  if (user.role === "admin" || post?.authorId === user.id) return "ok";
+                  if (!user.isActive) return "inactive";
+                  return "forbidden";
+                }
+
+  - id: lookup-tables-and-config
+    revision: 1
+    title: Lookup Tables & Config Normalization
+    summary: Replace branching with data-driven tables and normalize raw configuration objects.
+    challenges:
+      - id: js-design-106
+        revision: 1
+        language: javascript
+        title: Shipping Rate Lookup Table
+        instruction: 'Use a lookup table object inside or alongside `calculateShipping(tier, weightKg)` where `"standard"` has base `5`, `"express"` has base `12`, and `"overnight"` has base `25`. Return `base + weightKg * 2`, or `null` if `tier` is not in the table.'
+        examples:
+          - input: 'tier = "standard", weightKg = 3'
+            output: '11'
+          - input: 'tier = "overnight", weightKg = 2'
+            output: '29'
+          - input: 'tier = "drone", weightKg = 1'
+            output: 'null'
+        starterCode: |
+          const SHIPPING_BASE = {
+            standard: 5,
+            express: 12,
+            overnight: 25
+          };
+
+          function calculateShipping(tier, weightKg) {
+            // Look up base rate from SHIPPING_BASE; return null if unknown
+          }
+        skills: [javascript.system_design_utility, javascript.objects, javascript.key_value_stores, javascript.functions]
+        references:
+          - title: "Data-Driven Lookup Tables"
+            summary: "Mapping keys to configuration values in a plain object replaces repetitive `if/else` or `switch` branches with a single property lookup."
+            relevance: "`SHIPPING_BASE[tier]` retrieves the base cost in O(1) time and makes adding new tiers a one-line data change."
+          - title: "Guard Against Inherited Object Keys (`Object.hasOwn`)"
+            summary: "Checking `Object.hasOwn(SHIPPING_BASE, tier)` (or `base === undefined`) ensures unknown tiers like `\"toString\"` or `\"drone\"` do not accidentally match `Object.prototype` properties."
+            relevance: "Returning `null` when `tier` is not an own key prevents invalid shipping tiers from returning a bogus number."
+        level: 12
+        difficultyScore: 45
+        tags: [design, lookup-table, objects]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: calculateShipping}
+          - {type: functionReturns, name: calculateShipping, args: ["standard", 3], value: 11}
+          - {type: functionReturns, name: calculateShipping, args: ["express", 0], value: 12}
+          - {type: functionReturns, name: calculateShipping, args: ["overnight", 2], value: 29}
+          - {type: functionReturns, name: calculateShipping, args: ["drone", 1], value: null}
+        hints:
+          - level: 1
+            message: >-
+              Look up `tier` in `SHIPPING_BASE`. If the tier does not exist in `SHIPPING_BASE`, return
+              `null`; otherwise return `base + weightKg * 2`.
+          - level: 2
+            message: >-
+              Check `if (!Object.hasOwn(SHIPPING_BASE, tier)) return null;`, then return
+              `SHIPPING_BASE[tier] + weightKg * 2`.
+          - level: 3
+            message: |
+              Guard against unknown tiers, then compute the total using the looked-up base rate:
+              ```js
+              function calculateShipping(tier, weightKg) {
+                if (!Object.hasOwn(SHIPPING_BASE, tier)) return ___;
+                return SHIPPING_BASE[___] + weightKg * 2;
+              }
+              ```
+          - level: 4
+            message: |
+              Using `SHIPPING_BASE` as a lookup table replaces a multi-branch `switch` statement.
+              Checking `Object.hasOwn(SHIPPING_BASE, tier)` safely rejects unknown tiers with `null`
+              before calculating `base + weightKg * 2`.
+
+              ```js
+              const SHIPPING_BASE = {
+                standard: 5,
+                express: 12,
+                overnight: 25
+              };
+
+              function calculateShipping(tier, weightKg) {
+                if (!Object.hasOwn(SHIPPING_BASE, tier)) return null;
+                return SHIPPING_BASE[tier] + weightKg * 2;
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            const SHIPPING_BASE = {
+              standard: 5,
+              express: 12,
+              overnight: 25
+            };
+
+            function calculateShipping(tier, weightKg) {
+              if (!Object.hasOwn(SHIPPING_BASE, tier)) return null;
+              return SHIPPING_BASE[tier] + weightKg * 2;
+            }
+          acceptedSolutions:
+            - name: undefined check
+              source: |
+                const SHIPPING_BASE = {
+                  standard: 5,
+                  express: 12,
+                  overnight: 25
+                };
+
+                function calculateShipping(tier, weightKg) {
+                  const base = SHIPPING_BASE[tier];
+                  if (typeof base !== "number") return null;
+                  return base + weightKg * 2;
+                }
+          rejectedSolutions:
+            - name: returns NaN on unknown tier
+              source: |
+                const SHIPPING_BASE = {
+                  standard: 5,
+                  express: 12,
+                  overnight: 25
+                };
+
+                function calculateShipping(tier, weightKg) {
+                  return SHIPPING_BASE[tier] + weightKg * 2;
+                }
+
+      - id: js-design-107
+        revision: 1
+        language: javascript
+        title: Normalize Server Config
+        instruction: 'Complete `normalizeServerConfig(raw)` so it accepts a potentially `null`/`undefined`/partial `raw` object and returns a normalized config `{ host, port, retries }` with defaults `host: "localhost"`, `port: 3000`, `retries: 3`. Clamp `retries` between `0` and `5` inclusive (note: `0` is valid and must not fall back to `3`).'
+        examples:
+          - input: 'raw = { port: 8080, retries: 0 }'
+            output: '{ host: "localhost", port: 8080, retries: 0 }'
+          - input: 'raw = { host: "0.0.0.0", retries: 99 }'
+            output: '{ host: "0.0.0.0", port: 3000, retries: 5 }'
+          - input: 'raw = null'
+            output: '{ host: "localhost", port: 3000, retries: 3 }'
+        starterCode: |
+          function normalizeServerConfig(raw) {
+            // Return { host, port, retries } with defaults and retries clamped to [0, 5]
+          }
+        skills: [javascript.system_design_utility, javascript.objects, javascript.defensive_coding, javascript.numbers]
+        references:
+          - title: "Config Normalization at Boundaries"
+            summary: "Normalizing raw input into a complete, bounded shape once at the boundary lets downstream code assume every field is present and valid."
+            relevance: "`normalizeServerConfig(raw)` guarantees `host`, `port`, and `retries` always exist with valid types and bounds."
+          - title: "Preserving `0` with Nullish Coalescing (`??`) and Clamping"
+            summary: "`raw?.retries ?? 3` keeps `0` intact, and `Math.min(5, Math.max(0, retries))` clamps out-of-range values to `[0, 5]`."
+            relevance: "Using `||` instead of `??` would wrongly turn `retries: 0` into `3`."
+        level: 12
+        difficultyScore: 55
+        tags: [design, config, defensive-coding]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: normalizeServerConfig}
+          - {type: functionReturns, name: normalizeServerConfig, args: [{ port: 8080, retries: 0 }], value: { host: "localhost", port: 8080, retries: 0 }}
+          - {type: functionReturns, name: normalizeServerConfig, args: [{ host: "0.0.0.0", retries: 99 }], value: { host: "0.0.0.0", port: 3000, retries: 5 }}
+          - {type: functionReturns, name: normalizeServerConfig, args: [{ retries: -2 }], value: { host: "localhost", port: 3000, retries: 0 }}
+          - {type: functionReturns, name: normalizeServerConfig, args: [null], value: { host: "localhost", port: 3000, retries: 3 }}
+        hints:
+          - level: 1
+            message: >-
+              Safely read `host`, `port`, and `retries` from `raw`, which may be `null` or missing
+              keys. Apply the defaults (`"localhost"`, `3000`, `3`) using `??` so `0` is preserved,
+              and clamp `retries` to `[0, 5]`.
+          - level: 2
+            message: >-
+              Compute `const rawRetries = raw?.retries ?? 3;` and clamp it with
+              `Math.min(5, Math.max(0, rawRetries))`. Return `{ host: raw?.host ?? "localhost", port:
+              raw?.port ?? 3000, retries }`.
+          - level: 3
+            message: |
+              Use `?.` and `??` for defaults and `Math.min`/`Math.max` to clamp `retries`:
+              ```js
+              function normalizeServerConfig(raw) {
+                const rawRetries = raw?.retries ?? 3;
+                const retries = Math.min(5, Math.max(0, ___));
+                return {
+                  host: raw?.host ?? "localhost",
+                  port: raw?.port ?? 3000,
+                  retries
+                };
+              }
+              ```
+          - level: 4
+            message: |
+              Nullish coalescing (`??`) preserves `retries: 0` while falling back to `3` when
+              `raw` is `null` or `raw.retries` is `undefined`. Clamping with `Math.min(5, Math.max(0, rawRetries))`
+              bounds negative values to `0` and oversized values like `99` to `5`.
+
+              ```js
+              function normalizeServerConfig(raw) {
+                const rawRetries = raw?.retries ?? 3;
+                const retries = Math.min(5, Math.max(0, rawRetries));
+                return {
+                  host: raw?.host ?? "localhost",
+                  port: raw?.port ?? 3000,
+                  retries
+                };
+              }
+              ```
+        reward: {xp: 55}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function normalizeServerConfig(raw) {
+              const rawRetries = raw?.retries ?? 3;
+              const retries = Math.min(5, Math.max(0, rawRetries));
+              return {
+                host: raw?.host ?? "localhost",
+                port: raw?.port ?? 3000,
+                retries
+              };
+            }
+          acceptedSolutions:
+            - name: default param with null guard
+              source: |
+                function normalizeServerConfig(raw) {
+                  const cfg = raw || {};
+                  const host = cfg.host ?? "localhost";
+                  const port = cfg.port ?? 3000;
+                  let retries = cfg.retries ?? 3;
+                  if (retries < 0) retries = 0;
+                  if (retries > 5) retries = 5;
+                  return { host, port, retries };
+                }
+          rejectedSolutions:
+            - name: uses logical OR losing zero retries
+              source: |
+                function normalizeServerConfig(raw) {
+                  const rawRetries = raw?.retries || 3;
+                  const retries = Math.min(5, Math.max(0, rawRetries));
+                  return {
+                    host: raw?.host || "localhost",
+                    port: raw?.port || 3000,
+                    retries
+                  };
+                }

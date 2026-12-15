@@ -158,6 +158,143 @@ lessons:
                   return [counter.get(), counter.count === undefined];
                 }
 
+      - id: js-comp1-101
+        revision: 1
+        language: javascript
+        title: Read-Only Config Module
+        instruction: Complete `createConfig(initial)` so it returns `{ get(key), keys() }` backed by a private copy of `initial` (preventing external mutation of `initial` from affecting config) and returning sorted keys from `keys()`. Keep `demoConfig()` as written.
+        examples:
+          - label: Example
+            input: |
+              const raw = { host: "localhost", port: 8080 };
+              const cfg = createConfig(raw);
+              raw.port = 9999;
+              [cfg.get("port"), cfg.keys()]
+            output: '[8080, ["host", "port"]]'
+        starterCode: |
+          function createConfig(initial) {
+            // Store a private shallow copy; return { get, keys }
+          }
+
+          function demoConfig() {
+            const raw = { port: 8080, host: "localhost" };
+            const cfg = createConfig(raw);
+            raw.port = 9999;
+            return [cfg.get("port"), cfg.keys()];
+          }
+        skills: [javascript.modules_boundaries, javascript.closures, javascript.objects]
+        references:
+          - title: Defensive Copy at Module Boundary
+            summary: Shallow-copying an input object (`{ ...initial }`) inside a factory prevents callers from mutating internal module state through the original reference.
+            relevance: 'Mutating `raw.port = 9999` in `demoConfig()` must not alter `cfg.get("port")`, which should remain `8080`.'
+          - title: 'Read-Only Key Enumeration (`Object.keys(store).sort()`)'
+            summary: Returning a freshly sorted array of keys exposes available configuration names without leaking direct references to the backing object.
+            relevance: '`cfg.keys()` returns `["host", "port"]` regardless of property insertion order.'
+        level: 12
+        difficultyScore: 45
+        tags: [composition, modules, boundaries]
+        guidance: guided
+        checks:
+          - {type: functionExists, name: createConfig}
+          - {type: functionExists, name: demoConfig}
+          - {type: functionReturns, name: demoConfig, args: [], value: [8080, ["host", "port"]]}
+        hints:
+          - level: 1
+            message: >-
+              Implement `createConfig(initial)` so it clones `initial` into a private object and returns
+              `{ get(key), keys() }` without exposing the internal store. Cloning at the boundary prevents
+              external mutations to `initial` from leaking into the config.
+          - level: 2
+            message: >-
+              Copy `initial` with `const store = { ...initial }` inside `createConfig`. Have `get(key)`
+              return `store[key]` and `keys()` return `Object.keys(store).sort()`.
+          - level: 3
+            message: |
+              Clone `initial` in closure scope and expose only `get` and `keys`:
+              ```js
+              function createConfig(initial) {
+                const store = { ...___ };
+                return {
+                  get(key) { return store[___]; },
+                  keys() { return Object.keys(store).sort(); },
+                };
+              }
+              ```
+          - level: 4
+            message: |
+              Spreading `{ ...initial }` isolates `store` from subsequent mutations to `raw`, while
+              `Object.keys(store).sort()` returns a deterministic sorted array of keys. In
+              `demoConfig()`, `cfg.get("port")` stays `8080` and `cfg.keys()` returns `["host", "port"]`.
+
+              ```js
+              function createConfig(initial) {
+                const store = { ...initial };
+                return {
+                  get(key) { return store[key]; },
+                  keys() { return Object.keys(store).sort(); },
+                };
+              }
+
+              function demoConfig() {
+                const raw = { port: 8080, host: "localhost" };
+                const cfg = createConfig(raw);
+                raw.port = 9999;
+                return [cfg.get("port"), cfg.keys()];
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function createConfig(initial) {
+              const store = { ...initial };
+              return {
+                get(key) { return store[key]; },
+                keys() { return Object.keys(store).sort(); },
+              };
+            }
+
+            function demoConfig() {
+              const raw = { port: 8080, host: "localhost" };
+              const cfg = createConfig(raw);
+              raw.port = 9999;
+              return [cfg.get("port"), cfg.keys()];
+            }
+          acceptedSolutions:
+            - name: Object.assign copy
+              source: |
+                function createConfig(initial) {
+                  const store = Object.assign({}, initial);
+                  return {
+                    get(key) { return store[key]; },
+                    keys() { return Object.keys(store).sort(); },
+                  };
+                }
+
+                function demoConfig() {
+                  const raw = { port: 8080, host: "localhost" };
+                  const cfg = createConfig(raw);
+                  raw.port = 9999;
+                  return [cfg.get("port"), cfg.keys()];
+                }
+          rejectedSolutions:
+            - name: shares reference without copy
+              source: |
+                function createConfig(initial) {
+                  return {
+                    get(key) { return initial[key]; },
+                    keys() { return Object.keys(initial).sort(); },
+                  };
+                }
+
+                function demoConfig() {
+                  const raw = { port: 8080, host: "localhost" };
+                  const cfg = createConfig(raw);
+                  raw.port = 9999;
+                  return [cfg.get("port"), cfg.keys()];
+                }
+
   - id: separation-of-concerns
     revision: 1
     title: Separation of Concerns
@@ -470,6 +607,203 @@ lessons:
                   return seen;
                 }
 
+      - id: js-comp1-102
+        revision: 1
+        language: javascript
+        title: Unsubscribe Event Bus
+        instruction: Complete `createBus()` so `on(event, handler)` registers `handler` and returns an unsubscribe function that removes only that handler when called. `emit(event, payload)` invokes remaining handlers in order. Keep `demoUnsubscribe()` as written.
+        examples:
+          - label: Example
+            input: |
+              const bus = createBus(); const seen = [];
+              const off = bus.on("tick", (v) => seen.push("a:" + v));
+              bus.on("tick", (v) => seen.push("b:" + v));
+              bus.emit("tick", 1); off(); bus.emit("tick", 2);
+            output: '["a:1", "b:1", "b:2"]'
+        starterCode: |
+          function createBus() {
+            // Return { on(event, handler) -> unsubscribe, emit(event, payload) }
+          }
+
+          function demoUnsubscribe() {
+            const bus = createBus();
+            const seen = [];
+            const off = bus.on("tick", (v) => seen.push("a:" + v));
+            bus.on("tick", (v) => seen.push("b:" + v));
+            bus.emit("tick", 1);
+            off();
+            bus.emit("tick", 2);
+            return seen;
+          }
+        skills: [javascript.event_driven, javascript.closures, javascript.arrays]
+        references:
+          - title: 'Disposable Unsubscribe Closure (`on` returns `() => ...`)'
+            summary: Returning a cleanup function from `on(event, handler)` lets subscribers detach themselves without exposing internal listener arrays.
+            relevance: '`off()` in `demoUnsubscribe()` removes only the `"a:"` handler while keeping the `"b:"` handler active.'
+          - title: 'Filtering Out a Specific Listener (`filter((fn) => fn !== handler)`)'
+            summary: Replacing the event bucket with a filtered array removes the exact handler reference while preserving registration order of remaining listeners.
+            relevance: 'After `off()`, `bus.emit("tick", 2)` only invokes the `"b:"` listener, producing `["a:1", "b:1", "b:2"]`.'
+        level: 12
+        difficultyScore: 50
+        tags: [composition, events, pubsub]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: createBus}
+          - {type: functionExists, name: demoUnsubscribe}
+          - {type: functionReturns, name: demoUnsubscribe, args: [], value: ["a:1", "b:1", "b:2"]}
+        hints:
+          - level: 1
+            message: >-
+              Implement `createBus()` so `on(event, handler)` registers `handler` and returns an
+              unsubscribe function with no arguments that removes only that handler from future `emit` calls.
+          - level: 2
+            message: >-
+              Store `listeners[event]` as an array of handlers. In `on(event, handler)`, push `handler`
+              and return a cleanup function that filters `handler` out of `listeners[event]`.
+          - level: 3
+            message: |
+              Return a cleanup function from `on` that filters out the registered `handler`:
+              ```js
+              function createBus() {
+                const listeners = {};
+                return {
+                  on(event, handler) {
+                    if (!listeners[event]) listeners[event] = [];
+                    listeners[event].push(handler);
+                    return () => {
+                      listeners[event] = listeners[event].filter((fn) => fn !== ___);
+                    };
+                  },
+                  emit(event, payload) {
+                    for (const handler of listeners[event] || []) handler(payload);
+                  },
+                };
+              }
+              ```
+          - level: 4
+            message: |
+              Returning a closure from `on` lets callers unsubscribe via `off()` without knowing how
+              `listeners` is stored. Filtering by `fn !== handler` preserves `"b:"` when `"a:"`
+              unsubscribes, yielding `["a:1", "b:1", "b:2"]` in `demoUnsubscribe()`.
+
+              ```js
+              function createBus() {
+                const listeners = {};
+                return {
+                  on(event, handler) {
+                    if (!listeners[event]) listeners[event] = [];
+                    listeners[event].push(handler);
+                    return () => {
+                      listeners[event] = listeners[event].filter((fn) => fn !== handler);
+                    };
+                  },
+                  emit(event, payload) {
+                    for (const handler of listeners[event] || []) handler(payload);
+                  },
+                };
+              }
+
+              function demoUnsubscribe() {
+                const bus = createBus();
+                const seen = [];
+                const off = bus.on("tick", (v) => seen.push("a:" + v));
+                bus.on("tick", (v) => seen.push("b:" + v));
+                bus.emit("tick", 1);
+                off();
+                bus.emit("tick", 2);
+                return seen;
+              }
+              ```
+        reward: {xp: 50}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function createBus() {
+              const listeners = {};
+              return {
+                on(event, handler) {
+                  if (!listeners[event]) listeners[event] = [];
+                  listeners[event].push(handler);
+                  return () => {
+                    listeners[event] = listeners[event].filter((fn) => fn !== handler);
+                  };
+                },
+                emit(event, payload) {
+                  for (const handler of listeners[event] || []) handler(payload);
+                },
+              };
+            }
+
+            function demoUnsubscribe() {
+              const bus = createBus();
+              const seen = [];
+              const off = bus.on("tick", (v) => seen.push("a:" + v));
+              bus.on("tick", (v) => seen.push("b:" + v));
+              bus.emit("tick", 1);
+              off();
+              bus.emit("tick", 2);
+              return seen;
+            }
+          acceptedSolutions:
+            - name: splice indexOf
+              source: |
+                function createBus() {
+                  const listeners = {};
+                  return {
+                    on(event, handler) {
+                      if (!listeners[event]) listeners[event] = [];
+                      listeners[event].push(handler);
+                      return () => {
+                        const list = listeners[event];
+                        const idx = list.indexOf(handler);
+                        if (idx !== -1) list.splice(idx, 1);
+                      };
+                    },
+                    emit(event, payload) {
+                      for (const handler of (listeners[event] || []).slice()) handler(payload);
+                    },
+                  };
+                }
+
+                function demoUnsubscribe() {
+                  const bus = createBus();
+                  const seen = [];
+                  const off = bus.on("tick", (v) => seen.push("a:" + v));
+                  bus.on("tick", (v) => seen.push("b:" + v));
+                  bus.emit("tick", 1);
+                  off();
+                  bus.emit("tick", 2);
+                  return seen;
+                }
+          rejectedSolutions:
+            - name: off does nothing
+              source: |
+                function createBus() {
+                  const listeners = {};
+                  return {
+                    on(event, handler) {
+                      if (!listeners[event]) listeners[event] = [];
+                      listeners[event].push(handler);
+                      return () => {};
+                    },
+                    emit(event, payload) {
+                      for (const handler of listeners[event] || []) handler(payload);
+                    },
+                  };
+                }
+
+                function demoUnsubscribe() {
+                  const bus = createBus();
+                  const seen = [];
+                  const off = bus.on("tick", (v) => seen.push("a:" + v));
+                  bus.on("tick", (v) => seen.push("b:" + v));
+                  bus.emit("tick", 1);
+                  off();
+                  bus.emit("tick", 2);
+                  return seen;
+                }
+
   - id: repository
     revision: 1
     title: Repositories
@@ -609,6 +943,159 @@ lessons:
                   const repo = createUserRepo();
                   repo.save({ id: "u1", name: "Ada" });
                   return [repo.findById("u1").name, repo.findById("missing")];
+                }
+
+      - id: js-comp1-103
+        revision: 1
+        language: javascript
+        title: Repository Remove and List
+        instruction: Complete `createItemRepo()` so it returns `{ save(item), remove(id), listAll() }` backed by an internal `Map`. `remove(id)` deletes by `id` and returns a boolean indicating whether an item was removed; `listAll()` returns an array of all stored items. Keep `demoItemRepo()` as written.
+        examples:
+          - label: Example
+            input: |
+              const repo = createItemRepo();
+              repo.save({ id: "a", qty: 2 });
+              repo.save({ id: "b", qty: 5 });
+              const removed = repo.remove("a");
+              [removed, repo.listAll()]
+            output: '[true, [{ id: "b", qty: 5 }]]'
+        starterCode: |
+          function createItemRepo() {
+            // Internal Map; return { save, remove, listAll }
+          }
+
+          function demoItemRepo() {
+            const repo = createItemRepo();
+            repo.save({ id: "a", qty: 2 });
+            repo.save({ id: "b", qty: 5 });
+            const removed = repo.remove("a");
+            const missing = repo.remove("z");
+            return [removed, missing, repo.listAll()];
+          }
+        skills: [javascript.repositories, javascript.maps, javascript.arrays]
+        references:
+          - title: 'Boolean Deletion via `Map.prototype.delete`'
+            summary: '`store.delete(id)` removes an entry if present and returns `true` when deleted or `false` when the key did not exist.'
+            relevance: '`demoItemRepo()` checks both `repo.remove("a")` (`true`) and `repo.remove("z")` (`false`).'
+          - title: 'Materializing Map Values (`Array.from(store.values())`)'
+            summary: 'Converting `store.values()` into a fresh array with `Array.from` or `[...store.values()]` returns all stored records without exposing the internal `Map`.'
+            relevance: '`listAll()` returns `[{ id: "b", qty: 5 }]` after `"a"` is removed.'
+        level: 12
+        difficultyScore: 45
+        tags: [composition, repository]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: createItemRepo}
+          - {type: functionExists, name: demoItemRepo}
+          - {type: functionReturns, name: demoItemRepo, args: [], value: [true, false, [{ id: "b", qty: 5 }]]}
+        hints:
+          - level: 1
+            message: >-
+              Implement `createItemRepo()` using a private `Map` to support `save(item)`, `remove(id)`
+              returning whether the key existed, and `listAll()` returning an array of stored items.
+          - level: 2
+            message: >-
+              Use `store.set(item.id, item)` in `save`, `return store.delete(id)` in `remove`, and
+              `return Array.from(store.values())` (or `[...store.values()]`) in `listAll`.
+          - level: 3
+            message: |
+              Delegate `save`, `remove`, and `listAll` to the private `Map`:
+              ```js
+              function createItemRepo() {
+                const store = new Map();
+                return {
+                  save(item) { store.set(item.id, ___); },
+                  remove(id) { return store.delete(___); },
+                  listAll() { return Array.from(store.___()); },
+                };
+              }
+              ```
+          - level: 4
+            message: |
+              `Map.prototype.delete(id)` natively returns `true` if `id` was present and `false`
+              otherwise, while `Array.from(store.values())` returns a snapshot array of all remaining
+              items. `demoItemRepo()` returns `[true, false, [{ id: "b", qty: 5 }]]`.
+
+              ```js
+              function createItemRepo() {
+                const store = new Map();
+                return {
+                  save(item) { store.set(item.id, item); },
+                  remove(id) { return store.delete(id); },
+                  listAll() { return Array.from(store.values()); },
+                };
+              }
+
+              function demoItemRepo() {
+                const repo = createItemRepo();
+                repo.save({ id: "a", qty: 2 });
+                repo.save({ id: "b", qty: 5 });
+                const removed = repo.remove("a");
+                const missing = repo.remove("z");
+                return [removed, missing, repo.listAll()];
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function createItemRepo() {
+              const store = new Map();
+              return {
+                save(item) { store.set(item.id, item); },
+                remove(id) { return store.delete(id); },
+                listAll() { return Array.from(store.values()); },
+              };
+            }
+
+            function demoItemRepo() {
+              const repo = createItemRepo();
+              repo.save({ id: "a", qty: 2 });
+              repo.save({ id: "b", qty: 5 });
+              const removed = repo.remove("a");
+              const missing = repo.remove("z");
+              return [removed, missing, repo.listAll()];
+            }
+          acceptedSolutions:
+            - name: spread values
+              source: |
+                function createItemRepo() {
+                  const store = new Map();
+                  return {
+                    save(item) { store.set(item.id, item); },
+                    remove(id) { return store.delete(id); },
+                    listAll() { return [...store.values()]; },
+                  };
+                }
+
+                function demoItemRepo() {
+                  const repo = createItemRepo();
+                  repo.save({ id: "a", qty: 2 });
+                  repo.save({ id: "b", qty: 5 });
+                  const removed = repo.remove("a");
+                  const missing = repo.remove("z");
+                  return [removed, missing, repo.listAll()];
+                }
+          rejectedSolutions:
+            - name: remove returns undefined
+              source: |
+                function createItemRepo() {
+                  const store = new Map();
+                  return {
+                    save(item) { store.set(item.id, item); },
+                    remove(id) { store.delete(id); },
+                    listAll() { return Array.from(store.values()); },
+                  };
+                }
+
+                function demoItemRepo() {
+                  const repo = createItemRepo();
+                  repo.save({ id: "a", qty: 2 });
+                  repo.save({ id: "b", qty: 5 });
+                  const removed = repo.remove("a");
+                  const missing = repo.remove("z");
+                  return [removed, missing, repo.listAll()];
                 }
 
   - id: adapter
@@ -841,4 +1328,140 @@ lessons:
                     async () => ({ id: 1 }),
                     async () => ({ theme: "dark" }),
                   );
+                }
+
+      - id: js-comp1-104
+        revision: 1
+        language: javascript
+        title: Sequential Async Pipeline
+        instruction: Complete `async` `runSteps(initial, steps)` so it awaits each async function in `steps` sequentially, passing the previous result into the next function, and returns the final value. Keep `demoSteps()` as written.
+        examples:
+          - label: Example
+            input: 'initial = 2, steps = [async (n) => n + 3, async (n) => n * 4]'
+            output: '20'
+        starterCode: |
+          async function runSteps(initial, steps) {
+            // Await each step in order, threading current value
+          }
+
+          async function demoSteps() {
+            return runSteps(2, [
+              async (n) => n + 3,
+              async (n) => n * 4,
+              async (n) => "v=" + n,
+            ]);
+          }
+        skills: [javascript.async_composition, javascript.async_await, javascript.promises]
+        references:
+          - title: 'Sequential `for...of` with `await`'
+            summary: Iterating with `for (const step of steps)` and awaiting `step(current)` guarantees each async stage finishes before the next stage begins.
+            relevance: '`runSteps` must pass `2 -> 5 -> 20 -> "v=20"` sequentially because each step depends on the previous step''s resolved value.'
+          - title: 'Empty-Steps Identity Behavior'
+            summary: Initializing `let current = initial` before the loop returns `initial` unchanged when `steps` is empty.
+            relevance: 'Threading `current` through the loop handles any number of async stages uniformly.'
+        level: 12
+        difficultyScore: 45
+        tags: [composition, async, promises]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: runSteps}
+          - {type: functionExists, name: demoSteps}
+          - {type: functionReturns, name: demoSteps, args: [], value: "v=20"}
+        hints:
+          - level: 1
+            message: >-
+              Implement `async function runSteps(initial, steps)` to run each async function in `steps`
+              one after another, passing each resolved value into the next step.
+          - level: 2
+            message: >-
+              Initialize `let current = initial`, loop with `for (const step of steps)`, and reassign
+              `current = await step(current)` before returning `current`.
+          - level: 3
+            message: |
+              Await each async step in order and feed its result forward:
+              ```js
+              async function runSteps(initial, steps) {
+                let current = initial;
+                for (const step of steps) {
+                  current = await ___(current);
+                }
+                return current;
+              }
+              ```
+          - level: 4
+            message: |
+              A `for...of` loop with `await step(current)` runs each dependent stage strictly in order,
+              turning `2` into `5`, `20`, and finally `"v=20"` in `demoSteps()`.
+
+              ```js
+              async function runSteps(initial, steps) {
+                let current = initial;
+                for (const step of steps) {
+                  current = await step(current);
+                }
+                return current;
+              }
+
+              async function demoSteps() {
+                return runSteps(2, [
+                  async (n) => n + 3,
+                  async (n) => n * 4,
+                  async (n) => "v=" + n,
+                ]);
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            async function runSteps(initial, steps) {
+              let current = initial;
+              for (const step of steps) {
+                current = await step(current);
+              }
+              return current;
+            }
+
+            async function demoSteps() {
+              return runSteps(2, [
+                async (n) => n + 3,
+                async (n) => n * 4,
+                async (n) => "v=" + n,
+              ]);
+            }
+          acceptedSolutions:
+            - name: promise reduce chain
+              source: |
+                async function runSteps(initial, steps) {
+                  return steps.reduce(
+                    (chain, step) => chain.then((val) => step(val)),
+                    Promise.resolve(initial),
+                  );
+                }
+
+                async function demoSteps() {
+                  return runSteps(2, [
+                    async (n) => n + 3,
+                    async (n) => n * 4,
+                    async (n) => "v=" + n,
+                  ]);
+                }
+          rejectedSolutions:
+            - name: runs in reverse order
+              source: |
+                async function runSteps(initial, steps) {
+                  let current = initial;
+                  for (let i = steps.length - 1; i >= 0; i -= 1) {
+                    current = await steps[i](current);
+                  }
+                  return current;
+                }
+
+                async function demoSteps() {
+                  return runSteps(2, [
+                    async (n) => n + 3,
+                    async (n) => n * 4,
+                    async (n) => "v=" + n,
+                  ]);
                 }

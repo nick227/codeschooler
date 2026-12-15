@@ -116,6 +116,130 @@ lessons:
                   }
                 }
 
+      - id: js-scope-101
+        revision: 1
+        language: javascript
+        title: Fix Loop Closure Capture
+        instruction: Fix `buildGetters()` so each returned function remembers its own loop index `0`, `1`, `2` instead of all returning `3`. Keep `demoLoopClosures()` as written.
+        examples:
+          - input: fns = buildGetters(); [fns[0](), fns[1](), fns[2]()]
+            output: '[0, 1, 2]'
+        starterCode: |
+          function buildGetters() {
+            const fns = [];
+            for (var i = 0; i < 3; i += 1) {
+              fns.push(function () { return i; });
+            }
+            return fns;
+          }
+
+          function demoLoopClosures() {
+            const fns = buildGetters();
+            return [fns[0](), fns[1](), fns[2]()];
+          }
+        skills: [javascript.closures, javascript.variables, javascript.functions]
+        references:
+          - title: Per-Iteration Block Scope with `let`
+            summary: Unlike function-scoped `var`, declaring a `for (let i = 0; ...)` loop variable creates a fresh `i` binding for each iteration.
+            relevance: Changing `var i` to `let i` gives each pushed closure its own `i` (`0`, `1`, `2`) instead of sharing one `i` that ends at `3`.
+        level: 6
+        difficultyScore: 35
+        tags: [scope, closures, loops]
+        guidance: guided
+        checks:
+          - {type: functionExists, name: buildGetters}
+          - {type: functionExists, name: demoLoopClosures}
+          - {type: functionReturns, name: demoLoopClosures, args: [], value: [0, 1, 2]}
+        hints:
+          - level: 1
+            message: >-
+              `var i` is function-scoped, so all three closures share the same `i` variable, which
+              equals `3` after the loop finishes.
+          - level: 2
+            message: >-
+              Replace `var i` with `let i` in the `for` header so JavaScript creates a separate
+              block-scoped binding on each iteration.
+          - level: 3
+            message: |
+              Use `let` instead of `var` in the loop header:
+              ```js
+              function buildGetters() {
+                const fns = [];
+                for (___ i = 0; i < 3; i += 1) {
+                  fns.push(function () { return i; });
+                }
+                return fns;
+              }
+              ```
+          - level: 4
+            message: |
+              `for (let i = 0; ...)` binds a fresh `i` per iteration, so `fns[0]()`, `fns[1]()`,
+              and `fns[2]()` return `[0, 1, 2]`.
+
+              ```js
+              function buildGetters() {
+                const fns = [];
+                for (let i = 0; i < 3; i += 1) {
+                  fns.push(function () { return i; });
+                }
+                return fns;
+              }
+
+              function demoLoopClosures() {
+                const fns = buildGetters();
+                return [fns[0](), fns[1](), fns[2]()];
+              }
+              ```
+        reward: {xp: 35}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function buildGetters() {
+              const fns = [];
+              for (let i = 0; i < 3; i += 1) {
+                fns.push(function () { return i; });
+              }
+              return fns;
+            }
+
+            function demoLoopClosures() {
+              const fns = buildGetters();
+              return [fns[0](), fns[1](), fns[2]()];
+            }
+          acceptedSolutions:
+            - name: helper capture
+              source: |
+                function buildGetters() {
+                  const fns = [];
+                  for (var i = 0; i < 3; i += 1) {
+                    (function (idx) {
+                      fns.push(function () { return idx; });
+                    })(i);
+                  }
+                  return fns;
+                }
+
+                function demoLoopClosures() {
+                  const fns = buildGetters();
+                  return [fns[0](), fns[1](), fns[2]()];
+                }
+          rejectedSolutions:
+            - name: keeps var
+              source: |
+                function buildGetters() {
+                  const fns = [];
+                  for (var i = 0; i < 3; i += 1) {
+                    fns.push(function () { return i; });
+                  }
+                  return fns;
+                }
+
+                function demoLoopClosures() {
+                  const fns = buildGetters();
+                  return [fns[0](), fns[1](), fns[2]()];
+                }
+
   - id: make-adder
     revision: 1
     title: Closures
@@ -353,6 +477,158 @@ lessons:
                 function firstThree() {
                   const next = makeCounter();
                   return [next(), next(), next()];
+                }
+
+      - id: js-scope-102
+        revision: 1
+        language: javascript
+        title: Once Wrapper
+        instruction: Complete `once(fn)` so it returns a function that calls `fn()` at most once, saving and returning that first result on all subsequent calls. Keep `demoOnce()` as written.
+        examples:
+          - input: 'calls = 0; init = once(() => { calls += 1; return 42; }); [init(), init(), init(), calls]'
+            output: '[42, 42, 42, 1]'
+        starterCode: |
+          function once(fn) {
+            // Run fn() only on the first call and cache its result
+          }
+
+          function demoOnce() {
+            let calls = 0;
+            const init = once(function () {
+              calls += 1;
+              return 42;
+            });
+            return [init(), init(), init(), calls];
+          }
+        skills: [javascript.closures, javascript.functions, javascript.variables]
+        references:
+          - title: Guarding Initialization with a Closure Flag (`let called = false`)
+            summary: Storing `called` and `result` in the outer closure ensures `fn()` executes only on the first call, even if `fn()` returns `undefined` or `0`.
+            relevance: '`demoOnce()` calls `init()` three times and expects `[42, 42, 42, 1]`.'
+        level: 6
+        difficultyScore: 40
+        tags: [closures, state]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: once}
+          - {type: functionExists, name: demoOnce}
+          - {type: functionReturns, name: demoOnce, args: [], value: [42, 42, 42, 1]}
+        hints:
+          - level: 1
+            message: >-
+              Keep `let called = false;` and `let result;` in `once(fn)`'s closure so the inner
+              function knows whether `fn()` has already run.
+          - level: 2
+            message: >-
+              On the first call (`!called`), set `called = true` and `result = fn()`, then return
+              `result` on every call.
+          - level: 3
+            message: |
+              Track `called` and `result` in closure scope:
+              ```js
+              function once(fn) {
+                let called = false;
+                let result;
+                return function () {
+                  if (!called) {
+                    called = true;
+                    result = ___();
+                  }
+                  return result;
+                };
+              }
+              ```
+          - level: 4
+            message: |
+              Using a separate `called` boolean handles any return value (including `0` or `undefined`),
+              and `demoOnce()` returns `[42, 42, 42, 1]`.
+
+              ```js
+              function once(fn) {
+                let called = false;
+                let result;
+                return function () {
+                  if (!called) {
+                    called = true;
+                    result = fn();
+                  }
+                  return result;
+                };
+              }
+
+              function demoOnce() {
+                let calls = 0;
+                const init = once(function () {
+                  calls += 1;
+                  return 42;
+                });
+                return [init(), init(), init(), calls];
+              }
+              ```
+        reward: {xp: 40}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function once(fn) {
+              let called = false;
+              let result;
+              return function () {
+                if (!called) {
+                  called = true;
+                  result = fn();
+                }
+                return result;
+              };
+            }
+
+            function demoOnce() {
+              let calls = 0;
+              const init = once(function () {
+                calls += 1;
+                return 42;
+              });
+              return [init(), init(), init(), calls];
+            }
+          acceptedSolutions:
+            - name: forward args
+              source: |
+                function once(fn) {
+                  let called = false;
+                  let result;
+                  return function (...args) {
+                    if (!called) {
+                      called = true;
+                      result = fn(...args);
+                    }
+                    return result;
+                  };
+                }
+
+                function demoOnce() {
+                  let calls = 0;
+                  const init = once(function () {
+                    calls += 1;
+                    return 42;
+                  });
+                  return [init(), init(), init(), calls];
+                }
+          rejectedSolutions:
+            - name: calls every time
+              source: |
+                function once(fn) {
+                  return function () {
+                    return fn();
+                  };
+                }
+
+                function demoOnce() {
+                  let calls = 0;
+                  const init = once(function () {
+                    calls += 1;
+                    return 42;
+                  });
+                  return [init(), init(), init(), calls];
                 }
 
   - id: more-closures
@@ -735,4 +1011,332 @@ lessons:
                   const afterFlip = toggle.get();
                   toggle.flip();
                   return [afterFlip, toggle.get()];
+                }
+
+      - id: js-scope-103
+        revision: 1
+        language: javascript
+        title: Private Account Balance
+        instruction: Complete `makeAccount(initial)` so it returns `{ deposit(amount), withdraw(amount), balance() }`. `deposit` adds positive amounts, `withdraw` subtracts `amount` and returns `true` only when `amount > 0 && amount <= total` (otherwise returning `false`), and `balance()` returns the current total. Keep `demoAccount()` as written.
+        examples:
+          - input: 'acc = makeAccount(100); acc.deposit(50); [acc.withdraw(30), acc.withdraw(200), acc.balance()]'
+            output: '[true, false, 120]'
+        starterCode: |
+          function makeAccount(initial) {
+            // Keep total private; expose deposit, withdraw, balance
+          }
+
+          function demoAccount() {
+            const acc = makeAccount(100);
+            acc.deposit(50);
+            const ok = acc.withdraw(30);
+            const over = acc.withdraw(200);
+            return [ok, over, acc.balance()];
+          }
+        skills: [javascript.closures, javascript.objects, javascript.functions]
+        references:
+          - title: Encapsulating Validated State Transitions
+            summary: Keeping `let total = initial` private in a closure forces all updates through `deposit` and `withdraw` where invariants like non-negative balance can be enforced.
+            relevance: '`withdraw(200)` when `total` is `120` returns `false` without mutating `total`.'
+        level: 6
+        difficultyScore: 40
+        tags: [closures, encapsulation, state]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: makeAccount}
+          - {type: functionExists, name: demoAccount}
+          - {type: functionReturns, name: demoAccount, args: [], value: [true, false, 120]}
+        hints:
+          - level: 1
+            message: >-
+              Store `let total = initial;` inside `makeAccount(initial)` and return an object with
+              `deposit`, `withdraw`, and `balance` methods sharing that binding.
+          - level: 2
+            message: >-
+              In `withdraw(amount)`, return `false` if `amount <= 0 || amount > total`; otherwise
+              subtract `amount` from `total` and return `true`.
+          - level: 3
+            message: |
+              Share `let total = initial;` across the three returned methods:
+              ```js
+              function makeAccount(initial) {
+                let total = initial;
+                return {
+                  deposit(amount) {
+                    if (amount > 0) total += amount;
+                  },
+                  withdraw(amount) {
+                    if (amount <= 0 || amount > total) return false;
+                    total -= ___;
+                    return true;
+                  },
+                  balance() {
+                    return ___;
+                  },
+                };
+              }
+              ```
+          - level: 4
+            message: |
+              All three methods close over `total`, keeping the balance private and rejecting
+              overdrafts (`withdraw(200)` returns `false`), so `demoAccount()` returns `[true, false, 120]`.
+
+              ```js
+              function makeAccount(initial) {
+                let total = initial;
+                return {
+                  deposit(amount) {
+                    if (amount > 0) total += amount;
+                  },
+                  withdraw(amount) {
+                    if (amount <= 0 || amount > total) return false;
+                    total -= amount;
+                    return true;
+                  },
+                  balance() {
+                    return total;
+                  },
+                };
+              }
+
+              function demoAccount() {
+                const acc = makeAccount(100);
+                acc.deposit(50);
+                const ok = acc.withdraw(30);
+                const over = acc.withdraw(200);
+                return [ok, over, acc.balance()];
+              }
+              ```
+        reward: {xp: 40}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function makeAccount(initial) {
+              let total = initial;
+              return {
+                deposit(amount) {
+                  if (amount > 0) total += amount;
+                },
+                withdraw(amount) {
+                  if (amount <= 0 || amount > total) return false;
+                  total -= amount;
+                  return true;
+                },
+                balance() {
+                  return total;
+                },
+              };
+            }
+
+            function demoAccount() {
+              const acc = makeAccount(100);
+              acc.deposit(50);
+              const ok = acc.withdraw(30);
+              const over = acc.withdraw(200);
+              return [ok, over, acc.balance()];
+            }
+          acceptedSolutions:
+            - name: positive guard in withdraw
+              source: |
+                function makeAccount(initial) {
+                  let total = initial;
+                  return {
+                    deposit(amount) {
+                      if (amount > 0) total += amount;
+                    },
+                    withdraw(amount) {
+                      if (amount > 0 && amount <= total) {
+                        total -= amount;
+                        return true;
+                      }
+                      return false;
+                    },
+                    balance() {
+                      return total;
+                    },
+                  };
+                }
+
+                function demoAccount() {
+                  const acc = makeAccount(100);
+                  acc.deposit(50);
+                  const ok = acc.withdraw(30);
+                  const over = acc.withdraw(200);
+                  return [ok, over, acc.balance()];
+                }
+          rejectedSolutions:
+            - name: allows overdraft
+              source: |
+                function makeAccount(initial) {
+                  let total = initial;
+                  return {
+                    deposit(amount) {
+                      total += amount;
+                    },
+                    withdraw(amount) {
+                      total -= amount;
+                      return true;
+                    },
+                    balance() {
+                      return total;
+                    },
+                  };
+                }
+
+                function demoAccount() {
+                  const acc = makeAccount(100);
+                  acc.deposit(50);
+                  const ok = acc.withdraw(30);
+                  const over = acc.withdraw(200);
+                  return [ok, over, acc.balance()];
+                }
+
+      - id: js-scope-104
+        revision: 1
+        language: javascript
+        title: Prefixed History Logger
+        instruction: >-
+          Complete `makeHistory(prefix)` to return `{ add(message), all() }`. Calling `add(message)`
+          appends `prefix + ": " + message` to a private array, and `all()` returns a shallow copy of
+          the entries. Keep `demoHistory()` as written.
+        examples:
+          - input: 'log = makeHistory("APP"); log.add("start"); log.add("ready"); log.all()'
+            output: '["APP: start", "APP: ready"]'
+        starterCode: |
+          function makeHistory(prefix) {
+            // Keep entries private; expose add(message) and all()
+          }
+
+          function demoHistory() {
+            const log = makeHistory("APP");
+            log.add("start");
+            log.add("ready");
+            return log.all();
+          }
+        skills: [javascript.closures, javascript.strings, javascript.objects, javascript.functions]
+        references:
+          - title: Combining Captured Configuration and Private Array State
+            summary: A closure can hold both an immutable configuration string (`prefix`) and a mutable private collection (`entries`).
+            relevance: '`add("start")` formats `"APP: start"` using the captured `prefix` and stores it in `entries`.'
+          - title: Defensive Copy on Read (`entries.slice()`)
+            summary: Returning `entries.slice()` (or `[...entries]`) from `all()` prevents callers from mutating the internal array directly.
+            relevance: '`demoHistory()` reads `log.all()` and receives `["APP: start", "APP: ready"]`.'
+        level: 6
+        difficultyScore: 35
+        tags: [closures, encapsulation, strings]
+        guidance: guided
+        checks:
+          - {type: functionExists, name: makeHistory}
+          - {type: functionExists, name: demoHistory}
+          - {type: functionReturns, name: demoHistory, args: [], value: ["APP: start", "APP: ready"]}
+        hints:
+          - level: 1
+            message: >-
+              Declare `const entries = [];` inside `makeHistory(prefix)` and return `{ add(message), all() }`.
+          - level: 2
+            message: >-
+              In `add(message)`, push `prefix + ": " + message` onto `entries`; in `all()`, return
+              `entries.slice()` (or `[...entries]`).
+          - level: 3
+            message: |
+              Close over both `prefix` and `entries`:
+              ```js
+              function makeHistory(prefix) {
+                const entries = [];
+                return {
+                  add(message) {
+                    entries.push(___ + ": " + ___);
+                  },
+                  all() {
+                    return entries.slice();
+                  },
+                };
+              }
+              ```
+          - level: 4
+            message: |
+              Both `add` and `all` share `entries` via closure while `add` reads `prefix` (`"APP"`),
+              producing `["APP: start", "APP: ready"]` in `demoHistory()`.
+
+              ```js
+              function makeHistory(prefix) {
+                const entries = [];
+                return {
+                  add(message) {
+                    entries.push(prefix + ": " + message);
+                  },
+                  all() {
+                    return entries.slice();
+                  },
+                };
+              }
+
+              function demoHistory() {
+                const log = makeHistory("APP");
+                log.add("start");
+                log.add("ready");
+                return log.all();
+              }
+              ```
+        reward: {xp: 35}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function makeHistory(prefix) {
+              const entries = [];
+              return {
+                add(message) {
+                  entries.push(prefix + ": " + message);
+                },
+                all() {
+                  return entries.slice();
+                },
+              };
+            }
+
+            function demoHistory() {
+              const log = makeHistory("APP");
+              log.add("start");
+              log.add("ready");
+              return log.all();
+            }
+          acceptedSolutions:
+            - name: spread copy
+              source: |
+                function makeHistory(prefix) {
+                  const entries = [];
+                  return {
+                    add: (message) => { entries.push(`${prefix}: ${message}`); },
+                    all: () => [...entries],
+                  };
+                }
+
+                function demoHistory() {
+                  const log = makeHistory("APP");
+                  log.add("start");
+                  log.add("ready");
+                  return log.all();
+                }
+          rejectedSolutions:
+            - name: omits prefix
+              source: |
+                function makeHistory(prefix) {
+                  const entries = [];
+                  return {
+                    add(message) {
+                      entries.push(message);
+                    },
+                    all() {
+                      return entries.slice();
+                    },
+                  };
+                }
+
+                function demoHistory() {
+                  const log = makeHistory("APP");
+                  log.add("start");
+                  log.add("ready");
+                  return log.all();
                 }

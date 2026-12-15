@@ -858,3 +858,118 @@ lessons:
                 function ticketCodesMatch(scanned, reserved) {
                   return scanned == reserved;
                 }
+
+  - id: range-and-boolean-checks
+    revision: 1
+    title: Range & Boolean Checks
+    summary: Combine comparison operators to validate numeric bounds.
+    challenges:
+      - id: js-values-101
+        revision: 1
+        language: javascript
+        title: Check Inclusive Range
+        instruction: Complete `isWithinRange(value, min, max)` so it returns `true` when `value` is between `min` and `max` (inclusive), and `false` otherwise.
+        examples:
+          - input: value = 5, min = 1, max = 10
+            output: 'true'
+          - input: value = 1, min = 1, max = 10
+            output: 'true'
+          - input: value = 11, min = 1, max = 10
+            output: 'false'
+        starterCode: |
+          function isWithinRange(value, min, max) {
+            // Return true if value is between min and max inclusive
+          }
+        skills: [javascript.comparisons, javascript.conditionals, javascript.functions]
+        references:
+          - title: "Chaining Comparisons with Logical AND (`&&`)"
+            summary: "JavaScript does not support `min <= value <= max` mathematically; you must combine two separate comparisons with `&&`."
+            relevance: "Write `value >= min && value <= max` so both bounds are checked independently."
+          - title: "Inclusive Bounds (`>=` and `<=`)"
+            summary: "Greater-than-or-equal (`>=`) and less-than-or-equal (`<=`) include the boundary values themselves."
+            relevance: "Using `>=` and `<=` ensures boundary inputs like `value = 1` when `min = 1` return `true`."
+        level: 2
+        difficultyScore: 20
+        tags: [comparisons, logic, ranges]
+        guidance: supported
+        checks:
+          - type: functionExists
+            name: isWithinRange
+          - type: functionReturns
+            name: isWithinRange
+            args: [5, 1, 10]
+            value: true
+          - type: functionReturns
+            name: isWithinRange
+            args: [1, 1, 10]
+            value: true
+          - type: functionReturns
+            name: isWithinRange
+            args: [10, 1, 10]
+            value: true
+          - type: functionReturns
+            name: isWithinRange
+            args: [11, 1, 10]
+            value: false
+          - type: functionReturns
+            name: isWithinRange
+            args: [0, 1, 10]
+            value: false
+        hints:
+          - level: 1
+            message: >-
+              `isWithinRange(value, min, max)` must check two conditions at once: `value` cannot be
+              smaller than `min`, and `value` cannot be larger than `max`. Both endpoints (`min` and
+              `max`) count as inside the range.
+          - level: 2
+            message: >-
+              Combine `value >= min` and `value <= max` using `&&`. Avoid writing `min <= value <= max`,
+              which evaluates left-to-right as a boolean compared to `max`.
+          - level: 3
+            message: |
+              Return the combined lower-bound and upper-bound comparison:
+
+              ```js
+              function isWithinRange(value, min, max) {
+                return value >= ___ && value <= ___;
+              }
+              ```
+          - level: 4
+            message: |
+              `value >= min && value <= max` checks both inclusive boundaries independently and returns a
+              boolean directly. Boundary values like `1` and `10` return `true`, while `0` and `11`
+              return `false`.
+
+              ```js
+              function isWithinRange(value, min, max) {
+                return value >= min && value <= max;
+              }
+              ```
+        reward: {xp: 20}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function isWithinRange(value, min, max) {
+              return value >= min && value <= max;
+            }
+          acceptedSolutions:
+            - name: if statement
+              source: |
+                function isWithinRange(value, min, max) {
+                  if (value >= min && value <= max) {
+                    return true;
+                  }
+                  return false;
+                }
+          rejectedSolutions:
+            - name: chained comparison bug
+              source: |
+                function isWithinRange(value, min, max) {
+                  return min <= value <= max;
+                }
+            - name: exclusive bounds
+              source: |
+                function isWithinRange(value, min, max) {
+                  return value > min && value < max;
+                }

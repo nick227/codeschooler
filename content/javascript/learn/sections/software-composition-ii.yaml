@@ -154,6 +154,158 @@ lessons:
                   return [result, trace.slice()];
                 }
 
+      - id: js-comp2-101
+        revision: 1
+        language: javascript
+        title: Memoizing Wrapper
+        instruction: Complete `withCache(fn)` to return a single-argument wrapper function backed by an internal `Map`. On repeat calls with the same `arg`, return the cached value without calling `fn` again. Keep `demoCache()` as written.
+        examples:
+          - label: Example
+            input: |
+              let calls = 0;
+              const double = withCache((n) => { calls += 1; return n * 2; });
+              [double(4), double(4), double(5), calls]
+            output: '[8, 8, 10, 2]'
+        starterCode: |
+          function withCache(fn) {
+            // Cache results by arg using a Map
+          }
+
+          function demoCache() {
+            let calls = 0;
+            const double = withCache((n) => {
+              calls += 1;
+              return n * 2;
+            });
+            return [double(4), double(4), double(5), calls];
+          }
+        skills: [javascript.composition_over_inheritance, javascript.closures, javascript.maps]
+        references:
+          - title: 'Memoization Decorator with `Map`'
+            summary: Wrapping a pure function with a closure-scoped `Map` caches prior outputs by input key so repeated calls skip redundant computation.
+            relevance: '`demoCache()` calls `double(4)` twice and expects `calls` to equal `2` rather than `3`.'
+          - title: 'Presence Check via `cache.has(arg)`'
+            summary: Checking `cache.has(arg)` instead of truthiness (`cache.get(arg)`) ensures falsy cached results like `0` or `false` are still treated as cache hits.
+            relevance: 'Using `cache.has(arg)` returns the stored result safely for any value `fn` returns.'
+        level: 12
+        difficultyScore: 45
+        tags: [composition, wrappers, memoization]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: withCache}
+          - {type: functionExists, name: demoCache}
+          - {type: functionReturns, name: demoCache, args: [], value: [8, 8, 10, 2]}
+        hints:
+          - level: 1
+            message: >-
+              Implement `withCache(fn)` to return a wrapper function `(arg) => ...` backed by a private
+              `Map` so repeated calls with the same `arg` return the cached result without calling `fn`
+              again.
+          - level: 2
+            message: >-
+              Create `const cache = new Map()` inside `withCache(fn)`. In the returned function `(arg) =>
+              ...`, check `if (cache.has(arg)) return cache.get(arg);`, otherwise compute `const result =
+              fn(arg)`, store `cache.set(arg, result)`, and return `result`.
+          - level: 3
+            message: |
+              Check `cache.has(arg)` before invoking `fn(arg)` and storing the result:
+              ```js
+              function withCache(fn) {
+                const cache = new Map();
+                return (arg) => {
+                  if (cache.has(arg)) return cache.get(___);
+                  const result = fn(___);
+                  cache.set(arg, ___);
+                  return result;
+                };
+              }
+              ```
+          - level: 4
+            message: |
+              Closing over `cache = new Map()` lets `withCache(fn)` intercept repeat arguments without
+              modifying `fn`. In `demoCache()`, the second `double(4)` hits the cache so `calls` stays `2`,
+              returning `[8, 8, 10, 2]`.
+
+              ```js
+              function withCache(fn) {
+                const cache = new Map();
+                return (arg) => {
+                  if (cache.has(arg)) return cache.get(arg);
+                  const result = fn(arg);
+                  cache.set(arg, result);
+                  return result;
+                };
+              }
+
+              function demoCache() {
+                let calls = 0;
+                const double = withCache((n) => {
+                  calls += 1;
+                  return n * 2;
+                });
+                return [double(4), double(4), double(5), calls];
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function withCache(fn) {
+              const cache = new Map();
+              return (arg) => {
+                if (cache.has(arg)) return cache.get(arg);
+                const result = fn(arg);
+                cache.set(arg, result);
+                return result;
+              };
+            }
+
+            function demoCache() {
+              let calls = 0;
+              const double = withCache((n) => {
+                calls += 1;
+                return n * 2;
+              });
+              return [double(4), double(4), double(5), calls];
+            }
+          acceptedSolutions:
+            - name: plain object cache
+              source: |
+                function withCache(fn) {
+                  const cache = Object.create(null);
+                  return (arg) => {
+                    if (arg in cache) return cache[arg];
+                    const result = fn(arg);
+                    cache[arg] = result;
+                    return result;
+                  };
+                }
+
+                function demoCache() {
+                  let calls = 0;
+                  const double = withCache((n) => {
+                    calls += 1;
+                    return n * 2;
+                  });
+                  return [double(4), double(4), double(5), calls];
+                }
+          rejectedSolutions:
+            - name: recomputes every call
+              source: |
+                function withCache(fn) {
+                  return (arg) => fn(arg);
+                }
+
+                function demoCache() {
+                  let calls = 0;
+                  const double = withCache((n) => {
+                    calls += 1;
+                    return n * 2;
+                  });
+                  return [double(4), double(4), double(5), calls];
+                }
+
   - id: interfaces-contracts
     revision: 1
     title: Interfaces & Contracts
@@ -308,6 +460,157 @@ lessons:
                     isUser({ id: 1, name: "Ada" }),
                     isUser({ id: "u1" }),
                     isUser(null),
+                  ];
+                }
+
+      - id: js-comp2-102
+        revision: 1
+        language: javascript
+        title: Order Contract Validator
+        instruction: 'Complete `validateOrder(order)` to return `{ ok: true }` when `order` is a non-null object with a string `id` and a non-empty `items` array. Otherwise return `{ ok: false, reason }` with `"invalid-order"`, `"invalid-id"`, or `"empty-items"`, checked in that order. Keep `demoOrderContract()` as written.'
+        examples:
+          - label: Example
+            input: 'order = { id: "o1", items: ["book"] }'
+            output: '{ ok: true }'
+          - input: 'order = { id: "o1", items: [] }'
+            output: '{ ok: false, reason: "empty-items" }'
+        starterCode: |
+          function validateOrder(order) {
+            // Return { ok: true } or { ok: false, reason }
+          }
+
+          function demoOrderContract() {
+            return [
+              validateOrder({ id: "o1", items: ["book"] }),
+              validateOrder(null),
+              validateOrder({ id: 42, items: ["book"] }),
+              validateOrder({ id: "o1", items: [] }),
+            ];
+          }
+        skills: [javascript.interfaces_contracts, javascript.objects, javascript.arrays]
+        references:
+          - title: 'Ordered Contract Guard Clauses'
+            summary: Validating shape, primitive field types, and collection invariants in sequence lets boundaries return specific diagnostic reasons without throwing.
+            relevance: 'Checking non-null object -> string `id` -> non-empty `items` array produces `"invalid-order"`, `"invalid-id"`, and `"empty-items"` in order.'
+          - title: 'Array Validation with `Array.isArray`'
+            summary: '`Array.isArray(value)` distinguishes real arrays from plain objects or `undefined` before reading `.length`.'
+            relevance: 'Checking `!Array.isArray(order.items) || order.items.length === 0` safely catches both missing and empty `items`.'
+        level: 12
+        difficultyScore: 45
+        tags: [composition, contracts, validation]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: validateOrder}
+          - {type: functionExists, name: demoOrderContract}
+          - {type: functionReturns, name: demoOrderContract, args: [], value: [{ ok: true }, { ok: false, reason: "invalid-order" }, { ok: false, reason: "invalid-id" }, { ok: false, reason: "empty-items" }]}
+        hints:
+          - level: 1
+            message: >-
+              Implement `validateOrder(order)` using ordered guard clauses that return `{ ok: false,
+              reason }` for invalid shapes, non-string `id`, or missing/empty `items`, and `{ ok: true }`
+              when all checks pass.
+          - level: 2
+            message: >-
+              Check `!order || typeof order !== "object"` first (`"invalid-order"`), then `typeof
+              order.id !== "string"` (`"invalid-id"`), then `!Array.isArray(order.items) ||
+              order.items.length === 0` (`"empty-items"`).
+          - level: 3
+            message: |
+              Guard each contract rule in sequence and return `{ ok: true }` at the end:
+              ```js
+              function validateOrder(order) {
+                if (!order || typeof order !== "object") return { ok: false, reason: "invalid-order" };
+                if (typeof order.id !== ___) return { ok: false, reason: "invalid-id" };
+                if (!Array.isArray(order.items) || order.items.length === 0) return { ok: false, reason: ___ };
+                return { ok: true };
+              }
+              ```
+          - level: 4
+            message: |
+              Checking `order` first avoids `TypeError` on `null`, verifying `typeof order.id === "string"`
+              rejects numeric IDs, and `Array.isArray(order.items) && order.items.length > 0` ensures at
+              least one item is present.
+
+              ```js
+              function validateOrder(order) {
+                if (!order || typeof order !== "object") return { ok: false, reason: "invalid-order" };
+                if (typeof order.id !== "string") return { ok: false, reason: "invalid-id" };
+                if (!Array.isArray(order.items) || order.items.length === 0) {
+                  return { ok: false, reason: "empty-items" };
+                }
+                return { ok: true };
+              }
+
+              function demoOrderContract() {
+                return [
+                  validateOrder({ id: "o1", items: ["book"] }),
+                  validateOrder(null),
+                  validateOrder({ id: 42, items: ["book"] }),
+                  validateOrder({ id: "o1", items: [] }),
+                ];
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function validateOrder(order) {
+              if (!order || typeof order !== "object") return { ok: false, reason: "invalid-order" };
+              if (typeof order.id !== "string") return { ok: false, reason: "invalid-id" };
+              if (!Array.isArray(order.items) || order.items.length === 0) {
+                return { ok: false, reason: "empty-items" };
+              }
+              return { ok: true };
+            }
+
+            function demoOrderContract() {
+              return [
+                validateOrder({ id: "o1", items: ["book"] }),
+                validateOrder(null),
+                validateOrder({ id: 42, items: ["book"] }),
+                validateOrder({ id: "o1", items: [] }),
+              ];
+            }
+          acceptedSolutions:
+            - name: explicit positive checks
+              source: |
+                function validateOrder(order) {
+                  if (order === null || typeof order !== "object") {
+                    return { ok: false, reason: "invalid-order" };
+                  }
+                  if (typeof order.id !== "string") {
+                    return { ok: false, reason: "invalid-id" };
+                  }
+                  if (!Array.isArray(order.items) || order.items.length < 1) {
+                    return { ok: false, reason: "empty-items" };
+                  }
+                  return { ok: true };
+                }
+
+                function demoOrderContract() {
+                  return [
+                    validateOrder({ id: "o1", items: ["book"] }),
+                    validateOrder(null),
+                    validateOrder({ id: 42, items: ["book"] }),
+                    validateOrder({ id: "o1", items: [] }),
+                  ];
+                }
+          rejectedSolutions:
+            - name: allows empty items
+              source: |
+                function validateOrder(order) {
+                  if (!order || typeof order !== "object") return { ok: false, reason: "invalid-order" };
+                  if (typeof order.id !== "string") return { ok: false, reason: "invalid-id" };
+                  return { ok: true };
+                }
+
+                function demoOrderContract() {
+                  return [
+                    validateOrder({ id: "o1", items: ["book"] }),
+                    validateOrder(null),
+                    validateOrder({ id: 42, items: ["book"] }),
+                    validateOrder({ id: "o1", items: [] }),
                   ];
                 }
 
@@ -496,6 +799,208 @@ lessons:
                   store.set(2);
                   store.set(3);
                   return [store.get(), seen];
+                }
+
+      - id: js-comp2-103
+        revision: 1
+        language: javascript
+        title: Reducer Store With Unsubscribe
+        instruction: Complete `createStateStore(initial)` so it returns `{ get(), update(fn), subscribe(listener) }`, where `update(fn)` sets `state = fn(state)` and notifies all active listeners with `state`, and `subscribe(listener)` returns an unsubscribe function. Keep `demoStateStore()` as written.
+        examples:
+          - label: Example
+            input: |
+              const store = createStateStore(10); const log = [];
+              const off = store.subscribe((v) => log.push(v));
+              store.update((n) => n + 5); off(); store.update((n) => n * 2);
+              [store.get(), log]
+            output: '[30, [15]]'
+        starterCode: |
+          function createStateStore(initial) {
+            // Return { get, update(fn), subscribe(listener) -> off }
+          }
+
+          function demoStateStore() {
+            const store = createStateStore(10);
+            const log = [];
+            const off = store.subscribe((v) => log.push(v));
+            store.update((n) => n + 5);
+            off();
+            store.update((n) => n * 2);
+            return [store.get(), log];
+          }
+        skills: [javascript.state_management, javascript.closures, javascript.functions]
+        references:
+          - title: 'Functional State Transition (`state = fn(state)`)'
+            summary: Passing an updater function to `update(fn)` computes the next state from the previous state without exposing direct mutation.
+            relevance: '`store.update((n) => n + 5)` transitions `10` to `15`, and `store.update((n) => n * 2)` transitions `15` to `30`.'
+          - title: 'Unsubscribe Handle from `subscribe`'
+            summary: Returning a cleanup closure that removes `listener` from the subscriber set prevents stale observers from receiving later updates.
+            relevance: 'Calling `off()` after the first update ensures `log` contains only `[15]` while `store.get()` is `30`.'
+        level: 12
+        difficultyScore: 50
+        tags: [composition, state]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: createStateStore}
+          - {type: functionExists, name: demoStateStore}
+          - {type: functionReturns, name: demoStateStore, args: [], value: [30, [15]]}
+        hints:
+          - level: 1
+            message: >-
+              Implement `createStateStore(initial)` with `get()`, `update(fn)` computing `state =
+              fn(state)` and notifying subscribers, and `subscribe(listener)` returning an unsubscribe
+              function.
+          - level: 2
+            message: >-
+              Keep `let state = initial` and `let listeners = []` (or a `Set`). In `update(fn)`, set
+              `state = fn(state)` then call each listener with `state`. In `subscribe(listener)`, add
+              `listener` and return a function that removes it.
+          - level: 3
+            message: |
+              Update state via `fn(state)` and return an unsubscribe closure from `subscribe`:
+              ```js
+              function createStateStore(initial) {
+                let state = initial;
+                let listeners = [];
+                return {
+                  get() { return state; },
+                  update(fn) {
+                    state = ___(state);
+                    for (const listener of listeners) listener(state);
+                  },
+                  subscribe(listener) {
+                    listeners.push(listener);
+                    return () => {
+                      listeners = listeners.filter((l) => l !== ___);
+                    };
+                  },
+                };
+              }
+              ```
+          - level: 4
+            message: |
+              `update(fn)` derives the next state from `fn(state)` and notifies active subscribers, while
+              `subscribe` returns an `off` closure that filters out `listener`. In `demoStateStore()`,
+              `log` records `[15]` before `off()` and `store.get()` finishes at `30`.
+
+              ```js
+              function createStateStore(initial) {
+                let state = initial;
+                let listeners = [];
+                return {
+                  get() { return state; },
+                  update(fn) {
+                    state = fn(state);
+                    for (const listener of listeners) listener(state);
+                  },
+                  subscribe(listener) {
+                    listeners.push(listener);
+                    return () => {
+                      listeners = listeners.filter((l) => l !== listener);
+                    };
+                  },
+                };
+              }
+
+              function demoStateStore() {
+                const store = createStateStore(10);
+                const log = [];
+                const off = store.subscribe((v) => log.push(v));
+                store.update((n) => n + 5);
+                off();
+                store.update((n) => n * 2);
+                return [store.get(), log];
+              }
+              ```
+        reward: {xp: 50}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function createStateStore(initial) {
+              let state = initial;
+              let listeners = [];
+              return {
+                get() { return state; },
+                update(fn) {
+                  state = fn(state);
+                  for (const listener of listeners) listener(state);
+                },
+                subscribe(listener) {
+                  listeners.push(listener);
+                  return () => {
+                    listeners = listeners.filter((l) => l !== listener);
+                  };
+                },
+              };
+            }
+
+            function demoStateStore() {
+              const store = createStateStore(10);
+              const log = [];
+              const off = store.subscribe((v) => log.push(v));
+              store.update((n) => n + 5);
+              off();
+              store.update((n) => n * 2);
+              return [store.get(), log];
+            }
+          acceptedSolutions:
+            - name: Set of listeners
+              source: |
+                function createStateStore(initial) {
+                  let state = initial;
+                  const listeners = new Set();
+                  return {
+                    get() { return state; },
+                    update(fn) {
+                      state = fn(state);
+                      for (const listener of listeners) listener(state);
+                    },
+                    subscribe(listener) {
+                      listeners.add(listener);
+                      return () => { listeners.delete(listener); };
+                    },
+                  };
+                }
+
+                function demoStateStore() {
+                  const store = createStateStore(10);
+                  const log = [];
+                  const off = store.subscribe((v) => log.push(v));
+                  store.update((n) => n + 5);
+                  off();
+                  store.update((n) => n * 2);
+                  return [store.get(), log];
+                }
+          rejectedSolutions:
+            - name: ignores updater return value
+              source: |
+                function createStateStore(initial) {
+                  let state = initial;
+                  let listeners = [];
+                  return {
+                    get() { return state; },
+                    update(fn) {
+                      fn(state);
+                      for (const listener of listeners) listener(state);
+                    },
+                    subscribe(listener) {
+                      listeners.push(listener);
+                      return () => {
+                        listeners = listeners.filter((l) => l !== listener);
+                      };
+                    },
+                  };
+                }
+
+                function demoStateStore() {
+                  const store = createStateStore(10);
+                  const log = [];
+                  const off = store.subscribe((v) => log.push(v));
+                  store.update((n) => n + 5);
+                  off();
+                  store.update((n) => n * 2);
+                  return [store.get(), log];
                 }
 
   - id: data-flow
@@ -977,4 +1482,158 @@ lessons:
                     return "ok";
                   }, 5);
                   return [value, calls];
+                }
+
+      - id: js-comp2-104
+        revision: 1
+        language: javascript
+        title: Async Fallback Chain
+        instruction: Complete `async` `withFallback(primary, fallback)` so it returns `await primary()` when `primary` succeeds, and falls back to `await fallback()` if `primary` throws or rejects. Keep `demoFallback()` as written.
+        examples:
+          - label: Example
+            input: 'primary = async () => { throw new Error("down"); }, fallback = async () => "cached"'
+            output: '"cached"'
+        starterCode: |
+          async function withFallback(primary, fallback) {
+            // Try primary(); on failure return fallback()
+          }
+
+          async function demoFallback() {
+            const first = await withFallback(
+              async () => "live",
+              async () => "cached",
+            );
+            const second = await withFallback(
+              async () => { throw new Error("down"); },
+              async () => "cached",
+            );
+            return [first, second];
+          }
+        skills: [javascript.failure_design, javascript.async_await, javascript.promises]
+        references:
+          - title: 'Primary-With-Fallback Recovery (`try` / `catch`)'
+            summary: Wrapping `return await primary()` in `try` and `return await fallback()` in `catch` isolates transient primary failures behind a secondary source.
+            relevance: '`demoFallback()` expects `"live"` when `primary` resolves and `"cached"` when `primary` throws `"down"`.'
+        level: 12
+        difficultyScore: 40
+        tags: [composition, failure, async]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: withFallback}
+          - {type: functionExists, name: demoFallback}
+          - {type: functionReturns, name: demoFallback, args: [], value: ["live", "cached"]}
+        hints:
+          - level: 1
+            message: >-
+              Implement `async function withFallback(primary, fallback)` so it awaits `primary()` inside
+              `try` and falls back to awaiting `fallback()` inside `catch`.
+          - level: 2
+            message: >-
+              Await `primary()` inside a `try` block and return the result; in the `catch` block,
+              return `await fallback()`. Notice `await` inside `try` is required so rejections are
+              caught.
+          - level: 3
+            message: |
+              Await `primary()` in `try` and delegate to `fallback()` in `catch`:
+              ```js
+              async function withFallback(primary, fallback) {
+                try {
+                  return await ___();
+                } catch (_err) {
+                  return await ___();
+                }
+              }
+              ```
+          - level: 4
+            message: |
+              Awaiting `primary()` inside `try` ensures both synchronous throws and async rejections
+              transfer to `catch`, which returns `await fallback()`. `demoFallback()` returns `["live",
+              "cached"]`.
+
+              ```js
+              async function withFallback(primary, fallback) {
+                try {
+                  return await primary();
+                } catch (_err) {
+                  return await fallback();
+                }
+              }
+
+              async function demoFallback() {
+                const first = await withFallback(
+                  async () => "live",
+                  async () => "cached",
+                );
+                const second = await withFallback(
+                  async () => { throw new Error("down"); },
+                  async () => "cached",
+                );
+                return [first, second];
+              }
+              ```
+        reward: {xp: 40}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            async function withFallback(primary, fallback) {
+              try {
+                return await primary();
+              } catch (_err) {
+                return await fallback();
+              }
+            }
+
+            async function demoFallback() {
+              const first = await withFallback(
+                async () => "live",
+                async () => "cached",
+              );
+              const second = await withFallback(
+                async () => { throw new Error("down"); },
+                async () => "cached",
+              );
+              return [first, second];
+            }
+          acceptedSolutions:
+            - name: promise catch chain
+              source: |
+                async function withFallback(primary, fallback) {
+                  return Promise.resolve()
+                    .then(() => primary())
+                    .catch(() => fallback());
+                }
+
+                async function demoFallback() {
+                  const first = await withFallback(
+                    async () => "live",
+                    async () => "cached",
+                  );
+                  const second = await withFallback(
+                    async () => { throw new Error("down"); },
+                    async () => "cached",
+                  );
+                  return [first, second];
+                }
+          rejectedSolutions:
+            - name: missing await in try
+              source: |
+                async function withFallback(primary, fallback) {
+                  try {
+                    return primary();
+                  } catch (_err) {
+                    return await fallback();
+                  }
+                }
+
+                async function demoFallback() {
+                  const first = await withFallback(
+                    async () => "live",
+                    async () => "cached",
+                  );
+                  const second = await withFallback(
+                    async () => { throw new Error("down"); },
+                    async () => "cached",
+                  );
+                  return [first, second];
                 }
