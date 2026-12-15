@@ -24,14 +24,16 @@ describe('Knowledge lesson API contract', () => {
     const lesson = getKnowledgeLessonPublic('urls-queries-and-routing')!
     expect(lesson.subject).toEqual({ id: 'engineering.http', title: 'Web & HTTP' })
     expect(lesson.topic.title).toBe('Addressing and routing')
-    expect(lesson.previous?.id).toBe('http-methods-and-status')
-    expect(lesson.prerequisites.map((link) => link.id)).toEqual(['http-methods-and-status'])
+    expect(lesson.previous?.id).toBe('fetch-and-status')
+    expect(lesson.next?.id).toBe('query-strings')
     expect(lesson.related.interview.length).toBeGreaterThan(0)
     expect(lesson.related.interview.every((link) => link.path.startsWith('/interview/setup/'))).toBe(true)
-    expect(lesson.hero?.src).toBe('/knowledge-assets/url-journey.svg')
-    expect(lesson.hero?.alt.length).toBeGreaterThan(40)
-    // How an illustration was made stays in the registry; readers see the picture and its caption.
-    expect(JSON.stringify(lesson.hero)).not.toMatch(/"provenance"|"review"|"credit"|Claude/)
+    // Illustrations are served without how they were made: provenance and review stay in the registry.
+    const route = getKnowledgeLessonPublic('route-order')!
+    const image = route.sections.flatMap((section) => section.blocks).find((block) => block.kind === 'image') as { asset: { src: string; alt: string } } | undefined
+    expect(image?.asset.src).toBe('/knowledge-assets/router-dispatch.svg')
+    expect(image?.asset.alt.length).toBeGreaterThan(40)
+    expect(JSON.stringify(image)).not.toMatch(/"provenance"|"review"|"credit"|Claude/)
   })
 
   it('answers 404 for an unknown lesson', async () => {
@@ -42,7 +44,7 @@ describe('Knowledge lesson API contract', () => {
 
   it('serves registered illustrations with a script-free policy, and nothing else', async () => {
     app ??= await buildApp({ docs: false })
-    const response = await app.inject({ method: 'GET', url: '/knowledge-assets/http-round-trip.svg' })
+    const response = await app.inject({ method: 'GET', url: '/knowledge-assets/router-dispatch.svg' })
     expect(response.statusCode).toBe(200)
     expect(response.headers['content-type']).toContain('image/svg+xml')
     expect(response.headers['content-security-policy']).toContain("default-src 'none'")
@@ -53,17 +55,21 @@ describe('Knowledge lesson API contract', () => {
     }
   })
 
-  it('lists lessons in library order and hides the quiz sets they absorbed', () => {
+  it('lists focused modules in library order and hides the quiz sets they absorbed', () => {
     const items = listModeItems('knowledge').items
     const ids = items.map((item) => item.id)
     const lessons = items.filter((item) => item.kind === 'lesson')
-    expect(lessons.map((item) => item.id)).toEqual(['http-methods-and-status', 'urls-queries-and-routing'])
-    expect(lessons.every((item) => (item.readingMinutes ?? 0) >= 5)).toBe(true)
+    expect(lessons.map((item) => item.id)).toEqual([
+      'http-methods-and-status', 'http-retries', 'http-status-classes', 'http-choosing-status', 'fetch-and-status',
+      'urls-queries-and-routing', 'query-strings', 'http-routes', 'route-order',
+    ])
+    // Modules take a few minutes, not a chapter's worth.
+    expect(lessons.every((item) => (item.readingMinutes ?? 0) >= 1 && (item.readingMinutes ?? 0) <= 4)).toBe(true)
     expect(ids).not.toContain('http-status-comparison')
     expect(ids).not.toContain('web-and-http-review')
     expect(ids).not.toContain('web-and-http-practice')
     expect(lessons[0]).toMatchObject({ level: 'beginner', lessonTopic: { id: 'http-messages', title: 'Requests and responses' } })
-    expect(lessons[0]!.sections!.map((section) => section.id)).toContain('status-classes')
+    expect(lessons[0]!.sections!.map((section) => section.id)).toEqual(['methods'])
   })
 
   it('keeps catalog metadata through the OpenAPI serializer', async () => {
@@ -72,7 +78,7 @@ describe('Knowledge lesson API contract', () => {
     const items = (response.json() as { data: { items: Array<Record<string, unknown>> } }).data.items
     const served = items.find((item) => item.id === 'urls-queries-and-routing')
     expect(served).toMatchObject({ kind: 'lesson', level: 'beginner', lessonTopic: { title: 'Addressing and routing' } })
-    expect((served?.sections as unknown[]).length).toBe(4)
+    expect((served?.sections as unknown[]).length).toBe(1)
   })
 
   it('lists reading activity only for a signed-in reader', async () => {

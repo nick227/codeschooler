@@ -1,0 +1,52 @@
+id: query-strings
+revision: 1
+status: published
+title: "Query strings"
+summary: "Query values are encoded text: build them with URLSearchParams and convert numbers yourself."
+objectives:
+  - "Read and build query strings with `URLSearchParams`."
+difficulty: beginner
+technologies: ["URLSearchParams"]
+skills: [javascript.query_strings]
+
+sections:
+  - id: query
+    title: "Query strings"
+    blocks:
+      - kind: prose
+        text: |-
+          A query string is a list of `key=value` pairs joined by `&`, and everything in it is text. `?page=2` gives you the string `"2"`, so `page + 1` produces `"21"`; convert with `Number` before doing arithmetic.
+
+          Some characters already have a job in a URL: `&` separates pairs and `#` starts the fragment. Building a query with `'?q=' + text` therefore breaks as soon as someone searches for `rock & roll`: the server receives `q=rock ` and a stray parameter named ` roll`. `URLSearchParams` encodes values when you build a query and decodes them when you read one.
+
+          Filter pages often repeat a key, as in `?tag=js&tag=css`. `get('tag')` returns only the first value; `getAll('tag')` returns every value as an array.
+      - kind: example
+        title: "Reading and building a query"
+        code:
+          language: javascript
+          source: |-
+            const params = new URLSearchParams('?q=rock+%26+roll&page=2&tag=js&tag=css')
+            console.log(params.get('q'))
+            console.log(params.get('page') + 1, Number(params.get('page')) + 1)
+            console.log(params.get('tag'), params.getAll('tag'))
+
+            const next = new URLSearchParams({ q: 'rock & roll', page: 3 })
+            console.log(next.toString())
+        output: |-
+          rock & roll
+          21 3
+          js [ 'js', 'css' ]
+          q=rock+%26+roll&page=3
+        walkthrough: >-
+          Reading turns `+` back into a space and `%26` back into `&`. Building runs the same rules in
+          reverse, which is exactly what `'?q=' + text` skips.
+
+reinforcement:
+  - http-query-encode-009
+  - http-query-number-013
+  - http-query-repeat-010
+
+related:
+  learn: [js-http-query-086]
+  projects: [js-project-http-toolkit]
+  interview: [http-apis]

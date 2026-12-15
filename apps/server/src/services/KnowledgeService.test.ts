@@ -71,7 +71,7 @@ describe('KnowledgeService', () => {
   })
 
   it('completes a lesson from its own questions, wherever they were answered', async () => {
-    const topic = getKnowledgeLesson('http-methods-and-status')!
+    const topic = getKnowledgeLesson('http-choosing-status')!
     const learner = await db.user.create({ data: { email: `knowledge-topic-${randomUUID()}@example.test`, passwordHash: 'x', displayName: 'Reader' } })
     try {
       const [last, ...rest] = [...lessonQuestionIds(topic)].reverse()
@@ -85,10 +85,14 @@ describe('KnowledgeService', () => {
         userId: learner.id, clientEventId: `question:${randomUUID()}`, challengeId: final.id, contentRevision: final.revision,
         kind: 'CONCEPT_CHECK', result: 'INDEPENDENT_SUCCESS', hintsUsed: 0, attempts: 1, occurredAt: new Date(), verified: true,
       } })
-      const completed = await service.listCompletedKnowledgeIds(learner.id)
-      expect(completed).toContain(topic.id)
-      // The folded quiz sets the lesson absorbed complete too, so earlier progress and new progress agree.
-      expect(completed).toContain('http-status-comparison')
+      expect(await service.listCompletedKnowledgeIds(learner.id)).toContain(topic.id)
+      // A folded quiz set completes once its questions are answered, whichever modules now teach them,
+      // so earlier progress and new progress agree.
+      const folded = getQuizSet('http-status-comparison')!
+      for (const question of folded.questions) {
+        await service.submit(learner.id, { questionId: question.id, selectedOptionIds: expectedSelection(question), attemptId: randomUUID(), durationMs: 1 })
+      }
+      expect(await service.listCompletedKnowledgeIds(learner.id)).toContain('http-status-comparison')
     } finally {
       await db.learningEvidence.deleteMany({ where: { userId: learner.id } })
       await db.questionAttempt.deleteMany({ where: { userId: learner.id } })

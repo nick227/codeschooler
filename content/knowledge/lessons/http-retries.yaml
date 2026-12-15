@@ -1,0 +1,41 @@
+id: http-retries
+revision: 1
+status: published
+title: "Retrying requests safely"
+summary: "Which requests can be sent twice, idempotency keys, and waiting between attempts."
+objectives:
+  - "Tell which requests are safe to retry, and when to wait before retrying."
+difficulty: beginner
+technologies: ["HTTP"]
+skills: [javascript.http_methods, javascript.http_status, javascript.error_handling]
+
+sections:
+  - id: retries
+    title: "Retrying requests safely"
+    blocks:
+      - kind: prose
+        text: |-
+          Networks fail awkwardly: the server can finish the work and the reply can still be lost, so a client whose request timed out cannot tell whether it happened. Retrying is harmless only for an idempotent method, one where sending the request twice leaves the server as sending it once. `GET`, `PUT` and `DELETE` are idempotent: a second `PUT /users/42` writes the same record again. `POST` is not: a second `POST /orders` creates a second order, and the customer pays twice.
+
+          Payment and ordering APIs solve this with an idempotency key. The client sends the same unique key on every attempt, and when a key arrives again the server returns the stored result instead of acting twice.
+
+          When you do retry, wait between attempts and double the delay each time, so a struggling server can recover. If the response carries a `Retry-After` header, as a `503 Service Unavailable` often does, it overrides your schedule: the server is telling you when to come back.
+      - kind: sequence
+        caption: "A checkout whose reply is lost. The idempotency key lets the retry return the first result instead of charging again."
+        participants:
+          - {id: browser, label: "Browser"}
+          - {id: api, label: "Orders API"}
+        steps:
+          - {from: browser, to: api, label: "POST /orders  Idempotency-Key: 7f3a", tone: concept}
+          - {from: api, to: browser, label: "201 Created (order 501)", lost: true, tone: server-error, note: "The connection drops. The order exists, but the browser never hears so."}
+          - {from: browser, to: api, label: "POST /orders  Idempotency-Key: 7f3a", tone: concept, note: "The browser retries with the same key."}
+          - {from: api, to: browser, label: "201 Created (order 501)", tone: success, note: "Same order, charged once."}
+
+reinforcement:
+  - http-method-001
+  - http-error-default-004
+
+related:
+  learn: [js-http-method-084]
+  projects: [js-project-http-toolkit]
+  interview: [http-apis]

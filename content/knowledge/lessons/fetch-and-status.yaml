@@ -1,0 +1,47 @@
+id: fetch-and-status
+revision: 1
+status: published
+title: "Handling responses with fetch"
+summary: "Why fetch resolves on 404 and 500, and what a page should show when a request fails."
+objectives:
+  - "Handle network failures and error statuses separately with `fetch`."
+difficulty: beginner
+technologies: ["Fetch API"]
+skills: [javascript.http_status, javascript.error_handling]
+
+sections:
+  - id: fetch
+    title: "Handling responses with fetch"
+    blocks:
+      - kind: prose
+        text: |-
+          `fetch` reports two kinds of failure in two different ways. If no response arrives at all, because the network is down or the request was blocked, the promise rejects and your `catch` runs. If any response arrives, including 404 and 500, the promise resolves: the status is on `response.status`, and `response.ok` is true only for 200 through 299.
+
+          So client code needs both checks, and a page that loads data has three honest states: loading while it waits, the data once a 2xx body has been read, and an error the user can act on, such as a message with a Try again button. Never show an empty list or a success message for a request that failed.
+      - kind: example
+        title: "Two checks, three outcomes"
+        code:
+          language: javascript
+          source: |-
+            async function loadOrders() {
+              try {
+                const response = await fetch('/api/orders')
+                if (!response.ok) return `Could not load orders (status ${response.status})`
+                const orders = await response.json()
+                return `${orders.length} orders`
+              } catch {
+                return 'You appear to be offline'
+              }
+            }
+        walkthrough: >-
+          A 500 does not reach `catch`: the request completed, so the `response.ok` check is what
+          catches it. Only a failed connection throws.
+
+reinforcement:
+  - http-fetch-reject-006
+  - http-dashboard-003
+
+related:
+  learn: [js-http-status-085]
+  projects: [js-project-http-toolkit]
+  interview: [http-apis]

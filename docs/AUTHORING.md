@@ -188,55 +188,45 @@ Knowledge questions and Interview items follow one presentation standard.
 
 ## Knowledge lessons
 
-Knowledge is a library: **subject → topic → lesson → section → blocks**
-(docs/33). Consistent quality matters more than consistent structure: let the
-subject decide a lesson's length, its sections and how many questions it asks.
+Knowledge is a library of **focused modules**: subject → topic → module
+(docs/34). Each module teaches one concept, in the amount its questions need.
 
 - **Library** (`content/knowledge/subjects.yaml`): each subject is a
   curriculum category (`content/categories.yaml`), so Knowledge, Learn,
-  Projects and Interview share one taxonomy. Topics list their lessons in
-  recommended reading order; nothing is locked. Every lesson is placed once.
-- **Lesson** (`content/knowledge/lessons/<id>.yaml`, schema
-  `packages/content-schema/src/knowledgeLesson.ts`): `status` (`draft` is
-  hidden; `in-review` and `published` are both readable, and `in-review`
-  just marks a lesson still being checked), `summary` (it is also the
-  lesson's description in the catalog, so make it say what the reader will
-  understand), `objectives` (what the reader will be able to do),
-  `difficulty`, `technologies`, canonical `skills`, recommended
-  `prerequisites`, an optional `hero` illustration, `sections`,
-  `misconceptions`, `takeaways`, `reinforcement` questions and `related`
-  Learn challenges, Projects, Interview subjects and other lessons. Reading
-  time is computed, not authored.
-- **Blocks** in a section, in reading order: `prose` (paragraphs separated by
-  blank lines, `inline code` allowed), `heading`, `terms` (shown in the
-  margin beside the prose before them on wide screens, so put them right
-  after the paragraph that introduces them), `callout` (`distinction`, `tip`
-  or `warning`), `example` (its `output` is run and compared by the gate),
-  `check` (one question asked at that point), and visuals: `anatomy`,
-  `annotated-code`, `bands`, `table`, `comparison`, `sequence` (readers can
-  step through it), `chart` (drawn to scale from your values; `summary` is
-  its text alternative) and `image`.
+  Projects and Interview share one taxonomy. Topics list their modules in
+  recommended reading order; nothing is locked. Every module is placed once.
+- **Module** (`content/knowledge/lessons/<id>.yaml`, schema
+  `packages/content-schema/src/knowledgeLesson.ts`): `title` (one concept),
+  `summary` and `objectives` (metadata only, not shown on the page),
+  `difficulty`, `technologies`, canonical `skills`, usually one section of
+  `blocks`, `reinforcement` questions and `related` Learn challenges,
+  Projects, Interview subjects and other modules.
+- **Size limits** (`MODULE_LIMITS`, enforced by `content:validate`): at most
+  3 paragraphs, 2 visuals, 1 callout, 1 worked example of 16 lines or fewer,
+  and 2 sections. No `hero`, `misconceptions` or `takeaways`. If you need
+  more, write a second module.
+- **Blocks:** `prose` (paragraphs separated by blank lines), `terms`,
+  `callout`, `example` (its `output` is run and compared by the gate),
+  `check` (a question asked at that point; rarely needed in a module), and
+  visuals: `anatomy`, `annotated-code`, `bands`, `table`, `comparison`,
+  `sequence`, `chart` and `image`.
 
-Write the reading first; it must stand on its own for someone who answers
-nothing. Then write questions from it: every question must be answerable from
-the lesson's text. Put most of them in `reinforcement` after the reading, and
-embed a `check` only where stopping to answer genuinely helps. A lesson needs
-explanatory prose and at least one question. There is no visual quota: use a
-visual wherever it explains something better than prose, and none where it
-would only decorate.
+Start from the questions you are teaching, then write the explanation a
+learner needs to answer them well. Every question must be answerable from the
+module's text. Put a common mistake in the prose or in the feedback of the
+option that makes it.
 
-Questions still live in quiz-set files under `content/knowledge/javascript/`
-and are referenced by id, so evidence, revisions and completion work as they
-always have. A quiz set whose questions are all taught by lessons leaves the
-catalog. Every question a lesson asks needs answer-specific `feedback` in its
-`answer`: one note per option (or `"true"` and `"false"`, or one per matching
-row) saying why that choice is right or what it gets wrong. The learner sees
-the note for their choice and for the correct answer the moment they answer.
-`content:validate` fails a lesson question without it.
+Questions live in quiz-set files under `content/knowledge/javascript/` and
+are referenced by id, so evidence, revisions and completion keep working. A
+quiz set whose questions are all taught by modules leaves the catalog. Every
+question a module asks needs answer-specific `feedback` in its `answer`: one
+note per option (or `"true"` and `"false"`, or one per matching row). The
+learner sees the note for their choice and for the correct answer the moment
+they answer. `content:validate` fails a module question without it.
 
 Write questions about situations developers actually meet, in plain words.
-Each distractor should be a mistake a real person makes, and its feedback
-should correct that mistake. Avoid puzzles whose difficulty is in the wording.
+Each distractor should be a mistake a real person makes. Avoid puzzles whose
+difficulty is in the wording.
 
 ### Visual assets
 

@@ -122,11 +122,10 @@ export function KnowledgeQuizPage() {
 
         <div className="quiz-body">
           <ol className="quiz-questions">
-            {quiz.data.questions.map((question, index) => (
+            {quiz.data.questions.map((question) => (
               <li key={`${visit.current}:${question.id}`}>
                 <KnowledgeQuestionCard
                   question={question}
-                  label={`Question ${index + 1} of ${total}`}
                   attemptPrefix={visit.current}
                   startedAt={startedAt.current}
                   onResult={record}

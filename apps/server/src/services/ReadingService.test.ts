@@ -25,15 +25,15 @@ describe('ReadingService', () => {
     await db.user.delete({ where: { id: userId } })
   })
 
-  it('records visits, resumes at the newest position and keeps the first read time', async () => {
-    await reading.record(userId, lessonId, { revision: 1, visits: 1, at: '2026-12-01T10:00:00.000Z' })
-    await reading.record(userId, lessonId, { revision: 1, position: 'retries', at: '2026-12-01T10:05:00.000Z' })
-    // A stale update from another device does not move the reader backwards.
-    await reading.record(userId, lessonId, { revision: 1, position: 'the-exchange', at: '2026-12-01T09:00:00.000Z' })
-    await reading.record(userId, lessonId, { revision: 1, read: true, at: '2026-12-01T10:20:00.000Z' })
-    const merged = await reading.record(userId, lessonId, { revision: 1, visits: 2, read: true, at: '2026-12-01T09:30:00.000Z' })
-    expect(merged).toMatchObject({ position: 'retries', visits: 3, firstVisitedAt: '2026-12-01T09:00:00.000Z', readAt: '2026-12-01T09:30:00.000Z' })
-    const unread = await reading.record(userId, lessonId, { revision: 1, read: false })
+  it('records visits and position, and keeps the earliest visit and read times across devices', async () => {
+    await reading.record(userId, lessonId, { revision: 2, visits: 1, at: '2026-12-01T10:00:00.000Z' })
+    await reading.record(userId, lessonId, { revision: 2, position: 'methods', at: '2026-12-01T10:05:00.000Z' })
+    // A stale update from another device moves the first visit earlier but nothing else back.
+    await reading.record(userId, lessonId, { revision: 2, at: '2026-12-01T09:00:00.000Z' })
+    await reading.record(userId, lessonId, { revision: 2, read: true, at: '2026-12-01T10:20:00.000Z' })
+    const merged = await reading.record(userId, lessonId, { revision: 2, visits: 2, read: true, at: '2026-12-01T09:30:00.000Z' })
+    expect(merged).toMatchObject({ position: 'methods', visits: 3, firstVisitedAt: '2026-12-01T09:00:00.000Z', readAt: '2026-12-01T09:30:00.000Z' })
+    const unread = await reading.record(userId, lessonId, { revision: 2, read: false })
     expect(unread.readAt).toBeUndefined()
   })
 
@@ -43,11 +43,11 @@ describe('ReadingService', () => {
   })
 
   it('lists every lesson opened, most recently read first, and drops lessons that no longer exist', async () => {
-    await reading.record(userId, 'urls-queries-and-routing', { revision: 1, visits: 1, position: 'routing' })
+    await reading.record(userId, 'urls-queries-and-routing', { revision: 2, visits: 1, position: 'anatomy' })
     await db.readingProgress.create({ data: { userId, lessonId: 'retired-lesson', lessonRevision: 1, visits: 1, firstVisitedAt: new Date(), lastVisitedAt: new Date() } })
     const items = await reading.list(userId)
     expect(items.map((item) => item.lessonId)).toEqual(['urls-queries-and-routing', lessonId])
-    expect(items[0]).toMatchObject({ position: 'routing', visits: 1 })
+    expect(items[0]).toMatchObject({ position: 'anatomy', visits: 1 })
   })
 
   it('reports understanding from answers only, including corrections', async () => {
@@ -56,7 +56,7 @@ describe('ReadingService', () => {
     expect(before.completed).toBe(false)
     expect(before.questions.every((question) => question.status === 'unanswered')).toBe(true)
 
-    const questionId = 'http-method-001'
+    const questionId = 'http-method-intent-002'
     await knowledge.submit(userId, { questionId, selectedOptionIds: ['wrong'], attemptId: randomUUID(), durationMs: 1 })
     let state = (await reading.progress(userId, lessonId)).questions.find((question) => question.questionId === questionId)
     expect(state).toMatchObject({ status: 'incorrect', attempts: 1, corrected: false })

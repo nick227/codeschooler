@@ -1,5 +1,12 @@
 # Knowledge as an interactive textbook (MR3 proposal, for review)
 
+> **Superseded in part (focused modules).** Knowledge pages are now short,
+> focused modules, not long topic pages: 1–3 paragraphs, at most two visuals,
+> a short example and the questions they prepare for. The catalog uses the
+> shared plain rows. See docs/34 for the format and the plan; the page layout
+> and long sample topic below are historical.
+
+
 Status: **Web & HTTP pilot approved; refinements done; migration planned in
 [docs/34](34-knowledge-curriculum-roadmap.md).**
 Approved decisions: fold problem reviews into concept lessons; embedded checks

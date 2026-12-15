@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { CodeBlock, RichText } from '../../components/code'
 import { ChoiceQuestion, isQuestionAnswered, type SelectableQuestion } from '../../components/questions/ChoiceQuestion'
 import { AnswerCheckError, checkKnowledgeAnswer, type CheckedAnswer } from './knowledgeAnswers'
@@ -31,10 +31,8 @@ function isCompleteOnChange(question: KnowledgeQuestion, value: string[]) {
  * Multiple-select and ordering wait for "Check answer", since only the
  * learner knows when they are done. "Try again" clears just this question.
  */
-export function KnowledgeQuestionCard({ question, label, attemptPrefix, startedAt, onResult, previously }: {
+export function KnowledgeQuestionCard({ question, attemptPrefix, startedAt, onResult, previously }: {
   question: KnowledgeQuestion
-  /** Short context shown above the prompt, such as "Check yourself" or "Question 3 of 9". */
-  label: string
   /** Prefix for server attempt ids; each check adds a counter so retries are distinct attempts. */
   attemptPrefix: string
   startedAt: number
@@ -48,6 +46,7 @@ export function KnowledgeQuestionCard({ question, label, attemptPrefix, startedA
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const checks = useRef(0)
+  const promptId = useId()
 
   const check = async (selected: string[]) => {
     if (pending) return
@@ -89,16 +88,17 @@ export function KnowledgeQuestionCard({ question, label, attemptPrefix, startedA
   const state = result ? (result.correct ? 'is-correct' : 'is-wrong') : pending ? 'is-pending' : ''
   const needsButton = !SINGLE_PICK.has(question.type) && question.type !== 'matching'
   return (
-    <article className={`kq ${state}`} aria-label={label} aria-busy={pending}>
-      <header className="kq__head">
-        <span className="kq__label">{label}</span>
-        {result ? (
-          <span className="kq__verdict" role="status">{result.correct ? 'That’s right' : 'Not quite'}</span>
-        ) : previously === 'correct' ? (
-          <span className="kq__before">Answered correctly before</span>
-        ) : null}
-      </header>
-      <div className="kq__prompt"><RichText text={question.prompt} /></div>
+    <article className={`kq ${state}`} aria-labelledby={promptId} aria-busy={pending}>
+      {result || previously === 'correct' ? (
+        <header className="kq__head">
+          {result ? (
+            <span className="kq__verdict" role="status">{result.correct ? 'That’s right' : 'Not quite'}</span>
+          ) : (
+            <span className="kq__before">Answered correctly before</span>
+          )}
+        </header>
+      ) : null}
+      <div className="kq__prompt" id={promptId}><RichText text={question.prompt} /></div>
       {question.code ? <CodeBlock className="kq__code" source={question.code.source} language={question.code.language} /> : null}
       <div className="kq__answers">
         <ChoiceQuestion

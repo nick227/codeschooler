@@ -1,0 +1,41 @@
+id: http-choosing-status
+revision: 1
+status: published
+title: "Choosing a precise status code"
+summary: "201, 204, 409, and the difference between 401 and 403."
+objectives:
+  - "Pick the status code that tells the client what to do next."
+difficulty: beginner
+technologies: ["HTTP"]
+skills: [javascript.http_status, javascript.http_methods]
+
+sections:
+  - id: precise
+    title: "Choosing a precise status code"
+    blocks:
+      - kind: prose
+        text: |-
+          Inside each class, a precise code tells the client what to do next. `201 Created` with a `Location` header says where the new resource lives. `204 No Content` says the work is done and there is deliberately nothing to read. `409 Conflict` says the request clashed with the current state, such as saving over an edit someone else already made, so the fix is to load the latest version and reapply the change.
+
+          The pair confused most often is 401 and 403. Despite its name, `401 Unauthorized` means unauthenticated: the server does not know who you are, and logging in may fix it. `403 Forbidden` means the server knows exactly who you are and the answer is still no.
+      - kind: table
+        caption: "Common situations and the code that describes each one."
+        columns: ["Situation", "Code", "What the client does next"]
+        rows:
+          - ["A new resource was created", "201", "Read its address from the Location header"]
+          - ["Done, nothing to send back", "204", "Update the screen without reading a body"]
+          - ["The input failed validation", "400", "Show the problems next to the fields"]
+          - ["Nobody is logged in", "401", "Ask the user to log in"]
+          - ["Logged in, not permitted", "403", "Explain that access is not allowed"]
+          - ["The resource does not exist", "404", "Show a not-found state"]
+          - ["Someone else changed it first", "409", "Reload, then reapply the change"]
+
+reinforcement:
+  - http-created-007
+  - http-classify-005
+  - http-status-002
+
+related:
+  learn: [js-http-status-085]
+  projects: [js-project-crud-app]
+  interview: [http-apis]

@@ -10,7 +10,6 @@ import { aggregateProgress } from '../progress/progressStatus'
 import { useCompletionMap } from '../progress/useCompletionMap'
 import { modeItemWorkspacePath } from '../completion/resolveModuleContinue'
 import { resolveModeTopic } from './resolveModeTopic'
-import { KnowledgeLessonList, ResumeReading, useLessonReadings } from '../knowledge/KnowledgeCatalog'
 
 type Mode = 'project' | 'interview' | 'knowledge'
 
@@ -28,12 +27,6 @@ interface ModeItem {
   completed?: boolean
   /** Knowledge: a lesson to read rather than a practice set. */
   kind?: 'application' | 'legacy' | 'lesson'
-  /** Knowledge lessons: estimated minutes to read. */
-  readingMinutes?: number
-  level?: 'beginner' | 'intermediate' | 'advanced'
-  technologies?: string[]
-  lessonTopic?: { id: string; title: string }
-  sections?: Array<{ id: string; title: string }>
 }
 
 interface ModeProjection {
@@ -51,7 +44,6 @@ function itemProgressKey(mode: Mode, item: ModeItem) {
 export function ModeCatalogPage({ mode }: { mode: Mode }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const { getProgress } = useCompletionMap()
-  const readings = useLessonReadings()
   const routeBase = mode === 'project' ? 'projects' : mode
 
   const catalog = useQuery({
@@ -108,16 +100,6 @@ export function ModeCatalogPage({ mode }: { mode: Mode }) {
     }
   }), [itemsWithTopics, topicIds, mode, routeBase, getProgress])
 
-  // Knowledge: lessons are read, practice sets are answered; the two are listed apart.
-  const lessons = itemsWithTopics.filter((item) => item.kind === 'lesson')
-  const activeLessons = mode === 'knowledge' ? filteredItems.filter((item) => item.kind === 'lesson') : []
-  const practiceItems = mode === 'knowledge' ? filteredItems.filter((item) => item.kind !== 'lesson') : []
-  const listedItems = mode === 'knowledge' ? practiceItems : filteredItems
-  const isComplete = (id: string) => {
-    const item = lessons.find((lesson) => lesson.id === id)
-    return Boolean(item?.completed) || getProgress(id).stage === 'completed'
-  }
-
   if (catalog.isLoading) return <AppShell><div className="page-frame"><LoadingState label={`Loading ${mode}…`} /></div></AppShell>
   if (!catalog.data) return <AppShell><div className="page-frame"><ErrorState message={`The ${mode} catalog could not be loaded.`} retry={() => void catalog.refetch()} /></div></AppShell>
 
@@ -129,7 +111,6 @@ export function ModeCatalogPage({ mode }: { mode: Mode }) {
         navigationTitle={mode === 'project' ? 'Categories' : mode === 'interview' ? 'LeetCode patterns' : 'Subjects'}
         contentTitle={mode === 'project' ? 'Projects' : mode === 'interview' ? 'Problems' : 'Library'}
         progressTitle={mode === 'project' ? 'Project progress' : mode === 'interview' ? 'Interview practice' : 'Knowledge progress'}
-        progressItemLabel={mode === 'knowledge' ? 'lessons and practice sets' : undefined}
         topics={topics}
         activeId={activeTopic}
       >
@@ -138,23 +119,16 @@ export function ModeCatalogPage({ mode }: { mode: Mode }) {
             Pattern coding drills. Explanation and system-design tracks can grow beside this shelf later.
           </p>
         ) : null}
-        {mode === 'knowledge' ? (
-          <>
-            <ResumeReading lessons={lessons} readings={readings} />
-            {activeLessons.length ? <KnowledgeLessonList lessons={activeLessons} readings={readings} isComplete={isComplete} /> : null}
-            {activeLessons.length && practiceItems.length ? <h3 className="kc-practice-title">Practice sets</h3> : null}
-          </>
-        ) : null}
-        {listedItems.length ? (
+        {filteredItems.length ? (
         <ol className="catalog-items">
-          {listedItems.map((item) => {
+          {filteredItems.map((item) => {
             const completionKey = itemProgressKey(mode, item)
             const progress = item.completed
               ? { stage: 'completed' as const, completedAt: getProgress(completionKey).completedAt }
               : getProgress(completionKey)
             const meta = mode === 'interview' && item.difficulty
               ? [item.difficulty, item.progression].filter(Boolean).join(' · ')
-              : mode === 'knowledge' ? 'Practice set' : undefined
+              : undefined
 
             return (
               <CatalogItemRow
