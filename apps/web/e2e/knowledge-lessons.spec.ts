@@ -138,3 +138,41 @@ test('a correct answer is shown again, with its explanation, when the reader com
   await expect(again.locator('.question-option', { hasText: 'GET' })).toHaveClass(/is-correct/)
   await expect(again.getByRole('status')).toContainText('GET only reads.')
 })
+
+test('read-along pauses, seeks by sentence and cancels on navigation', async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { __interviewFakeSpeech: unknown }).__interviewFakeSpeech = {
+      spoken: [], nextTranscript: '', local: true, delayMs: 10000, cancelled: 0,
+    }
+  })
+  await mockLesson(page)
+  await page.goto('/knowledge/lessons/http-methods-and-status')
+  const spoken = () => page.evaluate(() => (window as unknown as { __interviewFakeSpeech: { spoken: string[]; cancelled: number } }).__interviewFakeSpeech)
+  await expect(page.getByRole('button', { name: 'Play lesson audio' })).toBeVisible()
+  expect((await spoken()).spoken).toEqual([])
+  await page.getByRole('button', { name: 'Play lesson audio' }).click()
+  await expect(page.locator('.kl-sentence.is-current')).toHaveText('GET reads.')
+  await page.getByRole('button', { name: 'Pause lesson audio' }).click()
+  await expect(page.getByRole('button', { name: 'Resume lesson audio' })).toBeVisible()
+  await page.locator('[data-narration-index="1"]').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.kl-sentence.is-current')).toHaveText('POST creates.')
+  await page.getByRole('button', { name: 'Resume lesson audio' }).click()
+  expect((await spoken()).spoken).toEqual(['GET reads.', 'POST creates.'])
+  await page.getByRole('link', { name: 'Next: Retrying requests safely' }).click()
+  await expect.poll(async () => (await spoken()).cancelled).toBe(2)
+})
+
+test('read-along speaks prose only and can replay after finishing', async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { __interviewFakeSpeech: unknown }).__interviewFakeSpeech = {
+      spoken: [], nextTranscript: '', local: true,
+    }
+  })
+  await mockLesson(page)
+  await page.goto('/knowledge/lessons/http-methods-and-status')
+  await page.getByRole('button', { name: 'Play lesson audio' }).click()
+  await expect(page.getByRole('button', { name: 'Replay lesson audio' })).toBeVisible()
+  await expect(page.locator('.kl-sentence.is-current')).toHaveCount(0)
+  expect(await page.evaluate(() => (window as unknown as { __interviewFakeSpeech: { spoken: string[] } }).__interviewFakeSpeech.spoken)).toEqual(['GET reads.', 'POST creates.'])
+})
