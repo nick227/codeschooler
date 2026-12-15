@@ -1,0 +1,266 @@
+id: dom-interactive-review
+revision: 1
+category: dom.manipulation
+title: "Interactive Pages Review"
+description: "Event delegation, default actions, forms, rendering lists, UI state and accessibility."
+mode: practice
+purpose: knowledge
+questions:
+  - id: dom-deleg-target-001
+    revision: 1
+    type: multiple-choice
+    prompt: "A delete button contains an icon: `<button data-id=\"7\"><svg>\u2026</svg> Delete</button>`. Clicking the icon gives `event.target.dataset.id` as `undefined`. What is the fix?"
+    skills: [javascript.dom_events, javascript.dom_selection]
+    options:
+      - {id: "closest", label: "`event.target.closest(\"button\")?.dataset.id`"}
+      - {id: "current", label: "`event.target.parentNode.dataset.id`"}
+      - {id: "stop", label: "Call `event.stopPropagation()` on the icon"}
+    answer:
+      correctOptionIds: ["closest"]
+      explanation: "event.target is the innermost element clicked, here the svg. closest(\"button\") finds the nearest matching ancestor, or the element itself, whatever was clicked inside it."
+      feedback:
+        "closest": "Right. closest walks up from the clicked element to the button that carries the data."
+        "current": "That only works when the click lands exactly one level deep, which changes with the markup."
+        "stop": "Stopping propagation hides the click from the list listener entirely."
+  - id: dom-deleg-dynamic-002
+    revision: 1
+    type: multiple-choice
+    prompt: "A to-do list attaches a click listener to each item when the page loads. Why do items added later not respond?"
+    skills: [javascript.dom_events]
+    options:
+      - {id: "timing", label: "Listeners run only for elements present when they were added"}
+      - {id: "never", label: "The new items never had a listener attached"}
+      - {id: "bubble", label: "Events from new elements do not bubble"}
+    answer:
+      correctOptionIds: ["never"]
+      explanation: "Each per-item listener belongs to one element. One delegated listener on the container hears clicks from every current and future item through bubbling."
+      feedback:
+        "timing": "Close: the new items simply never had a listener attached."
+        "never": "Right. Attaching one listener to the list instead handles every item, old and new."
+        "bubble": "New elements bubble like any others; that is what makes delegation work."
+  - id: dom-deleg-current-003
+    revision: 1
+    type: true-false
+    prompt: "Inside a listener attached to a list, `event.currentTarget` is the list, even when a button inside it was clicked."
+    skills: [javascript.dom_events]
+    answer:
+      value: true
+      explanation: "currentTarget is always the element whose listener is running, so one delegated handler can use it to reach the list while target tells it which item was clicked."
+      feedback:
+        "true": "Right. currentTarget is the listener's element; target is where the click landed."
+        "false": "This one is true. currentTarget is the element the listener is attached to."
+  - id: dom-default-submit-004
+    revision: 1
+    type: multiple-choice
+    prompt: "A newsletter form handles `click` on its button and sends the email with `fetch`. Users who press Enter in the email field cause a full page reload. Why?"
+    skills: [javascript.dom_events]
+    options:
+      - {id: "enter", label: "Enter submits the form without a click event"}
+      - {id: "fetch", label: "`fetch` reloads the page after a successful request"}
+      - {id: "type", label: "The input needs `type=\"email\"` to stop the reload"}
+    answer:
+      correctOptionIds: ["enter"]
+      explanation: "Pressing Enter in a form field submits the form directly. Handling submit on the form, with preventDefault, catches every way of submitting."
+      feedback:
+        "enter": "Right. Listen for the form's submit event, which covers both, and call preventDefault there."
+        "fetch": "fetch never reloads the page."
+        "type": "The input type affects validation, not whether Enter submits."
+  - id: dom-default-vs-stop-005
+    revision: 1
+    type: multiple-choice
+    prompt: "What is the difference between `preventDefault()` and `stopPropagation()`?"
+    skills: [javascript.dom_events]
+    options:
+      - {id: "same", label: "Both stop the event completely"}
+      - {id: "diff", label: "One cancels the built-in action, the other stops bubbling"}
+      - {id: "order", label: "One works on forms, the other on links"}
+    answer:
+      correctOptionIds: ["diff"]
+      explanation: "preventDefault cancels what the browser would do, such as navigating or submitting. stopPropagation stops ancestors hearing the event. They are independent."
+      feedback:
+        "same": "They stop different things, and each leaves the other in place."
+        "diff": "Right. A link can be stopped from navigating while its click still bubbles, and vice versa."
+        "order": "Both work on any event; they control different behaviour."
+  - id: dom-default-await-006
+    revision: 1
+    type: true-false
+    prompt: "Calling `event.preventDefault()` after an `await` in a submit handler still stops the page from reloading."
+    skills: [javascript.dom_events, javascript.async_await]
+    answer:
+      value: false
+      explanation: "The browser decides on the default action when the handler first returns control, which happens at the first await. Call preventDefault before any await."
+      feedback:
+        "true": "This one is false. By the time the await resumes, the form has already been submitted."
+        "false": "Right. preventDefault must run before the handler first pauses."
+  - id: dom-form-number-007
+    revision: 1
+    type: multiple-choice
+    prompt: "A quantity field is `<input name=\"qty\" type=\"number\">`. What does `Object.fromEntries(new FormData(form)).qty + 1` give when the user enters 2?"
+    skills: [javascript.dom_selection, javascript.strings]
+    options:
+      - {id: "three", label: "3"}
+      - {id: "str", label: "\"21\""}
+      - {id: "nan", label: "NaN"}
+    answer:
+      correctOptionIds: ["str"]
+      explanation: "Form values always arrive as strings, whatever the input type. \"2\" + 1 is \"21\"; Number(qty) + 1 is 3."
+      feedback:
+        "three": "FormData values are strings, so + concatenates instead of adding."
+        "str": "Right. The value is the string \"2\". Convert with Number(...) first."
+        "nan": "Concatenating a string and a number does not produce NaN."
+  - id: dom-form-checkbox-008
+    revision: 1
+    type: multiple-choice
+    prompt: "A form has `<input type=\"checkbox\" name=\"subscribe\">`. The user leaves it unchecked. What does `Object.fromEntries(new FormData(form)).subscribe` give?"
+    skills: [javascript.dom_selection]
+    options:
+      - {id: "false", label: "`false`, because the box is unchecked"}
+      - {id: "off", label: "`\"off\"`, the opposite of the usual `\"on\"`"}
+      - {id: "missing", label: "`undefined`, because the field is left out"}
+    answer:
+      correctOptionIds: ["missing"]
+      explanation: "Unchecked checkboxes are not submitted, so the key is absent. The checked property gives a reliable boolean."
+      feedback:
+        "false": "FormData only includes checked checkboxes; an unchecked one is left out entirely."
+        "off": "Browsers send \"on\" for a checked box, but nothing at all for an unchecked one."
+        "missing": "Right. Read `form.elements.subscribe.checked` when you need a true or false."
+  - id: dom-form-server-009
+    revision: 1
+    type: true-false
+    prompt: "If a form uses `required` and `pattern` attributes, the server does not need to validate the same fields."
+    skills: [javascript.dom_selection, javascript.web_security]
+    answer:
+      value: false
+      explanation: "Anyone can bypass the browser, by editing the page or sending a request directly. Client-side validation helps users; server-side validation protects the system."
+      feedback:
+        "true": "This one is false. The server must validate every request itself."
+        "false": "Right. Browser validation can be bypassed, so the server checks again."
+  - id: dom-render-bulk-010
+    revision: 1
+    type: multiple-choice
+    prompt: "Which approach renders 500 products most efficiently?"
+    skills: [javascript.dom_selection, javascript.batch_updates]
+    options:
+      - {id: "loop", label: "Append each new element to the list inside the loop"}
+      - {id: "html", label: "Build one HTML string and assign it to `innerHTML`"}
+      - {id: "replace", label: "Build the elements, then call `list.replaceChildren(...items)` once"}
+    answer:
+      correctOptionIds: ["replace"]
+      explanation: "Creating elements off the page and inserting them in one operation avoids repeated updates, and textContent keeps user data from being parsed as HTML."
+      feedback:
+        "loop": "It works, but changes the live page 500 times."
+        "html": "It is fast, but inserting product names as HTML is an XSS risk."
+        "replace": "Right. One update to the page, with text set safely."
+  - id: dom-render-id-011
+    revision: 1
+    type: multiple-choice
+    prompt: "Why give each rendered list item a `data-id` attribute holding its record's id?"
+    skills: [javascript.dom_selection, javascript.dom_events]
+    options:
+      - {id: "style", label: "So CSS can style each item differently"}
+      - {id: "lookup", label: "So a delegated handler can find the record that was clicked"}
+      - {id: "order", label: "So the browser keeps the items in order"}
+    answer:
+      correctOptionIds: ["lookup"]
+      explanation: "A delegated click handler only knows which element was clicked. The data-id attribute connects that element to the record in your array."
+      feedback:
+        "style": "Styling is possible, but that is not the reason here."
+        "lookup": "Right. `closest(\"[data-id]\").dataset.id` links a click back to the data."
+        "order": "The order comes from the order you insert them."
+  - id: dom-render-source-012
+    revision: 1
+    type: true-false
+    prompt: "When a user edits an item, updating both the array and the element directly is the safest way to keep them in step."
+    skills: [javascript.state_management]
+    answer:
+      value: false
+      explanation: "Two separate updates drift apart as soon as one path is missed. Update the data, then render from it, so the page always reflects the data."
+      feedback:
+        "true": "This one is false. Update the data and render from it, so there is one source of truth."
+        "false": "Right. Rendering from the data keeps one source of truth."
+  - id: dom-state-read-013
+    revision: 1
+    type: multiple-choice
+    prompt: "A cart counter reads the current count from the badge with `Number(badge.textContent)` and adds 1. What is the risk?"
+    skills: [javascript.state_management]
+    options:
+      - {id: "slow", label: "Reading text from the page is slow"}
+      - {id: "drift", label: "The page becomes the source of truth and drifts from the cart data"}
+      - {id: "nan", label: "textContent always returns an empty string"}
+    answer:
+      correctOptionIds: ["drift"]
+      explanation: "When the page holds the state, any update that forgets the badge, or formats it as \"9+\", breaks the count. Store the data and render the text from it."
+      feedback:
+        "slow": "It is fast enough; the problem is correctness."
+        "drift": "Right. Keep the count in state and render the badge from it."
+        "nan": "It returns the text, but treating the page as data is the real problem."
+  - id: dom-state-derived-014
+    revision: 1
+    type: multiple-choice
+    prompt: "A task list stores `tasks` and also `openCount`. After a task is completed, the count is sometimes wrong. What is the best fix?"
+    skills: [javascript.state_management, javascript.array_methods]
+    options:
+      - {id: "update", label: "Remember to update `openCount` everywhere tasks change"}
+      - {id: "derive", label: "Remove `openCount` and compute it from `tasks` when rendering"}
+      - {id: "timer", label: "Recalculate `openCount` on a timer"}
+    answer:
+      correctOptionIds: ["derive"]
+      explanation: "A value that can be computed from state should be computed, not stored. tasks.filter((t) => !t.done).length is always correct."
+      feedback:
+        "update": "That is exactly the step that keeps getting missed."
+        "derive": "Right. A derived value cannot fall out of date."
+        "timer": "It would still be wrong between ticks, and adds needless work."
+  - id: dom-state-render-015
+    revision: 1
+    type: true-false
+    prompt: "With all state in one object, the page can be rebuilt from that object at any time."
+    skills: [javascript.state_management]
+    answer:
+      value: true
+      explanation: "That is the point of the approach: render(state) is the only code that touches the page, so any state can be displayed and tested."
+      feedback:
+        "true": "Right. The page is a function of the state."
+        "false": "This one is true. A single state object is everything render needs."
+  - id: dom-a11y-button-016
+    revision: 1
+    type: multiple-choice
+    prompt: "A \"Delete\" control is a `<div>` with a click listener. Keyboard users cannot use it. What is the best fix?"
+    skills: [javascript.dom_events]
+    options:
+      - {id: "tabindex", label: "Add `tabindex=\"0\"` to the div"}
+      - {id: "button", label: "Use a `<button>` element instead"}
+      - {id: "aria", label: "Add `aria-label=\"Delete\"` to the div"}
+    answer:
+      correctOptionIds: ["button"]
+      explanation: "Native buttons provide focus, keyboard activation and the correct role. Recreating that on a div takes several attributes and handlers."
+      feedback:
+        "tabindex": "It becomes focusable, but still needs Enter and Space handling and a role."
+        "button": "Right. A button is focusable, keyboard-operable and announced correctly for free."
+        "aria": "A label gives it a name, but keyboard users still cannot reach or activate it."
+  - id: dom-a11y-live-017
+    revision: 1
+    type: multiple-choice
+    prompt: "After an autosave, the page shows \"Saved\" in a small status element. How do screen reader users find out?"
+    skills: [javascript.dom_events]
+    options:
+      - {id: "alert", label: "Show the message with `alert(\"Saved\")`"}
+      - {id: "nothing", label: "They cannot; screen readers only read on focus"}
+      - {id: "live", label: "Give the status element `aria-live=\"polite\"`"}
+    answer:
+      correctOptionIds: ["live"]
+      explanation: "Screen readers do not notice text appearing elsewhere on the page unless it is in a live region, which announces changes when the user is idle."
+      feedback:
+        "alert": "An alert interrupts everyone and blocks the page for a routine message."
+        "nothing": "Screen readers can announce changes elsewhere on the page when the region is marked as live."
+        "live": "Right. Changes to a live region are announced without moving focus."
+  - id: dom-a11y-placeholder-018
+    revision: 1
+    type: true-false
+    prompt: "A placeholder such as \"Email address\" is an acceptable replacement for a visible label."
+    skills: [javascript.dom_selection]
+    answer:
+      value: false
+      explanation: "Placeholders disappear when typing starts, often have low contrast, and are not reliably announced as the field's name. Use a label."
+      feedback:
+        "true": "This one is false. Every field needs a real label."
+        "false": "Right. Placeholders are hints, not labels."
