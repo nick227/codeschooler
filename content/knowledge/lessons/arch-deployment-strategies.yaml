@@ -1,0 +1,29 @@
+id: arch-deployment-strategies
+revision: 1
+status: published
+title: "Deployment strategies"
+summary: "Rolling, blue-green and canary releases, feature flags, and database changes that do not break old code."
+objectives:
+  - "Release changes safely with gradual rollouts, feature flags and backward-compatible migrations."
+difficulty: intermediate
+technologies: ["Architecture"]
+skills: [javascript.production_readiness, javascript.data_normalization]
+prerequisites: [arch-scaling-servers, git-commits-and-branches]
+
+sections:
+  - id: main
+    title: "Deployment strategies"
+    blocks:
+      - kind: prose
+        text: |-
+          Deploying is when changes meet real traffic, so reduce the blast radius. A rolling deployment replaces instances a few at a time; blue-green runs the new version alongside the old and switches traffic over at once, making rollback a switch back; a canary sends a small share of traffic, say 5%, to the new version and watches error rates before going further. Feature flags go further still, separating deploying code from releasing a feature: the code ships turned off and is switched on for staff, then a percentage of users.
+
+          During any rollout, old and new versions run at the same time, so database changes must work with both. Use expand-and-contract: first add the new column without removing the old one and deploy code that writes both, then backfill, switch reads to the new column, and only remove the old column in a later release. Dropping or renaming a column in the same deploy that stops using it breaks the instances still running the old code.
+
+reinforcement:
+  - arch-deploy-canary-022
+  - arch-deploy-migration-023
+  - arch-deploy-flags-024
+
+related:
+  interview: [architecture, system-design]
