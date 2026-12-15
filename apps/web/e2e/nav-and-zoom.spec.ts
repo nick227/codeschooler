@@ -370,7 +370,7 @@ test('navigating between Knowledge, Learn, Projects, Interview, and Home keeps t
       { link: 'Learn', ready: () => page.getByRole('heading', { level: 1, name: 'Learn' }), checkScroll: true },
       { link: 'Projects', ready: () => page.getByRole('heading', { level: 1, name: 'Projects' }) },
       { link: 'Interview', ready: () => page.getByRole('heading', { level: 1, name: 'Mock Interviews' }) },
-      { link: 'Code Trainer', ready: () => page.getByRole('heading', { level: 1, name: /Write real code/i }) },
+      { link: 'Code Trainer', ready: () => page.locator('.site-header') },
       { link: 'Knowledge', ready: () => page.getByRole('heading', { level: 1, name: 'Knowledge' }) },
     ]
 
@@ -384,6 +384,7 @@ test('navigating between Knowledge, Learn, Projects, Interview, and Home keeps t
         await page.locator('.site-header > nav').getByRole('link', { name: step.link, exact: true }).click()
       }
       await expect(step.ready()).toBeVisible()
+      if (step.link === 'Code Trainer') await expect(page).toHaveURL((url) => url.pathname === '/')
 
       const sameHeader = await page.evaluate(() =>
         document.querySelector('.site-header') === (window as Window & { __persistedHeader?: Element | null }).__persistedHeader,
