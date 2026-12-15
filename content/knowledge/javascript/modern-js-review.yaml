@@ -1,0 +1,357 @@
+id: modern-js-review
+revision: 1
+category: javascript.modern_es6
+title: "Modern JavaScript Review"
+description: "Spread and rest, modules, object entries, Intl formatting, strings and regular expressions, and classes."
+mode: practice
+purpose: knowledge
+questions:
+  - id: js-spread-order-001
+    revision: 1
+    type: predict-output
+    prompt: "A chart merges its default settings with the caller's options. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const defaults = { color: "blue", legend: true }
+        const options = { color: "red" }
+        const settings = { ...options, ...defaults }
+        console.log(settings)
+    skills: [javascript.objects]
+    options:
+      - {id: "blue", label: "{ color: 'blue', legend: true }"}
+      - {id: "red", label: "{ color: 'red', legend: true }"}
+      - {id: "both", label: "{ color: 'red' }"}
+    answer:
+      correctOptionIds: ["blue"]
+      explanation: "With object spread, a property appearing later overwrites an earlier one. Put defaults first and overrides last."
+      feedback:
+        "blue": "Right. defaults is spread last, so it overwrites the caller's color."
+        "red": "That needs `{ ...defaults, ...options }`. Later properties win."
+        "both": "Spreading defaults adds legend as well as overwriting color."
+  - id: js-spread-omit-002
+    revision: 1
+    type: predict-output
+    prompt: "An API handler removes the password before responding. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const user = {
+          id: 7,
+          email: "ada@example.com",
+          password: "hunter2",
+        }
+        const { password, ...safeUser } = user
+        console.log(safeUser)
+    skills: [javascript.objects, javascript.es6_destructuring]
+    options:
+      - {id: "safe", label: "{ id: 7, email: 'ada@example.com' }"}
+      - {id: "pw", label: "{ password: 'hunter2' }"}
+      - {id: "all", label: "{ id: 7, email: 'ada@example.com', password: 'hunter2' }"}
+    answer:
+      correctOptionIds: ["safe"]
+      explanation: "Rest in object destructuring gathers the remaining properties into a new object, leaving the original user unchanged."
+      feedback:
+        "safe": "Right. The rest pattern collects every property not named before it."
+        "pw": "password is pulled into its own variable; the rest goes to safeUser."
+        "all": "Naming password in the pattern excludes it from the rest."
+  - id: js-spread-rest-003
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        function tagAll(prefix, ...tags) {
+          return tags.map((tag) => `${prefix}:${tag}`)
+        }
+        console.log(tagAll("shop", "sale", "new"))
+    skills: [javascript.functions]
+    options:
+      - {id: "arr", label: "[ 'shop:sale', 'shop:new' ]"}
+      - {id: "one", label: "[ 'shop:sale' ]"}
+      - {id: "nested", label: "[ 'shop:sale,new' ]"}
+    answer:
+      correctOptionIds: ["arr"]
+      explanation: "A rest parameter must come last and collects all remaining arguments into a real array, so array methods work on it directly."
+      feedback:
+        "arr": "Right. ...tags gathers every argument after prefix into an array."
+        "one": "The rest parameter collects all the remaining arguments, not just one."
+        "nested": "tags is an array of separate strings, mapped one by one."
+  - id: js-mod-named-004
+    revision: 1
+    type: multiple-choice
+    prompt: "`money.js` contains `export function formatPrice(cents) {}`. Which import works?"
+    skills: [javascript.modules_boundaries]
+    options:
+      - {id: "default", label: "`import formatPrice from \"./money.js\"`"}
+      - {id: "named", label: "`import { formatPrice } from \"./money.js\"`"}
+      - {id: "star", label: "`import { format } from \"./money.js\"`"}
+    answer:
+      correctOptionIds: ["named"]
+      explanation: "A named export must be imported with braces and the same name, or renamed with `import { formatPrice as fp }`. Braceless imports refer to the default export."
+      feedback:
+        "default": "Without braces you import the default export, and this module has none."
+        "named": "Right. Named exports are imported in braces, by their exact name."
+        "star": "Named imports must match the exported name; use `as` to rename."
+  - id: js-mod-once-005
+    revision: 1
+    type: multiple-choice
+    prompt: "`config.js` logs \"loading config\" at its top level, and three different files import it. How many times is the message logged?"
+    skills: [javascript.modules_boundaries]
+    options:
+      - {id: "three", label: "Three times, once per import"}
+      - {id: "once", label: "Once, the first time it is imported"}
+      - {id: "zero", label: "Never, because top-level code does not run on import"}
+    answer:
+      correctOptionIds: ["once"]
+      explanation: "A module is evaluated a single time; later imports receive the same exports. That makes it suitable for shared instances such as one API client."
+      feedback:
+        "three": "Modules are evaluated once and cached for every later importer."
+        "once": "Right. Every importer shares the same module instance."
+        "zero": "Top-level code runs when the module is first imported."
+  - id: js-mod-readonly-006
+    revision: 1
+    type: true-false
+    prompt: "After `import { count } from \"./counter.js\"`, writing `count = 5` in the importing file changes the value in counter.js."
+    skills: [javascript.modules_boundaries]
+    answer:
+      value: false
+      explanation: "Imported bindings are read-only, so the assignment throws a TypeError. To change a module's state, call a function it exports, such as increment()."
+      feedback:
+        "true": "This one is false. Assigning to an import is an error."
+        "false": "Right. Imports are read-only views of the exporting module's variables."
+  - id: js-entries-filter-007
+    revision: 1
+    type: predict-output
+    prompt: "A settings page keeps only the enabled features. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const features = {
+          darkMode: true,
+          beta: false,
+          sync: true,
+        }
+        const enabled = Object.entries(features)
+          .filter(([, on]) => on)
+          .map(([name]) => name)
+        console.log(enabled)
+    skills: [javascript.objects, javascript.array_methods]
+    options:
+      - {id: "names", label: "[ 'darkMode', 'sync' ]"}
+      - {id: "pairs", label: "[ [ 'darkMode', true ], [ 'sync', true ] ]"}
+      - {id: "obj", label: "{ darkMode: true, sync: true }"}
+    answer:
+      correctOptionIds: ["names"]
+      explanation: "Object.entries turns the object into [key, value] pairs, so array methods can filter and reshape it."
+      feedback:
+        "names": "Right. entries gives pairs, filter keeps the true ones, map keeps the names."
+        "pairs": "map then reduces each pair to its name."
+        "obj": "The result stays an array; fromEntries would turn it back into an object."
+  - id: js-entries-from-008
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const prices = { tea: 2, cake: 4 }
+        const doubled = Object.fromEntries(
+          Object.entries(prices).map(([k, p]) => [k, p * 2]),
+        )
+        console.log(doubled)
+    skills: [javascript.objects, javascript.array_methods]
+    options:
+      - {id: "arr", label: "[ [ 'tea', 4 ], [ 'cake', 8 ] ]"}
+      - {id: "obj", label: "{ tea: 4, cake: 8 }"}
+      - {id: "orig", label: "{ tea: 2, cake: 4 }"}
+    answer:
+      correctOptionIds: ["obj"]
+      explanation: "Converting to entries and back is the standard way to map over an object's values while keeping its keys."
+      feedback:
+        "arr": "fromEntries turns the pairs back into an object."
+        "obj": "Right. Entries out, map the values, entries back in."
+        "orig": "The mapped pairs hold the doubled prices."
+  - id: js-entries-count-009
+    revision: 1
+    type: multiple-choice
+    prompt: "How do you count the properties of a plain object `cart`?"
+    skills: [javascript.objects]
+    options:
+      - {id: "length", label: "`cart.length`"}
+      - {id: "size", label: "`cart.size`"}
+      - {id: "keys", label: "`Object.keys(cart).length`"}
+    answer:
+      correctOptionIds: ["keys"]
+      explanation: "Objects have no built-in count. Object.keys gives an array of own property names, so its length is the number of properties."
+      feedback:
+        "length": "Plain objects have no length property, so this gives undefined."
+        "size": "size belongs to Map and Set, not plain objects."
+        "keys": "Right. keys returns an array of property names, which has a length."
+  - id: js-intl-currency-010
+    revision: 1
+    type: predict-output
+    prompt: "An invoice formats its total. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const usd = new Intl.NumberFormat("en-US", {
+          style: "currency",
+          currency: "USD",
+        })
+        console.log(usd.format(1234.5))
+    skills: [javascript.strings, javascript.numbers]
+    options:
+      - {id: "fmt", label: "$1,234.50"}
+      - {id: "raw", label: "$1234.5"}
+      - {id: "fixed", label: "1,234.50 USD"}
+    answer:
+      correctOptionIds: ["fmt"]
+      explanation: "NumberFormat applies the locale's rules for separators, decimals and currency symbols, which hand-written code usually gets wrong."
+      feedback:
+        "fmt": "Right. Intl adds the symbol, the thousands separator and two decimals."
+        "raw": "That is what naive string building gives."
+        "fixed": "The en-US currency style puts the symbol first."
+  - id: js-intl-why-011
+    revision: 1
+    type: multiple-choice
+    prompt: "Why prefer `Intl.NumberFormat` over `\"$\" + price.toFixed(2)`?"
+    skills: [javascript.strings]
+    options:
+      - {id: "speed", label: "It is always faster than string concatenation"}
+      - {id: "rules", label: "It handles thousands separators, currency symbols and locale rules"}
+      - {id: "rounding", label: "toFixed cannot round numbers"}
+    answer:
+      correctOptionIds: ["rules"]
+      explanation: "Currency formatting varies: symbol position, separators and decimal marks differ by locale. Intl knows these rules, so one call works for every customer."
+      feedback:
+        "speed": "Formatting is not about speed; a formatter is actually costlier to create."
+        "rules": "Right. toFixed gives \"$1234.50\" and assumes dollars and English conventions."
+        "rounding": "toFixed does round; it just knows nothing about locales."
+  - id: js-intl-timezone-012
+    revision: 1
+    type: true-false
+    prompt: "A timestamp formatted without a `timeZone` option is shown in the viewer's own time zone."
+    skills: [javascript.strings]
+    answer:
+      value: true
+      explanation: "Without a time zone, formatting uses the environment's zone, so the same instant can show as different dates. Specify timeZone when the business day matters."
+      feedback:
+        "true": "Right. That is why late-night orders can appear under the next day."
+        "false": "This one is true. The default is the viewer's local zone."
+  - id: js-str-replace-013
+    revision: 1
+    type: predict-output
+    prompt: "A slug generator replaces dashes in a product name. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const name = "blue-cotton-shirt"
+        console.log(name.replace("-", " "))
+        console.log(name.replaceAll("-", " "))
+    skills: [javascript.strings]
+    options:
+      - {id: "first", label: "blue cotton-shirt, then blue cotton shirt"}
+      - {id: "both", label: "blue cotton shirt, then blue cotton shirt"}
+      - {id: "none", label: "blue-cotton-shirt, then blue cotton shirt"}
+    answer:
+      correctOptionIds: ["first"]
+      explanation: "With a string pattern, replace changes only the first occurrence. replaceAll, or a regex with the g flag, changes every occurrence."
+      feedback:
+        "first": "Right. replace with a string changes only the first match."
+        "both": "replace with a string pattern stops after the first match."
+        "none": "replace does change the first dash."
+  - id: js-str-immutable-014
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        let input = "  ada@example.com "
+        input.trim()
+        console.log(input.length)
+    skills: [javascript.strings]
+    options:
+      - {id: "trimmed", label: "15"}
+      - {id: "same", label: "18"}
+      - {id: "error", label: "TypeError"}
+    answer:
+      correctOptionIds: ["same"]
+      explanation: "String methods never change the original. Write input = input.trim() to keep the trimmed value."
+      feedback:
+        "trimmed": "That is the trimmed length, but the trimmed string was never stored."
+        "same": "Right. Strings are immutable, so input keeps its three spaces."
+        "error": "Calling trim is fine; its result is simply discarded."
+  - id: js-str-anchor-015
+    revision: 1
+    type: multiple-choice
+    prompt: "Why does `/\\d{5}/.test(\"ZIP 123456 code\")` return true, and how do you require exactly five digits?"
+    skills: [javascript.strings]
+    options:
+      - {id: "anchor", label: "It matches five digits anywhere; use `/^\\d{5}$/`"}
+      - {id: "flag", label: "It is missing the `g` flag; use `/\\d{5}/g`"}
+      - {id: "escape", label: "`\\d` matches letters too; use `/[0-9]{5}/`"}
+    answer:
+      correctOptionIds: ["anchor"]
+      explanation: "Without anchors, test succeeds if the pattern appears anywhere in the string. ^ and $ tie it to the start and end."
+      feedback:
+        "anchor": "Right. ^ and $ make the pattern cover the whole string."
+        "flag": "The g flag finds every match; it does not restrict the length."
+        "escape": "\\d already means a digit; the problem is the missing anchors."
+  - id: js-class-private-016
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        class Counter {
+          #count = 0
+          increment() { this.#count++ }
+          get value() { return this.#count }
+        }
+        const c = new Counter()
+        c.increment()
+        c.count = 10
+        console.log(c.value)
+    skills: [javascript.objects, javascript.closures]
+    options:
+      - {id: "ten", label: "10"}
+      - {id: "one", label: "1"}
+      - {id: "undef", label: "undefined"}
+    answer:
+      correctOptionIds: ["one"]
+      explanation: "Private fields cannot be reached from outside. Assigning c.count simply adds an unrelated public property."
+      feedback:
+        "ten": "c.count creates a new public property; it is unrelated to #count."
+        "one": "Right. The private #count can only change through increment."
+        "undef": "value is a getter that returns #count, which is 1."
+  - id: js-class-this-017
+    revision: 1
+    type: multiple-choice
+    prompt: "`saveButton.addEventListener(\"click\", editor.save)` throws \"Cannot read properties of undefined\" inside `save`. Why?"
+    skills: [javascript.objects, javascript.functions]
+    options:
+      - {id: "this", label: "Passing the method alone loses `this`"}
+      - {id: "event", label: "Click handlers cannot call class methods"}
+      - {id: "private", label: "Methods cannot read private fields from events"}
+    answer:
+      correctOptionIds: ["this"]
+      explanation: "this depends on how a function is called. editor.save passed as a value is called without editor, so this is undefined in a class (classes use strict mode)."
+      feedback:
+        "this": "Right. Use `() => editor.save()` so the method is called on editor."
+        "event": "They can, as long as the method is called on its object."
+        "private": "Private fields are fine; this is undefined, so there is no object to read from."
+  - id: js-class-when-018
+    revision: 1
+    type: true-false
+    prompt: "A module of plain functions is often a better choice than a class when the code only transforms data and holds no state."
+    skills: [javascript.functions]
+    answer:
+      value: true
+      explanation: "Classes are useful for protecting state across method calls. Stateless transformations are simpler, more reusable and easier to test as plain functions."
+      feedback:
+        "true": "Right. Reach for a class when there is state to protect."
+        "false": "This one is true. Without state, a class only adds ceremony."

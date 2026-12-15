@@ -1,0 +1,29 @@
+id: node-runtime
+revision: 1
+status: published
+title: "How Node.js runs a server"
+summary: "JavaScript outside the browser: one thread serving many requests, and what blocks it."
+objectives:
+  - "Explain how a Node server handles concurrent requests and what blocks it."
+difficulty: intermediate
+technologies: ["JavaScript", "Node.js"]
+skills: [javascript.node_backend, javascript.async_await]
+prerequisites: [js-event-loop]
+
+sections:
+  - id: main
+    title: "How Node.js runs a server"
+    blocks:
+      - kind: prose
+        text: |-
+          Node.js runs JavaScript outside the browser, with access to files, the network and environment variables but no DOM. A Node web server handles many requests on a single thread using the same event loop as the browser: while one request waits for the database, the thread serves others. That is why Node handles thousands of simultaneous connections that spend most of their time waiting on I/O.
+
+          It also means CPU-heavy work in a request handler, such as resizing images, parsing a huge file with synchronous calls or a slow loop, blocks every other request until it finishes. Use the asynchronous APIs (`fs.promises.readFile`, not `readFileSync`, inside handlers), move heavy computation to worker threads or a background job queue, and stream large files instead of loading them into memory.
+
+reinforcement:
+  - node-block-001
+  - node-sync-002
+  - node-dom-003
+
+related:
+  interview: [http-apis, async]

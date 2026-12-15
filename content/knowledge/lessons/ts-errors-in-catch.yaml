@@ -1,0 +1,29 @@
+id: ts-errors-in-catch
+revision: 1
+status: published
+title: "Typing errors in catch blocks"
+summary: "Why caught errors are unknown, and narrowing them safely."
+objectives:
+  - "Handle caught errors safely by narrowing them from unknown."
+difficulty: intermediate
+technologies: ["TypeScript"]
+skills: [typescript.narrowing, javascript.error_handling]
+prerequisites: [ts-unions-and-narrowing, js-try-catch-finally]
+
+sections:
+  - id: main
+    title: "Typing errors in catch blocks"
+    blocks:
+      - kind: prose
+        text: |-
+          JavaScript can throw anything, not just `Error` objects: a string, a number, or a rejected promise's arbitrary value. So in strict TypeScript, the variable in `catch (error)` has type `unknown`, and `error.message` is a compile error until you check what it is. The usual narrowing is `if (error instanceof Error) { log(error.message) }`, with a fallback such as `String(error)` for anything else.
+
+          For errors your code expects to handle, define your own classes: `class NotFoundError extends Error {}`, then `if (error instanceof NotFoundError) return reply.code(404)`. `instanceof` narrows to that class and makes the handling explicit. Avoid `catch (error: any)`, which switches the check off and lets a typo such as `error.mesage` compile.
+
+reinforcement:
+  - ts-catch-unknown-013
+  - ts-catch-custom-014
+  - ts-catch-any-015
+
+related:
+  interview: [language-features]

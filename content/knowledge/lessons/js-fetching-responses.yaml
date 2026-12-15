@@ -1,0 +1,61 @@
+id: js-fetching-responses
+revision: 1
+status: published
+title: "Fetching API responses"
+summary: "What fetch resolves and rejects for, and turning HTTP errors into errors your code handles."
+objectives:
+  - "Tell HTTP errors from network errors, and write a fetch helper that handles both."
+difficulty: intermediate
+technologies: ["JavaScript", "HTTP"]
+skills: [javascript.fetch_api, javascript.http_status, javascript.error_handling]
+prerequisites: [js-async-errors, http-status-classes]
+
+sections:
+  - id: fetching
+    title: "Fetching API responses"
+    blocks:
+      - kind: prose
+        text: |-
+          `fetch` resolves as soon as the server sends a response, whatever its status. A 404 or a 500 is a completed request: the promise resolves, `response.ok` is `false`, and `response.status` says what went wrong. `fetch` rejects only when no response arrives at all: the device is offline, the domain does not resolve, CORS blocks the request, or it is aborted. These are two different failures. An HTTP error means the server answered no; a network error means nothing answered.
+
+          So every request needs two checks: catch the rejection for network failures, and test `response.ok` for HTTP failures. Reading the body can fail too: `response.json()` rejects with a `SyntaxError` when the body is not JSON, such as an HTML error page from a proxy. A small helper that throws for any non-OK status, ideally keeping the status on the error, lets callers handle every failure in one `catch`.
+      - kind: table
+        columns: ["What happened", "fetch", "Your code sees"]
+        rows:
+          - ["200 with JSON", "Resolves", "ok is true; json() gives data"]
+          - ["404 or 500", "Resolves", "ok is false; check status"]
+          - ["Offline or DNS failure", "Rejects", "TypeError"]
+          - ["Body is not JSON", "Resolves", "json() rejects: SyntaxError"]
+      - kind: example
+        title: "A fetch helper that throws for HTTP errors"
+        code:
+          language: javascript
+          source: |-
+            // Stands in for the network: the service is down
+            const fetch = async () =>
+              new Response("Service unavailable", { status: 503 })
+
+            async function getJson(url) {
+              const response = await fetch(url)
+              if (!response.ok) {
+                const error = new Error(`HTTP ${response.status}`)
+                error.status = response.status
+                throw error
+              }
+              return response.json()
+            }
+            getJson("/api/dashboard")
+              .catch((error) => console.log(error.message, error.status))
+        output: "HTTP 503 503"
+        walkthrough: >-
+          The status travels with the error, so later code can decide whether the failure is worth
+          retrying.
+
+reinforcement:
+  - req-fetch-404-001
+  - req-fetch-network-002
+  - req-fetch-check-003
+  - req-fetch-json-004
+
+related:
+  interview: [async, http-apis]

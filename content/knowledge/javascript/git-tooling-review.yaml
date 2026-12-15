@@ -1,0 +1,236 @@
+id: git-tooling-review
+revision: 1
+category: engineering.tooling
+title: "Git and Tooling Review"
+description: "Commits and branches, merging and rebasing, conflicts, undoing changes and npm dependencies."
+mode: practice
+purpose: knowledge
+questions:
+  - id: git-branch-what-001
+    revision: 1
+    type: multiple-choice
+    prompt: "What is a Git branch?"
+    skills: [javascript.git_workflow]
+    options:
+      - {id: "copy", label: "A full copy of the project files"}
+      - {id: "pointer", label: "A movable label pointing at a commit"}
+      - {id: "server", label: "A separate repository on the server"}
+    answer:
+      correctOptionIds: ["pointer"]
+      explanation: "A branch is a lightweight reference to a commit. New commits on the branch move the reference forward, leaving other branches untouched."
+      feedback:
+        "copy": "Git does not copy files when you branch; that is why branching is instant."
+        "pointer": "Right. Committing on a branch moves its label to the new commit."
+        "server": "Branches live inside one repository, locally and on remotes."
+  - id: git-commit-msg-002
+    revision: 1
+    type: multiple-choice
+    prompt: "Which commit message will be most useful to someone reading the history in a year?"
+    skills: [javascript.git_workflow]
+    options:
+      - {id: "fix", label: "`fix stuff in cart and update tests and styles`"}
+      - {id: "why", label: "`Round cart totals to cents before applying tax`"}
+      - {id: "wip", label: "`WIP`"}
+    answer:
+      correctOptionIds: ["why"]
+      explanation: "Commit messages are read when investigating bugs. A focused change with a clear summary explains itself without opening the diff."
+      feedback:
+        "fix": "It mixes several changes and explains none of them."
+        "why": "Right. It says what changed and implies why, in one focused commit."
+        "wip": "A placeholder message tells future readers nothing."
+  - id: git-commit-small-003
+    revision: 1
+    type: true-false
+    prompt: "Small commits that each contain one logical change make it easier to revert or bisect a problem later."
+    skills: [javascript.git_workflow]
+    answer:
+      value: true
+      explanation: "If a commit mixes a bug fix with a refactor, reverting the refactor also reverts the fix. One change per commit keeps each one independently understandable and reversible."
+      feedback:
+        "true": "Right. Focused commits can be reviewed, reverted and bisected individually."
+        "false": "This one is true. Focused commits are easier to undo and investigate."
+  - id: git-rebase-shared-004
+    revision: 1
+    type: multiple-choice
+    prompt: "Why should you not rebase a branch that teammates have already pulled and built on?"
+    skills: [javascript.git_workflow]
+    options:
+      - {id: "lost", label: "Rebasing deletes the files on that branch"}
+      - {id: "rewrite", label: "It replaces the commits they have with new ones, so histories diverge"}
+      - {id: "slow", label: "Rebasing a shared branch is very slow"}
+    answer:
+      correctOptionIds: ["rewrite"]
+      explanation: "Rebase produces new commits with new IDs. Anyone who based work on the old commits now has a history that conflicts with the rewritten branch."
+      feedback:
+        "lost": "Files are kept; the commits are rewritten."
+        "rewrite": "Right. Their work is based on commits that no longer exist on the branch."
+        "slow": "Speed is not the issue; rewritten history is."
+  - id: git-merge-vs-005
+    revision: 1
+    type: multiple-choice
+    prompt: "What is the main difference between merging main into a feature branch and rebasing the feature branch onto main?"
+    skills: [javascript.git_workflow]
+    options:
+      - {id: "merge", label: "Merge adds a joining commit; rebase replays your commits"}
+      - {id: "same", label: "They produce identical history in the end"}
+      - {id: "conflicts", label: "Only a merge can produce conflicts"}
+    answer:
+      correctOptionIds: ["merge"]
+      explanation: "Both combine the changes. A merge records a merge commit with two parents; a rebase rewrites your commits as if they were made after main's latest commit."
+      feedback:
+        "merge": "Right. Merge preserves history as it happened; rebase makes it linear."
+        "same": "The resulting histories have different shapes."
+        "conflicts": "Both can conflict when the same lines changed."
+  - id: git-force-lease-006
+    revision: 1
+    type: true-false
+    prompt: "`git push --force-with-lease` is safer than `git push --force` after rebasing your own branch."
+    skills: [javascript.git_workflow]
+    answer:
+      value: true
+      explanation: "force-with-lease refuses to overwrite the remote branch if it has commits you have not seen, so you cannot silently erase a teammate's push."
+      feedback:
+        "true": "Right. It forces only if the remote is where you last saw it."
+        "false": "This one is true. It protects commits pushed by others."
+  - id: git-conflict-markers-007
+    revision: 1
+    type: multiple-choice
+    prompt: "In a conflict, which lines come from the branch being merged in?"
+    code:
+      language: text
+      source: |-
+        <<<<<<< HEAD
+        const TAX_RATE = 0.2
+        =======
+        const TAX_RATE = getTaxRate(country)
+        >>>>>>> feature/regional-tax
+    skills: [javascript.git_workflow]
+    options:
+      - {id: "top", label: "The lines between `<<<<<<<` and `=======`"}
+      - {id: "bottom", label: "The lines between `=======` and `>>>>>>>`"}
+      - {id: "both", label: "Every line in the file"}
+    answer:
+      correctOptionIds: ["bottom"]
+      explanation: "The first section is the current branch (HEAD); the second is the incoming change. The labels on the markers name each side."
+      feedback:
+        "top": "Those are your current side (HEAD)."
+        "bottom": "Right. The marker after them names the incoming branch."
+        "both": "Only the marked region conflicts; the rest merged cleanly."
+  - id: git-conflict-resolve-008
+    revision: 1
+    type: multiple-choice
+    prompt: "Your branch renamed `total` to `subtotal`; main added a discount line using `total` in the same function. How should you resolve the conflict?"
+    skills: [javascript.git_workflow]
+    options:
+      - {id: "mine", label: "Keep your version and drop the discount line"}
+      - {id: "theirs", label: "Keep main's version and redo your rename later"}
+      - {id: "combine", label: "Keep the discount line, using the name `subtotal`"}
+    answer:
+      correctOptionIds: ["combine"]
+      explanation: "A good resolution preserves the purpose of both changes. Here the discount stays, rewritten to use the new variable name."
+      feedback:
+        "mine": "That silently removes a feature someone else added."
+        "theirs": "That throws away your change instead of combining them."
+        "combine": "Right. The correct result contains both intentions."
+  - id: git-conflict-test-009
+    revision: 1
+    type: true-false
+    prompt: "If no conflict markers remain and the file compiles, the merge resolution is correct."
+    skills: [javascript.git_workflow]
+    answer:
+      value: false
+      explanation: "A resolution can compile and still be wrong, for example by keeping a call to a function the other branch renamed. Run the tests after resolving."
+      feedback:
+        "true": "This one is false. Run the tests: clean syntax does not mean correct behaviour."
+        "false": "Right. Compiling is not the same as working; run the tests."
+  - id: git-undo-pushed-010
+    revision: 1
+    type: multiple-choice
+    prompt: "A commit already pushed to main broke checkout. What is the safest way to undo it?"
+    skills: [javascript.git_workflow]
+    options:
+      - {id: "reset", label: "`git reset --hard HEAD~1` and force-push"}
+      - {id: "revert", label: "`git revert <commit>` and push"}
+      - {id: "amend", label: "`git commit --amend`"}
+    answer:
+      correctOptionIds: ["revert"]
+      explanation: "revert undoes a change by adding a new commit, which is safe on shared branches. reset and amend rewrite history and suit only unpushed work."
+      feedback:
+        "reset": "Rewriting main's history disrupts everyone who has pulled it."
+        "revert": "Right. It adds a commit that reverses the change, keeping history intact."
+        "amend": "Amending rewrites the last commit, which others already have."
+  - id: git-undo-reflog-011
+    revision: 1
+    type: multiple-choice
+    prompt: "After `git reset --hard` you realise you discarded two commits you needed. What can recover them?"
+    skills: [javascript.git_workflow]
+    options:
+      - {id: "reflog", label: "`git reflog`, then reset or branch to the old commit"}
+      - {id: "nothing", label: "Nothing; hard resets are permanent"}
+      - {id: "revert", label: "`git revert HEAD`"}
+    answer:
+      correctOptionIds: ["reflog"]
+      explanation: "The reflog lists every position your branch and HEAD have had recently, including commits no longer reachable from any branch."
+      feedback:
+        "reflog": "Right. The reflog records where your branch pointed before the reset."
+        "nothing": "Committed work stays recoverable for weeks through the reflog."
+        "revert": "revert undoes the current commit; it does not bring back discarded ones."
+  - id: git-undo-amend-012
+    revision: 1
+    type: true-false
+    prompt: "`git commit --amend` is a good way to fix a typo in the message of a commit you have not pushed yet."
+    skills: [javascript.git_workflow]
+    answer:
+      value: true
+      explanation: "Amending replaces the last commit with a corrected one. Because nobody else has the original yet, rewriting it causes no problems."
+      feedback:
+        "true": "Right. Amend freely before pushing."
+        "false": "This one is true. Amending unpushed commits is safe."
+  - id: npm-caret-013
+    revision: 1
+    type: multiple-choice
+    prompt: "Which versions can `\"express\": \"^4.18.0\"` install?"
+    skills: [javascript.package_management]
+    options:
+      - {id: "patch", label: "Only 4.18.x"}
+      - {id: "minor", label: "Any 4.x version from 4.18.0 upwards, but not 5.0.0"}
+      - {id: "any", label: "Any version from 4.18.0 upwards, including 5.0.0"}
+    answer:
+      correctOptionIds: ["minor"]
+      explanation: "Under semantic versioning, minor and patch releases should not break existing code, so ^4.18.0 allows them, while a major version change is excluded."
+      feedback:
+        "patch": "That is what the tilde range ~4.18.0 allows."
+        "minor": "Right. Caret ranges accept compatible minor and patch updates."
+        "any": "A new major version may break compatibility, so the caret stops before it."
+  - id: npm-lock-014
+    revision: 1
+    type: multiple-choice
+    prompt: "Why commit the lockfile and install with `npm ci` in CI?"
+    skills: [javascript.package_management]
+    options:
+      - {id: "speed", label: "Only because npm ci is faster"}
+      - {id: "exact", label: "So CI and production install exactly the versions that were tested"}
+      - {id: "security", label: "Because the lockfile encrypts the packages"}
+    answer:
+      correctOptionIds: ["exact"]
+      explanation: "Version ranges let installs drift over time. The lockfile pins every package exactly, and npm ci installs from it without modifying it."
+      feedback:
+        "speed": "It is faster, but reproducibility is the real reason."
+        "exact": "Right. Without it, a new release of a sub-dependency can change behaviour."
+        "security": "Lockfiles record versions and checksums; they encrypt nothing."
+  - id: npm-devdeps-015
+    revision: 1
+    type: multiple-choice
+    prompt: "Where should a testing library such as Vitest be declared?"
+    skills: [javascript.package_management]
+    options:
+      - {id: "deps", label: "In `dependencies`"}
+      - {id: "dev", label: "In `devDependencies`"}
+      - {id: "global", label: "Installed globally on each developer's machine"}
+    answer:
+      correctOptionIds: ["dev"]
+      explanation: "devDependencies are needed only for developing and building. Production installs can skip them, which keeps deployments smaller."
+      feedback:
+        "deps": "The production server never runs your tests, so it does not need Vitest."
+        "dev": "Right. Development tools stay out of production installs."
+        "global": "Global installs drift between machines; declare it in the project."

@@ -1,0 +1,272 @@
+id: typescript-modelling-review
+revision: 1
+category: typescript.fundamentals
+title: "TypeScript Modelling Review"
+description: "Arrays and tuples, literal types, utility types, derived types, caught errors and configuration."
+mode: practice
+purpose: knowledge
+questions:
+  - id: ts-arr-tuple-001
+    revision: 1
+    type: multiple-choice
+    prompt: "A function returns a product's name and its stock count together. Which return type fits?"
+    skills: [typescript.types]
+    options:
+      - {id: "arr", label: "`(string | number)[]`"}
+      - {id: "tuple", label: "`[string, number]`"}
+      - {id: "any", label: "`any[]`"}
+    answer:
+      correctOptionIds: ["tuple"]
+      explanation: "A tuple fixes the length and the type at each position, so callers destructuring const [name, stock] get a string and a number."
+      feedback:
+        "arr": "That allows any length and any order of strings and numbers."
+        "tuple": "Right. Exactly two values, each with its own type."
+        "any": "`any` removes all checking of the values."
+  - id: ts-arr-readonly-002
+    revision: 1
+    type: multiple-choice
+    prompt: "What does the compiler report for this code?"
+    code:
+      language: typescript
+      source: |-
+        function cheapest(prices: readonly number[]) {
+          return prices.sort((a, b) => a - b)[0]
+        }
+    skills: [typescript.types]
+    options:
+      - {id: "none", label: "Nothing; arrays can always be sorted"}
+      - {id: "sort", label: "An error: `sort` does not exist on `readonly number[]`"}
+      - {id: "param", label: "An error: parameters cannot be readonly"}
+    answer:
+      correctOptionIds: ["sort"]
+      explanation: "readonly arrays have no mutating methods in their type, so in-place changes to the caller's data are caught at compile time."
+      feedback:
+        "none": "`readonly` removes mutating methods from the type."
+        "sort": "Right. Use `toSorted()` or copy first."
+        "param": "Readonly array parameters are allowed and common."
+  - id: ts-arr-asconst-003
+    revision: 1
+    type: true-false
+    prompt: "`const sizes = [\"S\", \"M\", \"L\"] as const` gives `sizes` a read-only tuple type of those exact strings."
+    skills: [typescript.types]
+    answer:
+      value: true
+      explanation: "as const keeps the literal values and makes the array readonly, so its type is readonly [\"S\", \"M\", \"L\"] rather than string[]."
+      feedback:
+        "true": "Right. as const keeps exact values."
+        "false": "This one is true. It produces a readonly tuple of literals."
+  - id: ts-lit-typo-004
+    revision: 1
+    type: multiple-choice
+    prompt: "With `type Status = \"pending\" | \"paid\" | \"shipped\"`, what happens with `setStatus(\"payed\")`?"
+    skills: [typescript.types]
+    options:
+      - {id: "runtime", label: "It fails only at run time"}
+      - {id: "error", label: "A compile error, because \"payed\" is not in the union"}
+      - {id: "ok", label: "It compiles, because \"payed\" is a string"}
+    answer:
+      correctOptionIds: ["error"]
+      explanation: "Literal unions restrict a value to exact strings, turning typos in status names into compile errors with autocomplete for the valid options."
+      feedback:
+        "runtime": "The literal union catches it before the code runs."
+        "error": "Right. Only the listed strings are allowed."
+        "ok": "A literal union is narrower than string."
+  - id: ts-lit-derive-005
+    revision: 1
+    type: multiple-choice
+    prompt: "How can you keep an array of allowed statuses and a `Status` type in sync without writing the values twice?"
+    skills: [typescript.types, typescript.generics]
+    options:
+      - {id: "enum", label: "Write the values in a comment above both"}
+      - {id: "derive", label: "Derive the type from an `as const` array"}
+      - {id: "cast", label: "Cast each array element with `as Status`"}
+    answer:
+      correctOptionIds: ["derive"]
+      explanation: "as const preserves the literal values, and indexing the array type with number turns it into the union of those values, so one list defines both."
+      feedback:
+        "enum": "Comments are not checked and drift out of date."
+        "derive": "Right. The type is derived from the array."
+        "cast": "Casts claim correctness without checking it."
+  - id: ts-lit-satisfies-006
+    revision: 1
+    type: true-false
+    prompt: "`satisfies Record<Status, string>` reports an error if an object is missing a label for one of the statuses."
+    skills: [typescript.types]
+    answer:
+      value: true
+      explanation: "satisfies checks the value against the type, including that every key of Status is present, while keeping the object's own precise type."
+      feedback:
+        "true": "Right. Missing keys are reported."
+        "false": "This one is true. satisfies checks completeness."
+  - id: ts-util-update-007
+    revision: 1
+    type: multiple-choice
+    prompt: "A `PATCH /users/:id` handler accepts any subset of a user's editable fields. Which type fits the body?"
+    skills: [typescript.types, typescript.generics]
+    options:
+      - {id: "user", label: "`User`"}
+      - {id: "partial", label: "`Partial<Omit<User, \"id\">>`"}
+      - {id: "any", label: "`Record<string, any>`"}
+    answer:
+      correctOptionIds: ["partial"]
+      explanation: "Omit removes fields clients must not change, and Partial makes the rest optional, which matches what a partial update may send."
+      feedback:
+        "user": "That would require every field on every update."
+        "partial": "Right. Optional fields, and the id cannot be changed."
+        "any": "That accepts any keys and values, so nothing is checked."
+  - id: ts-util-public-008
+    revision: 1
+    type: multiple-choice
+    prompt: "API responses must never include `passwordHash`. Which type describes a public user?"
+    skills: [typescript.types]
+    options:
+      - {id: "omit", label: "`Omit<User, \"passwordHash\">`"}
+      - {id: "copy", label: "A new type with every field copied by hand"}
+      - {id: "partial", label: "`Partial<User>`"}
+    answer:
+      correctOptionIds: ["omit"]
+      explanation: "Deriving the public type with Omit keeps it aligned with User, and the compiler then rejects code that tries to return the hash."
+      feedback:
+        "omit": "Right. Every other field stays in sync with User."
+        "copy": "Hand-copied fields drift when User changes."
+        "partial": "Partial still allows passwordHash."
+  - id: ts-util-follow-009
+    revision: 1
+    type: true-false
+    prompt: "A type derived with `Pick<User, \"name\" | \"email\">` changes automatically if the type of `email` in `User` changes."
+    skills: [typescript.types]
+    answer:
+      value: true
+      explanation: "Utility types are computed from the original type, so changes to User flow into every derived type without manual edits."
+      feedback:
+        "true": "Right. Derived types follow their source."
+        "false": "This one is true. They stay in sync."
+  - id: ts-derive-keyof-010
+    revision: 1
+    type: multiple-choice
+    prompt: "Given `type Product = { id: string; name: string; price: number }`, what is `keyof Product`?"
+    skills: [typescript.types, typescript.generics]
+    options:
+      - {id: "keys", label: "`\"id\" | \"name\" | \"price\"`"}
+      - {id: "types", label: "`string | number`"}
+      - {id: "arr", label: "`string[]`"}
+    answer:
+      correctOptionIds: ["keys"]
+      explanation: "keyof produces the union of an object type's property names, which is how functions can restrict a parameter to valid keys."
+      feedback:
+        "keys": "Right. A union of the property names."
+        "types": "That is the union of the value types, Product[keyof Product]."
+        "arr": "keyof gives a union of literal keys, not an array."
+  - id: ts-derive-typeof-011
+    revision: 1
+    type: multiple-choice
+    prompt: "What does `type Settings = typeof defaultSettings` do?"
+    skills: [typescript.types]
+    options:
+      - {id: "runtime", label: "It checks the object's type at run time"}
+      - {id: "string", label: "It sets Settings to the string \"object\""}
+      - {id: "type", label: "It creates a type matching the shape of the defaultSettings object"}
+    answer:
+      correctOptionIds: ["type"]
+      explanation: "In a type position, typeof reads the static type of a variable, so the object and its type cannot drift apart."
+      feedback:
+        "runtime": "Type-level typeof is erased; it only describes types."
+        "string": "That is the runtime typeof operator in an expression."
+        "type": "Right. The value is the source of truth."
+  - id: ts-derive-indexed-012
+    revision: 1
+    type: true-false
+    prompt: "`Order[\"status\"]` gives the type of the `status` property of the `Order` type."
+    skills: [typescript.types]
+    answer:
+      value: true
+      explanation: "Indexed access types look up a property's type, so code can refer to it without repeating the union or type by hand."
+      feedback:
+        "true": "Right. Indexed access reads a property type."
+        "false": "This one is true. It looks up the property type."
+  - id: ts-catch-unknown-013
+    revision: 1
+    type: multiple-choice
+    prompt: "Why does `catch (error) { console.log(error.message) }` fail to compile in strict mode?"
+    skills: [typescript.narrowing, javascript.error_handling]
+    options:
+      - {id: "unknown", label: "The caught value is `unknown`, since anything can be thrown"}
+      - {id: "log", label: "`console.log` cannot print errors"}
+      - {id: "async", label: "catch blocks cannot be used in TypeScript"}
+    answer:
+      correctOptionIds: ["unknown"]
+      explanation: "Because a throw can deliver any value, TypeScript types the caught variable as unknown and requires a check such as instanceof Error first."
+      feedback:
+        "unknown": "Right. Narrow it before reading properties."
+        "log": "It can; the problem is reading `.message`."
+        "async": "They can; the variable just needs narrowing."
+  - id: ts-catch-custom-014
+    revision: 1
+    type: multiple-choice
+    prompt: "A service throws `new NotFoundError(\"Order 9 not found\")`. How should a route handler respond with 404 only for that case?"
+    skills: [typescript.narrowing, javascript.error_handling]
+    options:
+      - {id: "message", label: "Check whether the message contains \"not found\""}
+      - {id: "any", label: "Type the error as `any` and read `error.code`"}
+      - {id: "instance", label: "Check `error instanceof NotFoundError`"}
+    answer:
+      correctOptionIds: ["instance"]
+      explanation: "Custom error classes give each expected failure a type. instanceof both narrows the variable and keeps unrelated errors on the default path."
+      feedback:
+        "message": "Message text changes easily and can match unrelated errors."
+        "any": "`any` hides mistakes in the property name."
+        "instance": "Right. It narrows the type and matches only that class."
+  - id: ts-catch-any-015
+    revision: 1
+    type: true-false
+    prompt: "Writing `catch (error: any)` is a safe way to read properties of caught errors."
+    skills: [typescript.narrowing]
+    answer:
+      value: false
+      explanation: "any turns off checking, so misspelled properties and non-Error values pass silently. Narrow from unknown instead."
+      feedback:
+        "true": "This one is false. any hides mistakes."
+        "false": "Right. Narrow the unknown value instead."
+  - id: ts-cfg-ci-016
+    revision: 1
+    type: multiple-choice
+    prompt: "A Vite project builds successfully even though the editor shows type errors. Why, and what fixes it?"
+    skills: [typescript.types]
+    options:
+      - {id: "vite", label: "Vite removes types without checking them; add `tsc --noEmit` to CI"}
+      - {id: "editor", label: "The editor is wrong; type errors only matter in the editor"}
+      - {id: "strict", label: "Strict mode is turned on, which hides errors"}
+    answer:
+      correctOptionIds: ["vite"]
+      explanation: "Fast bundlers strip type annotations without type checking. Running the TypeScript compiler in check-only mode in CI makes type errors fail the build."
+      feedback:
+        "vite": "Right. Type checking must be a separate step."
+        "editor": "They signal real bugs, which the build should catch."
+        "strict": "Strict mode reports more errors, not fewer."
+  - id: ts-cfg-types-017
+    revision: 1
+    type: multiple-choice
+    prompt: "TypeScript reports \"Could not find a declaration file for module 'express'\". What is the usual fix?"
+    skills: [typescript.types, javascript.package_management]
+    options:
+      - {id: "any", label: "Add `// @ts-ignore` above every import"}
+      - {id: "types", label: "Install `@types/express` as a dev dependency"}
+      - {id: "rewrite", label: "Rewrite the library in TypeScript"}
+    answer:
+      correctOptionIds: ["types"]
+      explanation: "Many JavaScript libraries have maintained type definitions in the @types namespace, which TypeScript picks up automatically once installed."
+      feedback:
+        "any": "That silences the error and leaves the library untyped."
+        "types": "Right. Community types describe the library."
+        "rewrite": "Far more work than needed; types already exist."
+  - id: ts-cfg-strict-018
+    revision: 1
+    type: true-false
+    prompt: "Enabling `\"strict\": true` in tsconfig turns on strict null checks and disallows implicit any."
+    skills: [typescript.types]
+    answer:
+      value: true
+      explanation: "strict is a group of options. Among the most valuable are strictNullChecks and noImplicitAny, which catch missing values and untyped parameters."
+      feedback:
+        "true": "Right. strict enables the key checks."
+        "false": "This one is true. strict groups those checks."

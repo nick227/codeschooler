@@ -1,0 +1,29 @@
+id: testing-async-code
+revision: 1
+status: published
+title: "Testing async code"
+summary: "Awaiting results, asserting rejections and controlling time in tests."
+objectives:
+  - "Write tests that wait for async results, check rejections and use fake timers."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.assertions, javascript.async_await, javascript.error_handling, javascript.test_seams]
+prerequisites: [testing-structure, js-promise-chains]
+
+sections:
+  - id: main
+    title: "Testing async code"
+    blocks:
+      - kind: prose
+        text: |-
+          An async test must wait for the work it checks. Make the test function `async` and `await` the call; if you forget, the test finishes before the promise settles and passes even when the code is broken. Check failures directly: `await expect(chargeCard(expiredCard)).rejects.toThrow("Card expired")` fails the test unless the promise rejects with that message.
+
+          Code that waits, such as a debounce, a retry delay or a polling interval, should not make tests wait in real time. Fake timers (`vi.useFakeTimers()` in Vitest, `jest.useFakeTimers()` in Jest) replace `setTimeout`, and `vi.advanceTimersByTime(300)` runs everything due in the next 300 ms instantly. Restore real timers after each test so others are unaffected.
+
+reinforcement:
+  - testing-async-forgot-004
+  - testing-async-rejects-005
+  - testing-async-timers-006
+
+related:
+  interview: [testing]

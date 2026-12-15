@@ -69,10 +69,10 @@ for (const mode of ['learn', 'knowledge']) {
 test('projects catalog uses the shared two-column catalog with project rows', async ({ page }) => {
   await page.route('**/auth/me', route => route.fulfill({ status: 401, body: '{}' }))
   await page.route('**/modes/projects', route => route.fulfill({ json: { data: { title: 'Projects', items: [
-    { id: 'js-project-tip-calculator', title: 'Tip Calculator', summary: 'Tip.', buildSummary: 'A live tip calculator with a split receipt.', challengeId: 'tip-1', topic: 'dom.manipulation', kind: 'application', difficulty: 'easy', technologies: ['html', 'css', 'javascript', 'modules'], milestoneCount: 4, milestoneChallengeIds: ['tip-1', 'tip-2', 'tip-3', 'tip-4'] },
-    { id: 'js-project-click-counter', title: 'Click Counter', summary: 'Counter.', buildSummary: 'A counter with steps and limits.', challengeId: 'click-1', topic: 'dom.manipulation', kind: 'application', difficulty: 'easy', technologies: ['html', 'javascript'], milestoneCount: 2, milestoneChallengeIds: ['click-1', 'click-2'] },
-    { id: 'js-project-form-builder', title: 'Form Builder', summary: 'Form.', buildSummary: 'A schema-driven signup form.', challengeId: 'form-1', topic: 'dom.manipulation', kind: 'application', difficulty: 'medium', technologies: ['html', 'javascript', 'json'], milestoneCount: 1, milestoneChallengeIds: ['form-1'] },
-    { id: 'js-project-crud-app', title: 'CRUD Application', summary: 'CRUD.', buildSummary: 'A reading list with REST routes.', challengeId: 'crud-1', topic: 'engineering.http', kind: 'application', difficulty: 'hard', virtualApi: true, technologies: ['html', 'javascript', 'fetch'], milestoneCount: 2, milestoneChallengeIds: ['crud-1', 'crud-2'] },
+    { id: 'js-project-tip-calculator', projectTrack: 'frontend', title: 'Tip Calculator', summary: 'Tip.', buildSummary: 'A live tip calculator with a split receipt.', challengeId: 'tip-1', topic: 'dom.manipulation', kind: 'application', difficulty: 'easy', technologies: ['html', 'css', 'javascript', 'modules'], milestoneCount: 4, milestoneChallengeIds: ['tip-1', 'tip-2', 'tip-3', 'tip-4'] },
+    { id: 'js-project-click-counter', projectTrack: 'frontend', title: 'Click Counter', summary: 'Counter.', buildSummary: 'A counter with steps and limits.', challengeId: 'click-1', topic: 'dom.manipulation', kind: 'application', difficulty: 'easy', technologies: ['html', 'javascript'], milestoneCount: 2, milestoneChallengeIds: ['click-1', 'click-2'] },
+    { id: 'js-project-form-builder', projectTrack: 'frontend', title: 'Form Builder', summary: 'Form.', buildSummary: 'A schema-driven signup form.', challengeId: 'form-1', topic: 'dom.manipulation', kind: 'application', difficulty: 'medium', technologies: ['html', 'javascript', 'json'], milestoneCount: 1, milestoneChallengeIds: ['form-1'] },
+    { id: 'js-project-crud-app', projectTrack: 'backend', title: 'CRUD Application', summary: 'CRUD.', buildSummary: 'A reading list with REST routes.', challengeId: 'crud-1', topic: 'engineering.http', kind: 'application', difficulty: 'hard', virtualApi: true, technologies: ['html', 'javascript', 'fetch'], milestoneCount: 2, milestoneChallengeIds: ['crud-1', 'crud-2'] },
   ] } } }))
   await page.addInitScript(() => {
     localStorage.setItem('code-trainer:completion:v1:tip-1', JSON.stringify({ completedAt: '2026-12-11T12:00:00Z' }))
@@ -80,11 +80,12 @@ test('projects catalog uses the shared two-column catalog with project rows', as
   })
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto('/projects')
-  await expect(page).toHaveURL(/topic=dom\.manipulation/)
+  // Projects group by track; the first populated track opens by default.
+  await expect(page).toHaveURL(/track=frontend/)
 
   const rows = page.locator('.catalog-item-link')
   await expect(rows).toHaveCount(3)
-  await expect(page.locator('.catalog-column-title')).toHaveText(['Categories', 'Projects'])
+  await expect(page.locator('.catalog-column-title')).toHaveText(['Tracks', 'Projects'])
   await expect(page.locator('.catalog-section-link.is-active')).toHaveCount(1)
   const topic = (await page.locator('.catalog-section-link').first().boundingBox())!
   const activity = (await rows.first().boundingBox())!
@@ -112,7 +113,7 @@ test('projects catalog uses the shared two-column catalog with project rows', as
   await expect(coverage).toContainText('1 of 4')
   await page.screenshot({ path: 'test-results/catalog-projects-desktop.png', fullPage: true })
 
-  await page.locator('.catalog-section-link', { hasText: /HTTP|Http|http/ }).click()
+  await page.locator('.catalog-section-link', { hasText: /Backend/ }).click()
   await expect(rows).toHaveCount(1)
   await expect(rows.first()).toContainText('Hard · 2 milestones · client + simulated server · fetch')
 
@@ -120,7 +121,7 @@ test('projects catalog uses the shared two-column catalog with project rows', as
     await page.setViewportSize({ width, height: 844 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   }
-  await expect(page.getByRole('combobox', { name: 'Categories' })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Tracks' })).toBeVisible()
   await page.screenshot({ path: 'test-results/catalog-projects-mobile.png', fullPage: true })
 })
 

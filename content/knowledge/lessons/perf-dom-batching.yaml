@@ -1,0 +1,29 @@
+id: perf-dom-batching
+revision: 1
+status: published
+title: "Batching DOM reads and writes"
+summary: "Avoiding forced layout by grouping measurements before changes."
+objectives:
+  - "Order DOM reads and writes to avoid forced synchronous layout."
+difficulty: intermediate
+technologies: ["JavaScript", "Browser"]
+skills: [javascript.batch_updates]
+prerequisites: [dom-creating-elements, perf-measure-first]
+
+sections:
+  - id: main
+    title: "Batching DOM reads and writes"
+    blocks:
+      - kind: prose
+        text: |-
+          After you change styles or content, the browser must recalculate layout before it can tell you an element's size or position. If you read `offsetHeight` or `getBoundingClientRect()` right after a write, it has to do that layout immediately. In a loop that alternates writes and reads, it does a full layout on every iteration, which is called layout thrashing and can turn a quick update into hundreds of milliseconds.
+
+          Group the work: read every measurement first, then make every change. Build new elements off-page and insert them in one operation. For visual updates tied to animation or scrolling, schedule writes with `requestAnimationFrame` so they happen once per frame, just before the browser paints.
+
+reinforcement:
+  - perf-dom-thrash-025
+  - perf-dom-group-026
+  - perf-dom-raf-027
+
+related:
+  interview: [complexity]

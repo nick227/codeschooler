@@ -1,0 +1,846 @@
+id: async-requests-review
+revision: 1
+category: javascript.async
+title: "Async Requests in Practice Review"
+description: "Fetching, cancellation, request state, retries, stale responses, debouncing, throttling, concurrency limits and polling."
+mode: practice
+purpose: knowledge
+questions:
+  - id: req-fetch-404-001
+    revision: 1
+    type: predict-output
+    prompt: "The server answers 404. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        // Stands in for the network: the server replies 404
+        const fetch = async () =>
+          new Response("Not found", { status: 404 })
+
+        async function loadUser() {
+          try {
+            const response = await fetch("/api/users/7")
+            console.log("resolved", response.ok)
+          } catch {
+            console.log("rejected")
+          }
+        }
+        loadUser()
+    skills: [javascript.fetch_api, javascript.http_status]
+    options:
+      - {id: rejected, label: "rejected"}
+      - {id: notok, label: "resolved false"}
+      - {id: ok, label: "resolved true"}
+    answer:
+      correctOptionIds: [notok]
+      explanation: >-
+        fetch resolves whenever the server sends a response, including 404 and 500. The status is reported
+        through response.ok and response.status, so your code has to check them.
+      feedback:
+        notok: "Right. A 404 is still a response, so fetch resolves and `ok` is false."
+        rejected: "fetch does not reject for HTTP error statuses, only when no response arrives."
+        ok: "`ok` is true only for statuses 200 to 299."
+  - id: req-fetch-network-002
+    revision: 1
+    type: multiple-choice
+    prompt: "When does the promise returned by `fetch` reject?"
+    skills: [javascript.fetch_api, javascript.error_handling]
+    options:
+      - {id: status500, label: "When the server responds with a 500 status"}
+      - {id: notok, label: "Whenever `response.ok` is false"}
+      - {id: network, label: "When no response arrives, such as when offline"}
+    answer:
+      correctOptionIds: [network]
+      explanation: >-
+        fetch rejects, usually with a TypeError, when the request cannot complete: offline, DNS failure,
+        a blocked CORS request, or an abort. An HTTP error status is a completed request, so it resolves.
+      feedback:
+        network: "Right. Network errors reject; HTTP errors resolve with `ok: false`."
+        status500: "A 500 is a response from the server, so fetch resolves."
+        notok: "That is the case your own code must turn into an error: fetch resolves for it."
+  - id: req-fetch-check-003
+    revision: 1
+    type: predict-output
+    prompt: "A cart helper checks the response before parsing. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const fetch = async () =>
+          new Response('{"error":"expired"}', { status: 401 })
+
+        async function getJson(url) {
+          const response = await fetch(url)
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`)
+          }
+          return response.json()
+        }
+        getJson("/api/cart")
+          .then((data) => console.log("data", data))
+          .catch((error) => console.log(error.message))
+    skills: [javascript.fetch_api, javascript.http_status, javascript.error_handling]
+    options:
+      - {id: http, label: "HTTP 401"}
+      - {id: data, label: "data { error: 'expired' }"}
+      - {id: undef, label: "data undefined"}
+    answer:
+      correctOptionIds: [http]
+      explanation: >-
+        The status check turns the 401 into a rejection, so callers handle it in catch alongside network
+        errors instead of treating an error body as data.
+      feedback:
+        http: "Right. The helper throws for any status outside 200 to 299."
+        data: "Without the `ok` check this is what you would get: an error body treated as data."
+        undef: "The function throws before it reaches `response.json()`."
+  - id: req-fetch-json-004
+    revision: 1
+    type: multiple-choice
+    prompt: "A proxy returns an HTML maintenance page with status 200, and the code calls `await response.json()`. What happens?"
+    skills: [javascript.fetch_api, javascript.error_handling]
+    options:
+      - {id: html, label: "It returns the HTML as a string"}
+      - {id: syntax, label: "It rejects with a SyntaxError"}
+      - {id: nullish, label: "It returns `null` because the body is not JSON"}
+    answer:
+      correctOptionIds: [syntax]
+      explanation: >-
+        json() parses the body and rejects when it is not valid JSON. Treat parsing as another way a
+        request can fail, inside the same try...catch.
+      feedback:
+        syntax: "Right. An unparseable body makes `json()` reject, even with status 200."
+        html: "That is what `response.text()` returns. `json()` must parse the body."
+        nullish: "json() never substitutes `null`; invalid JSON is an error."
+  - id: req-abort-names-005
+    revision: 1
+    type: predict-output
+    prompt: "One request is cancelled by the user and another hits its time limit. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const controller = new AbortController()
+        controller.abort()
+
+        const timed = AbortSignal.timeout(10)
+        setTimeout(() => {
+          console.log(controller.signal.reason.name)
+          console.log(timed.reason.name)
+        }, 40)
+    skills: [javascript.fetch_api, javascript.async_composition]
+    options:
+      - {id: both, label: "AbortError, then AbortError"}
+      - {id: names, label: "AbortError, then TimeoutError"}
+      - {id: timeout, label: "TimeoutError, then TimeoutError"}
+    answer:
+      correctOptionIds: [names]
+      explanation: >-
+        abort() gives the signal an AbortError reason, and AbortSignal.timeout gives a TimeoutError. A
+        fetch using either signal rejects with that reason, so code can tell cancellation from timeout.
+      feedback:
+        names: "Right. The error name tells you whether a person cancelled or the clock ran out."
+        both: "AbortSignal.timeout uses its own reason, TimeoutError."
+        timeout: "A plain abort() call produces an AbortError."
+  - id: req-cancel-vs-timeout-006
+    revision: 1
+    type: multiple-choice
+    prompt: "In a search box, how should the code treat an AbortError caused by the user typing a new query, compared with a TimeoutError?"
+    skills: [javascript.error_handling, javascript.failure_design]
+    options:
+      - {id: both, label: "Show an error message for both"}
+      - {id: retry, label: "Retry both automatically"}
+      - {id: right, label: "Ignore the AbortError; report the TimeoutError"}
+    answer:
+      correctOptionIds: [right]
+      explanation: >-
+        The AbortError means your own code cancelled a request nobody needs; it is not a failure. A timeout
+        means the user is still waiting and the service did not answer, so tell them and let them try again.
+      feedback:
+        right: "Right. Cancellation is expected; a timeout is a real failure."
+        both: "Showing an error for a cancellation the code itself requested only confuses the user."
+        retry: "Retrying a cancelled request brings back the result the user no longer wants."
+  - id: req-race-cancel-007
+    revision: 1
+    type: true-false
+    prompt: "`Promise.race([fetch(url), timeout(5000)])` stops the request when the timeout wins."
+    skills: [javascript.promises, javascript.fetch_api]
+    answer:
+      value: false
+      explanation: >-
+        race only stops waiting. The request keeps running and downloading. To stop it, pass a signal:
+        `fetch(url, { signal: AbortSignal.timeout(5000) })`.
+      feedback:
+        "false": "Right. Only an abort signal stops the request itself."
+        "true": "race settles early, but the fetch carries on in the background. Use an abort signal."
+  - id: req-abort-combine-008
+    revision: 1
+    type: multiple-choice
+    prompt: "Which call gives a request a 5-second limit and also lets the user cancel it?"
+    skills: [javascript.fetch_api, javascript.async_composition]
+    options:
+      - {id: option, label: "`fetch(url, { timeout: 5000, signal: controller.signal })`"}
+      - {id: any, label: "`fetch(url, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]) })`"}
+      - {id: race, label: "`Promise.race([fetch(url, { signal: controller.signal }), wait(5000)])`"}
+    answer:
+      correctOptionIds: [any]
+      explanation: >-
+        AbortSignal.any combines signals: the request aborts when the user cancels or the timer fires,
+        whichever happens first. fetch has no timeout option, and race does not stop the request.
+      feedback:
+        any: "Right. One combined signal covers both reasons to stop."
+        option: "fetch ignores unknown options such as `timeout`; nothing would ever time out."
+        race: "The user can cancel, but the five seconds only stop the waiting, not the request."
+  - id: req-state-finally-009
+    revision: 1
+    type: predict-output
+    prompt: "A save fails while offline. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const state = { loading: false, error: null }
+        async function save(request) {
+          state.loading = true
+          try {
+            await request()
+          } catch (error) {
+            state.error = error.message
+          } finally {
+            state.loading = false
+          }
+        }
+        save(() => Promise.reject(new Error("Offline")))
+          .then(() => console.log(state))
+    skills: [javascript.error_handling, javascript.state_management]
+    options:
+      - {id: stuck, label: "{ loading: true, error: 'Offline' }"}
+      - {id: right, label: "{ loading: false, error: 'Offline' }"}
+      - {id: lost, label: "{ loading: false, error: null }"}
+    answer:
+      correctOptionIds: [right]
+      explanation: >-
+        catch records the error, and finally runs whether the request succeeded or failed, so the
+        spinner always stops.
+      feedback:
+        right: "Right. `finally` clears the loading flag on both paths."
+        stuck: "That is what happens without `finally`; here it runs after the catch."
+        lost: "The catch block stored the message before `finally` ran."
+  - id: req-state-spinner-010
+    revision: 1
+    type: multiple-choice
+    prompt: "What happens to the spinner when `getOrders()` rejects?"
+    code:
+      language: javascript
+      source: |-
+        async function showOrders() {
+          setLoading(true)
+          try {
+            const orders = await getOrders()
+            setLoading(false)
+            render(orders)
+          } catch (error) {
+            showError(error)
+          }
+        }
+    skills: [javascript.error_handling, javascript.state_management]
+    options:
+      - {id: forever, label: "It spins forever, because `setLoading(false)` is skipped"}
+      - {id: stops, label: "It stops, because the `try` block finished"}
+      - {id: hidden, label: "It is hidden automatically by `showError`"}
+    answer:
+      correctOptionIds: [forever]
+      explanation: >-
+        The rejection jumps from the await straight to catch, skipping the next line. Move
+        `setLoading(false)` into a finally block.
+      feedback:
+        forever: "Right. Everything after the failed await is skipped, including the line that stops the spinner."
+        stops: "The try block did not finish: it stopped at the await that threw."
+        hidden: "Nothing here connects showing an error to hiding the spinner."
+  - id: req-state-double-011
+    revision: 1
+    type: multiple-choice
+    prompt: "Customers on slow connections click Place order twice and are charged twice. What is the best fix in the interface?"
+    skills: [javascript.state_management, javascript.dom_events]
+    options:
+      - {id: debounce, label: "Debounce the click handler by 300 ms"}
+      - {id: retry, label: "Retry the request whenever the first click fails"}
+      - {id: disable, label: "Disable the button until the request settles"}
+    answer:
+      correctOptionIds: [disable]
+      explanation: >-
+        While the order is in flight, a second click should do nothing. Re-enable the button when the
+        request settles. The server should also deduplicate orders, because the interface cannot catch
+        every case.
+      feedback:
+        disable: "Right. One request at a time, enforced by the request's own state."
+        debounce: "A 300 ms debounce does not help when the request itself takes three seconds."
+        retry: "Retrying makes duplicate charges more likely, not less."
+  - id: req-state-status-012
+    revision: 1
+    type: multiple-choice
+    prompt: "Why track a request with one `status` value (\"idle\", \"loading\", \"success\" or \"error\") instead of separate `isLoading` and `hasError` booleans?"
+    skills: [javascript.state_management]
+    options:
+      - {id: faster, label: "It makes the request finish faster"}
+      - {id: impossible, label: "It rules out impossible combinations"}
+      - {id: catch, label: "It removes the need for try...catch"}
+    answer:
+      correctOptionIds: [impossible]
+      explanation: >-
+        Two booleans allow four combinations, including loading and failed at once. One status value can
+        only be in one state, so the interface always knows exactly what to show.
+      feedback:
+        impossible: "Right. A single status cannot be loading and failed at the same time."
+        faster: "How you store state has no effect on network time."
+        catch: "You still catch errors; the status records the outcome."
+  - id: req-retry-which-013
+    revision: 1
+    type: multiple-choice
+    prompt: "Which failure is worth retrying automatically?"
+    skills: [javascript.failure_design, javascript.http_status]
+    options:
+      - {id: unavailable, label: "503 Service Unavailable"}
+      - {id: bad, label: "400 Bad Request with a validation message"}
+      - {id: auth, label: "401 Unauthorized"}
+    answer:
+      correctOptionIds: [unavailable]
+      explanation: >-
+        A 503 is usually temporary, so a later attempt may succeed. A 400 or 401 will fail the same way
+        until something changes: the input, or the user signing in again.
+      feedback:
+        unavailable: "Right. Temporary failures are the ones worth retrying."
+        bad: "The same request will be rejected again. Show the validation message instead."
+        auth: "Retrying cannot fix missing credentials; ask the user to sign in."
+  - id: req-retry-backoff-014
+    revision: 1
+    type: predict-output
+    prompt: "A client computes its retry delays with capped exponential backoff. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const delayFor = (attempt) =>
+          Math.min(200 * 2 ** attempt, 2000)
+        console.log([0, 1, 2, 3, 4].map(delayFor))
+    skills: [javascript.failure_design, javascript.arithmetic]
+    options:
+      - {id: linear, label: "[ 200, 400, 600, 800, 1000 ]"}
+      - {id: uncapped, label: "[ 200, 400, 800, 1600, 3200 ]"}
+      - {id: capped, label: "[ 200, 400, 800, 1600, 2000 ]"}
+    answer:
+      correctOptionIds: [capped]
+      explanation: >-
+        Each delay doubles, giving a struggling server more room, and the cap stops waits from growing
+        without limit. Real clients also add random jitter so retries do not arrive in sync.
+      feedback:
+        capped: "Right. Doubling, then held at the 2000 ms cap."
+        linear: "That adds 200 each time. `2 ** attempt` doubles."
+        uncapped: "The last value would be 3200, but `Math.min` caps it at 2000."
+  - id: req-retry-attempts-015
+    revision: 1
+    type: predict-output
+    prompt: "An autosave endpoint fails twice before recovering. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        let calls = 0
+        const flaky = async () => {
+          calls++
+          if (calls < 3) throw new Error("503")
+          return "saved"
+        }
+        async function retry(fn, attempts) {
+          for (let i = 1; ; i++) {
+            try {
+              return await fn()
+            } catch (error) {
+              if (i === attempts) throw error
+            }
+          }
+        }
+        retry(flaky, 2)
+          .then((value) => console.log(value, calls))
+          .catch((error) => {
+            console.log("gave up:", error.message, calls)
+          })
+    skills: [javascript.failure_design, javascript.loops, javascript.error_handling]
+    options:
+      - {id: gaveup, label: "gave up: 503 2"}
+      - {id: saved, label: "saved 3"}
+      - {id: gaveup3, label: "gave up: 503 3"}
+    answer:
+      correctOptionIds: [gaveup]
+      explanation: >-
+        attempts counts every try, including the first. Two attempts both fail, so the second error is
+        rethrown; a third attempt would have succeeded. Delays are left out here for brevity.
+      feedback:
+        gaveup: "Right. Two attempts in total, both failed, so the last error is thrown."
+        saved: "That needs `retry(flaky, 3)`. The limit counts the first try too."
+        gaveup3: "The loop stops after the second attempt, so `flaky` ran twice."
+  - id: req-retry-post-016
+    revision: 1
+    type: multiple-choice
+    prompt: "A payment request times out. Why is retrying it automatically risky, and what makes it safe?"
+    skills: [javascript.failure_design, javascript.http_methods]
+    options:
+      - {id: never, label: "POST requests can never be retried, so ask the customer to pay again"}
+      - {id: key, label: "The first attempt may have succeeded; an idempotency key lets the server charge once"}
+      - {id: safe, label: "It is not risky: a timeout means the server never received the request"}
+    answer:
+      correctOptionIds: [key]
+      explanation: >-
+        A timeout only says no answer arrived in time. The charge may have gone through. Sending the same
+        unique key with each attempt lets the server recognise the repeat and return the original result.
+      feedback:
+        key: "Right. With a repeat-safe key, a retry cannot charge twice."
+        never: "They can be retried safely once the server can recognise repeats."
+        safe: "The request may have arrived and succeeded; only the reply was lost or late."
+  - id: req-stale-order-017
+    revision: 1
+    type: predict-output
+    prompt: "An autocomplete sends a request on every keystroke. The first response is slow. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        let shown = ""
+        const search = (query, ms) => new Promise((resolve) =>
+          setTimeout(() => resolve(`results for ${query}`), ms))
+
+        async function onInput(query, ms) {
+          shown = await search(query, ms)
+        }
+        onInput("ca", 40)
+        onInput("cat", 10)
+        setTimeout(() => console.log(shown), 80)
+    skills: [javascript.async_await, javascript.async_composition]
+    options:
+      - {id: stale, label: "results for ca"}
+      - {id: fresh, label: "results for cat"}
+      - {id: empty, label: "an empty line"}
+    answer:
+      correctOptionIds: [stale]
+      explanation: >-
+        Responses can arrive in any order. "cat" answers first, then the slower "ca" response overwrites
+        it, so the box shows results for a query the user has already changed.
+      feedback:
+        stale: "Right. The last response to arrive wins, and it belongs to the older query."
+        fresh: "It was shown briefly, until the slow \"ca\" response arrived and replaced it."
+        empty: "Both requests finish within 80 ms."
+  - id: req-stale-token-018
+    revision: 1
+    type: predict-output
+    prompt: "The handler now ignores responses for anything but the latest query. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        let shown = ""
+        let latest = 0
+        const search = (query, ms) => new Promise((resolve) =>
+          setTimeout(() => resolve(`results for ${query}`), ms))
+
+        async function onInput(query, ms) {
+          const id = ++latest
+          const results = await search(query, ms)
+          if (id === latest) shown = results
+        }
+        onInput("ca", 40)
+        onInput("cat", 10)
+        setTimeout(() => console.log(shown), 80)
+    skills: [javascript.async_await, javascript.async_composition, javascript.closures]
+    options:
+      - {id: stale, label: "results for ca"}
+      - {id: empty, label: "an empty line"}
+      - {id: fresh, label: "results for cat"}
+    answer:
+      correctOptionIds: [fresh]
+      explanation: >-
+        Each call remembers its own id. When the slow "ca" response arrives, latest is already 2, so it
+        is discarded.
+      feedback:
+        fresh: "Right. Only the response for the newest query is allowed to update the screen."
+        stale: "The \"ca\" response arrives with id 1 while latest is 2, so it is ignored."
+        empty: "The \"cat\" response matches latest, so it is shown."
+  - id: req-stale-abort-019
+    revision: 1
+    type: multiple-choice
+    prompt: "Besides ignoring stale results, what should an autocomplete do with the previous request when the user types again?"
+    skills: [javascript.fetch_api, javascript.async_composition]
+    options:
+      - {id: await, label: "Await it before sending the new request"}
+      - {id: abort, label: "Abort it, so the browser stops a download nobody will see"}
+      - {id: retry, label: "Retry it in case its results arrive late"}
+    answer:
+      correctOptionIds: [abort]
+      explanation: >-
+        Keep the AbortController of the request in flight and call abort() before starting the next one.
+        That saves bandwidth and server work. Ignore the resulting AbortError.
+      feedback:
+        abort: "Right. Cancel what is no longer needed, then start the new request."
+        await: "Waiting for an unwanted response only delays the one the user asked for."
+        retry: "The old query is obsolete; there is nothing worth retrying."
+  - id: req-stale-cleanup-020
+    revision: 1
+    type: multiple-choice
+    prompt: "A user leaves an order page before its request finishes, and the late response then updates a view that is gone. What is the fix?"
+    skills: [javascript.fetch_api, javascript.state_management]
+    options:
+      - {id: timeout, label: "Give the request a longer timeout"}
+      - {id: all, label: "Load the page's data with `Promise.all`"}
+      - {id: cleanup, label: "Abort the request when the view closes"}
+    answer:
+      correctOptionIds: [cleanup]
+      explanation: >-
+        Tie each request to the lifetime of the view that started it: abort it in the view's cleanup (in
+        React, an effect's cleanup function) and ignore the AbortError.
+      feedback:
+        cleanup: "Right. When the view goes away, its requests should too."
+        timeout: "A longer timeout makes the late update more likely, not less."
+        all: "Promise.all changes how requests are combined, not when they are stopped."
+  - id: req-debounce-calls-021
+    revision: 1
+    type: predict-output
+    prompt: "A search box debounces its handler, and three keystrokes arrive together. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        function debounce(fn, ms) {
+          let timer
+          return (...args) => {
+            clearTimeout(timer)
+            timer = setTimeout(() => fn(...args), ms)
+          }
+        }
+        const search = debounce((query) => {
+          console.log("search", query)
+        }, 30)
+        search("j")
+        search("ja")
+        search("jav")
+    skills: [javascript.closures, javascript.dom_events]
+    options:
+      - {id: all, label: "search j, search ja, search jav"}
+      - {id: first, label: "search j"}
+      - {id: last, label: "search jav"}
+    answer:
+      correctOptionIds: [last]
+      explanation: >-
+        Each call cancels the pending timer and starts a new one, so only the call followed by a
+        30 ms pause runs, with the latest arguments.
+      feedback:
+        last: "Right. Debouncing waits for a pause, then runs once with the latest value."
+        all: "Each new call clears the previous call's timer."
+        first: "The first call's timer is cleared by the second call."
+  - id: req-debounce-fit-022
+    revision: 1
+    type: multiple-choice
+    prompt: "Which feature is the best fit for debouncing?"
+    skills: [javascript.dom_events]
+    options:
+      - {id: autosave, label: "Autosaving a draft once the user stops typing"}
+      - {id: progress, label: "Updating a reading-progress bar while the page scrolls"}
+      - {id: position, label: "Reporting a map's position every 200 ms while it is dragged"}
+    answer:
+      correctOptionIds: [autosave]
+      explanation: >-
+        Debouncing waits until activity stops, which suits work that only matters for the final value.
+        Progress bars and live positions need regular updates during activity, which is throttling.
+      feedback:
+        autosave: "Right. Only the text after the pause needs saving."
+        progress: "A debounced bar would freeze until scrolling stopped. That calls for throttling."
+        position: "Regular updates during the drag are throttling, not debouncing."
+  - id: req-debounce-bug-023
+    revision: 1
+    type: multiple-choice
+    prompt: "Every keystroke still triggers a save. Why?"
+    code:
+      language: javascript
+      source: |-
+        editor.addEventListener("input", (event) => {
+          debounce(saveDraft, 500)(event.target.value)
+        })
+    skills: [javascript.closures, javascript.dom_events]
+    options:
+      - {id: short, label: "500 ms is too short to group keystrokes"}
+      - {id: new, label: "A new debounced function, with its own timer, is created on every event"}
+      - {id: value, label: "`event.target.value` is read before the timer fires"}
+    answer:
+      correctOptionIds: [new]
+      explanation: >-
+        The timer lives in the closure of one debounced function. Creating a new one per event means no
+        call ever cancels another. Create it once: `const save = debounce(saveDraft, 500)`.
+      feedback:
+        new: "Right. Each event gets a fresh timer, so nothing is ever cancelled."
+        short: "Any delay fails here, because each call has its own separate timer."
+        value: "Reading the value early is fine; the problem is the fresh timer per event."
+  - id: req-debounce-continuous-024
+    revision: 1
+    type: true-false
+    prompt: "With a 300 ms debounce, someone who types without pausing for 5 seconds triggers the search about 16 times."
+    skills: [javascript.dom_events]
+    answer:
+      value: false
+      explanation: >-
+        Every keystroke restarts the wait, so the search runs once, 300 ms after typing stops. Running at
+        regular intervals during activity is what throttling does.
+      feedback:
+        "false": "Right. A debounce runs once, after the activity stops."
+        "true": "That describes throttling. A debounce keeps resetting while typing continues."
+  - id: req-throttle-calls-025
+    revision: 1
+    type: predict-output
+    prompt: "Scroll events are throttled to once every 100 ms using each event's timestamp. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        function throttle(fn, ms) {
+          let last = -Infinity
+          return (event) => {
+            if (event.timeStamp - last < ms) return
+            last = event.timeStamp
+            fn(event)
+          }
+        }
+        const onScroll = throttle((event) => {
+          console.log(event.timeStamp)
+        }, 100)
+        for (const t of [0, 40, 90, 120, 180, 250]) {
+          onScroll({ timeStamp: t })
+        }
+    skills: [javascript.closures, javascript.dom_events]
+    options:
+      - {id: right, label: "0, 120, 250"}
+      - {id: debounce, label: "250"}
+      - {id: grid, label: "0, 120, 180, 250"}
+    answer:
+      correctOptionIds: [right]
+      explanation: >-
+        An event runs only if at least 100 ms have passed since the last one that ran: 0 runs, 120 is
+        120 ms later, 180 is only 60 ms after 120, and 250 is 130 ms after it.
+      feedback:
+        right: "Right. Throttling lets through at most one event per 100 ms window."
+        debounce: "That is debouncing: only the last event. A throttle also runs during the activity."
+        grid: "180 is only 60 ms after 120, so it is dropped."
+  - id: req-throttle-compare-026
+    revision: 1
+    type: multiple-choice
+    prompt: "A user types steadily for 2 seconds. With a 500 ms delay, how often does each technique run the handler?"
+    skills: [javascript.dom_events]
+    options:
+      - {id: swapped, label: "Debounce about 4 times during typing; throttle once afterwards"}
+      - {id: right, label: "Throttle about 4 times during typing; debounce once afterwards"}
+      - {id: same, label: "Both about 4 times, at 500 ms intervals"}
+    answer:
+      correctOptionIds: [right]
+      explanation: >-
+        A throttle runs at most once per 500 ms while events keep coming. A debounce waits for 500 ms of
+        quiet, which only happens after the typing ends.
+      feedback:
+        right: "Right. Throttle spaces runs out; debounce waits for a pause."
+        swapped: "That reverses them: debouncing waits for the activity to stop."
+        same: "A debounce keeps restarting its wait while typing continues."
+  - id: req-throttle-fit-027
+    revision: 1
+    type: multiple-choice
+    prompt: "Which job is the best fit for throttling?"
+    skills: [javascript.dom_events]
+    options:
+      - {id: username, label: "Checking whether a username is taken once the user pauses"}
+      - {id: submit, label: "Sending a contact form when its button is clicked"}
+      - {id: scroll, label: "Checking whether to load more results while the page scrolls"}
+    answer:
+      correctOptionIds: [scroll]
+      explanation: >-
+        Infinite scrolling needs regular checks during scrolling, but not on every one of the dozens of
+        events per second. A username check needs only the final value, which is debouncing.
+      feedback:
+        scroll: "Right. Regular checks while the activity continues are what throttling provides."
+        username: "Waiting for a pause is debouncing."
+        submit: "A single deliberate click needs neither; disable the button while it sends."
+  - id: req-throttle-trailing-028
+    revision: 1
+    type: true-false
+    prompt: "A throttle that only runs on the leading edge can miss the final event, such as the last scroll position, so many throttles also run once at the end."
+    skills: [javascript.dom_events]
+    answer:
+      value: true
+      explanation: >-
+        If the last event lands inside a window, a leading-edge throttle drops it and the screen shows a
+        stale position. A trailing call delivers the final state once the window closes.
+      feedback:
+        "true": "Right. A trailing call makes sure the final state is handled."
+        "false": "This one is true. Events dropped at the end of activity are never handled without a trailing call."
+  - id: req-limit-problem-029
+    revision: 1
+    type: multiple-choice
+    prompt: "An admin tool runs `await Promise.all(files.map(upload))` on 500 files. What is the likely problem?"
+    skills: [javascript.promises, javascript.async_composition]
+    options:
+      - {id: max, label: "Promise.all accepts at most 100 promises"}
+      - {id: flood, label: "All 500 uploads start at once and swamp the server"}
+      - {id: serial, label: "The uploads run one at a time and take too long"}
+    answer:
+      correctOptionIds: [flood]
+      explanation: >-
+        map starts every upload immediately. Browsers queue connections, but the server sees a burst that
+        can hit its rate limit, and memory use spikes. Run a few at a time instead.
+      feedback:
+        flood: "Right. Starting everything at once is fine for 3 requests, not 500."
+        max: "Promise.all has no such limit. The problem is starting 500 operations together."
+        serial: "map starts them all together; nothing here runs them one at a time."
+  - id: req-limit-peak-030
+    revision: 1
+    type: predict-output
+    prompt: "Uploads go through a pool that runs two at a time. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        let active = 0
+        let peak = 0
+        const upload = async (file) => {
+          active++
+          peak = Math.max(peak, active)
+          await new Promise((r) => setTimeout(r, 10))
+          active--
+          return file.toUpperCase()
+        }
+        async function mapLimit(items, limit, fn) {
+          const results = []
+          let next = 0
+          async function worker() {
+            while (next < items.length) {
+              const i = next++
+              results[i] = await fn(items[i])
+            }
+          }
+          const workers = Array.from({ length: limit }, worker)
+          await Promise.all(workers)
+          return results
+        }
+        mapLimit(["a", "b", "c", "d", "e"], 2, upload)
+          .then((results) => console.log(results, peak))
+    skills: [javascript.async_composition, javascript.closures]
+    options:
+      - {id: five, label: "[ 'A', 'B', 'C', 'D', 'E' ] 5"}
+      - {id: two, label: "[ 'A', 'B', 'C', 'D', 'E' ] 2"}
+      - {id: shuffled, label: "[ 'A', 'C', 'E', 'B', 'D' ] 2"}
+    answer:
+      correctOptionIds: [two]
+      explanation: >-
+        Two workers each take the next unclaimed item until none are left, so at most two uploads run at
+        once. Results are stored by index, so they keep the input order.
+      feedback:
+        two: "Right. Never more than two in flight, and results in input order."
+        five: "Only two workers exist, so no more than two uploads overlap."
+        shuffled: "Each result is written to `results[i]`, its input position."
+  - id: req-limit-order-031
+    revision: 1
+    type: true-false
+    prompt: "When requests run through a concurrency limit, the results can still be returned in input order."
+    skills: [javascript.async_composition]
+    answer:
+      value: true
+      explanation: >-
+        Requests finish in any order, but storing each result at its item's index rebuilds the input
+        order, just as Promise.all does.
+      feedback:
+        "true": "Right. Store results by index and the order is preserved."
+        "false": "This one is true. Writing each result to its input position keeps the order."
+  - id: req-limit-choose-032
+    revision: 1
+    type: multiple-choice
+    prompt: "The server allows 5 concurrent uploads. Which approach finishes 500 files fastest within that limit?"
+    skills: [javascript.async_composition, javascript.work_reduction]
+    options:
+      - {id: chunks, label: "Batches of 5 with `Promise.all`, each batch after the last"}
+      - {id: serial, label: "A `for...of` loop that awaits each upload"}
+      - {id: pool, label: "A pool of 5 workers that each take the next file"}
+    answer:
+      correctOptionIds: [pool]
+      explanation: >-
+        Batches respect the limit but wait for the slowest upload in each batch, leaving slots idle. A
+        pool starts the next file as soon as any slot frees up.
+      feedback:
+        pool: "Right. All five slots stay busy until the files run out."
+        chunks: "It works, but each batch waits for its slowest upload while the other slots sit idle."
+        serial: "One at a time wastes four of the five allowed slots."
+  - id: req-poll-interval-033
+    revision: 1
+    type: multiple-choice
+    prompt: "A status endpoint sometimes takes 3 seconds to answer. Why is `setInterval(checkStatus, 1000)` a poor way to poll it?"
+    skills: [javascript.async_composition]
+    options:
+      - {id: async, label: "setInterval cannot call async functions"}
+      - {id: overlap, label: "It starts a request every second even if the last one is unfinished"}
+      - {id: error, label: "It stops silently after the first failed request"}
+    answer:
+      correctOptionIds: [overlap]
+      explanation: >-
+        setInterval does not wait for promises, so slow responses pile up and can arrive out of order.
+        Schedule the next check with setTimeout after the current one finishes.
+      feedback:
+        overlap: "Right. Polling should wait for each response before scheduling the next."
+        async: "It can call them; it just does not wait for their promises."
+        error: "It keeps firing regardless of failures, which is part of the problem."
+  - id: req-poll-backoff-034
+    revision: 1
+    type: predict-output
+    prompt: "A poller doubles its delay after each failure, up to 30 seconds, and resets after a success. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const delays = []
+        let delay = 1000
+        function nextDelay(ok) {
+          delay = ok ? 1000 : Math.min(delay * 2, 30000)
+          delays.push(delay)
+        }
+        for (const ok of [false, false, false, true]) {
+          nextDelay(ok)
+        }
+        console.log(delays)
+    skills: [javascript.failure_design, javascript.conditionals]
+    options:
+      - {id: right, label: "[ 2000, 4000, 8000, 1000 ]"}
+      - {id: noreset, label: "[ 2000, 4000, 8000, 16000 ]"}
+      - {id: fixed, label: "[ 1000, 1000, 1000, 1000 ]"}
+    answer:
+      correctOptionIds: [right]
+      explanation: >-
+        Three failures double the delay each time, easing pressure on a struggling service. The success
+        returns to the normal one-second rate.
+      feedback:
+        right: "Right. Back off while failing, return to normal once it recovers."
+        noreset: "The fourth result is a success, which resets the delay to 1000."
+        fixed: "Each failure doubles the delay."
+  - id: req-poll-hidden-035
+    revision: 1
+    type: multiple-choice
+    prompt: "A dashboard polls for new notifications every 30 seconds. What should it do while the browser tab is hidden?"
+    skills: [javascript.dom_events, javascript.work_reduction]
+    options:
+      - {id: faster, label: "Poll faster, so it is up to date when the user returns"}
+      - {id: same, label: "Keep polling exactly as before"}
+      - {id: pause, label: "Pause, then check at once when the tab is visible again"}
+    answer:
+      correctOptionIds: [pause]
+      explanation: >-
+        Nobody sees a hidden tab, so polling it wastes requests and battery. Listen for visibilitychange,
+        stop the timer while hidden, and check immediately on return.
+      feedback:
+        pause: "Right. Poll only while someone can see the results."
+        faster: "That spends the most requests when they are least useful."
+        same: "It keeps loading data nobody is looking at."
+  - id: req-poll-push-036
+    revision: 1
+    type: multiple-choice
+    prompt: "When is polling a reasonable choice over a push connection such as WebSockets or server-sent events?"
+    skills: [javascript.event_driven, javascript.async_composition]
+    options:
+      - {id: chat, label: "For a chat app where messages must appear instantly"}
+      - {id: report, label: "For checking whether a report export has finished"}
+      - {id: never, label: "Never: polling is always the wrong design"}
+    answer:
+      correctOptionIds: [report]
+      explanation: >-
+        Polling is simple and works with any HTTP endpoint, which suits occasional checks where a few
+        seconds of delay is fine. Push connections suit frequent, latency-sensitive updates.
+      feedback:
+        report: "Right. Occasional status checks are where polling's simplicity wins."
+        chat: "Instant, frequent updates are what push connections are built for."
+        never: "Polling is a sound choice for infrequent updates and simple servers."

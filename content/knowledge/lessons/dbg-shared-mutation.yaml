@@ -1,0 +1,29 @@
+id: dbg-shared-mutation
+revision: 1
+status: published
+title: "Bugs from shared references"
+summary: "When changing one object unexpectedly changes another, and how to find who changed it."
+objectives:
+  - "Trace unexpected changes back to a shared object reference."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.debugging, javascript.objects, javascript.array_methods]
+prerequisites: [js-references-and-copies, dbg-debugger-and-breakpoints]
+
+sections:
+  - id: main
+    title: "Bugs from shared references"
+    blocks:
+      - kind: prose
+        text: |-
+          Objects and arrays are passed by reference, so two variables can point to the same object. A helper that sorts or edits its argument changes the caller's data too; a "copy" made with `const draft = order` is the same order; a default settings object exported from a module is shared by every importer. The symptom is a value that changes when nothing obvious touched it, such as a product list reordering after an unrelated sort.
+
+          To find the culprit, make the object immutable while debugging: `Object.freeze(settings)` turns silent mutations into errors in strict mode, with a stack trace pointing at the line that tried to change it. A conditional breakpoint or a DOM breakpoint can also pause on the change. Fix it by copying before changing, or by using non-mutating methods such as `toSorted`.
+
+reinforcement:
+  - dbg-mut-alias-004
+  - dbg-mut-freeze-005
+  - dbg-mut-sort-006
+
+related:
+  interview: [errors-debugging]

@@ -1,0 +1,29 @@
+id: perf-request-waterfalls
+revision: 1
+status: published
+title: "Request waterfalls"
+summary: "When each download waits for the previous one, and how to start them sooner."
+objectives:
+  - "Identify chains of dependent requests during page load and shorten them."
+difficulty: intermediate
+technologies: ["JavaScript", "Browser"]
+skills: [javascript.web_performance, javascript.async_composition]
+prerequisites: [js-sequential-and-concurrent, perf-web-vitals]
+
+sections:
+  - id: main
+    title: "Request waterfalls"
+    blocks:
+      - kind: prose
+        text: |-
+          A waterfall happens when each request can only start after the previous one finishes: the HTML loads, then the JavaScript bundle, which then requests the user, whose response triggers a request for their projects, which finally requests thumbnails. Five round trips of 200 ms each on a mobile network add a full second before anything useful appears. The Network panel shows this as a staircase of bars.
+
+          Shorten the chain. Start independent requests together instead of nesting them. Let the server return related data in one response, or render the first view on the server. Use `<link rel="preload">` for critical resources the browser would otherwise discover late, such as a font referenced from CSS. Fetch data at the route level rather than inside deeply nested components, which can only start once their parents have rendered.
+
+reinforcement:
+  - perf-wf-spot-022
+  - perf-wf-fix-023
+  - perf-wf-preload-024
+
+related:
+  interview: [complexity]

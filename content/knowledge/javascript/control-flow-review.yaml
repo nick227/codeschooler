@@ -1,0 +1,642 @@
+id: control-flow-review
+revision: 1
+category: javascript.control_flow
+title: "Control Flow Review"
+description: "Loops, branching, early returns, errors and recursion."
+mode: practice
+purpose: knowledge
+questions:
+  - id: cf-while-months-001
+    revision: 1
+    type: predict-output
+    prompt: "A savings goal grows by 10% a month. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        let balance = 100
+        let months = 0
+        while (balance < 150) {
+          balance = balance * 1.1
+          months++
+        }
+        console.log(months)
+    skills: [javascript.loops]
+    options:
+      - {id: "four", label: "4"}
+      - {id: "five", label: "5"}
+      - {id: "six", label: "6"}
+    answer:
+      correctOptionIds: ["five"]
+      explanation: "The loop runs while the balance is under 150: 110, 121, 133.1, 146.41, then 161.05, which ends it after five passes."
+      feedback:
+        "four": "After 4 months the balance is about 146.41, still below 150, so the loop runs again."
+        "five": "Right. The balance passes 150 during the fifth month, at about 161.05."
+        "six": "The condition is checked before each pass; once the balance is 161.05 the loop stops."
+  - id: cf-while-continue-002
+    revision: 1
+    type: multiple-choice
+    prompt: "This loop renders visible items but freezes the page when it reaches a hidden one. Why?"
+    code:
+      language: javascript
+      source: |-
+        let i = 0
+        while (i < items.length) {
+          if (items[i].hidden) continue
+          render(items[i])
+          i++
+        }
+    skills: [javascript.loops]
+    options:
+      - {id: "skip", label: "`continue` skips `i++`, so the same item repeats forever"}
+      - {id: "length", label: "`items.length` changes during the loop"}
+      - {id: "render", label: "`render` is called with a hidden item"}
+    answer:
+      correctOptionIds: ["skip"]
+      explanation: "After continue, the loop goes straight back to the condition without running i++. The index never moves past the hidden item, so the condition stays true forever."
+      feedback:
+        "skip": "Right. Move the increment before the `continue`, or use a `for` loop."
+        "length": "Nothing in the loop changes the array."
+        "render": "Hidden items never reach `render`; the loop is stuck before that."
+  - id: cf-while-zero-003
+    revision: 1
+    type: true-false
+    prompt: "A `while` loop always runs its body at least once."
+    skills: [javascript.loops]
+    answer:
+      value: false
+      explanation: "The condition is checked before every pass, including the first. If it is false from the start, the body never runs."
+      feedback:
+        "true": "This one is false. A false condition at the start means zero passes."
+        "false": "Right. The condition is checked first."
+  - id: cf-nested-count-004
+    revision: 1
+    type: predict-output
+    prompt: "A shop builds every size and colour combination. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const sizes = ["S", "M"]
+        const colors = ["red", "blue", "green"]
+        let count = 0
+        for (const size of sizes) {
+          for (const color of colors) count++
+        }
+        console.log(count)
+    skills: [javascript.loops]
+    options:
+      - {id: "five", label: "5"}
+      - {id: "six", label: "6"}
+      - {id: "three", label: "3"}
+    answer:
+      correctOptionIds: ["six"]
+      explanation: "The inner loop runs completely for each pass of the outer loop, so the count is 2 \u00d7 3."
+      feedback:
+        "five": "Adding the lengths gives 5; nested loops multiply them."
+        "six": "Right. The inner loop runs 3 times for each of the 2 sizes."
+        "three": "The inner loop runs again for every size, not just once."
+  - id: cf-nested-break-005
+    revision: 1
+    type: predict-output
+    prompt: "Packing stops at the first out-of-stock item in each order. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const orders = [["pen", "OUT", "ink"], ["cup"]]
+        for (const items of orders) {
+          for (const item of items) {
+            if (item === "OUT") break
+            console.log(item)
+          }
+        }
+    skills: [javascript.loops]
+    options:
+      - {id: "pen", label: "pen"}
+      - {id: "pencup", label: "pen, then cup"}
+      - {id: "all", label: "pen, then ink, then cup"}
+    answer:
+      correctOptionIds: ["pencup"]
+      explanation: "break exits only the loop it is directly inside. The first order stops at OUT, and the outer loop moves on to the second order."
+      feedback:
+        "pen": "`break` leaves only the inner loop; the outer loop continues with the next order."
+        "pencup": "Right. The break ends the first order early, then the second order is packed."
+        "all": "`break` does stop the inner loop, so ink is never reached."
+  - id: cf-nested-cost-006
+    revision: 1
+    type: multiple-choice
+    prompt: "A report matches 20,000 payments to 20,000 invoices with a loop inside a loop and takes minutes. What is the usual fix?"
+    skills: [javascript.loops, javascript.maps]
+    options:
+      - {id: "map", label: "Build a `Map` of invoices by ID once, then look each payment up"}
+      - {id: "break", label: "Add `break` after the first match in the inner loop"}
+      - {id: "reverse", label: "Loop over the invoices in reverse order instead"}
+    answer:
+      correctOptionIds: ["map"]
+      explanation: "Nested loops over two large lists cost about 400 million comparisons here. A Map lookup replaces the inner loop with a single step per payment."
+      feedback:
+        "map": "Right. One pass to build the map, one pass to match: about 40,000 steps."
+        "break": "That helps a little, but the work still grows with payments \u00d7 invoices."
+        "reverse": "The direction does not change how many comparisons are made."
+  - id: cf-obo-lte-007
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const names = ["Ada", "Grace"]
+        for (let i = 0; i <= names.length; i++) {
+          console.log(names[i])
+        }
+    skills: [javascript.loops, javascript.arrays]
+    options:
+      - {id: "two", label: "Ada, then Grace"}
+      - {id: "three", label: "Ada, then Grace, then undefined"}
+      - {id: "error", label: "A RangeError"}
+    answer:
+      correctOptionIds: ["three"]
+      explanation: "With two names, valid indexes are 0 and 1. The condition i <= 2 runs a third pass, and names[2] is undefined."
+      feedback:
+        "two": "The condition `<=` allows one more pass, with `i` equal to 2."
+        "three": "Right. Index 2 does not exist, so the third pass reads `undefined`."
+        "error": "Reading past the end of an array returns `undefined`; it does not throw."
+  - id: cf-obo-range-008
+    revision: 1
+    type: predict-output
+    prompt: "A pager prints page links from 1 to the total. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const totalPages = 3
+        const links = []
+        for (let page = 1; page < totalPages; page++) {
+          links.push(page)
+        }
+        console.log(links)
+    skills: [javascript.loops]
+    options:
+      - {id: "two", label: "[ 1, 2 ]"}
+      - {id: "three", label: "[ 1, 2, 3 ]"}
+      - {id: "zero", label: "[ 0, 1, 2 ]"}
+    answer:
+      correctOptionIds: ["two"]
+      explanation: "For a range that includes both ends, the condition must be page <= totalPages. With <, the last page is dropped."
+      feedback:
+        "two": "Right. `page < 3` stops before 3, so the last page link is missing."
+        "three": "That needs `page <= totalPages`; with `<`, page 3 is excluded."
+        "zero": "The loop starts at 1, not 0."
+  - id: cf-obo-empty-009
+    revision: 1
+    type: true-false
+    prompt: "Testing a loop with an empty array, a single item and the last item is a quick way to find off-by-one errors."
+    skills: [javascript.loops]
+    answer:
+      value: true
+      explanation: "Boundary mistakes show up at the edges: an extra or missing pass is obvious with zero or one item, and the last item is where <= versus < matters."
+      feedback:
+        "true": "Right. Edges expose boundary bugs."
+        "false": "This one is true. Edge cases are where these bugs appear."
+  - id: cf-mut-splice-010
+    revision: 1
+    type: predict-output
+    prompt: "Expired coupons are removed in place. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const coupons = ["OLD1", "OLD2", "SAVE10"]
+        for (let i = 0; i < coupons.length; i++) {
+          if (coupons[i].startsWith("OLD")) {
+            coupons.splice(i, 1)
+          }
+        }
+        console.log(coupons)
+    skills: [javascript.loops, javascript.arrays]
+    options:
+      - {id: "ok", label: "[ 'SAVE10' ]"}
+      - {id: "skip", label: "[ 'OLD2', 'SAVE10' ]"}
+      - {id: "none", label: "[ 'OLD1', 'OLD2', 'SAVE10' ]"}
+    answer:
+      correctOptionIds: ["skip"]
+      explanation: "After splice removes index 0, OLD2 moves into index 0. The loop then increments i to 1 and checks SAVE10, so OLD2 is never examined."
+      feedback:
+        "ok": "That would be correct, but the second expired coupon is skipped."
+        "skip": "Right. Removing OLD1 shifts OLD2 into index 0, and the loop moves on to index 1."
+        "none": "splice does remove items; the first expired coupon is gone."
+  - id: cf-mut-fix-011
+    revision: 1
+    type: multiple-choice
+    prompt: "What is the clearest way to remove expired coupons from a list?"
+    skills: [javascript.loops, javascript.array_methods]
+    options:
+      - {id: "filter", label: "`coupons = coupons.filter((c) => !c.expired)`"}
+      - {id: "splice", label: "Keep the forward loop and call `splice` with a larger count"}
+      - {id: "delete", label: "`delete coupons[i]` inside the loop"}
+    answer:
+      correctOptionIds: ["filter"]
+      explanation: "filter visits every item once and returns a new array of the ones to keep, so no index shifting can cause items to be missed."
+      feedback:
+        "filter": "Right. It builds a new array and cannot skip items."
+        "splice": "Changing the count removes more items, not the right ones."
+        "delete": "`delete` leaves an empty hole in the array; its length does not change."
+  - id: cf-mut-backward-012
+    revision: 1
+    type: true-false
+    prompt: "Looping from the last index down to 0 lets you remove items in place without skipping any."
+    skills: [javascript.loops]
+    answer:
+      value: true
+      explanation: "Removing an item only shifts the items after it, which a backward loop has already visited, so every remaining item is still checked."
+      feedback:
+        "true": "Right. Backward loops are safe for in-place removal."
+        "false": "This one is true. A backward loop only shifts items it has already seen."
+  - id: cf-search-max-013
+    revision: 1
+    type: predict-output
+    prompt: "A weather widget finds the largest change in temperature. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const changes = [-4, -1, -7]
+        let largest = 0
+        for (const c of changes) {
+          if (c > largest) largest = c
+        }
+        console.log(largest)
+    skills: [javascript.loops, javascript.comparisons]
+    options:
+      - {id: "zero", label: "0"}
+      - {id: "minus1", label: "-1"}
+      - {id: "minus7", label: "-7"}
+    answer:
+      correctOptionIds: ["zero"]
+      explanation: "The starting value 0 is larger than every change, so it is never replaced and the result is a value not in the list. Start from -Infinity or changes[0]."
+      feedback:
+        "zero": "Right. No change is above 0, so the starting value is never replaced."
+        "minus1": "That would be correct with `let largest = -Infinity` or the first item."
+        "minus7": "The loop looks for the largest value, and -7 is the smallest."
+  - id: cf-search-first-014
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const orders = [
+          { id: 1, status: "paid" },
+          { id: 2, status: "failed" },
+          { id: 3, status: "failed" },
+        ]
+        let firstFailed = null
+        for (const order of orders) {
+          if (order.status === "failed") {
+            firstFailed = order.id
+            break
+          }
+        }
+        console.log(firstFailed)
+    skills: [javascript.loops]
+    options:
+      - {id: "two", label: "2"}
+      - {id: "three", label: "3"}
+      - {id: "null", label: "null"}
+    answer:
+      correctOptionIds: ["two"]
+      explanation: "break stops the loop as soon as the first failed order is recorded. Without it, the last match would win."
+      feedback:
+        "two": "Right. The loop stops at the first failed order."
+        "three": "Without `break`, later matches would overwrite the result; with it, the loop stops at 2."
+        "null": "Order 2 matches, so the variable is updated before the loop ends."
+  - id: cf-search-flag-015
+    revision: 1
+    type: multiple-choice
+    prompt: "A form checks whether any of its fields are empty. Which starting value is right for `hasEmpty`?"
+    skills: [javascript.loops, javascript.conditionals]
+    options:
+      - {id: "false", label: "`let hasEmpty = false`, set to true on an empty field"}
+      - {id: "true", label: "`let hasEmpty = true`, set to false on a filled field"}
+      - {id: "null", label: "`let hasEmpty = null`, set to the empty field's name"}
+    answer:
+      correctOptionIds: ["false"]
+      explanation: "An \"any\" check starts false and flips to true on the first match. It can stop at that point, which is exactly what some() does."
+      feedback:
+        "false": "Right. Nothing is empty until a field proves otherwise."
+        "true": "One filled field would then hide an empty one elsewhere."
+        "null": "A boolean question needs a boolean answer; `null` mixes meanings."
+  - id: cf-switch-fall-016
+    revision: 1
+    type: predict-output
+    prompt: "An order status message is built with a switch. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const status = "paid"
+        let message = ""
+        switch (status) {
+          case "paid":
+            message += "Payment received. "
+          case "shipped":
+            message += "On its way."
+            break
+          default:
+            message = "Unknown"
+        }
+        console.log(message)
+    skills: [javascript.conditionals]
+    options:
+      - {id: "paid", label: "Payment received."}
+      - {id: "both", label: "Payment received. On its way."}
+      - {id: "unknown", label: "Unknown"}
+    answer:
+      correctOptionIds: ["both"]
+      explanation: "The paid case has no break, so execution falls through and also runs the shipped case. Its break then stops before the default case."
+      feedback:
+        "paid": "Without a `break`, the \"paid\" case continues into the next one."
+        "both": "Right. The missing `break` falls through into the \"shipped\" case."
+        "unknown": "The \"paid\" case matches, and the `break` in \"shipped\" stops before default."
+  - id: cf-switch-strict-017
+    revision: 1
+    type: predict-output
+    prompt: "A quantity selector passes its value as a string. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const qty = "1"
+        switch (qty) {
+          case 1:
+            console.log("one item")
+            break
+          default:
+            console.log("several items")
+        }
+    skills: [javascript.conditionals, javascript.comparisons]
+    options:
+      - {id: "one", label: "one item"}
+      - {id: "several", label: "several items"}
+      - {id: "error", label: "TypeError"}
+    answer:
+      correctOptionIds: ["several"]
+      explanation: "switch compares with strict equality, so \"1\" does not match case 1. Convert input first with Number(qty)."
+      feedback:
+        "one": "switch uses ===, and the string \"1\" is not the number 1."
+        "several": "Right. No case matches strictly, so default runs."
+        "error": "Comparing different types is allowed; it simply does not match."
+  - id: cf-switch-lookup-018
+    revision: 1
+    type: multiple-choice
+    prompt: "A switch with 12 cases only returns a label for each order status. What is the simpler alternative?"
+    skills: [javascript.conditionals, javascript.objects]
+    options:
+      - {id: "obj", label: "An object mapping each status to its label"}
+      - {id: "ifs", label: "A chain of 12 `if...else` statements"}
+      - {id: "loop", label: "A loop over an array of all the statuses"}
+    answer:
+      correctOptionIds: ["obj"]
+      explanation: "When each case only maps a value to a value, a lookup object holds the same information as data, and adding a status is one line."
+      feedback:
+        "obj": "Right. `labels[status] ?? \"Unknown\"` replaces the whole switch."
+        "ifs": "That is longer than the switch, not simpler."
+        "loop": "A loop searches; an object looks the label up directly."
+  - id: cf-cond-nullish-019
+    revision: 1
+    type: predict-output
+    prompt: "A volume setting defaults to 50 when none is saved. The user saved 0. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const saved = { volume: 0 }
+        const a = saved.volume || 50
+        const b = saved.volume ?? 50
+        console.log(a, b)
+    skills: [javascript.conditionals, javascript.defensive_coding]
+    options:
+      - {id: "ab", label: "50 0"}
+      - {id: "zz", label: "0 0"}
+      - {id: "ff", label: "50 50"}
+    answer:
+      correctOptionIds: ["ab"]
+      explanation: "For a setting where 0 is a valid choice, ?? keeps the saved value while || overwrites it with the default."
+      feedback:
+        "ab": "Right. `||` replaces any falsy value; `??` only replaces null and undefined."
+        "zz": "`||` treats 0 as falsy, so `a` falls back to 50."
+        "ff": "`??` keeps 0 because it is neither null nor undefined."
+  - id: cf-cond-chain-020
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const order = { customer: null }
+        const city = order.customer?.address?.city ?? "No address"
+        console.log(city)
+    skills: [javascript.conditionals]
+    options:
+      - {id: "na", label: "No address"}
+      - {id: "und", label: "undefined"}
+      - {id: "err", label: "TypeError: Cannot read properties of null (reading 'address')"}
+    answer:
+      correctOptionIds: ["na"]
+      explanation: "Optional chaining returns undefined as soon as it meets null or undefined, instead of throwing, and ?? turns that into a readable fallback."
+      feedback:
+        "na": "Right. `?.` stops at null and returns undefined, and `??` supplies the fallback."
+        "und": "`??` replaces the undefined with the fallback text."
+        "err": "`?.` checks for null before reading `address`, so nothing throws."
+  - id: cf-cond-ternary-021
+    revision: 1
+    type: predict-output
+    prompt: "A cart badge chooses its wording. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const count = 1
+        console.log(`${count} ${count === 1 ? "item" : "items"}`)
+    skills: [javascript.conditionals]
+    options:
+      - {id: "one", label: "1 item"}
+      - {id: "many", label: "1 items"}
+      - {id: "bool", label: "1 true"}
+    answer:
+      correctOptionIds: ["one"]
+      explanation: "condition ? a : b evaluates to a when the condition is true and b otherwise, which makes it useful inside template strings."
+      feedback:
+        "one": "Right. The condition is true, so the first value is used."
+        "many": "The ternary picks \"item\" when the condition is true."
+        "bool": "A ternary returns one of its two values, not the condition itself."
+  - id: cf-guard-refactor-022
+    revision: 1
+    type: multiple-choice
+    prompt: "Which version of `checkout` is easiest to read?"
+    skills: [javascript.conditionals, javascript.functions]
+    options:
+      - {id: "nested", label: "Nest each check inside the previous `if`, with the payment logic in the innermost block"}
+      - {id: "guards", label: "Return early for an empty cart, then for a missing address, then process the payment"}
+      - {id: "flags", label: "Set an `ok` flag in each check, then test it before processing"}
+    answer:
+      correctOptionIds: ["guards"]
+      explanation: "Guard clauses keep each check next to its result and leave the main path unindented, so a reader sees the normal flow at a glance."
+      feedback:
+        "nested": "That pushes the main logic deep inside and separates each error from its check."
+        "guards": "Right. Each special case is handled once, and the main logic stays at the top level."
+        "flags": "Flags add state to track and still hide which check failed."
+  - id: cf-guard-flow-023
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        function shippingCost(order) {
+          if (!order.items.length) return 0
+          if (order.total >= 50) return 0
+          return 4.99
+        }
+        console.log(shippingCost({ items: ["mug"], total: 60 }))
+    skills: [javascript.functions]
+    options:
+      - {id: "zero", label: "0"}
+      - {id: "fee", label: "4.99"}
+      - {id: "und", label: "undefined"}
+    answer:
+      correctOptionIds: ["zero"]
+      explanation: "A return ends the function immediately. The first guard does not apply, the second does, so the last line never runs."
+      feedback:
+        "zero": "Right. The cart is not empty, but the second guard returns free shipping."
+        "fee": "The total of 60 meets the free-shipping guard, which returns before this line."
+        "und": "Every path through the function returns a number."
+  - id: cf-guard-errors-024
+    revision: 1
+    type: true-false
+    prompt: "Early returns are only appropriate for error cases."
+    skills: [javascript.functions]
+    answer:
+      value: false
+      explanation: "Any case that can be answered immediately is a good guard, such as returning a cached value or free shipping above a threshold."
+      feedback:
+        "true": "This one is false. Guards also handle shortcuts such as cached results."
+        "false": "Right. Guards handle any case decided early."
+  - id: cf-try-order-025
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        function save() {
+          try {
+            console.log("saving")
+            throw new Error("disk full")
+            console.log("saved")
+          } catch (error) {
+            console.log(error.message)
+          } finally {
+            console.log("done")
+          }
+        }
+        save()
+    skills: [javascript.error_handling]
+    options:
+      - {id: "right", label: "saving, then disk full, then done"}
+      - {id: "all", label: "saving, then saved, then disk full, then done"}
+      - {id: "nofin", label: "saving, then disk full"}
+    answer:
+      correctOptionIds: ["right"]
+      explanation: "throw stops the try block at once. catch handles the error, and finally runs last whether or not anything was thrown."
+      feedback:
+        "right": "Right. The throw skips the rest of try; catch and then finally run."
+        "all": "Code after the throw in the try block never runs."
+        "nofin": "`finally` runs after `catch` as well."
+  - id: cf-try-return-026
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        function load() {
+          try {
+            return "data"
+          } finally {
+            console.log("cleanup")
+          }
+        }
+        console.log(load())
+    skills: [javascript.error_handling]
+    options:
+      - {id: "both", label: "cleanup, then data"}
+      - {id: "data", label: "data"}
+      - {id: "rev", label: "data, then cleanup"}
+    answer:
+      correctOptionIds: ["both"]
+      explanation: "A return inside try is held while finally runs, then the value is returned. That guarantees cleanup on every path."
+      feedback:
+        "both": "Right. finally runs before the function actually returns its value."
+        "data": "`finally` runs even when `try` returns."
+        "rev": "The cleanup runs inside `load`, before the caller logs the result."
+  - id: cf-try-swallow-027
+    revision: 1
+    type: true-false
+    prompt: "Wrapping code in `try { ... } catch {}` with an empty catch is a safe default."
+    skills: [javascript.error_handling]
+    answer:
+      value: false
+      explanation: "An empty catch hides the error completely, so a real bug fails silently and is much harder to find. Catch only what you can handle."
+      feedback:
+        "true": "This one is false. Silent catches hide bugs."
+        "false": "Right. Handle the error or let it propagate."
+  - id: cf-rec-count-028
+    revision: 1
+    type: predict-output
+    prompt: "A comment thread counts every reply at every level. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        function countAll(comments) {
+          let total = 0
+          for (const c of comments) {
+            total += 1 + countAll(c.replies)
+          }
+          return total
+        }
+        const thread = [
+          { replies: [{ replies: [] }, { replies: [] }] },
+          { replies: [] },
+        ]
+        console.log(countAll(thread))
+    skills: [javascript.algorithms_recursion, javascript.functions]
+    options:
+      - {id: "four", label: "4"}
+      - {id: "two", label: "2"}
+      - {id: "three", label: "3"}
+    answer:
+      correctOptionIds: ["four"]
+      explanation: "Each call counts its own comments and adds the count from their replies. An empty replies array returns 0, which is the base case."
+      feedback:
+        "four": "Right. Two top-level comments plus two replies."
+        "two": "That counts only the top level; the recursive call adds the replies."
+        "three": "Both replies under the first comment are counted."
+  - id: cf-rec-base-029
+    revision: 1
+    type: multiple-choice
+    prompt: "A recursive function crashes with \"Maximum call stack size exceeded\". What is the most likely cause?"
+    skills: [javascript.algorithms_recursion]
+    options:
+      - {id: "base", label: "It has no base case, or its input never gets smaller"}
+      - {id: "big", label: "The data contains more than 100 items"}
+      - {id: "async", label: "It is missing an `await`"}
+    answer:
+      correctOptionIds: ["base"]
+      explanation: "Each call adds a frame to the call stack. Without a stopping condition that is always reached, the frames pile up until JavaScript gives up."
+      feedback:
+        "base": "Right. The calls never stop, so the call stack fills up."
+        "big": "Breadth does not matter; each level adds only one call at a time."
+        "async": "This error comes from unbounded nesting of calls, not from promises."
+  - id: cf-rec-flat-030
+    revision: 1
+    type: true-false
+    prompt: "Recursion is a better choice than a loop for summing a flat array of prices."
+    skills: [javascript.algorithms_recursion, javascript.loops]
+    answer:
+      value: false
+      explanation: "A flat list has no nesting, so a loop or reduce is simpler and cannot overflow the stack. Recursion fits tree-shaped data."
+      feedback:
+        "true": "This one is false. Use recursion for nested data."
+        "false": "Right. Loops suit flat lists."

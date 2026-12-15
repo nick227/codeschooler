@@ -48,7 +48,7 @@ test('visitor reaches the variables editor without signing in', async ({ page })
   await expect(page.getByRole('button', { name: /^submit$/i })).toBeVisible()
 })
 
-test('mobile opens with the goal and offers a dedicated coding surface', async ({ browser }) => {
+test('mobile shows the goal and the coding surface on one screen', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
   const page = await context.newPage()
   await mockCreateScoreRoutes(page)
@@ -56,8 +56,8 @@ test('mobile opens with the goal and offers a dedicated coding surface', async (
   await page.goto('/learn/javascript-fundamentals/getting-started/js-create-variable-004')
   const goal = page.getByRole('complementary', { name: 'Activity guide' })
   await expect(goal).toBeVisible()
-  await expect(page.getByRole('textbox', { name: 'JavaScript code editor' })).not.toBeVisible()
-  await page.getByRole('tab', { name: 'Code', exact: true }).click()
+  // One scrolling surface on mobile: the goal and the editor are both on the page, no separate Code tab.
+  await expect(page.getByRole('tab', { name: 'Code', exact: true })).toHaveCount(0)
   await expect(page.getByRole('textbox', { name: 'JavaScript code editor' })).toBeVisible()
   await expect(page.locator('.coding-row')).toBeVisible()
   await page.getByRole('button', { name: /^submit$/i }).scrollIntoViewIfNeeded()

@@ -1,0 +1,29 @@
+id: backend-webhooks
+revision: 1
+status: published
+title: "Receiving webhooks"
+summary: "Verifying signatures, responding quickly and handling duplicate deliveries."
+objectives:
+  - "Build a webhook endpoint that verifies, acknowledges quickly and processes idempotently."
+difficulty: intermediate
+technologies: ["Node.js"]
+skills: [javascript.node_backend, javascript.web_security, javascript.event_driven]
+prerequisites: [backend-validating-requests, arch-queues-and-events]
+
+sections:
+  - id: main
+    title: "Receiving webhooks"
+    blocks:
+      - kind: prose
+        text: |-
+          A webhook is an HTTP request that another service sends to you when something happens: Stripe reports a payment, GitHub reports a push. Your endpoint is public, so anyone could call it with fake events. Verify each request's signature with the provider's shared secret, using the raw request body exactly as received, and reject anything that fails.
+
+          Providers expect a quick `2xx` and retry if they do not get one, so acknowledge fast and do slow work in a background job. Because of retries, the same event can arrive more than once, and occasionally out of order. Record processed event IDs and skip repeats, so a duplicate `payment_succeeded` does not ship an order twice. Log every event so you can replay or investigate later.
+
+reinforcement:
+  - be-hook-verify-016
+  - be-hook-dup-017
+  - be-hook-slow-018
+
+related:
+  interview: [http-apis]

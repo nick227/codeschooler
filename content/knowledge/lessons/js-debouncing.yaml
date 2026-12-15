@@ -1,0 +1,53 @@
+id: js-debouncing
+revision: 1
+status: published
+title: "Debouncing"
+summary: "Waiting for a pause before acting: autocomplete, validation and autosave."
+objectives:
+  - "Debounce handlers correctly and recognise work that only needs the final value."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.closures, javascript.dom_events]
+prerequisites: [js-closures-in-practice, js-stale-responses]
+
+sections:
+  - id: debouncing
+    title: "Debouncing"
+    blocks:
+      - kind: prose
+        text: |-
+          A debounced function waits until calls stop for a set time, then runs once with the latest arguments. Each call cancels the pending timer and starts a new one, so typing "javascript" into a search box sends one request, 300 ms after the last keystroke, instead of ten. It suits work where only the final value matters: autocomplete, checking whether a username is taken, and autosaving a draft.
+
+          The timer lives in the debounced function's closure, so create it once and reuse it: `const save = debounce(saveDraft, 500)`. Calling `debounce(...)` inside an event handler creates a fresh timer per event, and nothing is ever cancelled. Remember that a debounce does nothing while activity continues; someone typing non-stop sees no results until they pause. For autosave, also save immediately when the page is about to close, so the last edit is not lost in the pending timer.
+      - kind: example
+        title: "Autosave after the typing stops"
+        code:
+          language: javascript
+          source: |-
+            function debounce(fn, ms) {
+              let timer
+              return (...args) => {
+                clearTimeout(timer)
+                timer = setTimeout(() => fn(...args), ms)
+              }
+            }
+            const autosave = debounce((text) => {
+              console.log("saved:", text)
+            }, 30)
+            // Keystrokes 10 ms apart, then a pause
+            autosave("H")
+            setTimeout(() => autosave("Hi"), 10)
+            setTimeout(() => autosave("Hi!"), 20)
+        output: "saved: Hi!"
+        walkthrough: >-
+          Each keystroke restarts the 30 ms wait. Only the last one is followed by a pause, so one save
+          runs, with the full text.
+
+reinforcement:
+  - req-debounce-calls-021
+  - req-debounce-fit-022
+  - req-debounce-bug-023
+  - req-debounce-continuous-024
+
+related:
+  interview: [async, dom]

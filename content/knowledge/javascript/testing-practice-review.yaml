@@ -1,0 +1,186 @@
+id: testing-practice-review
+revision: 1
+category: engineering.testing
+title: "Testing in Practice Review"
+description: "Structuring tests, async tests, test levels and deciding what to test."
+mode: practice
+purpose: knowledge
+questions:
+  - id: testing-struct-name-001
+    revision: 1
+    type: multiple-choice
+    prompt: "Which test name is most useful when it fails in CI?"
+    skills: [javascript.assertions]
+    options:
+      - {id: "vague", label: "`\"cart test 3: totals and coupon paths\"`"}
+      - {id: "behaviour", label: "`\"applies a 10% coupon to the subtotal before tax\"`"}
+      - {id: "impl", label: "`\"calls calculateDiscount with the cart\"`"}
+    answer:
+      correctOptionIds: ["behaviour"]
+      explanation: "A test name is the first thing you read when it fails. Naming the expected behaviour tells you what broke without opening the code."
+      feedback:
+        "vague": "It says nothing about what broke."
+        "behaviour": "Right. A failure report with this name explains what stopped working."
+        "impl": "It describes implementation, not the behaviour users depend on."
+  - id: testing-struct-impl-002
+    revision: 1
+    type: multiple-choice
+    prompt: "A test asserts that a private `roundCents` helper was called exactly twice during checkout. What is the problem?"
+    skills: [javascript.assertions, javascript.mocks]
+    options:
+      - {id: "brittle", label: "It breaks on harmless refactors while missing real bugs"}
+      - {id: "slow", label: "Counting calls makes the test slow"}
+      - {id: "none", label: "Nothing; more detail is always better"}
+    answer:
+      correctOptionIds: ["brittle"]
+      explanation: "Tests tied to internals fail whenever the implementation changes, even when behaviour is correct, and pass when behaviour is wrong in ways they do not check."
+      feedback:
+        "brittle": "Right. Assert the checkout total instead."
+        "slow": "Counting calls is cheap; the problem is what it checks."
+        "none": "Detail about internals makes tests fail for the wrong reasons."
+  - id: testing-struct-order-003
+    revision: 1
+    type: true-false
+    prompt: "Tests that rely on data created by an earlier test are fine as long as the test runner keeps a fixed order."
+    skills: [javascript.assertions]
+    answer:
+      value: false
+      explanation: "Order-dependent tests fail when run alone, in parallel or in a different order, and one failure cascades into many. Each test should arrange its own data."
+      feedback:
+        "true": "This one is false. Each test should set up what it needs."
+        "false": "Right. Independent tests can run alone, in any order."
+  - id: testing-async-forgot-004
+    revision: 1
+    type: multiple-choice
+    prompt: "This test passes even though `saveDraft` rejects. Why?"
+    code:
+      language: javascript
+      source: |-
+        test("saves the draft", () => {
+          expect(saveDraft({ text: "hi" })).resolves.toEqual({ ok: true })
+        })
+    skills: [javascript.assertions, javascript.async_await]
+    options:
+      - {id: "await", label: "The assertion is not awaited, so the test ends first"}
+      - {id: "async", label: "Tests cannot check promises"}
+      - {id: "mock", label: "saveDraft needs to be mocked first"}
+    answer:
+      correctOptionIds: ["await"]
+      explanation: "Without await, the test function returns before the promise settles, so the runner sees no failure. Awaiting the expectation makes the test wait for the outcome."
+      feedback:
+        "await": "Right. Await the assertion: `await expect(saveDraft(...)).resolves...`."
+        "async": "They can, but only if the test waits for them."
+        "mock": "Mocking is unrelated; the test simply stops waiting too early."
+  - id: testing-async-rejects-005
+    revision: 1
+    type: multiple-choice
+    prompt: "How do you assert that `chargeCard(expiredCard)` rejects with \"Card expired\"?"
+    skills: [javascript.assertions, javascript.error_handling]
+    options:
+      - {id: "try", label: "Call it inside `try...catch` without `await` and assert in `catch`"}
+      - {id: "rejects", label: "`await expect(chargeCard(expiredCard)).rejects.toThrow(\"Card expired\")`"}
+      - {id: "throws", label: "`expect(() => chargeCard(expiredCard)).toThrow(\"Card expired\")`"}
+    answer:
+      correctOptionIds: ["rejects"]
+      explanation: "rejects waits for the promise and asserts on its rejection reason. It also fails if the promise unexpectedly resolves."
+      feedback:
+        "try": "Without await, the rejection is never caught there, and nothing fails if it resolves."
+        "rejects": "Right. It fails unless the promise rejects with that message."
+        "throws": "toThrow on a function checks synchronous throws; an async function returns a rejected promise instead."
+  - id: testing-async-timers-006
+    revision: 1
+    type: true-false
+    prompt: "With fake timers, a test of a 500 ms debounce can run instantly by advancing the clock."
+    skills: [javascript.test_seams]
+    answer:
+      value: true
+      explanation: "Fake timers replace setTimeout with a controllable clock, so advancing it by 500 ms runs the debounced call immediately and deterministically."
+      feedback:
+        "true": "Right. No real waiting, and no flaky timing."
+        "false": "This one is true. Advancing fake timers runs due callbacks at once."
+  - id: testing-level-mismatch-007
+    revision: 1
+    type: multiple-choice
+    prompt: "Unit tests for an API route and for its service both pass, but in production the route sends `userId` while the service expects `customerId`. Which kind of test would have caught it?"
+    skills: [javascript.mocks, javascript.test_seams]
+    options:
+      - {id: "unit", label: "More unit tests for the service"}
+      - {id: "integration", label: "An integration test of route and service"}
+      - {id: "lint", label: "A stricter linter configuration file"}
+    answer:
+      correctOptionIds: ["integration"]
+      explanation: "Mismatches between real components are invisible when each is tested with mocks of the other. Running them together exposes the disagreement."
+      feedback:
+        "unit": "Each unit is correct on its own; the bug is between them."
+        "integration": "Right. Integration tests exercise the real connection between parts."
+        "lint": "Linters check style and simple errors, not how two modules agree."
+  - id: testing-level-mock-008
+    revision: 1
+    type: multiple-choice
+    prompt: "In an integration test for checkout, which dependency should be replaced with a fake?"
+    skills: [javascript.mocks]
+    options:
+      - {id: "service", label: "Your own `OrderService`"}
+      - {id: "db", label: "Your validation module"}
+      - {id: "payment", label: "The external payment provider"}
+    answer:
+      correctOptionIds: ["payment"]
+      explanation: "Mock at the system boundary: third-party services, time and randomness. Faking your own modules hides exactly the bugs integration tests exist to find."
+      feedback:
+        "service": "Keeping your own code real is what makes it an integration test."
+        "db": "Validation is your code, and part of what the test should exercise."
+        "payment": "Right. It is outside your system, costs money and is slow or unavailable in tests."
+  - id: testing-level-e2e-009
+    revision: 1
+    type: true-false
+    prompt: "Because end-to-end tests give the most confidence, a test suite should consist mainly of them."
+    skills: [javascript.assertions]
+    answer:
+      value: false
+      explanation: "End-to-end tests are slow and more prone to flakiness, and a failure says little about where the problem is. Keep them for critical journeys and test details at lower levels."
+      feedback:
+        "true": "This one is false. Use a few for key journeys; test details with faster tests."
+        "false": "Right. A few end-to-end tests, backed by many faster ones."
+  - id: testing-what-edge-010
+    revision: 1
+    type: multiple-choice
+    prompt: "Free shipping applies to orders of $50 or more. Which test cases best cover the rule?"
+    skills: [javascript.assertions]
+    options:
+      - {id: "one", label: "$75"}
+      - {id: "edges", label: "$49.99, $50.00 and $50.01"}
+      - {id: "many", label: "$10, $20, $30 and $40"}
+    answer:
+      correctOptionIds: ["edges"]
+      explanation: "Off-by-one and comparison mistakes appear exactly at boundaries, so test just below, at and just above the threshold."
+      feedback:
+        "one": "One comfortable value misses the boundary, where bugs live."
+        "edges": "Right. The boundary is where `>` versus `>=` mistakes show up."
+        "many": "Several values on one side of the line tell you nothing about the threshold."
+  - id: testing-what-coverage-011
+    revision: 1
+    type: true-false
+    prompt: "A codebase with 100% test coverage has every behaviour verified."
+    skills: [javascript.assertions]
+    answer:
+      value: false
+      explanation: "Coverage only records that lines ran. A test can execute code without asserting anything about its result, and branches can run with inputs that never expose a bug."
+      feedback:
+        "true": "This one is false. Coverage shows what ran, not what was checked."
+        "false": "Right. Coverage measures execution, not verification."
+  - id: testing-what-flaky-012
+    revision: 1
+    type: multiple-choice
+    prompt: "A test of a notification banner fails about one run in twenty with no code changes. What is the most likely cause?"
+    skills: [javascript.test_seams]
+    options:
+      - {id: "timing", label: "It depends on real timers or network timing"}
+      - {id: "random", label: "Test runners occasionally miscount assertions"}
+      - {id: "fine", label: "Nothing; occasional failures are normal"}
+    answer:
+      correctOptionIds: ["timing"]
+      explanation: "Intermittent failures usually come from timing, shared state or external services. Removing those sources makes the test deterministic again."
+      feedback:
+        "timing": "Right. Use fake timers and controlled responses to make it deterministic."
+        "random": "Runners are deterministic; the test is not."
+        "fine": "Accepting flakiness teaches people to ignore real failures."

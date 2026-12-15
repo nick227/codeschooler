@@ -1,0 +1,54 @@
+id: js-promise-race-and-any
+revision: 1
+status: published
+title: "Promise.race() and Promise.any()"
+summary: "Taking the first outcome or the first success: time limits and fallback sources."
+objectives:
+  - "Use race for time limits and any for redundant sources, and predict how each handles failure."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.promises, javascript.error_handling]
+prerequisites: [js-promise-all]
+
+sections:
+  - id: race-any
+    title: "Promise.race() and Promise.any()"
+    blocks:
+      - kind: prose
+        text: |-
+          Both combinators settle as soon as one input gives them an answer, but they treat failures differently. `Promise.race` takes the outcome of whichever input settles first, whether it succeeded or failed. That makes it the tool for time limits: race a request against a timer that rejects after five seconds, and whichever finishes first wins. `Promise.any` ignores rejections and fulfils with the first success, which suits redundant sources such as several CDN mirrors: a server that fails fast is simply skipped.
+
+          If every input to `Promise.any` rejects, it rejects with an `AggregateError` whose `errors` array holds every reason. Neither combinator cancels the losers. The slow request in a timed-out race keeps running and its result is ignored, so a real timeout should also abort the request.
+      - kind: table
+        columns: ["Situation", "Promise.race", "Promise.any"]
+        rows:
+          - ["First input fulfils", "Fulfils with it", "Fulfils with it"]
+          - ["First input rejects", "Rejects with it", "Ignores it and waits"]
+          - ["Every input rejects", "Rejects with the first", "Rejects with all errors"]
+          - ["Typical use", "Time limits", "Fallback sources"]
+      - kind: example
+        title: "A time limit with race"
+        code:
+          language: javascript
+          source: |-
+            const search = () => new Promise((resolve) =>
+              setTimeout(() => resolve("results"), 50))
+            const timeout = (ms) => new Promise((_, reject) =>
+              setTimeout(() => reject(new Error("Timed out")), ms))
+
+            Promise.race([search(), timeout(20)])
+              .then((value) => console.log(value))
+              .catch((error) => console.log(error.message))
+        output: "Timed out"
+        walkthrough: >-
+          The timer rejects at 20 ms, before the search resolves at 50 ms, so the race rejects.
+
+reinforcement:
+  - asy-race-timeout-021
+  - asy-race-reject-022
+  - asy-any-first-023
+  - asy-any-all-fail-024
+  - asy-any-choose-025
+
+related:
+  interview: [async]

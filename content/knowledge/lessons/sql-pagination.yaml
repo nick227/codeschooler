@@ -1,0 +1,29 @@
+id: sql-pagination
+revision: 1
+status: published
+title: "Paginating queries"
+summary: "LIMIT and OFFSET, why deep pages get slow, and keyset pagination."
+objectives:
+  - "Choose between offset and keyset pagination for a query."
+difficulty: intermediate
+technologies: ["SQL"]
+skills: [javascript.sql_indexes, javascript.api_design, javascript.sql_select_basics]
+prerequisites: [sql-indexes, arch-rest-design]
+
+sections:
+  - id: main
+    title: "Paginating queries"
+    blocks:
+      - kind: prose
+        text: |-
+          The simplest pagination is `ORDER BY created_at DESC LIMIT 20 OFFSET 40` for page 3. It is easy to build and supports jumping to any page number, but the database still reads and discards every skipped row, so page 5,000 is slow. If rows are inserted while someone pages through, items shift between pages and appear twice or not at all.
+
+          Keyset pagination remembers where the last page ended and continues from there: `WHERE (created_at, id) < ($1, $2) ORDER BY created_at DESC, id DESC LIMIT 20`, using the last row's values. With an index on those columns, every page is equally fast and new rows do not shift results. It cannot jump straight to page 400, which feeds, timelines and infinite scroll rarely need. Always include a unique column such as `id` in the sort, so ties have a stable order.
+
+reinforcement:
+  - data-page-deep-016
+  - data-page-tie-017
+  - data-page-jump-018
+
+related:
+  interview: [databases]

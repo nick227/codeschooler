@@ -1,0 +1,29 @@
+id: backend-file-uploads
+revision: 1
+status: published
+title: "Handling file uploads"
+summary: "Accepting uploads safely: size limits, type checks and storing files outside the server."
+objectives:
+  - "Accept file uploads with limits and validation, and store them in object storage."
+difficulty: intermediate
+technologies: ["Node.js"]
+skills: [javascript.node_backend, javascript.web_security, javascript.scalability]
+prerequisites: [backend-validating-requests]
+
+sections:
+  - id: main
+    title: "Handling file uploads"
+    blocks:
+      - kind: prose
+        text: |-
+          File uploads arrive as `multipart/form-data`, which needs a parser such as multer or the framework's built-in support. Set a maximum file size and number of files, or a single request can fill your disk or memory. Do not trust the file name or the declared content type: check the actual type from the file's contents, generate your own file name, and never let user input decide the path on disk.
+
+          Store uploaded files in object storage such as S3 or Cloudflare R2 rather than on the server's disk, so every server instance can reach them and they survive redeployments. For large files, let the browser upload directly to storage with a short-lived signed URL, which keeps the data off your server entirely. Serve user uploads from a separate domain or with a download header, so an uploaded HTML file cannot run scripts on your site.
+
+reinforcement:
+  - be-upload-limit-007
+  - be-upload-name-008
+  - be-upload-storage-009
+
+related:
+  interview: [http-apis, security]

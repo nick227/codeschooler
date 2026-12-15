@@ -68,7 +68,7 @@ describe('CSS evaluation helpers (virtual:css)', () => {
             import { readFile } from 'virtual:project';
             import { parseStylesheet, rulesMatching, hasDeclaration } from 'virtual:css';
             const parsed = parseStylesheet(readFile('/styles.css'));
-            export const hasSticky = hasDeclaration(rulesMatching(parsed, /\.parallax-stage/), 'position', 'sticky');
+            export const hasSticky = hasDeclaration(rulesMatching(parsed, /\\.parallax-stage/), 'position', 'sticky');
           `,
         },
       ],
