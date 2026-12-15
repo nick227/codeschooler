@@ -1193,6 +1193,8 @@ export interface components {
             /** @description Challenge id per milestone, in order (project progress). */
             milestoneChallengeIds?: string[];
             buildSummary?: string;
+            /** @enum {string} */
+            projectTrack?: "frontend" | "css-design" | "backend" | "fullstack" | "data-design" | "web-security";
             /** @description Project uses the simulated in-browser server. */
             virtualApi?: boolean;
         };
@@ -1210,6 +1212,8 @@ export interface components {
             /** @enum {string} */
             kind: "application" | "legacy";
             application?: {
+                /** @enum {string} */
+                track: "frontend" | "css-design" | "backend" | "fullstack" | "data-design" | "web-security";
                 /** @enum {string} */
                 difficulty: "beginner" | "easy" | "medium" | "hard";
                 technologies: string[];

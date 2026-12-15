@@ -1,4 +1,4 @@
-import { execute, executeDom, type ExecutionOptions, type ExecutionResult } from '@code-trainer/language-javascript'
+import { deterministicTimersPrelude, execute, executeDom, type ExecutionOptions, type ExecutionResult } from '@code-trainer/language-javascript'
 import type { Challenge } from '@code-trainer/content-schema'
 import {
   resolveProjectEvaluationSource,
@@ -38,10 +38,13 @@ export async function checkChallenge(
 ): Promise<ChallengeCheckResult> {
   const probes = probesForChecks(challenge.checks)
   const executionOptions = context.executionOptions
+  const runnableSource = challenge.runtime?.capabilities?.timers
+    ? `${deterministicTimersPrelude()}${source}`
+    : source
   const execution =
     challenge.runtime?.environment === 'dom'
-      ? await executeDom(source, { ...executionOptions, probes })
-      : await execute(source, probes, executionOptions)
+      ? await executeDom(runnableSource, { ...executionOptions, probes })
+      : await execute(runnableSource, probes, executionOptions)
   const outcomes = execution.success ? evaluateChecks(challenge.checks, execution) : []
   const checksPassed = isComplete(outcomes)
   const requiresRun = (challenge as Challenge & { requiresRun?: boolean }).requiresRun === true

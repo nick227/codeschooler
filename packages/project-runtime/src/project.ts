@@ -1,3 +1,4 @@
+import { virtualCssSource } from './cssChecks'
 import { PROJECT_LIMITS } from './limits'
 import { linkProjectModules, type LinkResult } from './linker'
 import { normalizeProjectPath, PathError } from './paths'
@@ -75,8 +76,15 @@ export function resolveProjectEvaluationSource(
   learnerFiles: ProjectFileEntry[],
 ): ProjectEvaluationSource {
   const vfs = buildEvaluationVfs(definition, learnerFiles)
+  const builtins: Record<string, string> = {
+    [VIRTUAL_PROJECT_SPECIFIER]: virtualProjectSource(learnerFiles, definition.entry.html),
+    [VIRTUAL_CSS_SPECIFIER]: virtualCssSource(),
+  }
+  if (definition.capabilities.timers) {
+    builtins[VIRTUAL_TIMERS_SPECIFIER] = VIRTUAL_TIMERS_SOURCE
+  }
   const linked = linkProjectModules(vfs, evaluatePath, {
-    builtins: { [VIRTUAL_PROJECT_SPECIFIER]: virtualProjectSource(learnerFiles, definition.entry.html) },
+    builtins,
     virtualApi: definition.capabilities.virtualApi,
     serverEntry: definition.entry.server,
     connectOptions: { log: false },
@@ -86,6 +94,19 @@ export function resolveProjectEvaluationSource(
 
 /** Harness-only view of learner markup/data files (`virtual:project`). */
 export const VIRTUAL_PROJECT_SPECIFIER = 'virtual:project'
+export const VIRTUAL_CSS_SPECIFIER = 'virtual:css'
+export const VIRTUAL_TIMERS_SPECIFIER = 'virtual:timers'
+
+const VIRTUAL_TIMERS_SOURCE = `
+function timers() {
+  if (!globalThis.__ct_timers) throw new Error("Deterministic timers are not enabled for this project.");
+  return globalThis.__ct_timers;
+}
+export function now() { return timers().now(); }
+export function advance(ms) { return timers().advance(ms); }
+export function runPending() { return timers().runPending(); }
+export function activeCount() { return timers().activeCount(); }
+`
 
 function virtualProjectSource(files: ProjectFileEntry[], htmlEntry: string): string {
   const readable: Record<string, string> = {}

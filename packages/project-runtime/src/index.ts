@@ -30,6 +30,8 @@ export {
   RESERVED_PREFIXES,
   isReservedProjectPath,
   VIRTUAL_PROJECT_SPECIFIER,
+  VIRTUAL_CSS_SPECIFIER,
+  VIRTUAL_TIMERS_SPECIFIER,
   assertLearnerFiles,
   buildEvaluationVfs,
   resolveProjectEvaluationSource,
@@ -38,3 +40,5 @@ export {
 } from './project'
 export type { ProjectRuntimeDefinition, ProjectRuntimeCapabilities, ProjectEvaluationSource } from './project'
 export { VIRTUAL_SERVER_SPECIFIER, VIRTUAL_SERVER_SOURCE } from './virtualServer'
+export { parseStylesheet, rulesMatching, hasDeclaration, usesVar, stripCssComments } from './cssChecks'
+export type { CssDeclaration, CssRule, ParsedStylesheet } from './cssChecks'
