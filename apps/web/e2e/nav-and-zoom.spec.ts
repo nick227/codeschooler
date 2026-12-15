@@ -370,7 +370,7 @@ test('navigating between Knowledge, Learn, Projects, Interview, and Home keeps t
       { link: 'Learn', ready: () => page.getByRole('heading', { level: 1, name: 'Learn' }), checkScroll: true },
       { link: 'Projects', ready: () => page.getByRole('heading', { level: 1, name: 'Projects' }) },
       { link: 'Interview', ready: () => page.getByRole('heading', { level: 1, name: 'Mock Interviews' }) },
-      { link: 'Code Trainer', ready: () => page.getByRole('heading', { level: 1, name: /See what your code/i }) },
+      { link: 'Code Trainer', ready: () => page.getByRole('heading', { level: 1, name: /Write real code/i }) },
       { link: 'Knowledge', ready: () => page.getByRole('heading', { level: 1, name: 'Knowledge' }) },
     ]
 
