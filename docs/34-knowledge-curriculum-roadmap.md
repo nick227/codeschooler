@@ -207,7 +207,7 @@ material decides the final split.
 
 | # | Subject | Status | Planned modules |
 |---|---|---|---|
-| 1 | Async JavaScript (`javascript.async`) | Batch A done; batch B next | **A:** sequential and concurrent execution, async callbacks and iteration, promise return values and chaining, `Promise.all`, `Promise.allSettled`, `Promise.race` and `Promise.any`. **B:** fetching and parsing API responses, cancellation and timeouts with `AbortController`, loading and error states, retry strategies, race conditions between responses, debouncing and throttling, limiting concurrent requests. |
+| 1 | Async JavaScript (`javascript.async`) | Done (batches A and B) | **A:** sequential and concurrent execution, async callbacks and iteration, promise return values and chaining, `Promise.all`, `Promise.allSettled`, `Promise.race` and `Promise.any`. **B:** fetching and parsing API responses, cancellation and timeouts with `AbortController`, loading and error states, retry strategies, race conditions between responses, debouncing and throttling, limiting concurrent requests. |
 | 2 | Errors and debugging | Planned | Reading stack traces; the common `TypeError`s; the debugger and breakpoints; narrowing a bug down; logging that helps. Interview's debugging questions gain a Knowledge home. |
 | 3 | DOM (`dom.manipulation`) | Planned | Bubbling and delegation, `preventDefault`; forms with `FormData` and validation; rendering a list from data; keeping UI state in one place; accessibility basics (labels, real buttons, focus). |
 | 4 | TypeScript | Planned, new subject | Typing functions and API responses; unions and narrowing; optional values; generics for array helpers; `type` versus `interface`; typing async code. |
@@ -229,3 +229,13 @@ chaining" (revision 2) and moved into the new `coordinating-async` topic. Its
 module, where the contrast is taught. New set: `async-coordination-review`, 25
 questions. The Knowledge fixture test now gives timer-based programs 150 ms to
 finish instead of 20 ms.
+
+### Async batch B: what changed
+
+Nine modules in a new `requests-in-practice` topic: fetching API responses,
+cancellation and timeouts, loading and error states, retry strategies and
+backoff, race conditions and stale responses, debouncing, throttling, limiting
+concurrent requests, and polling. New set: `async-requests-review`, 36
+questions. No existing question or lesson changed. The Knowledge fixture test
+now also provides `clearTimeout`, interval timers, `AbortController`,
+`AbortSignal`, `DOMException` and `Response` to example programs.

@@ -1,0 +1,65 @@
+id: js-throttling
+revision: 1
+status: published
+title: "Throttling"
+summary: "Running at most once per interval during continuous activity, and how that differs from debouncing."
+objectives:
+  - "Throttle high-frequency events and choose between throttling and debouncing."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.closures, javascript.dom_events]
+prerequisites: [js-debouncing]
+
+sections:
+  - id: throttling
+    title: "Throttling"
+    blocks:
+      - kind: prose
+        text: |-
+          A throttled function runs at most once per interval, however often it is called. Scroll, resize and pointer events fire dozens of times a second; throttling a handler to once every 100 ms keeps a reading-progress bar or an infinite-scroll check responsive without doing the work on every event. Unlike a debounce, it keeps running during the activity.
+
+          The difference decides which to use. Debouncing waits for quiet and runs once at the end: right for searches and autosave, where only the final value matters. Throttling spaces runs out while activity continues: right for anything that should visibly keep up. A throttle that only runs at the start of each interval can drop the final event, leaving a stale scroll position, so many implementations also run once more at the end.
+      - kind: comparison
+        items:
+          - title: "Debounce"
+            tone: info
+            summary: "Waits for a pause, then runs once."
+            points: ["Typing for 2 s at 500 ms: runs once, after", "Autocomplete, validation, autosave"]
+          - title: "Throttle"
+            tone: success
+            summary: "Runs at most once per interval, throughout."
+            points: ["Typing for 2 s at 500 ms: runs about 4 times", "Scroll progress, infinite scroll, drag"]
+      - kind: example
+        title: "Throttling by event timestamp"
+        code:
+          language: javascript
+          source: |-
+            function throttle(fn, ms) {
+              let last = -Infinity
+              return (event) => {
+                if (event.timeStamp - last < ms) return
+                last = event.timeStamp
+                fn(event)
+              }
+            }
+            const onScroll = throttle((event) => {
+              console.log("check at", event.timeStamp)
+            }, 100)
+            for (const t of [0, 30, 60, 110, 150, 220]) {
+              onScroll({ timeStamp: t })
+            }
+        output: |-
+          check at 0
+          check at 110
+          check at 220
+        walkthrough: >-
+          Six events arrive, but only those at least 100 ms after the last accepted one run the check.
+
+reinforcement:
+  - req-throttle-calls-025
+  - req-throttle-compare-026
+  - req-throttle-fit-027
+  - req-throttle-trailing-028
+
+related:
+  interview: [async, dom]

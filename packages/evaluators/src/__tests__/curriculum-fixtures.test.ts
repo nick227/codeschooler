@@ -73,7 +73,11 @@ describe('application project cumulative milestones', () => {
  */
 async function programOutput(source: string): Promise<string[]> {
   const lines: string[] = []
-  const context = createContext({ console: { log: (...args: unknown[]) => lines.push(format(...args)) }, setTimeout, Promise, URL, URLSearchParams })
+  const context = createContext({
+    console: { log: (...args: unknown[]) => lines.push(format(...args)) },
+    setTimeout, clearTimeout, setInterval, clearInterval, Promise, URL, URLSearchParams,
+    AbortController, AbortSignal, DOMException, Response,
+  })
   runInContext(source, context, { timeout: 1000 })
   // Timer-based examples (up to ~50 ms) need longer to finish than promise-only ones.
   await new Promise((resolve) => setTimeout(resolve, /setTimeout/.test(source) ? 150 : 20))

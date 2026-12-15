@@ -1,0 +1,58 @@
+id: js-polling
+revision: 1
+status: published
+title: "Polling"
+summary: "Checking for updates on a schedule without overlapping requests, wasted work or endless retries."
+objectives:
+  - "Poll with chained timeouts, back off on failure, and stop when the result arrives or nobody is watching."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.async_composition, javascript.failure_design, javascript.conditionals, javascript.dom_events, javascript.work_reduction, javascript.event_driven]
+prerequisites: [js-retry-and-backoff, js-loading-and-error-states]
+
+sections:
+  - id: polling
+    title: "Polling"
+    blocks:
+      - kind: prose
+        text: |-
+          Polling asks the server for news on a schedule: is the report export finished, are there new notifications? Schedule each check with `setTimeout` after the previous response arrives, not with `setInterval`, which fires on time whether or not the last request has finished and lets slow responses overlap and arrive out of order.
+
+          A good poller also knows when to stop and when to slow down. Stop when the job is done, and give callers a way to stop early, clearing the timer and aborting the request in flight, for example when a view closes. Back off on errors, doubling the delay up to a cap so a struggling service is not hammered, and return to the normal rate once it recovers. Pause while the tab is hidden (`visibilitychange`) and check at once when it returns. Polling suits occasional checks where a few seconds of delay is fine; for instant, frequent updates such as chat, a push connection like WebSockets or server-sent events fits better.
+      - kind: example
+        title: "Polling until an export is ready"
+        code:
+          language: javascript
+          source: |-
+            const statuses = ["queued", "processing", "done"]
+            const getStatus = async () => statuses.shift()
+
+            function poll(onDone, delay = 10) {
+              let timer
+              async function check() {
+                const status = await getStatus()
+                console.log(status)
+                if (status === "done") return onDone()
+                timer = setTimeout(check, delay)
+              }
+              check()
+              return () => clearTimeout(timer) // call to stop early
+            }
+            poll(() => console.log("report ready"))
+        output: |-
+          queued
+          processing
+          done
+          report ready
+        walkthrough: >-
+          Each check is scheduled only after the previous answer, so requests never overlap, and the
+          returned function lets a closing view stop the loop.
+
+reinforcement:
+  - req-poll-interval-033
+  - req-poll-backoff-034
+  - req-poll-hidden-035
+  - req-poll-push-036
+
+related:
+  interview: [async, system-design]

@@ -1,0 +1,51 @@
+id: js-stale-responses
+revision: 1
+status: published
+title: "Race conditions and stale responses"
+summary: "Responses arrive out of order: keeping the screen in step with the newest request."
+objectives:
+  - "Prevent older responses from overwriting newer ones, and cancel requests nobody needs."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.async_await, javascript.async_composition, javascript.closures, javascript.fetch_api, javascript.state_management]
+prerequisites: [js-cancellation-and-timeouts]
+
+sections:
+  - id: stale
+    title: "Race conditions and stale responses"
+    blocks:
+      - kind: prose
+        text: |-
+          Responses do not arrive in the order requests were sent. In an autocomplete, typing "ca" and then "cat" sends two requests; if the "ca" response is slower, it lands last and replaces the correct results with results for a query the user has already changed. The same happens when someone clicks quickly between tabs or orders, or leaves a page before its data arrives and the late response updates a view that no longer exists.
+
+          Two techniques fix it, and they work best together. First, only let the newest request update the screen: give each request an id and drop any response whose id is no longer the latest. Second, abort the previous request before starting a new one, and abort a view's requests when it closes, so the browser stops downloading results nobody will see. Ignore the resulting `AbortError`s.
+      - kind: example
+        title: "Only the newest query updates the screen"
+        code:
+          language: javascript
+          source: |-
+            const search = (query, ms) => new Promise((resolve) =>
+              setTimeout(() => resolve(`results for ${query}`), ms))
+
+            let latest = 0
+            async function onInput(query, ms) {
+              const id = ++latest
+              const results = await search(query, ms)
+              if (id !== latest) return // a newer query has started
+              console.log(results)
+            }
+            onInput("ca", 40) // slow response
+            onInput("cat", 10)
+        output: "results for cat"
+        walkthrough: >-
+          The slow "ca" response arrives with id 1 after `latest` has become 2, so it is dropped. In a real
+          handler, also abort the previous request at the start of `onInput`.
+
+reinforcement:
+  - req-stale-order-017
+  - req-stale-token-018
+  - req-stale-abort-019
+  - req-stale-cleanup-020
+
+related:
+  interview: [async, frameworks]
