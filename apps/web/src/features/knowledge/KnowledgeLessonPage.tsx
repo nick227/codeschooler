@@ -263,6 +263,9 @@ export function KnowledgeLessonPage() {
         </header>
 
         <article className="kl-body">
+          {/* Reading first in the document, so narrow screens stack it above the questions; wide screens place the questions on the left. */}
+          <div className={`kl-spread${reinforcement.length ? '' : ' is-reading-only'}`}>
+          <div className="kl-reading">
           {data.sections.map((section) => (
             <section key={section.id} id={section.id} className="kl-section" aria-label={section.title}>
               {data.sections.length > 1 ? <h2 className="kl-section__title">{section.title}</h2> : null}
@@ -281,6 +284,7 @@ export function KnowledgeLessonPage() {
               })}
             </section>
           ))}
+          </div>
 
           {reinforcement.length ? (
             <section className="kl-section kl-practice" aria-labelledby="practice-title">
@@ -290,6 +294,7 @@ export function KnowledgeLessonPage() {
               </div>
             </section>
           ) : null}
+          </div>
 
           {justCompleted && !signedIn ? (
             <p className="kl-note">

@@ -182,6 +182,26 @@
   min-width: 0;
 }
 
+/* Desktop spread: questions on the left (about 45%), the reading on the right
+   (about 55%), so paragraphs keep a comfortable line length. No cards or
+   rules: the gap between the columns is the separator. */
+.kl-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "reading" "questions";
+  gap: var(--space-56);
+  align-items: start;
+  min-width: 0;
+}
+
+.kl-reading { grid-area: reading; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-40); min-width: 0; }
+.kl-practice { grid-area: questions; }
+
+@media (min-width: 1100px) {
+  .kl-spread { grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); grid-template-areas: "questions reading"; column-gap: clamp(56px, 6vw, 96px); }
+  .kl-spread.is-reading-only { grid-template-columns: minmax(0, 55fr) minmax(0, 45fr); grid-template-areas: "reading ."; }
+}
+
 .kl-section {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -261,7 +281,9 @@
 .kl-example__output pre { margin: 0; font: var(--text-15)/1.6 var(--font-code); white-space: pre-wrap; overflow-wrap: anywhere; }
 .kl-example__walkthrough { margin: 0; color: var(--kl-text); font-size: var(--text-17); line-height: 1.7; }
 
+.kl-practice { gap: var(--space-24); }
 .kl-practice__list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-40); }
+.kl-practice .kl-section__title { font-size: clamp(22px, 2vw, 26px); }
 
 .kl-note { margin: 0; color: var(--kl-text); font-size: var(--text-17); line-height: 1.6; }
 .kl-note .text-button { padding: 0; font: inherit; font-weight: var(--weight-semibold); }
@@ -515,3 +537,7 @@
 @media (prefers-reduced-motion: reduce) {
   .kq .question-option, .kf-seq__step, .kl-related a { transition: none; }
 }
+
+/* In the question column, a matching row puts its choice under the label. */
+.kl-practice .kq .question-matching label { grid-template-columns: minmax(0, 1fr) 24px; row-gap: var(--space-8); padding-block: var(--space-12); }
+.kl-practice .kq .question-matching select { grid-column: 1; }
