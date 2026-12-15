@@ -95,7 +95,8 @@ export const SKILL_CATEGORIES: Record<string, string> = {
   "javascript.observability": "engineering.architecture",
   "javascript.architecture_decisions": "engineering.architecture",
   "javascript.readable_code": "engineering.practices",
-  "javascript.team_practices": "engineering.practices"
+  "javascript.team_practices": "engineering.practices",
+  "javascript.web_performance": "engineering.performance"
 }
 
 export function skillCategory(skillId: string): string {

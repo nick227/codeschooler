@@ -1,0 +1,29 @@
+id: perf-main-thread
+revision: 1
+status: published
+title: "Keeping the main thread free"
+summary: "Why long JavaScript tasks freeze the page, and how to split or move heavy work."
+objectives:
+  - "Break up or move long-running work so the page stays responsive."
+difficulty: intermediate
+technologies: ["JavaScript", "Browser"]
+skills: [javascript.web_performance, javascript.promises, javascript.async_await]
+prerequisites: [perf-measure-first, js-event-loop]
+
+sections:
+  - id: main
+    title: "Keeping the main thread free"
+    blocks:
+      - kind: prose
+        text: |-
+          In the browser, JavaScript, layout and painting share one main thread. While your code runs, the page cannot respond to clicks, typing or scrolling. A task that runs longer than about 50 ms is a long task, and users notice the lag. Typical culprits are processing a large JSON response, filtering thousands of rows on every keystroke, or heavy formatting during render.
+
+          First, do less work: filter on the server, debounce input, or cache results. If the work is unavoidable, split it into chunks and yield to the browser between them, with `setTimeout` or `scheduler.yield()` where supported, so input can be handled in between. For heavy computation such as parsing a large file or image processing, move it to a Web Worker, which runs on a separate thread and sends results back with messages.
+
+reinforcement:
+  - perf-main-worker-010
+  - perf-main-yield-011
+  - perf-main-async-012
+
+related:
+  interview: [complexity]
