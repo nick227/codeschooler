@@ -12,6 +12,7 @@ const TEN_PROJECTS = [
   'js-project-shopping-cart',
   'js-project-task-board',
   'js-project-tip-calculator',
+  'js-project-image-carousel',
 ]
 
 describe('PROJECT_GUIDES', () => {

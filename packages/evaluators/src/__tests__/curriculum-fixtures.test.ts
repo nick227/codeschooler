@@ -2,7 +2,7 @@ import { format } from 'node:util'
 import { createContext, runInContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import { getChallenge, listInterviewProblems, listProjectCumulativeFixtures, loadAllKnowledgeLessons, listProjects, listQuizSets, listSectionsForTrack } from '@code-trainer/learning-engine'
-import { buildProgram, installMinimalDom, type ExecutionResult } from '@code-trainer/language-javascript'
+import { buildProgram, deterministicTimersPrelude, installMinimalDom, type ExecutionResult } from '@code-trainer/language-javascript'
 import { evaluateChecks, isComplete } from '../evaluate'
 import { probesForChecks } from '../probes'
 import type { Challenge } from '@code-trainer/content-schema'
@@ -10,7 +10,8 @@ import type { Challenge } from '@code-trainer/content-schema'
 async function evaluate(source: string, challenge: Challenge) {
   const restore = challenge.runtime.environment === 'dom' ? installMinimalDom() : undefined
   try {
-    const program = buildProgram(source, probesForChecks(challenge.checks))
+    const runnable = challenge.runtime?.capabilities?.timers ? `${deterministicTimersPrelude()}${source}` : source
+    const program = buildProgram(runnable, probesForChecks(challenge.checks))
     const run = new Function(program) as () => Promise<{
       logs: string[]
       probes: ExecutionResult['probes']

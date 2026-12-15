@@ -4,6 +4,19 @@ export interface ProjectGuideContent {
 }
 
 export const PROJECT_GUIDES: Record<string, ProjectGuideContent> = {
+  'js-project-image-carousel': {
+    paragraphs: [
+      'Build an accessible image carousel where pure index math lives in `js/state.js`, DOM updates live in `js/view.js`, and user interactions are wired in `js/main.js`. Keeping the wrapping and swipe math separate from DOM calls makes edge cases like negative indices easy to verify.',
+      'Route button clicks, dot indicators, keyboard shortcuts, swipe gestures, and autoplay through a single `goTo(index)` helper so the track transform, `aria-hidden` slides, and live status text stay in sync.',
+    ],
+    requirements: [
+      'Implement `wrapIndex(index, total)`, `nextIndex(current, total)`, `prevIndex(current, total)`, and `swipeDirection(deltaX, threshold = 40)` in `js/state.js` (for example, `wrapIndex(-1, 4)` returns `3` and `swipeDirection(-60)` returns `\'next\'`).',
+      'Implement `renderCarousel(elements, state)` in `js/view.js` to shift `track.style.transform` (`translateX(-...)`), update slide `aria-hidden`, toggle dot `.is-active` and `aria-selected`, update `#carousel-status` (`Slide X of N`), and sync `#autoplay-toggle`.',
+      'In `js/main.js`, wire `#prev-btn`, `#next-btn`, `#carousel-dots`, keyboard navigation (`ArrowLeft`, `ArrowRight`, `Home`, `End`), and pointer/touch swipe gestures on `#carousel-viewport`.',
+      'Support autoplay in `js/main.js` using `setInterval` (`AUTOPLAY_MS`), pausing on `mouseenter` / `focusin`, resuming on `mouseleave` / `focusout`, and clearing the timer when toggled off or destroyed.',
+    ],
+  },
+
   'js-project-click-counter': {
     paragraphs: [
       'Build an interactive counter where pure counting rules live in `js/counter.js`, DOM updates live in `js/view.js`, and user events are wired together in `js/main.js`. Keeping the math separate from the page lets you test bounds and step changes without touching the DOM.',
