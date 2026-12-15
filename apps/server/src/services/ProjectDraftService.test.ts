@@ -1,20 +1,24 @@
 import { randomUUID } from 'node:crypto'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { db } from '@code-trainer/db'
 import { getProject } from '@code-trainer/learning-engine'
 import type { ProjectSnapshot } from '@code-trainer/project-runtime'
 import { ProjectDraftService } from './ProjectDraftService'
 
+// The first getProject call loads and validates the whole content catalog,
+// which can take several seconds while the full suite runs in parallel.
+vi.setConfig({ testTimeout: 20_000 })
+
 const projectId = 'js-project-tip-calculator'
 let userId = ''
+let projectFiles: ProjectSnapshot['files'] = []
 
 function snapshot(overrides: Partial<ProjectSnapshot> = {}): ProjectSnapshot {
-  const files = getProject(projectId)!.application!.files!
   return {
     schemaVersion: 1,
     projectId,
     contentRevision: 4,
-    files,
+    files: projectFiles,
     openPaths: ['/js/calc.js'],
     activePath: '/js/calc.js',
     updatedAt: new Date().toISOString(),
@@ -26,6 +30,7 @@ describe('ProjectDraftService', () => {
   const service = new ProjectDraftService()
 
   beforeAll(async () => {
+    projectFiles = getProject(projectId)!.application!.files!
     const user = await db.user.create({ data: { email: `draft-${randomUUID()}@example.test`, passwordHash: 'x', displayName: 'Drafter' } })
     userId = user.id
   })
