@@ -1,0 +1,49 @@
+id: js-higher-order-functions
+revision: 1
+status: published
+title: "Higher-order functions"
+summary: "Functions that take or return functions, for reusable filters, sorts and wrappers."
+objectives:
+  - "Write functions that build predicates, comparators and wrappers for reuse."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.functions, javascript.closures, javascript.array_methods]
+prerequisites: [js-callback-arguments, js-scope-and-closures]
+
+sections:
+  - id: higher-order
+    title: "Higher-order functions"
+    blocks:
+      - kind: prose
+        text: |-
+          A higher-order function takes a function as an argument, returns one, or both. You already use the first kind: `map`, `filter`, `setTimeout` and `addEventListener` all accept functions. The second kind lets you build the callbacks those methods need. `inCategory("books")` can return `(product) => product.category === "books"`, and `sortBy("salary")` can return a comparator, so one small function serves every category or every column of a dashboard table.
+
+          Mind which call produces the callback. `products.filter(inCategory("books"))` calls the factory once and hands `filter` the predicate it returned. `products.filter(inCategory)` passes the factory itself; each call returns a function, every function is truthy, and every product passes. Wrappers are a third use: `once(fn)` returns a function that runs `fn` on its first call and ignores the rest, which is exactly what a payment button needs.
+      - kind: example
+        title: "One factory, many filters"
+        code:
+          language: javascript
+          source: |-
+            const priceBelow = (limit) => (product) => product.price < limit
+            const products = [
+              { name: "Cable", price: 9 },
+              { name: "Keyboard", price: 49 },
+              { name: "Monitor", price: 189 },
+            ]
+            const budget = products.filter(priceBelow(50)).map((p) => p.name)
+            const cheap = products.filter(priceBelow(10)).map((p) => p.name)
+            console.log(budget, cheap)
+        output: "[ 'Cable', 'Keyboard' ] [ 'Cable' ]"
+        walkthrough: >-
+          Each call to `priceBelow` returns a new predicate that remembers its own `limit`.
+
+reinforcement:
+  - adv-hof-which-012
+  - adv-hof-predicate-008
+  - adv-hof-uncalled-009
+  - adv-hof-sortby-011
+  - adv-hof-once-010
+
+related:
+  learn: [js-design-compose-061, js-transfer-functions-111]
+  interview: [functions-scope]

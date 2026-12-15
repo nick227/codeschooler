@@ -1,0 +1,38 @@
+id: js-callback-arguments
+revision: 1
+status: published
+title: "What a callback receives and returns"
+summary: "The caller decides a callback's arguments and what happens to its return value."
+objectives:
+  - "Predict which arguments a callback receives and whether its return value is used."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.functions, javascript.array_methods]
+prerequisites: [js-first-class-functions, js-map-filter-reduce]
+
+sections:
+  - id: arguments
+    title: "What a callback receives and returns"
+    blocks:
+      - kind: prose
+        text: |-
+          When you pass a callback, the function receiving it decides how it is called: with which arguments, how often, and what is done with the result. Array methods call their callback with three arguments, the element, its index and the whole array. Passing an existing function directly can misfire when it accepts extra parameters: `["10", "10", "10"].map(parseInt)` gives `[10, NaN, 2]`, because each index arrives as `parseInt`'s radix. Wrap it to control the arguments: `map((s) => parseInt(s, 10))`, or use `map(Number)`.
+
+          Return values matter just as much. `map` collects them, `filter` keeps an element when its callback returns something truthy, and `forEach` throws them away and returns `undefined`. An arrow function with braces returns `undefined` unless it says `return`, so `filter((p) => { p.inStock })` keeps nothing. Callbacks also let your own functions delegate decisions: `loadOrders(url, onError)` reports a failure and lets each caller choose its response.
+      - kind: table
+        columns: ["Method", "Callback receives", "Uses the return value?"]
+        rows:
+          - ["forEach", "element, index, array", "No; returns undefined"]
+          - ["map", "element, index, array", "Yes; collects each result"]
+          - ["filter", "element, index, array", "Yes; keeps truthy results"]
+          - ["sort", "two elements to compare", "Yes; negative, zero or positive"]
+
+reinforcement:
+  - adv-cb-parseint-004
+  - adv-cb-foreach-005
+  - adv-cb-braces-006
+  - adv-cb-design-007
+
+related:
+  learn: [js-callback-apply-047, js-array-map-double-120, js-array-filter-evens-121]
+  interview: [functions-scope, collections]

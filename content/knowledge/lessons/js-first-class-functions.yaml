@@ -1,0 +1,49 @@
+id: js-first-class-functions
+revision: 1
+status: published
+title: "Functions are values"
+summary: "Storing functions in variables and objects, and choosing behaviour by looking it up."
+objectives:
+  - "Store, pass and look up functions, and tell a reference from a call."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.functions, javascript.objects]
+prerequisites: [js-callbacks, js-object-properties]
+
+sections:
+  - id: values
+    title: "Functions are values"
+    blocks:
+      - kind: prose
+        text: |-
+          In JavaScript a function is a value like a number or a string. You can assign it to another variable, store it in an object or array, pass it to a function and return it from one. `const format = formatPrice` runs nothing: it gives the same function a second name. Only parentheses call it, and `formatPrice(1999)` evaluates to whatever the function returns.
+
+          Storing functions in an object replaces long `if` and `switch` chains. A form can keep `validators = { email: isEmail, zip: isZip }` and check each field with `validators[field](value)`: the square brackets look the function up and the parentheses call it. Adding a field, or an export format, or a message type, then means adding one entry, while the code that does the lookup never changes.
+      - kind: example
+        title: "Choosing an exporter at runtime"
+        code:
+          language: javascript
+          source: |-
+            const exporters = {
+              csv: (rows) => rows.map((r) => r.join(",")).join("\n"),
+              json: (rows) => JSON.stringify(rows),
+            }
+            function exportReport(rows, format) {
+              const exporter = exporters[format]
+              if (!exporter) throw new Error(`Unsupported format: ${format}`)
+              return exporter(rows)
+            }
+            console.log(exportReport([["Ada", 95], ["Lin", 72]], "csv"))
+        output: "Ada,95\nLin,72"
+        walkthrough: >-
+          `exporters[format]` is a function or `undefined`. Checking before calling turns an unknown format
+          into a clear error instead of "exporter is not a function".
+
+reinforcement:
+  - adv-fn-reference-002
+  - adv-fn-lookup-001
+  - adv-fn-table-003
+
+related:
+  learn: [js-transfer-functions-111, js-arrow-triple-099]
+  interview: [functions-scope]

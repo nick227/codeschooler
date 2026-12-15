@@ -1,0 +1,313 @@
+id: advanced-functions-review
+revision: 1
+category: javascript.advanced
+title: "Functions as Values Review"
+description: "First-class functions, callbacks and higher-order functions in everyday code."
+mode: practice
+purpose: knowledge
+questions:
+  - id: adv-fn-lookup-001
+    revision: 1
+    type: predict-output
+    prompt: "A form looks up its validator by field name. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const validators = {
+          email: (value) => value.includes("@"),
+          zip: (value) => /^\d{5}$/.test(value),
+        }
+        const form = { email: "ada@example.com", zip: "9021" }
+        const invalid = Object.keys(form)
+          .filter((field) => !validators[field](form[field]))
+        console.log(invalid)
+    skills: [javascript.functions, javascript.objects]
+    options:
+      - {id: email, label: "[ 'email' ]"}
+      - {id: zip, label: "[ 'zip' ]"}
+      - {id: none, label: "[]"}
+    answer:
+      correctOptionIds: [zip]
+      explanation: >-
+        validators[field] reads a function out of the object, and the parentheses after it call that
+        function with the field's value. "9021" has four digits, so only zip fails.
+      feedback:
+        zip: "Right. Each field's function is looked up by name and called; the four-digit zip fails the five-digit pattern."
+        email: "\"ada@example.com\" contains @, so the email validator returns true and the field is kept out of the list."
+        none: "The zip validator expects exactly five digits, and \"9021\" has four."
+  - id: adv-fn-reference-002
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        function formatPrice(cents) {
+          return `$${(cents / 100).toFixed(2)}`
+        }
+        const format = formatPrice
+        const result = formatPrice(1999)
+        console.log(format === formatPrice, typeof format, typeof result)
+    skills: [javascript.functions]
+    options:
+      - {id: falsy, label: "false function string"}
+      - {id: same, label: "true function string"}
+      - {id: called, label: "true string string"}
+    answer:
+      correctOptionIds: [same]
+      explanation: >-
+        format = formatPrice copies a reference to the same function; no call happens. formatPrice(1999)
+        calls it and stores the string it returns.
+      feedback:
+        same: "Right. Both names point at one function, and only the call with parentheses produced a string."
+        falsy: "Assigning a function does not copy it. Both names refer to the same function object."
+        called: "Without parentheses nothing is called, so `format` holds the function itself."
+  - id: adv-fn-table-003
+    revision: 1
+    type: multiple-choice
+    prompt: "A report exports as CSV, JSON or XML, chosen at runtime. Which design adds a format without editing the export function?"
+    skills: [javascript.functions, javascript.objects]
+    options:
+      - {id: switch, label: "A switch on the format name inside the export function"}
+      - {id: table, label: "An object mapping each format name to its function, looked up by the export function"}
+      - {id: flags, label: "One boolean parameter per format, checked with if statements"}
+    answer:
+      correctOptionIds: [table]
+      explanation: >-
+        Because functions are values, they can live in an object: exporters[format](rows). Supporting YAML
+        then means adding one entry; the export function stays unchanged.
+      feedback:
+        table: "Right. A new format is one new entry, and the code that looks it up never changes."
+        switch: "That works, but every new format means editing the switch inside the export function."
+        flags: "Each format adds a parameter and another branch, and nothing stops two flags being true at once."
+  - id: adv-cb-parseint-004
+    revision: 1
+    type: predict-output
+    prompt: "Quantities arrive from a form as strings. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const quantities = ["10", "10", "10"]
+        console.log(quantities.map(parseInt))
+    skills: [javascript.functions, javascript.array_methods]
+    options:
+      - {id: nan, label: "[ 10, NaN, 2 ]"}
+      - {id: tens, label: "[ 10, 10, 10 ]"}
+      - {id: strings, label: "[ '10', '10', '10' ]"}
+    answer:
+      correctOptionIds: [nan]
+      explanation: >-
+        map calls its callback with (element, index, array). parseInt accepts a second argument, the radix,
+        so it receives 0, 1 and 2: base 10 by default, an invalid base 1, and binary, where "10" is 2.
+      feedback:
+        nan: "Right. map passed the index as parseInt's radix. Write `map((s) => parseInt(s, 10))` or `map(Number)`."
+        tens: "That is what was intended, but `map` also passes each index, and `parseInt` treats it as the base."
+        strings: "`parseInt` does run on each element; the surprise is the extra index argument it receives."
+  - id: adv-cb-foreach-005
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const prices = [5, 12, 8]
+        const withTax = prices.forEach((p) => p * 1.25)
+        console.log(withTax)
+    skills: [javascript.functions, javascript.array_methods]
+    options:
+      - {id: undef, label: "undefined"}
+      - {id: arr, label: "[ 6.25, 15, 10 ]"}
+      - {id: orig, label: "[ 5, 12, 8 ]"}
+    answer:
+      correctOptionIds: [undef]
+      explanation: >-
+        forEach calls the callback for its side effects and always returns undefined; the values the
+        callback returns are thrown away. map collects them into a new array.
+      feedback:
+        undef: "Right. `forEach` ignores what its callback returns. Use `map` to collect results."
+        arr: "That is what `map` would return. `forEach` discards each result."
+        orig: "`forEach` returns nothing at all, not the original array."
+  - id: adv-cb-braces-006
+    revision: 1
+    type: predict-output
+    prompt: "A catalog page shows products that are in stock. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const products = [
+          { name: "Desk", inStock: true },
+          { name: "Lamp", inStock: false },
+        ]
+        const available = products.filter((p) => { p.inStock })
+        console.log(available.length)
+    skills: [javascript.functions, javascript.array_methods]
+    options:
+      - {id: two, label: "2"}
+      - {id: one, label: "1"}
+      - {id: zero, label: "0"}
+    answer:
+      correctOptionIds: [zero]
+      explanation: >-
+        With braces, an arrow function needs an explicit return. This callback returns undefined for every
+        product, which is falsy, so filter keeps nothing. Remove the braces or add return.
+      feedback:
+        zero: "Right. The braces turn the body into a block, so every call returns `undefined`."
+        one: "That is the intended result, but the callback never returns `p.inStock`."
+        two: "`filter` keeps an item only when the callback returns something truthy, and undefined is falsy."
+  - id: adv-cb-design-007
+    revision: 1
+    type: multiple-choice
+    prompt: "You are writing `loadOrders(url, onError)`. What should `onError` let the caller do?"
+    skills: [javascript.functions]
+    options:
+      - {id: decide, label: "Decide how to handle a failure: show a message, retry or log it"}
+      - {id: speed, label: "Make the request faster"}
+      - {id: none, label: "Nothing; loadOrders should always log the error itself"}
+    answer:
+      correctOptionIds: [decide]
+      explanation: >-
+        A callback hands a decision to the caller. loadOrders knows that something failed; only the page
+        using it knows whether to show a banner, retry or stay silent.
+      feedback:
+        decide: "Right. The function reports what happened, and the caller supplies the reaction."
+        speed: "Callbacks change what happens at a point, not how fast the work runs."
+        none: "Hard-coding a reaction makes the function less reusable; a checkout page and a background sync want different handling."
+  - id: adv-hof-predicate-008
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const inCategory = (category) => (product) =>
+          product.category === category
+        const products = [
+          { name: "Dune", category: "books" },
+          { name: "Mouse", category: "electronics" },
+          { name: "Emma", category: "books" },
+        ]
+        const books = products.filter(inCategory("books"))
+        console.log(books.map((p) => p.name))
+    skills: [javascript.functions, javascript.closures, javascript.array_methods]
+    options:
+      - {id: books, label: "[ 'Dune', 'Emma' ]"}
+      - {id: all, label: "[ 'Dune', 'Mouse', 'Emma' ]"}
+      - {id: empty, label: "[]"}
+    answer:
+      correctOptionIds: [books]
+      explanation: >-
+        inCategory("books") returns a new function that checks one product. filter calls that function on
+        each product, keeping the two books.
+      feedback:
+        books: "Right. Calling `inCategory` produced the predicate, and `filter` applied it to each product."
+        all: "The returned predicate compares each product's category with \"books\", so the mouse is dropped."
+        empty: "`inCategory(\"books\")` is called once, up front, and returns a working predicate."
+  - id: adv-hof-uncalled-009
+    revision: 1
+    type: predict-output
+    prompt: "Someone forgot to call the factory. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const inCategory = (category) => (product) =>
+          product.category === category
+        const products = [
+          { name: "Dune", category: "books" },
+          { name: "Mouse", category: "electronics" },
+        ]
+        console.log(products.filter(inCategory).length)
+    skills: [javascript.functions, javascript.closures, javascript.array_methods]
+    options:
+      - {id: zero, label: "0"}
+      - {id: one, label: "1"}
+      - {id: two, label: "2"}
+    answer:
+      correctOptionIds: [two]
+      explanation: >-
+        filter calls inCategory(product), which returns a function. Every function is truthy, so filter
+        keeps every product. No error warns you about it.
+      feedback:
+        two: "Right. Each call returned a function, and functions are truthy, so nothing was filtered out."
+        zero: "`filter` never compares categories here. It sees a returned function, which counts as true."
+        one: "To keep only books you need `filter(inCategory(\"books\"))`. Here every product passes."
+  - id: adv-hof-once-010
+    revision: 1
+    type: predict-output
+    prompt: "A payment button must charge only once, however often it is clicked. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        function once(fn) {
+          let called = false
+          return (...args) => {
+            if (called) return
+            called = true
+            return fn(...args)
+          }
+        }
+        let charges = 0
+        const pay = once(() => charges++)
+        pay(); pay(); pay()
+        console.log(charges)
+    skills: [javascript.functions, javascript.closures]
+    options:
+      - {id: three, label: "3"}
+      - {id: zero, label: "0"}
+      - {id: one, label: "1"}
+    answer:
+      correctOptionIds: [one]
+      explanation: >-
+        once returns a wrapper that remembers, through a closure, whether it has run. The first call runs
+        the original; later calls return early.
+      feedback:
+        one: "Right. The wrapper's `called` flag survives between calls, so only the first click charges."
+        three: "`pay` is the wrapper, not the original function, and it ignores every call after the first."
+        zero: "The first call does run the original function, setting `charges` to 1."
+  - id: adv-hof-sortby-011
+    revision: 1
+    type: predict-output
+    prompt: "A dashboard sorts employees by any field. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const sortBy = (key) => (a, b) =>
+          a[key] < b[key] ? -1 : a[key] > b[key] ? 1 : 0
+        const staff = [
+          { name: "Lin", salary: 72000 },
+          { name: "Ada", salary: 95000 },
+          { name: "Sam", salary: 61000 },
+        ]
+        const sorted = staff.toSorted(sortBy("salary"))
+        console.log(sorted.map((e) => e.name).join(", "))
+    skills: [javascript.functions, javascript.closures, javascript.array_methods]
+    options:
+      - {id: name, label: "Ada, Lin, Sam"}
+      - {id: salary, label: "Sam, Lin, Ada"}
+      - {id: orig, label: "Lin, Ada, Sam"}
+    answer:
+      correctOptionIds: [salary]
+      explanation: >-
+        sortBy("salary") returns a comparator that orders by salary, lowest first. The same factory gives
+        sortBy("name") for alphabetical order, so one function serves every column.
+      feedback:
+        salary: "Right. The comparator compares salaries: 61000, 72000, 95000."
+        name: "That is alphabetical order, which `sortBy(\"name\")` would give."
+        orig: "`toSorted` returns a new, sorted array. The input order is the one left unchanged."
+  - id: adv-hof-which-012
+    revision: 1
+    type: multiple-choice
+    prompt: "Which of these is a higher-order function?"
+    skills: [javascript.functions]
+    options:
+      - {id: max, label: "`Math.max`, which returns the largest of its number arguments"}
+      - {id: upper, label: "`toUpperCase`, which returns an upper-case copy of a string"}
+      - {id: event, label: "`addEventListener`, which takes the function to run on each event"}
+    answer:
+      correctOptionIds: [event]
+      explanation: >-
+        A higher-order function takes a function as an argument, returns one, or both. addEventListener
+        takes a handler; map, filter, setTimeout and once are others.
+      feedback:
+        event: "Right. It accepts a function to call later, which makes it higher-order."
+        max: "`Math.max` works only with numbers; no function goes in or comes out."
+        upper: "It takes no arguments and returns a string, so no function is involved."
