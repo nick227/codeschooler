@@ -14,6 +14,7 @@ const TEN_PROJECTS = [
   'js-project-tip-calculator',
   'js-project-image-carousel',
   'js-project-autocomplete-search',
+  'js-project-parallax-website',
 ]
 
 describe('PROJECT_GUIDES', () => {

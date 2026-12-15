@@ -4,6 +4,19 @@ export interface ProjectGuideContent {
 }
 
 export const PROJECT_GUIDES: Record<string, ProjectGuideContent> = {
+  'js-project-parallax-website': {
+    paragraphs: [
+      'Style a multi-layer parallax showcase where working HTML (`index.html`) and scroll tracking (`js/scroll.js`, `js/main.js`) are already wired for you. Focus your work in `styles.css` using design tokens, semantic BEM classes, and GPU-friendly transforms.',
+      'As the user scrolls, JavaScript updates `--scroll-y` and `--scroll-progress` on `#parallax-app`. Your CSS layers use those custom properties to move at different speeds while respecting `prefers-reduced-motion`.',
+    ],
+    requirements: [
+      'Define `:root` custom properties for colors, spacing, `z-index` layers, and parallax speeds, and reference them via `var(--...)` in `styles.css`.',
+      'Frame `.parallax-stage` (`position: relative` or `sticky`, `overflow: hidden`) and position `.parallax-layer` elements (`position: absolute`, `z-index`) with depth-scaled `transform` rules driven by `--scroll-y`.',
+      'Lay out `.story-grid` with CSS Grid or Flexbox and adapt the layout inside a responsive `@media` breakpoint.',
+      'Disable parallax transforms and transitions inside `@media (prefers-reduced-motion: reduce)`.',
+    ],
+  },
+
   'js-project-autocomplete-search': {
     paragraphs: [
       'Build a debounced autocomplete search bar backed by a prebuilt `/api/search` endpoint in `server/app.js`. Timing helpers live in `js/debounce.js`, query and highlight helpers live in `js/search.js`, DOM rendering lives in `js/view.js`, and event coordination lives in `js/main.js`.',
