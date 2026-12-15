@@ -1,0 +1,244 @@
+id: js-project-rest-api
+revision: 1
+category: engineering.http
+title: REST API
+description: >-
+  Build a simulated REST API for an issue tracker with input validation, pagination, request
+  tracing and API-key middleware, and full CRUD routes tested through a prebuilt request console.
+skills:
+  - javascript.http_methods
+  - javascript.http_status
+  - javascript.rest_routing
+  - javascript.service_layers
+application:
+  kind: application
+  track: backend
+  difficulty: medium
+  technologies:
+    - javascript
+    - modules
+    - rest
+    - middleware
+  buildSummary: A simulated REST API with validation, middleware guards, pagination, and a prebuilt request console.
+  outcomes:
+    - validateIssueInput and parsePagination in server/validate.js normalize and guard payloads.
+    - requestTracer and requireApiKey in server/middleware.js attach request IDs and protect mutations.
+    - server/app.js exposes GET, POST, PATCH, and DELETE /api/issues routes with accurate HTTP status codes.
+  tree: rest-api
+  entry:
+    html: /index.html
+    js: /client/main.js
+    css:
+      - /styles.css
+    server: /server/app.js
+  runtime:
+    network: false
+    storage: false
+    timers: false
+    dom: true
+    virtualApi: true
+  defaultOpen:
+    - /server/validate.js
+    - /server/middleware.js
+    - /server/app.js
+milestones:
+  - id: js-project-rest-api-validate
+    revision: 1
+    title: Input Validation and Pagination
+    summary: Implement validateIssueInput and parsePagination in server/validate.js.
+    focusPaths:
+      - /server/validate.js
+    evaluate: /__checks__/app.js
+    fixtures:
+      rejected:
+        - name: missing-title-trim
+          files:
+            - path: /server/validate.js
+              content: |
+                export const VALID_SEVERITIES = ['low', 'medium', 'high'];
+                export const VALID_STATUSES = ['open', 'in_progress', 'closed'];
+                export function validateIssueInput(body, { partial = false } = {}) {
+                  return { valid: true, errors: [], data: { title: body?.title, severity: 'medium', status: 'open' } };
+                }
+                export function parsePagination() { return { page: 1, limit: 10 }; }
+    requirements:
+      - validateIssueInput validates title length, severity, and status, returning { valid, errors, data }.
+      - parsePagination clamps page >= 1 and limit between 1 and 50.
+    solutionNotes: >-
+      Separating validation and pagination from route handlers keeps route code concise and makes
+      partial PATCH updates easy to verify.
+    challenge:
+      id: js-project-rest-api-001
+      revision: 1
+      language: javascript
+      title: Input Validation and Pagination
+      instruction: >-
+        Complete `validateIssueInput` and `parsePagination` in `server/validate.js`.
+      skills:
+        - javascript.service_layers
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: testIssueValidation
+          args: []
+          value:
+            badValid: false
+            goodTitle: Fix cache key
+            goodStatus: open
+            partialValid: true
+            partialStatus: closed
+          label: Issue validation trims titles, sets defaults, and supports partial updates
+        - type: functionReturns
+          name: testPagination
+          args: []
+          value:
+            clamped:
+              page: 1
+              limit: 50
+            normal:
+              page: 2
+              limit: 5
+          label: Pagination parses page and clamps limit between 1 and 50
+      hints:
+        - level: 1
+          message: Trim `body.title` before checking `title.length >= 3`, and skip missing fields when `partial` is true.
+        - level: 2
+          message: Clamp `limit` with `Math.min(50, rawLimit)` when `rawLimit >= 1`; otherwise default to `10`.
+        - level: 3
+          message: Default `severity` to `'medium'` and `status` to `'open'` only when `partial` is false.
+      reward:
+        xp: 35
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: true
+  - id: js-project-rest-api-middleware
+    revision: 1
+    title: Request Tracing and API Key Middleware
+    summary: Implement requestTracer and requireApiKey in server/middleware.js.
+    focusPaths:
+      - /server/middleware.js
+    evaluate: /__checks__/app.js
+    requirements:
+      - requestTracer sets x-request-id and records each request before calling next().
+      - requireApiKey returns 401 when x-api-key is missing or invalid.
+    solutionNotes: >-
+      Express-style middleware lets you enforce authentication and attach request IDs consistently
+      without duplicating checks across every route handler.
+    challenge:
+      id: js-project-rest-api-002
+      revision: 1
+      language: javascript
+      title: Request Tracing and API Key Middleware
+      instruction: >-
+        Implement `requestTracer` and `requireApiKey` in `server/middleware.js`.
+      skills:
+        - javascript.http_status
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: testIssueValidation
+          args: []
+          value:
+            badValid: false
+            goodTitle: Fix cache key
+            goodStatus: open
+            partialValid: true
+            partialStatus: closed
+          label: Issue validation trims titles, sets defaults, and supports partial updates
+        - type: functionReturns
+          name: testMiddlewareDirect
+          args: []
+          value:
+            nextCalled: true
+            reqId: req-1
+            traceCount: 1
+            blockedStatus: 401
+            passedNext: true
+          label: Middleware traces requests and rejects missing API keys with 401
+      hints:
+        - level: 1
+          message: Call `res.set('x-request-id', id)` and `next()` inside `requestTracer`.
+        - level: 2
+          message: Check `req.headers?.['x-api-key'] === expectedKey` inside `requireApiKey`.
+        - level: 3
+          message: "Return `res.status(401).json({ error: 'Unauthorized: invalid API key' })` without calling `next()` when unauthorized."
+      reward:
+        xp: 40
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: true
+  - id: js-project-rest-api-routes
+    revision: 1
+    title: Issue Tracker CRUD Routes
+    summary: Wire GET, POST, PATCH, and DELETE /api/issues routes in server/app.js.
+    focusPaths:
+      - /server/app.js
+    evaluate: /__checks__/app.js
+    requirements:
+      - GET /api/issues filters by status/severity and paginates results.
+      - POST, PATCH, and DELETE routes require the API key and return 201, 200, 404, or 422.
+    solutionNotes: >-
+      Connecting middleware, validation, and route handlers in server/app.js produces predictable HTTP
+      responses that the prebuilt request console can inspect directly.
+    challenge:
+      id: js-project-rest-api-003
+      revision: 1
+      language: javascript
+      title: Issue Tracker CRUD Routes
+      instruction: >-
+        Implement the `/api/issues` routes in `server/app.js`.
+      skills:
+        - javascript.http_methods
+        - javascript.rest_routing
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: testMiddlewareAuthAndTrace
+          args: []
+          value:
+            unauthStatus: 401
+            reqIdHeader: req-1
+            traceCount: 1
+          label: Middleware traces requests and rejects missing API keys with 401
+        - type: functionReturns
+          name: testRestCrudLifecycle
+          args: []
+          value:
+            openTotal: 2
+            openPageSize: 1
+            createdStatus: 201
+            patchedStatus: closed
+            invalidStatus: 422
+            deletedStatus: 200
+            missingAfterDelete: 404
+          label: REST endpoints handle filtering, pagination, creation, updates, and deletion
+      hints:
+        - level: 1
+          message: Pass `requireApiKey(...)` before the route handler on `POST`, `PATCH`, and `DELETE`.
+        - level: 2
+          message: "Return `422` with `{ error: 'Validation failed', errors }` when `validateIssueInput` fails, and `404` when `:id` is missing."
+        - level: 3
+          message: Slice the filtered array with `(page - 1) * limit` in `GET /api/issues` and return `{ issues, total, page, limit }`.
+      reward:
+        xp: 55
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: true

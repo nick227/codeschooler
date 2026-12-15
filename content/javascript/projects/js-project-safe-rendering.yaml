@@ -1,0 +1,243 @@
+id: js-project-safe-rendering
+revision: 1
+category: engineering.practices
+title: Safe Content Rendering
+description: >-
+  Build a safe comment renderer that prevents script injection by allowlisting link protocols,
+  tokenizing inline formatting without HTML parsing, and constructing DOM nodes with textContent.
+skills:
+  - javascript.defensive_coding
+  - javascript.dom_selection
+  - javascript.modules_boundaries
+application:
+  kind: application
+  track: web-security
+  difficulty: medium
+  technologies:
+    - javascript
+    - dom
+    - security
+    - modules
+  buildSummary: A comment renderer that blocks HTML and URL injection using safe DOM construction.
+  outcomes:
+    - sanitizeUrl in js/urls.js rejects javascript:, data:, and protocol-relative URLs.
+    - parseInlineTokens in js/tokens.js splits plain text, code spans, and links without innerHTML.
+    - renderSafeComment in js/render.js builds DOM elements with textContent and safe link attributes.
+  tree: safe-rendering
+  entry:
+    html: /index.html
+    js: /js/main.js
+    css:
+      - /styles.css
+  runtime:
+    network: false
+    storage: false
+    timers: false
+    dom: true
+    virtualApi: false
+  defaultOpen:
+    - /js/urls.js
+    - /js/tokens.js
+    - /js/render.js
+milestones:
+  - id: js-project-safe-rendering-urls
+    revision: 1
+    title: URL Protocol Allowlisting
+    summary: Implement sanitizeUrl to allow only safe protocols and relative paths in js/urls.js.
+    focusPaths:
+      - /js/urls.js
+    evaluate: /__checks__/app.js
+    fixtures:
+      rejected:
+        - name: allows-javascript-protocol
+          files:
+            - path: /js/urls.js
+              content: |
+                export const ALLOWED_PROTOCOLS = ['http:', 'https:', 'mailto:'];
+                export function sanitizeUrl(rawUrl) { return String(rawUrl || '').trim() || null; }
+    requirements:
+      - sanitizeUrl allows http:, https:, mailto:, and single-slash relative paths.
+      - sanitizeUrl strips control characters and rejects javascript:, data:, and // URLs.
+    solutionNotes: >-
+      Allowlisting known-safe protocols after stripping control characters prevents attackers from
+      sneaking javascript: URLs past naive prefix checks.
+    challenge:
+      id: js-project-safe-rendering-001
+      revision: 1
+      language: javascript
+      title: URL Protocol Allowlisting
+      instruction: Complete `sanitizeUrl` in `js/urls.js`.
+      skills:
+        - javascript.defensive_coding
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: testUrlSanitization
+          args: []
+          value:
+            https: https://developer.mozilla.org/docs
+            relative: /guides/security
+            protoRelative: null
+            jsUpper: null
+            jsControl: null
+            dataUrl: null
+          label: sanitizeUrl allows safe URLs and rejects javascript:, data:, and // tricks
+        - type: functionReturns
+          name: testUrlMailtoAndNulls
+          args: []
+          value:
+            mailto: 'mailto:team@example.com'
+            empty: null
+            nonString: null
+          label: 'sanitizeUrl allows mailto: and rejects blank or non-string inputs'
+      hints:
+        - level: 1
+          message: Remove ASCII control characters (`/[\u0000-\u001f\u007f]/g`) and trim whitespace first.
+        - level: 2
+          message: Allow `cleaned.startsWith('/') && !cleaned.startsWith('//')` for same-origin paths.
+        - level: 3
+          message: Match the leading scheme, lowercase it, and check `ALLOWED_PROTOCOLS.includes(protocol)`.
+      reward:
+        xp: 35
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: true
+  - id: js-project-safe-rendering-tokens
+    revision: 1
+    title: Safe Inline Tokenizer
+    summary: Implement parseInlineTokens to extract code spans and links without HTML parsing in js/tokens.js.
+    focusPaths:
+      - /js/tokens.js
+    evaluate: /__checks__/app.js
+    requirements:
+      - parseInlineTokens turns untrusted strings into text, code, and link tokens.
+    solutionNotes: >-
+      Tokenizing only explicit `code` and [label](href) syntax leaves any raw HTML tags as plain
+      text tokens so they are never interpreted as markup.
+    challenge:
+      id: js-project-safe-rendering-002
+      revision: 1
+      language: javascript
+      title: Safe Inline Tokenizer
+      instruction: Complete `parseInlineTokens` in `js/tokens.js`.
+      skills:
+        - javascript.defensive_coding
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: testUrlSanitization
+          args: []
+          value:
+            https: https://developer.mozilla.org/docs
+            relative: /guides/security
+            protoRelative: null
+            jsUpper: null
+            jsControl: null
+            dataUrl: null
+          label: sanitizeUrl allows safe URLs and rejects javascript:, data:, and // tricks
+        - type: functionReturns
+          name: testInlineTokenizer
+          args: []
+          value:
+            - type: text
+              value: 'Use '
+            - type: code
+              value: textContent
+            - type: text
+              value: ' and '
+            - type: link
+              label: MDN
+              href: https://developer.mozilla.org
+            - type: text
+              value: .
+          label: parseInlineTokens separates text, code spans, and links cleanly
+      hints:
+        - level: 1
+          message: Scan the string for `` `code` `` and `[label](href)` matches using a global regex or index loop.
+        - level: 2
+          message: "Push any text between matches as `{ type: 'text', value }`."
+        - level: 3
+          message: Strip the surrounding backticks for `code` tokens and split `](` for `link` tokens.
+      reward:
+        xp: 35
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: true
+  - id: js-project-safe-rendering-dom
+    revision: 1
+    title: Safe DOM Construction
+    summary: Build comment DOM nodes using textContent and sanitizeUrl in js/render.js.
+    focusPaths:
+      - /js/render.js
+    evaluate: /__checks__/app.js
+    requirements:
+      - renderSafeComment renders author and body using createElement and textContent without innerHTML.
+      - Unsafe link URLs render as plain text instead of clickable anchors.
+    solutionNotes: >-
+      Constructing elements with document.createElement and textContent ensures browser HTML
+      parsing never runs on untrusted user strings.
+    challenge:
+      id: js-project-safe-rendering-003
+      revision: 1
+      language: javascript
+      title: Safe DOM Construction
+      instruction: Complete `renderSafeComment` in `js/render.js`.
+      skills:
+        - javascript.dom_selection
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: testUrlSanitization
+          args: []
+          value:
+            https: https://developer.mozilla.org/docs
+            relative: /guides/security
+            protoRelative: null
+            jsUpper: null
+            jsControl: null
+            dataUrl: null
+          label: sanitizeUrl allows safe URLs and rejects javascript:, data:, and // tricks
+        - type: functionReturns
+          name: testSafeCommentDom
+          args: []
+          value:
+            imgCount: 0
+            scriptCount: 0
+            boldCount: 0
+            linkCount: 1
+            safeHref: https://example.com
+            safeRel: noopener noreferrer
+            codeText: safe
+            hasBadText: true
+            hasImgLiteral: true
+          label: renderSafeComment neutralizes HTML/URL payloads while keeping safe links and code
+      hints:
+        - level: 1
+          message: Create `<article class="comment-card">` and set the author `<p>` with `textContent`.
+        - level: 2
+          message: Call `sanitizeUrl(token.href)` for every `link` token; if it returns `null`, append a `TextNode` with `token.label`.
+        - level: 3
+          message: Set `link.rel = 'noopener noreferrer'` and `link.target = '_blank'` on valid links.
+      reward:
+        xp: 45
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: true

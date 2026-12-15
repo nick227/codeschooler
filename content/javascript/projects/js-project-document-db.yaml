@@ -1,0 +1,243 @@
+id: js-project-document-db
+revision: 1
+category: engineering.data
+title: Document Database
+description: >-
+  Build a NoSQL document database engine with dot-path query operators, field projections,
+  unique _id constraints, sorting, and cross-collection $lookup joins.
+skills:
+  - javascript.objects
+  - javascript.arrays
+  - javascript.modules_boundaries
+application:
+  kind: application
+  track: data-design
+  difficulty: medium
+  technologies:
+    - javascript
+    - modules
+    - nosql
+    - querying
+  buildSummary: A NoSQL document store supporting query operators, projections, unique IDs, and $lookup joins.
+  outcomes:
+    - matcher.js evaluates dot-path filters, comparison operators, and inclusion/exclusion projections.
+    - collection.js clones records to prevent external mutation, enforces unique _id values, and supports CRUD + sort.
+    - database.js manages named collections and joins related documents with lookup().
+  tree: document-db
+  entry:
+    html: /index.html
+    js: /js/main.js
+    css:
+      - /styles.css
+  runtime:
+    network: false
+    storage: false
+    timers: false
+    dom: true
+    virtualApi: false
+  defaultOpen:
+    - /js/matcher.js
+    - /js/collection.js
+    - /js/database.js
+milestones:
+  - id: js-project-document-db-matcher
+    revision: 1
+    title: Query Matcher and Projections
+    summary: Implement dot-path lookup, query operators, and projection rules in js/matcher.js.
+    focusPaths:
+      - /js/matcher.js
+    evaluate: /__checks__/app.js
+    fixtures:
+      rejected:
+        - name: missing-nested-dot-path
+          files:
+            - path: /js/matcher.js
+              content: |
+                export function getByPath(obj, path) { return obj?.[path]; }
+                export function matchesQuery(doc, query = {}) { return Object.entries(query).every(([k, v]) => doc[k] === v); }
+                export function projectDoc(doc) { return { ...doc }; }
+    requirements:
+      - getByPath resolves nested dot-separated field paths.
+      - matchesQuery supports exact matches and $eq, $gt, $gte, $lt, $lte, $in, $contains.
+      - projectDoc handles inclusion and exclusion projections while keeping _id unless _id is 0.
+    solutionNotes: >-
+      Separating predicate matching and projection from storage keeps collection operations simple
+      and reusable across every collection.
+    challenge:
+      id: js-project-document-db-001
+      revision: 1
+      language: javascript
+      title: Query Matcher and Projections
+      instruction: Complete `getByPath`, `matchesQuery`, and `projectDoc` in `js/matcher.js`.
+      skills:
+        - javascript.objects
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: testMatcherOperators
+          args: []
+          value:
+            city: Seattle
+            dotMatch: true
+            inMatch: true
+            missMatch: false
+          label: Dot-path lookups and $gte/$lt/$in/$contains operators match accurately
+        - type: functionReturns
+          name: testProjection
+          args: []
+          value:
+            include:
+              _id: u1
+              name: Ada
+            includeNoId:
+              name: Ada
+            exclude:
+              _id: u1
+              name: Ada
+              role: engineer
+          label: Projections handle inclusion, _id suppression, and exclusion
+      hints:
+        - level: 1
+          message: Split `path` on `'.'` in `getByPath` and return `undefined` if any intermediate step is null or not an object.
+        - level: 2
+          message: Check whether a query value is an operator object (`$gt`, `$in`, etc.) before falling back to strict equality.
+        - level: 3
+          message: In `projectDoc`, check if any non-`_id` key has value `1` to distinguish inclusion mode from exclusion mode.
+      reward:
+        xp: 40
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: true
+  - id: js-project-document-db-collection
+    revision: 1
+    title: Collections and Unique Constraints
+    summary: Implement cloned storage, unique _id enforcement, find/sort/limit, updateOne, and deleteOne in js/collection.js.
+    focusPaths:
+      - /js/collection.js
+    evaluate: /__checks__/app.js
+    requirements:
+      - insert clones documents, assigns an _id when missing, and rejects duplicate _id values.
+      - find filters with matchesQuery, sorts, limits, and projects results.
+      - updateOne ($set) and deleteOne mutate stored records safely.
+    solutionNotes: >-
+      Cloning on insert and read guarantees callers cannot accidentally corrupt stored documents by
+      mutating returned objects.
+    challenge:
+      id: js-project-document-db-002
+      revision: 1
+      language: javascript
+      title: Collections and Unique Constraints
+      instruction: Complete `createCollection` in `js/collection.js`.
+      skills:
+        - javascript.arrays
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: testMatcherOperators
+          args: []
+          value:
+            city: Seattle
+            dotMatch: true
+            inMatch: true
+            missMatch: false
+          label: Dot-path lookups and $gte/$lt/$in/$contains operators match accurately
+        - type: functionReturns
+          name: testCollectionCrudAndSort
+          args: []
+          value:
+            hasAutoId: true
+            dupThrew: true
+            sorted:
+              - name: Grace
+                age: 38
+              - name: Ada
+                age: 32
+            deleted: true
+            countAfter: 2
+          label: Collection enforces unique _id, updates, sorts, limits, and deletes
+      hints:
+        - level: 1
+          message: Use `structuredClone` when inserting and returning documents so external mutations cannot leak into storage.
+        - level: 2
+          message: Check `docs.some((d) => d._id === copy._id)` before pushing and throw an `Error` on duplicates.
+        - level: 3
+          message: Apply sorting and `limit` before mapping through `projectDoc` so sort fields do not need to be in the projection.
+      reward:
+        xp: 50
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: true
+  - id: js-project-document-db-joins
+    revision: 1
+    title: Multi-Collection Lookups
+    summary: Implement named collections and cross-collection lookup joins in js/database.js.
+    focusPaths:
+      - /js/database.js
+    evaluate: /__checks__/app.js
+    requirements:
+      - database.collection(name, initialDocs) creates or retrieves a named collection.
+      - database.lookup joins matching foreign documents under the `as` array property.
+    solutionNotes: >-
+      Keeping lookup() non-mutating lets you combine referenced collections on read just like
+      MongoDB's $lookup stage while preserving normalized storage.
+    challenge:
+      id: js-project-document-db-003
+      revision: 1
+      language: javascript
+      title: Multi-Collection Lookups
+      instruction: Complete `createDatabase` in `js/database.js`.
+      skills:
+        - javascript.modules_boundaries
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: testCollectionCrudAndSort
+          args: []
+          value:
+            hasAutoId: true
+            dupThrew: true
+            sorted:
+              - name: Grace
+                age: 38
+              - name: Ada
+                age: 32
+            deleted: true
+            countAfter: 2
+          label: Collection enforces unique _id, updates, sorts, limits, and deletes
+        - type: functionReturns
+          name: testDatabaseLookup
+          args: []
+          value:
+            o1Customer: Ada
+            o2Count: 0
+          label: Database lookup joins matching foreign documents without mutating originals
+      hints:
+        - level: 1
+          message: Store named collections in a `Map` inside `createDatabase()`.
+        - level: 2
+          message: In `lookup`, read all documents from `collection(from).find({})` once and filter matches per source document.
+        - level: 3
+          message: 'Return new objects `{ ...structuredClone(doc), [as]: matches }` so source documents remain unchanged.'
+      reward:
+        xp: 45
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: true

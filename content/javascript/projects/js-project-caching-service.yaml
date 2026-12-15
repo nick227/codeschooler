@@ -1,0 +1,237 @@
+id: js-project-caching-service
+revision: 1
+category: engineering.performance
+title: Caching Service
+description: >-
+  Build an in-memory caching service with an injectable clock, TTL expiration, LRU eviction,
+  prefix invalidation, and cache-aside request deduplication.
+skills:
+  - javascript.objects
+  - javascript.async_await
+  - javascript.modules_boundaries
+application:
+  kind: application
+  track: backend
+  difficulty: medium
+  technologies:
+    - javascript
+    - modules
+    - cache
+    - ttl
+  buildSummary: An in-memory cache with TTL expiration, LRU eviction, prefix invalidation, and cache-aside loading.
+  outcomes:
+    - Injectable clock in clock.js keeps TTL expiration deterministic across tests and runtime.
+    - cache.js enforces bounded capacity with LRU eviction, TTL pruning, and prefix invalidation.
+    - loader.js coalesces concurrent cache-aside misses so duplicate backend fetches are avoided.
+  tree: caching-service
+  entry:
+    html: /index.html
+    js: /js/main.js
+    css:
+      - /styles.css
+  runtime:
+    network: false
+    storage: false
+    timers: false
+    dom: true
+    virtualApi: false
+  defaultOpen:
+    - /js/clock.js
+    - /js/cache.js
+    - /js/loader.js
+milestones:
+  - id: js-project-caching-service-clock
+    revision: 1
+    title: Injectable Clock
+    summary: Implement createClock with deterministic expiration checks in js/clock.js.
+    focusPaths:
+      - /js/clock.js
+    evaluate: /__checks__/app.js
+    fixtures:
+      rejected:
+        - name: off-by-one-expiration
+          files:
+            - path: /js/clock.js
+              content: |
+                export function createClock(nowFn = () => Date.now()) {
+                  return { now: () => nowFn(), isExpired: (expiresAt) => expiresAt !== null && nowFn() > expiresAt };
+                }
+    requirements:
+      - createClock(nowFn) returns { now(), isExpired(expiresAt) }.
+      - isExpired returns true when now() >= expiresAt and false when expiresAt is null.
+    solutionNotes: >-
+      Injecting a clock function instead of calling Date.now() directly lets you test TTL
+      expiration deterministically without waiting in real time.
+    challenge:
+      id: js-project-caching-service-001
+      revision: 1
+      language: javascript
+      title: Injectable Clock
+      instruction: Complete `createClock` in `js/clock.js`.
+      skills:
+        - javascript.modules_boundaries
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: testClockBasic
+          args: []
+          value:
+            now: 1500
+            before: false
+            atBoundary: true
+            never: false
+          label: Clock reads time and expires entries at or past expiresAt
+        - type: functionReturns
+          name: testClockBasic
+          args: []
+          value:
+            now: 1500
+            before: false
+            atBoundary: true
+            never: false
+          label: Null expiresAt never expires
+      hints:
+        - level: 1
+          message: Call `nowFn()` inside both `now()` and `isExpired(expiresAt)`.
+        - level: 2
+          message: Return `false` immediately when `expiresAt === null`.
+        - level: 3
+          message: Use `nowFn() >= expiresAt` so entries expire right at their deadline.
+      reward:
+        xp: 25
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: true
+  - id: js-project-caching-service-store
+    revision: 1
+    title: TTL and LRU Cache Store
+    summary: Implement bounded storage, TTL expiration, LRU eviction, and prefix invalidation in js/cache.js.
+    focusPaths:
+      - /js/cache.js
+    evaluate: /__checks__/app.js
+    requirements:
+      - get(key) updates recency on hit and deletes expired entries as misses.
+      - set(key, value, ttlMs) evicts the least-recently-used entry when full.
+      - invalidatePrefix(prefix) removes all matching keys and returns the count.
+    solutionNotes: >-
+      JavaScript's Map preserves insertion order, so deleting and re-inserting an entry on get()
+      moves it to the most-recent end in O(1) time.
+    challenge:
+      id: js-project-caching-service-002
+      revision: 1
+      language: javascript
+      title: TTL and LRU Cache Store
+      instruction: Implement `createCache` in `js/cache.js`.
+      skills:
+        - javascript.objects
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: testTtlAndLruEviction
+          args: []
+          value:
+            hitA: 1
+            bAfterEvict: true
+            aAfterTtl: true
+            stats:
+              hits: 1
+              misses: 2
+              evictions: 1
+              size: 1
+          label: Cache enforces LRU eviction and TTL expiration with accurate stats
+        - type: functionReturns
+          name: testPrefixInvalidation
+          args: []
+          value:
+            removed: 2
+            remaining:
+              - post:1
+          label: invalidatePrefix removes matching keys and returns count
+      hints:
+        - level: 1
+          message: Store entries in a `Map` so `store.keys().next().value` gives the least-recently-used key.
+        - level: 2
+          message: On `get(key)`, if not expired, delete and re-insert the entry in `store` to mark it recently used.
+        - level: 3
+          message: In `invalidatePrefix(prefix)`, iterate over `Array.from(store.keys())` and delete keys starting with `prefix`.
+      reward:
+        xp: 50
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: true
+  - id: js-project-caching-service-loader
+    revision: 1
+    title: Cache-Aside Deduplication
+    summary: Implement getOrLoad with in-flight request coalescing in js/loader.js.
+    focusPaths:
+      - /js/loader.js
+    evaluate: /__checks__/app.js
+    requirements:
+      - getOrLoad returns cached values immediately without calling fetcher.
+      - Concurrent calls for the same uncached key share one in-flight fetcher promise.
+    solutionNotes: >-
+      Tracking in-flight promises in a Map prevents cache stampedes when multiple callers request
+      the same missing key at once.
+    challenge:
+      id: js-project-caching-service-003
+      revision: 1
+      language: javascript
+      title: Cache-Aside Deduplication
+      instruction: Implement `createCacheAside` in `js/loader.js`.
+      skills:
+        - javascript.async_await
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: testTtlAndLruEviction
+          args: []
+          value:
+            hitA: 1
+            bAfterEvict: true
+            aAfterTtl: true
+            stats:
+              hits: 1
+              misses: 2
+              evictions: 1
+              size: 1
+          label: Cache enforces LRU eviction and TTL expiration with accurate stats
+        - type: functionReturns
+          name: testCacheAsideCoalescing
+          args: []
+          value:
+            fetchCalls: 1
+            r1Id: item:9
+            r2Id: item:9
+            r3Id: item:9
+            hits: 1
+          label: Concurrent cache-aside misses share one fetch and populate the cache
+      hints:
+        - level: 1
+          message: Check `cache.get(key)` first; if defined, return it immediately.
+        - level: 2
+          message: Keep an `inflight` Map of `key -> Promise` and return the existing promise if present.
+        - level: 3
+          message: Store the fetched value via `cache.set(key, value, ttlMs)` and clean up `inflight.delete(key)` in `.finally(...)`.
+      reward:
+        xp: 45
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: true

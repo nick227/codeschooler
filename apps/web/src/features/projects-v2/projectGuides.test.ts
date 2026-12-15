@@ -15,6 +15,11 @@ const TEN_PROJECTS = [
   'js-project-image-carousel',
   'js-project-autocomplete-search',
   'js-project-parallax-website',
+  'js-project-rest-api',
+  'js-project-caching-service',
+  'js-project-document-db',
+  'js-project-safe-rendering',
+  'js-project-chat-widget',
 ]
 
 describe('PROJECT_GUIDES', () => {

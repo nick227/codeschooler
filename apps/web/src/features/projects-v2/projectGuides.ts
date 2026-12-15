@@ -4,6 +4,66 @@ export interface ProjectGuideContent {
 }
 
 export const PROJECT_GUIDES: Record<string, ProjectGuideContent> = {
+  'js-project-chat-widget': {
+    paragraphs: [
+      'Build a full-stack support chat widget with shared message rules in `shared/messages.js`, simulated API routes in `server/app.js`, safe DOM rendering in `client/view.js`, and async UI coordination in `client/main.js`.',
+      'Appending an optimistic message before the `POST` completes keeps the interface responsive, while a timed typing indicator and unread counter keep conversation state clear whether the panel is open or minimized.',
+    ],
+    requirements: [
+      'Implement `validateMessageText(text)` and `createAssistantReply(userText)` in `shared/messages.js` (trimming text and rejecting empty or > 300 character messages).',
+      'Implement `GET /api/messages` and `POST /api/messages` (`201` on valid messages, `422` on invalid input) in `server/app.js`.',
+      'Implement `renderChatView(elements, state)` in `client/view.js` using `textContent` and `mountChatWidget(root, options)` in `client/main.js` to handle history loading, optimistic sends, typing timers (`REPLY_DELAY_MS`), failed state, and unread counts.',
+    ],
+  },
+
+  'js-project-safe-rendering': {
+    paragraphs: [
+      'Build a comment renderer that displays formatted user text safely without `innerHTML`. URL allowlisting lives in `js/urls.js`, inline formatting tokenization lives in `js/tokens.js`, and DOM node creation lives in `js/render.js`.',
+      'By parsing only explicit backtick code spans and `[label](href)` links into plain data tokens and building elements with `textContent`, raw HTML tags and `javascript:` URLs are rendered harmlessly as plain text.',
+    ],
+    requirements: [
+      'Implement `sanitizeUrl(rawUrl)` in `js/urls.js` to strip control characters and allow only `http:`, `https:`, `mailto:`, and single-slash relative paths.',
+      'Implement `parseInlineTokens(text)` in `js/tokens.js` returning `{ type: \'text\' | \'code\' | \'link\', ... }` objects without HTML parsing.',
+      'Implement `renderSafeComment(container, { author, body })` in `js/render.js` using `document.createElement` and `textContent`, falling back to plain text when `sanitizeUrl` rejects a link.',
+    ],
+  },
+
+  'js-project-document-db': {
+    paragraphs: [
+      'Build an in-memory NoSQL document database and explore it with the prebuilt inspector in `index.html`. Query operators and projections live in `js/matcher.js`, collection storage and constraints live in `js/collection.js`, and cross-collection lookups live in `js/database.js`.',
+      'Cloning documents on insert and read prevents caller mutations from corrupting stored records, while keeping `lookup()` non-mutating lets you join normalized collections on read.',
+    ],
+    requirements: [
+      'Implement `getByPath(obj, path)`, `matchesQuery(doc, query)`, and `projectDoc(doc, projection)` in `js/matcher.js` (supporting dot paths, `$eq`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$contains`, and inclusion/exclusion projections).',
+      'Implement `createCollection(name, initialDocs)` in `js/collection.js` with cloned storage, auto-generated or unique `_id` enforcement, `find` (with `sort`, `limit`, `projection`), `updateOne` (`$set`), and `deleteOne`.',
+      'Implement `createDatabase()` in `js/database.js` to manage named collections and join documents across collections with `lookup(sourceDocs, { from, localField, foreignField, as })`.',
+    ],
+  },
+
+  'js-project-caching-service': {
+    paragraphs: [
+      'Build an in-memory caching service and inspect it through the prebuilt UI in `index.html`. Deterministic time checks live in `js/clock.js`, bounded LRU and TTL storage lives in `js/cache.js`, and cache-aside loading lives in `js/loader.js`.',
+      'Using an injectable clock lets TTL expiration be tested without waiting in real time, and coalescing concurrent misses in `loader.js` prevents duplicate backend fetches for the same key.',
+    ],
+    requirements: [
+      'Implement `createClock(nowFn)` in `js/clock.js` returning `{ now(), isExpired(expiresAt) }` (`now() >= expiresAt`, with `null` never expiring).',
+      'Implement `createCache({ maxEntries, defaultTtlMs, clock })` in `js/cache.js` supporting `set`, `get`, `del`, `invalidatePrefix`, `entries`, and `stats` with LRU eviction and TTL pruning.',
+      'Implement `createCacheAside(cache, fetcher)` in `js/loader.js` so `getOrLoad(key, ttlMs)` returns cached hits and shares one in-flight promise across concurrent misses.',
+    ],
+  },
+
+  'js-project-rest-api': {
+    paragraphs: [
+      'Build a simulated REST API for an issue tracker and test it with the prebuilt request console in `index.html`. Validation and pagination live in `server/validate.js`, request tracing and API-key checks live in `server/middleware.js`, and route handlers live in `server/app.js`.',
+      'Keeping validation and middleware separate from route handlers lets you enforce consistent `401` and `422` responses across every endpoint without duplicating checks.',
+    ],
+    requirements: [
+      'Implement `validateIssueInput(body, { partial })` and `parsePagination(query)` in `server/validate.js` (clamping `page >= 1` and `limit` between `1` and `50`).',
+      'Implement `requestTracer(logEntries)` and `requireApiKey(expectedKey)` in `server/middleware.js` to attach `x-request-id` and reject missing or invalid `x-api-key` headers with `401`.',
+      'Implement `GET /api/issues` (with `status`, `severity`, and pagination), `GET /api/issues/:id`, and API-key-protected `POST`, `PATCH`, and `DELETE` routes in `server/app.js`.',
+    ],
+  },
+
   'js-project-parallax-website': {
     paragraphs: [
       'Style a multi-layer parallax showcase in `styles.css`. The page markup (`index.html`) and scroll tracking (`js/scroll.js`, `js/reveal.js`, `js/main.js`) are complete and already connected.',

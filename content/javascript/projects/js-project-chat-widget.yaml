@@ -1,0 +1,237 @@
+id: js-project-chat-widget
+revision: 1
+category: engineering.http
+title: Chat Widget
+description: >-
+  Build a full-stack support chat widget with shared message validation, simulated server routes,
+  optimistic message sending, a timed typing indicator, and unread badge tracking.
+skills:
+  - javascript.async_await
+  - javascript.dom_events
+  - javascript.http_methods
+application:
+  kind: application
+  track: fullstack
+  difficulty: medium
+  technologies:
+    - html
+    - css
+    - javascript
+    - fetch
+  buildSummary: A client/server support chat with optimistic messages, typing indicators, and unread counts.
+  outcomes:
+    - shared/messages.js validates message text and generates keyword-based assistant replies.
+    - server/app.js exposes GET and POST /api/messages routes using virtual:server.
+    - client/view.js and client/main.js manage optimistic sending, typing timers, unread counts, and failed states.
+  tree: chat-widget
+  entry:
+    html: /index.html
+    js: /client/main.js
+    css:
+      - /styles.css
+    server: /server/app.js
+  runtime:
+    network: false
+    storage: false
+    timers: true
+    dom: true
+    virtualApi: true
+  defaultOpen:
+    - /shared/messages.js
+    - /server/app.js
+    - /client/view.js
+    - /client/main.js
+milestones:
+  - id: js-project-chat-widget-shared
+    revision: 1
+    title: Shared Message Validation and Replies
+    summary: Implement validateMessageText and createAssistantReply in shared/messages.js.
+    focusPaths:
+      - /shared/messages.js
+    evaluate: /__checks__/app.js
+    fixtures:
+      rejected:
+        - name: allows-empty-whitespace
+          files:
+            - path: /shared/messages.js
+              content: |
+                export const MAX_MESSAGE_LENGTH = 300;
+                export function validateMessageText(text) { return { valid: true, text: String(text || ''), error: null }; }
+                export function createAssistantReply() { return 'Hello'; }
+    requirements:
+      - validateMessageText trims input and rejects empty or over-limit messages.
+      - createAssistantReply returns contextual responses for billing, password, and status.
+    solutionNotes: >-
+      Sharing validation in shared/messages.js lets the client block empty submits immediately while
+      the server enforces the same limit on POST /api/messages.
+    challenge:
+      id: js-project-chat-widget-001
+      revision: 1
+      language: javascript
+      title: Shared Message Validation and Replies
+      instruction: Complete `validateMessageText` and `createAssistantReply` in `shared/messages.js`.
+      skills:
+        - javascript.async_await
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: testSharedMessageRules
+          args: []
+          value:
+            emptyValid: false
+            longValid: false
+            okText: Check billing status
+            billingReply: true
+            defaultReply: true
+          label: Shared message rules trim text, enforce length bounds, and match keywords
+        - type: functionReturns
+          name: testSharedMessageRules
+          args: []
+          value:
+            emptyValid: false
+            longValid: false
+            okText: Check billing status
+            billingReply: true
+            defaultReply: true
+          label: Empty and over-300-character messages are rejected
+      hints:
+        - level: 1
+          message: Trim `text` before checking `cleaned.length === 0` or `cleaned.length > MAX_MESSAGE_LENGTH`.
+        - level: 2
+          message: 'Return `{ valid: true, text: cleaned, error: null }` when valid.'
+        - level: 3
+          message: Lowercase `userText` in `createAssistantReply` to check `'billing'`, `'password'`, and `'status'`.
+      reward:
+        xp: 30
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: true
+          dom: true
+  - id: js-project-chat-widget-server
+    revision: 1
+    title: Simulated Chat API Routes
+    summary: Implement GET and POST /api/messages in server/app.js.
+    focusPaths:
+      - /server/app.js
+    evaluate: /__checks__/app.js
+    requirements:
+      - GET /api/messages returns { messages }.
+      - POST /api/messages validates text, stores user and assistant messages, and returns 201 or 422.
+    solutionNotes: >-
+      Returning both the saved userMessage and the generated reply from POST /api/messages lets the
+      client reconcile optimistic messages cleanly.
+    challenge:
+      id: js-project-chat-widget-002
+      revision: 1
+      language: javascript
+      title: Simulated Chat API Routes
+      instruction: Implement `GET /api/messages` and `POST /api/messages` in `server/app.js`.
+      skills:
+        - javascript.http_methods
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: testSharedMessageRules
+          args: []
+          value:
+            emptyValid: false
+            longValid: false
+            okText: Check billing status
+            billingReply: true
+            defaultReply: true
+          label: Shared message rules trim text, enforce length bounds, and match keywords
+        - type: functionReturns
+          name: testServerChatRoutes
+          args: []
+          value:
+            initialCount: 1
+            badStatus: 422
+            goodStatus: 201
+            replyHasPassword: true
+            afterCount: 3
+          label: Server chat routes return history, validate POST payloads, and append replies
+      hints:
+        - level: 1
+          message: Call `validateMessageText(req.body?.text)` inside `app.post('/api/messages', ...)`.
+        - level: 2
+          message: 'Return `res.status(422).json({ error: check.error })` when validation fails.'
+        - level: 3
+          message: 'Push both `userMessage` and `reply` into `messages` and respond with `res.status(201).json({ userMessage, reply })`.'
+      reward:
+        xp: 40
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: true
+          dom: true
+  - id: js-project-chat-widget-client
+    revision: 1
+    title: Optimistic UI, Typing Indicator, and Unread State
+    summary: Render safe message bubbles and wire async chat state in client/view.js and client/main.js.
+    focusPaths:
+      - /client/view.js
+      - /client/main.js
+    evaluate: /__checks__/app.js
+    requirements:
+      - renderChatView builds message bubbles with textContent and updates typing, unread, and collapsed state.
+      - mountChatWidget loads history, renders optimistic messages, schedules typing replies, and clears timers on destroy.
+    solutionNotes: >-
+      Appending an optimistic message immediately gives instant feedback, while tracking scheduled
+      timers ensures destroy() leaves zero dangling timeouts.
+    challenge:
+      id: js-project-chat-widget-003
+      revision: 1
+      language: javascript
+      title: Optimistic UI, Typing Indicator, and Unread State
+      instruction: Complete `renderChatView` in `client/view.js` and `mountChatWidget` in `client/main.js`.
+      skills:
+        - javascript.async_await
+        - javascript.dom_events
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: testChatWidgetFlow
+          args: []
+          value:
+            initialItems: 1
+            optimisticCount: 2
+            typingVisible: true
+            unreadAfterReply: '1'
+            unreadAfterOpen: true
+            finalCount: 3
+            timersLeft: 0
+          label: Chat widget handles optimistic sends, typing indicator, unread badge, and cleanup
+        - type: functionReturns
+          name: testFailedSendState
+          args: []
+          value:
+            failedCount: 1
+            timersLeft: 0
+          label: Failed requests mark the optimistic message with failed state
+      hints:
+        - level: 1
+          message: Build each `<li>` in `renderChatView` using `document.createTextNode` or `textContent`.
+        - level: 2
+          message: "Push an optimistic `{ status: 'sending' }` message before `await fetchFn('/api/messages', ...)` and set `status = 'failed'` in `catch`."
+        - level: 3
+          message: Schedule the assistant reply with `setTimeout(..., REPLY_DELAY_MS)`, increment `state.unread` if `state.collapsed`, and clear all active timers in `destroy()`.
+      reward:
+        xp: 55
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: true
+          dom: true
