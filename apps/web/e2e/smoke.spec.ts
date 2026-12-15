@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
 
-async function mockCreateScoreRoutes(page: Page) {
+async function mockCreateScoreRoutes(page: Page, withNext = false) {
   await page.route('**/challenges/js-create-variable-004', async (route) => route.fulfill({
     contentType: 'application/json',
     body: JSON.stringify({ data: {
@@ -28,7 +28,7 @@ async function mockCreateScoreRoutes(page: Page) {
   }))
   await page.route('**/sections/getting-started', async (route) => route.fulfill({
     contentType: 'application/json',
-    body: JSON.stringify({ data: { id: 'getting-started', title: 'Getting Started', description: 'Start here.', lessons: [{ id: 'variables', title: 'Variables', summary: 'Store a value.', challenges: [{ id: 'js-create-variable-004', title: 'Create a Score' }] }] } }),
+    body: JSON.stringify({ data: { id: 'getting-started', title: 'Getting Started', description: 'Start here.', lessons: [{ id: 'variables', title: 'Variables', summary: 'Store a value.', challenges: [{ id: 'js-create-variable-004', title: 'Create a Score' }, ...(withNext ? [{ id: 'js-next-test', title: 'Next exercise' }] : [])] }] } }),
   }))
 }
 
@@ -46,6 +46,7 @@ test('visitor reaches the variables editor without signing in', async ({ page })
   await expect(page.getByRole('textbox', { name: 'JavaScript code editor' })).toBeVisible()
   await expect(page.getByRole('button', { name: /^run$/i })).toBeVisible()
   await expect(page.getByRole('button', { name: /^submit$/i })).toBeVisible()
+  await expect(page.locator('.primary-actions').getByRole('button', { name: 'Next', exact: true })).toBeDisabled()
 })
 
 test('mobile shows the goal and the coding surface on one screen', async ({ browser }) => {
@@ -63,6 +64,11 @@ test('mobile shows the goal and the coding surface on one screen', async ({ brow
   await page.getByRole('button', { name: /^submit$/i }).scrollIntoViewIfNeeded()
   await expect(page.getByRole('button', { name: /^run$/i })).toBeVisible()
   await expect(page.getByRole('button', { name: /^submit$/i })).toBeVisible()
+  const next = page.locator('.primary-actions').getByRole('button', { name: 'Next', exact: true })
+  await expect(next).toBeVisible()
+  await expect(next).toBeDisabled()
+  const bounds = await next.boundingBox()
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(390)
   await context.close()
 })
 
@@ -256,6 +262,7 @@ test('completion shows a toast while preserving editor focus and undo history', 
   await expect(editor).toHaveText('const score = 10')
   await expect(page.getByRole('link', { name: 'Next →', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Submitted' })).toBeDisabled()
+  await expect(page.locator('.primary-actions').getByRole('button', { name: 'Next', exact: true })).toBeEnabled()
   await expect(page.locator('.completion-toast')).toBeHidden({ timeout: 6000 })
   await expect(editor).toBeFocused()
   await editor.press('ControlOrMeta+z')
@@ -291,4 +298,47 @@ test('Learn workspace appends hints 1 through 4 and preserves them across edits'
   await page.getByRole('tab', { name: 'Hints', exact: true }).click()
   await expect(page.locator('.hint-output-box')).toHaveCount(3)
   await expect(page.getByRole('button', { name: 'Show worked solution' })).toHaveCount(0)
+})
+
+test('Learn Next unlocks only on successful submission and opens the next challenge', async ({ page }) => {
+  await mockCreateScoreRoutes(page, true)
+  await page.route('**/challenges/js-next-test', (route) => route.fulfill({ json: { data: {
+    id: 'js-next-test', revision: 1, language: 'javascript', title: 'Next exercise',
+    instruction: 'Create a variable named total.', starterCode: '', skills: ['javascript.variables'],
+    guidance: 'guided', requiresRun: false, checks: [{ type: 'variableExists', name: 'total' }], reward: { xp: 20 },
+  } } }))
+  await page.goto('/learn/javascript-fundamentals/getting-started/js-create-variable-004')
+  const editor = page.getByRole('textbox', { name: 'JavaScript code editor' })
+  const actions = page.locator('.primary-actions')
+  const next = actions.getByRole('button', { name: 'Next', exact: true })
+  await expect(next).toBeDisabled()
+  await editor.fill('const score = 5')
+  await actions.getByRole('button', { name: 'Submit', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Program diagnostics' })).toContainText('1 of 2 tests passed')
+  await expect(next).toBeDisabled()
+  await editor.fill('const score = 10')
+  await actions.getByRole('button', { name: 'Run', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Program diagnostics' })).toContainText('2 of 2 tests passed')
+  await expect(next).toBeDisabled()
+  await actions.getByRole('button', { name: 'Submit', exact: true }).click()
+  await expect(next).toBeEnabled()
+  await next.click()
+  await expect(page).toHaveURL(/\/learn\/javascript-fundamentals\/getting-started\/js-next-test$/)
+  await expect(page.getByRole('heading', { name: 'Next exercise' })).toBeVisible()
+  await expect(next).toBeDisabled()
+})
+
+test('Learn Next on the final challenge opens the existing module completion route', async ({ page }) => {
+  await mockCreateScoreRoutes(page)
+  await page.route('**/tracks/javascript-fundamentals', (route) => route.fulfill({ json: { data: {
+    id: 'javascript-fundamentals', title: 'JavaScript', sections: [{ id: 'getting-started', title: 'Getting Started' }],
+  } } }))
+  await page.goto('/learn/javascript-fundamentals/getting-started/js-create-variable-004')
+  await page.getByRole('textbox', { name: 'JavaScript code editor' }).fill('const score = 10')
+  const actions = page.locator('.primary-actions')
+  await actions.getByRole('button', { name: 'Submit', exact: true }).click()
+  const next = actions.getByRole('button', { name: 'Next', exact: true })
+  await expect(next).toBeEnabled()
+  await next.click()
+  await expect(page).toHaveURL(/\/learn\/javascript-fundamentals\/getting-started\/complete$/)
 })

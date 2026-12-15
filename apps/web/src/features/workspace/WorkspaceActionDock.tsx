@@ -1,6 +1,7 @@
+import { useNavigate } from 'react-router-dom'
 import type { WorkspaceViewState } from './workspace.types'
 
-export function WorkspaceActionDock({ state, onRun, onCheck }: {
+export function WorkspaceActionDock({ state, continueTo, onRun, onCheck }: {
   state: WorkspaceViewState
   freshRun?: boolean
   allPassed?: boolean
@@ -9,6 +10,7 @@ export function WorkspaceActionDock({ state, onRun, onCheck }: {
   onRun: () => void
   onCheck: () => void
 }) {
+  const navigate = useNavigate()
   const running = state.phase === 'running'
   const checking = state.phase === 'checking'
   const isComplete = state.phase === 'complete'
@@ -42,7 +44,14 @@ export function WorkspaceActionDock({ state, onRun, onCheck }: {
             {checking ? 'Submitting…' : 'Submit'}
           </button>
         )}
-
+        <button
+          type="button"
+          className="action-btn primary-button next-btn"
+          disabled={!isComplete}
+          onClick={() => { if (isComplete) navigate(continueTo) }}
+        >
+          Next <span aria-hidden="true">→</span>
+        </button>
       </div>
     </div>
   )
