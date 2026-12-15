@@ -205,18 +205,20 @@ available for review before the next starts. The module format, feedback
 rules and identifier rules above apply unchanged. Module lists are plans; the
 material decides the final split.
 
-| # | Subject | Status | Planned modules |
-|---|---|---|---|
-| 1 | Async JavaScript (`javascript.async`) | Done (batches A and B) | **A:** sequential and concurrent execution, async callbacks and iteration, promise return values and chaining, `Promise.all`, `Promise.allSettled`, `Promise.race` and `Promise.any`. **B:** fetching and parsing API responses, cancellation and timeouts with `AbortController`, loading and error states, retry strategies, race conditions between responses, debouncing and throttling, limiting concurrent requests. |
-| 2 | Errors and debugging | Planned | Reading stack traces; the common `TypeError`s; the debugger and breakpoints; narrowing a bug down; logging that helps. Interview's debugging questions gain a Knowledge home. |
-| 3 | DOM (`dom.manipulation`) | Planned | Bubbling and delegation, `preventDefault`; forms with `FormData` and validation; rendering a list from data; keeping UI state in one place; accessibility basics (labels, real buttons, focus). |
-| 4 | TypeScript | Planned, new subject | Typing functions and API responses; unions and narrowing; optional values; generics for array helpers; `type` versus `interface`; typing async code. |
-| 5 | Modern JS (`javascript.modern_es6`) | Planned | Spread and rest; modules and exports; `Object.entries` and `fromEntries`; `Intl` for dates and numbers; practical string methods and regular expressions; classes and private fields. |
-| 6 | Testing (`engineering.testing`) | Planned | Arrange, act, assert; testing async code; integration tests; deciding what is worth testing. |
-| 7 | SQL and databases (`engineering.data`) | Planned | SELECT and WHERE; GROUP BY; joins; indexes; transactions; the N+1 query problem. |
-| 8 | Node.js and backend | Planned, new subject | Routing and middleware; validating requests; configuration and environment variables; authentication with sessions or tokens. Builds on the HTTP and cookie modules. |
-| 9 | Git and tooling | Planned, new subject | Branches; merge versus rebase; resolving conflicts; npm, lockfiles and semantic versions. |
-| 10 | Architecture (`engineering.architecture`) | Planned | Two or three additions; state management is taught inside DOM and backend, where there is real code to show. |
+| # | Subject | Status | Modules | Set |
+|---|---|---|---|---|
+| 1 | Async JavaScript (`javascript.async`) | Done | 15 new across two topics (batches A and B) | `async-coordination-review`, `async-requests-review` |
+| 2 | Errors and debugging (`engineering.debugging`, new) | Done | 5: stack traces, common TypeErrors, debugger, narrowing down, logging | `debugging-review` |
+| 3 | DOM (`dom.manipulation`) | Done | 6: delegation, default actions, forms, rendering lists, UI state, accessibility | `dom-interactive-review` |
+| 4 | TypeScript (`typescript.fundamentals`, new) | Done | 7: what types check, functions, object types, unions and narrowing, null safety, generics, API data | `typescript-review` |
+| 5 | Modern JS (`javascript.modern_es6`) | Done | 6: spread and rest, modules, object entries, Intl, strings and regex, classes | `modern-js-review` |
+| 6 | Testing (`engineering.testing`) | Done | 4: structure, async tests, test levels, what to test | `testing-practice-review` |
+| 7 | SQL and databases (`engineering.data`) | Done | 6: SELECT/WHERE, GROUP BY, indexes, transactions, N+1, SQL injection | `sql-databases-review` |
+| 8 | Node.js and backend (`engineering.backend`, new) | Done | 6: runtime, routing and middleware, validation, configuration, authentication, server errors | `backend-review` |
+| 9 | Git and tooling (`engineering.tooling`, new) | Done | 5: commits and branches, merge and rebase, conflicts, undoing, npm | `git-tooling-review` |
+| 10 | Architecture (`engineering.architecture`) | Done | 8 topics; 5 existing modules regrouped, 17 new | `architecture-design-review`, `architecture-systems-review` |
+
+New categories (`content/categories.yaml`, with labels in `apps/web/src/utils/topicLabels.ts`): `engineering.debugging`, `typescript.fundamentals`, `engineering.backend`, `engineering.tooling`. New skills were added only where no existing skill fitted: debugging, three TypeScript skills, indexes, transactions, backend, authentication, Git workflow, package management, API design, scalability, observability and architectural decisions. No existing question, set or lesson id changed meaning in this expansion.
 
 Later, outside JavaScript-only scope: HTML and CSS, frontend frameworks,
 networking, system design, deployment and operations.
