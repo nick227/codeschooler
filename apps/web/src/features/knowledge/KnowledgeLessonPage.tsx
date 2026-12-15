@@ -180,7 +180,6 @@ export function KnowledgeLessonPage() {
   const earlier = useMemo(() => new Map((progress.data?.questions ?? []).map((entry) => [entry.questionId, entry.status])), [progress.data])
   const reinforcement = useMemo(() => (data?.reinforcement ?? []).flatMap((id) => questionsById.get(id) ?? []), [data, questionsById])
   const completedBefore = Boolean(catalog.data?.items.find((item) => item.id === data?.id)?.completed) || Boolean(progress.data?.completed)
-  const complete = justCompleted || completedBefore
 
   const restoredById = useMemo(() => new Map((progress.data?.questions ?? []).flatMap((entry) => entry.review ? [[entry.questionId, {
     selected: entry.review.selected,
@@ -259,11 +258,10 @@ export function KnowledgeLessonPage() {
             <Link to={subjectPath}>{data.subject.title}</Link>
           </nav>
           <h1 className="kl-hero__title">{data.title}</h1>
-          {complete ? <p className="kl-hero__state">All questions answered</p> : null}
         </header>
 
         <article className="kl-body">
-          {/* Reading first in the document, so narrow screens stack it above the questions; wide screens place the questions on the left. */}
+          {/* Reading first: on the left on wide screens, above the questions on narrow ones. */}
           <div className={`kl-spread${reinforcement.length ? '' : ' is-reading-only'}`}>
           <div className="kl-reading">
           {data.sections.map((section) => (

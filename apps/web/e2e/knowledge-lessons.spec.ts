@@ -93,7 +93,8 @@ test('module questions explain each answer at once and complete the module', asy
   await expect(check.getByRole('status')).toContainText('GET only reads.')
 
   await page.getByRole('article', { name: 'Which method should list articles?' }).getByLabel('GET').check()
-  await expect(page.locator('.kl-hero__state')).toHaveText('All questions answered')
+  // Completion is still recorded, without a status line under the title.
+  await expect(page.locator('.kl-hero__state')).toHaveCount(0)
   expect(answered).toEqual(['q1', 'q1', 'q2'])
 })
 
@@ -104,8 +105,6 @@ test('visits are remembered on the device without any reading prompt on screen',
   await page.reload()
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('code-trainer:knowledge-reading:v1:http-methods-and-status') ?? '{}').visits)).toBe(2)
   await expect(page.getByRole('link', { name: /Continue where you left off/ })).toHaveCount(0)
-  // Visiting never completes a module: that takes answers.
-  await expect(page.locator('.kl-hero__state')).toHaveCount(0)
 })
 
 test('the catalog lists modules and practice sets as the same simple rows as Learn and Projects', async ({ page }) => {
