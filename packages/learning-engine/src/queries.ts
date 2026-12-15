@@ -283,11 +283,15 @@ export function getKnowledgeLesson(id: string): KnowledgeLesson | undefined {
   return listKnowledgeLessons().find((lesson) => lesson.id === id)
 }
 
-/** Quiz sets whose every question is taught by some lesson; the catalog lists the lesson instead. */
+/**
+ * Quiz sets whose every question is taught by some lesson; the catalog lists the lesson instead.
+ * Learn checkpoint sets fold too: answers given in a lesson are recorded as the same per-question
+ * evidence, and the set stays loadable by id.
+ */
 function quizSetIdsFoldedIntoLessons(): Set<string> {
   const taught = new Set(listKnowledgeLessons().flatMap(lessonQuestionIds))
   return new Set(getCache().quizSets
-    .filter((quiz) => quiz.purpose === 'knowledge' && quiz.questions.every((question) => taught.has(question.id)))
+    .filter((quiz) => quiz.questions.every((question) => taught.has(question.id)))
     .map((quiz) => quiz.id))
 }
 

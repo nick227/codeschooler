@@ -62,12 +62,20 @@ describe('Knowledge lesson API contract', () => {
     expect(lessons.map((item) => item.id)).toEqual([
       'http-methods-and-status', 'http-retries', 'http-status-classes', 'http-choosing-status', 'fetch-and-status',
       'urls-queries-and-routing', 'query-strings', 'http-routes', 'route-order',
+      'js-variables', 'js-numbers-and-strings', 'js-if-else', 'js-truthiness',
+      'js-return-values', 'js-scope-and-closures', 'js-callbacks', 'js-promises-and-await',
+      'js-counting-loops', 'js-break-and-continue', 'js-for-of-and-for-in',
     ])
     // Modules take a few minutes, not a chapter's worth.
     expect(lessons.every((item) => (item.readingMinutes ?? 0) >= 1 && (item.readingMinutes ?? 0) <= 4)).toBe(true)
     expect(ids).not.toContain('http-status-comparison')
     expect(ids).not.toContain('web-and-http-review')
     expect(ids).not.toContain('web-and-http-practice')
+    // Learn checkpoint sets fold into the modules that teach them, like practice sets.
+    for (const folded of ['variables-concept-check', 'values-operators-concept-check', 'conditionals-concept-check', 'conditionals-review',
+      'functions-concept-check', 'functions-scope-check', 'async-promises-check', 'loops-concept-check', 'loops-iteration-review']) {
+      expect(ids).not.toContain(folded)
+    }
     expect(lessons[0]).toMatchObject({ level: 'beginner', lessonTopic: { id: 'http-messages', title: 'Requests and responses' } })
     expect(lessons[0]!.sections!.map((section) => section.id)).toEqual(['methods'])
   })

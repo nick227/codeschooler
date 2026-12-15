@@ -1,0 +1,49 @@
+id: js-promises-and-await
+revision: 1
+status: published
+title: "Promises and await"
+summary: "What a promise is, why then callbacks run later, and where await is allowed."
+objectives:
+  - "Predict when promise callbacks run, and use await only where it is valid."
+difficulty: beginner
+technologies: ["JavaScript"]
+skills: [javascript.promises, javascript.async_await]
+prerequisites: [js-callbacks]
+
+sections:
+  - id: promises
+    title: "Promises and await"
+    blocks:
+      - kind: prose
+        text: |-
+          A promise stands for a result that may not exist yet, such as the reply to a network request. You attach a callback with `.then`, and it runs once the promise has a value. That callback always runs later: after the code that is currently running has finished, even if the promise already holds its value. So code written after a `.then` line runs before the callback does.
+
+          `await` is a more readable way to wait for a promise. It pauses the surrounding function until the promise settles and gives you its value. It is allowed only inside a function marked `async`, or at the top level of a module; anywhere else it is a syntax error. An `async` function itself returns a promise, so its callers wait for it too.
+      - kind: example
+        title: "then callbacks wait their turn"
+        code:
+          language: javascript
+          source: |-
+            Promise.resolve("ready").then((value) => console.log(value))
+            console.log("start")
+
+            async function load() {
+              const value = await Promise.resolve("loaded")
+              console.log(value)
+            }
+            load()
+        output: |-
+          start
+          ready
+          loaded
+        walkthrough: >-
+          Both lines with `console.log` outside the callbacks run first. Only then do the waiting
+          callbacks run, in the order their promises were resolved.
+
+reinforcement:
+  - async-resolve-003
+  - async-await-002
+
+related:
+  learn: [js-promise-resolve-048, js-async-double-049]
+  interview: [async]

@@ -59,8 +59,8 @@ describe('mode catalog API contract', () => {
     })
 
     const knowledge = content.getMode('knowledge')
-    const check = knowledge.items.find((item) => item.id === 'variables-concept-check')
-    expect(check).toMatchObject({ topic: 'javascript.fundamentals' })
+    const module = knowledge.items.find((item) => item.id === 'js-variables')
+    expect(module).toMatchObject({ topic: 'javascript.fundamentals' })
 
     const interview = content.getMode('interview')
     expect(interview.items).toEqual([])

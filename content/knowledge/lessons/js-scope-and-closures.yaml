@@ -1,0 +1,48 @@
+id: js-scope-and-closures
+revision: 1
+status: published
+title: "Scope and closures"
+summary: "Where a variable can be seen, what shadowing does, and how a function remembers the variables around it."
+objectives:
+  - "Tell which variable a name refers to, and explain how a closure keeps state."
+difficulty: beginner
+technologies: ["JavaScript"]
+skills: [javascript.functions, javascript.closures]
+prerequisites: [js-return-values]
+
+sections:
+  - id: scope
+    title: "Scope and closures"
+    blocks:
+      - kind: prose
+        text: |-
+          A variable declared with `let` or `const` exists only inside the block or function where it is declared. Code inside can see variables from outside, but not the other way round. If a function declares a variable with the same name as an outer one, the inner declaration shadows it: inside the function the name means the new local variable, and the outer one is untouched.
+
+          A function also remembers the variables around it at the moment it was created. When one function returns another, the inner function can keep reading and updating the outer function's variables long after the outer call has finished. This is a closure, and it is how JavaScript usually builds counters and private state.
+      - kind: example
+        title: "A counter with private state"
+        code:
+          language: javascript
+          source: |-
+            function makeCounter() {
+              let count = 0
+              return () => {
+                count += 1
+                return count
+              }
+            }
+            const next = makeCounter()
+            next()
+            console.log(next())
+        output: "2"
+        walkthrough: >-
+          `makeCounter` has finished by the time `next` is called, yet `count` survives because the
+          returned function closes over it. No other code can reach `count` directly.
+
+reinforcement:
+  - functions-no-return-002
+  - closures-remember-003
+
+related:
+  learn: [js-scope-shadow-038, js-closure-counter-040, js-local-scope-026]
+  interview: [functions-scope]

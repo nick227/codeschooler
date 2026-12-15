@@ -69,6 +69,35 @@ are taught:
 | | `http-routes` · Routes: a method and a path | 1 |
 | | `route-order` · Path parameters and route order | 1 |
 
+## Done: batch 1, Fundamentals and Control Flow
+
+Eleven modules teach 24 of the 25 questions from the nine fundamentals and
+control-flow sets, including all five Learn checkpoint sets. Every question
+now has answer-specific feedback. Two were rewritten because they tested
+wording rather than understanding, and their revisions were bumped:
+`variables-concept-name-002` (now: reassigning a `const` throws) and
+`values-operators-fn-002` (now: convert input with `Number` before comparing).
+
+| Subject · topic | Module | Questions |
+|---|---|---|
+| Fundamentals · Values and variables | `js-variables` · Variables hold values | 2 |
+| | `js-numbers-and-strings` · Numbers, strings and equality | 4 |
+| Fundamentals · Decisions | `js-if-else` · Choosing a branch with if and else | 2 |
+| | `js-truthiness` · Truthy, falsy and combining conditions | 3 |
+| Fundamentals · Functions | `js-return-values` · Returning a value | 2 |
+| | `js-scope-and-closures` · Scope and closures | 2 |
+| | `js-callbacks` · Passing functions as callbacks | 1 |
+| | `js-promises-and-await` · Promises and await | 2 |
+| Control Flow · Loops | `js-counting-loops` · Counting loops and running totals | 3 |
+| | `js-break-and-continue` · Stopping and skipping with break and continue | 2 |
+| | `js-for-of-and-for-in` · for...of versus for...in | 1 |
+
+Learn checkpoint sets now leave the catalog once every question is taught,
+like practice sets; they stay loadable by id for Interview banks.
+`javascript-fundamentals-review` stays listed until batch 2 teaches its array
+index question (`fundamentals-array-002`) in Collections; Interview banks
+still load the set by id, so it is kept as storage.
+
 ## Plan by subject
 
 Module counts are estimates from the questions in each set; the questions

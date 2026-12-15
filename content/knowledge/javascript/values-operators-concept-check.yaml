@@ -26,16 +26,22 @@ questions:
         === compares type and value, so a number never equals a string. == converts the string "5" to
         the number 5 before comparing, so it reports true. Prefer ===; == has surprising cases, such as
         0 == "" being true.
+      feedback:
+        strict-false: "`===` sees a number and a string and stops there: false. `==` converts `\"5\"` to 5 first, so it says true."
+        both-true: "`===` never converts types, so a number and a string are never strictly equal. Only the loose `==` reports true here."
+        both-false: "`==` converts the string to a number before comparing, so `5 == \"5\"` is true. Only `===` reports false."
 
   - id: values-operators-fn-002
-    revision: 1
+    revision: 2
     type: true-false
     prompt: >-
-      A function that returns `a === b` is a valid way to package a strict equality check for reuse.
+      A form field gives you the string `"7"`. After `const input = "7"`, the comparison `Number(input) === 7` is true.
     skills: [javascript.comparisons, javascript.functions]
     answer:
       value: true
       explanation: >-
-        const same = (a, b) => a === b returns the boolean result, so callers can write if (same(x, y)).
-        It also gives one place to change the rule later, for example to treat NaN as equal with
-        Object.is.
+        Number converts the text "7" into the number 7, and 7 === 7 is true. Convert input to a number
+        once, then compare it strictly.
+      feedback:
+        "true": "`Number(\"7\")` turns the text into the number 7, and 7 === 7. Convert input once, then compare with `===`."
+        "false": "This one is true. `Number(input)` produces the number 7, so the strict comparison succeeds. Without the conversion, `\"7\" === 7` would be false."

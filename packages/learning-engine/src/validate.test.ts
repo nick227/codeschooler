@@ -39,8 +39,10 @@ test('projects and knowledge catalog topics use authored category', () => {
   resetContentCache()
   const tip = listModeItems('projects').items.find((item) => item.id === 'js-project-tip-calculator')
   assert.equal(tip?.topic, 'javascript.fundamentals')
-  const variablesCheck = listModeItems('knowledge').items.find((item) => item.id === 'variables-concept-check')
-  assert.equal(variablesCheck?.topic, 'javascript.fundamentals')
+  // The variables checkpoint is taught by a module now, so the module carries the topic.
+  const knowledge = listModeItems('knowledge').items
+  assert.equal(knowledge.find((item) => item.id === 'js-variables')?.topic, 'javascript.fundamentals')
+  assert.equal(knowledge.some((item) => item.id === 'variables-concept-check'), false)
   const leetcode = loadAllSections().find((section) => section.id === 'leetcode-challenges')
   const matrix = leetcode?.lessons.flatMap((lesson) => lesson.challenges).find((challenge) => challenge.id === 'js-interview-01-matrix-001')
   assert(matrix)
