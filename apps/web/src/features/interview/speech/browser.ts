@@ -1,5 +1,5 @@
 import { speechChunks } from './chunking'
-import { SpeechInputError, type SpeechHandle, type SpeechInput, type SpeechInputCapability, type SpeechOutput, type TurnResult, type VoiceInfo } from './types'
+import { SpeechInputError, type SpeechHandle, type SpeechInput, type SpeechInputCapability, type SpeechOutput, type SpeechOutcome, type TurnResult, type VoiceInfo } from './types'
 
 /* Browser-native providers. Capability is always detected at runtime; we never sniff the browser. */
 
@@ -32,7 +32,7 @@ export function recognitionConstructor(): RecognitionConstructor | undefined {
 
 export class BrowserSpeechOutput implements SpeechOutput {
   readonly kind = 'browser' as const
-  private generation = 0
+  private active?: () => void
 
   private get synth() { return typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : undefined }
 
@@ -53,31 +53,50 @@ export class BrowserSpeechOutput implements SpeechOutput {
   }
 
   speak(text: string, options: { voiceId?: string; rate?: number } = {}): SpeechHandle {
+    this.cancel()
     const synth = this.synth
-    const generation = ++this.generation
-    if (!synth) return { done: Promise.resolve(), cancel: () => undefined }
+    if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
+      return { done: Promise.resolve(), outcome: Promise.resolve('failed'), cancel: () => undefined }
+    }
     const voice = options.voiceId ? synth.getVoices().find((entry) => entry.voiceURI === options.voiceId) : undefined
     const chunks = speechChunks(text)
-    let cancelled = false
-    const done = (async () => {
-      for (const chunk of chunks) {
-        if (cancelled || generation !== this.generation) return
-        await new Promise<void>((resolve) => {
-          const utterance = new SpeechSynthesisUtterance(chunk)
-          if (voice) { utterance.voice = voice; utterance.lang = voice.lang }
-          utterance.rate = options.rate ?? 1
-          utterance.onend = () => resolve()
-          utterance.onerror = () => resolve()
-          synth.speak(utterance)
-        })
-      }
-    })()
-    return { done, cancel: () => { cancelled = true; if (generation === this.generation) synth.cancel() } }
+    let index = 0
+    let settled = false
+    let utterance: SpeechSynthesisUtterance | undefined
+    let resolveOutcome!: (outcome: SpeechOutcome) => void
+    const outcome = new Promise<SpeechOutcome>((resolve) => { resolveOutcome = resolve })
+    const finish = (result: SpeechOutcome) => {
+      if (settled) return
+      settled = true
+      if (utterance) { utterance.onend = null; utterance.onerror = null }
+      if (this.active === cancel) this.active = undefined
+      resolveOutcome(result)
+    }
+    const cancel = () => {
+      if (settled) return
+      finish('cancelled')
+      synth.cancel()
+    }
+    const next = () => {
+      if (settled) return
+      const chunk = chunks[index++]
+      if (chunk === undefined) { finish('completed'); return }
+      try {
+        utterance = new SpeechSynthesisUtterance(chunk)
+        if (voice) { utterance.voice = voice; utterance.lang = voice.lang }
+        utterance.rate = options.rate ?? 1
+        utterance.onend = next
+        utterance.onerror = () => finish('failed')
+        synth.speak(utterance)
+      } catch { finish('failed') }
+    }
+    this.active = cancel
+    next()
+    return { done: outcome.then(() => undefined), outcome, cancel }
   }
 
   cancel() {
-    this.generation++
-    this.synth?.cancel()
+    this.active?.()
   }
 }
 

@@ -4,14 +4,18 @@
 
 export interface VoiceInfo { id: string; name: string; lang: string; local: boolean }
 
+export type SpeechOutcome = 'completed' | 'cancelled' | 'failed'
+
 export interface SpeechHandle {
   /** Resolves when every chunk has been spoken or the handle was cancelled. */
   done: Promise<void>
+  /** Optional explicit outcome for position-aware consumers. Legacy callers can await done. */
+  outcome?: Promise<SpeechOutcome>
   cancel(): void
 }
 
 export interface SpeechOutput {
-  readonly kind: 'browser' | 'none' | 'fake'
+  readonly kind: 'browser' | 'none' | 'fake' | 'hosted'
   capability(): Promise<{ available: boolean; voices: VoiceInfo[] }>
   speak(text: string, options?: { voiceId?: string; rate?: number }): SpeechHandle
   cancel(): void
