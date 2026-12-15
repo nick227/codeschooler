@@ -9,7 +9,7 @@ questions:
   - id: comp3-deps-001
     revision: 1
     type: multiple-choice
-    prompt: "Injecting a pricing collaborator into checkout mainly enforces..."
+    prompt: "`checkout(cart, pricing)` receives its pricing service as an argument instead of importing one. What does that mainly achieve?"
     skills: [javascript.dependency_direction]
     options:
       - {id: css, label: "That checkout runs faster, because pricing is preloaded"}
@@ -21,13 +21,15 @@ questions:
         checkout(cart, pricing) accepts any object with the expected method, so tests can pass a fake
         and production can pass the real service. The dependency points from domain code toward an
         interface, and infrastructure supplies the implementation.
+      feedback:
+        direction: "Checkout depends only on something with the right method. Tests pass a fake; production passes the real service."
+        css: "Injection is about what checkout depends on, not speed. Nothing is preloaded."
+        heap: "It is the reverse: neither side needs to know the other's internals. Checkout only relies on pricing's interface."
 
   - id: comp3-manifest-002
     revision: 1
     type: true-false
-    prompt: >-
-      A manifest runner lets you add new operations by registering handlers instead of rewriting a
-      giant switch.
+    prompt: "A runner that looks operations up in a registry, such as `{ resize: handleResize, crop: handleCrop }`, lets you add an operation by registering a handler instead of editing a growing `switch`."
     skills: [javascript.declarative_architecture]
     answer:
       value: true
@@ -35,11 +37,14 @@ questions:
         A runner that looks handlers up in a registry, { resize: handleResize, crop: handleCrop }, lets
         you add an operation by registering a new entry. A growing switch statement has to be edited,
         and retested, for every new case.
+      feedback:
+        "true": "A new operation is one new registry entry. The runner itself never changes, so existing cases need no retesting."
+        "false": "This one is true. With a registry, adding an operation means adding an entry, not editing and retesting a long `switch`."
 
   - id: comp3-decomp-003
     revision: 1
     type: multiple-choice
-    prompt: "Splitting parse, validate, and total into separate functions is primarily..."
+    prompt: "A function that parses an order, validates it and totals it is split into `parse`, `validate` and `total`. What is the main benefit?"
     skills: [javascript.system_decomposition]
     options:
       - {id: memo, label: "Premature optimization"}
@@ -51,11 +56,15 @@ questions:
         parse turns text into data, validate checks it and total computes the result. Each can be tested
         with small inputs, and a bug points straight to one step. A single function doing all three is
         harder to test and to change safely.
+      feedback:
+        decomp: "Each function has one job, so each can be tested with small inputs, and a failing test points straight to one step."
+        memo: "Nothing here is about speed. Splitting the steps makes them easier to test and change."
+        xor: "These are separate functions that call one another. No inheritance is involved."
 
   - id: comp3-safe-004
     revision: 1
     type: multiple-choice
-    prompt: "Returning `{ ok: false, error }` instead of throwing is useful because..."
+    prompt: "When is returning `{ ok: false, error }` better than throwing?"
     skills: [javascript.production_readiness]
     options:
       - {id: degrade, label: "Callers must handle the failure, so it can't go uncaught"}
@@ -67,3 +76,7 @@ questions:
         With a result object, the caller checks result.ok and decides what to show, and the failure
         appears in the function's return type. Use it for expected failures such as validation errors or
         not found; keep throwing for real bugs, which should not be silently handled.
+      feedback:
+        degrade: "For expected failures such as invalid input, a result object makes the caller handle the failure, and it shows up in the return type."
+        xp: "Performance is rarely the reason. A result object makes an expected failure part of the function's contract."
+        sort: "The error is still there, in `result.error`. The caller simply checks `result.ok` instead of catching an exception."

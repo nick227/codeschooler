@@ -1,0 +1,34 @@
+id: data-normalization-and-joins
+revision: 1
+status: published
+title: "Normalization and joins"
+summary: "One fact per row, and which rows each kind of join keeps."
+objectives:
+  - "Normalize a packed column and choose the join that keeps the rows you need."
+difficulty: beginner
+technologies: ["SQL", "Databases"]
+skills: [javascript.data_normalization, javascript.data_joins]
+
+sections:
+  - id: data
+    title: "Normalization and joins"
+    blocks:
+      - kind: prose
+        text: |-
+          A column holding `"keyboard, mouse"` looks convenient until someone asks which orders include a mouse. Lists packed into one value cannot be indexed, filtered or updated cleanly. Normalization stores one fact per row: an `order_items` table with one row per item, linked back to its order by `order_id`. Denormalization deliberately goes the other way, duplicating data to save joins on hot reads.
+
+          A join puts the pieces back together, and the kind of join decides which rows survive. An inner join keeps only rows with a match on both sides, so customers who never ordered silently disappear. A left join keeps every row from the left table and fills the missing right side with NULL. Picking the wrong one is a common way for reports to undercount.
+      - kind: table
+        columns: ["Join", "Keeps", "Customers with no orders"]
+        rows:
+          - ["INNER JOIN", "Rows that match on both sides", "Dropped"]
+          - ["LEFT JOIN", "Every left row, with NULL where nothing matches", "Kept, with NULL order columns"]
+          - ["FULL OUTER JOIN", "Unmatched rows from both sides", "Kept"]
+
+reinforcement:
+  - data-norm-001
+  - data-join-003
+
+related:
+  learn: [js-data-normalize-088, js-data-join-091, js-data-select-090]
+  interview: [databases]

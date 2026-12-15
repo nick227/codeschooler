@@ -1,0 +1,45 @@
+id: arch-boundaries
+revision: 1
+status: published
+title: "Boundaries and separation of concerns"
+summary: "Small public APIs, keeping calculations apart from presentation, and one job per function."
+objectives:
+  - "Split code so each part can change and be tested without the others."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.modules_boundaries, javascript.separation_of_concerns, javascript.system_decomposition]
+
+sections:
+  - id: boundaries
+    title: "Boundaries and separation of concerns"
+    blocks:
+      - kind: prose
+        text: |-
+          A module boundary is the line between what a module exposes and what it keeps to itself. A counter that exposes only `get()` and `inc()` can change its internals, from a number to a map of counts, without breaking any caller. Every extra detail you expose becomes something other code may start relying on, and therefore something you can no longer change freely.
+
+          Separation of concerns applies the same thinking inside an application. `calculateTotal(cart)` returns a number; turning it into `"$12.50"` belongs to the presentation code. Splitting a long function into `parse`, `validate` and `total` follows the same idea: each piece has one job, can be tested with small inputs, and a failing test points straight at one step.
+      - kind: example
+        title: "Calculate, then present"
+        code:
+          language: javascript
+          source: |-
+            const calculateTotal = (cart) =>
+              cart.reduce((sum, line) => sum + line.price * line.quantity, 0)
+
+            const formatPrice = (amount) => `$${amount.toFixed(2)}`
+
+            const cart = [{ price: 4.5, quantity: 2 }, { price: 3.5, quantity: 1 }]
+            console.log(calculateTotal(cart), formatPrice(calculateTotal(cart)))
+        output: "12.5 $12.50"
+        walkthrough: >-
+          The calculation can be tested without any UI and reused for an invoice or an email, each
+          formatting the number its own way.
+
+reinforcement:
+  - comp-boundary-001
+  - comp-soc-002
+  - comp3-decomp-003
+
+related:
+  learn: [js-comp-boundary-062, js-comp-soc-063, js-comp-decomp-077, js-design-helper-059]
+  interview: [architecture]

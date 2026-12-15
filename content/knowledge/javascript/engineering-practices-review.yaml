@@ -24,6 +24,10 @@ questions:
         Handling the bad cases first and returning keeps the main code at one indentation level, and the
         reader knows the input is valid from that point on. The alternative wraps everything in if
         (order) { ... }, which grows into deeply nested branches as conditions are added.
+      feedback:
+        flatten: "Bad input is dealt with in one line, so the rest of the function can assume valid data without extra nesting."
+        faster-cpu: "Speed is not the point. Guards make the main logic easier to read by removing nesting."
+        hide-errors: "The guard still returns a value, `null`. It simply handles the bad case first."
 
   - id: practices-try-catch-002
     revision: 1
@@ -38,6 +42,9 @@ questions:
         A low-level error such as "ENOENT: no such file" means little to the caller. Catching it and
         throwing a clearer error, ideally keeping the original with new Error("Config file missing", {
         cause: err }), helps diagnosis. Avoid catching errors only to ignore them.
+      feedback:
+        "true": "\"ENOENT\" means little to a caller. Catch it and throw `new Error(\"Config file missing\", { cause: err })` to keep both."
+        "false": "This one is true. Translating a low-level error into one that names the real problem helps whoever has to fix it."
 
   - id: practices-validate-003
     revision: 1
@@ -53,6 +60,9 @@ questions:
         Computing with an invalid rate such as 15 (meant as 15%) produces a nonsense total that looks
         valid. A check at the boundary that returns { ok: false, error } makes the problem visible and
         testable, and the caller decides how to show it.
+      feedback:
+        check-first: "A rate of 15 (meant as 15%) would produce a total that looks valid but is wildly wrong. Checking first makes the problem visible."
+        compute-anyway: "Bad input then flows through silently and produces a plausible wrong number. Validate at the boundary instead."
 
   - id: practices-scenario-004
     revision: 1
@@ -71,3 +81,7 @@ questions:
         " " is present but empty once trimmed, so it should fail a required check. Collecting every
         field error before returning lets the form show all the problems at once, rather than making the
         user fix and resubmit one at a time.
+      feedback:
+        name-required: "A name of spaces is empty once trimmed. Reporting it while still checking the email lets the form show every problem at once."
+        success: "The key exists, but its value is blank once trimmed. A required check should look at the value, not the key."
+        crash: "Stopping at the first problem makes users fix and resubmit errors one at a time. Collect all field errors first."

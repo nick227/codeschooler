@@ -1,0 +1,48 @@
+id: arch-dependencies
+revision: 1
+status: published
+title: "Depending on interfaces"
+summary: "Passing collaborators in, hiding storage behind get and set, and adapting other people's data."
+objectives:
+  - "Make code depend on small interfaces, and adapt external data at the edge."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.dependency_direction, javascript.adapters, javascript.key_value_stores]
+prerequisites: [arch-boundaries]
+
+sections:
+  - id: dependencies
+    title: "Depending on interfaces"
+    blocks:
+      - kind: prose
+        text: |-
+          `checkout(cart, pricing)` receives its pricing service instead of importing a specific one. It depends only on something with the right method, so production passes the real service and a test passes a fake. Storage works the same way: if callers only ever use `get(key)` and `set(key, value)`, the store behind them can move from an in-memory `Map` to Redis without changing a single caller.
+
+          External data deserves the same care. An adapter translates another system's shape into yours at the boundary: `toUser(apiUser)` turns `{ user_name }` into `{ name }`. The rest of your code depends only on your own types, so when the provider changes its format, one function changes.
+      - kind: example
+        title: "An adapter at the edge"
+        code:
+          language: javascript
+          source: |-
+            // The payment provider's shape, which you do not control
+            const apiUser = { user_name: "ada", signup_ts: 1767225600 }
+
+            const toUser = (raw) => ({
+              name: raw.user_name,
+              joined: new Date(raw.signup_ts * 1000).toISOString().slice(0, 10),
+            })
+
+            console.log(toUser(apiUser))
+        output: "{ name: 'ada', joined: '2026-01-01' }"
+        walkthrough: >-
+          Only `toUser` knows about `user_name` and Unix timestamps. Everything else works with
+          `name` and `joined`.
+
+reinforcement:
+  - comp3-deps-001
+  - data-kv-002
+  - comp-adapter-004
+
+related:
+  learn: [js-comp-deps-074, js-comp-adapter-066, js-data-kv-089]
+  interview: [architecture]

@@ -1,0 +1,38 @@
+id: dom-text-and-html
+revision: 1
+status: published
+title: "textContent versus innerHTML"
+summary: "Why displaying user input with innerHTML opens a security hole, and the safe default."
+objectives:
+  - "Display user-supplied text without letting it run as markup."
+difficulty: beginner
+technologies: ["DOM", "Browser"]
+skills: [javascript.dom_selection, javascript.strings]
+prerequisites: [dom-creating-elements]
+
+sections:
+  - id: text
+    title: "textContent versus innerHTML"
+    blocks:
+      - kind: prose
+        text: |-
+          `textContent` sets an element's text exactly as given. `innerHTML` parses the string as HTML, building whatever elements it describes. That difference decides whether user input is safe to show. A comment containing `<img src=x onerror="stealCookies()">` is harmless text with `textContent`, but with `innerHTML` the browser creates the image, the image fails to load, and the attacker's code runs in your page with your user's session. This is cross-site scripting (XSS).
+
+          Use `textContent` for anything that came from a user, a URL or another system. Reach for `innerHTML` only with markup you wrote yourself, and when you must build markup around user input, create the elements and set each text value separately.
+      - kind: comparison
+        items:
+          - title: "textContent"
+            tone: success
+            summary: "Treats the string as plain text."
+            points: ["Markup is displayed, never run", "The safe default for user input", "Also faster: nothing to parse"]
+          - title: "innerHTML"
+            tone: client-error
+            summary: "Parses the string as HTML."
+            points: ["Builds elements and runs their handlers", "Only for markup you wrote", "With user input: an XSS hole"]
+
+reinforcement:
+  - dom-text-003
+
+related:
+  learn: [js-dom-update-text-045]
+  interview: [dom, security]

@@ -9,7 +9,7 @@ questions:
   - id: comp2-wrap-001
     revision: 1
     type: multiple-choice
-    prompt: "Wrapping a function to add logging without subclassing is an example of..."
+    prompt: "`withLogging(fn)` returns a new function that logs each call and then calls `fn`. What kind of design is that?"
     skills: [javascript.composition_over_inheritance]
     options:
       - {id: dfs, label: "Inheritance: a subclass of the function"}
@@ -21,13 +21,15 @@ questions:
         withLogging(fn) returns a new function that logs and then calls fn. The original stays unchanged
         and can be wrapped in other ways too, for example withRetry(withLogging(fn)). Composing small
         wrappers avoids class hierarchies and the global side effects of monkey-patching.
+      feedback:
+        compose: "The original function is untouched, and wrappers can be stacked: `withRetry(withLogging(fn))`."
+        dfs: "Functions are not subclassed. A new function is built around the original."
+        coercion: "Monkey-patching replaces the original everywhere. Here the original is unchanged, and only callers of the wrapper get logging."
 
   - id: comp2-contract-002
     revision: 1
     type: true-false
-    prompt: >-
-      A contract guard should reject values that match the expected keys but use the wrong value
-      types.
+    prompt: "A boundary check should reject `{ price: \"9.99\" }` even though the object has the expected `price` key."
     skills: [javascript.interfaces_contracts]
     answer:
       value: true
@@ -35,11 +37,14 @@ questions:
         { price: "9.99" } has the right key but the wrong type, and "9.99" + 1 gives "9.991". Checking
         types as well as keys at the boundary catches bad data where it enters the system, instead of
         producing wrong results deep inside it.
+      feedback:
+        "true": "`\"9.99\" + 1` is `\"9.991\"`. Checking types at the boundary stops bad data before it produces wrong results deep inside."
+        "false": "This one is true. The key is right but the type is wrong, and a string price leads to string arithmetic later."
 
   - id: comp2-store-003
     revision: 1
     type: multiple-choice
-    prompt: "In a mini store, subscribe listeners should run when..."
+    prompt: "In a small state store, when should `subscribe` listeners run?"
     skills: [javascript.state_management]
     options:
       - {id: get, label: "Every time get reads the state"}
@@ -51,11 +56,15 @@ questions:
         Subscribers want to know about changes, so the store notifies them after set updates its state,
         often only when the value actually changed. Notifying on get would trigger re-renders on every
         read. subscribe usually returns an unsubscribe function to avoid leaks.
+      feedback:
+        set: "Listeners want to know about changes, so the store notifies them after `set` updates the state."
+        get: "Reading does not change anything. Notifying on every read would cause pointless re-renders."
+        boot: "Listeners need every later change, not just the state at the moment they subscribed."
 
   - id: comp2-service-004
     revision: 1
     type: multiple-choice
-    prompt: "A service layer's main job relative to a repository is to..."
+    prompt: "What is a service layer's job, compared with a repository?"
     skills: [javascript.service_layers]
     options:
       - {id: orchestrate, label: "Coordinate a workflow and business rules, delegating storage to the repository"}
@@ -67,3 +76,7 @@ questions:
         A service such as placeOrder checks stock, applies pricing and saves through the repository,
         without knowing how the data is stored. The repository hides SQL or HTTP details, and formatting
         belongs in the presentation layer. Each layer can then be tested with fakes of the others.
+      feedback:
+        orchestrate: "The service runs the workflow and its rules, such as checking stock and applying prices, and leaves storage to the repository."
+        sql: "The repository is what hides SQL. A service that queries directly mixes business rules with storage details."
+        css: "Formatting belongs in the presentation layer. The service deals with business rules."

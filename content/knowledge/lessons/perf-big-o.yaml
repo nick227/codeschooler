@@ -1,0 +1,36 @@
+id: perf-big-o
+revision: 1
+status: published
+title: "Big-O and avoiding repeated work"
+summary: "Reading how work grows with input size, and replacing nested scans with a Set."
+objectives:
+  - "Estimate the complexity of loops and remove repeated scans."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.complexity_basics, javascript.work_reduction]
+
+sections:
+  - id: big-o
+    title: "Big-O and avoiding repeated work"
+    blocks:
+      - kind: prose
+        text: |-
+          Big-O describes how the work a function does grows as its input grows, ignoring constant factors. One pass over an array is O(n). A loop inside a loop over the same array is O(n²): comparing every pair of 1,000 items takes about half a million comparisons, and 100,000 items takes about five billion. Hidden loops count too. `includes`, `indexOf` and `find` each scan the array, so calling them inside a loop is O(n²) as well.
+
+          The usual fix is to remember what you have already seen. A `Set` answers "have I seen this?" in O(1) on average, so removing duplicates with `[...new Set(items)]`, or detecting one by checking `seen.has(x)` before adding it, takes a single O(n) pass.
+      - kind: chart
+        summary: "Comparisons needed to find a duplicate among 10,000 items: about 50 million with nested loops, about 10,000 with a Set."
+        valueLabel: "Comparisons (millions)"
+        unit: "M"
+        bars:
+          - {label: "Nested loops, O(n²)", value: 50, tone: client-error}
+          - {label: "One pass with a Set, O(n)", value: 0.01, tone: success}
+        caption: "Work to scan 10,000 items for a duplicate."
+
+reinforcement:
+  - perf-bigO-001
+  - perf-set-002
+
+related:
+  learn: [js-perf-complexity-092, js-perf-dedupe-093, js-interview-contains-duplicate-001]
+  interview: [complexity]

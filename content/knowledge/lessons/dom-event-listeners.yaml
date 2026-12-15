@@ -1,0 +1,42 @@
+id: dom-event-listeners
+revision: 1
+status: published
+title: "Responding to events"
+summary: "Registering a handler with addEventListener, and the parentheses that break it."
+objectives:
+  - "Register click handlers correctly, including handlers that need arguments."
+difficulty: beginner
+technologies: ["DOM", "Browser"]
+skills: [javascript.dom_events]
+prerequisites: [js-callbacks]
+
+sections:
+  - id: events
+    title: "Responding to events"
+    blocks:
+      - kind: prose
+        text: |-
+          `button.addEventListener("click", handleClick)` asks the browser to call `handleClick` every time the button is clicked. The browser passes an event object describing what happened, such as which element was clicked or which key was pressed. The event name has no `on` prefix: it is `"click"`, not `"onclick"`.
+
+          The most common mistake is writing `handleClick()`. The parentheses call the function immediately, while the listener is being set up, and register its return value, usually `undefined`, so clicks then do nothing. Pass the function itself. When the handler needs an argument, wrap it: `() => removeItem(id)` creates a new function that calls `removeItem` later, on each click.
+      - kind: example
+        title: "Passing a handler that needs an argument"
+        code:
+          language: javascript
+          source: |-
+            function removeItem(id) {
+              document.getElementById(id)?.remove()
+            }
+
+            const button = document.querySelector("#remove-42")
+            button.addEventListener("click", () => removeItem("item-42"))
+        walkthrough: >-
+          The arrow function is what gets registered. `removeItem` runs only when the button is
+          clicked, with the id it needs.
+
+reinforcement:
+  - dom-click-004
+
+related:
+  learn: [js-dom-button-click-046, js-dom-toggle-text-115]
+  interview: [dom]

@@ -1,0 +1,46 @@
+id: arch-composition
+revision: 1
+status: published
+title: "Composing behaviour"
+summary: "Wrapping functions instead of subclassing, and registries instead of growing switch statements."
+objectives:
+  - "Add behaviour by wrapping functions and extend a system by registering handlers."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.composition_over_inheritance, javascript.declarative_architecture]
+prerequisites: [arch-boundaries]
+
+sections:
+  - id: composition
+    title: "Composing behaviour"
+    blocks:
+      - kind: prose
+        text: |-
+          To add logging, retries or timing to a function, wrap it rather than subclassing or patching it. `withLogging(fn)` returns a new function that logs each call and then calls `fn`. The original is untouched, and wrappers stack: `withRetry(withLogging(fetchUser))`. Each wrapper does one thing and can be reused around any function.
+
+          When a system keeps gaining new cases, such as image operations or message types, a registry beats a growing `switch`. Map each name to its handler, `{ resize: handleResize, crop: handleCrop }`, and let a small runner look the handler up. Adding an operation then means adding one entry; the runner and the existing handlers never change, so they need no retesting.
+      - kind: example
+        title: "A wrapper that works around any function"
+        code:
+          language: javascript
+          source: |-
+            const withLogging = (name, fn) => (...args) => {
+              const result = fn(...args)
+              console.log(`${name}(${args.join(", ")}) = ${result}`)
+              return result
+            }
+
+            const add = (a, b) => a + b
+            const loggedAdd = withLogging("add", add)
+            loggedAdd(2, 3)
+        output: "add(2, 3) = 5"
+        walkthrough: >-
+          `add` itself is unchanged, and any other function can be wrapped the same way.
+
+reinforcement:
+  - comp2-wrap-001
+  - comp3-manifest-002
+
+related:
+  learn: [js-comp-wrap-068, js-comp-manifest-075, js-design-compose-061, js-comp-plugins-078]
+  interview: [architecture]

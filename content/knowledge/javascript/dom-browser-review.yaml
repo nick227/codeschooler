@@ -21,6 +21,10 @@ questions:
         createElement builds a brand-new, detached element. getElementById and querySelector only find
         elements that already exist in the page, and both return null when nothing matches, a frequent
         cause of "Cannot read properties of null" errors.
+      feedback:
+        create: "`createElement` builds a new element in memory. It appears on the page only once you insert it."
+        get: "`getElementById` finds an existing element by its `id`, and returns `null` when there is none. It never creates one."
+        query: "`querySelector` finds the first existing match for a CSS selector. It does not create anything."
 
   - id: dom-append-002
     revision: 2
@@ -35,6 +39,9 @@ questions:
         A created element is detached: it exists in memory but is not part of the document until you
         insert it, for example with list.append(item). Building a node, setting its text and attributes,
         and then inserting it once is also cheaper than changing an element that is already on screen.
+      feedback:
+        "false": "Right. A new element is detached until you insert it, for example with `list.append(item)`."
+        "true": "`createElement` only builds the element. It stays off the page until you insert it with `append` or a similar method."
 
   - id: dom-text-003
     revision: 2
@@ -54,6 +61,10 @@ questions:
         the attacker's script, which is a cross-site scripting (XSS) hole. textContent sets the value as
         literal text, so the markup appears as characters on screen. Use textContent for anything that
         comes from users.
+      feedback:
+        text: "`textContent` treats the comment as plain characters, so any markup in it is displayed, never run."
+        attr: "They differ in a way that matters: `innerHTML` parses the text as HTML, so a comment can inject a script."
+        css: "Line breaks are not the issue. `innerHTML` runs markup inside the comment, which is a cross-site scripting hole."
 
   - id: dom-click-004
     revision: 2
@@ -71,3 +82,7 @@ questions:
         addEventListener expects a function to call later. handleClick() runs immediately, during setup,
         and passes its result instead. Pass the function itself, handleClick, or wrap it in a function
         when you need arguments: () => handleClick(id).
+      feedback:
+        click: "`handleClick()` runs once during setup, and its return value is registered. Pass `handleClick` without parentheses."
+        load: "`addEventListener` takes the event name without `on`: `\"click\"` is correct. The parentheses are the problem."
+        hover: "Listeners work from the moment they are added. The bug is that the function was called instead of passed."

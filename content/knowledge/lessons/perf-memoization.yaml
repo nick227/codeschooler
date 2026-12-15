@@ -1,0 +1,46 @@
+id: perf-memoization
+revision: 1
+status: published
+title: "Memoization"
+summary: "Caching results by argument, and the functions it is safe to cache."
+objectives:
+  - "Recognise when memoization pays off and when it returns wrong answers."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.memoization]
+prerequisites: [js-closures-in-practice]
+
+sections:
+  - id: memo
+    title: "Memoization"
+    blocks:
+      - kind: prose
+        text: |-
+          Memoization stores a function's results by argument, so a repeated call returns the saved answer instead of recomputing it. It pays off when two things are true: the function is pure, always giving the same result for the same arguments, and the same arguments come up again. Recursive Fibonacci is the textbook case: without a cache it recomputes the same values exponentially many times, and with one it does each value once.
+
+          Do not memoize a function that reads the clock, random numbers or changing data, or one with side effects. The cache would keep returning the first answer long after it stopped being true. And a cache that grows without limit is a memory leak, so long-lived caches need a size limit or an expiry.
+      - kind: example
+        title: "A memoized Fibonacci"
+        code:
+          language: javascript
+          source: |-
+            const cache = new Map()
+            function fib(n) {
+              if (n < 2) return n
+              if (cache.has(n)) return cache.get(n)
+              const value = fib(n - 1) + fib(n - 2)
+              cache.set(n, value)
+              return value
+            }
+            console.log(fib(50))
+        output: "12586269025"
+        walkthrough: >-
+          Each `n` is computed once and then read from the cache. Without the cache, `fib(50)` would
+          make billions of calls.
+
+reinforcement:
+  - perf-memo-003
+
+related:
+  learn: [js-perf-memo-094, js-interview-climb-stairs-001]
+  interview: [complexity]

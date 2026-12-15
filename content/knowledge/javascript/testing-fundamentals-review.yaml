@@ -9,7 +9,7 @@ questions:
   - id: test-assert-001
     revision: 1
     type: multiple-choice
-    prompt: "An assertion helper is mainly used to..."
+    prompt: "What is an assertion such as `expect(total([1, 2])).toBe(3)` for?"
     skills: [javascript.assertions]
     options:
       - {id: style, label: "Print the actual result so someone can check it by eye"}
@@ -21,6 +21,10 @@ questions:
         expect(total([1, 2])).toBe(3) states the expected behaviour in code and checks it on every run.
         Printing results relies on someone noticing when they change. Good failure messages show both
         values, so the problem is clear without a debugger.
+      feedback:
+        compare: "The expected value is written into the test, and it fails with both values shown the moment behaviour changes."
+        style: "Printing relies on someone noticing a change. An assertion checks it automatically on every run."
+        sort: "An assertion fails the test when results differ. Hiding errors would make the test useless."
 
   - id: test-mock-002
     revision: 2
@@ -35,11 +39,14 @@ questions:
         Mocking pure helpers ties tests to implementation details, and they break on refactors that
         change no behaviour. Mock the slow or nondeterministic boundaries, such as the network, the
         clock, randomness and storage, and let pure code run for real.
+      feedback:
+        "false": "Right. Mock slow or unpredictable boundaries, such as the network, time and storage, and let pure helpers run for real."
+        "true": "Mocking pure helpers ties tests to implementation details, so harmless refactors break them. Mock only the awkward boundaries."
 
   - id: test-seam-003
     revision: 1
     type: multiple-choice
-    prompt: "Injecting a `clock` into a greeter is valuable because tests can..."
+    prompt: "`greet(clock)` takes the clock as an argument instead of calling `Date.now()`. What does that let tests do?"
     skills: [javascript.test_seams]
     options:
       - {id: control, label: "Fix the time, so greetings are tested deterministically"}
@@ -51,3 +58,7 @@ questions:
         greet(clock) can receive { now: () => new Date("2026-01-01T09:00") } in a test, so "Good
         morning" can be checked at any time of day. Code that calls Date.now() directly gives tests that
         pass or fail depending on when they run.
+      feedback:
+        control: "A test can pass a clock fixed at 9:00 and check for \"Good morning\", whatever the real time is."
+        network: "Reading the clock is fast. The benefit is control: tests choose the time."
+        css: "The time-dependent behaviour is exactly what the seam lets you test."

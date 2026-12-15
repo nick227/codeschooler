@@ -9,7 +9,7 @@ questions:
   - id: comp-boundary-001
     revision: 1
     type: multiple-choice
-    prompt: "Hiding internal state behind get/inc methods is mainly teaching..."
+    prompt: "A counter module keeps its count private and exposes only `get()` and `inc()`. What does that small public API buy you?"
     skills: [javascript.modules_boundaries]
     options:
       - {id: sorting, label: "Inheritance from a shared base Counter class"}
@@ -21,13 +21,15 @@ questions:
         Exposing only get and inc means the internal representation can change, from a number to a Map
         of counts for example, without breaking callers. Every extra exposed detail becomes something
         other code may rely on.
+      feedback:
+        boundary: "Callers depend only on `get` and `inc`, so the internal representation can change without breaking them."
+        sorting: "No class or inheritance is involved. The point is hiding the state behind a small API."
+        css: "It is the opposite of global state: the count is private, and only two functions can reach it."
 
   - id: comp-soc-002
     revision: 1
     type: true-false
-    prompt: >-
-      Separation of concerns means domain calculations should stay independent from
-      presentation/formatting code.
+    prompt: "`calculateTotal(cart)` should return a number, and turning it into `\"$12.50\"` belongs in the presentation code."
     skills: [javascript.separation_of_concerns]
     answer:
       value: true
@@ -35,11 +37,14 @@ questions:
         calculateTotal(cart) should return a number, and formatting it as "$12.50" belongs in the
         presentation layer. The calculation can then be tested without UI code and reused for emails or
         reports, each with its own formatting.
+      feedback:
+        "true": "The calculation can be tested without any UI and reused for emails or reports, each formatting the number its own way."
+        "false": "This one is true. Keeping the number separate from its display format lets each part change and be tested on its own."
 
   - id: comp-events-003
     revision: 1
     type: multiple-choice
-    prompt: "A tiny event bus helps because publishers and subscribers are..."
+    prompt: "What does `bus.emit(\"order:placed\", order)` gain over calling the email, analytics and inventory code directly?"
     skills: [javascript.event_driven]
     options:
       - {id: merged, label: "Guaranteed to run in the order they were written"}
@@ -51,11 +56,15 @@ questions:
         bus.emit("order:placed", order) lets you add email, analytics or inventory listeners without
         changing the code that places orders. The trade-off is that the flow is harder to follow,
         because nothing at the emitting line shows what will react.
+      feedback:
+        decoupled: "The code placing orders does not know who listens, so new reactions can be added without touching it."
+        merged: "An event bus does not guarantee a meaningful order between listeners, and the order should not matter."
+        sync-only: "Listeners do not return values to the publisher. That one-way flow is what keeps the two sides separate."
 
   - id: comp-adapter-004
     revision: 1
     type: multiple-choice
-    prompt: "An adapter is most useful when..."
+    prompt: "When is an adapter the right tool?"
     skills: [javascript.adapters]
     options:
       - {id: dfs, label: "Two parts of your own code already share one data shape"}
@@ -67,3 +76,7 @@ questions:
         An adapter translates at the boundary, for example toUser(apiUser) => ({ name: apiUser.user_name
         }), so the rest of the code depends only on your own types. When the provider changes its
         format, only the adapter needs to change.
+      feedback:
+        shapes: "An adapter translates someone else's shape into yours at the boundary, so only the adapter changes when theirs does."
+        dfs: "If the shapes already match, there is nothing to translate. An adapter adds a layer for no benefit."
+        xp: "Adding behaviour to existing code is a wrapper or decorator. An adapter changes the shape of data or an interface."

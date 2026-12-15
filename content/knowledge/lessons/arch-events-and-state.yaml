@@ -1,0 +1,51 @@
+id: arch-events-and-state
+revision: 1
+status: published
+title: "Events and shared state"
+summary: "Decoupling with an event bus, and a store that tells subscribers when state changes."
+objectives:
+  - "Use events to decouple features and design a store's subscribe behaviour."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.event_driven, javascript.state_management]
+prerequisites: [arch-boundaries]
+
+sections:
+  - id: events
+    title: "Events and shared state"
+    blocks:
+      - kind: prose
+        text: |-
+          With an event bus, code announces what happened, `bus.emit("order:placed", order)`, and other code subscribes to the events it cares about. The order code no longer calls the email, analytics and inventory modules directly, so you can add a new reaction without touching it. The price is visibility: nothing at the emitting line tells a reader what will happen next.
+
+          A state store is a close relative. It holds shared state, and components subscribe to hear about changes. Listeners run after `set` changes the state, often only when the value actually changed, never on `get`, which would trigger work on every read. `subscribe` usually returns an `unsubscribe` function, so a component that goes away stops listening.
+      - kind: example
+        title: "A store in a dozen lines"
+        code:
+          language: javascript
+          source: |-
+            function createStore(state) {
+              const listeners = new Set()
+              return {
+                get: () => state,
+                set(next) { state = next; listeners.forEach((listener) => listener(state)) },
+                subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener) },
+              }
+            }
+            const cart = createStore({ items: 0 })
+            const stop = cart.subscribe((s) => console.log("items:", s.items))
+            cart.set({ items: 1 })
+            stop()
+            cart.set({ items: 2 })
+        output: "items: 1"
+        walkthrough: >-
+          The listener hears the first change. After `stop()` it is removed, so the second change
+          passes silently.
+
+reinforcement:
+  - comp-events-003
+  - comp2-store-003
+
+related:
+  learn: [js-comp-events-064, js-comp-store-070, js-design-state-060]
+  interview: [architecture, frameworks]

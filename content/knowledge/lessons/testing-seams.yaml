@@ -1,0 +1,45 @@
+id: testing-seams
+revision: 1
+status: published
+title: "Test seams: passing dependencies in"
+summary: "Making time, randomness and services replaceable so tests can control them."
+objectives:
+  - "Restructure code so a test can supply its own clock or service."
+difficulty: intermediate
+technologies: ["JavaScript", "Testing"]
+skills: [javascript.test_seams]
+prerequisites: [testing-assertions-and-mocks]
+
+sections:
+  - id: seams
+    title: "Test seams: passing dependencies in"
+    blocks:
+      - kind: prose
+        text: |-
+          A function that calls `Date.now()` or `Math.random()` directly behaves differently each time it runs, so its tests pass in the morning and fail in the evening. A seam is a point where a test can swap in its own version of a dependency. The simplest seam is a parameter: `greet(clock)` asks for something with a `now()` method instead of reaching for the real clock.
+
+          Production code passes the real clock, and a test passes one fixed at 9:00 to check for "Good morning". The same idea works for random number generators, HTTP clients and databases. Code written this way is also easier to read, because its dependencies are listed in its signature.
+      - kind: example
+        title: "A greeter with an injectable clock"
+        code:
+          language: javascript
+          source: |-
+            function greet(clock) {
+              const hour = clock.now().getHours()
+              return hour < 12 ? "Good morning" : "Good afternoon"
+            }
+
+            const nineAm = { now: () => new Date(2026, 0, 1, 9) }
+            const threePm = { now: () => new Date(2026, 0, 1, 15) }
+            console.log(greet(nineAm), "/", greet(threePm))
+        output: "Good morning / Good afternoon"
+        walkthrough: >-
+          Both branches are tested on demand, whatever the real time is. In production you would
+          call `greet({ now: () => new Date() })`.
+
+reinforcement:
+  - test-seam-003
+
+related:
+  learn: [js-test-seam-083]
+  interview: [testing]

@@ -1,0 +1,35 @@
+id: arch-layers
+revision: 1
+status: published
+title: "Services, repositories and contracts"
+summary: "Who owns business rules, who owns storage, and checking data where it enters."
+objectives:
+  - "Place logic in the right layer and validate data shapes at the boundary."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.service_layers, javascript.interfaces_contracts, javascript.repositories]
+prerequisites: [arch-dependencies]
+
+sections:
+  - id: layers
+    title: "Services, repositories and contracts"
+    blocks:
+      - kind: prose
+        text: |-
+          A common way to organise application code is in layers. A repository hides how data is stored, whether SQL, an HTTP API or an in-memory array, behind methods such as `findById` and `save`. A service runs a workflow and its business rules, such as checking stock, applying prices and recording the order, and calls the repository for storage. Formatting for the screen belongs to neither. Each layer can then be tested with fakes of the others.
+
+          Wherever data crosses into your system, check it against the contract you expect: the right keys and the right types. `{ price: "9.99" }` has the expected key but a string value, and `"9.99" + 1` is `"9.991"`. Catching that at the boundary is far cheaper than tracing a wrong total back from a report.
+      - kind: table
+        columns: ["Layer", "Owns", "Knows nothing about"]
+        rows:
+          - ["Presentation", "Formatting and user interaction", "Storage"]
+          - ["Service", "Workflows and business rules", "SQL, HTTP, display formats"]
+          - ["Repository", "Reading and writing data", "Business rules"]
+
+reinforcement:
+  - comp2-service-004
+  - comp2-contract-002
+
+related:
+  learn: [js-comp-service-072, js-comp-repo-065, js-comp-contract-069]
+  interview: [architecture]

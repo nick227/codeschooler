@@ -1,0 +1,46 @@
+id: practices-validating-input
+revision: 1
+status: published
+title: "Validating input at the boundary"
+summary: "Guard clauses, checking values before using them, and reporting every problem at once."
+objectives:
+  - "Validate input where it enters a function and report all field errors together."
+difficulty: beginner
+technologies: ["JavaScript"]
+skills: [javascript.defensive_coding, javascript.functions, javascript.error_handling]
+
+sections:
+  - id: validation
+    title: "Validating input at the boundary"
+    blocks:
+      - kind: prose
+        text: |-
+          Check input where it enters your code, before any work depends on it. A guard clause handles a bad case at the top and returns: `if (!order) return null`. The rest of the function can then assume valid data without wrapping everything in another level of `if`. Skipping validation is worse than crashing: a tip rate of 15, meant as 15%, produces a total that looks plausible and is wildly wrong.
+
+          Validate values, not just keys. A name of `" "` is present but empty once trimmed. For forms, collect every field's error before returning, so the user sees all the problems at once instead of fixing and resubmitting one at a time.
+      - kind: example
+        title: "Collect all field errors"
+        code:
+          language: javascript
+          source: |-
+            function validateSignup({ name, email }) {
+              const errors = {}
+              if (!name?.trim()) errors.name = "Enter your name"
+              if (!email?.includes("@")) errors.email = "Enter a valid email"
+              return Object.keys(errors).length ? { ok: false, errors } : { ok: true }
+            }
+
+            console.log(validateSignup({ name: " ", email: "ada@x.com" }))
+        output: "{ ok: false, errors: { name: 'Enter your name' } }"
+        walkthrough: >-
+          The blank name fails once trimmed, the email is still checked, and the caller receives every
+          problem in one result.
+
+reinforcement:
+  - practices-guard-clause-001
+  - practices-validate-003
+  - practices-scenario-004
+
+related:
+  learn: [js-guard-clause-015, js-defensive-divide-043, js-comp-refactor-076]
+  interview: [practices]

@@ -23,12 +23,15 @@ questions:
         A list packed into one column cannot be queried, indexed or updated cleanly ("which orders
         include a mouse?"). Normalization gives each item its own row and links it back with a foreign
         key. Denormalization goes the other way, duplicating data to save joins.
+      feedback:
+        norm: "Each item gets its own row, linked back by `order_id`. Now \"which orders include a mouse?\" is a simple, indexable query."
+        css: "Denormalization goes the other way: it packs or duplicates data to avoid joins. This change splits the list apart."
+        xor: "Sharding spreads rows across servers. This change is about the table's structure, not where it is stored."
 
   - id: data-kv-002
     revision: 1
     type: true-false
-    prompt: >-
-      A key-value store abstraction can hide whether values live in a Map, object, or remote cache.
+    prompt: "A key-value store interface with only `get(key)` and `set(key, value)` lets you swap an in-memory `Map` for a remote cache without changing calling code."
     skills: [javascript.key_value_stores]
     answer:
       value: true
@@ -36,11 +39,14 @@ questions:
         If callers only use get(key) and set(key, value), the storage behind them can change from an
         in-memory Map to Redis without touching calling code. The interface hides the storage engine,
         and tests can use the in-memory version.
+      feedback:
+        "true": "Callers depend only on `get` and `set`, so the storage behind them can change, and tests can use the in-memory version."
+        "false": "This one is true. A narrow interface hides the storage engine, so moving from a `Map` to Redis touches only the implementation."
 
   - id: data-join-003
     revision: 1
     type: multiple-choice
-    prompt: "An inner join by id keeps rows that..."
+    prompt: "Which rows does an inner join on `customer_id` keep?"
     skills: [javascript.data_joins]
     options:
       - {id: both, label: "Have a matching id in both tables"}
@@ -52,3 +58,7 @@ questions:
         An inner join keeps only rows with a match on both sides. A left join keeps every left row and
         fills missing right-side columns with NULL, and a full outer join keeps unmatched rows from
         both. Choosing the wrong one silently drops data, such as customers with no orders.
+      feedback:
+        both: "An inner join keeps a row only when the id appears on both sides. Customers without orders disappear from the result."
+        left: "That is a left join, which keeps every left row and fills the missing right side with NULL."
+        all: "That is a full outer join. An inner join drops every row without a match."
