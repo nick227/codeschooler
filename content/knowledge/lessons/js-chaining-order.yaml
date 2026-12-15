@@ -1,0 +1,51 @@
+id: js-chaining-order
+revision: 1
+status: published
+title: "Choosing the order of steps"
+summary: "Filter before you map, rank before you cut, and stop as soon as you have the answer."
+objectives:
+  - "Order chain steps so each has the data it needs and no work is wasted."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.array_methods]
+prerequisites: [js-method-chaining]
+
+sections:
+  - id: order
+    title: "Choosing the order of steps"
+    blocks:
+      - kind: prose
+        text: |-
+          The order of a chain decides both correctness and cost. Filter while the records still have the fields you test: after `.map((p) => p.name)` each element is a string, so a later `.filter((p) => p.inStock)` keeps nothing. Filtering first also means later steps do less work: formatting only the two featured products instead of all four and discarding half.
+
+          For "top N" questions, narrow, then rank, then cut: `filter` the qualifying records, sort a copy with `toSorted`, and only then `slice(0, 3)`. Slicing before sorting ranks an arbitrary three. And when you need a single record, use `find`, which stops at the first match, rather than `filter(...)[0]`, which scans everything and builds an array you throw away.
+      - kind: example
+        title: "Three cheapest products in stock"
+        code:
+          language: javascript
+          source: |-
+            const products = [
+              { name: "Desk", price: 240, inStock: true },
+              { name: "Cable", price: 9, inStock: false },
+              { name: "Lamp", price: 30, inStock: true },
+              { name: "Mouse", price: 25, inStock: true },
+              { name: "Chair", price: 120, inStock: true },
+            ]
+            const cheapest = products
+              .filter((p) => p.inStock)
+              .toSorted((a, b) => a.price - b.price)
+              .slice(0, 3)
+              .map((p) => `${p.name} $${p.price}`)
+            console.log(cheapest)
+        output: "[ 'Mouse $25', 'Lamp $30', 'Chair $120' ]"
+        walkthrough: >-
+          The cable is removed before ranking, and formatting happens last, on just three products.
+
+reinforcement:
+  - cmb-order-lost-005
+  - cmb-order-calls-006
+  - cmb-order-topn-007
+  - cmb-order-find-008
+
+related:
+  interview: [collections, complexity]

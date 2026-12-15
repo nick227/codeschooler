@@ -1,0 +1,38 @@
+id: js-method-chaining
+revision: 1
+status: published
+title: "Method chaining"
+summary: "Calling each method on the previous one's result, and keeping track of what that result is."
+objectives:
+  - "Trace the value after each step of a chain and spot the step that breaks it."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.array_methods, javascript.arrays]
+prerequisites: [js-map-in-depth, js-filter-in-depth, js-reduce-totals]
+
+sections:
+  - id: chaining
+    title: "Method chaining"
+    blocks:
+      - kind: prose
+        text: |-
+          A chain calls each method on the value the previous method returned. `invoices.filter(isPaid).map(toAmount).reduce(sum, 0)` reads as three steps, and the way to understand any chain is to ask what each step hands to the next: an array of paid invoices, then an array of numbers, then one number. Methods that return arrays (`filter`, `map`, `flatMap`, `toSorted`, `slice`) can be followed by more array methods. Methods that return something else end the chain's array stage: `reduce` returns its accumulator, `find` an element or `undefined`, `some` and `every` a boolean.
+
+          Chains break when a step returns something you did not expect. `forEach` returns `undefined`, so `.forEach(...).map(...)` throws. `push` returns the new length, so `tags.push("html").map(...)` calls `map` on a number. And `find` may return `undefined`, so a chain ending in `.find(isUrgent).total` needs `?.total`. When a chain misbehaves, check the return value of each step in turn.
+      - kind: table
+        columns: ["After step", "Value"]
+        rows:
+          - ["invoices", "3 invoice objects"]
+          - [".filter((inv) => inv.paid)", "2 invoice objects"]
+          - [".map((inv) => inv.amount)", "[ 120, 200 ]"]
+          - [".reduce((sum, a) => sum + a, 0)", "320"]
+
+reinforcement:
+  - cmb-chain-trace-001
+  - cmb-chain-foreach-002
+  - cmb-chain-push-003
+  - cmb-chain-type-004
+
+related:
+  learn: [js-transfer-array-methods-123]
+  interview: [collections]

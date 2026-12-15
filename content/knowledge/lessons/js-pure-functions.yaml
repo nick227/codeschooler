@@ -1,0 +1,41 @@
+id: js-pure-functions
+revision: 1
+status: published
+title: "Pure functions"
+summary: "Same input, same output, nothing else changed: the functions that are easiest to trust."
+objectives:
+  - "Recognise impure dependencies and rewrite functions to take everything they need as arguments."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.functions, javascript.arrays, javascript.memoization]
+prerequisites: [js-function-composition]
+
+sections:
+  - id: pure
+    title: "Pure functions"
+    blocks:
+      - kind: prose
+        text: |-
+          A pure function returns the same result for the same arguments and changes nothing outside itself. `lineTotal(price, qty)` is pure. A function that reads the clock (`Date.now()`), random numbers or a variable defined elsewhere is not, because its answer can change while its arguments stay the same: `withTax(100)` gives 120 today and 110 after someone edits the shared `taxRate`. A function that pushes into the array it was given is not pure either, even if it also returns a value.
+
+          The fix is usually to pass the dependency in: `withTax(price, rate)`, `isExpired(card, now)`, and `addItem(cart, item)` returning `[...cart, item]`. Pure functions are trivial to test, with no setup or mocks, safe to cache by their arguments, and safe to reuse in chains and pipelines, because running them never disturbs anything else. Side effects still have to happen somewhere; keep them at the edges, in the code that saves, renders or sends.
+      - kind: comparison
+        items:
+          - title: "Impure"
+            tone: client-error
+            summary: "Depends on or changes the outside world."
+            points: ["price * (1 + taxRate)", "card.expires < Date.now()", "cart.push(item)"]
+          - title: "Pure"
+            tone: success
+            summary: "Everything it needs arrives as an argument."
+            points: ["price * (1 + rate)", "card.expires < now", "[...cart, item]"]
+
+reinforcement:
+  - cmb-pure-identify-015
+  - cmb-pure-global-016
+  - cmb-pure-cart-018
+  - cmb-pure-benefit-017
+
+related:
+  learn: [js-test-seam-083]
+  interview: [functions-scope, testing]

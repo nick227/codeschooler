@@ -1,0 +1,581 @@
+id: advanced-combining-functions-review
+revision: 1
+category: javascript.advanced
+title: "Combining Functions Review"
+description: "Chaining, operation order, composition, factories, pure functions, mutation and refactoring."
+mode: practice
+purpose: knowledge
+questions:
+  - id: cmb-chain-trace-001
+    revision: 1
+    type: predict-output
+    prompt: "A dashboard totals this month's paid invoices. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const invoices = [
+          { amount: 120, paid: true },
+          { amount: 80, paid: false },
+          { amount: 200, paid: true },
+        ]
+        const result = invoices
+          .filter((inv) => inv.paid)
+          .map((inv) => inv.amount)
+          .reduce((sum, amount) => sum + amount, 0)
+        console.log(result)
+    skills: [javascript.array_methods]
+    options:
+      - {id: all, label: "400"}
+      - {id: paid, label: "320"}
+      - {id: arr, label: "[ 120, 200 ]"}
+    answer:
+      correctOptionIds: [paid]
+      explanation: >-
+        filter returns the two paid invoices, map turns them into [120, 200], and reduce adds those to 320.
+        Each step works on the previous step's return value.
+      feedback:
+        paid: "Right. Two invoices survive the filter, map extracts their amounts, and reduce adds them."
+        all: "The filter step removes the unpaid invoice before anything is added."
+        arr: "That is the value after map. reduce then turns the array into one number."
+  - id: cmb-chain-foreach-002
+    revision: 1
+    type: multiple-choice
+    prompt: "What happens when this chain runs?"
+    code:
+      language: javascript
+      source: |-
+        const names = users
+          .filter((u) => u.active)
+          .forEach((u) => u.name.trim())
+          .map((name) => name.toUpperCase())
+    skills: [javascript.array_methods]
+    options:
+      - {id: works, label: "It returns the active users' names in capitals"}
+      - {id: empty, label: "It returns an empty array"}
+      - {id: throws, label: "It throws, because `forEach` returns `undefined`"}
+    answer:
+      correctOptionIds: [throws]
+      explanation: >-
+        Every link calls a method on the previous link's return value. forEach returns undefined, so the
+        next step is undefined.map(...), a TypeError. Use map to transform.
+      feedback:
+        throws: "Right. `forEach` ends the chain: there is no array left to call `map` on."
+        works: "That needs `map` in the middle. `forEach` throws its results away and returns `undefined`."
+        empty: "Nothing is returned at all; calling `.map` on `undefined` throws."
+  - id: cmb-chain-push-003
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const tags = ["js", "css"]
+        const result = tags.push("html")
+        console.log(result)
+    skills: [javascript.array_methods, javascript.arrays]
+    options:
+      - {id: arr, label: "[ 'js', 'css', 'html' ]"}
+      - {id: len, label: "3"}
+      - {id: undef, label: "undefined"}
+    answer:
+      correctOptionIds: [len]
+      explanation: >-
+        push changes the array in place and returns its new length, so it cannot be chained like map.
+        `[...tags, "html"]` returns a new array instead.
+      feedback:
+        len: "Right. push returns the new length. Chaining `.map` after it would fail on a number."
+        arr: "push changes `tags`, but what it returns is the length, 3."
+        undef: "push does return something: the array's new length."
+  - id: cmb-chain-type-004
+    revision: 1
+    type: multiple-choice
+    prompt: "In `orders.filter(isOpen).find(isUrgent).total`, what is `find(isUrgent)` evaluated to when no open order is urgent?"
+    skills: [javascript.array_methods]
+    options:
+      - {id: undef, label: "`undefined`, so reading `.total` throws"}
+      - {id: empty, label: "An empty array, so `.total` is `undefined`"}
+      - {id: zero, label: "0, so `.total` is `undefined`"}
+    answer:
+      correctOptionIds: [undef]
+      explanation: >-
+        find returns an element, or undefined when nothing matches. Reading a property of undefined throws,
+        so end such chains with `?.total ?? 0`.
+      feedback:
+        undef: "Right. A chain is only as safe as each step's return value. Use `?.total`."
+        empty: "filter returns an array; find returns an element or `undefined`."
+        zero: "find never returns a number unless the matching element is one."
+  - id: cmb-order-lost-005
+    revision: 1
+    type: predict-output
+    prompt: "The steps were written in the wrong order. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const products = [
+          { name: "Mouse", price: 25, inStock: true },
+          { name: "Webcam", price: 45, inStock: false },
+        ]
+        const names = products
+          .map((p) => p.name)
+          .filter((p) => p.inStock)
+        console.log(names)
+    skills: [javascript.array_methods]
+    options:
+      - {id: mouse, label: "[ 'Mouse' ]"}
+      - {id: empty, label: "[]"}
+      - {id: both, label: "[ 'Mouse', 'Webcam' ]"}
+    answer:
+      correctOptionIds: [empty]
+      explanation: >-
+        After map, each element is a string. "Mouse".inStock is undefined, so filter keeps nothing. Filter
+        while the data still has the fields you test, then map.
+      feedback:
+        empty: "Right. map threw away `inStock`, so the filter tests a property strings do not have."
+        mouse: "That needs the filter first. After map, the elements are plain names."
+        both: "filter does run; it keeps nothing because `inStock` is `undefined` on every string."
+  - id: cmb-order-calls-006
+    revision: 1
+    type: predict-output
+    prompt: "Formatting is expensive, so the code counts calls. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        let formatted = 0
+        const format = (p) => {
+          formatted++
+          return `${p.name}: $${p.price}`
+        }
+        const products = [
+          { name: "Cable", price: 9, featured: false },
+          { name: "Lamp", price: 30, featured: true },
+          { name: "Desk", price: 240, featured: false },
+          { name: "Chair", price: 120, featured: true },
+        ]
+        const cards = products.filter((p) => p.featured).map(format)
+        console.log(cards.length, formatted)
+    skills: [javascript.array_methods]
+    options:
+      - {id: four, label: "2 4"}
+      - {id: two, label: "2 2"}
+      - {id: six, label: "2 6"}
+    answer:
+      correctOptionIds: [two]
+      explanation: >-
+        Filtering first means map formats only the two featured products. Mapping first would format all
+        four and then throw two results away.
+      feedback:
+        two: "Right. Filtering first shrinks the list, so the costly step runs only twice."
+        four: "That is the count if map ran before filter. Here filter runs first."
+        six: "Each kept product is formatted once, and filter calls do not count."
+  - id: cmb-order-topn-007
+    revision: 1
+    type: multiple-choice
+    prompt: "A dashboard shows the three cheapest in-stock products. Which order of steps is correct?"
+    skills: [javascript.array_methods]
+    options:
+      - {id: slicefirst, label: "slice(0, 3), then filter in stock, then sort by price"}
+      - {id: correct, label: "filter in stock, then sort by price, then slice(0, 3)"}
+      - {id: sortlast, label: "filter in stock, then slice(0, 3), then sort by price"}
+    answer:
+      correctOptionIds: [correct]
+      explanation: >-
+        Narrow to the records that qualify, order them, and only then take the top three. Slicing before
+        sorting picks three arbitrary products and sorts just those.
+      feedback:
+        correct: "Right. Filter, then sort, then slice: the cut happens after the ranking."
+        slicefirst: "Slicing first keeps whichever three products happen to come first, before checking stock or price."
+        sortlast: "That sorts only the first three in-stock products, not the three cheapest."
+  - id: cmb-order-find-008
+    revision: 1
+    type: true-false
+    prompt: "`users.filter((u) => u.id === id)[0]` and `users.find((u) => u.id === id)` return the same user, but `find` stops at the first match."
+    skills: [javascript.array_methods]
+    answer:
+      value: true
+      explanation: >-
+        Both produce the first matching user, or undefined. filter scans the whole list and builds an array
+        only to take its first element; find stops as soon as it matches.
+      feedback:
+        "true": "Right. Same result, less work, and the intent is clearer."
+        "false": "This one is true. Both give the first match or `undefined`, but `find` does less work."
+  - id: cmb-pipe-009
+    revision: 1
+    type: predict-output
+    prompt: "A profile page builds a short handle from a name. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const pipe = (...fns) => (value) =>
+          fns.reduce((v, fn) => fn(v), value)
+        const trim = (s) => s.trim()
+        const lower = (s) => s.toLowerCase()
+        const short = (s) => s.slice(0, 5)
+        const toHandle = pipe(trim, lower, short)
+        console.log(toHandle("   Grace Hopper"))
+    skills: [javascript.functions, javascript.strings]
+    options:
+      - {id: grace, label: "grace"}
+      - {id: gra, label: "gra"}
+      - {id: full, label: "grace hopper"}
+    answer:
+      correctOptionIds: [grace]
+      explanation: >-
+        pipe runs the functions left to right, each receiving the previous result: trimmed, lower-cased,
+        then cut to five characters. Slicing first would keep the leading spaces and leave only "gra".
+      feedback:
+        grace: "Right. Trimming first means the five characters kept are all letters."
+        gra: "That is what happens if `short` runs first and cuts off \"   Gra\". pipe runs `trim` first."
+        full: "The last step, `short`, keeps only the first five characters."
+  - id: cmb-compose-order-010
+    revision: 1
+    type: predict-output
+    prompt: "This time the helper is `compose`, which applies functions right to left. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const compose = (...fns) => (value) =>
+          fns.reduceRight((v, fn) => fn(v), value)
+        const addFee = (n) => n * 1.5
+        const round = (n) => Math.round(n)
+        const total = compose(addFee, round)
+        console.log(total(2.4))
+    skills: [javascript.functions]
+    options:
+      - {id: piped, label: "4"}
+      - {id: composed, label: "3"}
+      - {id: raw, label: "3.6"}
+    answer:
+      correctOptionIds: [composed]
+      explanation: >-
+        compose(addFee, round) means addFee(round(x)): 2.4 rounds to 2, and 2 × 1.5 is 3. pipe(addFee,
+        round) would add the fee first, 3.6, and round that to 4.
+      feedback:
+        composed: "Right. compose applies the last function first, so rounding happens before the fee."
+        piped: "That is pipe's order: fee first, then round. compose runs right to left."
+        raw: "3.6 is the fee applied to the unrounded 2.4, but compose rounds first and the fee result is not rounded."
+  - id: cmb-compose-named-011
+    revision: 1
+    type: multiple-choice
+    prompt: "Which rewrite of `orders.filter((o) => o.status === \"paid\" && o.total > 100).map((o) => o.id)` is easiest to read and reuse?"
+    skills: [javascript.functions, javascript.array_methods]
+    options:
+      - {id: reduce, label: "One `reduce` that checks both conditions and collects the IDs"}
+      - {id: named, label: "Named helpers: `orders.filter(isLargePaid).map(toId)`"}
+      - {id: loop, label: "A `for` loop with an `if` for each of the two conditions"}
+    answer:
+      correctOptionIds: [named]
+      explanation: >-
+        Naming the predicate and the mapper turns the chain into a sentence, and each helper can be tested
+        and reused on its own. The other versions work but hide the intent.
+      feedback:
+        named: "Right. The chain now reads as \"large paid orders, as IDs\"."
+        reduce: "A reduce that filters and maps at once is harder to follow and cannot reuse either step."
+        loop: "A loop works, but the rules are buried in branches instead of named."
+  - id: cmb-compose-point-012
+    revision: 1
+    type: true-false
+    prompt: "`prices.map(round)` and `prices.map((p) => round(p))` behave the same when `round` takes exactly one parameter."
+    skills: [javascript.functions, javascript.array_methods]
+    answer:
+      value: true
+      explanation: >-
+        map passes (element, index, array), and a one-parameter function ignores the extras, so passing
+        round directly is fine. The wrapper matters for functions with optional parameters, such as
+        parseInt.
+      feedback:
+        "true": "Right. With one parameter, the extra index and array are ignored."
+        "false": "This one is true. Problems arise only when the function has optional extra parameters, as `parseInt` does."
+  - id: cmb-factory-validators-013
+    revision: 1
+    type: predict-output
+    prompt: "A form builds its rules from small factories. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const minLength = (n) => (value) => value.length >= n
+        const matches = (pattern) => (value) => pattern.test(value)
+        const passwordRules = [minLength(8), matches(/\d/)]
+        const check = (value) => passwordRules.every((rule) => rule(value))
+        console.log(check("secret12"), check("password"))
+    skills: [javascript.closures, javascript.array_methods]
+    options:
+      - {id: tf, label: "true false"}
+      - {id: tt, label: "true true"}
+      - {id: ft, label: "false true"}
+    answer:
+      correctOptionIds: [tf]
+      explanation: >-
+        minLength(8) and matches(/\d/) each return a rule that remembers its own setting. "password" is long
+        enough but has no digit, so every returns false.
+      feedback:
+        tf: "Right. Each rule remembers its configuration, and every requires all of them."
+        tt: "\"password\" has 8 characters but no digit, so the second rule fails."
+        ft: "\"secret12\" has 8 characters and contains digits, so both rules pass."
+  - id: cmb-factory-state-014
+    revision: 1
+    type: predict-output
+    prompt: "Each page gets its own request counter. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        function makeCounter() {
+          let count = 0
+          return () => ++count
+        }
+        const home = makeCounter()
+        const cart = makeCounter()
+        home(); home(); cart()
+        console.log(home(), cart())
+    skills: [javascript.closures]
+    options:
+      - {id: shared, label: "4 5"}
+      - {id: own, label: "3 2"}
+      - {id: reset, label: "1 1"}
+    answer:
+      correctOptionIds: [own]
+      explanation: >-
+        Each call to makeCounter creates a new count. home has been called three times and cart twice, and
+        neither can see the other's count.
+      feedback:
+        own: "Right. Each counter closes over its own `count`."
+        shared: "The counters do not share state: each call to `makeCounter` creates a fresh `count`."
+        reset: "`count` survives between calls, because the returned function keeps it alive."
+  - id: cmb-pure-identify-015
+    revision: 1
+    type: multiple-choice
+    prompt: "Which of these functions is pure?"
+    skills: [javascript.functions]
+    options:
+      - {id: date, label: "`isExpired(card)`, which compares `card.expires` with `Date.now()`"}
+      - {id: pure, label: "`lineTotal(price, qty)`, which returns `price * qty`"}
+      - {id: push, label: "`addItem(cart, item)`, which pushes `item` into `cart` and returns it"}
+    answer:
+      correctOptionIds: [pure]
+      explanation: >-
+        A pure function returns the same output for the same input and changes nothing outside itself.
+        isExpired depends on the clock, and addItem changes the array it was given.
+      feedback:
+        pure: "Right. Same inputs, same result, and nothing else is touched."
+        date: "Its answer changes over time for the same card, because it reads the clock."
+        push: "It changes the caller's array, a side effect, even though it returns a value."
+  - id: cmb-pure-global-016
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        let taxRate = 0.2
+        const withTax = (price) => price * (1 + taxRate)
+        const before = withTax(100)
+        taxRate = 0.1
+        const after = withTax(100)
+        console.log(before === after, Math.round(after))
+    skills: [javascript.functions]
+    options:
+      - {id: same, label: "true 120"}
+      - {id: diff, label: "false 110"}
+      - {id: same110, label: "true 110"}
+    answer:
+      correctOptionIds: [diff]
+      explanation: >-
+        withTax reads taxRate from outside, so the same input gives different results. Passing the rate as a
+        parameter, `withTax(price, rate)`, makes it pure and easy to test.
+      feedback:
+        diff: "Right. The function depends on an outside variable, so its answer changed with it."
+        same: "taxRate changed between the calls, and the function reads it every time."
+        same110: "The first call ran while the rate was 0.2, so it returned 120."
+  - id: cmb-pure-benefit-017
+    revision: 1
+    type: multiple-choice
+    prompt: "What does making `calculateDiscount(cart, coupon)` pure buy you?"
+    skills: [javascript.functions, javascript.memoization]
+    options:
+      - {id: faster, label: "It always runs faster than an impure version"}
+      - {id: test, label: "It can be tested with plain inputs and safely cached by its arguments"}
+      - {id: async, label: "It can now run asynchronously"}
+    answer:
+      correctOptionIds: [test]
+      explanation: >-
+        A pure function needs no setup or mocks: pass a cart and a coupon, check the number. Because the same
+        inputs always give the same output, its results can also be memoized.
+      feedback:
+        test: "Right. Predictable output makes testing trivial and caching safe."
+        faster: "Purity is about predictability, not speed. A pure function can be slow."
+        async: "Purity has nothing to do with whether a function is synchronous."
+  - id: cmb-pure-cart-018
+    revision: 1
+    type: true-false
+    prompt: "`const addItem = (cart, item) => [...cart, item]` is pure: it returns a new cart and leaves the old one unchanged."
+    skills: [javascript.functions, javascript.arrays]
+    answer:
+      value: true
+      explanation: >-
+        Spreading copies the existing items into a new array with the new item at the end. The caller's cart
+        is untouched, so the same inputs always produce an equal result.
+      feedback:
+        "true": "Right. It builds a new array instead of pushing into the one it was given."
+        "false": "This one is true. The spread creates a new array; nothing outside the function changes."
+  - id: cmb-mutation-reverse-019
+    revision: 1
+    type: predict-output
+    prompt: "A feed shows newest posts first in one panel and the original order in another. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const posts = ["Mon", "Tue", "Wed"]
+        const newest = posts.reverse()
+        console.log(newest, posts)
+    skills: [javascript.array_methods, javascript.arrays]
+    options:
+      - {id: both, label: "[ 'Wed', 'Tue', 'Mon' ] [ 'Wed', 'Tue', 'Mon' ]"}
+      - {id: copy, label: "[ 'Wed', 'Tue', 'Mon' ] [ 'Mon', 'Tue', 'Wed' ]"}
+      - {id: none, label: "[ 'Mon', 'Tue', 'Wed' ] [ 'Mon', 'Tue', 'Wed' ]"}
+    answer:
+      correctOptionIds: [both]
+      explanation: >-
+        reverse, like sort and splice, changes the array in place and returns it. Both panels now show the
+        reversed order. toReversed returns a reversed copy.
+      feedback:
+        both: "Right. reverse changed `posts` itself. Use `posts.toReversed()` to keep the original."
+        copy: "That is `toReversed()`. `reverse()` mutates and returns the same array."
+        none: "reverse does reorder; the surprise is that it reorders the original too."
+  - id: cmb-mutation-choose-020
+    revision: 1
+    type: multiple-choice
+    prompt: "Which call removes the item at index 2 without changing the original `items` array?"
+    skills: [javascript.array_methods, javascript.arrays]
+    options:
+      - {id: splice, label: "`items.splice(2, 1)`"}
+      - {id: tospliced, label: "`items.toSpliced(2, 1)`"}
+      - {id: delete, label: "`delete items[2]`"}
+    answer:
+      correctOptionIds: [tospliced]
+      explanation: >-
+        toSpliced returns a new array without the item. splice removes it from the original and returns the
+        removed items, and delete leaves an empty hole at index 2.
+      feedback:
+        tospliced: "Right. The copying versions are toSorted, toReversed, toSpliced and with."
+        splice: "splice changes `items` itself and returns the removed elements."
+        delete: "delete leaves a hole: the length stays the same and index 2 becomes empty."
+  - id: cmb-mutation-nested-021
+    revision: 1
+    type: predict-output
+    prompt: "A profile form updates the user's city. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const user = { name: "Ada", address: { city: "London", zip: "N1" } }
+        const updated = {
+          ...user,
+          address: { ...user.address, city: "Leeds" },
+        }
+        console.log(user.address.city, updated.address.zip, updated.name)
+    skills: [javascript.objects]
+    options:
+      - {id: right, label: "London N1 Ada"}
+      - {id: shared, label: "Leeds N1 Ada"}
+      - {id: lost, label: "London undefined Ada"}
+    answer:
+      correctOptionIds: [right]
+      explanation: >-
+        Each level that changes is copied: a new user and a new address. Unchanged fields such as zip and
+        name are carried over by the spreads, and the original user is untouched.
+      feedback:
+        right: "Right. Copying both levels changed the city only in the new object, and kept every other field."
+        shared: "The address was copied with its own spread, so the original keeps London."
+        lost: "`...user.address` carries `zip` into the new address."
+  - id: cmb-mutation-param-022
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        function topScores(scores) {
+          return scores.sort((a, b) => b - a).slice(0, 2)
+        }
+        const scores = [70, 95, 82]
+        const top = topScores(scores)
+        console.log(top, scores)
+    skills: [javascript.array_methods, javascript.functions]
+    options:
+      - {id: safe, label: "[ 95, 82 ] [ 70, 95, 82 ]"}
+      - {id: mutated, label: "[ 95, 82 ] [ 95, 82, 70 ]"}
+      - {id: sliced, label: "[ 95, 82 ] [ 95, 82 ]"}
+    answer:
+      correctOptionIds: [mutated]
+      explanation: >-
+        sort reorders the caller's array before slice copies the first two. The function looks harmless but
+        changes its input. Use toSorted inside it.
+      feedback:
+        mutated: "Right. slice copies, but sort had already reordered the caller's array."
+        safe: "That needs `toSorted`. `sort` changed `scores` in place."
+        sliced: "slice returns a new array and leaves its source alone; it is sort that changed `scores`."
+  - id: cmb-refactor-repeat-023
+    revision: 1
+    type: multiple-choice
+    prompt: "A dashboard computes `orders.filter(isLate).length` in three places on the same render. What is the best change?"
+    skills: [javascript.array_methods, javascript.work_reduction]
+    options:
+      - {id: once, label: "Compute `const lateCount = orders.filter(isLate).length` once and reuse it"}
+      - {id: reduce, label: "Replace each occurrence with an equivalent `reduce`"}
+      - {id: leave, label: "Leave it; three passes over an array are always free"}
+    answer:
+      correctOptionIds: [once]
+      explanation: >-
+        Naming the result removes repeated work and gives the number a meaningful name. Rewriting it as
+        reduce changes the style, not the repetition.
+      feedback:
+        once: "Right. One pass, one name, used everywhere it is needed."
+        reduce: "That still scans the orders three times, and it is harder to read."
+        leave: "Small lists hide the cost, but repeated scans grow with the data, and duplicated logic drifts apart."
+  - id: cmb-refactor-ternary-024
+    revision: 1
+    type: multiple-choice
+    prompt: "A `map` callback contains three nested ternaries that decide a status badge. What is the clearest refactor?"
+    skills: [javascript.functions, javascript.array_methods]
+    options:
+      - {id: chain, label: "Split it into three chained `map` calls, one for each condition"}
+      - {id: named, label: "Move the logic into a named `badgeFor(order)`, then `orders.map(badgeFor)`"}
+      - {id: oneline, label: "Keep the ternaries, but compress them onto a single line"}
+    answer:
+      correctOptionIds: [named]
+      explanation: >-
+        Decision logic reads best as a named function with early returns. The chain becomes
+        orders.map(badgeFor), and badgeFor can be tested with single orders.
+      feedback:
+        named: "Right. The chain stays short and the decision gets a name and its own tests."
+        chain: "Three passes that each half-decide the badge are harder to follow than one function."
+        oneline: "Shorter is not clearer. The branching is the same, just harder to read."
+  - id: cmb-refactor-stats-025
+    revision: 1
+    type: multiple-choice
+    prompt: "A report needs the count, total and average of 200 paid orders. Which implementation is the best default?"
+    skills: [javascript.array_methods, javascript.work_reduction]
+    options:
+      - {id: steps, label: "Filter the paid orders once, then compute count, total and average from that array"}
+      - {id: onereduce, label: "One large reduce that filters and tracks all three values"}
+      - {id: three, label: "Three separate chains, each filtering the orders again"}
+    answer:
+      correctOptionIds: [steps]
+      explanation: >-
+        Filtering once avoids repeated work, and each statistic stays a simple, named line. A single reduce
+        saves little at this size and is much harder to read and change.
+      feedback:
+        steps: "Right. One filter, then three short, readable calculations on its result."
+        onereduce: "It works, but one callback juggling three values is hard to read, for no real gain on 200 orders."
+        three: "That repeats the same filter three times."
+  - id: cmb-refactor-long-026
+    revision: 1
+    type: true-false
+    prompt: "A chain should be split into named intermediate variables when a reader cannot say what the data looks like after each step."
+    skills: [javascript.array_methods]
+    answer:
+      value: true
+      explanation: >-
+        Names such as paidOrders and totalsByCustomer record what each step produced. They also give you
+        places to inspect values while debugging, and cost nothing at run time.
+      feedback:
+        "true": "Right. Intermediate names document each stage and make debugging easier."
+        "false": "This one is true. If the shape of the data is unclear between steps, a name makes it explicit."
