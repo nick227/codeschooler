@@ -87,7 +87,9 @@ export const SKILL_CATEGORIES: Record<string, string> = {
   "javascript.sql_indexes": "engineering.data",
   "javascript.sql_transactions": "engineering.data",
   "javascript.node_backend": "engineering.backend",
-  "javascript.authentication": "engineering.backend"
+  "javascript.authentication": "engineering.backend",
+  "javascript.git_workflow": "engineering.tooling",
+  "javascript.package_management": "engineering.tooling"
 }
 
 export function skillCategory(skillId: string): string {
