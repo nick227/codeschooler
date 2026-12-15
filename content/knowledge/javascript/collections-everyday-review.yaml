@@ -1,0 +1,192 @@
+id: collections-everyday-review
+revision: 1
+category: javascript.collections
+title: "Everyday Collections Review"
+description: "Adding and removing items, nested data and queues."
+mode: practice
+purpose: knowledge
+questions:
+  - id: col-add-push-001
+    revision: 1
+    type: predict-output
+    prompt: "A to-do app adds an item. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const todos = ["buy milk"]
+        const result = todos.push("call Sam")
+        console.log(result, todos.length)
+    skills: [javascript.arrays, javascript.array_methods]
+    options:
+      - {id: "right", label: "2 2"}
+      - {id: "arr", label: "[ 'buy milk', 'call Sam' ] 2"}
+      - {id: "und", label: "undefined 2"}
+    answer:
+      correctOptionIds: ["right"]
+      explanation: "push changes the array in place and returns its new length. Storing its result as if it were the array is a common bug."
+      feedback:
+        "right": "Right. push returns the new length, not the array."
+        "arr": "push returns a number: the array's new length."
+        "und": "push does return something: the new length."
+  - id: col-add-slice-002
+    revision: 1
+    type: predict-output
+    prompt: "A results page takes the first two items. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const results = ["a", "b", "c", "d"]
+        const firstPage = results.slice(0, 2)
+        const removed = results.splice(0, 1)
+        console.log(firstPage, removed, results)
+    skills: [javascript.arrays, javascript.array_methods]
+    options:
+      - {id: "right", label: "[ 'a', 'b' ] [ 'a' ] [ 'b', 'c', 'd' ]"}
+      - {id: "same", label: "[ 'a', 'b' ] [ 'a' ] [ 'a', 'b', 'c', 'd' ]"}
+      - {id: "swap", label: "[ 'a' ] [ 'a', 'b' ] [ 'c', 'd' ]"}
+    answer:
+      correctOptionIds: ["right"]
+      explanation: "slice returns a copy of a range and leaves the array alone. splice removes items from the array itself and returns them."
+      feedback:
+        "right": "Right. slice copies; splice removes and returns what it removed."
+        "same": "splice changes the original array."
+        "swap": "slice(0, 2) takes two items; splice(0, 1) removes one."
+  - id: col-add-shift-003
+    revision: 1
+    type: true-false
+    prompt: "`shift()` removes and returns the first element of an array, changing the array."
+    skills: [javascript.arrays]
+    answer:
+      value: true
+      explanation: "shift takes the element at index 0, moves the rest down one position and returns the removed element, so the original array is one shorter."
+      feedback:
+        "true": "Right. shift mutates and returns the first item."
+        "false": "This one is true. It removes the first element."
+  - id: col-nest-read-004
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const order = {
+          customer: { name: "Ada" },
+          items: [
+            { qty: 2, product: { name: "Mug", price: 8 } },
+            { qty: 1, product: { name: "Tea", price: 5 } },
+          ],
+        }
+        console.log(order.items[1].product.name)
+    skills: [javascript.objects, javascript.arrays]
+    options:
+      - {id: "tea", label: "Tea"}
+      - {id: "mug", label: "Mug"}
+      - {id: "und", label: "undefined"}
+    answer:
+      correctOptionIds: ["tea"]
+      explanation: "Each step reads one level: the items array, the element at index 1, its product object, then the name property."
+      feedback:
+        "tea": "Right. Index 1 is the second item."
+        "mug": "Index 1 is the second item, not the first."
+        "und": "Every level of the path exists."
+  - id: col-nest-total-005
+    revision: 1
+    type: predict-output
+    prompt: "The order total is calculated from its items. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const items = [
+          { qty: 2, product: { price: 8 } },
+          { qty: 1, product: { price: 5 } },
+        ]
+        const total = items.reduce(
+          (sum, item) => sum + item.qty * item.product.price,
+          0,
+        )
+        console.log(total)
+    skills: [javascript.array_methods, javascript.objects]
+    options:
+      - {id: "right", label: "21"}
+      - {id: "13", label: "13"}
+      - {id: "3", label: "3"}
+    answer:
+      correctOptionIds: ["right"]
+      explanation: "reduce visits each item and adds its quantity times its nested product price to the running total, starting from 0."
+      feedback:
+        "right": "Right. 2 \u00d7 8 plus 1 \u00d7 5."
+        "13": "The quantities multiply the prices: 16 + 5."
+        "3": "That adds the quantities, not the cost."
+  - id: col-nest-optional-006
+    revision: 1
+    type: predict-output
+    prompt: "An order may have no items yet. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const order = { items: [] }
+        console.log(order.items[0]?.product?.name ?? "No items")
+    skills: [javascript.objects]
+    options:
+      - {id: "none", label: "No items"}
+      - {id: "und", label: "undefined"}
+      - {id: "err", label: "TypeError"}
+    answer:
+      correctOptionIds: ["none"]
+      explanation: "items[0] is undefined for an empty array. Optional chaining returns undefined instead of reading product from it, and ?? turns that into a message."
+      feedback:
+        "none": "Right. `?.` stops at the missing item and `??` supplies the text."
+        "und": "`??` replaces the undefined with the fallback."
+        "err": "Optional chaining prevents the error."
+  - id: col-queue-order-007
+    revision: 1
+    type: predict-output
+    prompt: "Support tickets are handled in arrival order. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const queue = []
+        queue.push("T1")
+        queue.push("T2")
+        const first = queue.shift()
+        queue.push("T3")
+        console.log(first, queue)
+    skills: [javascript.queues]
+    options:
+      - {id: "right", label: "T1 [ 'T2', 'T3' ]"}
+      - {id: "stack", label: "T2 [ 'T1', 'T3' ]"}
+      - {id: "all", label: "T1 [ 'T1', 'T2', 'T3' ]"}
+    answer:
+      correctOptionIds: ["right"]
+      explanation: "push adds to the back and shift removes from the front, so items leave in the order they arrived."
+      feedback:
+        "right": "Right. The oldest ticket leaves first."
+        "stack": "shift takes from the front, not the back."
+        "all": "shift removes the ticket from the queue."
+  - id: col-queue-vs-stack-008
+    revision: 1
+    type: multiple-choice
+    prompt: "An undo feature must reverse the most recent action first. Should it use a queue or a stack?"
+    skills: [javascript.queues, javascript.stacks]
+    options:
+      - {id: "queue", label: "A queue, so actions are undone in the order they happened"}
+      - {id: "stack", label: "A stack, so the most recent action is undone first"}
+      - {id: "either", label: "Either; the order makes no difference"}
+    answer:
+      correctOptionIds: ["stack"]
+      explanation: "Undo is last in, first out, which is a stack. A queue is first in, first out, suited to processing work in arrival order."
+      feedback:
+        "queue": "That would undo the oldest action first."
+        "stack": "Right. Last in, first out."
+        "either": "Undo must reverse recent actions first."
+  - id: col-queue-shift-009
+    revision: 1
+    type: true-false
+    prompt: "For a queue with hundreds of thousands of items, repeatedly calling `shift()` can become slow."
+    skills: [javascript.queues, javascript.complexity_basics]
+    answer:
+      value: true
+      explanation: "Each shift moves every remaining element down one position, so the cost grows with the queue length. A read index avoids moving elements."
+      feedback:
+        "true": "Right. shift is linear in the queue length."
+        "false": "This one is true. Large queues need a read index."
