@@ -7,31 +7,33 @@ export function AuthStatus() {
   const currentUser = useCurrentUser()
   const logout = useLogout()
   const [open, setOpen] = useState(false)
+  const user = currentUser.data
 
   useEffect(() => {
-    if (currentUser.data) setOpen(false)
-  }, [currentUser.data])
-
-  if (currentUser.data) return (
-    <div className="account-status">
-      <Link to="/profile" className="profile-header-link" title="View your profile and awards">
-        <span className="profile-avatar-pill">{currentUser.data.displayName.charAt(0).toUpperCase()}</span>
-        <span className="profile-username">{currentUser.data.displayName}</span>
-      </Link>
-      <button className="quiet-button" onClick={() => void logout.mutateAsync()}>Sign out</button>
-    </div>
-  )
+    if (user) setOpen(false)
+  }, [user])
 
   return (
     <>
       <div className="account-status">
-        <Link to="/profile" className="profile-header-link" title="View your profile and awards">
-          <span className="profile-avatar-pill">?</span>
-          <span className="profile-username">Profile</span>
+        {user ? (
+          <button type="button" className="header-account-action" disabled={logout.isPending} onClick={() => void logout.mutateAsync()}>
+            Sign out
+          </button>
+        ) : (
+          <button type="button" className="header-account-action" onClick={() => setOpen(true)}>
+            Sign in
+          </button>
+        )}
+        <Link to="/profile" className="profile-header-link" aria-label={user ? `Profile: ${user.displayName}` : 'Profile'} title={user ? user.displayName : 'View your profile and awards'}>
+          <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <circle cx="16" cy="16" r="14.5" stroke="currentColor" />
+            <circle cx="16" cy="12" r="4" fill="currentColor" />
+            <path d="M8 23c.8-4.5 4-7 8-7s7.2 2.5 8 7" fill="currentColor" />
+          </svg>
         </Link>
-        <button className="quiet-button" onClick={() => setOpen(true)}>Save progress</button>
       </div>
-      <AuthDialog open={open} onClose={() => setOpen(false)} />
+      <AuthDialog key={open ? 'open' : 'closed'} open={open} onClose={() => setOpen(false)} initialMode="login" />
     </>
   )
 }
