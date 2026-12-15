@@ -16,7 +16,7 @@ function AppShellFrame({ children }: { children: ReactNode }) {
         <header className="site-header">
           <Brand />
           <nav aria-label="Primary navigation">
-            <NavLink to="/learn">Learn</NavLink>
+            <NavLink to="/learn">Challenges</NavLink>
             <NavLink to="/projects">Projects</NavLink>
             <NavLink to="/interview">Interview</NavLink>
             <NavLink to="/knowledge">Knowledge</NavLink>

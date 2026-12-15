@@ -106,7 +106,7 @@ export function LearnCatalogPage() {
         ) : null}
 
         {!section.isLoading && !section.isError && section.data ? (
-          <CatalogLayout title="Learn" navigationTitle="Modules" contentTitle="Exercises" progressTitle="Learning progress" topics={topics} activeId={sectionId}>
+          <CatalogLayout title="Challenges" navigationTitle="Modules" contentTitle="Exercises" progressTitle="Learning progress" topics={topics} activeId={sectionId}>
             {isLeetCode ? (
               <>
                 <LeetCodeCatalogFilters

@@ -4,7 +4,7 @@ import { useCurrentUser, useLogout } from '@code-trainer/sdk'
 import { AuthDialog } from '../features/auth/AuthDialog'
 
 const NAV_ITEMS = [
-  { to: '/learn', label: 'Learn', icon: 'M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z' },
+  { to: '/learn', label: 'Challenges', icon: 'M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z' },
   { to: '/projects', label: 'Projects', icon: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' },
   { to: '/interview', label: 'Interview', icon: 'M21 12a8 8 0 0 1-8 8H7l-4 2 1.3-3.9A8 8 0 1 1 21 12z' },
   { to: '/knowledge', label: 'Knowledge', icon: 'M9 18h6 M10 21h4 M12 3a6 6 0 0 0-3.8 10.6c.5.5.8 1.2.8 1.9V16h6v-.5c0-.7.3-1.4.8-1.9A6 6 0 0 0 12 3z' },
