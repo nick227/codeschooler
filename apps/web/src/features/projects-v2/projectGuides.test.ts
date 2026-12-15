@@ -13,6 +13,7 @@ const TEN_PROJECTS = [
   'js-project-task-board',
   'js-project-tip-calculator',
   'js-project-image-carousel',
+  'js-project-autocomplete-search',
 ]
 
 describe('PROJECT_GUIDES', () => {

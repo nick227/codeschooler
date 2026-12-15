@@ -4,6 +4,19 @@ export interface ProjectGuideContent {
 }
 
 export const PROJECT_GUIDES: Record<string, ProjectGuideContent> = {
+  'js-project-autocomplete-search': {
+    paragraphs: [
+      'Build a debounced autocomplete search bar backed by a prebuilt `/api/search` endpoint in `server/app.js`. Timing helpers live in `js/debounce.js`, query and highlight helpers live in `js/search.js`, DOM rendering lives in `js/view.js`, and event coordination lives in `js/main.js`.',
+      'Using safe DOM nodes instead of `innerHTML` prevents XSS in highlighted suggestions, and tracking a request ID ensures slow, out-of-order responses never overwrite newer search results.',
+    ],
+    requirements: [
+      'Implement `debounce(fn, delayMs = 250)` in `js/debounce.js` with a `.cancel()` method so pending timers can be cleared on `Escape`, `Clear`, or teardown.',
+      'Implement `fetchSuggestions(query)`, `splitMatch(text, query)`, and `nextHighlightIndex(current, key, total)` in `js/search.js` (for example, `splitMatch(\'Async and Await\', \'await\')` returns `{ before: \'Async and \', match: \'Await\', after: \'\' }`).',
+      'Implement `renderAutocomplete(elements, state)` in `js/view.js` to build `<li role="option" id="option-0">` items with `<mark>` match highlights and keep `aria-expanded` and `aria-activedescendant` accurate.',
+      'In `js/main.js`, debounce `input` events by `SEARCH_DEBOUNCE_MS`, discard stale async responses, and wire `ArrowDown`, `ArrowUp`, `Enter`, `Escape`, option clicks, and `#search-clear`.',
+    ],
+  },
+
   'js-project-image-carousel': {
     paragraphs: [
       'Build an accessible image carousel where pure index math lives in `js/state.js`, DOM updates live in `js/view.js`, and user interactions are wired in `js/main.js`. Keeping the wrapping and swipe math separate from DOM calls makes edge cases like negative indices easy to verify.',

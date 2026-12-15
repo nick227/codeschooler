@@ -1,0 +1,190 @@
+id: js-project-autocomplete-search
+revision: 1
+category: javascript.async
+title: Autocomplete Search
+description: >-
+  Build a Google-style autocomplete search interface with debounced API requests, stale-response
+  protection, safe match highlighting, and accessible keyboard navigation.
+skills:
+  - javascript.async
+  - javascript.dom_events
+  - javascript.dom_selection
+  - javascript.functions
+  - javascript.modules_boundaries
+application:
+  kind: application
+  track: frontend
+  difficulty: medium
+  technologies:
+    - html
+    - css
+    - javascript
+    - modules
+    - fetch
+  buildSummary: A debounced search bar with live API suggestions, match highlighting, and keyboard navigation.
+  outcomes:
+    - Debouncing in debounce.js coalesces rapid typing and cancels pending timers cleanly.
+    - search.js fetches suggestions from the simulated /api/search endpoint and splits text safely for <mark> highlights.
+    - view.js renders an accessible ARIA combobox listbox without innerHTML injection risks.
+    - main.js ignores stale out-of-order responses and supports ArrowDown, ArrowUp, Enter, and Escape.
+  tree: autocomplete-search
+  entry:
+    html: /index.html
+    js: /js/main.js
+    css:
+      - /styles.css
+    server: /server/app.js
+  runtime:
+    network: false
+    storage: false
+    timers: true
+    dom: true
+    virtualApi: true
+  defaultOpen:
+    - /js/debounce.js
+    - /js/search.js
+    - /js/view.js
+    - /js/main.js
+milestones:
+  - id: js-project-autocomplete-search-logic
+    revision: 1
+    title: Debounce and Search Helpers
+    summary: Implement debouncing with cancellation, API fetching, match splitting, and highlight index math.
+    focusPaths:
+      - /js/debounce.js
+      - /js/search.js
+    evaluate: /__checks__/app.js
+    requirements:
+      - debounce(fn, delayMs) delays execution and exposes .cancel() to clear pending timers.
+      - fetchSuggestions(query) queries /api/search?q=... and handles blank queries without fetching.
+      - splitMatch(text, query) splits the first case-insensitive match into { before, match, after }.
+      - nextHighlightIndex(current, key, total) wraps ArrowDown and ArrowUp selection indices.
+    solutionNotes: >-
+      Separating debounce timing and query helpers from DOM updates lets you test coalescing,
+      highlight slicing, and keyboard wrap-around independently before wiring the UI.
+    challenge:
+      id: js-project-autocomplete-search-001
+      revision: 1
+      language: javascript
+      title: Debounce and Search Helpers
+      instruction: >-
+        Complete `debounce` in `js/debounce.js` and `fetchSuggestions`, `splitMatch`, and
+        `nextHighlightIndex` in `js/search.js`.
+      skills:
+        - javascript.async
+        - javascript.functions
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: testDebounceAndHelpers
+          args: []
+          value:
+            before: 0
+            calls:
+              - ab
+            split:
+              before: 'Async and '
+              match: Await
+              after: ''
+            down0: 0
+            upWrap: 2
+            empty: -1
+          label: Debounce coalescing, cancel(), splitMatch, and highlight index wrapping work
+        - type: functionReturns
+          name: testFetchSuggestionsDirect
+          args: []
+          value:
+            blankCount: 0
+            cssCount: 2
+            firstHasCss: true
+          label: fetchSuggestions queries /api/search and short-circuits blank input
+      hints:
+        - level: 1
+          message: Store `timerId` in a closure inside `debounce` and call `clearTimeout(timerId)` before scheduling a new `setTimeout`.
+        - level: 2
+          message: In `splitMatch`, find the match with `text.toLowerCase().indexOf(needle.toLowerCase())` and slice the original `text` to preserve casing.
+        - level: 3
+          message: >-
+            In `fetchSuggestions`, return `{ query: '', results: [] }` for blank queries; otherwise
+            `fetch('/api/search?q=' + encodeURIComponent(trimmed))` and return `res.json()`.
+      reward:
+        xp: 45
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: true
+          dom: true
+  - id: js-project-autocomplete-search-ui
+    revision: 1
+    title: Combobox UI and Race-Safe Search
+    summary: Render accessible highlighted suggestions and wire debounced input, keyboard navigation, and stale-response protection.
+    focusPaths:
+      - /js/view.js
+      - /js/main.js
+    evaluate: /__checks__/app.js
+    requirements:
+      - renderAutocomplete builds options with <mark> elements via DOM nodes and updates aria-expanded and aria-activedescendant.
+      - Rapid typing triggers one debounced search request after SEARCH_DEBOUNCE_MS.
+      - Stale responses from earlier queries never overwrite newer results.
+      - ArrowDown, ArrowUp, Enter, Escape, and the Clear button update the listbox and selected card.
+    solutionNotes: >-
+      Incrementing a latestRequestId counter before each async request ensures out-of-order network
+      responses are discarded cleanly when a newer query has already been issued.
+    challenge:
+      id: js-project-autocomplete-search-002
+      revision: 1
+      language: javascript
+      title: Combobox UI and Race-Safe Search
+      instruction: >-
+        Implement `renderAutocomplete` in `js/view.js` and wire debounced search, keyboard
+        navigation, and stale-response guards in `js/main.js`.
+      skills:
+        - javascript.async
+        - javascript.dom_events
+        - javascript.dom_selection
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: testDebouncedApiSearchAndKeyboard
+          args: []
+          value:
+            resultCount: 2
+            hasAsync: true
+            expandedOpen: 'true'
+            activeId: option-0
+            selectedTitle: Async and Await
+            expandedAfterSelect: 'false'
+          label: Debounced typing fetches suggestions and ArrowDown + Enter selects a topic
+        - type: functionReturns
+          name: testStaleResponsesAndEscape
+          args: []
+          value:
+            shownCount: 1
+            keptNew: true
+            droppedStale: true
+            hiddenOnEscape: true
+            clearedValue: ''
+            timersLeft: 0
+          label: Stale responses are ignored, Escape closes the listbox, and Clear resets state
+      hints:
+        - level: 1
+          message: Create `<mark>` elements with `document.createElement('mark')` and `textContent` instead of `innerHTML`.
+        - level: 2
+          message: Increment `latestRequestId` for each search and return early if `requestId !== latestRequestId` after `await searchFn(...)`.
+        - level: 3
+          message: Cancel `debouncedSearch` on empty input, `Escape`, `Clear`, and `destroy()` so no stray timers remain.
+      reward:
+        xp: 60
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: true
+          dom: true
