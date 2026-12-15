@@ -1,0 +1,510 @@
+id: practices-review
+revision: 1
+category: engineering.practices
+title: "Engineering Practices Review"
+description: "Readable code, money and dates, refactoring, code review and reading unfamiliar code."
+mode: practice
+purpose: knowledge
+questions:
+  - id: pr-name-best-001
+    revision: 1
+    type: multiple-choice
+    prompt: "Which name best describes a variable holding how long to wait before retrying, in milliseconds?"
+    skills: [javascript.readable_code]
+    options:
+      - {id: "time", label: "`time`"}
+      - {id: "delay", label: "`d2`"}
+      - {id: "ms", label: "`retryDelayMs`"}
+    answer:
+      correctOptionIds: ["ms"]
+      explanation: "A name that includes the purpose and the unit prevents mistakes such as passing seconds where milliseconds are expected."
+      feedback:
+        "time": "It does not say which time or in what unit."
+        "delay": "An abbreviation forces readers to find where it is set."
+        "ms": "Right. It names the purpose and the unit."
+  - id: pr-name-bool-002
+    revision: 1
+    type: multiple-choice
+    prompt: "Which is the clearest name for a boolean that records whether an order can still be cancelled?"
+    skills: [javascript.readable_code]
+    options:
+      - {id: "can", label: "`canBeCancelled`"}
+      - {id: "cancel", label: "`cancel`"}
+      - {id: "status", label: "`cancelStatus`"}
+    answer:
+      correctOptionIds: ["can"]
+      explanation: "Boolean names that read as questions make conditions read like plain sentences, such as if (order.canBeCancelled), with no guessing about meaning."
+      feedback:
+        "can": "Right. It reads as a yes-or-no question in an `if`."
+        "cancel": "It sounds like an action, so readers expect a function."
+        "status": "\"Status\" suggests a set of values rather than true or false."
+  - id: pr-name-mix-003
+    revision: 1
+    type: true-false
+    prompt: "Using `customer`, `client` and `user` interchangeably for the same concept makes code harder to follow."
+    skills: [javascript.readable_code]
+    answer:
+      value: true
+      explanation: "Readers assume different words mean different things, so they look for a difference that does not exist. Pick one domain term and use it everywhere."
+      feedback:
+        "true": "Right. One concept, one name."
+        "false": "This one is true. Mixed terms suggest differences that are not there."
+  - id: pr-small-why-004
+    revision: 1
+    type: multiple-choice
+    prompt: "A `handleCheckout` function is 150 lines and covers validation, tax, payment and email. What is the main benefit of splitting it?"
+    skills: [javascript.readable_code]
+    options:
+      - {id: "fast", label: "Smaller functions run noticeably faster"}
+      - {id: "lines", label: "The file ends up with fewer lines of code"}
+      - {id: "test", label: "Each step can be read, named and tested on its own"}
+    answer:
+      correctOptionIds: ["test"]
+      explanation: "Separating concerns into named functions makes the top level read as a summary and lets each rule be tested directly."
+      feedback:
+        "fast": "Function calls are cheap; the gain is in understanding, not speed."
+        "lines": "Splitting usually adds a few lines; that is fine."
+        "test": "Right. The tax rule can be tested without a payment."
+  - id: pr-small-and-005
+    revision: 1
+    type: multiple-choice
+    prompt: "Which function name suggests the function should be split?"
+    skills: [javascript.readable_code]
+    options:
+      - {id: "and", label: "`validateAndSaveAndNotify`"}
+      - {id: "calc", label: "`calculateShippingCost`"}
+      - {id: "format", label: "`formatInvoiceNumber`"}
+    answer:
+      correctOptionIds: ["and"]
+      explanation: "A name that needs \"and\" describes several jobs. Splitting them lets each change and be tested independently."
+      feedback:
+        "and": "Right. Each \"and\" marks a separate responsibility."
+        "calc": "One clear task."
+        "format": "One clear task."
+  - id: pr-small-always-006
+    revision: 1
+    type: true-false
+    prompt: "Splitting code into as many tiny functions as possible always improves readability."
+    skills: [javascript.readable_code]
+    answer:
+      value: false
+      explanation: "Over-splitting scatters logic that belongs together, and readers jump between many small functions to follow one idea. Split at natural boundaries."
+      feedback:
+        "true": "This one is false. Split where the pieces make sense on their own."
+        "false": "Right. Too many tiny pieces also hurt readability."
+  - id: pr-magic-fix-007
+    revision: 1
+    type: multiple-choice
+    prompt: "`if (order.total > 50)` appears in four files, meaning the free-shipping threshold. What is the best change?"
+    skills: [javascript.readable_code]
+    options:
+      - {id: "env", label: "Move every number in the codebase into environment variables"}
+      - {id: "const", label: "Define `FREE_SHIPPING_THRESHOLD = 50` once and use it everywhere"}
+      - {id: "comment", label: "Add a comment next to each `50`"}
+    answer:
+      correctOptionIds: ["const"]
+      explanation: "A named constant documents what the number means and makes a future change one edit instead of a search through the codebase."
+      feedback:
+        "env": "Business rules do not usually change per environment; a constant is enough."
+        "const": "Right. The rule has a name and a single place to change."
+        "comment": "Comments explain, but the value is still duplicated in four places."
+  - id: pr-magic-needed-008
+    revision: 1
+    type: multiple-choice
+    prompt: "Which literal is fine to leave unnamed?"
+    skills: [javascript.readable_code]
+    options:
+      - {id: "index", label: "The `1` in `items.length - 1` to get the last index"}
+      - {id: "role", label: "The `3` in `user.role === 3`"}
+      - {id: "limit", label: "The `5` in `if (attempts > 5)` for a login lockout"}
+    answer:
+      correctOptionIds: ["index"]
+      explanation: "Name values whose meaning is not clear from context, such as codes, limits and business rules. Obvious arithmetic does not need a constant."
+      feedback:
+        "index": "Right. Its meaning is obvious from the expression."
+        "role": "Readers cannot know that 3 means admin."
+        "limit": "That is a security rule that deserves a name."
+  - id: pr-magic-strings-009
+    revision: 1
+    type: true-false
+    prompt: "Defining order statuses once, such as `STATUS.CANCELLED`, helps prevent bugs from misspelled strings."
+    skills: [javascript.readable_code]
+    answer:
+      value: true
+      explanation: "A misspelled string literal silently never matches, while a misspelled constant name fails immediately with a ReferenceError or a type error."
+      feedback:
+        "true": "Right. Constants turn typos into loud errors."
+        "false": "This one is true. Misspelled literals fail silently."
+  - id: pr-comment-good-010
+    revision: 1
+    type: multiple-choice
+    prompt: "Which comment is most valuable?"
+    skills: [javascript.readable_code]
+    options:
+      - {id: "why", label: "`// Stripe rejects charges under $0.50, so small orders are batched`"}
+      - {id: "what", label: "`// loop over every order in the list and process each one`"}
+      - {id: "inc", label: "`// increment the processed counter by one after each order`"}
+    answer:
+      correctOptionIds: ["why"]
+      explanation: "The most useful comments explain reasons and constraints. Comments that restate the code go out of date and add noise."
+      feedback:
+        "why": "Right. It records a constraint the code cannot explain."
+        "what": "The loop already says that."
+        "inc": "This restates `count++` word for word."
+  - id: pr-comment-dead-011
+    revision: 1
+    type: multiple-choice
+    prompt: "A file contains 40 lines of commented-out code from an old version of a feature. What should you do?"
+    skills: [javascript.readable_code, javascript.git_workflow]
+    options:
+      - {id: "keep", label: "Keep it in case it is needed again"}
+      - {id: "move", label: "Move it to the bottom of the file"}
+      - {id: "delete", label: "Delete it; version control keeps the history"}
+    answer:
+      correctOptionIds: ["delete"]
+      explanation: "Commented-out code is never run or tested, quickly stops matching the code around it, and is preserved by version control anyway."
+      feedback:
+        "keep": "Git already keeps it, and dead code confuses readers."
+        "move": "It is still clutter, just in a different place."
+        "delete": "Right. Old versions remain available in Git."
+  - id: pr-comment-drift-012
+    revision: 1
+    type: true-false
+    prompt: "An outdated comment that no longer matches the code can mislead readers more than having no comment at all."
+    skills: [javascript.readable_code]
+    answer:
+      value: true
+      explanation: "Nothing checks comments against the code. A reader who trusts a stale comment builds a wrong picture of what the code does."
+      feedback:
+        "true": "Right. Stale comments mislead."
+        "false": "This one is true. A wrong comment is worse than none."
+  - id: pr-cond-name-013
+    revision: 1
+    type: multiple-choice
+    prompt: "What is the clearest way to improve `if (!(order.paidAt === null) && order.items.length > 0 && !order.refunded)`?"
+    skills: [javascript.readable_code]
+    options:
+      - {id: "comment", label: "Add a comment repeating the condition in words"}
+      - {id: "name", label: "Name the parts: `isPaid`, `hasItems`, `!order.refunded`"}
+      - {id: "one", label: "Put the whole condition on a single line"}
+    answer:
+      correctOptionIds: ["name"]
+      explanation: "Naming sub-conditions turns boolean logic into readable statements and makes each rule individually testable and easy to change."
+      feedback:
+        "comment": "Named variables say it without a comment that can drift."
+        "name": "Right. Each part states a rule a reader can check."
+        "one": "It is already one line; that is part of the problem."
+  - id: pr-cond-return-014
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        function isAdult(age) {
+          return age >= 18
+        }
+        console.log(isAdult(18), isAdult(17))
+    skills: [javascript.readable_code, javascript.comparisons]
+    options:
+      - {id: "tf", label: "true false"}
+      - {id: "und", label: "undefined undefined"}
+      - {id: "ff", label: "false false"}
+    answer:
+      correctOptionIds: ["tf"]
+      explanation: "A comparison already produces true or false, so returning it directly replaces an if/else that returns true and false."
+      feedback:
+        "tf": "Right. The comparison itself is the boolean result."
+        "und": "The comparison is returned directly, so each call returns a boolean."
+        "ff": "18 >= 18 is true, so the first call returns true."
+  - id: pr-cond-negative-015
+    revision: 1
+    type: true-false
+    prompt: "A flag named `isNotDisabled` is easier to read than `isEnabled`."
+    skills: [javascript.readable_code]
+    answer:
+      value: false
+      explanation: "Negative names create double negatives such as !isNotDisabled, which readers must untangle. Positive names keep conditions direct."
+      feedback:
+        "true": "This one is false. Positive names read more easily."
+        "false": "Right. Prefer positive boolean names."
+  - id: pr-dup-merge-016
+    revision: 1
+    type: multiple-choice
+    prompt: "The same discount rule is written out in the cart, checkout and the order email. A bug is fixed in the cart only. What is the lasting fix?"
+    skills: [javascript.readable_code, javascript.refactoring]
+    options:
+      - {id: "fix3", label: "Apply the same fix to the other two copies"}
+      - {id: "test", label: "Add a comment in each copy pointing to the others"}
+      - {id: "extract", label: "Move the rule into one function used by all three"}
+    answer:
+      correctOptionIds: ["extract"]
+      explanation: "When copies must always agree, one shared implementation removes the chance of fixing only some of them."
+      feedback:
+        "fix3": "That fixes today's bug, but the next change will have the same problem."
+        "test": "Comments do not keep the copies in step."
+        "extract": "Right. The rule is now fixed in one place for everyone."
+  - id: pr-dup-flags-017
+    revision: 1
+    type: multiple-choice
+    prompt: "A shared `formatPrice(amount, options)` function has grown six boolean options because different screens need slightly different output. What has gone wrong?"
+    skills: [javascript.readable_code, javascript.refactoring]
+    options:
+      - {id: "wrong", label: "Code that changes for different reasons was merged into one function"}
+      - {id: "few", label: "It needs more options to cover every screen"}
+      - {id: "nothing", label: "Nothing; shared code is always better"}
+    answer:
+      correctOptionIds: ["wrong"]
+      explanation: "Growing flags show that callers want different things. Splitting into a few focused functions, or inlining back, is often clearer than one configurable function."
+      feedback:
+        "wrong": "Right. Separate, simpler functions would be easier to change."
+        "few": "More flags make every change riskier, not safer."
+        "nothing": "Sharing only helps when the uses change together."
+  - id: pr-dup-similar-018
+    revision: 1
+    type: true-false
+    prompt: "Two pieces of code that look alike should always be merged into one function."
+    skills: [javascript.readable_code]
+    answer:
+      value: false
+      explanation: "Similar-looking code can follow different rules that will change independently. Merge code that represents the same rule, not code that happens to look the same."
+      feedback:
+        "true": "This one is false. Merge shared rules, not coincidences."
+        "false": "Right. Ask whether they change for the same reason."
+  - id: pr-float-sum-019
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        console.log(0.1 + 0.2 === 0.3)
+        console.log(10 + 20 === 30)
+    skills: [javascript.numbers]
+    options:
+      - {id: "ft", label: "false, then true"}
+      - {id: "tt", label: "true, then true"}
+      - {id: "ff", label: "false, then false"}
+    answer:
+      correctOptionIds: ["ft"]
+      explanation: "Binary floating point cannot represent 0.1 or 0.2 exactly, so their sum is slightly off. Integer arithmetic, as with cents, is exact."
+      feedback:
+        "ft": "Right. Decimal fractions are approximate; whole numbers are exact."
+        "tt": "0.1 + 0.2 is 0.30000000000000004, which is not equal to 0.3."
+        "ff": "Whole numbers in this range are stored exactly, so 10 + 20 === 30."
+  - id: pr-float-cents-020
+    revision: 1
+    type: predict-output
+    prompt: "A cart stores prices in cents. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const prices = [1999, 501, 250]
+        const totalCents = prices.reduce((a, b) => a + b, 0)
+        console.log((totalCents / 100).toFixed(2))
+    skills: [javascript.numbers]
+    options:
+      - {id: "right", label: "27.50"}
+      - {id: "raw", label: "2750"}
+      - {id: "float", label: "27.499999999999996"}
+    answer:
+      correctOptionIds: ["right"]
+      explanation: "Whole-number cents add without error. Dividing by 100 only for display keeps the stored values exact."
+      feedback:
+        "right": "Right. The cents add exactly, and conversion happens once at the end."
+        "raw": "The total is divided by 100 before printing."
+        "float": "Adding whole cents is exact, so there is no rounding error to show."
+  - id: pr-float-store-021
+    revision: 1
+    type: multiple-choice
+    prompt: "How should an online shop store product prices in its database?"
+    skills: [javascript.numbers, javascript.data_normalization]
+    options:
+      - {id: "string", label: "As formatted strings such as \"$19.99\""}
+      - {id: "int", label: "As whole numbers of cents, or a fixed-point DECIMAL column"}
+      - {id: "float", label: "As floating-point numbers such as 19.99"}
+    answer:
+      correctOptionIds: ["int"]
+      explanation: "Money needs exact values. Integer cents or a DECIMAL column avoid the small errors that binary floating point introduces."
+      feedback:
+        "string": "Strings must be parsed for every calculation and mix in display formatting."
+        "int": "Right. Both store exact amounts."
+        "float": "Floating-point values are approximate and errors build up."
+  - id: pr-date-month-022
+    revision: 1
+    type: predict-output
+    prompt: "A billing date is moved one month forward from January 31. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const d = new Date(2026, 0, 31)
+        d.setMonth(d.getMonth() + 1)
+        console.log(d.getMonth(), d.getDate())
+    skills: [javascript.numbers, javascript.defensive_coding]
+    options:
+      - {id: "mar", label: "2 3"}
+      - {id: "feb", label: "1 28"}
+      - {id: "one", label: "2 31"}
+    answer:
+      correctOptionIds: ["mar"]
+      explanation: "Date months start at 0, and setting February 31 rolls forward three days into March. Billing code must clamp to the last day of the month itself."
+      feedback:
+        "mar": "Right. \"February 31\" overflows to March 3, and months count from 0."
+        "feb": "`setMonth` does not clamp to the end of February; it overflows."
+        "one": "The day is not preserved; the extra days roll into March."
+  - id: pr-date-store-023
+    revision: 1
+    type: multiple-choice
+    prompt: "How should an app store the moment an order was placed?"
+    skills: [javascript.defensive_coding]
+    options:
+      - {id: "local", label: "As the server's local time without a zone"}
+      - {id: "text", label: "As formatted text such as \"March 14, 10:30 pm\""}
+      - {id: "utc", label: "As a UTC timestamp, formatted in the viewer's zone when shown"}
+    answer:
+      correctOptionIds: ["utc"]
+      explanation: "An instant stored in UTC is unambiguous. Converting to local time only for display gives each viewer the correct local date."
+      feedback:
+        "local": "The meaning changes if the server moves or observes daylight saving."
+        "text": "Text cannot be sorted or converted reliably."
+        "utc": "Right. One unambiguous instant, displayed correctly for each user."
+  - id: pr-date-only-024
+    revision: 1
+    type: true-false
+    prompt: "In JavaScript, `new Date(\"2026-03-14\")` is interpreted as midnight UTC, so it can display as March 13 for users west of UTC."
+    skills: [javascript.defensive_coding]
+    answer:
+      value: true
+      explanation: "Date-only ISO strings are parsed as UTC. Midnight UTC is the previous evening in the Americas, so local formatting shows the day before."
+      feedback:
+        "true": "Right. Date-only strings are UTC midnight."
+        "false": "This one is true. That is a common source of off-by-one-day bugs."
+  - id: pr-ref-first-025
+    revision: 1
+    type: multiple-choice
+    prompt: "You need to restructure a 400-line pricing module that has no tests. What should you do first?"
+    skills: [javascript.refactoring, javascript.assertions]
+    options:
+      - {id: "split", label: "Split it into files straight away"}
+      - {id: "tests", label: "Write tests that capture its current behaviour"}
+      - {id: "rewrite", label: "Rewrite it from scratch in a cleaner style"}
+    answer:
+      correctOptionIds: ["tests"]
+      explanation: "Characterisation tests record what the code does today. Once they pass, any later change in behaviour shows up as a failing test."
+      feedback:
+        "split": "Without tests you cannot tell whether the split broke anything."
+        "tests": "Right. They tell you if the refactor changes anything."
+        "rewrite": "A rewrite without tests loses the edge cases the old code handled."
+  - id: pr-ref-mix-026
+    revision: 1
+    type: multiple-choice
+    prompt: "A pull request renames 30 functions and also changes how discounts are calculated. What is the problem?"
+    skills: [javascript.refactoring, javascript.team_practices]
+    options:
+      - {id: "mixed", label: "The behaviour change is hidden among the renames"}
+      - {id: "size", label: "Renaming 30 functions is never allowed"}
+      - {id: "none", label: "Nothing, as long as the tests pass"}
+    answer:
+      correctOptionIds: ["mixed"]
+      explanation: "Separating structural changes from behaviour changes lets each be reviewed for what it is, and makes reverting one possible without the other."
+      feedback:
+        "mixed": "Right. Reviewers cannot easily see what actually changed."
+        "size": "Renames are fine; mixing them with logic changes is the issue."
+        "none": "Passing tests do not help a reviewer find the real change."
+  - id: pr-ref-steps-027
+    revision: 1
+    type: true-false
+    prompt: "Making many structural changes before running the tests saves time during a refactor."
+    skills: [javascript.refactoring]
+    answer:
+      value: false
+      explanation: "When tests fail after many changes, you have to work out which one broke them. Small steps keep the cause obvious."
+      feedback:
+        "true": "This one is false. Test after each small step."
+        "false": "Right. Small steps make failures easy to trace."
+  - id: pr-cr-size-028
+    revision: 1
+    type: multiple-choice
+    prompt: "A feature needs a database change, an API endpoint and a new screen. How should it be submitted for review?"
+    skills: [javascript.team_practices, javascript.git_workflow]
+    options:
+      - {id: "one", label: "As one large pull request so reviewers see everything together"}
+      - {id: "none", label: "Pushed directly, since it is one feature"}
+      - {id: "split", label: "As a few smaller pull requests that each make sense alone"}
+    answer:
+      correctOptionIds: ["split"]
+      explanation: "Small, focused pull requests are reviewed more thoroughly and merged sooner, and a problem in one does not block the others."
+      feedback:
+        "one": "Large diffs get skimmed, and problems slip through."
+        "none": "Skipping review gives up a second pair of eyes on risky changes."
+        "split": "Right. Each one can be reviewed carefully."
+  - id: pr-cr-comment-029
+    revision: 1
+    type: multiple-choice
+    prompt: "Which review comment is most helpful?"
+    skills: [javascript.team_practices]
+    options:
+      - {id: "specific", label: "\"This retries on 400 errors too; those will never succeed. Limit it to 5xx?\""}
+      - {id: "vague", label: "\"This retry logic seems off.\""}
+      - {id: "style", label: "\"I would have used a different variable name style here.\""}
+    answer:
+      correctOptionIds: ["specific"]
+      explanation: "Useful comments are specific about the problem, explain why it matters and suggest a direction, so the author can act on them."
+      feedback:
+        "specific": "Right. It names the problem, the reason and a suggestion."
+        "vague": "The author has to guess what is wrong."
+        "style": "Personal style is the job of a linter, not a blocking comment."
+  - id: pr-cr-format-030
+    revision: 1
+    type: true-false
+    prompt: "Reviewers should spend most of their attention on indentation and spacing."
+    skills: [javascript.team_practices]
+    answer:
+      value: false
+      explanation: "Formatters and linters handle style automatically. Human attention is best spent on correctness, security, edge cases and design."
+      feedback:
+        "true": "This one is false. Automate formatting; review logic."
+        "false": "Right. Let tools handle formatting."
+  - id: pr-read-start-031
+    revision: 1
+    type: multiple-choice
+    prompt: "You join a team and must fix a bug in how refunds are calculated. Where do you start?"
+    skills: [javascript.team_practices, javascript.debugging]
+    options:
+      - {id: "rewrite", label: "Rewrite the refund module in a style you know"}
+      - {id: "trace", label: "Find the refund endpoint and follow one request through the code"}
+      - {id: "all", label: "Read every file in the repository in alphabetical order"}
+    answer:
+      correctOptionIds: ["trace"]
+      explanation: "Tracing one concrete flow from its entry point reveals the layers and files that matter, which is far faster than reading broadly."
+      feedback:
+        "rewrite": "You do not understand the current behaviour yet."
+        "trace": "Right. One real flow shows you the relevant structure quickly."
+        "all": "Most of it is irrelevant to the bug, and it gives no sense of flow."
+  - id: pr-read-blame-032
+    revision: 1
+    type: multiple-choice
+    prompt: "A strange line rounds every refund up to the next cent. How do you find out why it is there?"
+    skills: [javascript.team_practices, javascript.git_workflow]
+    options:
+      - {id: "blame", label: "Use `git blame` to find the commit and pull request that added it"}
+      - {id: "delete", label: "Delete it and see whether anyone complains"}
+      - {id: "ignore", label: "Ignore it; old code is usually wrong"}
+    answer:
+      correctOptionIds: ["blame"]
+      explanation: "git blame links each line to the commit that last changed it, and the commit message or pull request usually explains the reason."
+      feedback:
+        "blame": "Right. The history often records the reason."
+        "delete": "It may encode a legal or payment-provider rule."
+        "ignore": "Odd-looking code often exists for a reason you cannot see yet."
+  - id: pr-read-tests-033
+    revision: 1
+    type: true-false
+    prompt: "Existing tests are a good way to learn how a module is meant to be used."
+    skills: [javascript.team_practices, javascript.assertions]
+    answer:
+      value: true
+      explanation: "Tests call the code with realistic inputs and state the expected results, which makes them working examples of the intended behaviour."
+      feedback:
+        "true": "Right. Tests are executable documentation."
+        "false": "This one is true. Tests show intended usage."
