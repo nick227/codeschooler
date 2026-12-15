@@ -17,19 +17,19 @@ export interface KnowledgeAsset {
 }
 
 export type KnowledgeVisualData =
-  | { kind: 'anatomy'; caption: string; segments: Array<{ text: string; label?: string; note?: string; tone: Tone }> }
-  | { kind: 'annotated-code'; caption: string; language: string; lines: Array<{ text: string; note?: string; tone: Tone }> }
-  | { kind: 'bands'; caption: string; bands: Array<{ label: string; title: string; description: string; examples: string[]; tone: Tone }> }
-  | { kind: 'table'; caption: string; columns: string[]; rows: string[][] }
-  | { kind: 'comparison'; caption: string; items: Array<{ title: string; tone: Tone; summary: string; points: string[] }> }
-  | { kind: 'sequence'; caption: string; participants: Array<{ id: string; label: string }>; steps: Array<{ from: string; to: string; label: string; note?: string; tone: Tone; lost: boolean }> }
-  | { kind: 'chart'; caption: string; summary: string; valueLabel: string; unit: string; bars: Array<{ label: string; value: number; tone: Tone }> }
+  | { kind: 'anatomy'; caption?: string; segments: Array<{ text: string; label?: string; note?: string; tone: Tone }> }
+  | { kind: 'annotated-code'; caption?: string; language: string; lines: Array<{ text: string; note?: string; tone: Tone }> }
+  | { kind: 'bands'; caption?: string; bands: Array<{ label: string; title: string; description: string; examples: string[]; tone: Tone }> }
+  | { kind: 'table'; caption?: string; columns: string[]; rows: string[][] }
+  | { kind: 'comparison'; caption?: string; items: Array<{ title: string; tone: Tone; summary: string; points: string[] }> }
+  | { kind: 'sequence'; caption?: string; participants: Array<{ id: string; label: string }>; steps: Array<{ from: string; to: string; label: string; note?: string; tone: Tone; lost: boolean }> }
+  | { kind: 'chart'; caption?: string; summary: string; valueLabel: string; unit: string; bars: Array<{ label: string; value: number; tone: Tone }> }
   | { kind: 'image'; asset: KnowledgeAsset }
 
 export const VISUAL_KINDS = new Set(['anatomy', 'annotated-code', 'bands', 'table', 'comparison', 'sequence', 'chart', 'image'])
 
 /**
- * A figure in a lesson, with a plain descriptive caption. Every visual is drawn from authored data or a
+ * A figure in a lesson, with a plain caption when the authored one adds something the reading does not. Every visual is drawn from authored data or a
  * registered asset, so it stays exact, accessible and in the lesson's colours.
  */
 export function KnowledgeFigure({ figure }: { figure: KnowledgeVisualData }) {
@@ -46,10 +46,12 @@ export function KnowledgeFigure({ figure }: { figure: KnowledgeVisualData }) {
         {figure.kind === 'chart' ? <Chart figure={figure} /> : null}
         {figure.kind === 'image' ? <AssetImage asset={figure.asset} /> : null}
       </div>
-      <figcaption className="kf__caption">
-        <span className="kf__text"><RichText text={caption} code="inline" /></span>
-        {figure.kind === 'image' && figure.asset.attribution ? <span className="kf__credit">{figure.asset.attribution}</span> : null}
-      </figcaption>
+      {caption || (figure.kind === 'image' && figure.asset.attribution) ? (
+        <figcaption className="kf__caption">
+          {caption ? <span className="kf__text"><RichText text={caption} code="inline" /></span> : null}
+          {figure.kind === 'image' && figure.asset.attribution ? <span className="kf__credit">{figure.asset.attribution}</span> : null}
+        </figcaption>
+      ) : null}
     </figure>
   )
 }
@@ -122,7 +124,7 @@ function Cell({ value }: { value: string }) {
 
 function Table({ figure }: { figure: Extract<KnowledgeVisualData, { kind: 'table' }> }) {
   return (
-    <div className="kf-table" tabIndex={0} role="region" aria-label={figure.caption}>
+    <div className="kf-table" tabIndex={0} role="region" aria-label={figure.caption ?? figure.columns.join(", ")}>
       <table>
         <thead>
           <tr>{figure.columns.map((column) => <th key={column} scope="col">{column}</th>)}</tr>

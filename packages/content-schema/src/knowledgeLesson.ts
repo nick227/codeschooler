@@ -40,7 +40,7 @@ const CalloutBlock = z.object({
 /** Two or more approaches side by side. */
 const ComparisonBlock = z.object({
   kind: z.literal('comparison'),
-  caption: text,
+  caption: text.optional(),
   items: z.array(z.object({
     title: text,
     tone: FigureToneSchema.default('neutral'),
@@ -64,7 +64,7 @@ const CheckBlock = z.object({ kind: z.literal('check'), question: text }).strict
 /** A string split into labelled parts, such as a URL or a status line. */
 const AnatomyBlock = z.object({
   kind: z.literal('anatomy'),
-  caption: text,
+  caption: text.optional(),
   segments: z.array(z.object({
     text,
     label: text.optional(),
@@ -75,14 +75,14 @@ const AnatomyBlock = z.object({
 /** A program or message with notes pinned to particular lines. */
 const AnnotatedCodeBlock = z.object({
   kind: z.literal('annotated-code'),
-  caption: text,
+  caption: text.optional(),
   language: text,
   lines: z.array(z.object({ text: z.string(), note: text.optional(), tone: FigureToneSchema.default('neutral') }).strict()).min(2),
 }).strict()
 /** A range divided into named bands, such as the status-code classes. */
 const BandsBlock = z.object({
   kind: z.literal('bands'),
-  caption: text,
+  caption: text.optional(),
   bands: z.array(z.object({
     label: text, title: text, description: text, examples: z.array(text).default([]), tone: FigureToneSchema.default('neutral'),
   }).strict()).min(2),
@@ -90,7 +90,7 @@ const BandsBlock = z.object({
 /** A reference table. A cell of "yes" or "no" is drawn as a mark. */
 const TableBlock = z.object({
   kind: z.literal('table'),
-  caption: text,
+  caption: text.optional(),
   columns: z.array(text).min(2),
   rows: z.array(z.array(z.string())).min(2),
 }).strict()
@@ -100,7 +100,7 @@ const TableBlock = z.object({
  */
 const SequenceBlock = z.object({
   kind: z.literal('sequence'),
-  caption: text,
+  caption: text.optional(),
   participants: z.array(z.object({ id: slug, label: text }).strict()).min(2).max(4),
   steps: z.array(z.object({
     from: slug,
@@ -114,7 +114,7 @@ const SequenceBlock = z.object({
 /** A small bar chart drawn from authored values; `summary` is its text alternative. */
 const ChartBlock = z.object({
   kind: z.literal('chart'),
-  caption: text,
+  caption: text.optional(),
   summary: text,
   valueLabel: text,
   unit: z.string().default(''),
