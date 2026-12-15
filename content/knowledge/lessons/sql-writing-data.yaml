@@ -1,0 +1,29 @@
+id: sql-writing-data
+revision: 1
+status: published
+title: "INSERT, UPDATE and DELETE"
+summary: "Changing data safely: always scoping updates, returning changed rows and upserting."
+objectives:
+  - "Write INSERT, UPDATE and DELETE statements that change exactly the intended rows."
+difficulty: intermediate
+technologies: ["SQL"]
+skills: [javascript.sql_select_basics, javascript.http_status, javascript.sql_transactions]
+prerequisites: [sql-select-and-where]
+
+sections:
+  - id: main
+    title: "INSERT, UPDATE and DELETE"
+    blocks:
+      - kind: prose
+        text: |-
+          `INSERT INTO products (name, price_cents) VALUES ($1, $2)` adds a row; `UPDATE products SET price_cents = $1 WHERE id = $2` changes matching rows; `DELETE FROM carts WHERE updated_at < $1` removes them. The `WHERE` clause is what limits the change: an `UPDATE` or `DELETE` without it affects every row in the table. Before running a destructive statement by hand, run the same `WHERE` as a `SELECT` to see what it will touch, and do it inside a transaction you can roll back.
+
+          Check how many rows a statement changed; an update that matched zero rows usually means the record does not exist, which an API should report as a 404. PostgreSQL's `RETURNING *` gives back the inserted or updated rows without a second query. An upsert, `INSERT ... ON CONFLICT (email) DO UPDATE ...`, inserts a row or updates the existing one in a single atomic statement.
+
+reinforcement:
+  - data-write-where-007
+  - data-write-zero-008
+  - data-write-upsert-009
+
+related:
+  interview: [databases]

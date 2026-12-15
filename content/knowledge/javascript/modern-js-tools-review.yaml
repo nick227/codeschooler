@@ -1,0 +1,278 @@
+id: modern-js-tools-review
+revision: 1
+category: javascript.modern_es6
+title: "Modern JS Tools Review"
+description: "JSON, error objects, newer helpers, iterables and generators."
+mode: practice
+purpose: knowledge
+questions:
+  - id: mod-json-drop-001
+    revision: 1
+    type: predict-output
+    prompt: "A form draft is saved as JSON. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const draft = {
+          title: "Hi",
+          notes: undefined,
+          tags: ["a"],
+        }
+        console.log(JSON.stringify(draft))
+    skills: [javascript.objects, javascript.strings]
+    options:
+      - {id: "right", label: "{\"title\":\"Hi\",\"tags\":[\"a\"]}"}
+      - {id: "null", label: "{\"title\":\"Hi\",\"notes\":null,\"tags\":[\"a\"]}"}
+      - {id: "und", label: "{\"title\":\"Hi\",\"notes\":undefined,\"tags\":[\"a\"]}"}
+    answer:
+      correctOptionIds: ["right"]
+      explanation: "JSON has no undefined, so stringify omits those properties entirely. Use null when a field must be present but empty."
+      feedback:
+        "right": "Right. Properties holding undefined are left out."
+        "null": "undefined properties are dropped, not converted to null."
+        "und": "undefined is not a valid JSON value."
+  - id: mod-json-date-002
+    revision: 1
+    type: predict-output
+    prompt: "An order with a date is sent through JSON and back. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const order = { placedAt: new Date(0) }
+        const copy = JSON.parse(JSON.stringify(order))
+        console.log(typeof copy.placedAt, copy.placedAt)
+    skills: [javascript.objects]
+    options:
+      - {id: "obj", label: "object 1970-01-01T00:00:00.000Z"}
+      - {id: "str", label: "string 1970-01-01T00:00:00.000Z"}
+      - {id: "num", label: "number 0"}
+    answer:
+      correctOptionIds: ["str"]
+      explanation: "stringify calls the Date's toJSON, producing an ISO string. parse has no way to know it was a date, so it stays a string until you convert it."
+      feedback:
+        "obj": "After parsing, the date is a plain string, not a Date object."
+        "str": "Right. Dates become ISO strings and stay strings."
+        "num": "Dates are serialised as ISO strings, not timestamps."
+  - id: mod-json-throw-003
+    revision: 1
+    type: true-false
+    prompt: "`JSON.parse` returns `null` when given invalid JSON."
+    skills: [javascript.error_handling]
+    answer:
+      value: false
+      explanation: "JSON.parse throws a SyntaxError on invalid input. Text from storage or users should be parsed inside try...catch."
+      feedback:
+        "true": "This one is false. It throws a SyntaxError."
+        "false": "Right. Invalid JSON throws."
+  - id: mod-err-cause-004
+    revision: 1
+    type: predict-output
+    prompt: "A service wraps a database error. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        try {
+          try {
+            throw new Error("connection refused")
+          } catch (dbError) {
+            throw new Error("Could not load invoice", {
+              cause: dbError,
+            })
+          }
+        } catch (error) {
+          console.log(error.message, "/", error.cause.message)
+        }
+    skills: [javascript.error_handling]
+    options:
+      - {id: "right", label: "Could not load invoice / connection refused"}
+      - {id: "lost", label: "Could not load invoice / undefined"}
+      - {id: "orig", label: "connection refused / connection refused"}
+    answer:
+      correctOptionIds: ["right"]
+      explanation: "The cause option attaches the original error to the new one, so callers see a meaningful message while debugging keeps the root cause."
+      feedback:
+        "right": "Right. The new error explains, and the cause keeps the original."
+        "lost": "The cause option stores the original error."
+        "orig": "The outer error has its own, clearer message."
+  - id: mod-err-string-005
+    revision: 1
+    type: multiple-choice
+    prompt: "Why is `throw \"Payment failed\"` worse than `throw new Error(\"Payment failed\")`?"
+    skills: [javascript.error_handling, javascript.debugging]
+    options:
+      - {id: "stack", label: "A string has no stack trace and no `message` property"}
+      - {id: "syntax", label: "Throwing a string is a syntax error"}
+      - {id: "slow", label: "Strings are slower to throw"}
+    answer:
+      correctOptionIds: ["stack"]
+      explanation: "Error objects carry a stack trace and a standard shape, so logs show where the failure happened and handlers can read error.message reliably."
+      feedback:
+        "stack": "Right. Error objects record where they were created."
+        "syntax": "It is valid, which is why it slips through."
+        "slow": "Speed is not the issue; missing information is."
+  - id: mod-err-class-006
+    revision: 1
+    type: predict-output
+    prompt: "A form handler distinguishes validation errors. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        class ValidationError extends Error {
+          constructor(message) {
+            super(message)
+            this.name = "ValidationError"
+          }
+        }
+        try {
+          throw new ValidationError("Email is required")
+        } catch (e) {
+          console.log(e instanceof ValidationError, e.name)
+        }
+    skills: [javascript.error_handling, javascript.objects]
+    options:
+      - {id: "right", label: "true ValidationError"}
+      - {id: "err", label: "true Error"}
+      - {id: "false", label: "false ValidationError"}
+    answer:
+      correctOptionIds: ["right"]
+      explanation: "A subclass lets handlers recognise expected failures with instanceof, and setting name makes logs show which kind of error occurred."
+      feedback:
+        "right": "Right. instanceof matches the class and name was set."
+        "err": "The constructor sets name to \"ValidationError\"."
+        "false": "The thrown object is an instance of ValidationError."
+  - id: mod-help-at-007
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const payments = ["ok", "failed", "ok", "failed", "ok"]
+        const lastFailed = payments.findLastIndex(
+          (p) => p === "failed",
+        )
+        console.log(payments.at(-1), lastFailed)
+    skills: [javascript.arrays, javascript.array_methods]
+    options:
+      - {id: "right", label: "ok 3"}
+      - {id: "first", label: "ok 1"}
+      - {id: "und", label: "undefined 3"}
+    answer:
+      correctOptionIds: ["right"]
+      explanation: "at with a negative index counts back from the end, and findLastIndex returns the position of the last match rather than the first."
+      feedback:
+        "right": "Right. at(-1) is the last item; the last \"failed\" is at index 3."
+        "first": "findLastIndex searches from the end, so it finds index 3."
+        "und": "at accepts negative indexes counting from the end."
+  - id: mod-help-group-008
+    revision: 1
+    type: predict-output
+    prompt: "Orders are grouped by status. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const orders = [
+          { id: 1, status: "paid" },
+          { id: 2, status: "pending" },
+          { id: 3, status: "paid" },
+        ]
+        const byStatus = Object.groupBy(orders, (o) => o.status)
+        console.log(byStatus.paid.length, byStatus.pending.length)
+    skills: [javascript.array_methods, javascript.objects]
+    options:
+      - {id: "right", label: "2 1"}
+      - {id: "count", label: "3 3"}
+      - {id: "und", label: "undefined undefined"}
+    answer:
+      correctOptionIds: ["right"]
+      explanation: "Object.groupBy builds an object with one array per key returned by the callback, replacing the common reduce-into-groups pattern."
+      feedback:
+        "right": "Right. Two paid orders and one pending."
+        "count": "Each group holds only its own orders."
+        "und": "groupBy creates a property for each status returned."
+  - id: mod-help-from-009
+    revision: 1
+    type: predict-output
+    prompt: "A pager builds its page numbers. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const pages = Array.from({ length: 4 }, (_, i) => i + 1)
+        console.log(pages)
+    skills: [javascript.arrays]
+    options:
+      - {id: "right", label: "[ 1, 2, 3, 4 ]"}
+      - {id: "zero", label: "[ 0, 1, 2, 3 ]"}
+      - {id: "empty", label: "[ undefined, undefined, undefined, undefined ]"}
+    answer:
+      correctOptionIds: ["right"]
+      explanation: "Array.from with a length and a mapping function creates an array of that size, filling each slot from its index."
+      feedback:
+        "right": "Right. The callback receives each index and returns index + 1."
+        "zero": "The callback adds 1 to each index."
+        "empty": "The mapping callback fills in each value."
+  - id: mod-gen-yield-010
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        function* ids() {
+          yield "a1"
+          yield "a2"
+          yield "a3"
+        }
+        const it = ids()
+        console.log(it.next().value, it.next().value)
+    skills: [javascript.arrays, javascript.loops]
+    options:
+      - {id: "right", label: "a1 a2"}
+      - {id: "all", label: "a1 a1"}
+      - {id: "end", label: "a3 a3"}
+    answer:
+      correctOptionIds: ["right"]
+      explanation: "A generator pauses at each yield. Every call to next() resumes it and returns the next value, so the first two calls give a1 and a2."
+      feedback:
+        "right": "Right. Each next() resumes the generator until the next yield."
+        "all": "The generator remembers where it paused."
+        "end": "Values come out in order, starting with the first yield."
+  - id: mod-gen-lazy-011
+    revision: 1
+    type: predict-output
+    prompt: "A generator logs when it produces a value. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        function* numbers() {
+          console.log("start")
+          yield 1
+          console.log("after 1")
+          yield 2
+        }
+        const it = numbers()
+        console.log("created")
+        it.next()
+    skills: [javascript.loops]
+    options:
+      - {id: "right", label: "created, then start"}
+      - {id: "eager", label: "start, then created"}
+      - {id: "more", label: "created, then start, then after 1"}
+    answer:
+      correctOptionIds: ["right"]
+      explanation: "Calling a generator function only creates the iterator. Its body runs when next() is called, and stops again at the first yield."
+      feedback:
+        "right": "Right. Nothing runs until the first next()."
+        "eager": "Calling a generator function does not run its body."
+        "more": "The generator pauses at the first yield."
+  - id: mod-gen-spread-012
+    revision: 1
+    type: true-false
+    prompt: "Spread syntax, as in `[...new Set([\"a\", \"b\", \"a\"])]`, works because a Set is iterable."
+    skills: [javascript.sets]
+    answer:
+      value: true
+      explanation: "Spread asks the Set for its values one by one through the iteration protocol, collecting them into a new array of the unique values."
+      feedback:
+        "true": "Right. Spread works on any iterable."
+        "false": "This one is true. Sets are iterable."

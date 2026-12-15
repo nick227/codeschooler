@@ -1,0 +1,521 @@
+id: performance-review
+revision: 1
+category: engineering.performance
+title: "Performance Review"
+description: "Measuring, efficient code, loading and rendering performance."
+mode: practice
+purpose: knowledge
+questions:
+  - id: perf-measure-first-001
+    revision: 1
+    type: multiple-choice
+    prompt: "A dashboard takes 4 seconds to appear. A developer wants to rewrite its sorting function for speed. What should happen first?"
+    skills: [javascript.complexity_basics]
+    options:
+      - {id: "guess", label: "Rewrite the sort, since sorting is usually the slow part"}
+      - {id: "profile", label: "Record a performance profile to see where the 4 seconds go"}
+      - {id: "cache", label: "Add caching to every function on the page"}
+    answer:
+      correctOptionIds: ["profile"]
+      explanation: "Profiles show where time is spent. Often the delay is a slow request or a rendering problem, not the code someone suspected."
+      feedback:
+        "guess": "Sorting a few hundred rows takes milliseconds; the guess is likely wrong."
+        "profile": "Right. Fix the largest measured cost first."
+        "cache": "Caching blindly adds complexity without knowing the cause."
+  - id: perf-measure-device-002
+    revision: 1
+    type: multiple-choice
+    prompt: "The page feels fast on the developer's laptop but users report it is slow. What should the team do?"
+    skills: [javascript.web_performance]
+    options:
+      - {id: "nothing", label: "Nothing; the laptop shows the page is fast"}
+      - {id: "bigger", label: "Ask users to upgrade their devices"}
+      - {id: "throttle", label: "Test with CPU and network throttling, or on a mid-range phone"}
+    answer:
+      correctOptionIds: ["throttle"]
+      explanation: "Development machines are much faster than typical phones. Throttling in DevTools, or testing on real mid-range devices, exposes problems users face."
+      feedback:
+        "nothing": "Users' devices and networks are often far slower."
+        "bigger": "You cannot control users' hardware; you can control the page."
+        "throttle": "Right. That shows what many users actually experience."
+  - id: perf-measure-after-003
+    revision: 1
+    type: true-false
+    prompt: "After an optimisation, you should measure again to confirm it made a real difference."
+    skills: [javascript.complexity_basics]
+    answer:
+      value: true
+      explanation: "Changes that seem faster sometimes make no measurable difference, or even make things slower. A second measurement shows whether the added complexity was worth it."
+      feedback:
+        "true": "Right. Confirm every optimisation with data."
+        "false": "This one is true. Measure before and after."
+  - id: perf-vitals-cls-004
+    revision: 1
+    type: multiple-choice
+    prompt: "While a news article loads, the text jumps down as images appear, and readers lose their place. Which metric captures this?"
+    skills: [javascript.web_performance]
+    options:
+      - {id: "lcp", label: "Largest Contentful Paint"}
+      - {id: "cls", label: "Cumulative Layout Shift"}
+      - {id: "inp", label: "Interaction to Next Paint"}
+    answer:
+      correctOptionIds: ["cls"]
+      explanation: "CLS scores unexpected movement of visible content. Giving images width and height reserves their space so text does not jump."
+      feedback:
+        "lcp": "LCP measures when the main content appears, not movement."
+        "cls": "Right. Content moving after it appears is layout shift."
+        "inp": "INP measures response to user input."
+  - id: perf-vitals-inp-005
+    revision: 1
+    type: multiple-choice
+    prompt: "Clicking \"Add to cart\" takes almost a second before the button reacts. Which metric is affected, and what is the usual cause?"
+    skills: [javascript.web_performance]
+    options:
+      - {id: "inp", label: "INP, from long JavaScript tasks blocking the main thread"}
+      - {id: "lcp", label: "LCP, from a large hero image"}
+      - {id: "cls", label: "CLS, from images without dimensions"}
+    answer:
+      correctOptionIds: ["inp"]
+      explanation: "Interaction to Next Paint measures the delay between input and the next visual update, which long tasks on the main thread hold up."
+      feedback:
+        "inp": "Right. The browser cannot respond while a task is running."
+        "lcp": "LCP is about the initial load, not reacting to clicks."
+        "cls": "CLS is about content moving, not delayed responses."
+  - id: perf-vitals-field-006
+    revision: 1
+    type: true-false
+    prompt: "Lab tests on a developer machine are enough to know how real users experience a site's Web Vitals."
+    skills: [javascript.web_performance]
+    answer:
+      value: false
+      explanation: "Real users have slower devices, networks and different behaviour. Field data from real visits shows what they actually experience."
+      feedback:
+        "true": "This one is false. Measure real users too."
+        "false": "Right. Field data and lab data differ."
+  - id: perf-lookup-set-007
+    revision: 1
+    type: multiple-choice
+    prompt: "A loop over 50,000 events checks `ignoredIds.includes(event.id)` against 5,000 ignored IDs. How should it be changed?"
+    skills: [javascript.work_reduction, javascript.sets]
+    options:
+      - {id: "sort", label: "Sort `ignoredIds` before the loop"}
+      - {id: "reverse", label: "Loop over the events backwards"}
+      - {id: "set", label: "Use `new Set(ignoredIds).has(...)`, built once"}
+    answer:
+      correctOptionIds: ["set"]
+      explanation: "Set.has takes roughly constant time, so the loop does 50,000 quick checks instead of up to 250 million comparisons."
+      feedback:
+        "sort": "includes still scans from the start; sorting alone does not help it."
+        "reverse": "The direction does not change the number of comparisons."
+        "set": "Right. Each check becomes a single step."
+  - id: perf-lookup-map-008
+    revision: 1
+    type: predict-output
+    prompt: "Orders are joined to their customers with a Map. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const customers = [
+          { id: 7, name: "Ada" },
+          { id: 9, name: "Lin" },
+        ]
+        const byId = new Map(customers.map((c) => [c.id, c]))
+        const orders = [{ customerId: 9 }, { customerId: 7 }]
+        const names = orders.map(
+          (o) => byId.get(o.customerId).name,
+        )
+        console.log(names)
+    skills: [javascript.work_reduction, javascript.maps]
+    options:
+      - {id: "order", label: "[ 'Lin', 'Ada' ]"}
+      - {id: "list", label: "[ 'Ada', 'Lin' ]"}
+      - {id: "und", label: "[ undefined, undefined ]"}
+    answer:
+      correctOptionIds: ["order"]
+      explanation: "The Map is built once, keyed by ID, and each order retrieves its customer in a single lookup instead of searching the array."
+      feedback:
+        "order": "Right. Each order looks up its own customer directly."
+        "list": "The result follows the orders, not the customers array."
+        "und": "The Map keys are the numeric IDs, which match the orders' customerId values."
+  - id: perf-lookup-small-009
+    revision: 1
+    type: true-false
+    prompt: "Converting a three-item array to a Set before a single lookup is a worthwhile optimisation."
+    skills: [javascript.work_reduction]
+    answer:
+      value: false
+      explanation: "Building the Set costs a full pass over the array. For one lookup in a tiny array, the conversion is pure overhead with no benefit."
+      feedback:
+        "true": "This one is false. Sets pay off for many lookups."
+        "false": "Right. Small, one-off lookups are fine with arrays."
+  - id: perf-main-worker-010
+    revision: 1
+    type: multiple-choice
+    prompt: "A spreadsheet app parses a 30 MB CSV upload, freezing the tab for 6 seconds. What is the best approach?"
+    skills: [javascript.web_performance]
+    options:
+      - {id: "async", label: "Mark the parsing function `async`"}
+      - {id: "worker", label: "Parse it in a Web Worker and post the result back"}
+      - {id: "spinner", label: "Show a spinner during the parsing"}
+    answer:
+      correctOptionIds: ["worker"]
+      explanation: "Web Workers run on separate threads, so heavy computation no longer blocks input and rendering on the main thread."
+      feedback:
+        "async": "`async` does not move work off the main thread; the parsing still blocks."
+        "worker": "Right. The page stays responsive while the worker runs."
+        "spinner": "A frozen main thread cannot even animate the spinner."
+  - id: perf-main-yield-011
+    revision: 1
+    type: predict-output
+    prompt: "A long job is split into chunks with setTimeout. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        console.log("chunk 1")
+        setTimeout(() => console.log("chunk 2"), 0)
+        console.log("click handled")
+    skills: [javascript.web_performance, javascript.promises]
+    options:
+      - {id: "split", label: "chunk 1, then click handled, then chunk 2"}
+      - {id: "order", label: "chunk 1, then chunk 2, then click handled"}
+      - {id: "first", label: "click handled, then chunk 1, then chunk 2"}
+    answer:
+      correctOptionIds: ["split"]
+      explanation: "setTimeout schedules the next chunk as a separate task. Between tasks the browser can handle input and paint, which keeps the page responsive."
+      feedback:
+        "split": "Right. The timer runs after the current task, leaving room for other work."
+        "order": "A zero-delay timer still waits for the current code to finish."
+        "first": "Synchronous code runs in order, so chunk 1 prints first."
+  - id: perf-main-async-012
+    revision: 1
+    type: true-false
+    prompt: "Making a CPU-heavy function `async` stops it from blocking the main thread."
+    skills: [javascript.web_performance, javascript.async_await]
+    answer:
+      value: false
+      explanation: "async only changes how the result is returned. The computation itself still runs on the main thread and blocks everything until it finishes."
+      feedback:
+        "true": "This one is false. async does not create a new thread."
+        "false": "Right. Heavy work needs chunking or a worker."
+  - id: perf-leak-listeners-013
+    revision: 1
+    type: predict-output
+    prompt: "A chat panel adds a resize listener each time it opens and never removes it. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const resizeHandlers = []
+        function openPanel() {
+          resizeHandlers.push(() => {})
+        }
+        function closePanel() {}
+        for (let i = 0; i < 3; i++) {
+          openPanel()
+          closePanel()
+        }
+        console.log(resizeHandlers.length)
+    skills: [javascript.web_performance]
+    options:
+      - {id: "one", label: "1"}
+      - {id: "zero", label: "0"}
+      - {id: "three", label: "3"}
+    answer:
+      correctOptionIds: ["three"]
+      explanation: "Every open registers a new handler and closing removes none, so handlers and everything they reference accumulate for as long as the page is open."
+      feedback:
+        "one": "Each open adds another handler; nothing removes the old ones."
+        "zero": "closePanel does nothing, so the handlers stay registered."
+        "three": "Right. Three opens leave three handlers, each keeping its panel alive."
+  - id: perf-leak-interval-014
+    revision: 1
+    type: multiple-choice
+    prompt: "A dashboard widget starts `setInterval(refresh, 5000)`. After switching between pages for an hour, the app is sluggish and makes dozens of requests every 5 seconds. Why?"
+    skills: [javascript.web_performance]
+    options:
+      - {id: "clear", label: "Each visit starts a new interval and none are cleared"}
+      - {id: "server", label: "The server is responding more slowly"}
+      - {id: "timer", label: "`setInterval` speeds up over time"}
+    answer:
+      correctOptionIds: ["clear"]
+      explanation: "Intervals run until clearInterval is called. Each forgotten interval keeps its widget in memory and keeps sending requests."
+      feedback:
+        "clear": "Right. Clear the interval when the widget is removed."
+        "server": "The growing number of requests comes from the client."
+        "timer": "Intervals keep their delay; there are simply more of them."
+  - id: perf-leak-cache-015
+    revision: 1
+    type: true-false
+    prompt: "A module-level `Map` used as a cache, with no size limit or expiry, can grow until it causes memory problems."
+    skills: [javascript.web_performance, javascript.maps]
+    answer:
+      value: true
+      explanation: "Nothing removes entries from an unbounded cache, so memory grows with every new key for as long as the page or server runs."
+      feedback:
+        "true": "Right. Caches need limits."
+        "false": "This one is true. Unbounded caches only grow."
+  - id: perf-bundle-split-016
+    revision: 1
+    type: multiple-choice
+    prompt: "An app's admin reports page uses a 400 KB charting library, but most users never visit it. What is the best change?"
+    skills: [javascript.web_performance]
+    options:
+      - {id: "split", label: "Load the reports page with a dynamic `import()`"}
+      - {id: "cdn", label: "Serve the whole bundle from a faster CDN"}
+      - {id: "minify", label: "Minify the bundle a second time"}
+    answer:
+      correctOptionIds: ["split"]
+      explanation: "Code splitting moves rarely used code into a separate chunk that is fetched on demand, so the main bundle shrinks for everyone."
+      feedback:
+        "split": "Right. Only visitors to that page download the library."
+        "cdn": "A CDN speeds delivery but users still download code they never use."
+        "minify": "Minifying twice saves almost nothing."
+  - id: perf-bundle-import-017
+    revision: 1
+    type: multiple-choice
+    prompt: "Which import lets a bundler drop the parts of a utility library you do not use?"
+    skills: [javascript.web_performance, javascript.modules_boundaries]
+    options:
+      - {id: "star", label: "`import * as utils from \"utils-lib\"`, then calling one function"}
+      - {id: "named", label: "`import { debounce } from \"utils-lib\"` from an ES module build"}
+      - {id: "require", label: "`const utils = require(\"utils-lib\")` in browser code"}
+    answer:
+      correctOptionIds: ["named"]
+      explanation: "Tree shaking works on static ES module imports: the bundler sees exactly which exports are used and leaves the rest out."
+      feedback:
+        "star": "Importing everything makes it hard to tell what is unused."
+        "named": "Right. Unused exports can be removed by tree shaking."
+        "require": "CommonJS requires are hard to analyse, so everything is usually kept."
+  - id: perf-bundle-parse-018
+    revision: 1
+    type: true-false
+    prompt: "JavaScript size matters only for download time; once downloaded, a larger bundle costs nothing extra."
+    skills: [javascript.web_performance]
+    answer:
+      value: false
+      explanation: "Browsers must also parse, compile and run the code, which takes significant CPU time on slower phones, delaying interactivity."
+      feedback:
+        "true": "This one is false. Parsing and executing also cost time."
+        "false": "Right. Size costs CPU time as well as bandwidth."
+  - id: perf-img-size-019
+    revision: 1
+    type: multiple-choice
+    prompt: "A product grid shows 300-pixel thumbnails, but each one downloads the original 3000-pixel photo. What is the fix?"
+    skills: [javascript.web_performance]
+    options:
+      - {id: "css", label: "Shrink them further with CSS"}
+      - {id: "lazy", label: "Add `loading=\"lazy\"` and keep the large files"}
+      - {id: "resize", label: "Serve resized thumbnails, with `srcset` for high-density screens"}
+    answer:
+      correctOptionIds: ["resize"]
+      explanation: "Downloading ten times more pixels than are shown wastes bandwidth and slows the page. Generate sized variants and let srcset choose between them."
+      feedback:
+        "css": "CSS changes the display size, not the downloaded bytes."
+        "lazy": "Lazy loading delays the download but still fetches oversized files."
+        "resize": "Right. Each device downloads an appropriately sized file."
+  - id: perf-img-lazy-020
+    revision: 1
+    type: multiple-choice
+    prompt: "Which image should not use `loading=\"lazy\"`?"
+    skills: [javascript.web_performance]
+    options:
+      - {id: "hero", label: "The large hero image at the top of the landing page"}
+      - {id: "footer", label: "Logos of partner companies in the footer"}
+      - {id: "gallery", label: "The 40th photo in a long gallery"}
+    answer:
+      correctOptionIds: ["hero"]
+      explanation: "Lazy loading postpones images until they are near the viewport. Applying it to the first visible image delays the most important content."
+      feedback:
+        "hero": "Right. It is visible immediately and usually drives LCP."
+        "footer": "Footer images are off-screen at first; lazy loading suits them."
+        "gallery": "Far-down images are exactly what lazy loading is for."
+  - id: perf-img-dims-021
+    revision: 1
+    type: true-false
+    prompt: "Setting `width` and `height` on images helps prevent layout shift while the page loads."
+    skills: [javascript.web_performance]
+    answer:
+      value: true
+      explanation: "With dimensions, the browser can reserve the correct space before the image downloads, so text below it does not jump when it appears."
+      feedback:
+        "true": "Right. Reserved space prevents jumps."
+        "false": "This one is true. Dimensions let the browser reserve space."
+  - id: perf-wf-spot-022
+    revision: 1
+    type: multiple-choice
+    prompt: "The Network panel shows bars that each start exactly where the previous one ends: bundle, then /me, then /me/projects, then /projects/1/tasks. What does this indicate?"
+    skills: [javascript.web_performance, javascript.async_composition]
+    options:
+      - {id: "slow", label: "The server is overloaded"}
+      - {id: "wf", label: "A waterfall of dependent requests"}
+      - {id: "cache", label: "The browser cache is disabled"}
+    answer:
+      correctOptionIds: ["wf"]
+      explanation: "A staircase pattern means requests run one after another. Reducing the number of dependent steps, or starting requests together, removes the waiting."
+      feedback:
+        "slow": "Each request may be fast; they simply cannot start until the previous one finishes."
+        "wf": "Right. Each request waits for the one before it."
+        "cache": "Caching affects repeat visits, not this staircase pattern."
+  - id: perf-wf-fix-023
+    revision: 1
+    type: multiple-choice
+    prompt: "A project page needs the project, its members and its recent activity, all keyed by the project ID from the URL. How should it load them?"
+    skills: [javascript.web_performance, javascript.async_composition]
+    options:
+      - {id: "parallel", label: "Start all three requests at once using the ID from the URL"}
+      - {id: "nested", label: "Load the project, then members, then activity, each in its own component"}
+      - {id: "poll", label: "Poll all three every second until they arrive"}
+    answer:
+      correctOptionIds: ["parallel"]
+      explanation: "All three requests only need the ID that is already in the URL. Starting them together takes as long as the slowest one, not the sum."
+      feedback:
+        "parallel": "Right. None depends on another, so none needs to wait."
+        "nested": "That builds a three-step waterfall for data that is independent."
+        "poll": "Polling adds requests without removing the waiting."
+  - id: perf-wf-preload-024
+    revision: 1
+    type: true-false
+    prompt: "`<link rel=\"preload\">` lets the browser start downloading a critical resource, such as a font, before it would otherwise discover it."
+    skills: [javascript.web_performance]
+    answer:
+      value: true
+      explanation: "Fonts referenced from CSS are only found after the CSS downloads and is parsed. Preloading starts the download straight from the HTML."
+      feedback:
+        "true": "Right. Preload removes a step from the chain."
+        "false": "This one is true. Preload starts critical downloads early."
+  - id: perf-dom-thrash-025
+    revision: 1
+    type: multiple-choice
+    prompt: "This loop resizes 500 cards, and the profile shows hundreds of layout recalculations. Why?"
+    code:
+      language: javascript
+      source: |-
+        for (const card of cards) {
+          card.style.height = "auto"
+          const h = card.offsetHeight
+          card.style.height = h + 20 + "px"
+        }
+    skills: [javascript.batch_updates]
+    options:
+      - {id: "read", label: "Reading `offsetHeight` after each write forces a fresh layout"}
+      - {id: "style", label: "Setting `style.height` is slow in itself"}
+      - {id: "count", label: "500 elements are too many for any page"}
+    answer:
+      correctOptionIds: ["read"]
+      explanation: "Each read after a write makes the browser lay out the page again immediately. Reading everything first and writing afterwards needs only one layout."
+      feedback:
+        "read": "Right. Read all heights first, then write."
+        "style": "The write is cheap; the read that follows forces the cost."
+        "count": "500 elements is modest; the read/write pattern is the problem."
+  - id: perf-dom-group-026
+    revision: 1
+    type: multiple-choice
+    prompt: "What is the efficient structure for the card update above?"
+    skills: [javascript.batch_updates]
+    options:
+      - {id: "rewrite", label: "One loop reading every height, then one loop setting every height"}
+      - {id: "timeout", label: "Wrap each iteration in its own `setTimeout`"}
+      - {id: "clone", label: "Clone each card, measure the clone, then delete it"}
+    answer:
+      correctOptionIds: ["rewrite"]
+      explanation: "Separating reads from writes means the browser lays out once for the reads and once after all the writes, regardless of the number of cards."
+      feedback:
+        "rewrite": "Right. All reads happen before any writes."
+        "timeout": "That spreads the thrashing out over time rather than removing it."
+        "clone": "Cloning adds DOM work and still forces layout."
+  - id: perf-dom-raf-027
+    revision: 1
+    type: true-false
+    prompt: "`requestAnimationFrame` runs a callback just before the browser paints the next frame, which makes it a good place for visual updates."
+    skills: [javascript.batch_updates]
+    answer:
+      value: true
+      explanation: "Updates scheduled with requestAnimationFrame are applied once per frame in step with the display, avoiding wasted work between frames."
+      feedback:
+        "true": "Right. It aligns updates with painting."
+        "false": "This one is true. It runs before the next paint."
+  - id: perf-list-choose-028
+    revision: 1
+    type: multiple-choice
+    prompt: "An admin page renders 25,000 audit-log rows at once and takes 8 seconds. Users need to scroll through recent entries smoothly. What fits best?"
+    skills: [javascript.web_performance]
+    options:
+      - {id: "virtual", label: "Virtualise the list so only visible rows exist in the DOM"}
+      - {id: "css", label: "Use simpler CSS for each row"}
+      - {id: "faster", label: "Render all rows after a short delay"}
+    answer:
+      correctOptionIds: ["virtual"]
+      explanation: "Virtualisation keeps only a screenful of rows in the DOM, so render time and memory no longer grow with the number of entries."
+      feedback:
+        "virtual": "Right. Scrolling stays smooth with a small DOM."
+        "css": "Lighter styling helps a little but 25,000 rows remain."
+        "faster": "The same work happens, just later."
+  - id: perf-list-server-029
+    revision: 1
+    type: multiple-choice
+    prompt: "A product search returns 5,000 matches. What is the simplest sensible approach?"
+    skills: [javascript.web_performance, javascript.api_design]
+    options:
+      - {id: "all", label: "Send and render all 5,000 at once"}
+      - {id: "page", label: "Paginate on the server and render one page of results"}
+      - {id: "hide", label: "Render all 5,000 and hide most with CSS"}
+    answer:
+      correctOptionIds: ["page"]
+      explanation: "Pagination limits both the response size and the number of elements on screen, and users rarely look past the first pages."
+      feedback:
+        "all": "Most results will never be seen, but all must be transferred and rendered."
+        "page": "Right. Less data to send and less to render."
+        "hide": "Hidden elements still cost memory and rendering work."
+  - id: perf-list-find-030
+    revision: 1
+    type: true-false
+    prompt: "With a virtualised list, the browser's find-in-page can search every row in the list."
+    skills: [javascript.web_performance]
+    answer:
+      value: false
+      explanation: "Rows outside the viewport are not in the DOM, so find-in-page cannot see them. Provide your own search or filter."
+      feedback:
+        "true": "This one is false. Unrendered rows are invisible to find-in-page."
+        "false": "Right. Virtualised lists need their own search."
+  - id: perf-anim-prop-031
+    revision: 1
+    type: multiple-choice
+    prompt: "A sliding drawer animates `left` from -300px to 0 and stutters on phones. What is the better approach?"
+    skills: [javascript.web_performance]
+    options:
+      - {id: "width", label: "Animate `width` from 0 to 300px"}
+      - {id: "transform", label: "Animate `transform: translateX(...)` instead"}
+      - {id: "interval", label: "Move it with `setInterval` every 10 ms"}
+    answer:
+      correctOptionIds: ["transform"]
+      explanation: "transform and opacity can usually be animated without recalculating layout, so the motion stays smooth even on slower devices."
+      feedback:
+        "width": "Width also changes layout on every frame."
+        "transform": "Right. Transforms avoid layout and can run on the compositor."
+        "interval": "Timers are not synced to frames and still change layout."
+  - id: perf-anim-raf-032
+    revision: 1
+    type: multiple-choice
+    prompt: "Why is `requestAnimationFrame` better than `setInterval(step, 16)` for a JavaScript-driven animation?"
+    skills: [javascript.web_performance, javascript.batch_updates]
+    options:
+      - {id: "raf", label: "It runs once per frame, in step with the display"}
+      - {id: "faster", label: "It runs the animation code faster than `setInterval`"}
+      - {id: "thread", label: "It runs the callback on a separate thread"}
+    answer:
+      correctOptionIds: ["raf"]
+      explanation: "requestAnimationFrame schedules work just before each paint, so updates never land between frames, and browsers pause it when the tab is hidden."
+      feedback:
+        "raf": "Right. It matches the screen's refresh rate."
+        "faster": "The code runs at the same speed; the timing is what differs."
+        "thread": "The callback still runs on the main thread."
+  - id: perf-anim-motion-033
+    revision: 1
+    type: true-false
+    prompt: "The `prefers-reduced-motion` media query lets a site reduce or remove animations for users who have asked their system for less motion."
+    skills: [javascript.web_performance]
+    answer:
+      value: true
+      explanation: "Some users experience discomfort from motion. Respecting this operating-system setting is an accessibility requirement as well as a courtesy."
+      feedback:
+        "true": "Right. Respect the user's motion preference."
+        "false": "This one is true. Reduce motion when users ask."

@@ -1,0 +1,29 @@
+id: arch-queues-and-events
+revision: 1
+status: published
+title: "Message queues and event-driven systems"
+summary: "Moving slow work out of the request, decoupling services with events, and handling duplicates."
+objectives:
+  - "Use queues and events for background work and decoupling, with idempotent consumers."
+difficulty: intermediate
+technologies: ["Architecture"]
+skills: [javascript.event_driven, javascript.failure_design]
+prerequisites: [arch-monolith-and-microservices, arch-events-and-state]
+
+sections:
+  - id: main
+    title: "Message queues and event-driven systems"
+    blocks:
+      - kind: prose
+        text: |-
+          Not every task must finish before you respond. When a user places an order, the API can save it, put "send confirmation email" and "update analytics" on a message queue (such as SQS, RabbitMQ or a Redis-backed job queue) and respond at once; worker processes handle the jobs. The request stays fast, slow or failing email providers no longer break checkout, and failed jobs can be retried.
+
+          Event-driven systems go further: the orders service publishes an `OrderPlaced` event, and inventory, email and analytics each subscribe without orders knowing they exist. Most queues deliver at least once, so a consumer may receive the same message twice; make consumers idempotent, for example by recording processed message IDs, so a duplicate does not send two emails or reduce stock twice. Expect events to arrive late and occasionally out of order.
+
+reinforcement:
+  - arch-q-why-004
+  - arch-q-idempotent-005
+  - arch-q-decouple-006
+
+related:
+  interview: [architecture, system-design]

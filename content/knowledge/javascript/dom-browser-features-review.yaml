@@ -1,0 +1,188 @@
+id: dom-browser-features-review
+revision: 1
+category: dom.manipulation
+title: "DOM and Browser Review"
+description: "Classes and attributes, keyboard and focus, browser storage and URL state."
+mode: practice
+purpose: knowledge
+questions:
+  - id: dom-cls-toggle-001
+    revision: 1
+    type: multiple-choice
+    prompt: "Which line correctly shows or hides a dropdown menu based on `isOpen`?"
+    skills: [javascript.dom_selection]
+    options:
+      - {id: "style", label: "`menu.style = isOpen ? \"display:block\" : \"display:none\"`"}
+      - {id: "toggle", label: "`menu.classList.toggle(\"open\", isOpen)`"}
+      - {id: "class", label: "`menu.className = \"open\"`"}
+    answer:
+      correctOptionIds: ["toggle"]
+      explanation: "classList.toggle with a second argument sets the class to match the condition, keeping styling in CSS and leaving other classes alone."
+      feedback:
+        "style": "That overwrites every inline style and mixes CSS into JavaScript."
+        "toggle": "Right. The class is added when true and removed when false."
+        "class": "That replaces every class and never removes \"open\"."
+  - id: dom-cls-dataset-002
+    revision: 1
+    type: multiple-choice
+    prompt: "A button is written as `<button data-product-id=\"42\">`. What does `button.dataset.productId` return?"
+    skills: [javascript.dom_selection]
+    options:
+      - {id: "num", label: "The number 42"}
+      - {id: "str", label: "The string \"42\""}
+      - {id: "und", label: "undefined, because of the hyphen"}
+    answer:
+      correctOptionIds: ["str"]
+      explanation: "dataset converts data-product-id to productId and always returns strings, so numeric IDs need converting before arithmetic or strict comparison."
+      feedback:
+        "num": "Data attribute values are always strings."
+        "str": "Right. Convert with Number() if you need a number."
+        "und": "Hyphenated names become camelCase in dataset."
+  - id: dom-cls-attr-003
+    revision: 1
+    type: true-false
+    prompt: "After a user types into an input, `input.value` reflects the new text while `getAttribute(\"value\")` still returns the original value."
+    skills: [javascript.dom_selection]
+    answer:
+      value: true
+      explanation: "The value attribute is the initial value from the HTML; the value property is the live state that changes as the user types."
+      feedback:
+        "true": "Right. Properties are live; attributes are initial."
+        "false": "This one is true. Attributes keep the original value."
+  - id: dom-key-which-004
+    revision: 1
+    type: multiple-choice
+    prompt: "A search box should submit when the user presses Enter. Which check is correct?"
+    skills: [javascript.dom_events]
+    options:
+      - {id: "code", label: "`event.keyCode === 13`"}
+      - {id: "key", label: "`event.key === \"Enter\"`"}
+      - {id: "char", label: "`event.key === \"\\n\"`"}
+    answer:
+      correctOptionIds: ["key"]
+      explanation: "event.key reports named keys such as \"Enter\" and \"Escape\", which is readable and standard across browsers."
+      feedback:
+        "code": "keyCode is deprecated; event.key is clearer and standard."
+        "key": "Right. event.key gives a readable key name."
+        "char": "Enter is reported as \"Enter\", not a newline character."
+  - id: dom-key-shortcut-005
+    revision: 1
+    type: multiple-choice
+    prompt: "Pressing \"/\" focuses the search box. Users complain that typing \"/\" in a comment field jumps to search. What is the fix?"
+    skills: [javascript.dom_events]
+    options:
+      - {id: "typing", label: "Ignore the shortcut when focus is in an input or textarea"}
+      - {id: "change", label: "Change the shortcut to \"s\""}
+      - {id: "remove", label: "Disable keyboard shortcuts entirely"}
+    answer:
+      correctOptionIds: ["typing"]
+      explanation: "Single-key shortcuts must check whether the user is editing text, usually by testing event.target for input, textarea or contenteditable elements."
+      feedback:
+        "typing": "Right. Shortcuts must not hijack typing."
+        "change": "Any single character has the same problem."
+        "remove": "Shortcuts are useful; they only need a guard."
+  - id: dom-key-outline-006
+    revision: 1
+    type: true-false
+    prompt: "Removing the focus outline with `outline: none` and no replacement makes a site harder to use with a keyboard."
+    skills: [javascript.dom_events]
+    answer:
+      value: true
+      explanation: "The focus indicator shows keyboard users where they are. Without it, they cannot tell which element Enter or Space will activate."
+      feedback:
+        "true": "Right. Keep a visible focus style."
+        "false": "This one is true. Focus must stay visible."
+  - id: dom-store-string-007
+    revision: 1
+    type: multiple-choice
+    prompt: "Code saves `localStorage.setItem(\"cart\", cartArray)` and later reads `\"[object Object],[object Object]\"`. What went wrong?"
+    skills: [javascript.state_management]
+    options:
+      - {id: "string", label: "Storage only holds strings, so it used toString"}
+      - {id: "limit", label: "The cart exceeded the storage limit"}
+      - {id: "session", label: "It should have used sessionStorage"}
+    answer:
+      correctOptionIds: ["string"]
+      explanation: "Web storage converts values to strings. Objects need JSON.stringify when saving and JSON.parse when loading to survive the round trip."
+      feedback:
+        "string": "Right. Use JSON.stringify and JSON.parse."
+        "limit": "A size problem would throw an error, not change the text."
+        "session": "Both kinds of storage hold only strings."
+  - id: dom-store-token-008
+    revision: 1
+    type: multiple-choice
+    prompt: "Where should a web app keep a user's authentication session?"
+    skills: [javascript.web_security]
+    options:
+      - {id: "local", label: "In localStorage, so it survives restarts"}
+      - {id: "cookie", label: "In an HttpOnly cookie set by the server"}
+      - {id: "global", label: "In a global JavaScript variable"}
+    answer:
+      correctOptionIds: ["cookie"]
+      explanation: "HttpOnly cookies are sent automatically with requests but are invisible to JavaScript, so a cross-site scripting bug cannot steal the session."
+      feedback:
+        "local": "Any script on the page, including injected ones, can read it."
+        "cookie": "Right. Page scripts cannot read HttpOnly cookies."
+        "global": "It would be lost on reload and still exposed to scripts."
+  - id: dom-store-parse-009
+    revision: 1
+    type: true-false
+    prompt: "Parsing stored JSON inside `try...catch` protects the page from missing or corrupted saved data."
+    skills: [javascript.error_handling]
+    answer:
+      value: true
+      explanation: "Stored values can be absent, from an older version, or edited by hand. A failed parse should fall back to defaults instead of breaking the page."
+      feedback:
+        "true": "Right. Treat stored data as untrusted input."
+        "false": "This one is true. Stored data can be invalid."
+  - id: dom-url-read-010
+    revision: 1
+    type: predict-output
+    prompt: "A product page reads its filters from the URL. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const url = new URL(
+          "https://shop.test/products?category=mugs&page=2",
+        )
+        const params = url.searchParams
+        console.log(params.get("page"), params.get("sort"))
+    skills: [javascript.dom_selection, javascript.query_strings]
+    options:
+      - {id: "right", label: "2 null"}
+      - {id: "num", label: "2 undefined"}
+      - {id: "empty", label: "2 \"\""}
+    answer:
+      correctOptionIds: ["right"]
+      explanation: "searchParams.get returns the value as a string, or null when the parameter is not present, so convert numbers and handle the null case."
+      feedback:
+        "right": "Right. Values are strings, and a missing parameter is null."
+        "num": "get returns null for a missing parameter, not undefined."
+        "empty": "A parameter that is absent returns null, not an empty string."
+  - id: dom-url-why-011
+    revision: 1
+    type: multiple-choice
+    prompt: "A product list stores its filters only in a JavaScript variable. What do users lose?"
+    skills: [javascript.state_management]
+    options:
+      - {id: "nothing", label: "Nothing; the filters work while the page is open"}
+      - {id: "share", label: "Sharing the filtered view, reload persistence and the Back button"}
+      - {id: "speed", label: "Page load speed"}
+    answer:
+      correctOptionIds: ["share"]
+      explanation: "State kept in the URL survives reloads, can be bookmarked or sent to someone, and fits naturally with browser history."
+      feedback:
+        "nothing": "They vanish on reload and cannot be shared."
+        "share": "Right. The URL holds shareable view state."
+        "speed": "Where state lives does not affect load speed."
+  - id: dom-url-replace-012
+    revision: 1
+    type: true-false
+    prompt: "Updating the search query on every keystroke with `history.replaceState` avoids filling the history with one Back step per letter."
+    skills: [javascript.dom_events]
+    answer:
+      value: true
+      explanation: "replaceState updates the current entry instead of adding a new one, so Back goes to the previous page rather than the previous keystroke."
+      feedback:
+        "true": "Right. replaceState does not add history entries."
+        "false": "This one is true. Use replaceState for keystrokes."

@@ -1,0 +1,29 @@
+id: backend-validating-requests
+revision: 1
+status: published
+title: "Validating requests"
+summary: "Treating every request as untrusted: schemas, status codes and accepting only known fields."
+objectives:
+  - "Validate request data on the server with schemas and accept only the fields you expect."
+difficulty: intermediate
+technologies: ["JavaScript", "Node.js"]
+skills: [javascript.node_backend, javascript.web_security, javascript.http_status]
+prerequisites: [backend-routing-middleware, practices-validating-input]
+
+sections:
+  - id: main
+    title: "Validating requests"
+    blocks:
+      - kind: prose
+        text: |-
+          Anything in a request can be forged: the body, query, headers and cookies, even if your own front end would never send it. Validate every input on the server, ideally with a schema (Zod, JSON Schema, or your framework's built-in validation) that checks types, required fields and limits such as maximum lengths. Reject invalid input early with a `400` (or `422`) and a message saying which field is wrong.
+
+          Copy only the fields a request is allowed to set. Passing `req.body` straight into `db.users.update(id, req.body)` lets a user send `"role": "admin"` and promote themselves, a bug known as mass assignment. Pick the allowed fields explicitly, or let the schema strip unknown ones. Validate once, at the boundary: after a request passes, the code behind it can trust its shape.
+
+reinforcement:
+  - backend-val-mass-007
+  - backend-val-status-008
+  - backend-val-client-009
+
+related:
+  interview: [http-apis, security]

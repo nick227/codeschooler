@@ -257,13 +257,14 @@ export function KnowledgeLessonPage() {
             <span aria-hidden="true">/</span>
             <Link to={subjectPath}>{data.subject.title}</Link>
           </nav>
-          <h1 className="kl-hero__title">{data.title}</h1>
         </header>
 
         <article className="kl-body">
           {/* Reading first: on the left on wide screens, above the questions on narrow ones. */}
           <div className={`kl-spread${reinforcement.length ? '' : ' is-reading-only'}`}>
           <div className="kl-reading">
+          {/* The title belongs to the reading column, so it never runs under the Review panel and its top shares an eyeline with the panel. */}
+          <h1 className="kl-hero__title">{data.title}</h1>
           {data.sections.map((section) => (
             <section key={section.id} id={section.id} className="kl-section" aria-label={section.title}>
               {data.sections.length > 1 ? <h2 className="kl-section__title">{section.title}</h2> : null}

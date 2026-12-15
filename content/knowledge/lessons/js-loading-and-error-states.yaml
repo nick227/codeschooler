@@ -1,0 +1,54 @@
+id: js-loading-and-error-states
+revision: 1
+status: published
+title: "Loading and error states"
+summary: "Tracking a request from start to finish so the interface never gets stuck or sends twice."
+objectives:
+  - "Model request status, always clear loading, and prevent duplicate submissions."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.error_handling, javascript.state_management, javascript.dom_events]
+prerequisites: [js-fetching-responses]
+
+sections:
+  - id: states
+    title: "Loading and error states"
+    blocks:
+      - kind: prose
+        text: |-
+          Every request moves through the same states: idle, loading, then success or error. Track it as one `status` value rather than separate `isLoading` and `hasError` flags, which allow impossible combinations such as loading and failed at once. Then each state has one obvious screen: a spinner, the data, or a message with a Try again button. When refreshing data that is already on screen, keep showing it during the reload instead of blanking the page.
+
+          The most common bug is a spinner that never stops. If `setLoading(false)` sits after an `await`, a rejection skips it; put it in a `finally` block so it runs on both paths. The second is the double submission: on a slow connection people click Place order again. While the status is loading, ignore further submissions and disable the button. The server should still reject duplicates, because the interface cannot catch every case.
+      - kind: example
+        title: "Ignoring a second submission"
+        code:
+          language: javascript
+          source: |-
+            let status = "idle"
+            async function submitOrder(send) {
+              if (status === "loading") return "ignored"
+              status = "loading"
+              try {
+                await send()
+                status = "success"
+              } catch {
+                status = "error"
+              }
+              return status
+            }
+            const send = () => new Promise((r) => setTimeout(r, 20))
+            Promise.all([submitOrder(send), submitOrder(send)])
+              .then((results) => console.log(results))
+        output: "[ 'success', 'ignored' ]"
+        walkthrough: >-
+          The second click arrives while the first order is in flight, so it is ignored instead of
+          sending a duplicate.
+
+reinforcement:
+  - req-state-finally-009
+  - req-state-spinner-010
+  - req-state-double-011
+  - req-state-status-012
+
+related:
+  interview: [async, frameworks]

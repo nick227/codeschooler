@@ -1,0 +1,55 @@
+id: js-limiting-concurrency
+revision: 1
+status: published
+title: "Limiting concurrent requests"
+summary: "Running a long list of requests a few at a time with a worker pool."
+objectives:
+  - "Process large batches with a concurrency limit while keeping results in order."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.promises, javascript.async_composition, javascript.closures, javascript.work_reduction]
+prerequisites: [js-promise-all, js-async-iteration]
+
+sections:
+  - id: limiting
+    title: "Limiting concurrent requests"
+    blocks:
+      - kind: prose
+        text: |-
+          `Promise.all(files.map(upload))` starts every upload at once. That is fine for three files and a problem for five hundred: the server receives a burst that can exceed its rate limit, and memory use spikes. A `for...of` loop with `await` goes to the other extreme, sending one file at a time when the server could handle several.
+
+          A worker pool is the middle ground. Start a fixed number of workers, say five; each takes the next unclaimed item, waits for it, and takes another until none are left. Five requests are always in flight, and a new one starts the moment any finishes, which is faster than batches of five that wait for their slowest member. Because each result is stored at its item's index, the output keeps the input order, just like `Promise.all`.
+      - kind: example
+        title: "A minimal worker pool"
+        code:
+          language: javascript
+          source: |-
+            async function mapLimit(items, limit, fn) {
+              const results = []
+              let next = 0
+              async function worker() {
+                while (next < items.length) {
+                  const i = next++
+                  results[i] = await fn(items[i])
+                }
+              }
+              await Promise.all(Array.from({ length: limit }, worker))
+              return results
+            }
+            const upload = (name) => new Promise((resolve) =>
+              setTimeout(() => resolve(`${name} done`), 10))
+            mapLimit(["a.png", "b.png", "c.png"], 2, upload)
+              .then((results) => console.log(results))
+        output: "[ 'a.png done', 'b.png done', 'c.png done' ]"
+        walkthrough: >-
+          Two workers share the list. `next++` is safe because JavaScript runs one piece of code at a time,
+          so no two workers can claim the same item.
+
+reinforcement:
+  - req-limit-problem-029
+  - req-limit-peak-030
+  - req-limit-order-031
+  - req-limit-choose-032
+
+related:
+  interview: [async, system-design]

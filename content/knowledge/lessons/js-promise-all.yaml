@@ -1,0 +1,51 @@
+id: js-promise-all
+revision: 1
+status: published
+title: "Promise.all()"
+summary: "Running independent work concurrently and waiting for every result, or the first failure."
+objectives:
+  - "Use Promise.all for work that only succeeds as a whole, and predict its results and failures."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.promises, javascript.array_methods, javascript.error_handling]
+prerequisites: [js-sequential-and-concurrent, js-promise-chains]
+
+sections:
+  - id: all
+    title: "Promise.all()"
+    blocks:
+      - kind: prose
+        text: |-
+          `Promise.all` takes an array of promises and returns one promise for an array of their results. The results are in input order, not completion order, so `const [profile, orders] = await Promise.all([getProfile(), getOrders()])` is safe however quickly each request finishes. Combined with `map`, it is the standard way to run a list of requests concurrently: `await Promise.all(ids.map(getUser))`.
+
+          It fails fast. As soon as any input rejects, the whole `Promise.all` rejects with that error, and the successful results are discarded. That is the right behaviour when the work is useless unless every part succeeds, such as checkout needing price, stock and shipping. It does not stop the other operations, though: they run to completion and their results are ignored. Cancelling them needs an `AbortController`, covered later.
+      - kind: example
+        title: "Results in input order"
+        code:
+          language: javascript
+          source: |-
+            const load = (label, ms) => new Promise((resolve) =>
+              setTimeout(() => resolve(label), ms))
+
+            async function dashboard() {
+              const [sales, traffic] = await Promise.all([
+                load("sales", 30),
+                load("traffic", 5),
+              ])
+              console.log(sales, traffic)
+            }
+            dashboard()
+        output: "sales traffic"
+        walkthrough: >-
+          Traffic finishes first, but each result sits at its input's position, so destructuring by
+          position is reliable.
+
+reinforcement:
+  - asy-all-order-013
+  - asy-all-reject-014
+  - asy-all-choose-015
+  - asy-all-cancel-016
+
+related:
+  learn: [js-promise-all-labels-118, js-comp-promise-all-067]
+  interview: [async]

@@ -183,9 +183,88 @@ tests, then merged.
 | 5 | Algorithm patterns | Largest bank; most retirements. |
 | 6 | Missing web foundations | New modules: caching, cookies, CORS, security. |
 
-## Future expansion
+## Done: Advanced JS expansion
 
-These subjects come after the existing bank is converted, in the same module
-format: HTML and CSS; TypeScript; frontend architecture and frameworks;
-backend development; networking; system design and distributed systems;
-development tooling; deployment and operations.
+Three batches in `javascript.advanced`, released together. Each module teaches
+one method or idea before later modules combine them.
+
+| Batch | Topic | Modules | Questions |
+|---|---|---|---|
+| 1 | Functions as values | 3: first-class functions, what a callback receives and returns, higher-order functions | 12, `advanced-functions-review` |
+| 2 | Array methods | 9: map, filter, reduce (totals, grouping, lookup objects), find and findIndex, some and every, sort and toSorted, flat and flatMap | 36, `advanced-array-methods-review` |
+| 3 | Combining functions | 7: method chaining, order of steps, composition, closures and factories, pure functions, side effects and mutation, refactoring chains | 26, `advanced-combining-functions-review` |
+
+The existing closures module was extended in place (same id, revision 2)
+rather than duplicated.
+
+## Expansion roadmap
+
+New subjects and topics after the converted bank, in this order. Each is split
+into reviewable batches of roughly 6–8 modules, and each batch is made
+available for review before the next starts. The module format, feedback
+rules and identifier rules above apply unchanged. Module lists are plans; the
+material decides the final split.
+
+| # | Subject | Status | Modules | Set |
+|---|---|---|---|---|
+| 1 | Async JavaScript (`javascript.async`) | Done | 15 new across two topics (batches A and B) | `async-coordination-review`, `async-requests-review` |
+| 2 | Errors and debugging (`engineering.debugging`, new) | Done | 5: stack traces, common TypeErrors, debugger, narrowing down, logging | `debugging-review` |
+| 3 | DOM (`dom.manipulation`) | Done | 6: delegation, default actions, forms, rendering lists, UI state, accessibility | `dom-interactive-review` |
+| 4 | TypeScript (`typescript.fundamentals`, new) | Done | 7: what types check, functions, object types, unions and narrowing, null safety, generics, API data | `typescript-review` |
+| 5 | Modern JS (`javascript.modern_es6`) | Done | 6: spread and rest, modules, object entries, Intl, strings and regex, classes | `modern-js-review` |
+| 6 | Testing (`engineering.testing`) | Done | 4: structure, async tests, test levels, what to test | `testing-practice-review` |
+| 7 | SQL and databases (`engineering.data`) | Done | 6: SELECT/WHERE, GROUP BY, indexes, transactions, N+1, SQL injection | `sql-databases-review` |
+| 8 | Node.js and backend (`engineering.backend`, new) | Done | 6: runtime, routing and middleware, validation, configuration, authentication, server errors | `backend-review` |
+| 9 | Git and tooling (`engineering.tooling`, new) | Done | 5: commits and branches, merge and rebase, conflicts, undoing, npm | `git-tooling-review` |
+| 10 | Architecture (`engineering.architecture`) | Done | 8 topics; 5 existing modules regrouped, 17 new | `architecture-design-review`, `architecture-systems-review` |
+
+New categories (`content/categories.yaml`, with labels in `apps/web/src/utils/topicLabels.ts`): `engineering.debugging`, `typescript.fundamentals`, `engineering.backend`, `engineering.tooling`. New skills were added only where no existing skill fitted: debugging, three TypeScript skills, indexes, transactions, backend, authentication, Git workflow, package management, API design, scalability, observability and architectural decisions. No existing question, set or lesson id changed meaning in this expansion.
+
+Later, outside JavaScript-only scope: HTML and CSS, frontend frameworks,
+networking, system design, deployment and operations.
+
+### Async batch A: what changed
+
+`js-promise-chains` was refocused in place as "Promise return values and
+chaining" (revision 2) and moved into the new `coordinating-async` topic. Its
+`Promise.all` question, `async-all-002`, moved to the `Promise.allSettled`
+module, where the contrast is taught. New set: `async-coordination-review`, 25
+questions. The Knowledge fixture test now gives timer-based programs 150 ms to
+finish instead of 20 ms.
+
+### Async batch B: what changed
+
+Nine modules in a new `requests-in-practice` topic: fetching API responses,
+cancellation and timeouts, loading and error states, retry strategies and
+backoff, race conditions and stale responses, debouncing, throttling, limiting
+concurrent requests, and polling. New set: `async-requests-review`, 36
+questions. No existing question or lesson changed. The Knowledge fixture test
+now also provides `clearTimeout`, interval timers, `AbortController`,
+`AbortSignal`, `DOMException` and `Response` to example programs.
+
+## Done: every subject to at least 13 modules
+
+Thin subjects were filled out to at least 13 modules each (76 new modules,
+249 questions), in the same module format: one concept, 1–3 paragraphs, a
+short example where useful, and three questions with feedback for every
+answer. Each subject was regrouped into a few topics. No existing question,
+set or module id changed.
+
+| Subject | Before → after | Set |
+|---|---|---|
+| Control Flow | 3 → 13 | `control-flow-review` |
+| Practices | 2 → 13 | `practices-review` |
+| Performance | 2 → 13 | `performance-review` |
+| Debugging | 5 → 13 | `debugging-patterns-review` |
+| Tooling | 5 → 13 | `tooling-workflow-review` |
+| Testing | 6 → 13 | `testing-applications-review` |
+| Backend | 6 → 13 | `backend-production-review` |
+| TypeScript | 7 → 13 | `typescript-modelling-review` |
+| Data | 7 → 13 | `data-sql-practice-review` |
+| Fundamentals | 8 → 13 | `fundamentals-values-review` |
+| Modern JS | 9 → 13 | `modern-js-tools-review` |
+| DOM | 9 → 13 | `dom-browser-features-review` |
+| Collections | 10 → 13 | `collections-everyday-review` |
+
+New skills: `javascript.readable_code`, `javascript.team_practices`,
+`javascript.web_performance`, `javascript.build_tooling`.

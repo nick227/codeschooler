@@ -1,0 +1,29 @@
+id: arch-state-machines
+revision: 1
+status: published
+title: "State machines"
+summary: "Modelling processes with explicit states and allowed transitions instead of a pile of flags."
+objectives:
+  - "Model multi-step processes as state machines with explicit allowed transitions."
+difficulty: intermediate
+technologies: ["Architecture"]
+skills: [javascript.state_management]
+prerequisites: [arch-events-and-state]
+
+sections:
+  - id: main
+    title: "State machines"
+    blocks:
+      - kind: prose
+        text: |-
+          Many features are processes: an order goes from pending to paid to shipped to delivered, and can be cancelled only before shipping. Modelling that with flags (`isPaid`, `isShipped`, `isCancelled`) allows nonsense combinations such as shipped and cancelled. A state machine lists the states and the transitions allowed from each: `{ pending: ["paid", "cancelled"], paid: ["shipped", "refunded"], shipped: ["delivered"] }`. Any other move is rejected.
+
+          The machine makes rules explicit and testable in one place, and every attempted transition can be validated and logged. It works the same way on the server (an order or booking workflow) and in the interface (a checkout form moving through editing, submitting, success and error). Store the current state as one field, and derive the available actions from it: a Cancel button appears only when `cancelled` is a valid next state.
+
+reinforcement:
+  - arch-sm-flags-007
+  - arch-sm-transition-008
+  - arch-sm-ui-009
+
+related:
+  interview: [architecture]

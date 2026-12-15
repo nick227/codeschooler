@@ -1,0 +1,335 @@
+id: backend-production-review
+revision: 1
+category: engineering.backend
+title: "Backend in Production Review"
+description: "Database connections, migrations, uploads, streams, rate limits, webhooks and graceful shutdown."
+mode: practice
+purpose: knowledge
+questions:
+  - id: be-pool-create-001
+    revision: 1
+    type: multiple-choice
+    prompt: "A handler calls `new Pool(config)` at the start of every request. Under load, the database reports \"too many connections\". What is the fix?"
+    skills: [javascript.node_backend, javascript.sql_select_basics]
+    options:
+      - {id: "bigger", label: "Raise the database's connection limit"}
+      - {id: "once", label: "Create one pool at startup and share it across requests"}
+      - {id: "close", label: "Close the database after every request"}
+    answer:
+      correctOptionIds: ["once"]
+      explanation: "A pool is meant to be long-lived. Creating it per request defeats reuse and multiplies connections with traffic."
+      feedback:
+        "bigger": "That postpones the failure; each request still opens new connections."
+        "once": "Right. Connections are reused instead of created per request."
+        "close": "Opening and closing per request is the slow, wasteful pattern."
+  - id: be-pool-leak-002
+    revision: 1
+    type: multiple-choice
+    prompt: "After running for a few hours, every request hangs waiting for the database. The code checks out connections with `pool.connect()` for transactions. What is the likely cause?"
+    skills: [javascript.node_backend, javascript.sql_transactions]
+    options:
+      - {id: "leak", label: "A code path never releases its connection, so the pool runs out"}
+      - {id: "slowdb", label: "The database became slower over time"}
+      - {id: "memory", label: "Node ran out of memory"}
+    answer:
+      correctOptionIds: ["leak"]
+      explanation: "Each unreleased connection is lost to the pool. When an error path skips the release, the pool slowly empties until no query can get a connection."
+      feedback:
+        "leak": "Right. Release connections in a finally block."
+        "slowdb": "Hanging that grows with uptime points to leaked connections."
+        "memory": "Memory exhaustion usually crashes the process rather than hanging queries."
+  - id: be-pool-orm-003
+    revision: 1
+    type: true-false
+    prompt: "Most ORMs and query builders manage a connection pool for you."
+    skills: [javascript.node_backend]
+    answer:
+      value: true
+      explanation: "Tools such as Prisma and Knex create and reuse pooled connections internally, so you usually only configure the pool size rather than manage connections yourself."
+      feedback:
+        "true": "Right. They pool connections internally."
+        "false": "This one is true. ORMs handle pooling."
+  - id: be-mig-edit-004
+    revision: 1
+    type: multiple-choice
+    prompt: "A migration that added a `phone` column has already run in production. You need the column to be `VARCHAR(30)` instead of `VARCHAR(20)`. What should you do?"
+    skills: [javascript.node_backend, javascript.data_normalization]
+    options:
+      - {id: "edit", label: "Edit the original migration file"}
+      - {id: "new", label: "Write a new migration that alters the column"}
+      - {id: "manual", label: "Change the column by hand in the production database"}
+    answer:
+      correctOptionIds: ["new"]
+      explanation: "Migration tools track which files have run. Editing an applied file means some databases have the old version and some the new; a new migration keeps them in step."
+      feedback:
+        "edit": "Environments that already ran it will not run it again, so they diverge."
+        "new": "Right. History stays consistent everywhere."
+        "manual": "Manual changes are not recorded and other environments miss them."
+  - id: be-mig-order-005
+    revision: 1
+    type: multiple-choice
+    prompt: "You are adding a required `currency` column to an `orders` table with millions of rows. Which sequence is safest?"
+    skills: [javascript.node_backend, javascript.production_readiness]
+    options:
+      - {id: "one", label: "Add it as NOT NULL with no default in a single step"}
+      - {id: "steps", label: "Add it nullable, backfill values, then make it NOT NULL"}
+      - {id: "drop", label: "Recreate the table with the new column"}
+    answer:
+      correctOptionIds: ["steps"]
+      explanation: "Splitting the change lets existing rows be filled before the constraint is enforced, and keeps the table usable during deployment."
+      feedback:
+        "one": "Existing rows have no value, so the migration fails or locks the table."
+        "steps": "Right. Each step is safe while old and new code run."
+        "drop": "Copying millions of rows causes long downtime."
+  - id: be-mig-commit-006
+    revision: 1
+    type: true-false
+    prompt: "Migration files should be committed to the repository alongside the code that depends on them."
+    skills: [javascript.node_backend, javascript.git_workflow]
+    answer:
+      value: true
+      explanation: "Keeping migrations with the code means a checkout of any commit contains both the code and the schema changes it expects."
+      feedback:
+        "true": "Right. Schema changes travel with the code."
+        "false": "This one is true. Commit migrations with the code."
+  - id: be-upload-limit-007
+    revision: 1
+    type: multiple-choice
+    prompt: "An avatar upload endpoint has no size limit. What is the main risk?"
+    skills: [javascript.node_backend, javascript.web_security]
+    options:
+      - {id: "slow", label: "Large images display slowly on profile pages"}
+      - {id: "dos", label: "One request can exhaust the server's memory or disk"}
+      - {id: "format", label: "Users may upload the wrong image format"}
+    answer:
+      correctOptionIds: ["dos"]
+      explanation: "Without a limit, a single huge upload, accidental or malicious, can fill memory or storage and take the server down for everyone."
+      feedback:
+        "slow": "Display speed is minor compared with what one request can do to the server."
+        "dos": "Right. Always cap upload sizes."
+        "format": "Formats should be checked too, but unbounded size is the bigger danger."
+  - id: be-upload-name-008
+    revision: 1
+    type: multiple-choice
+    prompt: "Why should the server generate its own name for a stored upload instead of using the original file name?"
+    skills: [javascript.node_backend, javascript.web_security]
+    options:
+      - {id: "path", label: "Names such as `../../config.js` could write outside the upload folder"}
+      - {id: "length", label: "Original names are often too long to store"}
+      - {id: "case", label: "File systems cannot store uppercase letters"}
+    answer:
+      correctOptionIds: ["path"]
+      explanation: "A crafted file name can traverse directories or overwrite existing files. Generating names, for example from a UUID, removes that control from the user."
+      feedback:
+        "path": "Right. User-controlled paths are a classic vulnerability."
+        "length": "Length is a minor concern; path manipulation is the real risk."
+        "case": "They can; the issue is untrusted paths and collisions."
+  - id: be-upload-storage-009
+    revision: 1
+    type: true-false
+    prompt: "Storing uploads on the local disk of one server works well when the app runs on several servers behind a load balancer."
+    skills: [javascript.node_backend, javascript.scalability]
+    answer:
+      value: false
+      explanation: "Each server has its own disk, so a file saved on one is missing on the others. Object storage gives every instance the same files."
+      feedback:
+        "true": "This one is false. Use shared object storage."
+        "false": "Right. Local disks are not shared."
+  - id: be-stream-export-010
+    revision: 1
+    type: multiple-choice
+    prompt: "A CSV export endpoint builds a 500 MB string in memory before sending it, and the server crashes when several users export at once. What is the better design?"
+    skills: [javascript.node_backend]
+    options:
+      - {id: "stream", label: "Stream rows to the response as they are read from the database"}
+      - {id: "bigger", label: "Give the server more memory"}
+      - {id: "cache", label: "Cache the finished CSV string for every user"}
+    answer:
+      correctOptionIds: ["stream"]
+      explanation: "Streaming sends each row as soon as it is ready and discards it, so memory use no longer grows with the size of the export or the number of users."
+      feedback:
+        "stream": "Right. Memory stays constant regardless of size."
+        "bigger": "More memory only raises the number of exports it takes to crash."
+        "cache": "That keeps even more large strings in memory."
+  - id: be-stream-pipeline-011
+    revision: 1
+    type: multiple-choice
+    prompt: "Why use `pipeline(source, gzip, destination)` rather than chaining `.pipe()` calls by hand?"
+    skills: [javascript.node_backend, javascript.error_handling]
+    options:
+      - {id: "faster", label: "It compresses data faster"}
+      - {id: "errors", label: "It forwards errors and closes every stream if one fails"}
+      - {id: "sync", label: "It makes the streams synchronous"}
+    answer:
+      correctOptionIds: ["errors"]
+      explanation: "pipeline propagates errors and destroys all the connected streams on failure, which hand-chained pipes do not do, leaving open files and sockets behind."
+      feedback:
+        "faster": "Compression speed is the same; error handling differs."
+        "errors": "Right. Manual pipes can leak streams on error."
+        "sync": "Streams remain asynchronous."
+  - id: be-stream-small-012
+    revision: 1
+    type: true-false
+    prompt: "Small JSON request bodies should always be processed as streams."
+    skills: [javascript.node_backend]
+    answer:
+      value: false
+      explanation: "For small payloads, reading the whole body at once is simpler and costs negligible memory. Streams pay off for large or unbounded data."
+      feedback:
+        "true": "This one is false. Streams are for large data."
+        "false": "Right. Small payloads are fine in memory."
+  - id: be-rate-window-013
+    revision: 1
+    type: predict-output
+    prompt: "A login endpoint allows 3 attempts per minute per IP. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const attempts = new Map()
+        function allow(ip) {
+          const count = (attempts.get(ip) ?? 0) + 1
+          attempts.set(ip, count)
+          return count <= 3
+        }
+        const results = []
+        for (let i = 0; i < 5; i++) results.push(allow("1.2.3.4"))
+        console.log(results)
+    skills: [javascript.node_backend, javascript.web_security]
+    options:
+      - {id: "all", label: "[ true, true, true, true, true ]"}
+      - {id: "three", label: "[ true, true, true, false, false ]"}
+      - {id: "two", label: "[ true, true, false, false, false ]"}
+    answer:
+      correctOptionIds: ["three"]
+      explanation: "The counter for the IP grows with each attempt, and requests beyond the limit return false, which the server turns into a 429 response."
+      feedback:
+        "all": "The fourth and fifth attempts exceed the limit of 3."
+        "three": "Right. The first three are allowed, then the rest are rejected."
+        "two": "The check is `<= 3`, so the third attempt is still allowed."
+  - id: be-rate-shared-014
+    revision: 1
+    type: multiple-choice
+    prompt: "A rate limiter keeps its counters in each server's memory. The app runs on 4 servers behind a load balancer. What happens to a limit of 10 requests per minute?"
+    skills: [javascript.node_backend, javascript.scalability]
+    options:
+      - {id: "ten", label: "It works exactly as it was configured"}
+      - {id: "forty", label: "A client can make about 40, 10 per server"}
+      - {id: "none", label: "Every request is rejected"}
+    answer:
+      correctOptionIds: ["forty"]
+      explanation: "Separate counters on each instance multiply the effective limit. A shared counter store applies one limit across every server."
+      feedback:
+        "ten": "Each server counts only the requests it receives."
+        "forty": "Right. Use a shared store such as Redis."
+        "none": "Each server still allows its own 10."
+  - id: be-rate-login-015
+    revision: 1
+    type: true-false
+    prompt: "Login and password-reset endpoints should have stricter rate limits than ordinary read endpoints."
+    skills: [javascript.node_backend, javascript.authentication]
+    answer:
+      value: true
+      explanation: "These endpoints are targets for password guessing and account abuse, so tight limits there slow attackers with little cost to real users."
+      feedback:
+        "true": "Right. Protect sensitive endpoints most."
+        "false": "This one is true. Sensitive endpoints need strict limits."
+  - id: be-hook-verify-016
+    revision: 1
+    type: multiple-choice
+    prompt: "Why must a webhook endpoint verify the request signature?"
+    skills: [javascript.node_backend, javascript.web_security]
+    options:
+      - {id: "fast", label: "Signature checks make processing faster"}
+      - {id: "format", label: "To check the JSON is formatted correctly"}
+      - {id: "fake", label: "Anyone can post fake events to the public URL"}
+    answer:
+      correctOptionIds: ["fake"]
+      explanation: "Without verification, an attacker could post a fake \"payment succeeded\" event and receive goods without paying. The signature proves the provider sent it."
+      feedback:
+        "fast": "They add a small cost; the benefit is trust."
+        "format": "Parsing checks format; signatures prove the sender."
+        "fake": "Right. Only the provider knows the secret."
+  - id: be-hook-dup-017
+    revision: 1
+    type: predict-output
+    prompt: "A provider retries an event after a timeout. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const processed = new Set()
+        let shipments = 0
+        function handle(event) {
+          if (processed.has(event.id)) return "duplicate"
+          processed.add(event.id)
+          shipments++
+          return "ok"
+        }
+        handle({ id: "evt_1" })
+        handle({ id: "evt_1" })
+        console.log(shipments)
+    skills: [javascript.node_backend, javascript.event_driven]
+    options:
+      - {id: "two", label: "2"}
+      - {id: "zero", label: "0"}
+      - {id: "one", label: "1"}
+    answer:
+      correctOptionIds: ["one"]
+      explanation: "Recording event IDs makes the handler idempotent, so retried deliveries, which every provider sends, cannot repeat side effects such as shipping."
+      feedback:
+        "two": "The second delivery has the same ID and is skipped."
+        "zero": "The first delivery is processed and ships the order."
+        "one": "Right. The repeated event is recognised and ignored."
+  - id: be-hook-slow-018
+    revision: 1
+    type: true-false
+    prompt: "A webhook endpoint should finish all related processing, including sending emails and updating reports, before responding."
+    skills: [javascript.node_backend]
+    answer:
+      value: false
+      explanation: "Slow responses cause the provider to time out and retry, creating duplicates. Acknowledge quickly and process the event in a background job."
+      feedback:
+        "true": "This one is false. Respond fast, process later."
+        "false": "Right. Acknowledge first, then do the work."
+  - id: be-shut-sigterm-019
+    revision: 1
+    type: multiple-choice
+    prompt: "Every deployment causes a short burst of failed requests. The server ignores `SIGTERM`. What should it do instead?"
+    skills: [javascript.node_backend, javascript.production_readiness]
+    options:
+      - {id: "ignore", label: "Keep ignoring it so the server stays up longer"}
+      - {id: "exit", label: "Call `process.exit()` immediately when the signal arrives"}
+      - {id: "drain", label: "Stop accepting new requests, finish current ones, then exit"}
+    answer:
+      correctOptionIds: ["drain"]
+      explanation: "Graceful shutdown lets requests in progress complete while the load balancer sends new traffic to other instances, so deployments cause no errors."
+      feedback:
+        "ignore": "The platform kills the process after its grace period anyway, mid-request."
+        "exit": "Exiting at once drops every request in progress."
+        "drain": "Right. In-flight requests complete before shutdown."
+  - id: be-shut-health-020
+    revision: 1
+    type: multiple-choice
+    prompt: "What is the purpose of a `/health` endpoint?"
+    skills: [javascript.node_backend, javascript.production_readiness]
+    options:
+      - {id: "ready", label: "It tells the platform whether the instance can receive traffic"}
+      - {id: "docs", label: "It documents the API for developers"}
+      - {id: "metrics", label: "It stores detailed performance metrics"}
+    answer:
+      correctOptionIds: ["ready"]
+      explanation: "Load balancers and orchestrators poll health checks to decide where to send traffic and whether a new deployment is ready to serve."
+      feedback:
+        "ready": "Right. Unhealthy instances are removed from rotation."
+        "docs": "Documentation is a separate concern."
+        "metrics": "Metrics are collected elsewhere; health checks answer yes or no."
+  - id: be-shut-pool-021
+    revision: 1
+    type: true-false
+    prompt: "During shutdown, a server should close its database connection pool after in-flight requests finish."
+    skills: [javascript.node_backend]
+    answer:
+      value: true
+      explanation: "Closing the pool releases connections cleanly, so the database does not hold dead connections, but only once no request still needs one."
+      feedback:
+        "true": "Right. Close resources after requests finish."
+        "false": "This one is true. Release resources on shutdown."

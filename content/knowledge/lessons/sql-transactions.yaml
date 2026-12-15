@@ -1,0 +1,29 @@
+id: sql-transactions
+revision: 1
+status: published
+title: "Transactions"
+summary: "Grouping writes so they all succeed or all fail together."
+objectives:
+  - "Use transactions to keep related writes consistent."
+difficulty: intermediate
+technologies: ["SQL"]
+skills: [javascript.sql_transactions, javascript.sql_select_basics]
+prerequisites: [sql-select-and-where]
+
+sections:
+  - id: main
+    title: "Transactions"
+    blocks:
+      - kind: prose
+        text: |-
+          Some changes only make sense together. Placing an order inserts the order, inserts its items and reduces stock; if the server crashes after the first insert, you are left with an order that has no items. A transaction groups the statements: `BEGIN`, the writes, then `COMMIT` to make them all permanent, or `ROLLBACK` to undo them all if anything fails. Other connections never see a half-finished transaction.
+
+          Transactions also guard against concurrent updates. Two checkouts reading "1 left in stock" and both selling it is a race condition; doing the check and the update in one statement, `UPDATE products SET stock = stock - 1 WHERE id = ? AND stock > 0`, and checking how many rows changed, makes it safe. Keep transactions short: they hold locks, and a transaction left open while waiting on a slow payment API blocks other users.
+
+reinforcement:
+  - sql-tx-why-010
+  - sql-tx-race-011
+  - sql-tx-long-012
+
+related:
+  interview: [databases]

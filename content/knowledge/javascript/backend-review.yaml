@@ -1,0 +1,281 @@
+id: backend-review
+revision: 1
+category: engineering.backend
+title: "Node.js and Backend Review"
+description: "How Node serves requests, middleware, validation, configuration, authentication and server errors."
+mode: practice
+purpose: knowledge
+questions:
+  - id: node-block-001
+    revision: 1
+    type: multiple-choice
+    prompt: "One endpoint of a Node API generates a large PDF synchronously, taking 4 seconds. What happens to other users' requests meanwhile?"
+    skills: [javascript.node_backend, javascript.async_await]
+    options:
+      - {id: "wait", label: "They wait, because the single thread is busy"}
+      - {id: "parallel", label: "They run in parallel on other threads"}
+      - {id: "fail", label: "They fail immediately with a 503"}
+    answer:
+      correctOptionIds: ["wait"]
+      explanation: "Node runs request handlers on one thread. Waiting on I/O frees it, but synchronous CPU work holds it, so every other request waits."
+      feedback:
+        "wait": "Right. Move heavy work to a worker thread or a background job."
+        "parallel": "Your JavaScript runs on one thread; synchronous work blocks it."
+        "fail": "They are not rejected; they queue until the thread is free."
+  - id: node-sync-002
+    revision: 1
+    type: multiple-choice
+    prompt: "Why should a request handler use `await fs.promises.readFile(path)` rather than `fs.readFileSync(path)`?"
+    skills: [javascript.node_backend]
+    options:
+      - {id: "result", label: "readFileSync returns the wrong data"}
+      - {id: "block", label: "readFileSync blocks the thread, stalling all requests"}
+      - {id: "error", label: "readFileSync cannot throw errors"}
+    answer:
+      correctOptionIds: ["block"]
+      explanation: "Synchronous file calls are fine in startup scripts, but in a handler they stop the server from serving anyone else until the read finishes."
+      feedback:
+        "result": "Both read the same data."
+        "block": "Right. The async version lets other requests run while the disk works."
+        "error": "It throws; the difference is that it blocks."
+  - id: node-dom-003
+    revision: 1
+    type: true-false
+    prompt: "Code written for Node can use `document` and `window` just as in the browser."
+    skills: [javascript.node_backend]
+    answer:
+      value: false
+      explanation: "Node has no page, so there is no DOM. It provides its own APIs instead, such as fs, http and process."
+      feedback:
+        "true": "This one is false. Node has no DOM."
+        "false": "Right. There is no document or window in Node."
+  - id: backend-mw-order-004
+    revision: 1
+    type: multiple-choice
+    prompt: "A `requireLogin` middleware is registered after `app.get(\"/admin/stats\", showStats)`. What happens when a signed-out user requests `/admin/stats`?"
+    skills: [javascript.node_backend]
+    options:
+      - {id: "blocked", label: "They are blocked, because middleware always runs first"}
+      - {id: "served", label: "They see the stats, because the route responds first"}
+      - {id: "error", label: "The server crashes with an ordering error"}
+    answer:
+      correctOptionIds: ["served"]
+      explanation: "Requests flow through handlers in the order they were registered. Once the route sends a response, later middleware never runs for that request."
+      feedback:
+        "blocked": "Middleware runs in registration order; the route answered first."
+        "served": "Right. Register authentication before the routes it protects."
+        "error": "No error occurs; the check simply never runs for that route."
+  - id: backend-mw-body-005
+    revision: 1
+    type: multiple-choice
+    prompt: "`req.body` is `undefined` in a POST handler even though the client sends JSON. What is the most likely cause?"
+    skills: [javascript.node_backend]
+    options:
+      - {id: "parse", label: "No JSON body-parsing middleware runs before the handler"}
+      - {id: "method", label: "POST requests cannot carry a body"}
+      - {id: "async", label: "The handler must be async to read the body"}
+    answer:
+      correctOptionIds: ["parse"]
+      explanation: "Request bodies arrive as a stream of bytes. Body-parsing middleware reads and parses them into req.body, so it must run first."
+      feedback:
+        "parse": "Right. Register the JSON parser before the routes that read req.body."
+        "method": "POST bodies are standard; they just need parsing."
+        "async": "async does not parse anything."
+  - id: backend-mw-error-006
+    revision: 1
+    type: true-false
+    prompt: "A central error-handling middleware lets route handlers throw instead of each formatting their own error responses."
+    skills: [javascript.node_backend, javascript.error_handling]
+    answer:
+      value: true
+      explanation: "One handler logs every failure with its request context and sends a consistent, safe response, while handlers stay focused on their own logic."
+      feedback:
+        "true": "Right. Errors are handled consistently in one place."
+        "false": "This one is true. Central handling keeps responses consistent."
+  - id: backend-val-mass-007
+    revision: 1
+    type: multiple-choice
+    prompt: "A profile endpoint runs `db.users.update(userId, req.body)`. What is the security risk?"
+    skills: [javascript.node_backend, javascript.web_security]
+    options:
+      - {id: "none", label: "None, because only signed-in users can call it"}
+      - {id: "mass", label: "A user can set any column, such as `role` or `credits`"}
+      - {id: "slow", label: "Large bodies make the update slow"}
+    answer:
+      correctOptionIds: ["mass"]
+      explanation: "Clients can send any JSON they like. Updating with the raw body lets them change fields the interface never exposes, so allow-list the editable fields."
+      feedback:
+        "none": "Signed-in users can still send fields the form does not show."
+        "mass": "Right. Copy only the fields users are allowed to change."
+        "slow": "Size is a minor concern compared with what users can change."
+  - id: backend-val-status-008
+    revision: 1
+    type: multiple-choice
+    prompt: "A signup request has a missing email field. What should the API return?"
+    skills: [javascript.node_backend, javascript.http_status]
+    options:
+      - {id: "500", label: "`500` with a stack trace"}
+      - {id: "200", label: "`200` with `{ \"ok\": false }`"}
+      - {id: "400", label: "`400` with a message naming the missing field"}
+    answer:
+      correctOptionIds: ["400"]
+      explanation: "Invalid input is a client error. A 400 (or 422) status with field-level messages lets the front end show the problem next to the right field."
+      feedback:
+        "500": "The server did nothing wrong, and stack traces should never reach clients."
+        "200": "A success status for a failed request misleads clients and monitoring."
+        "400": "Right. The client sent bad input, and the message tells it how to fix it."
+  - id: backend-val-client-009
+    revision: 1
+    type: true-false
+    prompt: "If the front end validates a form, the API can skip validating the same fields."
+    skills: [javascript.node_backend, javascript.web_security]
+    answer:
+      value: false
+      explanation: "Requests can be sent directly with curl or a script, bypassing the front end entirely. Server validation is the only validation an attacker cannot skip."
+      feedback:
+        "true": "This one is false. The server must validate every request."
+        "false": "Right. Front-end checks are for convenience, not protection."
+  - id: backend-cfg-secret-010
+    revision: 1
+    type: multiple-choice
+    prompt: "Where should a production Stripe secret key live?"
+    skills: [javascript.node_backend, javascript.web_security]
+    options:
+      - {id: "code", label: "In a constants file committed with the code"}
+      - {id: "env", label: "In an environment variable set by the hosting platform"}
+      - {id: "client", label: "In the front-end bundle, so the browser can charge cards"}
+    answer:
+      correctOptionIds: ["env"]
+      explanation: "Secrets in the repository leak through forks, logs and history. Environment variables keep them out of the code and let each environment use its own."
+      feedback:
+        "code": "Anything in the repository is visible to everyone with access and stays in its history."
+        "env": "Right. The code reads it from process.env; the value never enters the repository."
+        "client": "Secret keys must never reach browsers; only publishable keys belong there."
+  - id: backend-cfg-string-011
+    revision: 1
+    type: predict-output
+    prompt: "A server reads a feature switch from the environment. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        // Values as process.env would hold them
+        const env = { ENABLE_BETA: "false" }
+        if (env.ENABLE_BETA) {
+          console.log("beta on")
+        } else {
+          console.log("beta off")
+        }
+    skills: [javascript.node_backend, javascript.conditionals]
+    options:
+      - {id: "off", label: "beta off"}
+      - {id: "on", label: "beta on"}
+      - {id: "err", label: "TypeError"}
+    answer:
+      correctOptionIds: ["on"]
+      explanation: "Every environment variable is a string. Only the empty string is falsy, so \"false\" enables the feature unless the code compares or converts it."
+      feedback:
+        "off": "Environment variables are strings, and \"false\" is a non-empty, truthy string."
+        "on": "Right. Compare explicitly: env.ENABLE_BETA === \"true\"."
+        "err": "Testing a string in an if statement is valid."
+  - id: backend-cfg-failfast-012
+    revision: 1
+    type: true-false
+    prompt: "An application should check for required configuration at startup and refuse to start if something is missing."
+    skills: [javascript.node_backend]
+    answer:
+      value: true
+      explanation: "Failing at startup points straight at the missing variable during deployment. Failing later surfaces as a confusing error in the middle of serving users."
+      feedback:
+        "true": "Right. Fail fast, with a message naming the missing setting."
+        "false": "This one is true. Missing configuration should stop startup."
+  - id: backend-auth-idor-013
+    revision: 1
+    type: multiple-choice
+    prompt: "A signed-in user changes `/api/orders/1001` to `/api/orders/1002` and sees another customer's order. What is missing?"
+    skills: [javascript.authentication]
+    options:
+      - {id: "authn", label: "Authentication: the user is not signed in"}
+      - {id: "authz", label: "An authorization check that the order belongs to the user"}
+      - {id: "https", label: "HTTPS on the API"}
+    answer:
+      correctOptionIds: ["authz"]
+      explanation: "Knowing who the user is does not mean they may see every record. The handler must check ownership or permission for the specific resource requested."
+      feedback:
+        "authn": "They are signed in; the server knows who they are."
+        "authz": "Right. Every request must check the user may access that record."
+        "https": "Encryption protects data in transit, not access between users."
+  - id: backend-auth-hash-014
+    revision: 1
+    type: multiple-choice
+    prompt: "How should a signup endpoint store passwords?"
+    skills: [javascript.authentication, javascript.web_security]
+    options:
+      - {id: "plain", label: "As plain text in a column only admins can read"}
+      - {id: "encrypt", label: "Encrypted with a key stored on the server"}
+      - {id: "hash", label: "As a slow, salted hash such as bcrypt or Argon2"}
+    answer:
+      correctOptionIds: ["hash"]
+      explanation: "Password hashing is one-way: sign-in hashes the attempt and compares. Slow algorithms with a unique salt make stolen hashes expensive to crack."
+      feedback:
+        "plain": "Database leaks happen; plain text exposes every password at once."
+        "encrypt": "Anyone who obtains the key can decrypt every password."
+        "hash": "Right. Hashes cannot be reversed, and slow ones resist guessing."
+  - id: backend-auth-session-015
+    revision: 1
+    type: multiple-choice
+    prompt: "What is a practical advantage of server-side sessions over JWTs for a typical web app?"
+    skills: [javascript.authentication]
+    options:
+      - {id: "revoke", label: "A session can be revoked instantly by deleting it on the server"}
+      - {id: "stateless", label: "Sessions need no storage on the server"}
+      - {id: "secure", label: "Sessions cannot be stolen"}
+    answer:
+      correctOptionIds: ["revoke"]
+      explanation: "Because the session lives on the server, signing out or banning a user takes effect immediately. A self-contained token remains usable until its expiry time."
+      feedback:
+        "revoke": "Right. A JWT stays valid until it expires unless you add a block list."
+        "stateless": "Sessions do need server-side storage; that is how they are revoked."
+        "secure": "A stolen session cookie is as dangerous as a stolen token; HttpOnly and Secure cookies reduce the risk."
+  - id: backend-err-leak-016
+    revision: 1
+    type: multiple-choice
+    prompt: "A database error occurs while saving an order. What should the client receive?"
+    skills: [javascript.node_backend, javascript.error_handling]
+    options:
+      - {id: "trace", label: "The full error message and stack trace, to help debugging"}
+      - {id: "generic", label: "A 500 with a generic message and a request ID"}
+      - {id: "ok", label: "A 200, so the user is not alarmed"}
+    answer:
+      correctOptionIds: ["generic"]
+      explanation: "Clients need to know the request failed and how to reference it. Operators need the details, which belong in logs keyed by the request ID."
+      feedback:
+        "trace": "Stack traces and SQL errors reveal internals to attackers."
+        "generic": "Right. The details go to the logs, findable by the same ID."
+        "ok": "Reporting success for a failure loses the order silently."
+  - id: backend-err-status-017
+    revision: 1
+    type: multiple-choice
+    prompt: "Which failure should return a 4xx status rather than a 5xx?"
+    skills: [javascript.node_backend, javascript.http_status]
+    options:
+      - {id: "db", label: "The database is unreachable"}
+      - {id: "bug", label: "A bug throws a TypeError in the handler"}
+      - {id: "missing", label: "The requested order ID does not exist"}
+    answer:
+      correctOptionIds: ["missing"]
+      explanation: "4xx statuses mean the client can change its request to fix the problem; 5xx means the server failed. Monitoring usually alerts on 5xx, so the split matters."
+      feedback:
+        "db": "That is the server's failure: 503 or 500."
+        "bug": "A bug in the server is a 500."
+        "missing": "Right. A 404 tells the client the resource is not there."
+  - id: backend-err-requestid-018
+    revision: 1
+    type: true-false
+    prompt: "Returning a request ID in each response, and logging it, makes it easy to find the log entries behind a user's bug report."
+    skills: [javascript.node_backend, javascript.debugging]
+    answer:
+      value: true
+      explanation: "The ID ties one request's logs together across services, and a user or support agent can quote it from the response or the error page."
+      feedback:
+        "true": "Right. Request IDs connect reports to logs."
+        "false": "This one is true. It is a cheap, effective tracing tool."

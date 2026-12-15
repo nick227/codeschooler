@@ -1,0 +1,29 @@
+id: backend-authentication
+revision: 1
+status: published
+title: "Authentication and authorization"
+summary: "Proving who a user is, deciding what they may do, and storing passwords safely."
+objectives:
+  - "Distinguish authentication from authorization, store passwords safely and choose between sessions and tokens."
+difficulty: intermediate
+technologies: ["JavaScript", "Node.js"]
+skills: [javascript.authentication, javascript.web_security]
+prerequisites: [backend-validating-requests, cookies-and-sessions]
+
+sections:
+  - id: main
+    title: "Authentication and authorization"
+    blocks:
+      - kind: prose
+        text: |-
+          Authentication answers "who are you?"; authorization answers "are you allowed to do this?". Signing in proves identity once; every request afterwards must still check permission: user 42 may view order 1001 only if it is theirs. Forgetting that check, so that changing an ID in the URL shows someone else's data, is one of the most common security bugs.
+
+          Never store passwords, even encrypted. Store a slow, salted hash made with bcrypt, scrypt or Argon2, and compare hashes at sign-in. After sign-in, the server needs to recognise the user on later requests. A session stores the state on the server and gives the browser a random ID in an HttpOnly cookie; it is simple and easy to revoke. A signed token such as a JWT carries the claims itself, which suits APIs used by many services but makes revoking it before expiry harder. For a typical web app, sessions are the simpler default.
+
+reinforcement:
+  - backend-auth-idor-013
+  - backend-auth-hash-014
+  - backend-auth-session-015
+
+related:
+  interview: [security, http-apis]

@@ -1,0 +1,29 @@
+id: arch-database-scaling
+revision: 1
+status: published
+title: "Scaling the database"
+summary: "Read replicas, replication lag, and when partitioning becomes necessary."
+objectives:
+  - "Scale database reads with replicas while handling replication lag, and know when sharding is warranted."
+difficulty: intermediate
+technologies: ["Architecture"]
+skills: [javascript.scalability, javascript.architecture_decisions]
+prerequisites: [sql-indexes, arch-scaling-servers]
+
+sections:
+  - id: main
+    title: "Scaling the database"
+    blocks:
+      - kind: prose
+        text: |-
+          Most applications read far more than they write. Read replicas are copies of the primary database that receive its changes and serve read queries, such as an analytics dashboard or product listings, while every write still goes to the primary. Replication is usually asynchronous, so a replica can lag behind by a fraction of a second or more under load.
+
+          That lag causes a classic bug: a user saves their profile, the next page reads from a replica, and their change seems to have vanished. Read your own writes from the primary for a short time after a change, or route that user's reads there. Sharding, which splits data across several primaries by a key such as customer ID, handles write volume beyond one server, but it complicates queries across shards and is rarely needed before indexes, caching and replicas have been exhausted.
+
+reinforcement:
+  - arch-db-lag-013
+  - arch-db-replica-014
+  - arch-db-shard-015
+
+related:
+  interview: [databases, system-design]

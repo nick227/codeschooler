@@ -1,0 +1,347 @@
+id: typescript-review
+revision: 1
+category: typescript.fundamentals
+title: "TypeScript Review"
+description: "What types check, typing functions and objects, unions and narrowing, null safety, generics and API data."
+mode: practice
+purpose: knowledge
+questions:
+  - id: ts-basics-erased-001
+    revision: 1
+    type: multiple-choice
+    prompt: "An API returns `{ \"price\": \"19.99\" }`, and the code declares `const item: { price: number } = await res.json()`. What happens at run time?"
+    skills: [typescript.types]
+    options:
+      - {id: "error", label: "TypeScript throws, because price is not a number"}
+      - {id: "string", label: "`item.price` is the string \"19.99\""}
+      - {id: "convert", label: "TypeScript converts the price to the number 19.99"}
+    answer:
+      correctOptionIds: ["string"]
+      explanation: "Annotations are erased when the code is compiled. Data from outside the program must be validated at run time, for example with a schema library."
+      feedback:
+        "error": "Types are removed before the code runs, so nothing checks the value."
+        "string": "Right. The annotation is a promise you made, not a check the runtime performs."
+        "convert": "TypeScript never converts values; it only checks your code at compile time."
+  - id: ts-basics-infer-002
+    revision: 1
+    type: multiple-choice
+    prompt: "In `const tags = [\"sale\", \"new\"]`, what type does TypeScript infer for `tags`?"
+    code:
+      language: typescript
+      source: |-
+        const tags = ["sale", "new"]
+        tags.push(42)
+    skills: [typescript.types]
+    options:
+      - {id: "strings", label: "`string[]`"}
+      - {id: "any", label: "`any[]`"}
+      - {id: "tuple", label: "`[string, string]`, a fixed pair"}
+    answer:
+      correctOptionIds: ["strings"]
+      explanation: "Inference gives most variables accurate types without annotations. You add types where inference has nothing to go on, such as function parameters."
+      feedback:
+        "strings": "Right. It infers an array of strings, so `tags.push(42)` is a compile error."
+        "any": "TypeScript infers precise types where it can; any is only used when it cannot."
+        "tuple": "Array literals infer as arrays unless you ask for a tuple with `as const`."
+  - id: ts-basics-annotate-003
+    revision: 1
+    type: true-false
+    prompt: "Good TypeScript annotates the type of every variable, including `const count: number = 3`."
+    skills: [typescript.types]
+    answer:
+      value: false
+      explanation: "Inference already knows count is a number. Annotate parameters, exported functions and data boundaries, where the type documents intent and inference cannot help."
+      feedback:
+        "true": "This one is false. Annotations on obvious values add noise without catching anything."
+        "false": "Right. Let inference type local values; annotate the boundaries."
+  - id: ts-fn-optional-004
+    revision: 1
+    type: multiple-choice
+    prompt: "In `function applyDiscount(total: number, percent?: number)`, what is the type of `percent` inside the function?"
+    skills: [typescript.types]
+    options:
+      - {id: "num", label: "`number`"}
+      - {id: "union", label: "`number | undefined`"}
+      - {id: "any", label: "`any`, because it is optional"}
+    answer:
+      correctOptionIds: ["union"]
+      explanation: "An optional parameter can be omitted, so its type includes undefined. Code like total * percent is an error until you handle that case or give a default."
+      feedback:
+        "num": "The parameter may be left out, so it can also be undefined."
+        "union": "Right. The compiler makes you handle the case where no discount was passed."
+        "any": "Optional parameters keep their type, plus undefined."
+  - id: ts-fn-callback-005
+    revision: 1
+    type: multiple-choice
+    prompt: "Which type describes a callback that receives an order and returns nothing?"
+    skills: [typescript.types]
+    options:
+      - {id: "arrow", label: "`(order: Order) => void`"}
+      - {id: "fn", label: "`Function<Order>`"}
+      - {id: "void", label: "`void(order: Order)`"}
+    answer:
+      correctOptionIds: ["arrow"]
+      explanation: "Arrow-style function types name each parameter and the return type, so both the code that calls the callback and the code that passes it are checked."
+      feedback:
+        "arrow": "Right. Function types use arrow syntax, with parameter names and a return type."
+        "fn": "Function is not generic, and the built-in Function type is too loose to check calls."
+        "void": "That is not valid type syntax."
+  - id: ts-fn-return-006
+    revision: 1
+    type: multiple-choice
+    prompt: "Why add an explicit return type to an exported function, such as `function parseAge(input: string): number`?"
+    code:
+      language: typescript
+      source: |-
+        function parseAge(input: string): number {
+          const age = Number(input)
+          if (Number.isNaN(age)) return input // error
+          return age
+        }
+    skills: [typescript.types]
+    options:
+      - {id: "speed", label: "It makes the compiled code run faster"}
+      - {id: "catch", label: "It reports a branch returning the wrong type inside the function"}
+      - {id: "required", label: "TypeScript requires return types on exported functions"}
+    answer:
+      correctOptionIds: ["catch"]
+      explanation: "With an inferred return type, a mistaken return in one branch changes the type to string | number and the error appears far away, at a caller. An explicit type reports it where it happens."
+      feedback:
+        "speed": "Types are erased, so they have no effect on speed."
+        "catch": "Right. Without it, a stray `return input` silently widens the inferred return type."
+        "required": "It does not require them; it infers them. The explicit type is a deliberate check."
+  - id: ts-obj-optional-007
+    revision: 1
+    type: multiple-choice
+    prompt: "With `type User = { name: string; nickname?: string }`, which object is a valid `User`?"
+    skills: [typescript.types]
+    options:
+      - {id: "both", label: "`{ name: \"Ada\" }`"}
+      - {id: "nick", label: "`{ nickname: \"A\" }`"}
+      - {id: "empty", label: "`{}`"}
+    answer:
+      correctOptionIds: ["both"]
+      explanation: "Properties without ? are required. Optional properties may be missing, and their type includes undefined when you read them."
+      feedback:
+        "both": "Right. nickname is optional, so it may be omitted."
+        "nick": "name is required, so this object is missing a property."
+        "empty": "An empty object lacks the required name."
+  - id: ts-obj-structural-008
+    revision: 1
+    type: multiple-choice
+    prompt: "A function expects `{ id: string; email: string }`. Can you pass a `Customer` object that also has `name` and `phone`?"
+    skills: [typescript.types]
+    options:
+      - {id: "no", label: "No, only objects declared with that exact type are accepted"}
+      - {id: "yes", label: "Yes, because it has every property the function needs"}
+      - {id: "cast", label: "Only after casting it with `as`"}
+    answer:
+      correctOptionIds: ["yes"]
+      explanation: "TypeScript is structural: a value fits a type if it has the required properties. (Object literals written inline are checked more strictly for typos in extra properties.)"
+      feedback:
+        "no": "TypeScript compares shapes, not declared names."
+        "yes": "Right. Extra properties are fine when passing an existing object."
+        "cast": "No cast is needed; its shape already fits."
+  - id: ts-obj-type-interface-009
+    revision: 1
+    type: true-false
+    prompt: "For describing an object's shape, `type` and `interface` are largely interchangeable."
+    skills: [typescript.types]
+    answer:
+      value: true
+      explanation: "Both describe object shapes and both can be extended. type can also name unions and primitives; interface can be reopened to add properties. Consistency matters more than the choice."
+      feedback:
+        "true": "Right. Pick one style for objects and use it consistently."
+        "false": "This one is true. For plain object shapes, either works."
+  - id: ts-union-narrow-010
+    revision: 1
+    type: multiple-choice
+    prompt: "In `function label(id: string | number)`, which check lets you call `id.toUpperCase()` safely?"
+    skills: [typescript.narrowing]
+    options:
+      - {id: "typeof", label: "`if (typeof id === \"string\")`"}
+      - {id: "truthy", label: "`if (id)`"}
+      - {id: "length", label: "`if (id.length > 0)`"}
+    answer:
+      correctOptionIds: ["typeof"]
+      explanation: "typeof checks narrow a union to the matching member. Truthiness does not distinguish between string and number."
+      feedback:
+        "typeof": "Right. Inside that branch, TypeScript knows id is a string."
+        "truthy": "Both strings and numbers can be truthy, so id could still be a number."
+        "length": "Numbers have no length, so this line is itself a compile error."
+  - id: ts-union-discriminated-011
+    revision: 1
+    type: multiple-choice
+    prompt: "Given this type, why can you not read `result.data` without a check?"
+    code:
+      language: typescript
+      source: |-
+        type Result =
+          | { status: "success"; data: Order[] }
+          | { status: "error"; message: string }
+
+        function show(result: Result) {
+          console.log(result.data) // error
+        }
+    skills: [typescript.narrowing]
+    options:
+      - {id: "optional", label: "Because `data` is marked as optional"}
+      - {id: "variant", label: "Because `data` only exists when `status` is \"success\""}
+      - {id: "any", label: "Because `data` has the type any"}
+    answer:
+      correctOptionIds: ["variant"]
+      explanation: "A discriminated union only allows properties shared by every variant until you narrow it. Checking the status field tells the compiler which variant you have."
+      feedback:
+        "optional": "It is not optional; it only exists on one variant."
+        "variant": "Right. Check result.status === \"success\" and TypeScript allows data."
+        "any": "data is typed as Order[]; the problem is the other variant."
+  - id: ts-union-never-012
+    revision: 1
+    type: true-false
+    prompt: "Assigning the unhandled value to a `never` variable in a switch's default case makes the compiler report variants you forgot to handle."
+    skills: [typescript.narrowing]
+    answer:
+      value: true
+      explanation: "Once every variant is handled, nothing is left and the value has type never. If a new variant is added later, it is not never, so the assignment fails to compile."
+      feedback:
+        "true": "Right. The exhaustiveness check turns a forgotten case into a compile error."
+        "false": "This one is true. It is the standard exhaustiveness check."
+  - id: ts-null-find-013
+    revision: 1
+    type: multiple-choice
+    prompt: "Why does TypeScript report an error on `products.find((p) => p.id === id).price`?"
+    skills: [typescript.narrowing, javascript.array_methods]
+    options:
+      - {id: "none", label: "Because `find` can return `undefined` when nothing matches"}
+      - {id: "array", label: "Because `find` returns an array"}
+      - {id: "price", label: "Because `price` is not declared on the product type"}
+    answer:
+      correctOptionIds: ["none"]
+      explanation: "find's return type is Product | undefined under strict null checks, so reading a property requires a check, ?. or a fallback."
+      feedback:
+        "none": "Right. Handle the missing case before reading price."
+        "array": "find returns one element, or undefined."
+        "price": "The property exists; the problem is the missing product."
+  - id: ts-null-assert-014
+    revision: 1
+    type: multiple-choice
+    prompt: "What does writing `document.querySelector(\"#total\")!.textContent = sum` do?"
+    skills: [typescript.narrowing, javascript.dom_selection]
+    options:
+      - {id: "check", label: "It checks at run time that the element exists"}
+      - {id: "silence", label: "It silences the null check; a missing element still crashes"}
+      - {id: "create", label: "It creates the element if it is missing"}
+    answer:
+      correctOptionIds: ["silence"]
+      explanation: "The non-null assertion only tells the compiler to stop worrying. If the element is missing, the code throws exactly as plain JavaScript would."
+      feedback:
+        "check": "The ! is erased; nothing is checked when the code runs."
+        "silence": "Right. It removes the compile-time safety without adding any run-time safety."
+        "create": "TypeScript syntax never creates elements."
+  - id: ts-null-strict-015
+    revision: 1
+    type: true-false
+    prompt: "New TypeScript projects should enable `strict` mode, which includes strict null checks."
+    skills: [typescript.narrowing]
+    answer:
+      value: true
+      explanation: "Without strict null checks, null and undefined are allowed everywhere, so the most common runtime crash, reading a property of a missing value, goes unreported."
+      feedback:
+        "true": "Right. Strict mode is where most of TypeScript's safety comes from."
+        "false": "This one is true. Strict null checks catch the most common crash."
+  - id: ts-gen-infer-016
+    revision: 1
+    type: multiple-choice
+    prompt: "Given `function first<T>(items: T[]): T | undefined`, what type does `first([\"a\", \"b\"])` have?"
+    skills: [typescript.generics]
+    options:
+      - {id: "any", label: "`any`"}
+      - {id: "str", label: "`string | undefined`"}
+      - {id: "arr", label: "`string[]`"}
+    answer:
+      correctOptionIds: ["str"]
+      explanation: "TypeScript infers T from the argument, so the result is typed as the element type, plus undefined for an empty array."
+      feedback:
+        "any": "Generics keep the element type rather than discarding it."
+        "str": "Right. T is inferred as string from the argument."
+        "arr": "The function returns one element, not the array."
+  - id: ts-gen-anyvs-017
+    revision: 1
+    type: multiple-choice
+    prompt: "What is the advantage of `function first<T>(items: T[]): T | undefined` over `function first(items: any[]): any`?"
+    skills: [typescript.generics]
+    options:
+      - {id: "runtime", label: "The generic version checks the element types at run time"}
+      - {id: "keeps", label: "Callers get back the real element type instead of `any`"}
+      - {id: "faster", label: "The generic version is faster"}
+    answer:
+      correctOptionIds: ["keeps"]
+      explanation: "any switches off checking for everything it touches. A generic carries the element type through, so mistakes with the result are still caught."
+      feedback:
+        "runtime": "Generics are erased too; the benefit is at compile time."
+        "keeps": "Right. With any, every use of the result goes unchecked."
+        "faster": "Types have no effect on speed."
+  - id: ts-gen-keyof-018
+    revision: 1
+    type: multiple-choice
+    prompt: "With `function pluck<T, K extends keyof T>(items: T[], key: K)`, what happens with `pluck(products, \"prise\")`?"
+    skills: [typescript.generics]
+    options:
+      - {id: "undef", label: "It returns an array of undefined values"}
+      - {id: "error", label: "A compile error, because \"prise\" is not a key of the product type"}
+      - {id: "ok", label: "It works, because the key is a string"}
+    answer:
+      correctOptionIds: ["error"]
+      explanation: "K extends keyof T restricts the key to the property names of T, so misspelled keys are caught where they are written."
+      feedback:
+        "undef": "It never runs: the typo is caught first."
+        "error": "Right. The constraint limits key to real property names."
+        "ok": "K must be one of the product's keys, not any string."
+  - id: ts-api-unknown-019
+    revision: 1
+    type: multiple-choice
+    prompt: "What is the difference between typing parsed JSON as `unknown` rather than `any`?"
+    skills: [typescript.narrowing]
+    options:
+      - {id: "same", label: "They are the same: both accept any value"}
+      - {id: "check", label: "`unknown` must be checked before use; `any` allows everything"}
+      - {id: "null", label: "`unknown` excludes null and undefined"}
+    answer:
+      correctOptionIds: ["check"]
+      explanation: "Any value can be assigned to either. But reading a property of unknown is an error until you narrow it, while any switches checking off entirely."
+      feedback:
+        "same": "Both accept any value, but they differ in what you may do with it."
+        "check": "Right. unknown keeps the compiler on your side until you validate."
+        "null": "unknown includes every value, null and undefined too."
+  - id: ts-api-cast-020
+    revision: 1
+    type: multiple-choice
+    prompt: "Why is `const user = (await res.json()) as User` risky?"
+    skills: [typescript.types, javascript.fetch_api]
+    options:
+      - {id: "slow", label: "Casting adds a slow conversion step at run time"}
+      - {id: "claim", label: "It claims the data is a User without checking it"}
+      - {id: "error", label: "It is a compile error unless the types match"}
+    answer:
+      correctOptionIds: ["claim"]
+      explanation: "as tells the compiler to trust you. If the API changes or returns an error body, the program continues with wrong data until something breaks later."
+      feedback:
+        "slow": "Casts are erased; they cost nothing and check nothing."
+        "claim": "Right. Validate the data, for example with a schema, instead of asserting it."
+        "error": "It compiles, which is exactly why it is dangerous."
+  - id: ts-api-promise-021
+    revision: 1
+    type: multiple-choice
+    prompt: "What is the correct return type for `async function loadOrders(): ... { return [] as Order[] }`?"
+    skills: [typescript.generics, javascript.async_await]
+    options:
+      - {id: "arr", label: "`Order[]`"}
+      - {id: "void", label: "`void`"}
+      - {id: "promise", label: "`Promise<Order[]>`"}
+    answer:
+      correctOptionIds: ["promise"]
+      explanation: "async functions wrap their return value in a promise, so the declared type is Promise<Order[]>, and await unwraps it for callers."
+      feedback:
+        "arr": "An async function always returns a promise, so the annotation must say so."
+        "void": "It returns orders, not nothing."
+        "promise": "Right. Awaiting the call gives Order[]."
