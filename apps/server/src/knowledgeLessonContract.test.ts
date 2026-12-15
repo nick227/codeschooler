@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest'
-import { getKnowledgeLessonPublic, listModeItems, resetContentCache } from '@code-trainer/learning-engine'
+import { getKnowledgeLessonPublic, knowledgeContent, listModeItems, resetContentCache } from '@code-trainer/learning-engine'
 import { buildApp } from './app'
 
 describe('Knowledge lesson API contract', () => {
@@ -59,13 +59,13 @@ describe('Knowledge lesson API contract', () => {
     const items = listModeItems('knowledge').items
     const ids = items.map((item) => item.id)
     const lessons = items.filter((item) => item.kind === 'lesson')
-    expect(lessons.map((item) => item.id)).toEqual([
+    expect(lessons.slice(0, 9).map((item) => item.id)).toEqual([
       'http-methods-and-status', 'http-retries', 'http-status-classes', 'http-choosing-status', 'fetch-and-status',
       'urls-queries-and-routing', 'query-strings', 'http-routes', 'route-order',
-      'js-variables', 'js-numbers-and-strings', 'js-if-else', 'js-truthiness',
-      'js-return-values', 'js-scope-and-closures', 'js-callbacks', 'js-promises-and-await',
-      'js-counting-loops', 'js-break-and-continue', 'js-for-of-and-for-in',
     ])
+    // Every published module appears once, in library order.
+    const library = knowledgeContent().library.subjects.flatMap((subject) => subject.topics.flatMap((topic) => topic.lessons))
+    expect(lessons.map((item) => item.id)).toEqual(library)
     // Modules take a few minutes, not a chapter's worth.
     expect(lessons.every((item) => (item.readingMinutes ?? 0) >= 1 && (item.readingMinutes ?? 0) <= 4)).toBe(true)
     expect(ids).not.toContain('http-status-comparison')

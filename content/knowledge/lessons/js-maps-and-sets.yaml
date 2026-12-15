@@ -1,0 +1,43 @@
+id: js-maps-and-sets
+revision: 1
+status: published
+title: "Maps and sets"
+summary: "Fast lookups by key or by value, and the get versus has distinction."
+objectives:
+  - "Use a Set to speed up membership checks and a Map to look values up safely."
+difficulty: beginner
+technologies: ["JavaScript"]
+skills: [javascript.maps, javascript.sets]
+prerequisites: [js-object-properties]
+
+sections:
+  - id: maps-sets
+    title: "Maps and sets"
+    blocks:
+      - kind: prose
+        text: |-
+          A `Set` holds unique values and answers "is this value here?" in constant time on average. That makes it the fix for a common slow pattern: checking every item of one list with `includes` on another scans the second list each time, O(n·m) work. Building `new Set(list)` once makes each check O(1), so the whole job becomes O(n + m).
+
+          A `Map` stores values under keys of any type and is built for frequent lookups and updates. `map.get(key)` returns `undefined` for a missing key, but also when the stored value really is `undefined`. When that difference matters, as it does for a cache or a default value, ask `map.has(key)` first.
+      - kind: example
+        title: "Shared values in linear time"
+        code:
+          language: javascript
+          source: |-
+            const invited = ["ada", "grace", "linus", "joan"]
+            const arrived = new Set(["grace", "joan", "tim"])
+
+            const present = invited.filter((name) => arrived.has(name))
+            console.log(present)
+        output: "[ 'grace', 'joan' ]"
+        walkthrough: >-
+          Each `has` call is a single lookup, however many people arrived. With an array and
+          `includes`, every check would scan the whole list.
+
+reinforcement:
+  - ds-set-002
+  - ds-map-001
+
+related:
+  learn: [js-map-count-051, js-set-unique-052, js-map-lookup-119, js-set-overlap-120]
+  interview: [collections]

@@ -1,0 +1,47 @@
+id: js-transpose-and-rotate
+revision: 1
+status: published
+title: "Transposing and rotating a grid"
+summary: "Swapping rows with columns, why shape decides whether you can work in place, and rotation in two steps."
+objectives:
+  - "Transpose a grid of any shape and rotate a square grid in place."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.arrays]
+prerequisites: [js-grids]
+
+sections:
+  - id: transpose
+    title: "Transposing and rotating a grid"
+    blocks:
+      - kind: prose
+        text: |-
+          Transposing reflects a grid across its main diagonal: the value at `matrix[r][c]` moves to `result[c][r]`, so rows become columns. The shape swaps too, and a grid with m rows and n columns becomes one with n rows and m columns. A non-square grid therefore cannot be transposed inside its own arrays; build a new one with `Array.from({ length: n }, () => Array(m))`. A square grid can be transposed in place by swapping `matrix[r][c]` with `matrix[c][r]` for every cell above the diagonal.
+
+          Rotating a square grid 90° clockwise takes two such steps: transpose it, then reverse each row. Either step alone produces a mirror image rather than a rotation. For a counter-clockwise turn, reverse each row first and then transpose.
+      - kind: example
+        title: "Transpose a 2 × 3 grid"
+        code:
+          language: javascript
+          source: |-
+            function transpose(matrix) {
+              const rows = matrix.length
+              const cols = matrix[0].length
+              return Array.from({ length: cols }, (_, c) =>
+                Array.from({ length: rows }, (_, r) => matrix[r][c]))
+            }
+            console.log(transpose([[1, 2, 3], [4, 5, 6]]))
+        output: "[ [ 1, 4 ], [ 2, 5 ], [ 3, 6 ] ]"
+        walkthrough: >-
+          Each new row `c` collects column `c` of the input, so 2 rows of 3 become 3 rows of 2. The
+          input is left untouched.
+
+reinforcement:
+  - mat-intro-001
+  - mat-intro-002
+  - mat-intro-003
+  - mwd-rotate-003
+
+related:
+  learn: [js-interview-transpose-matrix-001, js-interview-rotate-image-001]
+  interview: [collections, algorithms]
