@@ -9,9 +9,7 @@ questions:
   - id: algo-hash-001
     revision: 1
     type: multiple-choice
-    prompt: >-
-      Which pattern best solves "find two numbers that add to a target" in O(N) time on an unsorted
-      array?
+    prompt: "Which approach finds two numbers that add up to a target in O(n) time on an unsorted array?"
     skills: [javascript.algorithms_hash_maps]
     options:
       - {id: sort-only, label: "Sort the array, then check each adjacent pair"}
@@ -24,6 +22,10 @@ questions:
         check O(1), so one pass is O(n). Nested loops are O(n²), and adjacent pairs after sorting miss
         most pairs (sorting plus two pointers works, but costs O(n log n) and loses the original
         indices).
+      feedback:
+        hash: "For each value you need `target - value`. A `Map` of values seen so far answers that in O(1), so one pass is enough."
+        sort-only: "Neighbours after sorting are only a few of the possible pairs. Sorting plus two pointers from both ends works, but costs O(n log n)."
+        recursion: "Trying every pair works, but it is O(n²). A `Map` replaces the inner loop with a single lookup."
 
   - id: algo-window-002
     revision: 1
@@ -41,13 +43,15 @@ questions:
         leaves and add the one that enters, so each step is O(1) instead of re-summing k values. Runs of
         unknown length need a variable-size window, and pairs anywhere in the array are a hash-map or
         two-pointer problem.
+      feedback:
+        subarray-k: "A fixed window of 3 slides one day at a time: subtract the day leaving, add the day arriving."
+        tree: "A run of unknown length needs a window that grows and shrinks, not a fixed one."
+        sort: "Pairs anywhere in the array are a hash-map problem; a window only sees neighbouring elements."
 
   - id: algo-stack-003
     revision: 2
     type: true-false
-    prompt: >-
-      A queue (first in, first out) is the natural structure for checking whether brackets like "([])"
-      are correctly nested.
+    prompt: "A queue (first in, first out) is the natural structure for checking whether brackets such as `\"([])\"` are correctly nested."
     skills: [javascript.stacks]
     answer:
       value: false
@@ -55,12 +59,14 @@ questions:
         Nesting needs the most recently opened bracket to close first, which is last-in, first-out: a
         stack. A queue would compare a closer with the oldest opener, so "([])" would wrongly fail when
         ] is checked against (.
+      feedback:
+        "false": "Right. The most recent opener must close first, which is last in, first out: a stack."
+        "true": "A queue would compare each closer with the oldest opener. Nesting needs the newest one, so use a stack."
 
   - id: algo-big-o-004
     revision: 1
     type: multiple-choice
-    prompt: >-
-      Compared with a nested loop over the same array, a single-pass hash-map solution is usually...
+    prompt: "Compared with a nested loop over the same array, what does a single-pass hash-map solution usually give you?"
     skills: [javascript.algorithms_hash_maps, javascript.loops]
     options:
       - {id: slower, label: "Slower in Big-O, because each Map operation costs O(log n)"}
@@ -72,6 +78,10 @@ questions:
         The nested loop does an inner scan for every element, which is O(n²). A Map replaces that inner
         scan with an average O(1) lookup, so the total becomes O(n). The price is memory for the Map,
         and for very small inputs the simple loop can still be faster in practice.
+      feedback:
+        linear: "The inner scan becomes an O(1) lookup, so O(n²) drops to O(n). The cost is O(n) memory for the map."
+        slower: "A JavaScript `Map` is a hash table, with O(1) average operations, not O(log n)."
+        same: "Looking at each element once is O(n). The nested loop looks at each element n times: O(n²)."
 
   - id: algo-dp-005
     revision: 1
@@ -89,3 +99,7 @@ questions:
         The last move is either 1 step or 2 steps, so ways(n) = ways(n−1) + ways(n−2). Plain recursion
         recomputes ways(3) and ways(2) many times and grows exponentially. Storing each answer once
         (memoization or a bottom-up loop) makes it O(n), which is the core idea of dynamic programming.
+      feedback:
+        overlap: "The same smaller answers are needed again and again. Storing each once turns exponential work into O(n)."
+        random: "The opposite is true: reusing smaller answers is what makes the problem fast."
+        sort: "Taking the bigger step first counts one way, not all of them."

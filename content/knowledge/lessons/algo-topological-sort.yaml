@@ -1,0 +1,56 @@
+id: algo-topological-sort
+revision: 1
+status: published
+title: "Topological sort"
+summary: "Ordering tasks so every prerequisite comes first, and detecting when no order exists."
+objectives:
+  - "Build a dependency graph and order it with Kahn's algorithm."
+difficulty: advanced
+technologies: ["JavaScript", "Algorithms"]
+skills: [javascript.algorithms_topo_sort, javascript.graphs]
+prerequisites: [algo-bfs]
+
+sections:
+  - id: topo
+    title: "Topological sort"
+    blocks:
+      - kind: prose
+        text: |-
+          A topological order lists tasks so that each comes after everything it depends on: build steps, course prerequisites, package installs. One exists exactly when the dependency graph has no cycle. If A needs B and B needs A, neither can go first.
+
+          Kahn's algorithm counts each node's unmet prerequisites, its indegree. Nodes at 0 go into a queue. Each time one is placed, its dependents lose a prerequisite, and any that reach 0 join the queue. If the result has fewer nodes than the graph, the missing ones are stuck in a cycle. Getting edge direction right matters: for "`from` before `to`", `to` is the one that waits. In Alien Dictionary the edges come from the first differing letter of each pair of neighbouring words.
+      - kind: example
+        title: "Kahn's algorithm"
+        code:
+          language: javascript
+          source: |-
+            function order(n, edges) {
+              const next = Array.from({ length: n }, () => [])
+              const indegree = Array(n).fill(0)
+              for (const [from, to] of edges) { next[from].push(to); indegree[to]++ }
+              const ready = indegree.flatMap((d, node) => (d === 0 ? [node] : []))
+              const result = []
+              while (ready.length) {
+                const node = ready.shift()
+                result.push(node)
+                for (const to of next[node]) if (--indegree[to] === 0) ready.push(to)
+              }
+              return result.length === n ? result : []
+            }
+            console.log(order(3, [[2, 0], [0, 1]]), order(2, [[0, 1], [1, 0]]))
+        output: "[ 2, 0, 1 ] []"
+        walkthrough: >-
+          2 has no prerequisites, so it goes first and frees 0, which frees 1. In the second graph each node waits on the other, so nothing is placed and the result is empty.
+
+reinforcement:
+  - topo-002
+  - topo-intro-001
+  - topo-intro-002
+  - topo-intro-003
+  - topo-intro-004
+  - tbd-order-004
+  - tbd-alien-001
+
+related:
+  learn: [js-interview-topo-sort-001, js-interview-course-schedule-001, js-interview-course-schedule-ii-001, js-interview-alien-dictionary-001]
+  interview: [algorithms]

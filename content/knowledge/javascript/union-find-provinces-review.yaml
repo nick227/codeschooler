@@ -10,7 +10,7 @@ questions:
   - id: uf-prov-001
     revision: 1
     type: multiple-choice
-    prompt: "After unioning every direct connection, the number of provinces equals..."
+    prompt: "After unioning every direct connection between cities, how many provinces are there?"
     skills: [javascript.algorithms_union_find, javascript.graphs]
     options:
       - {id: edges, label: "The number of 1s in the whole matrix"}
@@ -23,12 +23,15 @@ questions:
         Counting the 1s fails because a triangle of three connected cities has three links but is one
         province. Equivalently, start with n and subtract 1 for each union that merges two different
         roots.
+      feedback:
+        roots: "Each province is one component, and Union-Find leaves one root per component."
+        edges: "Three cities linked in a triangle have three connections but form one province."
+        n2: "Subtracting connections overcounts merges when cities are already connected another way."
 
   - id: uf-prov-002
     revision: 1
     type: true-false
-    prompt: >-
-      You only need to examine pairs i < j when scanning isConnected because the matrix is symmetric.
+    prompt: "Because the `isConnected` matrix is symmetric, you only need to examine pairs with i < j."
     skills: [javascript.graphs]
     answer:
       value: true
@@ -36,11 +39,14 @@ questions:
         The matrix is symmetric, isConnected[i][j] === isConnected[j][i], and the diagonal only says
         each city is connected to itself. Scanning j > i visits each pair once and roughly halves the
         work.
+      feedback:
+        "true": "isConnected[i][j] equals isConnected[j][i], so each pair needs checking once."
+        "false": "This one is true. The matrix is symmetric, so the lower half repeats the upper half."
 
   - id: uf-prov-003
     revision: 1
     type: multiple-choice
-    prompt: "Returning n for every matrix is wrong because..."
+    prompt: "Why is returning n, the number of cities, wrong in general?"
     skills: [javascript.algorithms_union_find]
     options:
       - {id: zero, label: "Some cities may have no connections at all"}
@@ -51,11 +57,15 @@ questions:
       explanation: >-
         n is only correct when no two cities are connected. A direct or indirect link merges cities into
         one province, so [[1,1,0],[1,1,0],[0,0,1]] has two provinces, not three.
+      feedback:
+        merge: "Connected cities share a province, so there are usually fewer than n."
+        zero: "Isolated cities are each their own province. Connections are what reduce the count."
+        dfs: "The diagonal only says each city is connected to itself."
 
   - id: uf-prov-004
     revision: 1
     type: true-false
-    prompt: "A city whose find(i) equals i after all unions is a component representative."
+    prompt: "After all unions, a city whose `find(i)` equals i is the representative of its component."
     skills: [javascript.algorithms_union_find]
     answer:
       value: true
@@ -63,3 +73,6 @@ questions:
         A root is a node whose parent is itself. After every union, counting the i with find(i) === i
         counts the components. Call find rather than reading parent[i] directly, so the result does not
         depend on path compression.
+      feedback:
+        "true": "A root is its own parent, so counting such cities counts the components."
+        "false": "This one is true. Call find(i) rather than reading parent[i] directly."

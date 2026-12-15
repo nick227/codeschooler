@@ -11,7 +11,7 @@ questions:
   - id: topo-intro-001
     revision: 1
     type: multiple-choice
-    prompt: "In Kahn's algorithm, a node becomes ready when..."
+    prompt: "In Kahn's algorithm, when does a node become ready to place?"
     skills: [javascript.algorithms_topo_sort]
     options:
       - {id: zero, label: "Its remaining indegree drops to 0"}
@@ -23,6 +23,10 @@ questions:
         Indegree counts unmet prerequisites. Start with every node at indegree 0, and as each node is
         placed, decrement its neighbours, queueing any that reach 0. A node is never placed before
         something it depends on.
+      feedback:
+        zero: "Indegree counts unmet prerequisites. At 0, nothing it depends on is still waiting."
+        max: "Outgoing edges say what depends on a node, not whether it is ready."
+        last: "Waiting for neighbours is backwards: a node's dependents come after it."
 
   - id: topo-intro-002
     revision: 1
@@ -36,11 +40,14 @@ questions:
         In a cycle every node keeps an incoming edge from another node in the cycle, so none reaches
         indegree 0 and none is placed. A result with fewer than n nodes is therefore a reliable cycle
         check.
+      feedback:
+        "true": "Nodes on a cycle keep an incoming edge from each other, never reach indegree 0 and are never placed."
+        "false": "This one is true. A short result means some nodes never reached indegree 0, which only a cycle causes."
 
   - id: topo-intro-003
     revision: 1
     type: multiple-choice
-    prompt: "For edge [from, to] meaning from before to, you should..."
+    prompt: "An edge `[from, to]` means `from` must come before `to`. How do you record it?"
     skills: [javascript.graphs, javascript.algorithms_topo_sort]
     options:
       - {id: rev, label: "Add from as a neighbour of to, and increase indegree[from]"}
@@ -52,15 +59,21 @@ questions:
         to must wait for from, so the edge goes from → to, and to gains one unmet prerequisite.
         Reversing it produces orders that run backwards, and storing it in both directions makes every
         edge look like a cycle. Read carefully which way each problem's pairs point.
+      feedback:
+        edge: "`to` waits for `from`, so `from` lists `to` as a neighbour and `to` gains one unmet prerequisite."
+        rev: "That reverses the dependency and produces orders that run backwards."
+        both: "Storing the edge both ways makes every pair look like a cycle."
 
   - id: topo-intro-004
     revision: 1
     type: true-false
-    prompt: >-
-      Returning [0,1,...,n-1] without reading the edges always yields a valid topological order.
+    prompt: "Returning `[0, 1, ..., n - 1]` without reading the edges always gives a valid topological order."
     skills: [javascript.algorithms_topo_sort]
     answer:
       value: false
       explanation: >-
         For edges [[2, 0]], meaning 2 before 0, the identity order [0, 1, 2] puts 0 first and breaks the
         constraint. Any valid order has to be derived from the edges.
+      feedback:
+        "true": "For the edge [2, 0], the order [0, 1, 2] puts 0 before 2 and breaks it."
+        "false": "Right. The order has to come from the edges; [2, 0] already breaks [0, 1, 2]."

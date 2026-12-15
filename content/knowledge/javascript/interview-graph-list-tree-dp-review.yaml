@@ -11,7 +11,7 @@ questions:
   - id: glt-surr-001
     revision: 1
     type: multiple-choice
-    prompt: "Surrounded Regions flips interior 'O's only after..."
+    prompt: "In Surrounded Regions, what must happen before interior 'O' cells are flipped to 'X'?"
     skills: [javascript.algorithms_dfs]
     options:
       - {id: border, label: "Marking every 'O' region connected to the border as safe"}
@@ -23,13 +23,15 @@ questions:
         A region touching the border can never be fully surrounded. Start a search from every border 'O'
         to mark the safe cells, then flip every unmarked 'O' to 'X' and restore the safe ones. Searching
         inward from each 'O' instead is slower and harder to get right.
+      feedback:
+        border: "A region touching the edge can never be surrounded. Mark those first, then flip everything else."
+        all: "An 'O' next to an 'X' may still be connected to the border."
+        diag: "Counting neighbours does not tell you whether a region reaches the edge."
 
   - id: glt-copy-002
     revision: 1
     type: true-false
-    prompt: >-
-      Copying a list with random pointers needs a Map from original nodes to clones so random edges
-      can be rewritten to cloned targets.
+    prompt: "Copying a linked list whose nodes also have random pointers needs a `Map` from original nodes to their copies."
     skills: [javascript.linked_lists, javascript.maps]
     answer:
       value: true
@@ -37,24 +39,28 @@ questions:
         A random pointer can point forward to a node that has not been copied yet, or back to one that
         has. Mapping each original node to its clone lets you wire clone.random = map.get(node.random)
         once every node exists, so random edges never point back into the original list.
+      feedback:
+        "true": "A random pointer may point to a node not yet copied. The map lets you wire each copy to the right target."
+        "false": "This one is true. Without the map, copied random pointers would point back into the original list."
 
   - id: glt-sub-003
     revision: 2
     type: true-false
-    prompt: >-
-      isSubtree can return true at the first node of the main tree whose value equals subRoot's root
-      value.
+    prompt: "`isSubtree` can return true at the first node whose value equals the root value of `subRoot`."
     skills: [javascript.binary_trees, javascript.algorithms_dfs]
     answer:
       value: false
       explanation: >-
         Matching root values is only a candidate: the two trees can still differ below. Run a full
         sameTree comparison at each candidate node and continue the search if it fails.
+      feedback:
+        "true": "Equal root values only make a candidate. The trees below may still differ."
+        "false": "Right. Compare the whole tree at each candidate, and keep searching if it fails."
 
   - id: glt-path-004
     revision: 1
     type: multiple-choice
-    prompt: "In Binary Tree Maximum Path Sum, the value returned to a parent is..."
+    prompt: "In Binary Tree Maximum Path Sum, what should each node return to its parent?"
     skills: [javascript.binary_trees, javascript.algorithms_dfs]
     options:
       - {id: both, label: "The node's value plus both children's best gains"}
@@ -66,13 +72,15 @@ questions:
         A path passing up through a node can use only one of its children, or it would fork. So return
         node.val + max(0, left, right) to the parent. Separately, update a global best with node.val +
         left + right, the path that bends at this node and is never passed upward.
+      feedback:
+        one: "A path passing up through a node can use only one child, or it would fork."
+        both: "Using both children makes a path that bends here. Record it as a candidate, but do not pass it up."
+        leaf: "The parent needs a path it can extend, not the best path anywhere below."
 
   - id: glt-lcs-005
     revision: 1
     type: true-false
-    prompt: >-
-      LCS DP increases by one on equal characters and otherwise takes max of dropping a character from
-      either string.
+    prompt: "In the longest-common-subsequence table, equal characters add one to the diagonal value, and otherwise you take the larger of dropping a character from either string."
     skills: [javascript.algorithms_dp]
     answer:
       value: true
@@ -80,11 +88,14 @@ questions:
         If a[i] === b[j], the common subsequence extends: dp[i][j] = dp[i−1][j−1] + 1. If not, one of
         the two characters is not used: dp[i][j] = max(dp[i−1][j], dp[i][j−1]). The table is O(m × n),
         and keeping only the previous row reduces memory to O(n).
+      feedback:
+        "true": "Matching characters extend the diagonal; otherwise one character is left out."
+        "false": "This one is true. That is the standard recurrence for the longest common subsequence."
 
   - id: glt-mat-006
     revision: 1
     type: multiple-choice
-    prompt: "Search a 2D Matrix can binary search a flat index mid because..."
+    prompt: "Search a 2D Matrix binary-searches a single flat index. Why does that work?"
     skills: [javascript.algorithms_binary_search]
     options:
       - {id: order, label: "Read row by row, the whole matrix is one sorted list"}
@@ -97,3 +108,7 @@ questions:
         the matrix flattened in row order is sorted. Binary search index mid over 0..m·n − 1 and read
         matrix[Math.floor(mid / n)][mid % n]. Without that guarantee, use the staircase search from a
         corner.
+      feedback:
+        order: "Each row starts after the previous one ends, so the rows read in order form one sorted list. Convert `mid` to `[row][col]`."
+        rand: "Searching one row at a time is slower, and it is not why a single flat search works."
+        col: "Locating the row first is another valid approach, but the flat search works because the whole matrix is sorted end to end."

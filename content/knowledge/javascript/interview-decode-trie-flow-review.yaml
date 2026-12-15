@@ -11,7 +11,7 @@ questions:
   - id: dtf-decode-001
     revision: 1
     type: multiple-choice
-    prompt: "In Decode Ways, a two-digit group may be taken only when..."
+    prompt: "In Decode Ways, when can two digits be read together as one letter?"
     skills: [javascript.algorithms_dp]
     options:
       - {id: any, label: "Whenever the first of the two digits is 1 or 2"}
@@ -23,13 +23,15 @@ questions:
         Letters are 1 to 26, and a two-digit code cannot start with 0, so only 10–26 qualify. "27" is
         not a letter even though it starts with 2, and "06" is not one even though it is small. A single
         digit also counts only if it is not 0.
+      feedback:
+        range: "Letters are 1 to 26 and codes cannot start with 0, so only 10 to 26 qualify."
+        any: "\"27\" starts with 2 but is not a letter."
+        zero: "\"06\" is not a letter, because codes cannot start with 0."
 
   - id: dtf-zero-002
     revision: 1
     type: true-false
-    prompt: >-
-      Set Matrix Zeroes can mark doomed rows/cols in the first row and column, then zero the interior
-      before finally clearing the first row/col using saved flags.
+    prompt: "Set Matrix Zeroes can use the first row and first column as markers for which rows and columns to clear, with two flags for the first row and column themselves."
     skills: [javascript.arrays]
     answer:
       value: true
@@ -38,11 +40,14 @@ questions:
         flags remember whether the first row and column themselves need zeroing. Clear the interior from
         the markers, then the first row and column last, so that no marker is overwritten before it is
         read. That keeps extra memory at O(1).
+      feedback:
+        "true": "The first row and column become marker arrays, and the flags remember whether they themselves need clearing. Clear them last."
+        "false": "This one is true. Reusing the first row and column as markers avoids extra arrays; just clear them last so no marker is lost."
 
   - id: dtf-trie-003
     revision: 1
     type: multiple-choice
-    prompt: "Trie search differs from startsWith because search also requires..."
+    prompt: "How does a trie's `search` differ from `startsWith`?"
     skills: [javascript.maps, javascript.strings]
     options:
       - {id: root, label: "Every node on the path to have exactly one child"}
@@ -54,13 +59,15 @@ questions:
         After insert("apple"), the path a-p-p exists, so startsWith("app") is true, but search("app")
         must be false until "app" itself is inserted. An isEnd flag on the final node records where
         whole words end.
+      feedback:
+        end: "The path for \"app\" exists after inserting \"apple\". Only an end-of-word flag says \"app\" itself was inserted."
+        root: "Tries branch freely; nodes can have many children."
+        sort: "Word length has nothing to do with it."
 
   - id: dtf-serde-004
     revision: 1
     type: true-false
-    prompt: >-
-      Serializing a binary tree needs explicit null markers (or an equivalent scheme) so missing
-      children do not collapse structural positions.
+    prompt: "Serializing a binary tree needs null markers (or an equivalent scheme) so that missing children keep their positions."
     skills: [javascript.binary_trees, javascript.algorithms_bfs]
     answer:
       value: true
@@ -68,11 +75,14 @@ questions:
         The trees 1 → left 2 and 1 → right 2 both produce the values [1, 2]. Writing nulls for missing
         children, as in [1, 2, null] and [1, null, 2], keeps the shape so deserialization can rebuild
         the exact tree.
+      feedback:
+        "true": "[1, 2] could be 2 on the left or the right. Nulls keep the shape."
+        "false": "This one is true. Without null markers, different trees serialize to the same values."
 
   - id: dtf-ocean-005
     revision: 1
     type: multiple-choice
-    prompt: "Pacific Atlantic Water Flow is usually solved by..."
+    prompt: "How is Pacific Atlantic Water Flow usually solved?"
     skills: [javascript.algorithms_dfs, javascript.graphs]
     options:
       - {id: sort, label: "Running a search from every cell to see which oceans it can reach"}
@@ -84,13 +94,15 @@ questions:
         Searching from every cell repeats work and can take O((rows × cols)²). Reversing the direction,
         so that water climbs to cells of equal or greater height, means two searches from the borders
         cover the whole grid. A cell reaches both oceans exactly when it is in both reachable sets.
+      feedback:
+        reverse: "Two searches climbing up from each ocean's border cover the grid. Cells in both sets reach both oceans."
+        sort: "Searching from every cell repeats work and can take O((rows × cols)²)."
+        dijk: "Water only needs to be able to flow; no distances are being minimised."
 
   - id: dtf-rooms-006
     revision: 1
     type: true-false
-    prompt: >-
-      Meeting Rooms II can count rooms by sorting starts and ends, opening a room when a start is
-      earlier than the next free end.
+    prompt: "Meeting Rooms II can count rooms by sorting start times and end times separately, opening a room whenever a start comes before the earliest unused end."
     skills: [javascript.algorithms_intervals]
     answer:
       value: true
@@ -98,3 +110,6 @@ questions:
         Sort start times and end times separately. Walk through the starts: if a start comes before the
         earliest end not yet used, a new room is needed; otherwise a meeting has ended, so reuse its
         room and move the end pointer. The answer is the most rooms in use at once.
+      feedback:
+        "true": "Each start before the earliest unused end needs a new room; otherwise a room has freed up."
+        "false": "This one is true. The most rooms in use at once is the answer."

@@ -1,0 +1,50 @@
+id: algo-graph-dfs
+revision: 1
+status: published
+title: "Depth-first search on graphs and grids"
+summary: "Flood fills, searching from the edges inward, and copying graphs with a map."
+objectives:
+  - "Use DFS to mark regions and to copy graphs that contain cycles."
+difficulty: advanced
+technologies: ["JavaScript", "Algorithms"]
+skills: [javascript.algorithms_dfs, javascript.graphs]
+prerequisites: [js-grid-graphs]
+
+sections:
+  - id: dfs
+    title: "Depth-first search on graphs and grids"
+    blocks:
+      - kind: prose
+        text: |-
+          Depth-first search follows one path as far as it goes before backing up, usually through recursion. On a grid it is a flood fill: start at a cell and visit every connected cell of the same kind. Choosing where to start often matters more than the search itself. In Surrounded Regions, an 'O' region survives only if it touches the border, so fill from every border 'O' first and flip everything left unmarked. In Pacific Atlantic Water Flow, searching uphill from each ocean's coast takes two searches instead of one from every cell.
+
+          Copying a graph needs a `Map` from each original node to its copy. Store the copy the moment you create it, before visiting its neighbours: when a cycle leads back to that node, the map returns the existing copy instead of recursing forever.
+      - kind: example
+        title: "Cloning a graph with cycles"
+        code:
+          language: javascript
+          source: |-
+            function cloneGraph(node, copies = new Map()) {
+              if (copies.has(node)) return copies.get(node)
+              const copy = { val: node.val, neighbors: [] }
+              copies.set(node, copy)
+              for (const next of node.neighbors) copy.neighbors.push(cloneGraph(next, copies))
+              return copy
+            }
+            const a = { val: 1, neighbors: [] }
+            const b = { val: 2, neighbors: [a] }
+            a.neighbors.push(b)
+            const c = cloneGraph(a)
+            console.log(c.neighbors[0].neighbors[0] === c, c === a)
+        output: "true false"
+        walkthrough: >-
+          The cycle a → b → a is reproduced among the copies, and no copy is the original.
+
+reinforcement:
+  - glt-surr-001
+  - dtf-ocean-005
+  - hard-clone-004
+
+related:
+  learn: [js-interview-num-islands-001, js-interview-surrounded-regions-001, js-interview-pacific-atlantic-001, js-interview-clone-graph-001]
+  interview: [algorithms]

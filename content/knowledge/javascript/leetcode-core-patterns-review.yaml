@@ -11,8 +11,7 @@ questions:
   - id: lc-kadane-001
     revision: 1
     type: multiple-choice
-    prompt: >-
-      In Kadane's maximum subarray algorithm, the "current" sum at index i represents...
+    prompt: "In Kadane's maximum-subarray algorithm, what does the running `current` sum at index i represent?"
     skills: [javascript.algorithms_dp]
     options:
       - {id: all, label: "The sum of every element from index 0 to i"}
@@ -24,13 +23,15 @@ questions:
         current = max(nums[i], current + nums[i]) asks whether the best subarray ending here extends the
         previous one or starts fresh. A separate best variable records the maximum of current over all
         i, which is the answer. Mixing the two up is the most common Kadane bug.
+      feedback:
+        end: "current is the best sum ending exactly here: extend the previous run or start fresh."
+        all: "That is a prefix sum. Kadane drops a negative run instead of carrying it."
+        sort: "That is the separate best variable, the maximum of current over all positions."
 
   - id: lc-water-002
     revision: 1
     type: true-false
-    prompt: >-
-      When solving Container With Most Water, you should advance the pointer at the taller line
-      because width is shrinking anyway.
+    prompt: "In Container With Most Water, you should move the pointer at the taller line, since the width shrinks either way."
     skills: [javascript.algorithms_two_pointers]
     answer:
       value: false
@@ -38,11 +39,14 @@ questions:
         The area is limited by the shorter line, and moving the taller line inward can only shrink the
         width without raising that limit. Only moving the shorter line can find a taller limit. That
         reasoning is why the greedy two-pointer scan never skips the best container.
+      feedback:
+        "false": "Right. The shorter line limits the area. Moving the taller one only shrinks the width without raising that limit."
+        "true": "The area is capped by the shorter line, so moving the taller one can never help. Move the shorter one."
 
   - id: lc-merge-003
     revision: 1
     type: multiple-choice
-    prompt: "A dummy/sentinel node when merging two sorted lists mainly helps you..."
+    prompt: "When merging two sorted linked lists, what does a dummy (sentinel) head node save you?"
     skills: [javascript.linked_lists]
     options:
       - {id: sort, label: "Keep the merged list sorted without comparisons"}
@@ -54,11 +58,15 @@ questions:
         Without a dummy node, the first appended node needs special code to become the head. With one,
         every node is appended to tail.next, then tail moves forward, and the real head is dummy.next.
         The same trick simplifies removals and partitioning.
+      feedback:
+        head: "Every node is appended the same way, and the real head is dummy.next."
+        sort: "You still compare the two lists' nodes. The dummy only removes the special case for the first node."
+        cycle: "Cycle detection uses slow and fast pointers, not a dummy."
 
   - id: lc-product-004
     revision: 1
     type: multiple-choice
-    prompt: "Product of Array Except Self can avoid division by..."
+    prompt: "How can Product of Array Except Self avoid division?"
     skills: [javascript.algorithms_prefix_sums]
     options:
       - {id: nest, label: "Dividing the total product by nums[i]"}
@@ -70,13 +78,15 @@ questions:
         Dividing the total breaks when the array contains a zero, and the problem forbids division
         anyway. A left-to-right pass stores prefix products, and a right-to-left pass multiplies in
         suffix products. That is O(n) time, and O(1) extra space if the output array holds the prefixes.
+      feedback:
+        pref: "Each answer is the product of everything to the left times everything to the right, built in two passes."
+        nest: "Division breaks as soon as the array contains a zero, and the problem forbids it anyway."
+        hash: "A nested loop works but costs O(n²). Prefix and suffix products do it in O(n)."
 
   - id: lc-anagram-005
     revision: 1
     type: true-false
-    prompt: >-
-      Grouping anagrams with a Map works because sorting each word yields the same key for strings
-      that share a character multiset.
+    prompt: "Grouping anagrams in a `Map` works because sorting each word's letters gives the same key to words made of the same letters."
     skills: [javascript.algorithms_hash_maps, javascript.algorithms_sorting_strategy]
     answer:
       value: true
@@ -84,13 +94,14 @@ questions:
         "eat", "tea" and "ate" all sort to "aet", so the sorted word works as a Map key and grouping
         becomes one pass. A letter-count key such as "1#0#0#…#1" avoids the O(k log k) sort for long
         words.
+      feedback:
+        "true": "\"eat\", \"tea\" and \"ate\" all sort to \"aet\", so that string works as the group's key."
+        "false": "This one is true. Words made of the same letters sort to the same string, which makes a reliable `Map` key."
 
   - id: lc-threesum-006
     revision: 1
     type: multiple-choice
-    prompt: >-
-      After sorting for 3Sum, fixing index i and searching with two pointers mainly reduces complexity
-      from O(N^3) to...
+    prompt: "For 3Sum, you sort, fix each index `i` and search the rest with two pointers. What does that reduce O(n³) to?"
     skills: [javascript.algorithms_two_pointers, javascript.algorithms_sorting_strategy]
     options:
       - {id: n, label: "O(n), using a single pass with a Set"}
@@ -102,13 +113,15 @@ questions:
         For each of the n choices of i, the two pointers sweep the rest of the array once, which is
         O(n²) in total. The initial O(n log n) sort is smaller than that. Skipping equal neighbours for
         i and for the pointers removes duplicate triplets without a Set.
+      feedback:
+        n2: "Each of the n fixed values gets one O(n) two-pointer sweep: O(n²). The sort is O(n log n), smaller than that."
+        n: "There are n choices for `i`, each followed by a linear sweep. That is O(n²), not O(n)."
+        n3: "The sort is O(n log n), but the n two-pointer sweeps cost O(n²), which dominates."
 
   - id: lc-rotated-007
     revision: 1
     type: true-false
-    prompt: >-
-      In a rotated sorted array, at least one side of the midpoint is always sorted, which is what
-      lets modified binary search discard half the range.
+    prompt: "In a rotated sorted array, at least one side of the midpoint is always sorted, which is what lets a modified binary search discard half the range."
     skills: [javascript.algorithms_binary_search]
     answer:
       value: true
@@ -116,11 +129,14 @@ questions:
         Compare nums[lo] with nums[mid]: if nums[lo] ≤ nums[mid], the left half is sorted. Check whether
         the target falls within that sorted half's range; if so search there, otherwise search the other
         half. Each step halves the range, so the search is O(log n).
+      feedback:
+        "true": "Compare `nums[lo]` with `nums[mid]` to find the sorted half, then check whether the target falls inside it."
+        "false": "This one is true. One half is always in order, and that half tells you whether the target can be there."
 
   - id: lc-consec-008
     revision: 1
     type: multiple-choice
-    prompt: "Longest Consecutive Sequence reaches expected O(N) time by..."
+    prompt: "How does Longest Consecutive Sequence reach O(n) expected time with a `Set`?"
     skills: [javascript.sets, javascript.algorithms_hash_maps]
     options:
       - {id: start, label: "Counting a streak only from numbers whose n − 1 is not in the Set"}
@@ -132,3 +148,7 @@ questions:
         Counting up from every number re-walks the same streaks and can be O(n²). Starting only where n
         − 1 is missing means each streak is walked once from its first number, so the total work is
         O(n). Sorting also works, but costs O(n log n).
+      feedback:
+        start: "A number starts a streak only if the one before it is missing. Counting from starts only walks each streak once."
+        sort: "Sorting works, but it costs O(n log n). The `Set` approach is O(n)."
+        nest: "Counting up from every number re-walks the same streaks, which can be O(n²)."

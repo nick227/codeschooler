@@ -11,8 +11,7 @@ questions:
   - id: gwb-prod-001
     revision: 1
     type: multiple-choice
-    prompt: >-
-      Maximum Product Subarray tracks a running minimum as well as a maximum because...
+    prompt: "Why does Maximum Product Subarray track a running minimum as well as a running maximum?"
     skills: [javascript.algorithms_dp]
     options:
       - {id: sort, label: "To skip zeros, which reset the running product"}
@@ -24,13 +23,15 @@ questions:
         In [2, −3, −4], the product −6 is the worst so far until −4 turns it into 24. At each step the
         new maximum and minimum come from {n, n × prevMax, n × prevMin}. Keeping only the maximum misses
         that sign flip.
+      feedback:
+        neg: "In [2, −3, −4], the worst product −6 becomes the best, 24, when multiplied by −4."
+        sort: "Zeros do reset the product, but that is not why the minimum is kept. Negative numbers are."
+        zero: "The minimum matters even when only some numbers are negative, because two negatives make a positive."
 
   - id: gwb-jump-002
     revision: 1
     type: true-false
-    prompt: >-
-      Jump Game II can count minimum jumps by treating each coverage window as a BFS layer and
-      advancing when the scan reaches the end of the current window.
+    prompt: "Jump Game II can count the fewest jumps by treating the indexes reachable with each jump count as one BFS layer."
     skills: [javascript.algorithms_greedy]
     answer:
       value: true
@@ -38,11 +39,14 @@ questions:
         Treat the indexes reachable with j jumps as one BFS layer. While scanning the current layer,
         track the farthest index the next jump could reach; when the scan hits the layer's end, count a
         jump and move the boundary to that farthest index. That is O(n) without an explicit queue.
+      feedback:
+        "true": "Each layer holds the indexes reachable with one more jump. Crossing a layer's end costs one jump."
+        "false": "This one is true. Treating each reachable range as a BFS layer counts jumps in one O(n) pass."
 
   - id: gwb-gas-003
     revision: 1
     type: multiple-choice
-    prompt: "In the gas-station greedy, when the running tank goes negative at index i..."
+    prompt: "In the Gas Station greedy scan, what does it mean when the running tank goes negative at station i?"
     skills: [javascript.algorithms_greedy]
     options:
       - {id: end, label: "No full circuit is possible, so return −1"}
@@ -54,11 +58,15 @@ questions:
         Every station between the start and i was reached with a non-negative tank, so starting at any
         of them would only have less fuel and would also run dry by i. Skip them all and try i + 1. A
         separate check that total gas ≥ total cost decides whether any start exists at all.
+      feedback:
+        reset: "Every station from the start to i arrived with fuel to spare and still failed by i, so none of them can be the start."
+        end: "Running dry here rules out these starts only. Whether any start works depends on total gas versus total cost."
+        swap: "The station before i was reached with fuel and still failed. Skip to i + 1."
 
   - id: gwb-win-004
     revision: 1
     type: true-false
-    prompt: "Character replacement windows stay valid while windowLength - maxFrequency <= k."
+    prompt: "In Longest Repeating Character Replacement, a window is valid while `windowLength - maxFrequency <= k`."
     skills: [javascript.algorithms_sliding_window]
     answer:
       value: true
@@ -66,11 +74,14 @@ questions:
         In the window, the most frequent letter stays and every other character must be replaced. That
         count is windowLength − maxFrequency, so the window is valid while it is ≤ k. Grow on the right
         and shrink on the left when it goes over k.
+      feedback:
+        "true": "Keep the most frequent letter; everything else must be replaced. That count is `windowLength - maxFrequency`."
+        "false": "This one is true. The characters that need replacing are all except the most frequent one, and there can be at most k."
 
   - id: gwb-orange-005
     revision: 1
     type: multiple-choice
-    prompt: "Rotting Oranges uses multi-source BFS so that..."
+    prompt: "Why does Rotting Oranges start BFS from every rotten orange at once?"
     skills: [javascript.algorithms_bfs]
     options:
       - {id: sync, label: "So every initially rotten orange spreads at the same time, one minute per BFS layer"}
@@ -83,6 +94,10 @@ questions:
         is one minute. Starting from one rotten orange at a time would overcount minutes, because its
         neighbours might rot sooner from another source. If any fresh orange remains at the end, return
         −1.
+      feedback:
+        sync: "All rotten oranges spread at once. Starting them together makes each BFS layer exactly one minute."
+        one: "The search must reach every fresh orange to count minutes, not stop at the first."
+        dfs: "Rot spreads in every direction at once, not in reading order."
 
   - id: gwb-tree-006
     revision: 2
@@ -98,3 +113,6 @@ questions:
         child 2, and root 1 with only a right child 2, give the same pair of traversals. Inorder
         supplies the left/right split, which is why preorder plus inorder is the standard pair to
         rebuild a tree.
+      feedback:
+        "true": "A single child could be on either side and both traversals look the same. Inorder is needed to tell them apart."
+        "false": "Right. Root 1 with a lone child 2 gives the same preorder and postorder whichever side 2 is on."

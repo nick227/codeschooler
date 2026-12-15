@@ -1,0 +1,53 @@
+id: algo-intervals
+revision: 1
+status: published
+title: "Intervals"
+summary: "Sorting ranges by start or end, and the endpoint rule that changes the answer."
+objectives:
+  - "Detect, merge and schedule overlapping intervals."
+difficulty: intermediate
+technologies: ["JavaScript", "Algorithms"]
+skills: [javascript.algorithms_intervals, javascript.arrays, javascript.algorithms_greedy]
+prerequisites: [js-array-indexes]
+
+sections:
+  - id: intervals
+    title: "Intervals"
+    blocks:
+      - kind: prose
+        text: |-
+          Interval problems almost always start by sorting. Once meetings are sorted by start, any conflict involves neighbours: if a meeting does not overlap the one just before it, it cannot overlap anything earlier. Without sorting, overlapping meetings can sit far apart in the input. Read the endpoint rule carefully. Meeting Rooms treats [1, 5] and [5, 10] as compatible (`next.start < prev.end` means conflict), while Merge Intervals merges them (`next.start <= current.end`).
+
+          Other questions sort differently. To remove the fewest intervals so the rest do not overlap, sort by end time and keep the interval that finishes first, which leaves the most room for the rest. To count meeting rooms, sort the start and end times separately and walk both: a start before the earliest unused end needs another room.
+      - kind: example
+        title: "Merge overlapping intervals"
+        code:
+          language: javascript
+          source: |-
+            function merge(intervals) {
+              const sorted = [...intervals].sort((a, b) => a[0] - b[0])
+              const merged = []
+              for (const [start, end] of sorted) {
+                const last = merged.at(-1)
+                if (last && start <= last[1]) last[1] = Math.max(last[1], end)
+                else merged.push([start, end])
+              }
+              return merged
+            }
+            console.log(merge([[8, 10], [1, 4], [4, 5], [2, 3]]))
+        output: "[ [ 1, 5 ], [ 8, 10 ] ]"
+        walkthrough: >-
+          After sorting, [1, 4] absorbs [2, 3] and the touching [4, 5]. [8, 10] starts after 5, so it begins a new interval.
+
+reinforcement:
+  - int-intro-001
+  - int-intro-002
+  - int-intro-003
+  - int-intro-004
+  - hard-merge-002
+  - cis-ov-002
+  - dtf-rooms-006
+
+related:
+  learn: [js-interview-can-attend-meetings-001, js-interview-merge-intervals-001, js-interview-insert-interval-001, js-interview-non-overlapping-intervals-001, js-interview-meeting-rooms-ii-001]
+  interview: [algorithms]

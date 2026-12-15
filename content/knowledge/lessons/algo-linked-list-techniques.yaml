@@ -1,0 +1,53 @@
+id: algo-linked-list-techniques
+revision: 1
+status: published
+title: "Linked list techniques"
+summary: "Dummy heads, reversing in place, and mapping originals to copies."
+objectives:
+  - "Use dummy nodes, in-place reversal and node maps to solve list problems cleanly."
+difficulty: advanced
+technologies: ["JavaScript", "Algorithms"]
+skills: [javascript.linked_lists, javascript.algorithms_two_pointers, javascript.maps]
+prerequisites: [js-linked-lists]
+
+sections:
+  - id: techniques
+    title: "Linked list techniques"
+    blocks:
+      - kind: prose
+        text: |-
+          A dummy node placed before the head removes the special case for the first node. When merging two sorted lists, append every node to `tail.next` and return `dummy.next`; the code never has to ask whether the result is still empty.
+
+          Reversing pointers in place saves memory. To check a palindrome with O(1) extra space, find the middle with slow and fast pointers, reverse the second half, then walk both halves together. Copying into an array, or recursing to the end, would use O(n). Copying a list whose nodes also have random pointers needs a `Map` from each original node to its copy, so each copy's random pointer can be wired to the right copy rather than back into the original list.
+      - kind: example
+        title: "Merge two sorted lists with a dummy head"
+        code:
+          language: javascript
+          source: |-
+            function merge(a, b) {
+              const dummy = { next: null }
+              let tail = dummy
+              while (a && b) {
+                if (a.val <= b.val) { tail.next = a; a = a.next }
+                else { tail.next = b; b = b.next }
+                tail = tail.next
+              }
+              tail.next = a ?? b
+              return dummy.next
+            }
+            const list = (...vals) => vals.reduceRight((next, val) => ({ val, next }), null)
+            let node = merge(list(1, 4), list(2, 3, 5)), out = []
+            while (node) { out.push(node.val); node = node.next }
+            console.log(out.join(" "))
+        output: "1 2 3 4 5"
+        walkthrough: >-
+          The dummy node lets the first comparison append to `tail.next` like every other step. The leftover 5 is attached in one assignment.
+
+reinforcement:
+  - lc-merge-003
+  - cis-pal-005
+  - glt-copy-002
+
+related:
+  learn: [js-interview-merge-two-lists-001, js-interview-palindrome-list-001, js-interview-copy-random-list-001, js-interview-reverse-linked-list-001]
+  interview: [algorithms]

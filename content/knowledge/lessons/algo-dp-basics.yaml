@@ -1,0 +1,50 @@
+id: algo-dp-basics
+revision: 1
+status: published
+title: "Dynamic programming: the idea"
+summary: "Solving each smaller problem once and building the answer from those results."
+objectives:
+  - "Write a recurrence, then compute it bottom-up with rolling variables."
+difficulty: intermediate
+technologies: ["JavaScript", "Algorithms"]
+skills: [javascript.algorithms_dp]
+prerequisites: [perf-memoization]
+
+sections:
+  - id: dp
+    title: "Dynamic programming: the idea"
+    blocks:
+      - kind: prose
+        text: |-
+          Dynamic programming applies when a problem breaks into smaller versions of itself that overlap. Climbing n stairs one or two steps at a time: the last move was either one step or two, so `ways(n) = ways(n - 1) + ways(n - 2)`. Plain recursion recomputes the same smaller answers exponentially many times. Computing each once, from the bottom up, takes O(n), and only the last two values need to be kept.
+
+          The recurrence is the real work, and it encodes the problem's rule. House Robber forbids robbing neighbours, so at each house choose the larger of skipping it, `best(i - 1)`, or robbing it, `best(i - 2) + nums[i]`. It keeps two rolling values like Climbing Stairs, but takes a maximum instead of a sum, because it optimises rather than counts. On a circle, the first and last houses are neighbours: run the line version once without the first house and once without the last.
+      - kind: example
+        title: "House Robber with two rolling values"
+        code:
+          language: javascript
+          source: |-
+            function rob(nums) {
+              let prevPrev = 0
+              let prev = 0
+              for (const money of nums) {
+                const best = Math.max(prev, prevPrev + money)
+                prevPrev = prev
+                prev = best
+              }
+              return prev
+            }
+            console.log(rob([2, 7, 9, 3, 1]))
+        output: "12"
+        walkthrough: >-
+          Robbing houses worth 2, 9 and 1 gives 12, the best total with no two neighbours.
+
+reinforcement:
+  - algo-dp-005
+  - dp-rob-001
+  - hard-rob-003
+  - cis-rob2-001
+
+related:
+  learn: [js-interview-climb-stairs-001, js-interview-min-cost-climbing-001, js-interview-house-robber-001, js-interview-house-robber-ii-001]
+  interview: [algorithms]

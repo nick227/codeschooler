@@ -1,0 +1,52 @@
+id: algo-dp-state
+revision: 1
+status: published
+title: "Choosing what a DP entry means"
+summary: "Defining dp[i] precisely: ending here, up to here, or exactly this amount."
+objectives:
+  - "Pick a DP state that makes the transition simple and the answer clear."
+difficulty: advanced
+technologies: ["JavaScript", "Algorithms"]
+skills: [javascript.algorithms_dp]
+prerequisites: [algo-dp-basics]
+
+sections:
+  - id: state
+    title: "Choosing what a DP entry means"
+    blocks:
+      - kind: prose
+        text: |-
+          Most dynamic programming bugs come from a vague state. Write down exactly what `dp[i]` means before coding. "The best subarray ending exactly at i" makes Kadane's algorithm one line, `current = max(nums[i], current + nums[i])`, with the overall answer tracked separately. Maximum Product Subarray also keeps the smallest product ending at i, because a negative number turns the smallest into the largest. The longest increasing subsequence uses the same "ends at i" state, so its answer is `max(dp)`, not `dp[n - 1]`.
+
+          Other problems index by amount or length. In Coin Change, `dp[a]` is the fewest coins making exactly `a`: one more than the best `dp[a - coin]`. In Word Break, `dp[i]` says whether the first i characters split into words, and it is true when some earlier splittable prefix is followed by a dictionary word. Decode Ways counts the ways to decode the first i digits, using two digits only when they form 10 to 26.
+      - kind: example
+        title: "Fewest coins"
+        code:
+          language: javascript
+          source: |-
+            function coinChange(coins, amount) {
+              const dp = Array(amount + 1).fill(Infinity)
+              dp[0] = 0
+              for (let a = 1; a <= amount; a++) {
+                for (const coin of coins) {
+                  if (coin <= a) dp[a] = Math.min(dp[a], dp[a - coin] + 1)
+                }
+              }
+              return dp[amount] === Infinity ? -1 : dp[amount]
+            }
+            console.log(coinChange([1, 3, 4], 6))
+        output: "2"
+        walkthrough: >-
+          3 + 3 uses two coins. Greedily taking the 4 first would need three: 4 + 1 + 1.
+
+reinforcement:
+  - lc-kadane-001
+  - gwb-prod-001
+  - tpl-lis-003
+  - dp-coin-001
+  - dp-word-002
+  - dtf-decode-001
+
+related:
+  learn: [js-interview-max-subarray-001, js-interview-max-product-subarray-001, js-interview-lis-001, js-interview-coin-change-001, js-interview-word-break-001, js-interview-decode-ways-001]
+  interview: [algorithms]

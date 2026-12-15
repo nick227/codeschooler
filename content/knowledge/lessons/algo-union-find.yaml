@@ -1,0 +1,49 @@
+id: algo-union-find
+revision: 1
+status: published
+title: "Union-Find"
+summary: "Tracking which items are connected, with near-constant-time merges and checks."
+objectives:
+  - "Implement find and union, and use them to test connectivity."
+difficulty: advanced
+technologies: ["JavaScript", "Algorithms"]
+skills: [javascript.algorithms_union_find, javascript.graphs]
+prerequisites: [js-array-indexes]
+
+sections:
+  - id: uf
+    title: "Union-Find"
+    blocks:
+      - kind: prose
+        text: |-
+          Union-Find, also called a disjoint-set union, tracks groups of connected items. Each item points to a parent, and following parents leads to a root that represents the whole group. `find(x)` returns that root; two items are connected exactly when their roots match. `union(a, b)` links one root to the other, merging both groups at once. Linking `a` to `b` directly would be wrong, because `a` could leave the rest of its group behind.
+
+          Two refinements make both operations nearly O(1): path compression points every visited node straight at the root, and union by size hangs the smaller tree under the larger. After unioning every edge of a graph, one `find` comparison answers whether two nodes are connected, however many edges apart they are.
+      - kind: example
+        title: "Find with path compression"
+        code:
+          language: javascript
+          source: |-
+            const parent = [0, 1, 2, 3, 4]
+            const find = (x) => (parent[x] === x ? x : (parent[x] = find(parent[x])))
+            const union = (a, b) => { parent[find(a)] = find(b) }
+
+            union(0, 1)
+            union(1, 2)
+            union(3, 4)
+            console.log(find(0) === find(2), find(0) === find(3))
+        output: "true false"
+        walkthrough: >-
+          0 and 2 were never joined directly, but they share a root through 1. A real implementation
+          would also union by size.
+
+reinforcement:
+  - uf-intro-001
+  - uf-intro-003
+  - uf-intro-002
+  - uf-intro-004
+  - uf-prov-004
+
+related:
+  learn: [js-interview-path-exists-001, js-interview-connected-components-001]
+  interview: [algorithms]

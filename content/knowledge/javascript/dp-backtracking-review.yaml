@@ -9,7 +9,7 @@ questions:
   - id: dp-rob-001
     revision: 1
     type: multiple-choice
-    prompt: "House Robber's core recurrence chooses between..."
+    prompt: "In House Robber you cannot rob two neighbouring houses. Which recurrence gives the most money from the first i houses?"
     skills: [javascript.algorithms_dp]
     options:
       - {id: all, label: "best(i) = best(i − 1) + nums[i], adding every house in order"}
@@ -21,6 +21,10 @@ questions:
         At each house you either skip it, keeping best(i − 1), or rob it, which forbids its neighbour
         and gives best(i − 2) + nums[i]. Taking the larger option at every index gives the optimum in
         O(n) time, and only the last two values need to be kept.
+      feedback:
+        skip: "Either skip house i and keep best(i − 1), or rob it and add it to best(i − 2). Take the larger."
+        all: "Robbing every house breaks the rule against neighbours."
+        sort: "The single richest house ignores that several non-adjacent houses can add up to more."
 
   - id: dp-paths-002
     revision: 2
@@ -35,11 +39,14 @@ questions:
         Every path into a cell comes either from above or from the left, and those two groups do not
         overlap, so their counts are added, not multiplied. With the first row and column set to 1,
         dp[r][c] = dp[r−1][c] + dp[r][c−1].
+      feedback:
+        "true": "Paths from above and paths from the left are separate groups, so their counts add rather than multiply."
+        "false": "Right. Each path arrives either from above or from the left, so the counts are added."
 
   - id: bt-combo-003
     revision: 1
     type: multiple-choice
-    prompt: "Combination Sum avoids duplicate permutations by..."
+    prompt: "How does Combination Sum avoid producing both [2, 3] and [3, 2]?"
     skills: [javascript.algorithms_backtracking]
     options:
       - {id: random, label: "Removing duplicate combinations from the results at the end"}
@@ -52,11 +59,15 @@ questions:
         a start index means a path can only extend with candidates at or after its last choice, so each
         combination is generated in exactly one order. Deduplicating afterwards also works, but wastes
         the time spent building the duplicates.
+      feedback:
+        start: "Each call may only choose candidates at or after the last one chosen, so every combination is built in one order only."
+        random: "Deduplicating at the end works, but the search wastes time building every reordering first."
+        heap: "Sorting each result still lets the search build both orders. The start index stops the duplicate from being built at all."
 
   - id: bt-parens-004
     revision: 1
     type: multiple-choice
-    prompt: "When generating parentheses, you may add a closing \")\" only when..."
+    prompt: "When generating balanced parentheses, when may you add a closing `)`?"
     skills: [javascript.algorithms_backtracking]
     options:
       - {id: closes, label: "The number of ) placed so far is less than the number of ( placed so far"}
@@ -68,3 +79,7 @@ questions:
         A prefix is invalid as soon as it has more closing than opening brackets, as in "())". So add
         ")" only while closes < opens, and add "(" only while opens < n. Every string built under these
         two rules is valid.
+      feedback:
+        closes: "A `)` is safe only when an unmatched `(` is waiting to be closed."
+        always: "That is the rule for adding `(`. A `)` needs an unmatched `(` before it."
+        n2: "At length 2n the string is finished; nothing more is added."

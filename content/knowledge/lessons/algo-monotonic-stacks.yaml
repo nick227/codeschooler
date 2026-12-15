@@ -1,0 +1,50 @@
+id: algo-monotonic-stacks
+revision: 1
+status: published
+title: "Monotonic stacks and deques"
+summary: "Keeping values in sorted order on a stack to answer 'next greater' and window-maximum questions."
+objectives:
+  - "Use a monotonic stack or deque to answer neighbour questions in one pass."
+difficulty: advanced
+technologies: ["JavaScript", "Algorithms"]
+skills: [javascript.algorithms_monotonic_stack, javascript.algorithms_deque_window]
+prerequisites: [js-stacks, algo-sliding-window]
+
+sections:
+  - id: monotonic
+    title: "Monotonic stacks and deques"
+    blocks:
+      - kind: prose
+        text: |-
+          A monotonic stack keeps its values in one order, here decreasing from bottom to top. To find the next warmer day for each day, push each index; when a warmer temperature arrives, it is the answer for every cooler day it pops. Each index is pushed and popped once, so the pass is O(n) instead of a scan ahead from every day.
+
+          A deque, which removes from both ends, applies the same idea to a sliding window's maximum. Keep indexes whose values decrease from front to back. A new value pops smaller values from the back, since they can never be the maximum again; an index that has slid out of the window is dropped from the front. The front is always the current maximum.
+      - kind: example
+        title: "Days until a warmer temperature"
+        code:
+          language: javascript
+          source: |-
+            function dailyTemperatures(temps) {
+              const answer = Array(temps.length).fill(0)
+              const waiting = []
+              temps.forEach((t, i) => {
+                while (waiting.length && temps[waiting.at(-1)] < t) {
+                  const day = waiting.pop()
+                  answer[day] = i - day
+                }
+                waiting.push(i)
+              })
+              return answer
+            }
+            console.log(dailyTemperatures([73, 74, 75, 71, 69, 72, 76]).join(" "))
+        output: "1 1 4 2 1 1 0"
+        walkthrough: >-
+          Day 2 (75°) waits on the stack while the cooler days 3, 4 and 5 resolve. Day 6 (76°) is the first warmer day, 4 days later.
+
+reinforcement:
+  - mono-stack-001
+  - deque-max-002
+
+related:
+  learn: [js-interview-daily-temperatures-001, js-interview-next-greater-001, js-interview-sliding-window-max-001]
+  interview: [algorithms]

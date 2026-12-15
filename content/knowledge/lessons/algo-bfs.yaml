@@ -1,0 +1,54 @@
+id: algo-bfs
+revision: 1
+status: published
+title: "Breadth-first search"
+summary: "Exploring level by level with a queue, from one starting point or many."
+objectives:
+  - "Use BFS for level-order questions, including multi-source spreading."
+difficulty: intermediate
+technologies: ["JavaScript", "Algorithms"]
+skills: [javascript.algorithms_bfs, javascript.queues]
+prerequisites: [js-binary-trees, js-grid-graphs]
+
+sections:
+  - id: bfs
+    title: "Breadth-first search"
+    blocks:
+      - kind: prose
+        text: |-
+          Breadth-first search explores in rings. It takes nodes from a first-in, first-out queue, so everything one step from the start is visited before anything two steps away. In a tree that means level by level, which answers questions such as minimum depth directly: the first leaf BFS reaches is a shallowest one, so it can stop there instead of exploring every branch. Depth counts nodes, so a tree that is only a root has depth 1.
+
+          BFS can also start from many places at once. In Rotting Oranges every rotten orange spreads at the same time, so all of them go into the queue first, and each layer of the search is one minute. The same multi-source trick finds every cell's distance to the nearest 0 in a single pass over the grid.
+      - kind: example
+        title: "Minimum depth, stopping at the first leaf"
+        code:
+          language: javascript
+          source: |-
+            function minDepth(root) {
+              if (!root) return 0
+              const queue = [[root, 1]]
+              for (let i = 0; i < queue.length; i++) {
+                const [node, depth] = queue[i]
+                if (!node.left && !node.right) return depth
+                if (node.left) queue.push([node.left, depth + 1])
+                if (node.right) queue.push([node.right, depth + 1])
+              }
+            }
+            const tree = { left: { left: { left: null, right: null }, right: null }, right: { left: null, right: null } }
+            console.log(minDepth(tree))
+        output: "2"
+        walkthrough: >-
+          The right child is a leaf at depth 2, so BFS returns before looking at the deeper left
+          branch. Reading the queue with an index avoids the cost of `shift()`.
+
+reinforcement:
+  - bfs-intro-001
+  - bfs-intro-002
+  - bfs-intro-003
+  - bfs-intro-004
+  - gwb-orange-005
+  - cis-01-004
+
+related:
+  learn: [js-interview-level-order-001, js-interview-min-depth-001, js-interview-rotting-oranges-001, js-interview-01-matrix-001]
+  interview: [algorithms]

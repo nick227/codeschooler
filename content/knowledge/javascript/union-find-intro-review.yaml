@@ -10,7 +10,7 @@ questions:
   - id: uf-intro-001
     revision: 1
     type: multiple-choice
-    prompt: "In Union-Find, find(x) returns..."
+    prompt: "In Union-Find, what does `find(x)` return?"
     skills: [javascript.algorithms_union_find]
     options:
       - {id: deg, label: "x's direct parent"}
@@ -22,13 +22,15 @@ questions:
         find follows parent links until reaching a node that is its own parent. Two nodes are connected
         exactly when they have the same root. Path compression (parent[x] = find(parent[x])) flattens
         the chain, so later calls are nearly O(1).
+      feedback:
+        root: "Follow parent links until a node is its own parent. Shared roots mean the same component."
+        deg: "A direct parent is one step of the chain. Two connected nodes can have different parents but the same root."
+        idx: "Size can be tracked separately, but `find` returns the root."
 
   - id: uf-intro-002
     revision: 1
     type: true-false
-    prompt: >-
-      After unioning every undirected edge, source can reach destination iff find(source) equals
-      find(destination).
+    prompt: "After every undirected edge has been unioned, source can reach destination exactly when `find(source)` equals `find(destination)`."
     skills: [javascript.algorithms_union_find, javascript.graphs]
     answer:
       value: true
@@ -36,11 +38,14 @@ questions:
         Each union merges two components, so after processing every edge, nodes share a root exactly
         when some path connects them. One find comparison then answers the question without searching
         the graph.
+      feedback:
+        "true": "After every union, connected nodes share a root and unconnected ones do not."
+        "false": "This one is true. Unions merge exactly the components that edges connect, so equal roots mean a path exists."
 
   - id: uf-intro-003
     revision: 1
     type: multiple-choice
-    prompt: "union(a, b) typically..."
+    prompt: "What does `union(a, b)` usually do?"
     skills: [javascript.algorithms_union_find]
     options:
       - {id: link, label: "Links one root to the other root"}
@@ -51,6 +56,10 @@ questions:
       explanation: >-
         Linking the nodes themselves can detach a from the rest of its component. Linking root to root
         merges the two components as a whole. Union by size or rank keeps the trees shallow.
+      feedback:
+        link: "Linking root to root merges the two whole components."
+        swap: "Pointing a at b can detach a from the rest of its component."
+        del: "Union-Find never stores neighbour lists, only a parent for each node."
 
   - id: uf-intro-004
     revision: 1
@@ -64,3 +73,6 @@ questions:
       explanation: >-
         A path can cross many edges: with edges 0–1 and 1–2 there is no edge 0–2, but 0 still reaches 2.
         Union-Find, BFS or DFS all capture this multi-hop connectivity.
+      feedback:
+        "true": "With edges 0–1 and 1–2, 0 reaches 2 without a direct edge."
+        "false": "Right. Paths can take several edges, so a direct edge is not required."

@@ -1,0 +1,52 @@
+id: algo-hash-lookups
+revision: 1
+status: published
+title: "Hash-map lookups"
+summary: "Trading memory for speed: remembering what you have seen so each check is O(1)."
+objectives:
+  - "Replace an inner search loop with a Map or Set lookup."
+difficulty: intermediate
+technologies: ["JavaScript", "Algorithms"]
+skills: [javascript.algorithms_hash_maps, javascript.loops, javascript.algorithms_sorting_strategy, javascript.sets]
+prerequisites: [js-maps-and-sets, perf-big-o]
+
+sections:
+  - id: lookups
+    title: "Hash-map lookups"
+    blocks:
+      - kind: prose
+        text: |-
+          Many slow solutions have the same shape: for each element, search the array again for something related to it. A `Map` or `Set` removes that inner search. In Two Sum, the partner of each value `x` is `target - x`; if every value seen so far is stored in a `Map` from value to index, finding the partner is one lookup, and the whole problem takes one O(n) pass instead of O(n²). The price is O(n) memory.
+
+          The same idea works whenever you can describe what you are looking for as a key. Anagrams share a key once their letters are sorted ("eat", "tea" and "ate" all become "aet"), so grouping them is one pass over the words. For the longest run of consecutive numbers, put everything in a `Set` and count upward only from numbers whose predecessor is missing; each run is then walked once.
+      - kind: example
+        title: "Two Sum in one pass"
+        code:
+          language: javascript
+          source: |-
+            function twoSum(nums, target) {
+              const seen = new Map()
+              for (let i = 0; i < nums.length; i++) {
+                const partner = target - nums[i]
+                if (seen.has(partner)) return [seen.get(partner), i]
+                seen.set(nums[i], i)
+              }
+              return []
+            }
+            console.log(twoSum([3, 3], 6), twoSum([2, 7, 11, 15], 9))
+        output: "[ 0, 1 ] [ 0, 1 ]"
+        walkthrough: >-
+          The lookup happens before the current value is stored, so an element can never pair with
+          itself, yet two equal values can still pair with each other.
+
+reinforcement:
+  - algo-hash-001
+  - algo-big-o-004
+  - tpl-two-004
+  - lc-anagram-005
+  - sort-strat-003
+  - lc-consec-008
+
+related:
+  learn: [js-interview-two-sum-hash-001, js-interview-group-anagrams-001, js-interview-is-anagram-001, js-interview-longest-consecutive-001]
+  interview: [algorithms]

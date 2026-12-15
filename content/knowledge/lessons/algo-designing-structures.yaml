@@ -1,0 +1,53 @@
+id: algo-designing-structures
+revision: 1
+status: published
+title: "Designing data structures"
+summary: "Tries for prefixes and an LRU cache on top of Map's insertion order."
+objectives:
+  - "Implement a trie and an LRU cache and explain each operation's cost."
+difficulty: advanced
+technologies: ["JavaScript", "Algorithms"]
+skills: [javascript.maps, javascript.strings, javascript.algorithms_hash_maps]
+prerequisites: [js-maps-and-sets]
+
+sections:
+  - id: design
+    title: "Designing data structures"
+    blocks:
+      - kind: prose
+        text: |-
+          A trie stores words as paths of characters from a shared root, so every word with the same prefix shares the same first nodes. That makes `startsWith("app")` a walk of three nodes, however many words are stored. A path existing is not enough for `search`: after inserting "apple", the path a-p-p exists, but "app" is a word only if its last node is marked as the end of a word.
+
+          A least-recently-used (LRU) cache evicts the entry that has gone longest without use. A JavaScript `Map` keeps keys in insertion order, which gives an O(1) design: on every successful `get` or `set`, delete the key and set it again so it moves to the most recent end. When the cache is full, evict the first key, `map.keys().next().value`.
+      - kind: example
+        title: "An LRU cache on a Map"
+        code:
+          language: javascript
+          source: |-
+            class LRUCache {
+              constructor(capacity) { this.capacity = capacity; this.map = new Map() }
+              get(key) {
+                if (!this.map.has(key)) return -1
+                const value = this.map.get(key)
+                this.put(key, value)
+                return value
+              }
+              put(key, value) {
+                this.map.delete(key); this.map.set(key, value)
+                if (this.map.size > this.capacity) this.map.delete(this.map.keys().next().value)
+              }
+            }
+            const cache = new LRUCache(2)
+            cache.put("a", 1); cache.put("b", 2); cache.get("a"); cache.put("c", 3)
+            console.log([...cache.map.keys()])
+        output: "[ 'a', 'c' ]"
+        walkthrough: >-
+          `get` re-inserts the key through `put`. Reading "a" made "b" the least recently used, so adding "c" evicts "b".
+
+reinforcement:
+  - dtf-trie-003
+  - hard-lru-005
+
+related:
+  learn: [js-interview-implement-trie-001, js-interview-lru-cache-001]
+  interview: [algorithms]

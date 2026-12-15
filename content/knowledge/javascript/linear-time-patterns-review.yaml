@@ -9,7 +9,7 @@ questions:
   - id: linear-window-001
     revision: 1
     type: multiple-choice
-    prompt: "A fixed-size sliding window updates its sum by..."
+    prompt: "How does a fixed-size sliding window update its sum when it moves one step?"
     skills: [javascript.algorithms_sliding_window]
     options:
       - {id: slide, label: "Subtracting the element that leaves and adding the one that enters"}
@@ -21,13 +21,15 @@ questions:
         Neighbouring windows share k − 1 elements, so one subtraction and one addition updates the sum
         in O(1). Re-adding all k elements for every window costs O(n × k) in total; the sliding update
         makes it O(n).
+      feedback:
+        slide: "Neighbouring windows share all but two elements, so one subtraction and one addition update the sum in O(1)."
+        nest: "Re-adding k elements for every window is O(n × k). The sliding update makes it O(n)."
+        sort: "A total of the whole array so far includes elements that have left the window."
 
   - id: linear-binary-002
     revision: 2
     type: true-false
-    prompt: >-
-      Binary search finds a value in O(log n) in any array, sorted or not, as long as you check the
-      middle element first.
+    prompt: "Binary search finds a value in O(log n) in any array, sorted or not, as long as you start at the middle."
     skills: [javascript.algorithms_binary_search]
     answer:
       value: false
@@ -35,11 +37,14 @@ questions:
         Binary search can discard half the range only because order guarantees the target cannot be on
         that side. In an unsorted array, comparing with the middle element tells you nothing about
         either half. Sort first (O(n log n)), or use a linear scan or a Set.
+      feedback:
+        "false": "Right. Binary search discards half the range only because the order guarantees the target is not there."
+        "true": "In an unsorted array the middle element tells you nothing about either half. Sort first, or scan."
 
   - id: linear-prefix-003
     revision: 1
     type: multiple-choice
-    prompt: "After building a prefix array, a range sum query can run in..."
+    prompt: "Once you have built a prefix-sum array, how fast can you answer a range-sum query?"
     skills: [javascript.algorithms_prefix_sums]
     options:
       - {id: one, label: "O(1): prefix[right + 1] − prefix[left]"}
@@ -51,11 +56,15 @@ questions:
         prefix[i] holds the sum of the first i elements, so any range is the difference of two prefix
         values, found by subtraction with no loop. Building the prefix array once costs O(n), which pays
         off when many range queries follow.
+      feedback:
+        one: "Any range is the difference of two prefix values: `prefix[right + 1] - prefix[left]`. No loop needed."
+        n2: "Summing the range each time ignores the prefix array. With it, one subtraction answers the query."
+        exp: "No search is needed. You know exactly which two prefix values to subtract."
 
   - id: linear-two-004
     revision: 1
     type: multiple-choice
-    prompt: "Moving zeros to the end while preserving other order is a classic use of..."
+    prompt: "How do you move every zero to the end of an array while keeping the other values in order?"
     skills: [javascript.algorithms_two_pointers]
     options:
       - {id: heap, label: "Removing each zero with splice and pushing it to the end"}
@@ -67,3 +76,7 @@ questions:
         The write pointer marks where the next non-zero belongs, while the read pointer scans. This
         keeps the order of the non-zero values, runs in O(n) and uses O(1) extra space. splice shifts
         the array on every call, which makes it O(n²), and sorting would reorder the other values.
+      feedback:
+        write: "A write index marks where the next non-zero goes. Fill the rest with zeros: O(n), in place, order kept."
+        heap: "`splice` shifts the rest of the array on every call, which makes the whole thing O(n²)."
+        dfs: "Sorting would reorder the non-zero values too, and it costs O(n log n)."

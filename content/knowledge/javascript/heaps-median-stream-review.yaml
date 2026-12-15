@@ -9,7 +9,7 @@ questions:
   - id: heap-med-001
     revision: 1
     type: multiple-choice
-    prompt: "The dual-heap median design keeps..."
+    prompt: "To report the median of a growing stream quickly, what do you keep?"
     skills: [javascript.algorithms_heaps]
     options:
       - {id: one, label: "One min-heap of every number, popping half of them for each median"}
@@ -21,6 +21,10 @@ questions:
         The two heap tops sit right at the middle: the largest of the lower half and the smallest of the
         upper half. Inserting is O(log n) and reading the median is O(1). A sorted array also works, but
         each insertion costs O(n) to shift elements.
+      feedback:
+        halves: "The two tops meet at the middle: the largest of the lower half and the smallest of the upper half."
+        one: "Popping half the heap for every query costs O(n log n) each time."
+        stack: "A sorted array works, but every insert shifts elements: O(n) per number."
 
   - id: heap-med-002
     revision: 2
@@ -35,11 +39,14 @@ questions:
         With an even count, the median is the average of the two middle values: [1, 2, 3, 4] has median
         2.5. With two heaps, that is the average of the two tops. Only an odd count has a single middle
         value.
+      feedback:
+        "true": "With an even count, average the two middle values: [1, 2, 3, 4] has median 2.5."
+        "false": "Right. An even count has two middle values, and the median is their average."
 
   - id: heap-med-003
     revision: 1
     type: multiple-choice
-    prompt: "Returning only the most recently added number fails because..."
+    prompt: "Why can't a running median just return the most recently added number?"
     skills: [javascript.algorithms_heaps]
     options:
       - {id: float, label: "Because the newest number is always the largest"}
@@ -50,13 +57,15 @@ questions:
       explanation: >-
         After adding 1, 100 and 2, the median is 2, but the newest number could be anything. The median
         is a property of the whole collection, which is why both halves must be kept and rebalanced.
+      feedback:
+        mid: "After 1, 100 and 2, the median is 2. It depends on all the values, not just the last."
+        float: "The newest number can be anything, large or small."
+        empty: "Calling it twice in a row is fine. The newest number just is not the median."
 
   - id: heap-med-004
     revision: 1
     type: true-false
-    prompt: >-
-      After rebalancing, the lower half should never be smaller than the upper half in the usual
-      lo-heavy invariant.
+    prompt: "In the usual two-heap design, the lower half is never smaller than the upper half after rebalancing."
     skills: [javascript.algorithms_heaps]
     answer:
       value: true
@@ -64,3 +73,6 @@ questions:
         Keep lower.size equal to upper.size or one larger, and every element of lower ≤ every element of
         upper. Rebalance after each insert by moving one top across. Then the median is lower's top for
         an odd count, or the average of both tops for an even count.
+      feedback:
+        "true": "Lower holds the same number of values as upper or one more, so an odd count's median is lower's top."
+        "false": "This one is true. With the lower half allowed one extra value, its top is the median for odd counts."

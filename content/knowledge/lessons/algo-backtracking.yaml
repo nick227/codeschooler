@@ -1,0 +1,58 @@
+id: algo-backtracking
+revision: 1
+status: published
+title: "Backtracking"
+summary: "Choose, explore, undo: building every valid answer one decision at a time."
+objectives:
+  - "Write backtracking searches that undo each choice and prune invalid paths."
+difficulty: advanced
+technologies: ["JavaScript", "Algorithms"]
+skills: [javascript.algorithms_backtracking, javascript.algorithms_dfs]
+prerequisites: [js-scope-and-closures]
+
+sections:
+  - id: backtracking
+    title: "Backtracking"
+    blocks:
+      - kind: prose
+        text: |-
+          Backtracking builds answers one decision at a time and explores every option at each step. The loop body is always the same: choose an option, recurse to make the remaining decisions, then undo the choice so the next option starts from the same state. For phone-keypad combinations, "23" has 3 × 3 = 9 answers; record a path only when it has a letter for every digit, and return an empty list when there are no digits at all.
+
+          Good searches prune. When generating parentheses, add `(` only while fewer than n have been placed and `)` only while it would close an unmatched `(`, so every finished string is valid. Combination Sum passes a start index so [2, 3] is built but [3, 2] never is. In Word Search, mark a cell visited before exploring from it and restore it afterwards, or one failed path blocks every other.
+      - kind: example
+        title: "Choose, explore, undo"
+        code:
+          language: javascript
+          source: |-
+            const keys = { 2: "abc", 3: "def" }
+            function letterCombinations(digits) {
+              if (!digits) return []
+              const result = [], path = []
+              const explore = (i) => {
+                if (i === digits.length) return result.push(path.join(""))
+                for (const letter of keys[digits[i]]) {
+                  path.push(letter)
+                  explore(i + 1)
+                  path.pop()
+                }
+              }
+              explore(0)
+              return result
+            }
+            console.log(letterCombinations("23").length, letterCombinations(""))
+        output: "9 []"
+        walkthrough: >-
+          `path.pop()` undoes each choice, so after "ad" the path is back to "a" and ready for "ae".
+
+reinforcement:
+  - bt-intro-001
+  - bt-intro-002
+  - bt-intro-003
+  - bt-intro-004
+  - bt-parens-004
+  - bt-combo-003
+  - hard-word-006
+
+related:
+  learn: [js-interview-letter-combinations-001, js-interview-generate-parentheses-001, js-interview-combination-sum-001, js-interview-subsets-001, js-interview-permutations-001, js-interview-word-search-001]
+  interview: [algorithms]

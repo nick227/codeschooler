@@ -1,0 +1,50 @@
+id: algo-tree-recursion
+revision: 1
+status: published
+title: "Recursion on binary trees"
+summary: "Letting each subtree report one value upward, and the traversal orders that matter."
+objectives:
+  - "Design tree recursions by deciding what each call returns to its parent."
+difficulty: advanced
+technologies: ["JavaScript", "Algorithms"]
+skills: [javascript.binary_trees, javascript.algorithms_dfs, javascript.algorithms_recursion, javascript.algorithms_bfs]
+prerequisites: [js-binary-trees]
+
+sections:
+  - id: recursion
+    title: "Recursion on binary trees"
+    blocks:
+      - kind: prose
+        text: |-
+          Most tree problems are solved by deciding what each call should return to its parent. For the lowest common ancestor, each call returns a target it found or `null`; when both sides return a node, the targets are split across this node, so it is the answer. For Maximum Path Sum, a node returns its value plus its better child's gain, because a path continuing upward cannot fork. The path that bends through both children is recorded in a separate best variable and never passed up. Subtree checks follow the same discipline: matching root values only identify a candidate, which still needs a full comparison.
+
+          Traversal order matters too. Inorder (left, node, right) visits a binary search tree's values in ascending order, so the kth node visited is the kth smallest. Preorder plus inorder can rebuild a tree; preorder plus postorder cannot, because they do not say which side a lone child is on. For the same reason, serializing a tree must write markers for missing children.
+      - kind: example
+        title: "Lowest common ancestor"
+        code:
+          language: javascript
+          source: |-
+            function lca(node, p, q) {
+              if (!node || node === p || node === q) return node
+              const left = lca(node.left, p, q)
+              const right = lca(node.right, p, q)
+              return left && right ? node : left ?? right
+            }
+            const p = { name: "p" }, q = { name: "q" }
+            const root = { name: "root", left: { name: "a", left: p, right: q }, right: { name: "b" } }
+            console.log(lca(root, p, q).name)
+        output: "a"
+        walkthrough: >-
+          `p` and `q` are found in the left subtree of `a`, one on each side, so `a` returns itself. The right subtree returns `null`, and `root` passes `a` up.
+
+reinforcement:
+  - tree-lca-003
+  - glt-path-004
+  - glt-sub-003
+  - cis-kth-006
+  - gwb-tree-006
+  - dtf-serde-004
+
+related:
+  learn: [js-interview-lowest-common-ancestor-001, js-interview-max-path-sum-001, js-interview-subtree-of-another-001, js-interview-kth-smallest-bst-001, js-interview-build-tree-001, js-interview-serialize-tree-001]
+  interview: [algorithms]

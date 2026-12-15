@@ -10,7 +10,7 @@ questions:
   - id: tbd-alien-001
     revision: 1
     type: multiple-choice
-    prompt: "Alien Dictionary edges come from..."
+    prompt: "In Alien Dictionary, where do the ordering edges between letters come from?"
     skills: [javascript.algorithms_topo_sort, javascript.graphs]
     options:
       - {id: len, label: "Every pair of letters at the same position in any two words"}
@@ -23,6 +23,10 @@ questions:
         position tells you anything. If a word is followed by its own prefix, as in "abc" before "ab",
         the order is invalid. Topological sort of the collected edges gives the alphabet, and a cycle
         means no valid order exists.
+      feedback:
+        diff: "Between neighbouring words, only the first differing letter reveals an order. Everything after it says nothing."
+        len: "After the first difference, later letters are not ordered by anything."
+        alpha: "First letters only help when they differ. The first difference anywhere in the pair is what counts."
 
   - id: tbd-ladder-002
     revision: 2
@@ -37,11 +41,14 @@ questions:
         DFS follows one chain of changes as far as it goes, so the first time it reaches endWord can be
         along a long detour. Each change costs the same, so breadth-first search, which expands one step
         at a time, finds the shortest sequence the first time it reaches endWord.
+      feedback:
+        "true": "DFS can reach the end word along a long detour first. Every change costs the same, so BFS finds the shortest chain."
+        "false": "Right. With equal-cost steps, BFS finds the shortest sequence; DFS may find a long one first."
 
   - id: tbd-edit-003
     revision: 1
     type: multiple-choice
-    prompt: "When word1[i-1] !== word2[j-1], Levenshtein dp[i][j] becomes..."
+    prompt: "In the edit-distance table, what is `dp[i][j]` when `word1[i - 1]` and `word2[j - 1]` differ?"
     skills: [javascript.algorithms_dp]
     options:
       - {id: max, label: "max(dp[i−1][j], dp[i][j−1])"}
@@ -54,13 +61,15 @@ questions:
         replacing one character, and each operation costs 1. When the characters match, dp[i][j] =
         dp[i−1][j−1] with no cost. The max version is the longest-common-subsequence recurrence, a
         different problem.
+      feedback:
+        three: "Delete, insert or replace each cost 1, so take the cheapest neighbouring cell and add 1."
+        max: "That is the longest-common-subsequence rule, which maximises matches rather than minimising edits."
+        zero: "A replace costs one edit. A free diagonal move only applies when the characters match."
 
   - id: tbd-order-004
     revision: 1
     type: true-false
-    prompt: >-
-      Course Schedule II is Kahn's algorithm that records the dequeue order, returning [] if not every
-      course is emitted.
+    prompt: "Course Schedule II is Kahn's algorithm with the placement order recorded, returning [] if some course is never placed."
     skills: [javascript.algorithms_topo_sort]
     answer:
       value: true
@@ -68,11 +77,14 @@ questions:
         Kahn's algorithm repeatedly removes a course with no remaining prerequisites and adds it to the
         order. If some courses never reach indegree 0, they are stuck in a cycle, so the order is
         incomplete and the answer is [].
+      feedback:
+        "true": "Record each course as it reaches indegree 0. A short list means a cycle, so return []."
+        "false": "This one is true. Kahn's order is the schedule, and a course that is never placed signals a cycle."
 
   - id: tbd-time-005
     revision: 1
     type: multiple-choice
-    prompt: "TimeMap get(key, timestamp) should return..."
+    prompt: "A time-based key-value store answers `get(key, timestamp)`. What should it return?"
     skills: [javascript.algorithms_binary_search, javascript.maps]
     options:
       - {id: ceil, label: "Only a value whose timestamp exactly equals the query"}
@@ -84,3 +96,7 @@ questions:
         get asks what the value was at time t, which is the latest set at or before t. Timestamps arrive
         in increasing order, so each key's list is sorted, and binary search finds that floor in O(log
         n). If every stored timestamp is after t, return "".
+      feedback:
+        floor: "\"What was the value at time t?\" means the latest value set at or before t. Binary search finds it."
+        ceil: "Queries rarely land on an exact stored timestamp. The value set most recently before t still applies."
+        first: "A value set after the query time did not exist yet at that time."

@@ -10,7 +10,7 @@ questions:
   - id: bfs-intro-001
     revision: 1
     type: multiple-choice
-    prompt: "BFS explores a binary tree by..."
+    prompt: "How does breadth-first search (BFS) move through a binary tree?"
     skills: [javascript.algorithms_bfs, javascript.queues]
     options:
       - {id: stack, label: "Following the left child as deep as possible before visiting any sibling"}
@@ -22,13 +22,15 @@ questions:
         A queue hands out nodes in the order they were discovered. Children are enqueued behind their
         whole level, so traversal finishes one level before starting the next. Diving deep first is
         depth-first search, which uses a stack or recursion.
+      feedback:
+        fifo: "A queue releases nodes in discovery order, so each level is finished before the next one starts."
+        stack: "Diving down one branch first is depth-first search."
+        sort: "BFS follows the tree's shape, level by level, not the values stored in it."
 
   - id: bfs-intro-002
     revision: 1
     type: true-false
-    prompt: >-
-      For minimum depth, returning as soon as BFS dequeues a leaf yields the shortest root-to-leaf
-      node count.
+    prompt: "For minimum depth, returning as soon as BFS reaches a leaf gives the shortest root-to-leaf path."
     skills: [javascript.algorithms_bfs]
     answer:
       value: true
@@ -36,12 +38,14 @@ questions:
         BFS visits nodes in order of depth, so the first leaf it dequeues is as shallow as any leaf can
         be, and you can stop there. DFS would have to explore every branch to be sure, which matters
         when one branch is very deep.
+      feedback:
+        "true": "BFS reaches nodes in order of depth, so the first leaf it meets is a shallowest one."
+        "false": "This one is true. Because BFS goes level by level, no leaf can be shallower than the first one it finds."
 
   - id: bfs-intro-003
     revision: 1
     type: multiple-choice
-    prompt: >-
-      Using Math.max on left/right depths (like maximum depth) is wrong for minDepth because...
+    prompt: "Why can't you take the maximum-depth solution and keep `Math.max` to find a tree's minimum depth?"
     skills: [javascript.algorithms_bfs, javascript.queues]
     options:
       - {id: long, label: "Math.max follows the longest path, not the shortest"}
@@ -53,6 +57,10 @@ questions:
         Maximum depth asks for the deepest leaf, minimum depth for the shallowest. Swapping in Math.min
         is not enough either: a node with only one child is not a leaf, so its missing side must be
         ignored rather than counted as depth 0.
+      feedback:
+        long: "`Math.max` picks the deeper side. Minimum depth needs the shallowest leaf, and a missing child must not count as a leaf."
+        empty: "A null child is easy to handle. The problem is that `Math.max` answers the opposite question."
+        queue: "Recursion can compute minimum depth with `Math.min`, as long as a node with one child is not treated as a leaf."
 
   - id: bfs-intro-004
     revision: 2
@@ -66,3 +74,6 @@ questions:
         Minimum depth counts the nodes on the shortest root-to-leaf path, not the edges. A lone root is
         itself a leaf, so its depth is 1, and only an empty tree has depth 0. Check whether a problem
         counts nodes or edges before coding.
+      feedback:
+        "true": "A lone root is itself a leaf, and the path to it has one node."
+        "false": "Right. Minimum depth counts nodes, and a lone root is a path of one node, so the answer is 1."

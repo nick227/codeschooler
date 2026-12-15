@@ -23,13 +23,15 @@ questions:
         A connected graph on n nodes needs at least n − 1 edges, and any extra edge creates a cycle. So
         "connected and n − 1 edges" means a tree, which you can check with Union-Find: n − 1 edges and
         no union that joins two nodes already sharing a root.
+      feedback:
+        edges: "A connected graph needs n − 1 edges, and any extra edge creates a cycle."
+        dens: "A graph where every node has an edge can still contain cycles."
+        bip: "Tree nodes can have any number of neighbours, and three nodes in a triangle each have two but form a cycle."
 
   - id: tpl-flight-002
     revision: 1
     type: true-false
-    prompt: >-
-      Cheapest Flights Within K Stops can be solved by relaxing all edges for exactly k+1 rounds of
-      Bellman-Ford using a previous-distance snapshot each round.
+    prompt: "Cheapest Flights Within K Stops can be solved with k + 1 rounds of Bellman-Ford, each round reading from a copy of the previous round's distances."
     skills: [javascript.graphs, javascript.algorithms_dp]
     answer:
       value: true
@@ -38,11 +40,14 @@ questions:
         each round reads from a copy of the previous round's distances. Without that copy, one round can
         chain several edges and break the at-most-k-stops limit. k stops means k + 1 edges, so k + 1
         rounds.
+      feedback:
+        "true": "After round r, distances use at most r edges. Reading from a copy stops one round from chaining extra edges."
+        "false": "This one is true. k stops means k + 1 edges, and the snapshot keeps each round to one more edge."
 
   - id: tpl-lis-003
     revision: 1
     type: multiple-choice
-    prompt: "In the O(N^2) LIS DP, dp[i] represents..."
+    prompt: "In the O(n²) longest-increasing-subsequence DP, what does `dp[i]` mean?"
     skills: [javascript.algorithms_dp]
     options:
       - {id: all, label: "The LIS length within nums[0..i], wherever it ends"}
@@ -54,13 +59,15 @@ questions:
         Fixing where the subsequence ends makes the transition simple: dp[i] = 1 + max(dp[j]) over j < i
         with nums[j] < nums[i]. The overall answer is max(dp), not dp[n − 1]. An O(n log n) variant
         keeps the smallest tail value for each length.
+      feedback:
+        end: "Fixing the end index makes the transition simple: extend the best subsequence ending at any smaller earlier value."
+        all: "That is the final answer, max(dp), not what each entry stores."
+        sort: "Counting smaller values ignores their order."
 
   - id: tpl-two-004
     revision: 1
     type: true-false
-    prompt: >-
-      In one-pass Two Sum, you must record nums[i] in the map after checking for its complement so an
-      index is never paired with itself.
+    prompt: "In one-pass Two Sum, you check the map for the complement before recording `nums[i]`, so an element is never paired with itself."
     skills: [javascript.algorithms_hash_maps]
     answer:
       value: true
@@ -68,12 +75,14 @@ questions:
         For nums = [3, 3] and target 6, checking the map before inserting finds the first 3 when
         visiting the second, giving the pair [0, 1]. Inserting first could match an element with itself
         when target = 2 × x.
+      feedback:
+        "true": "With `[3, 3]` and target 6, checking first finds the earlier 3 and never pairs an index with itself."
+        "false": "This one is true. Inserting first would let `nums[i]` match itself whenever the target is twice its value."
 
   - id: tpl-paren-005
     revision: 1
     type: multiple-choice
-    prompt: >-
-      Counting open vs close brackets without a stack fails on inputs like "([)]" because...
+    prompt: "Why does counting opening and closing brackets, without a stack, fail on `\"([)]\"`?"
     skills: [javascript.stacks]
     options:
       - {id: order, label: "Because the counts balance even though ] closes ( before ) closes ["}
@@ -84,3 +93,7 @@ questions:
       explanation: >-
         "([)]" has one of each bracket, so every count balances, but the brackets close in the wrong
         order. Only a stack remembers which opener is most recent and so must be closed next.
+      feedback:
+        order: "Every count balances, but `]` closes `(`. Only a stack remembers which opener must close next."
+        len: "\"([)]\" has an even length. The problem is the closing order."
+        ascii: "You could count each type separately and still pass this string. The order of closing is what fails."

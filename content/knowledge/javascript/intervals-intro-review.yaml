@@ -11,7 +11,7 @@ questions:
   - id: int-intro-001
     revision: 1
     type: multiple-choice
-    prompt: "Before checking whether meetings conflict, you should..."
+    prompt: "What should you do before checking whether any two meetings conflict?"
     skills: [javascript.algorithms_intervals, javascript.arrays]
     options:
       - {id: sort, label: "Sort by start time, then check each meeting against the one just before it"}
@@ -23,11 +23,15 @@ questions:
         Once meetings are sorted by start, any conflict must involve neighbours: if meeting i doesn't
         overlap meeting i − 1, it cannot overlap anything earlier either. That is O(n log n) instead of
         the O(n²) of checking every pair.
+      feedback:
+        sort: "Once sorted by start, any conflict involves neighbours, so one pass checks everything."
+        hash: "Comparing every pair works but costs O(n²). Sorting first makes it O(n log n)."
+        rand: "Length says nothing about when meetings happen."
 
   - id: int-intro-002
     revision: 1
     type: true-false
-    prompt: "Meetings [1,5] and [5,10] conflict under the standard Meeting Rooms rule."
+    prompt: "Meetings [1, 5] and [5, 10] conflict under the usual Meeting Rooms rule."
     skills: [javascript.algorithms_intervals]
     answer:
       value: false
@@ -35,11 +39,14 @@ questions:
         [1, 5] ends at 5, the moment [5, 10] starts, so the two meetings only touch. The usual conflict
         test is next.start < prev.end, with a strict <. Some problems, such as Merge Intervals,
         deliberately treat touching as overlapping, so read each problem's rule.
+      feedback:
+        "true": "[1, 5] ends just as [5, 10] begins. They touch but do not overlap."
+        "false": "Right. The usual test is next.start < prev.end, with a strict less-than, so touching meetings are fine."
 
   - id: int-intro-003
     revision: 1
     type: multiple-choice
-    prompt: "Checking only input-order neighbors without sorting fails when..."
+    prompt: "Without sorting, when does checking each meeting only against its neighbour in the input fail?"
     skills: [javascript.algorithms_intervals, javascript.arrays]
     options:
       - {id: empty, label: "The list of meetings is empty"}
@@ -51,15 +58,21 @@ questions:
         In [[1, 10], [12, 14], [5, 6]], neighbours in input order never overlap, but [1, 10] and [5, 6]
         do. Sorting by start time puts overlapping meetings next to each other, which is what makes the
         neighbour check valid.
+      feedback:
+        far: "In [[1, 10], [12, 14], [5, 6]], the overlapping pair is not adjacent. Sorting brings it together."
+        empty: "An empty list has nothing to compare and is trivially fine."
+        touch: "Touching endpoints are a question of the comparison rule, not of sorting."
 
   - id: int-intro-004
     revision: 1
     type: true-false
-    prompt: >-
-      An empty intervals list means the person can attend all meetings (vacuously true).
+    prompt: "If the list of meetings is empty, the answer to \"can one person attend every meeting?\" is yes."
     skills: [javascript.arrays]
     answer:
       value: true
       explanation: >-
         With no meetings there is no pair that could conflict, so the answer is true. Edge cases like
         this are worth checking explicitly, because loops that read intervals[0] fail on empty input.
+      feedback:
+        "true": "With no meetings there is no pair that could clash, so the answer is yes."
+        "false": "This one is true. Nothing can conflict in an empty list; just make sure the code does not read intervals[0]."
