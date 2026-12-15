@@ -1,0 +1,656 @@
+id: async-coordination-review
+revision: 1
+category: javascript.async
+title: "Coordinating Async Work Review"
+description: "Sequential and concurrent awaits, async iteration, promise return values and the Promise combinators."
+mode: practice
+purpose: knowledge
+questions:
+  - id: asy-seq-order-001
+    revision: 1
+    type: predict-output
+    prompt: "A page loads a user, then their orders. In what order are the lines printed?"
+    code:
+      language: javascript
+      source: |-
+        const wait = (ms, label) =>
+          new Promise((resolve) => {
+            setTimeout(() => {
+              console.log(label)
+              resolve(label)
+            }, ms)
+          })
+        async function load() {
+          await wait(30, "user")
+          await wait(10, "orders")
+          console.log("done")
+        }
+        load()
+    skills: [javascript.async_await, javascript.promises]
+    options:
+      - {id: fast, label: "orders, user, done"}
+      - {id: seq, label: "user, orders, done"}
+      - {id: early, label: "done, user, orders"}
+    answer:
+      correctOptionIds: [seq]
+      explanation: >-
+        The second request does not start until the first await finishes, so the 10 ms timer starts only
+        after the 30 ms one has fired. The total wait is about 40 ms.
+      feedback:
+        seq: "Right. Each await finishes before the next request even starts."
+        fast: "The orders timer is shorter, but it is not started until the user has loaded."
+        early: "\"done\" comes after both awaits inside the same function."
+  - id: asy-conc-order-002
+    revision: 1
+    type: predict-output
+    prompt: "This version starts both requests before awaiting. In what order are the lines printed?"
+    code:
+      language: javascript
+      source: |-
+        const wait = (ms, label) =>
+          new Promise((resolve) => {
+            setTimeout(() => {
+              console.log(label)
+              resolve(label)
+            }, ms)
+          })
+        async function load() {
+          const userPromise = wait(30, "user")
+          const ordersPromise = wait(10, "orders")
+          await userPromise
+          await ordersPromise
+          console.log("done")
+        }
+        load()
+    skills: [javascript.async_await, javascript.promises]
+    options:
+      - {id: conc, label: "orders, user, done"}
+      - {id: seq, label: "user, orders, done"}
+      - {id: early, label: "user, done, orders"}
+    answer:
+      correctOptionIds: [conc]
+      explanation: >-
+        Calling wait starts its timer immediately, so both timers run at once and the 10 ms one fires first.
+        The awaits only decide when the function continues: after both, about 30 ms in total.
+      feedback:
+        conc: "Right. Both requests start at once; awaiting later does not delay them."
+        seq: "Each call starts its timer when it is made, before either await."
+        early: "\"done\" waits for both awaits, and by then the orders have long finished."
+  - id: asy-seq-time-003
+    revision: 1
+    type: multiple-choice
+    prompt: "A dashboard awaits three independent requests one after another, each taking about 300 ms. Roughly how long until all three are loaded, and how long with `Promise.all`?"
+    skills: [javascript.async_await, javascript.promises]
+    options:
+      - {id: same, label: "About 300 ms either way"}
+      - {id: right, label: "About 900 ms, and about 300 ms with Promise.all"}
+      - {id: worse, label: "About 300 ms, and about 900 ms with Promise.all"}
+    answer:
+      correctOptionIds: [right]
+      explanation: >-
+        Sequential awaits add the durations together. Starting all three and waiting with Promise.all takes
+        as long as the slowest one.
+      feedback:
+        right: "Right. Sequential waits add up; concurrent waits take as long as the slowest request."
+        same: "Each sequential await waits for its request before the next one starts, so the times add."
+        worse: "That is backwards: Promise.all lets the three requests overlap."
+  - id: asy-dependent-004
+    revision: 1
+    type: multiple-choice
+    prompt: "When should two requests be awaited one after the other rather than started together?"
+    skills: [javascript.async_await]
+    options:
+      - {id: dep, label: "When the second needs a result from the first, such as a user ID"}
+      - {id: slow, label: "Whenever either request is slow"}
+      - {id: always, label: "Always, because concurrency is unpredictable"}
+    answer:
+      correctOptionIds: [dep]
+      explanation: >-
+        You cannot request a user's orders before you know the user's ID. Requests that do not depend on
+        each other should start together.
+      feedback:
+        dep: "Right. A real dependency forces an order; independent work should overlap."
+        slow: "Slow independent requests benefit most from running at the same time."
+        always: "Promise results are predictable; sequencing everything only adds waiting."
+  - id: asy-foreach-005
+    revision: 1
+    type: predict-output
+    prompt: "A settings page saves several records. In what order are the lines printed?"
+    code:
+      language: javascript
+      source: |-
+        const save = (id) =>
+          new Promise((resolve) => {
+            setTimeout(() => {
+              console.log("saved", id)
+              resolve()
+            }, 10)
+          })
+        async function saveAll(ids) {
+          ids.forEach(async (id) => {
+            await save(id)
+          })
+          console.log("all saved")
+        }
+        saveAll([1, 2])
+    skills: [javascript.async_await, javascript.array_methods]
+    options:
+      - {id: wrong, label: "all saved, saved 1, saved 2"}
+      - {id: hoped, label: "saved 1, saved 2, all saved"}
+      - {id: none, label: "all saved"}
+    answer:
+      correctOptionIds: [wrong]
+      explanation: >-
+        forEach calls each async callback and ignores the promise it returns, so nothing waits. saveAll
+        prints "all saved" immediately, and the saves finish afterwards.
+      feedback:
+        wrong: "Right. forEach does not wait for async callbacks. Use for...of or Promise.all."
+        hoped: "That needs a loop that awaits, such as for...of. forEach discards each callback's promise."
+        none: "The saves still run and log; they just finish after \"all saved\"."
+  - id: asy-forof-006
+    revision: 1
+    type: predict-output
+    prompt: "The loop is rewritten with `for...of`. In what order are the lines printed?"
+    code:
+      language: javascript
+      source: |-
+        const save = (id) =>
+          new Promise((resolve) => {
+            setTimeout(() => {
+              console.log("saved", id)
+              resolve()
+            }, 10)
+          })
+        async function saveAll(ids) {
+          for (const id of ids) {
+            await save(id)
+          }
+          console.log("all saved")
+        }
+        saveAll([1, 2])
+    skills: [javascript.async_await, javascript.loops]
+    options:
+      - {id: wrong, label: "all saved, saved 1, saved 2"}
+      - {id: interleaved, label: "saved 1, all saved, saved 2"}
+      - {id: seq, label: "saved 1, saved 2, all saved"}
+    answer:
+      correctOptionIds: [seq]
+      explanation: >-
+        await inside for...of pauses the loop itself, so each save finishes before the next starts and the
+        final line runs last. The saves happen one at a time.
+      feedback:
+        seq: "Right. The loop waits at each await, so saves run in order and finish before the last line."
+        wrong: "That is the forEach behaviour. Here the loop body awaits each save."
+        interleaved: "The loop does not reach the final line until every iteration has finished."
+  - id: asy-map-pending-007
+    revision: 1
+    type: multiple-choice
+    prompt: "What does `users` hold when it is logged?"
+    code:
+      language: javascript
+      source: |-
+        const getUser = async (id) => ({ id })
+        async function loadUsers(ids) {
+          const users = ids.map(getUser)
+          console.log(users)
+        }
+        loadUsers([1, 2])
+    skills: [javascript.async_await, javascript.array_methods, javascript.promises]
+    options:
+      - {id: objs, label: "The two user objects, `{ id: 1 }` and `{ id: 2 }`"}
+      - {id: promises, label: "Two promises, one for each user"}
+      - {id: undef, label: "`undefined`, because the callback is async"}
+    answer:
+      correctOptionIds: [promises]
+      explanation: >-
+        An async function always returns a promise, so map produces an array of promises. Wait for all of
+        them with `await Promise.all(ids.map(getUser))`.
+      feedback:
+        promises: "Right. map collects whatever the callback returns, here one promise per ID."
+        objs: "That needs `await Promise.all(...)`. map does not wait for promises."
+        undef: "map returns an array whatever the callback is; its elements are promises."
+  - id: asy-filter-008
+    revision: 1
+    type: predict-output
+    prompt: "Coupons are checked against a server. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const isValid = async (code) => code.startsWith("SAVE")
+        async function validCoupons(codes) {
+          return codes.filter(async (code) => isValid(code))
+        }
+        validCoupons(["SAVE10", "OLD5"])
+          .then((valid) => console.log(valid))
+    skills: [javascript.async_await, javascript.array_methods, javascript.promises]
+    options:
+      - {id: one, label: "[ 'SAVE10' ]"}
+      - {id: none, label: "[]"}
+      - {id: both, label: "[ 'SAVE10', 'OLD5' ]"}
+    answer:
+      correctOptionIds: [both]
+      explanation: >-
+        An async predicate returns a promise, and every promise is truthy, so filter keeps everything.
+        Resolve the checks first: `const ok = await Promise.all(codes.map(isValid))`, then
+        `codes.filter((_, i) => ok[i])`.
+      feedback:
+        both: "Right. filter saw a promise for each code, and promises are truthy."
+        one: "filter does not wait for the promise; it only checks whether the returned value is truthy."
+        none: "A promise is an object, and objects are truthy, so nothing was removed."
+  - id: asy-then-noreturn-009
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const getUser = () => Promise.resolve({ id: 7 })
+        const getOrders = (id) =>
+          Promise.resolve([`order-${id}`])
+        getUser()
+          .then((user) => { getOrders(user.id) })
+          .then((orders) => console.log(orders))
+    skills: [javascript.promises]
+    options:
+      - {id: orders, label: "[ 'order-7' ]"}
+      - {id: undef, label: "undefined"}
+      - {id: promise, label: "Promise { [ 'order-7' ] }"}
+    answer:
+      correctOptionIds: [undef]
+      explanation: >-
+        The braces make the callback a block with no return, so the next then receives undefined, and the
+        orders request is left running unconnected to the chain. Return the promise.
+      feedback:
+        undef: "Right. Without `return`, the chain does not wait for the orders and passes on `undefined`."
+        orders: "That needs `return getOrders(user.id)`, or no braces."
+        promise: "Nothing is returned at all, so not even the promise reaches the next step."
+  - id: asy-then-flatten-010
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        Promise.resolve(2)
+          .then((n) => n * 2)
+          .then((n) => Promise.resolve(n + 1))
+          .then((n) => console.log(n))
+    skills: [javascript.promises]
+    options:
+      - {id: five, label: "5"}
+      - {id: promise, label: "Promise { 5 }"}
+      - {id: four, label: "4"}
+    answer:
+      correctOptionIds: [five]
+      explanation: >-
+        A then callback can return a plain value or a promise. A returned promise is waited for, so the next
+        callback receives its value, never the promise itself.
+      feedback:
+        five: "Right. The returned promise was unwrapped before the next step: 2 × 2 + 1."
+        promise: "then flattens returned promises; the next callback gets the value inside."
+        four: "The third step adds 1 to the 4 from the second step."
+  - id: asy-catch-recover-011
+    revision: 1
+    type: predict-output
+    prompt: "A price widget falls back to a cached price. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        Promise.reject(new Error("price service down"))
+          .then((price) => `Live: ${price}`)
+          .catch(() => "Cached: $19")
+          .then((label) => console.log(label))
+    skills: [javascript.promises, javascript.error_handling]
+    options:
+      - {id: error, label: "Error: price service down"}
+      - {id: live, label: "Live: undefined"}
+      - {id: cached, label: "Cached: $19"}
+    answer:
+      correctOptionIds: [cached]
+      explanation: >-
+        The rejection skips the first then. catch handles it and returns a value, which fulfils the chain
+        again, so the last then receives the fallback label.
+      feedback:
+        cached: "Right. A catch that returns a value turns the chain back into a success."
+        error: "The error was caught, so it never reaches the final step."
+        live: "The rejection skips the then callback entirely."
+  - id: asy-async-return-012
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        async function getTotal() {
+          return 42
+        }
+        const result = getTotal()
+        console.log(result)
+        result.then((value) => console.log(value))
+    skills: [javascript.async_await, javascript.promises]
+    options:
+      - {id: num, label: "42, then 42"}
+      - {id: promise, label: "Promise { 42 }, then 42"}
+      - {id: pending, label: "undefined, then 42"}
+    answer:
+      correctOptionIds: [promise]
+      explanation: >-
+        An async function always returns a promise, even when it returns a plain value. Callers read the
+        value with await or then.
+      feedback:
+        promise: "Right. `return 42` in an async function fulfils its promise with 42."
+        num: "The call itself gives a promise; only `then` or `await` gets the 42."
+        pending: "An async function returns a promise immediately, never `undefined`."
+  - id: asy-all-order-013
+    revision: 1
+    type: predict-output
+    prompt: "Three widgets load at different speeds. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const load = (label, ms) => new Promise((resolve) =>
+          setTimeout(() => resolve(label), ms))
+        Promise.all([
+          load("sales", 30),
+          load("traffic", 5),
+          load("errors", 15),
+        ]).then((results) => console.log(results))
+    skills: [javascript.promises]
+    options:
+      - {id: input, label: "[ 'sales', 'traffic', 'errors' ]"}
+      - {id: speed, label: "[ 'traffic', 'errors', 'sales' ]"}
+      - {id: first, label: "[ 'traffic' ]"}
+    answer:
+      correctOptionIds: [input]
+      explanation: >-
+        Promise.all resolves to results in the same order as its inputs, however quickly each finished. You
+        can destructure them safely: `const [sales, traffic, errors] = await Promise.all(...)`.
+      feedback:
+        input: "Right. Results keep the input order, not the order of completion."
+        speed: "Completion order does not matter; each result sits at its input's position."
+        first: "That is closer to `Promise.race`. Promise.all waits for every input."
+  - id: asy-all-reject-014
+    revision: 1
+    type: predict-output
+    prompt: "One of the requests fails. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const ok = (value) => Promise.resolve(value)
+        const fail = (msg) => Promise.reject(new Error(msg))
+        Promise.all([
+          ok("profile"),
+          fail("orders unavailable"),
+          ok("settings"),
+        ])
+          .then((results) => console.log("loaded", results.length))
+          .catch((error) => console.log("failed:", error.message))
+    skills: [javascript.promises, javascript.error_handling]
+    options:
+      - {id: two, label: "loaded 2"}
+      - {id: failed, label: "failed: orders unavailable"}
+      - {id: three, label: "loaded 3"}
+    answer:
+      correctOptionIds: [failed]
+      explanation: >-
+        Promise.all rejects as soon as any input rejects, with that input's error. The successful results
+        are not delivered.
+      feedback:
+        failed: "Right. One rejection rejects the whole Promise.all, and the other results are lost."
+        two: "Promise.all never skips failures; it rejects instead."
+        three: "The then callback never runs, because one input rejected."
+  - id: asy-all-choose-015
+    revision: 1
+    type: multiple-choice
+    prompt: "Which line loads every user concurrently and waits for all of them?"
+    skills: [javascript.promises, javascript.array_methods]
+    options:
+      - {id: foreach, label: "`ids.forEach(async (id) => users.push(await getUser(id)))`"}
+      - {id: map, label: "`const users = await Promise.all(ids.map(getUser))`"}
+      - {id: mapawait, label: "`const users = ids.map(async (id) => await getUser(id))`"}
+    answer:
+      correctOptionIds: [map]
+      explanation: >-
+        map starts every request and returns their promises; Promise.all waits for all of them and gives the
+        results in ID order.
+      feedback:
+        map: "Right. All requests start at once, and the results arrive in input order."
+        foreach: "Nothing waits for forEach's callbacks, and the push order depends on which request finishes first."
+        mapawait: "That gives an array of promises. It still needs `await Promise.all(...)`."
+  - id: asy-all-cancel-016
+    revision: 1
+    type: true-false
+    prompt: "When one input rejects, `Promise.all` stops the other operations that are still running."
+    skills: [javascript.promises]
+    answer:
+      value: false
+      explanation: >-
+        Promises cannot be cancelled by Promise.all. The other requests keep running to completion; their
+        results are simply ignored. Stopping them requires something like an AbortController.
+      feedback:
+        "false": "Right. The other operations carry on; Promise.all just stops waiting for them."
+        "true": "Promise.all cannot stop work in progress. The other requests finish, and their results are discarded."
+  - id: asy-settled-shape-017
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        Promise.allSettled([
+          Promise.resolve(120),
+          Promise.reject(new Error("timeout")),
+        ]).then((results) => {
+          console.log(results.map((r) => r.status))
+          console.log(results[1].reason.message)
+        })
+    skills: [javascript.promises]
+    options:
+      - {id: statuses, label: "[ 'fulfilled', 'rejected' ], then timeout"}
+      - {id: reject, label: "Error: timeout"}
+      - {id: values, label: "[ 120, undefined ], then timeout"}
+    answer:
+      correctOptionIds: [statuses]
+      explanation: >-
+        allSettled waits for every input and describes each one: `{ status: "fulfilled", value }` or
+        `{ status: "rejected", reason }`. It does not reject.
+      feedback:
+        statuses: "Right. Each result says how it settled, with a value or a reason."
+        reject: "allSettled never rejects because an input rejected; it reports it instead."
+        values: "The results are objects with a `status`, not the raw values."
+  - id: asy-settled-values-018
+    revision: 1
+    type: predict-output
+    prompt: "A dashboard renders the panels that loaded and counts the failures. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const results = [
+          { status: "fulfilled", value: "Sales" },
+          { status: "rejected", reason: new Error("503") },
+          { status: "fulfilled", value: "Traffic" },
+        ]
+        const panels = results
+          .filter((r) => r.status === "fulfilled")
+          .map((r) => r.value)
+        const failed = results
+          .filter((r) => r.status === "rejected").length
+        console.log(panels, failed)
+    skills: [javascript.promises, javascript.array_methods]
+    options:
+      - {id: all, label: "[ 'Sales', undefined, 'Traffic' ] 1"}
+      - {id: right, label: "[ 'Sales', 'Traffic' ] 1"}
+      - {id: none, label: "[] 3"}
+    answer:
+      correctOptionIds: [right]
+      explanation: >-
+        Filtering on status keeps the successful results before map reads their values, so a failed panel
+        never reaches the screen as undefined.
+      feedback:
+        right: "Right. Filter by status, then read `value`; the rejected result is counted separately."
+        all: "The filter removes the rejected result before map reads `value`."
+        none: "Two results have `status: \"fulfilled\"`, and one is rejected."
+  - id: asy-settled-never-019
+    revision: 1
+    type: true-false
+    prompt: "`await Promise.allSettled(requests)` does not throw, even if every request fails."
+    skills: [javascript.promises, javascript.error_handling]
+    answer:
+      value: true
+      explanation: >-
+        allSettled fulfils once every input has settled, whatever the outcome. Failures appear as results
+        with `status: "rejected"`, so you inspect them rather than catching an error.
+      feedback:
+        "true": "Right. Failures come back as results to inspect, not as an exception."
+        "false": "This one is true. allSettled always fulfils, reporting each failure in its results."
+  - id: asy-settled-choose-020
+    revision: 1
+    type: multiple-choice
+    prompt: "Checkout needs the price, the stock level and the shipping quote before it can continue. Which combinator fits?"
+    skills: [javascript.promises]
+    options:
+      - {id: all, label: "`Promise.all`, because checkout cannot continue without every result"}
+      - {id: settled, label: "`Promise.allSettled`, so that one failure does not stop the others"}
+      - {id: any, label: "`Promise.any`, because one answer is enough to continue"}
+    answer:
+      correctOptionIds: [all]
+      explanation: >-
+        If any of the three fails, checkout cannot proceed, so failing fast is right. allSettled suits
+        independent parts, such as dashboard panels, where partial success is useful.
+      feedback:
+        all: "Right. All three are required, so one failure should stop checkout immediately."
+        settled: "Partial results are no use here; you would only have to check for the failure afterwards."
+        any: "Checkout needs all three values, not whichever arrives first."
+  - id: asy-race-timeout-021
+    revision: 1
+    type: predict-output
+    prompt: "A search request gets a time limit. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const search = () => new Promise((resolve) =>
+          setTimeout(() => resolve("results"), 50))
+        const timeout = (ms) => new Promise((_, reject) =>
+          setTimeout(() => reject(new Error("Timed out")), ms))
+        Promise.race([search(), timeout(20)])
+          .then((value) => console.log(value))
+          .catch((error) => console.log(error.message))
+    skills: [javascript.promises, javascript.error_handling]
+    options:
+      - {id: results, label: "results"}
+      - {id: both, label: "Timed out, then results"}
+      - {id: timeout, label: "Timed out"}
+    answer:
+      correctOptionIds: [timeout]
+      explanation: >-
+        race settles the same way as the first input to settle. The 20 ms timeout rejects before the 50 ms
+        search resolves, so the race rejects. The search keeps running, but its result is ignored.
+      feedback:
+        timeout: "Right. The timeout settled first, so the race rejected with its error."
+        results: "The search takes 50 ms, but the timeout rejects at 20 ms."
+        both: "A promise settles only once. The search's later result is ignored."
+  - id: asy-race-reject-022
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const succeed = (ms, value) => new Promise((resolve) =>
+          setTimeout(() => resolve(value), ms))
+        const fail = (ms, msg) => new Promise((_, reject) =>
+          setTimeout(() => reject(new Error(msg)), ms))
+        const slowSuccess = succeed(30, "mirror A")
+        const fastFailure = fail(5, "mirror B down")
+        Promise.race([slowSuccess, fastFailure])
+          .then((value) => console.log(value))
+          .catch((error) => console.log(error.message))
+    skills: [javascript.promises]
+    options:
+      - {id: down, label: "mirror B down"}
+      - {id: a, label: "mirror A"}
+      - {id: both, label: "mirror B down, then mirror A"}
+    answer:
+      correctOptionIds: [down]
+      explanation: >-
+        race does not wait for a success; a rejection that settles first wins. To get the first success and
+        ignore failures, use Promise.any.
+      feedback:
+        down: "Right. The failure settled first, and race takes the first result of any kind."
+        a: "That is what `Promise.any` would give. race accepts the first rejection too."
+        both: "race settles once, with the first input to settle."
+  - id: asy-any-first-023
+    revision: 1
+    type: predict-output
+    prompt: "An image loader tries several mirrors. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const succeed = (ms, value) => new Promise((resolve) =>
+          setTimeout(() => resolve(value), ms))
+        const fail = (ms, msg) => new Promise((_, reject) =>
+          setTimeout(() => reject(new Error(msg)), ms))
+        Promise.any([
+          fail(5, "mirror 1 down"),
+          succeed(20, "mirror 2"),
+          succeed(40, "mirror 3"),
+        ]).then((source) => console.log(source))
+    skills: [javascript.promises]
+    options:
+      - {id: one, label: "mirror 1 down"}
+      - {id: two, label: "mirror 2"}
+      - {id: three, label: "mirror 3"}
+    answer:
+      correctOptionIds: [two]
+      explanation: >-
+        any ignores rejections and fulfils with the first input that succeeds. Mirror 1 fails at 5 ms, and
+        mirror 2 succeeds at 20 ms.
+      feedback:
+        two: "Right. any skips the failure and takes the first success."
+        one: "any ignores rejections unless every input rejects."
+        three: "Mirror 2 succeeds first, at 20 ms."
+  - id: asy-any-all-fail-024
+    revision: 1
+    type: predict-output
+    prompt: "Every mirror fails. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        Promise.any([
+          Promise.reject(new Error("mirror 1 down")),
+          Promise.reject(new Error("mirror 2 down")),
+        ]).catch((error) => {
+          console.log(error.name, error.errors.length)
+        })
+    skills: [javascript.promises, javascript.error_handling]
+    options:
+      - {id: aggregate, label: "AggregateError 2"}
+      - {id: first, label: "Error 1"}
+      - {id: none, label: "undefined 0"}
+    answer:
+      correctOptionIds: [aggregate]
+      explanation: >-
+        When every input rejects, any rejects with an AggregateError whose errors array holds each reason,
+        so you can report why every attempt failed.
+      feedback:
+        aggregate: "Right. One AggregateError carries all the individual errors."
+        first: "any does not reject with just one of the errors; it collects them all."
+        none: "The rejection is an AggregateError with both errors in `errors`."
+  - id: asy-any-choose-025
+    revision: 1
+    type: multiple-choice
+    prompt: "Which combinator fits each job: a 5-second time limit on a request, and loading from whichever CDN responds successfully first?"
+    skills: [javascript.promises]
+    options:
+      - {id: swapped, label: "`Promise.any` for the time limit, `Promise.race` for the CDNs"}
+      - {id: right, label: "`Promise.race` for the time limit, `Promise.any` for the CDNs"}
+      - {id: all, label: "`Promise.all` for both"}
+    answer:
+      correctOptionIds: [right]
+      explanation: >-
+        A time limit must win even though it is a rejection, which is race's behaviour. For the CDNs a failed
+        server should be skipped, which is any's behaviour.
+      feedback:
+        right: "Right. race takes the first outcome of any kind; any takes the first success."
+        swapped: "any would ignore the timeout's rejection, so the limit would never apply."
+        all: "Promise.all waits for every input; neither job needs every result."

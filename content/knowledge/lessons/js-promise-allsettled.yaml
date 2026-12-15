@@ -1,0 +1,54 @@
+id: js-promise-allsettled
+revision: 1
+status: published
+title: "Promise.allSettled()"
+summary: "Waiting for every outcome, success or failure, when partial results are still useful."
+objectives:
+  - "Read allSettled results and choose between it and Promise.all."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.promises, javascript.array_methods, javascript.error_handling, javascript.async_composition]
+prerequisites: [js-promise-all]
+
+sections:
+  - id: allsettled
+    title: "Promise.allSettled()"
+    blocks:
+      - kind: prose
+        text: |-
+          `Promise.allSettled` waits for every input to finish and never rejects because one of them failed. Instead it describes each outcome: `{ status: "fulfilled", value }` or `{ status: "rejected", reason }`, in input order. Because it always fulfils, `await Promise.allSettled(requests)` does not throw; you inspect the results rather than catching an error.
+
+          Use it when the parts are independent and partial success is worth showing. A dashboard should render the panels that loaded and mark the one that failed, not go blank because one service is down. Filter by `status` before reading `value`. When every part is required, as with checkout, `Promise.all` is still the better choice: there is no point waiting for the rest once one has failed.
+      - kind: example
+        title: "Rendering the panels that loaded"
+        code:
+          language: javascript
+          source: |-
+            const panels = [
+              Promise.resolve("Sales"),
+              Promise.reject(new Error("503")),
+              Promise.resolve("Traffic"),
+            ]
+
+            Promise.allSettled(panels).then((results) => {
+              const ready = results
+                .filter((r) => r.status === "fulfilled")
+                .map((r) => r.value)
+              const failed = results
+                .filter((r) => r.status === "rejected")
+                .map((r) => r.reason.message)
+              console.log(ready, failed)
+            })
+        output: "[ 'Sales', 'Traffic' ] [ '503' ]"
+        walkthrough: >-
+          The failed panel is reported separately instead of taking the whole dashboard down.
+
+reinforcement:
+  - asy-settled-shape-017
+  - asy-settled-values-018
+  - asy-settled-never-019
+  - async-all-002
+  - asy-settled-choose-020
+
+related:
+  interview: [async]

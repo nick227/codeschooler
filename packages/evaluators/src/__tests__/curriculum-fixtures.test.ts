@@ -75,7 +75,8 @@ async function programOutput(source: string): Promise<string[]> {
   const lines: string[] = []
   const context = createContext({ console: { log: (...args: unknown[]) => lines.push(format(...args)) }, setTimeout, Promise, URL, URLSearchParams })
   runInContext(source, context, { timeout: 1000 })
-  await new Promise((resolve) => setTimeout(resolve, 20))
+  // Timer-based examples (up to ~50 ms) need longer to finish than promise-only ones.
+  await new Promise((resolve) => setTimeout(resolve, /setTimeout/.test(source) ? 150 : 20))
   return lines
 }
 

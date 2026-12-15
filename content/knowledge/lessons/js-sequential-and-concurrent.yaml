@@ -1,0 +1,40 @@
+id: js-sequential-and-concurrent
+revision: 1
+status: published
+title: "Sequential and concurrent execution"
+summary: "Awaiting one request after another versus starting them together, and when each is right."
+objectives:
+  - "Predict the order and total time of sequential and concurrent awaits, and pick the right one."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.async_await, javascript.promises]
+prerequisites: [js-promises-and-await, js-event-loop]
+
+sections:
+  - id: execution
+    title: "Sequential and concurrent execution"
+    blocks:
+      - kind: prose
+        text: |-
+          A request starts the moment you call the function that makes it, not when you `await` it. `await` only decides when your function continues. So two styles that look almost identical behave very differently. `await getUser(); await getOrders()` starts the orders request only after the user has arrived, and the waits add up. `const user = getUser(); const orders = getOrders()` starts both at once, and awaiting them afterwards takes only as long as the slower one.
+
+          Sequential code is right when there is a real dependency: you cannot fetch a user's orders before you know the user's ID. When requests are independent, such as the panels of a dashboard, start them together. Three 300 ms requests take about 900 ms in sequence and about 300 ms concurrently. Unnecessary sequential awaits are one of the most common reasons a page loads slowly.
+      - kind: comparison
+        items:
+          - title: "Sequential"
+            tone: info
+            summary: "Each request waits for the previous one. Use it when a step needs the last result."
+            points: ["const user = await getUser()", "const orders = await getOrders(user.id)", "Total ≈ user + orders"]
+          - title: "Concurrent"
+            tone: success
+            summary: "Independent requests start together and overlap."
+            points: ["const salesP = getSales()", "const trafficP = getTraffic()", "Total ≈ the slowest request"]
+
+reinforcement:
+  - asy-seq-order-001
+  - asy-conc-order-002
+  - asy-seq-time-003
+  - asy-dependent-004
+
+related:
+  interview: [async]

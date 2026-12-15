@@ -183,9 +183,49 @@ tests, then merged.
 | 5 | Algorithm patterns | Largest bank; most retirements. |
 | 6 | Missing web foundations | New modules: caching, cookies, CORS, security. |
 
-## Future expansion
+## Done: Advanced JS expansion
 
-These subjects come after the existing bank is converted, in the same module
-format: HTML and CSS; TypeScript; frontend architecture and frameworks;
-backend development; networking; system design and distributed systems;
-development tooling; deployment and operations.
+Three batches in `javascript.advanced`, released together. Each module teaches
+one method or idea before later modules combine them.
+
+| Batch | Topic | Modules | Questions |
+|---|---|---|---|
+| 1 | Functions as values | 3: first-class functions, what a callback receives and returns, higher-order functions | 12, `advanced-functions-review` |
+| 2 | Array methods | 9: map, filter, reduce (totals, grouping, lookup objects), find and findIndex, some and every, sort and toSorted, flat and flatMap | 36, `advanced-array-methods-review` |
+| 3 | Combining functions | 7: method chaining, order of steps, composition, closures and factories, pure functions, side effects and mutation, refactoring chains | 26, `advanced-combining-functions-review` |
+
+The existing closures module was extended in place (same id, revision 2)
+rather than duplicated.
+
+## Expansion roadmap
+
+New subjects and topics after the converted bank, in this order. Each is split
+into reviewable batches of roughly 6–8 modules, and each batch is made
+available for review before the next starts. The module format, feedback
+rules and identifier rules above apply unchanged. Module lists are plans; the
+material decides the final split.
+
+| # | Subject | Status | Planned modules |
+|---|---|---|---|
+| 1 | Async JavaScript (`javascript.async`) | Batch A done; batch B next | **A:** sequential and concurrent execution, async callbacks and iteration, promise return values and chaining, `Promise.all`, `Promise.allSettled`, `Promise.race` and `Promise.any`. **B:** fetching and parsing API responses, cancellation and timeouts with `AbortController`, loading and error states, retry strategies, race conditions between responses, debouncing and throttling, limiting concurrent requests. |
+| 2 | Errors and debugging | Planned | Reading stack traces; the common `TypeError`s; the debugger and breakpoints; narrowing a bug down; logging that helps. Interview's debugging questions gain a Knowledge home. |
+| 3 | DOM (`dom.manipulation`) | Planned | Bubbling and delegation, `preventDefault`; forms with `FormData` and validation; rendering a list from data; keeping UI state in one place; accessibility basics (labels, real buttons, focus). |
+| 4 | TypeScript | Planned, new subject | Typing functions and API responses; unions and narrowing; optional values; generics for array helpers; `type` versus `interface`; typing async code. |
+| 5 | Modern JS (`javascript.modern_es6`) | Planned | Spread and rest; modules and exports; `Object.entries` and `fromEntries`; `Intl` for dates and numbers; practical string methods and regular expressions; classes and private fields. |
+| 6 | Testing (`engineering.testing`) | Planned | Arrange, act, assert; testing async code; integration tests; deciding what is worth testing. |
+| 7 | SQL and databases (`engineering.data`) | Planned | SELECT and WHERE; GROUP BY; joins; indexes; transactions; the N+1 query problem. |
+| 8 | Node.js and backend | Planned, new subject | Routing and middleware; validating requests; configuration and environment variables; authentication with sessions or tokens. Builds on the HTTP and cookie modules. |
+| 9 | Git and tooling | Planned, new subject | Branches; merge versus rebase; resolving conflicts; npm, lockfiles and semantic versions. |
+| 10 | Architecture (`engineering.architecture`) | Planned | Two or three additions; state management is taught inside DOM and backend, where there is real code to show. |
+
+Later, outside JavaScript-only scope: HTML and CSS, frontend frameworks,
+networking, system design, deployment and operations.
+
+### Async batch A: what changed
+
+`js-promise-chains` was refocused in place as "Promise return values and
+chaining" (revision 2) and moved into the new `coordinating-async` topic. Its
+`Promise.all` question, `async-all-002`, moved to the `Promise.allSettled`
+module, where the contrast is taught. New set: `async-coordination-review`, 25
+questions. The Knowledge fixture test now gives timer-based programs 150 ms to
+finish instead of 20 ms.
