@@ -1,0 +1,29 @@
+id: backend-errors-and-logs
+revision: 1
+status: published
+title: "Handling errors in a server"
+summary: "Async errors in handlers, safe error responses, and logs you can trace."
+objectives:
+  - "Handle errors in API handlers so clients get safe responses and operators get useful logs."
+difficulty: intermediate
+technologies: ["JavaScript", "Node.js"]
+skills: [javascript.node_backend, javascript.error_handling, javascript.http_status, javascript.debugging]
+prerequisites: [backend-routing-middleware, dbg-logging]
+
+sections:
+  - id: main
+    title: "Handling errors in a server"
+    blocks:
+      - kind: prose
+        text: |-
+          A thrown error in a handler must end as an HTTP response, not a crash or a hanging request. Modern frameworks catch errors from `async` handlers; older Express versions need the error passed to `next(error)`, or a rejected promise becomes an unhandled rejection. Decide on one error shape for the API, such as `{ "error": { "code": "ORDER_NOT_FOUND", "message": "…" } }`, with the right status code: 4xx when the client can fix it, 5xx when the server failed.
+
+          Never send stack traces or database messages to clients; they reveal internals and help attackers. Log them instead, with a request ID that is also returned in a response header, so a user's bug report ("request id 7f3a…") leads straight to the log entry. Expected outcomes, such as a wrong password, are not errors to alert on; unexpected 5xx responses are.
+
+reinforcement:
+  - backend-err-leak-016
+  - backend-err-status-017
+  - backend-err-requestid-018
+
+related:
+  interview: [http-apis]
