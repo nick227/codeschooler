@@ -22,7 +22,10 @@ const mockSectionGettingStarted = {
       id: 'l1',
       title: 'Say Hello',
       summary: 'Print text',
-      challenges: [{ id: 'c1', title: 'Say Hello', guidance: 'guided' }],
+      challenges: [
+        { id: 'c1', title: 'Say Hello', guidance: 'guided', difficulty: 'beginner' },
+        { id: 'c1b', title: 'Print Your Name', guidance: 'guided', difficulty: 'easy' },
+      ],
     },
     {
       id: 'l2',
@@ -70,7 +73,7 @@ describe('LearnCatalogPage', () => {
     return render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>)
   }
 
-  it('lists lessons for the active section in the main column', async () => {
+  it('lists individual challenges for the active section in the main column', async () => {
     renderWithClient(
       <MemoryRouter initialEntries={['/learn/javascript-fundamentals/getting-started']}>
         <Routes>
@@ -82,7 +85,14 @@ describe('LearnCatalogPage', () => {
     await waitFor(() => {
       expect(screen.getByText('Say Hello')).toBeInTheDocument()
     })
+    expect(screen.getByText('Print Your Name')).toBeInTheDocument()
     expect(screen.getByText('Variables')).toBeInTheDocument()
+    expect(screen.getByText('beginner')).toBeInTheDocument()
+    expect(screen.getByText('easy')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Print Your Name/i })).toHaveAttribute(
+      'href',
+      '/learn/javascript-fundamentals/getting-started/c1b',
+    )
     expect(screen.queryByRole('button', { name: /guided/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /supported/i })).not.toBeInTheDocument()
   })

@@ -53,6 +53,11 @@ export function LearnCatalogPage() {
     }
   }), [sections, sectionId, activeChallengeIds, trackId, getGroupProgress])
 
+  const sectionChallenges = useMemo(
+    () => lessons.flatMap((lesson) => lesson.challenges as SectionChallenge[]),
+    [lessons],
+  )
+
   const leetCodeChallenges = useMemo(() => {
     if (!isLeetCode) return [] as Array<SectionChallenge & { pattern: string }>
     return lessons.flatMap((lesson) =>
@@ -133,20 +138,21 @@ export function LearnCatalogPage() {
             ) : (
               <>
                 <ol className="catalog-items">
-                  {lessons.map((lesson) => {
-                    const progress = getGroupProgress(lesson.challenges.map((challenge) => challenge.id))
+                  {sectionChallenges.map((challenge) => {
+                    const progress = getProgress(challenge.id)
                     return (
                       <CatalogItemRow
-                        key={lesson.id}
-                        to={`/learn/${trackId}/${sectionId}/${lesson.challenges[0]?.id}`}
-                        title={lesson.title}
+                        key={challenge.id}
+                        to={`/learn/${trackId}/${sectionId}/${challenge.id}`}
+                        title={challenge.title}
+                        meta={challenge.difficulty}
                         stage={progress.stage}
                       />
                     )
                   })}
                 </ol>
-                {lessons.length === 0 ? (
-                  <p className="filter-empty">No lessons are published in this section yet.</p>
+                {sectionChallenges.length === 0 ? (
+                  <p className="filter-empty">No exercises are published in this section yet.</p>
                 ) : null}
               </>
             )}
