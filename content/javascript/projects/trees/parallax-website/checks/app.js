@@ -3,6 +3,17 @@ import { bodyHtml, readFile } from 'virtual:project';
 import { mountParallax } from '../js/main.js';
 import { computeScrollProgress } from '../js/scroll.js';
 
+export function testDesignTokensOnly() {
+  const parsed = parseStylesheet(readFile('/styles.css'));
+  const tokenCount = Object.keys(parsed.tokens).length;
+  const stageRules = rulesMatching(parsed, /\.parallax-stage/, { media: null });
+  return {
+    hasTokens: tokenCount >= 5,
+    usesDesignTokens: usesVar(parsed.rules),
+    hasStageOverflow: hasDeclaration(stageRules, 'overflow', /^(hidden|clip)$/),
+  };
+}
+
 export function testDesignTokensAndLayering() {
   const parsed = parseStylesheet(readFile('/styles.css'));
   const tokenCount = Object.keys(parsed.tokens).length;

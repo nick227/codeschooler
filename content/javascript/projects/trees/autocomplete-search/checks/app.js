@@ -32,7 +32,7 @@ const flushMicrotasks = async () => {
   for (let i = 0; i < 20; i++) await Promise.resolve();
 };
 
-export function testDebounceAndHelpers() {
+export function testDebounceCoalescing() {
   const calls = [];
   const fn = debounce((v) => calls.push(v), 200);
   fn('a');
@@ -41,12 +41,20 @@ export function testDebounceAndHelpers() {
   advance(199);
   const before = calls.length;
   advance(1);
+  return { before, calls };
+}
+
+export function testDebounceCancel() {
+  const calls = [];
+  const fn = debounce((v) => calls.push(v), 200);
   fn('abc');
   fn.cancel();
   advance(300);
+  return { calls, timersLeft: activeCount() };
+}
+
+export function testDebounceAndHelpers() {
   return {
-    before,
-    calls,
     split: splitMatch('Async and Await', 'await'),
     down0: nextHighlightIndex(-1, 'ArrowDown', 3),
     upWrap: nextHighlightIndex(0, 'ArrowUp', 3),

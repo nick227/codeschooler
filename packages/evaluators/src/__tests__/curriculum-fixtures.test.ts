@@ -9,6 +9,16 @@ import type { Challenge } from '@code-trainer/content-schema'
 
 async function evaluate(source: string, challenge: Challenge) {
   const restore = challenge.runtime.environment === 'dom' ? installMinimalDom() : undefined
+  const hadTimers = challenge.runtime?.capabilities?.timers === true
+  const prevTimers = hadTimers
+    ? {
+        setTimeout: globalThis.setTimeout,
+        clearTimeout: globalThis.clearTimeout,
+        setInterval: globalThis.setInterval,
+        clearInterval: globalThis.clearInterval,
+        __ct_timers: (globalThis as Record<string, unknown>).__ct_timers,
+      }
+    : undefined
   try {
     const runnable = challenge.runtime?.capabilities?.timers ? `${deterministicTimersPrelude()}${source}` : source
     const program = buildProgram(runnable, probesForChecks(challenge.checks))
@@ -29,6 +39,14 @@ async function evaluate(source: string, challenge: Challenge) {
     }
     return execution.success && isComplete(evaluateChecks(challenge.checks, execution))
   } finally {
+    if (prevTimers) {
+      globalThis.setTimeout = prevTimers.setTimeout
+      globalThis.clearTimeout = prevTimers.clearTimeout
+      globalThis.setInterval = prevTimers.setInterval
+      globalThis.clearInterval = prevTimers.clearInterval
+      if (prevTimers.__ct_timers === undefined) delete (globalThis as Record<string, unknown>).__ct_timers
+      else (globalThis as Record<string, unknown>).__ct_timers = prevTimers.__ct_timers
+    }
     restore?.()
   }
 }

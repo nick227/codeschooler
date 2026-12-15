@@ -44,31 +44,119 @@ application:
     - /js/main.js
     - /index.html
 milestones:
-  - id: js-project-image-carousel-navigation
+  - id: js-project-image-carousel-state
     revision: 1
-    title: Slide Math and Rendering
-    summary: Implement wrapping index helpers, swipe threshold detection, and DOM rendering.
+    title: Slide Index and Swipe Math
+    summary: Implement wrapping index helpers and swipe threshold detection in state.js.
     focusPaths:
       - /js/state.js
-      - /js/view.js
     evaluate: /__checks__/app.js
+    fixtures:
+      rejected:
+        - name: negative-modulo-bug
+          files:
+            - path: /js/state.js
+              content: |
+                export function wrapIndex(index, total) {
+                  return total > 0 ? index % total : 0;
+                }
+                export function nextIndex(current, total) { return wrapIndex(current + 1, total); }
+                export function prevIndex(current, total) { return wrapIndex(current - 1, total); }
+                export function swipeDirection(deltaX, threshold = 40) {
+                  if (deltaX <= -threshold) return 'next';
+                  if (deltaX >= threshold) return 'prev';
+                  return null;
+                }
     requirements:
       - wrapIndex(index, total) wraps negative and overflow indices into [0, total - 1].
       - nextIndex(current, total) and prevIndex(current, total) advance or rewind with wrap-around.
       - swipeDirection(deltaX, threshold) returns 'next', 'prev', or null.
-      - renderCarousel(elements, state) updates track transform, aria-hidden, dot states, status text, and autoplay button.
     solutionNotes: >-
       Keeping wrapIndex, nextIndex, prevIndex, and swipeDirection pure in state.js ensures boundary
       cases like index -1 or empty slide lists can be verified independently of the DOM.
     challenge:
+      id: js-project-image-carousel-000
+      revision: 1
+      language: javascript
+      title: Slide Index and Swipe Math
+      instruction: >-
+        Complete `wrapIndex`, `nextIndex`, `prevIndex`, and `swipeDirection` in `js/state.js`.
+      skills:
+        - javascript.arithmetic
+        - javascript.functions
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: testWrappingMath
+          args: []
+          value:
+            neg: 3
+            over: 1
+            zero: 0
+            next: 0
+            prev: 3
+          label: Wrapping index helpers handle negative, overflow, and empty totals
+        - type: functionReturns
+          name: testSwipeMath
+          args: []
+          value:
+            swipeLeft: next
+            swipeRight: prev
+            swipeSmall: null
+          label: swipeDirection detects horizontal drag thresholds
+      hints:
+        - level: 1
+          message: Use `((index % total) + total) % total` in `wrapIndex` so negative indices wrap cleanly.
+        - level: 2
+          message: Guard `total <= 0` by returning `0` from `wrapIndex`.
+        - level: 3
+          message: In `swipeDirection`, return `'next'` for `deltaX <= -threshold` and `'prev'` for `deltaX >= threshold`.
+      reward:
+        xp: 25
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: true
+          dom: true
+  - id: js-project-image-carousel-navigation
+    revision: 1
+    title: Carousel DOM Rendering
+    summary: Implement DOM rendering for track transforms, indicators, and ARIA state in view.js.
+    focusPaths:
+      - /js/view.js
+    evaluate: /__checks__/app.js
+    fixtures:
+      rejected:
+        - name: negative-modulo-bug
+          files:
+            - path: /js/state.js
+              content: |
+                export function wrapIndex(index, total) {
+                  return total > 0 ? index % total : 0;
+                }
+                export function nextIndex(current, total) { return wrapIndex(current + 1, total); }
+                export function prevIndex(current, total) { return wrapIndex(current - 1, total); }
+                export function swipeDirection(deltaX, threshold = 40) {
+                  if (deltaX <= -threshold) return 'next';
+                  if (deltaX >= threshold) return 'prev';
+                  return null;
+                }
+    requirements:
+      - renderCarousel(elements, state) updates track transform, aria-hidden, dot states, status text, and autoplay button.
+    solutionNotes: >-
+      Separating DOM updates into renderCarousel keeps state transitions and presentation decoupled.
+    challenge:
       id: js-project-image-carousel-001
       revision: 1
       language: javascript
-      title: Slide Math and Rendering
+      title: Carousel DOM Rendering
       instruction: >-
-        Complete the wrapping math in `js/state.js` and the DOM renderer `renderCarousel` in `js/view.js`.
+        Complete `renderCarousel` in `js/view.js`.
       skills:
-        - javascript.arithmetic
         - javascript.dom_selection
         - javascript.functions
       guidance: supported
@@ -82,10 +170,15 @@ milestones:
             zero: 0
             next: 0
             prev: 3
+          label: Wrapping index helpers handle negative, overflow, and empty totals
+        - type: functionReturns
+          name: testSwipeMath
+          args: []
+          value:
             swipeLeft: next
             swipeRight: prev
             swipeSmall: null
-          label: Wrapping index and swipe direction helpers handle boundaries
+          label: swipeDirection detects horizontal drag thresholds
         - type: functionReturns
           name: testRenderCarousel
           args: []
@@ -97,9 +190,9 @@ milestones:
           label: renderCarousel updates track transform, status text, dot state, and aria-hidden
       hints:
         - level: 1
-          message: Use `((index % total) + total) % total` in `wrapIndex` so negative indices wrap cleanly.
+          message: Set `track.style.transform` using `translateX(-${state.index * 100}%)`.
         - level: 2
-          message: In `renderCarousel`, set `track.style.transform = \`translateX(-\${state.index * 100}%)\`` and toggle `aria-hidden` and `aria-selected`.
+          message: Toggle `.is-active` and `aria-selected` on each dot and `aria-hidden` on each slide.
         - level: 3
           message: Update `status.textContent = \`Slide \${state.index + 1} of \${state.total}\`` and sync `autoplayToggle`'s `aria-pressed` attribute and label.
       reward:

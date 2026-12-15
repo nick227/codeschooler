@@ -34,6 +34,11 @@ export function testWrappingMath() {
     zero: wrapIndex(2, 0),
     next: nextIndex(3, 4),
     prev: prevIndex(0, 4),
+  };
+}
+
+export function testSwipeMath() {
+  return {
     swipeLeft: swipeDirection(-60),
     swipeRight: swipeDirection(55),
     swipeSmall: swipeDirection(-15),

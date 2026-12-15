@@ -6,7 +6,7 @@ description: >-
   Build a Google-style autocomplete search interface with debounced API requests, stale-response
   protection, safe match highlighting, and accessible keyboard navigation.
 skills:
-  - javascript.async
+  - javascript.async_await
   - javascript.dom_events
   - javascript.dom_selection
   - javascript.functions
@@ -46,32 +46,99 @@ application:
     - /js/view.js
     - /js/main.js
 milestones:
-  - id: js-project-autocomplete-search-logic
+  - id: js-project-autocomplete-search-debounce
     revision: 1
-    title: Debounce and Search Helpers
-    summary: Implement debouncing with cancellation, API fetching, match splitting, and highlight index math.
+    title: Debounce Timing Helper
+    summary: Implement debouncing with cancellation in debounce.js.
     focusPaths:
       - /js/debounce.js
+    evaluate: /__checks__/app.js
+    fixtures:
+      rejected:
+        - name: missing-clear-timeout
+          files:
+            - path: /js/debounce.js
+              content: |
+                export function debounce(fn, delayMs = 250) {
+                  const wrapped = (...args) => {
+                    setTimeout(() => fn(...args), delayMs);
+                  };
+                  wrapped.cancel = () => {};
+                  return wrapped;
+                }
+    requirements:
+      - debounce(fn, delayMs) delays execution and exposes .cancel() to clear pending timers.
+    solutionNotes: >-
+      Keeping debounce pure and cancellable in debounce.js prevents rapid typing from flooding the
+      API and avoids stale timers firing after Escape or Clear.
+    challenge:
+      id: js-project-autocomplete-search-000
+      revision: 1
+      language: javascript
+      title: Debounce Timing Helper
+      instruction: >-
+        Complete `debounce(fn, delayMs)` and its `.cancel()` method in `js/debounce.js`.
+      skills:
+        - javascript.async_await
+        - javascript.functions
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: testDebounceCoalescing
+          args: []
+          value:
+            before: 0
+            calls:
+              - ab
+          label: Debounce coalesces rapid calls and fires once after the delay
+        - type: functionReturns
+          name: testDebounceCancel
+          args: []
+          value:
+            calls: []
+            timersLeft: 0
+          label: Debounce .cancel() clears pending timers before execution
+      hints:
+        - level: 1
+          message: Store `timerId` in a closure inside `debounce` and call `clearTimeout(timerId)` before scheduling a new `setTimeout`.
+        - level: 2
+          message: Reset `timerId = null` inside the timeout callback and inside `wrapped.cancel()`.
+        - level: 3
+          message: Forward all arguments to `fn(...args)` when the timeout fires.
+      reward:
+        xp: 30
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: true
+          dom: true
+  - id: js-project-autocomplete-search-logic
+    revision: 1
+    title: Search API and Highlight Helpers
+    summary: Implement API fetching, match splitting, and highlight index math in search.js.
+    focusPaths:
       - /js/search.js
     evaluate: /__checks__/app.js
     requirements:
-      - debounce(fn, delayMs) delays execution and exposes .cancel() to clear pending timers.
       - fetchSuggestions(query) queries /api/search?q=... and handles blank queries without fetching.
       - splitMatch(text, query) splits the first case-insensitive match into { before, match, after }.
       - nextHighlightIndex(current, key, total) wraps ArrowDown and ArrowUp selection indices.
     solutionNotes: >-
-      Separating debounce timing and query helpers from DOM updates lets you test coalescing,
-      highlight slicing, and keyboard wrap-around independently before wiring the UI.
+      Separating query helpers from DOM updates lets you test highlight slicing and keyboard
+      wrap-around independently before wiring the UI.
     challenge:
       id: js-project-autocomplete-search-001
       revision: 1
       language: javascript
-      title: Debounce and Search Helpers
+      title: Search API and Highlight Helpers
       instruction: >-
-        Complete `debounce` in `js/debounce.js` and `fetchSuggestions`, `splitMatch`, and
-        `nextHighlightIndex` in `js/search.js`.
+        Complete `fetchSuggestions`, `splitMatch`, and `nextHighlightIndex` in `js/search.js`.
       skills:
-        - javascript.async
+        - javascript.async_await
         - javascript.functions
       guidance: supported
       checks:
@@ -79,9 +146,6 @@ milestones:
           name: testDebounceAndHelpers
           args: []
           value:
-            before: 0
-            calls:
-              - ab
             split:
               before: 'Async and '
               match: Await
@@ -89,7 +153,7 @@ milestones:
             down0: 0
             upWrap: 2
             empty: -1
-          label: Debounce coalescing, cancel(), splitMatch, and highlight index wrapping work
+          label: splitMatch and highlight index wrapping work across boundaries
         - type: functionReturns
           name: testFetchSuggestionsDirect
           args: []
@@ -143,7 +207,7 @@ milestones:
         Implement `renderAutocomplete` in `js/view.js` and wire debounced search, keyboard
         navigation, and stale-response guards in `js/main.js`.
       skills:
-        - javascript.async
+        - javascript.async_await
         - javascript.dom_events
         - javascript.dom_selection
       guidance: supported

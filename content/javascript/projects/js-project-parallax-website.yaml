@@ -41,34 +41,87 @@ application:
     - /index.html
     - /js/scroll.js
 milestones:
-  - id: js-project-parallax-website-design
+  - id: js-project-parallax-website-tokens
     revision: 1
-    title: Tokens, Layering, and Accessibility
-    summary: Style the parallax stage, depth layers, responsive grid, and reduced-motion rules in styles.css.
+    title: Design Tokens and Stage Framing
+    summary: Define :root custom properties and frame .parallax-stage in styles.css.
+    focusPaths:
+      - /styles.css
+    evaluate: /__checks__/app.js
+    requirements:
+      - 'Define design tokens in :root and reference them with var(--...) across your rules.'
+      - 'Frame .parallax-stage with overflow: hidden or clip.'
+    solutionNotes: >-
+      Establishing :root tokens for colors, spacing, and z-index early keeps the layered parallax
+      rules consistent without hardcoded magic values.
+    challenge:
+      id: js-project-parallax-website-000
+      revision: 1
+      language: javascript
+      title: Design Tokens and Stage Framing
+      instruction: >-
+        Define `:root` design tokens and `.parallax-stage` framing in `/styles.css`.
+      skills:
+        - javascript.dom_selection
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: testDesignTokensOnly
+          args: []
+          value:
+            hasTokens: true
+            usesDesignTokens: true
+            hasStageOverflow: true
+          label: Design tokens and stage overflow clipping are defined
+        - type: functionReturns
+          name: testScrollIntegration
+          args: []
+          value:
+            progress: 0.25
+            scrollVar: 150px
+            visibleCards: 3
+          label: Working HTML and JS scroll controller integrate cleanly with the layout
+      hints:
+        - level: 1
+          message: Define at least five custom properties in `:root` (for colors, spacing, and layering).
+        - level: 2
+          message: Reference your tokens using `var(--...)` in `body` and `.parallax-stage`.
+        - level: 3
+          message: 'Set `position: relative; overflow: hidden;` on `.parallax-stage`.'
+      reward:
+        xp: 25
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: true
+  - id: js-project-parallax-website-stage
+    revision: 1
+    title: Design Tokens and Parallax Stage
+    summary: Define :root tokens and layer depth transforms driven by --scroll-y in styles.css.
     focusPaths:
       - /styles.css
     evaluate: /__checks__/app.js
     requirements:
       - 'Define design tokens in :root and reference them with var(--...) across your rules.'
       - 'Position .parallax-stage and .parallax-layer elements with z-index and depth-scaled transforms driven by --scroll-y.'
-      - 'Arrange .story-grid with CSS Grid or Flexbox and adapt layout inside a responsive @media query.'
-      - 'Disable parallax transforms and transitions inside @media (prefers-reduced-motion: reduce).'
     solutionNotes: >-
       Working HTML and scroll JavaScript update --scroll-y and --scroll-progress on #parallax-app,
-      allowing styles.css to drive multi-layer depth with pure CSS tokens and transforms while
-      respecting prefers-reduced-motion.
+      allowing styles.css to drive multi-layer depth with pure CSS tokens and transforms.
     challenge:
       id: js-project-parallax-website-001
       revision: 1
       language: javascript
-      title: Tokens, Layering, and Accessibility
+      title: Design Tokens and Parallax Stage
       instruction: >-
-        Complete `/styles.css` with `:root` design tokens, layered `.parallax-stage` and
-        `.parallax-layer` transforms, responsive `.story-grid` rules, and
-        `@media (prefers-reduced-motion: reduce)`.
+        Define `:root` design tokens and layered `.parallax-stage` / `.parallax-layer` depth
+        transforms in `/styles.css`.
       skills:
         - javascript.dom_selection
-        - javascript.functions
       guidance: supported
       checks:
         - type: functionReturns
@@ -83,6 +136,72 @@ milestones:
             hasZIndex: true
             hasMultiLayerDepth: true
           label: Design tokens, stage clipping, layering, and scroll transforms are configured
+        - type: functionReturns
+          name: testScrollIntegration
+          args: []
+          value:
+            progress: 0.25
+            scrollVar: 150px
+            visibleCards: 3
+          label: Working HTML and JS scroll controller integrate cleanly with the layout
+      hints:
+        - level: 1
+          message: Define custom properties in `:root` (for colors, spacing, z-index, and speed multipliers) and reference them with `var(--...)`.
+        - level: 2
+          message: >-
+            Give `.parallax-stage` `position: relative` (or `sticky`) and `overflow: hidden`, and give
+            `.parallax-layer` `position: absolute; inset: 0;` with `z-index`.
+        - level: 3
+          message: >-
+            Apply depth-scaled transforms on `.parallax-layer--back`, `--mid`, and `--front` such as
+            `transform: translate3d(0, calc(var(--scroll-y, 0px) * var(--speed-back)), 0)`.
+      reward:
+        xp: 35
+      runtime:
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities:
+          network: false
+          storage: false
+          timers: false
+          dom: true
+  - id: js-project-parallax-website-a11y
+    revision: 1
+    title: Responsive Grid and Reduced Motion
+    summary: Style the responsive story grid and add prefers-reduced-motion accessibility rules in styles.css.
+    focusPaths:
+      - /styles.css
+    evaluate: /__checks__/app.js
+    fixtures:
+      rejected:
+        - name: missing-reduced-motion
+          files:
+            - path: /styles.css
+              content: |
+                :root { --color-bg: #0f172a; --color-ink: #f8fafc; --space-md: 1.5rem; --z-back: 2; --speed-back: 0.2; }
+                .parallax-stage { position: relative; overflow: hidden; }
+                .parallax-layer { position: absolute; inset: 0; z-index: var(--z-back); }
+                .story-grid { display: grid; gap: var(--space-md); }
+                @media (max-width: 760px) { .story-grid { grid-template-columns: 1fr; } }
+    requirements:
+      - 'Arrange .story-grid with CSS Grid or Flexbox and adapt layout inside a responsive @media query.'
+      - 'Disable parallax transforms and transitions inside @media (prefers-reduced-motion: reduce).'
+    solutionNotes: >-
+      Responsive media queries stack the story grid cleanly on narrow viewports while
+      prefers-reduced-motion removes transforms and transitions for motion-sensitive readers.
+    challenge:
+      id: js-project-parallax-website-002
+      revision: 1
+      language: javascript
+      title: Responsive Grid and Reduced Motion
+      instruction: >-
+        Complete `/styles.css` with responsive `.story-grid` layout rules and
+        `@media (prefers-reduced-motion: reduce)` accessibility overrides.
+      skills:
+        - javascript.functions
+      guidance: supported
+      checks:
         - type: functionReturns
           name: testResponsiveAndReducedMotion
           args: []
@@ -101,17 +220,15 @@ milestones:
           label: Working HTML and JS scroll controller integrate cleanly with the layout
       hints:
         - level: 1
-          message: Define custom properties in `:root` (for colors, spacing, z-index, and speed multipliers) and reference them with `var(--...)`.
+          message: 'Give `.story-grid` `display: grid` (or `flex`) and use spacing tokens like `var(--space-md)`.'
         - level: 2
-          message: >-
-            Give `.parallax-stage` `position: relative` (or `sticky`) and `overflow: hidden`, and give
-            `.parallax-layer` `position: absolute; inset: 0;` with `transform: translate3d(0, calc(var(--scroll-y, 0px) * var(--speed-back)), 0)`.
+          message: 'Add a `@media (max-width: 760px)` breakpoint that collapses `.story-grid` into a single column.'
         - level: 3
           message: >-
-            Add a responsive `@media (max-width: 760px)` rule for `.story-grid` and
-            `@media (prefers-reduced-motion: reduce)` setting `transform: none; transition: none;`.
+            Add `@media (prefers-reduced-motion: reduce)` and set `transform: none; transition: none;`
+            on the parallax layers and `.story-card`.
       reward:
-        xp: 60
+        xp: 45
       runtime:
         environment: dom
         timeoutMs: 3000
