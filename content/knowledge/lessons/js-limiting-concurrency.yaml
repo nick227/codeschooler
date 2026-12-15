@@ -16,9 +16,9 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          `Promise.all(files.map(upload))` starts every upload at once. That is fine for three files and a problem for five hundred: the server sees a burst that can trip its rate limit, memory spikes, and one slow file holds up nothing but costs a connection. A `for...of` loop with `await` goes to the other extreme, wasting the capacity the server would happily give you.
+          `Promise.all(files.map(upload))` starts every upload at once. That is fine for three files and a problem for five hundred: the server receives a burst that can exceed its rate limit, and memory use spikes. A `for...of` loop with `await` goes to the other extreme, sending one file at a time when the server could handle several.
 
-          A worker pool sits in between. Start a fixed number of workers, say five; each takes the next unclaimed item, waits for it, and takes another until none are left. Five requests are always in flight, and a new one starts the moment any finishes, which is faster than batches of five that wait for their slowest member. Because each result is stored at its item's index, the output keeps the input order, just like `Promise.all`.
+          A worker pool is the middle ground. Start a fixed number of workers, say five; each takes the next unclaimed item, waits for it, and takes another until none are left. Five requests are always in flight, and a new one starts the moment any finishes, which is faster than batches of five that wait for their slowest member. Because each result is stored at its item's index, the output keeps the input order, just like `Promise.all`.
       - kind: example
         title: "A minimal worker pool"
         code:

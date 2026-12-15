@@ -16,9 +16,9 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          An `async` callback returns a promise, and array methods treat that promise like any other return value. `forEach` throws it away, so nothing waits: `ids.forEach(async (id) => await save(id))` returns immediately and the saves finish later, after the code you assumed ran last. `map` collects the promises into an array, which is useful once you hand that array to `Promise.all`. `filter` is the trap: a promise is an object, objects are truthy, so an async predicate keeps every element.
+          An `async` callback returns a promise, and array methods treat that promise like any other return value. `forEach` throws it away, so nothing waits: `ids.forEach(async (id) => await save(id))` returns immediately and the saves finish later, after the code you assumed ran last. `map` collects the promises into an array, which is useful once you hand that array to `Promise.all`. `filter` is the most surprising: a promise is an object, and objects are truthy, so an async predicate keeps every element.
 
-          Pick the shape that matches the work. To process items one at a time, in order, use `for...of` with `await` in the body; the loop itself pauses at each `await`. To process them concurrently, `await Promise.all(items.map(fn))`. For an async filter, resolve the checks first and then filter with the results.
+          Choose the form that matches the work. To process items one at a time, in order, use `for...of` with `await` in the body; the loop itself pauses at each `await`. To process them concurrently, `await Promise.all(items.map(fn))`. For an async filter, resolve the checks first and then filter with the results.
       - kind: table
         columns: ["Code", "Waits?", "Result"]
         rows:
