@@ -1,0 +1,40 @@
+id: xss-and-csrf
+revision: 1
+status: published
+title: "XSS and CSRF"
+summary: "The two classic browser attacks: running script in your page, and borrowing your user's cookies."
+objectives:
+  - "Tell XSS from CSRF and name the defence that stops each."
+difficulty: intermediate
+technologies: ["HTTP", "Browser"]
+skills: [javascript.web_security, javascript.http_methods]
+prerequisites: [dom-text-and-html, cookies-and-sessions]
+
+sections:
+  - id: attacks
+    title: "XSS and CSRF"
+    blocks:
+      - kind: prose
+        text: |-
+          Cross-site scripting (XSS) means an attacker's script runs inside your page, usually because user input was inserted as HTML. That script has your page's full powers: it can call your API with the user's session and read every response, so `HttpOnly` cookies limit the damage but do not contain it. Prevent XSS by inserting text with `textContent` or a framework's escaping, and add a Content Security Policy such as `script-src 'self'`, which refuses inline and foreign scripts even if markup slips through.
+
+          Cross-site request forgery (CSRF) needs no script on your site. A page elsewhere submits a hidden form to your URL, the browser attaches your user's cookies, and your server sees an ordinary signed-in request. Switching to POST does not help, since forms can post anywhere. `SameSite` cookies, a CSRF token the attacker cannot read, or checking the `Origin` header stops it.
+      - kind: comparison
+        items:
+          - title: "XSS"
+            tone: client-error
+            summary: "Attacker code runs in your origin."
+            points: ["Cause: user input rendered as HTML", "Can act and read as the user", "Defences: escaping, textContent, CSP"]
+          - title: "CSRF"
+            tone: redirect
+            summary: "Another site sends requests with your cookies."
+            points: ["Cause: cookies attached automatically", "Can act, but cannot read responses", "Defences: SameSite, CSRF tokens, Origin checks"]
+
+reinforcement:
+  - web-csrf-attack-013
+  - web-csrf-post-014
+  - web-xss-impact-015
+  - web-csp-016
+
+related:
+  interview: [security]

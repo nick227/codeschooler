@@ -1,0 +1,40 @@
+id: cors
+revision: 1
+status: published
+title: "Origins and CORS"
+summary: "Why the browser blocks some cross-origin calls, and how an API grants access."
+objectives:
+  - "Explain what CORS protects and configure an API for a separate frontend."
+difficulty: intermediate
+technologies: ["HTTP", "Browser"]
+skills: [javascript.web_security, javascript.http_methods]
+prerequisites: [cookies-and-sessions]
+
+sections:
+  - id: cors
+    title: "Origins and CORS"
+    blocks:
+      - kind: prose
+        text: |-
+          An origin is a scheme, host and port together, so `http://localhost:5173` and `http://localhost:3001` are different origins. By default a script may send requests to another origin but may not read the responses. That same-origin policy stops any website you visit from reading your email or bank pages through your signed-in browser. Cross-Origin Resource Sharing (CORS) lets an API relax it: `Access-Control-Allow-Origin: https://app.example.com` tells the browser that page may read the response.
+
+          CORS is enforced by the browser, not the server. Requests still arrive, and curl ignores CORS entirely, so it never replaces authentication. Requests that are not "simple", such as PUT or a JSON body, are preceded by an `OPTIONS` preflight asking permission. And when cookies are involved, the server must name the exact origin and send `Access-Control-Allow-Credentials: true`; a `*` wildcard is refused.
+      - kind: sequence
+        caption: "A preflighted request from the app to an API on another origin."
+        participants:
+          - {id: browser, label: "Browser at app.example.com"}
+          - {id: api, label: "api.example.com"}
+        steps:
+          - {from: browser, to: api, label: "OPTIONS /profile  Access-Control-Request-Method: PUT", tone: concept, note: "The browser asks first, because PUT is not a simple request."}
+          - {from: api, to: browser, label: "204  Access-Control-Allow-Origin: https://app.example.com", tone: success, note: "Allow-Methods lists PUT and Allow-Headers lists Content-Type."}
+          - {from: browser, to: api, label: "PUT /profile  Content-Type: application/json", tone: concept}
+          - {from: api, to: browser, label: "200 OK", tone: success, note: "The page can read the response."}
+
+reinforcement:
+  - web-cors-origin-009
+  - web-cors-enforce-010
+  - web-cors-preflight-011
+  - web-cors-credentials-012
+
+related:
+  interview: [http-apis, security]

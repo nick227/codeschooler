@@ -1,0 +1,36 @@
+id: http-caching
+revision: 1
+status: published
+title: "Caching responses"
+summary: "Cache-Control, revalidation with ETags, and caching built files for a year."
+objectives:
+  - "Choose Cache-Control headers for pages, built assets and private data."
+difficulty: intermediate
+technologies: ["HTTP", "Browser"]
+skills: [javascript.http_caching, javascript.http_status]
+prerequisites: [http-status-classes]
+
+sections:
+  - id: caching
+    title: "Caching responses"
+    blocks:
+      - kind: prose
+        text: |-
+          The fastest request is one that never leaves the browser. The `Cache-Control` header says how a response may be reused. `max-age=600` lets the browser reuse it for ten minutes without asking. `no-cache` is easy to misread: it allows storing, but requires checking with the server before every reuse. `no-store` forbids storing at all. `private` keeps the response out of shared caches such as CDNs, which matters for anything specific to one user.
+
+          Checking is cheap thanks to validators. The server labels each version with an `ETag`; the browser sends it back as `If-None-Match`, and if nothing has changed the server answers `304 Not Modified` with no body. Build tools add a content hash to file names, as in `app.3f9a1c.js`, so those files can be cached for a year: new code always ships under a new name. The HTML page that references them is revalidated on each visit, so a deploy reaches users immediately.
+      - kind: table
+        columns: ["Response", "Cache-Control", "Why"]
+        rows:
+          - ["app.3f9a1c.js", "max-age=31536000, immutable", "A new version gets a new name"]
+          - ["index.html", "no-cache", "Must point at the latest files"]
+          - ["GET /api/account", "private, no-store", "One user's data, never shared"]
+
+reinforcement:
+  - web-cache-nocache-001
+  - web-cache-etag-003
+  - web-cache-hashed-002
+  - web-cache-private-004
+
+related:
+  interview: [http-apis, system-design]

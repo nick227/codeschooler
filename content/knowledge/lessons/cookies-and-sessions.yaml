@@ -1,0 +1,38 @@
+id: cookies-and-sessions
+revision: 1
+status: published
+title: "Cookies and sessions"
+summary: "How a server remembers who you are, and the attributes that keep that cookie safe."
+objectives:
+  - "Set a session cookie with the right attributes and end a session properly."
+difficulty: intermediate
+technologies: ["HTTP", "Browser"]
+skills: [javascript.http_caching, javascript.web_security]
+prerequisites: [http-caching]
+
+sections:
+  - id: cookies
+    title: "Cookies and sessions"
+    blocks:
+      - kind: prose
+        text: |-
+          HTTP itself forgets you between requests. A cookie fixes that: the server sends `Set-Cookie`, and the browser attaches the cookie to every later request to that site. With server-side sessions the cookie holds only a long random ID, and the session data lives on the server. Logging out must delete that server record; clearing the cookie alone leaves any copied ID still valid.
+
+          A session cookie is effectively a password, so its attributes matter. `HttpOnly` hides it from JavaScript, so an injected script cannot read it. `Secure` sends it only over HTTPS. `SameSite=Lax`, the default in modern browsers, still sends it when someone follows a link to your site but withholds it from cross-site form posts and fetches, which blocks most request forgery.
+      - kind: annotated-code
+        language: http
+        lines:
+          - {text: "Set-Cookie: sid=9f2c7a41e8;", note: "A long random ID. The session data stays on the server.", tone: concept}
+          - {text: "  Path=/; Max-Age=86400;", note: "Sent for the whole site, for one day.", tone: neutral}
+          - {text: "  HttpOnly;", note: "Scripts cannot read it through document.cookie.", tone: success}
+          - {text: "  Secure;", note: "Never sent over plain HTTP.", tone: success}
+          - {text: "  SameSite=Lax", note: "Sent when following links from other sites, not with their posts or fetches.", tone: info}
+
+reinforcement:
+  - web-cookie-httponly-005
+  - web-cookie-secure-008
+  - web-cookie-samesite-006
+  - web-session-logout-007
+
+related:
+  interview: [http-apis, security]
