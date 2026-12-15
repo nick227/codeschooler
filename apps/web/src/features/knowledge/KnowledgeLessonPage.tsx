@@ -286,7 +286,7 @@ export function KnowledgeLessonPage() {
 
           {reinforcement.length ? (
             <section className="kl-section kl-practice" aria-labelledby="practice-title">
-              <h2 id="practice-title" className="kl-section__title">Check your understanding</h2>
+              <h2 id="practice-title" className="kl-section__title">Review</h2>
               <div className="kl-practice__list">
                 {reinforcement.map((question) => renderQuestion(question))}
               </div>
@@ -301,18 +301,25 @@ export function KnowledgeLessonPage() {
           ) : null}
 
           <footer className="kl-next">
+            {/* Same-size Previous and Next buttons at the edges, each with its destination's title beside it. */}
+            <nav className="kl-pager" aria-label="Modules">
+              {data.previous ? (
+                <div className="kl-pager__side">
+                  <Link className="kl-pager__button" to={data.previous.path} aria-label={`Previous: ${data.previous.title}`}>← Previous</Link>
+                  <Link className="kl-pager__title" to={data.previous.path} tabIndex={-1} aria-hidden="true">{data.previous.title}</Link>
+                </div>
+              ) : <span />}
+              <div className="kl-pager__side is-next">
+                <Link className="kl-pager__title" to={data.next?.path ?? subjectPath} tabIndex={-1} aria-hidden="true">{data.next?.title ?? `Back to ${data.subject.title}`}</Link>
+                <Link className="kl-pager__button is-next" to={data.next?.path ?? subjectPath} aria-label={data.next ? `Next: ${data.next.title}` : `Back to ${data.subject.title}`}>Next →</Link>
+              </div>
+            </nav>
             {related.length ? (
               <p className="kl-related">
                 <span>Related:</span>
                 {related.map((link) => <Link key={`${link.kind}:${link.id}`} to={link.path}>{link.title}</Link>)}
               </p>
             ) : null}
-            <div className="kl-pager">
-              {data.previous ? <Link className="kl-pager__link" to={data.previous.path}>← {data.previous.title}</Link> : <span />}
-              {data.next
-                ? <Link className="kl-pager__link is-next" to={data.next.path}>{data.next.title} →</Link>
-                : <Link className="kl-pager__link is-next" to={subjectPath}>Back to {data.subject.title} →</Link>}
-            </div>
           </footer>
         </article>
         <AuthDialog open={authOpen} onClose={() => setAuthOpen(false)} />

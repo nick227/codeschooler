@@ -55,7 +55,8 @@ test('a Knowledge module can be read without answering anything', async ({ page 
   await expect(page.getByText('Figure 1', { exact: true })).toHaveCount(0)
   await expect(page.getByLabel('Output')).toContainText('2')
   await expect(page.getByRole('link', { name: 'Method Intent' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Retrying requests safely →' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Next: Retrying requests safely' })).toHaveText('Next →')
+  await expect(page.locator('.kl-pager__title', { hasText: 'Retrying requests safely' })).toBeVisible()
   // A focused module: no contents rail, objectives box, summaries or question counters.
   await expect(page.getByRole('navigation', { name: 'In this lesson' })).toHaveCount(0)
   await expect(page.getByText(/Question \d of \d/)).toHaveCount(0)
