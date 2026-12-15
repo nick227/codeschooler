@@ -1,3 +1,4 @@
+import type { KeyboardEvent } from 'react'
 import { RichText } from '../../components/code'
 import type { NarrationSegment } from '../interview/speech/narration'
 import type { useKnowledgeNarration } from './useKnowledgeNarration'
@@ -38,7 +39,7 @@ export function NarratedParagraph({ sentences, narration }: { sentences: readonl
                 if (window.getSelection()?.isCollapsed === false) return
                 player.seek(sentence.index)
               },
-              onKeyDown: (event: React.KeyboardEvent<HTMLSpanElement>) => {
+              onKeyDown: (event: KeyboardEvent<HTMLSpanElement>) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                   event.preventDefault()
                   player.seek(sentence.index)

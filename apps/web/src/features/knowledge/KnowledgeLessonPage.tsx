@@ -147,7 +147,7 @@ export function KnowledgeLessonPage() {
     }
     return { segments, byBlock }
   }, [data])
-  const narration = useKnowledgeNarration(narrationDocument.segments)
+  const narration = useKnowledgeNarration(narrationDocument.segments, data?.id, data?.revision)
 
   const recordReading = useCallback((update: Omit<ReadingUpdate, 'revision'>) => {
     if (!data) return

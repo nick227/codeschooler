@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { BrowserSpeechInput } from './browser'
+import { BrowserSpeechInput, BrowserSpeechOutput } from './browser'
 import { speakableText, speechChunks } from './chunking'
 
 type Handlers = { onresult: ((event: unknown) => void) | null; onerror: ((event: { error: string }) => void) | null; onend: (() => void) | null }
@@ -91,5 +91,48 @@ describe('browser speech input', () => {
     instances[0]!.onerror?.({ error: 'not-allowed' })
     instances[0]!.onend?.()
     await expect(turn).rejects.toMatchObject({ code: 'not-allowed' })
+  })
+})
+
+describe('browser speech output', () => {
+  function installSynthesis() {
+    const utterances: Array<{ text: string; onend: (() => void) | null; onerror: (() => void) | null }> = []
+    class FakeUtterance {
+      onend = null
+      onerror = null
+      constructor(readonly text: string) { utterances.push(this) }
+    }
+    const synth = { getVoices: () => [], speak: vi.fn(), cancel: vi.fn() }
+    vi.stubGlobal('SpeechSynthesisUtterance', FakeUtterance)
+    vi.stubGlobal('speechSynthesis', synth)
+    return { synth, utterances }
+  }
+
+  it('settles cancellation without relying on a browser end event', async () => {
+    const { synth } = installSynthesis()
+    const output = new BrowserSpeechOutput()
+    const first = output.speak('First.')
+    first.cancel()
+    await expect(first.outcome).resolves.toBe('cancelled')
+    await expect(first.done).resolves.toBeUndefined()
+    const second = output.speak('Second.')
+    first.cancel()
+    expect(synth.cancel).toHaveBeenCalledTimes(1)
+    second.cancel()
+  })
+
+  it('speaks all chunks in order and stops on synthesis failure', async () => {
+    const { utterances, synth } = installSynthesis()
+    const output = new BrowserSpeechOutput()
+    const handle = output.speak('First sentence. Second sentence.')
+    expect(utterances.map((entry) => entry.text)).toEqual(['First sentence.'])
+    utterances[0]!.onend?.()
+    expect(utterances.map((entry) => entry.text)).toEqual(['First sentence.', 'Second sentence.'])
+    utterances[1]!.onend?.()
+    await expect(handle.outcome).resolves.toBe('completed')
+    const failing = output.speak('Third sentence. Fourth sentence.')
+    utterances[2]!.onerror?.()
+    await expect(failing.outcome).resolves.toBe('failed')
+    expect(synth.speak).toHaveBeenCalledTimes(3)
   })
 })

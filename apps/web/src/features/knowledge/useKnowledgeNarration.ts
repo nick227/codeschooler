@@ -4,12 +4,12 @@ import { speechProviders } from '../interview/speech/providers'
 import { loadVoiceSettings } from '../interview/speech/voiceSettings'
 
 /** Knowledge never reads automatically and never uses speech input. */
-export function useKnowledgeNarration(segments: readonly NarrationSegment[]) {
+export function useKnowledgeNarration(segments: readonly NarrationSegment[], lessonId?: string, revision?: number) {
   const { output } = speechProviders()
-  const player = useMemo(() => new NarrationPlayer(output, segments, () => {
+  const player = useMemo(() => new NarrationPlayer(output, segments, (segment) => {
     const { voiceId, rate } = loadVoiceSettings()
-    return { voiceId, rate }
-  }), [output, segments])
+    return { voiceId, rate, ...(lessonId !== undefined && revision !== undefined ? { source: { lessonId, revision, segmentId: segment.id } } : {}) }
+  }), [output, segments, lessonId, revision])
   const state = useSyncExternalStore(player.subscribe, player.getSnapshot, player.getSnapshot)
   const [supported, setSupported] = useState(false)
 
