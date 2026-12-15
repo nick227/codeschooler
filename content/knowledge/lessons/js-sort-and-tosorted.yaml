@@ -1,0 +1,48 @@
+id: js-sort-and-tosorted
+revision: 1
+status: published
+title: "sort and toSorted: ordering data"
+summary: "Comparators for numbers, text and fields, and the mutation that surprises everyone."
+objectives:
+  - "Write correct comparators and choose between sort and toSorted."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.array_methods, javascript.strings]
+prerequisites: [js-higher-order-functions]
+
+sections:
+  - id: sort
+    title: "sort and toSorted: ordering data"
+    blocks:
+      - kind: prose
+        text: |-
+          Without arguments, `sort` converts elements to strings and compares them character by character, so `[25, 100, 9]` becomes `[100, 25, 9]`, and capital letters come before every lower-case one. Pass a comparator: a function of two elements returning a negative number when `a` should come first, a positive number when `b` should, and 0 for a tie. `(a, b) => a - b` sorts numbers ascending, `(a, b) => b.salary - a.salary` puts the highest salary first, and `(a, b) => a.name.localeCompare(b.name)` sorts text alphabetically.
+
+          `sort` reorders the array in place and returns that same array, so sorting a list you received also reorders it for every other part of the program holding it. `toSorted` takes the same comparator and returns a sorted copy, leaving the original alone. Prefer it for data you did not create, such as component props, state or an API response you still need in its original order.
+      - kind: example
+        title: "A sortable employee table"
+        code:
+          language: javascript
+          source: |-
+            const staff = [
+              { name: "lin", salary: 72000 },
+              { name: "Ada", salary: 95000 },
+              { name: "Sam", salary: 72000 },
+            ]
+            const bySalary = staff.toSorted((a, b) =>
+              b.salary - a.salary || a.name.localeCompare(b.name))
+            console.log(bySalary.map((e) => e.name), staff[0].name)
+        output: "[ 'Ada', 'lin', 'Sam' ] lin"
+        walkthrough: >-
+          Salaries decide first. When they tie, the difference is 0, so `||` falls through to the name
+          comparison. `staff` keeps its original order.
+
+reinforcement:
+  - arr-sort-default-029
+  - arr-sort-mutates-030
+  - arr-sort-desc-031
+  - arr-sort-strings-032
+
+related:
+  learn: [js-interview-kth-smallest-sort-001]
+  interview: [collections]

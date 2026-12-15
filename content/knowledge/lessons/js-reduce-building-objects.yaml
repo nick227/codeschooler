@@ -1,0 +1,41 @@
+id: js-reduce-building-objects
+revision: 1
+status: published
+title: "reduce: lookup objects"
+summary: "Indexing records by ID, the simpler Object.fromEntries, and when reduce is the wrong tool."
+objectives:
+  - "Turn a list into a lookup object efficiently, and pick map or fromEntries when they say it better."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.array_methods, javascript.objects, javascript.complexity_basics]
+prerequisites: [js-reduce-grouping]
+
+sections:
+  - id: lookup
+    title: "reduce: lookup objects"
+    blocks:
+      - kind: prose
+        text: |-
+          APIs return lists, but pages often look items up by ID. Converting once, `users.reduce((index, u) => { index[u.id] = u; return index }, {})`, turns every later lookup into `byId[12]` instead of a `find` over the whole list. The keys are IDs, not positions, so a missing ID gives `undefined`. When each entry is a simple key and value, `Object.fromEntries(users.map((u) => [u.id, u.name]))` says the same thing more directly.
+
+          A popular one-liner, `({ ...acc, [r.id]: r })`, copies every key gathered so far on every step. For 50 rows nobody notices; for 50,000 the work grows with the square of the input. Assign into the accumulator and return it instead. And not every job is a reduce: for one result per element, `map` states the intent in a word, and reduce is best kept for combining many values into one.
+      - kind: comparison
+        items:
+          - title: "Assign and return"
+            tone: success
+            summary: "index[u.id] = u; return index"
+            points: ["One object, filled in place", "O(n) for any size of list"]
+          - title: "Spread every step"
+            tone: client-error
+            summary: "({ ...acc, [u.id]: u })"
+            points: ["A new object on every element", "O(n²): slow on large lists"]
+
+reinforcement:
+  - arr-reduce-index-017
+  - arr-reduce-entries-018
+  - arr-reduce-spread-019
+  - arr-reduce-or-map-020
+
+related:
+  learn: [js-data-kv-089, js-data-normalize-088]
+  interview: [collections, complexity]

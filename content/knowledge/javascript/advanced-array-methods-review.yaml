@@ -1,0 +1,840 @@
+id: advanced-array-methods-review
+revision: 1
+category: javascript.advanced
+title: "Array Methods Review"
+description: "map, filter, reduce, find, some, every, sort and flatMap on realistic data."
+mode: practice
+purpose: knowledge
+questions:
+  - id: arr-map-object-001
+    revision: 1
+    type: predict-output
+    prompt: "A product list is reshaped for a dropdown. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const products = [{ id: 1, name: "Desk" }, { id: 2, name: "Lamp" }]
+        const options = products.map((p) => { label: p.name })
+        console.log(options)
+    skills: [javascript.array_methods, javascript.objects]
+    options:
+      - {id: objs, label: "[ { label: 'Desk' }, { label: 'Lamp' } ]"}
+      - {id: undef, label: "[ undefined, undefined ]"}
+      - {id: names, label: "[ 'Desk', 'Lamp' ]"}
+    answer:
+      correctOptionIds: [undef]
+      explanation: >-
+        After =>, a brace starts a function body, not an object. `label:` becomes a statement label and
+        nothing is returned. Wrap the object in parentheses: `(p) => ({ label: p.name })`.
+      feedback:
+        undef: "Right. The braces were read as a function body, so each call returned `undefined`."
+        objs: "That needs `({ label: p.name })`. Without the parentheses, the braces are a function body."
+        names: "Nothing is returned at all; `label: p.name` is parsed as a labelled statement."
+  - id: arr-map-shared-002
+    revision: 1
+    type: predict-output
+    prompt: "A sale page applies a discount. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const items = [{ name: "Chair", price: 100 }]
+        const discounted = items.map((item) => {
+          item.price = item.price * 0.9
+          return item
+        })
+        console.log(items[0].price, discounted[0] === items[0])
+    skills: [javascript.array_methods, javascript.objects]
+    options:
+      - {id: orig, label: "100 false"}
+      - {id: copy, label: "90 false"}
+      - {id: shared, label: "90 true"}
+    answer:
+      correctOptionIds: [shared]
+      explanation: >-
+        map returns a new array, but its elements are whatever the callback returns: here the same objects,
+        changed in place. Return a copy instead: `({ ...item, price: item.price * 0.9 })`.
+      feedback:
+        shared: "Right. The new array holds the same objects, and the callback changed them."
+        orig: "map makes a new array, not new objects. The callback changed the original object."
+        copy: "The price did change, but `discounted[0]` is the very same object as `items[0]`."
+  - id: arr-map-choose-003
+    revision: 1
+    type: multiple-choice
+    prompt: "You have an array of orders and need an array of their totals, one per order. Which method fits?"
+    skills: [javascript.array_methods]
+    options:
+      - {id: map, label: "`map`, returning each order's total"}
+      - {id: foreach, label: "`forEach`, returning each order's total"}
+      - {id: filter, label: "`filter`, keeping each order's total"}
+    answer:
+      correctOptionIds: [map]
+      explanation: >-
+        One output per input, transformed, is exactly what map does. forEach discards what its callback
+        returns, and filter decides which elements to keep without changing them.
+      feedback:
+        map: "Right. map returns a new array the same length as the input, holding each callback result."
+        foreach: "forEach returns `undefined` and ignores the callback's return values."
+        filter: "filter keeps or drops whole orders; it never turns them into totals."
+  - id: arr-map-extract-004
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const staff = [
+          { first: "Grace", last: "Hopper", dept: "Eng" },
+          { first: "Ada", last: "Lovelace", dept: "Research" },
+        ]
+        console.log(staff.map(({ first, last }) => `${last}, ${first}`))
+    skills: [javascript.array_methods, javascript.objects]
+    options:
+      - {id: first, label: "[ 'Grace Hopper', 'Ada Lovelace' ]"}
+      - {id: last, label: "[ 'Hopper, Grace', 'Lovelace, Ada' ]"}
+      - {id: depts, label: "[ 'Eng', 'Research' ]"}
+    answer:
+      correctOptionIds: [last]
+      explanation: >-
+        The callback destructures just the two properties it needs and returns one string per employee.
+      feedback:
+        last: "Right. Each employee becomes one formatted string, last name first."
+        first: "The template puts `last` first, followed by a comma."
+        depts: "`dept` is not destructured or used in the template."
+  - id: arr-filter-combined-005
+    revision: 1
+    type: predict-output
+    prompt: "A shop filters by category, budget and stock. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const products = [
+          { name: "Mouse", category: "tech", price: 25, inStock: true },
+          { name: "Monitor", category: "tech", price: 189, inStock: true },
+          { name: "Webcam", category: "tech", price: 45, inStock: false },
+          { name: "Mug", category: "home", price: 12, inStock: true },
+        ]
+        const results = products.filter(
+          (p) => p.category === "tech" && p.price <= 50 && p.inStock,
+        )
+        console.log(results.map((p) => p.name))
+    skills: [javascript.array_methods, javascript.conditionals]
+    options:
+      - {id: two, label: "[ 'Mouse', 'Webcam' ]"}
+      - {id: one, label: "[ 'Mouse' ]"}
+      - {id: three, label: "[ 'Mouse', 'Webcam', 'Mug' ]"}
+    answer:
+      correctOptionIds: [one]
+      explanation: >-
+        Every condition must hold. The monitor is over budget, the webcam is out of stock and the mug is
+        the wrong category.
+      feedback:
+        one: "Right. Only the mouse passes all three conditions."
+        two: "The webcam is within budget but `inStock` is false, and `&&` needs every condition."
+        three: "The mug is cheap and in stock, but its category is \"home\"."
+  - id: arr-filter-boolean-006
+    revision: 1
+    type: multiple-choice
+    prompt: "Stock counts arrive as `[4, 0, null, 7]`, where `null` means unknown. Which call removes only the unknown values?"
+    skills: [javascript.array_methods, javascript.conditionals]
+    options:
+      - {id: boolean, label: "`counts.filter(Boolean)`"}
+      - {id: truthy, label: "`counts.filter((n) => n)`"}
+      - {id: nullish, label: "`counts.filter((n) => n != null)`"}
+    answer:
+      correctOptionIds: [nullish]
+      explanation: >-
+        filter(Boolean) and filter((n) => n) drop every falsy value, including the valid count 0.
+        `n != null` is false only for null and undefined.
+      feedback:
+        nullish: "Right. `!= null` removes `null` and `undefined` and keeps 0."
+        boolean: "That gives `[4, 7]`: 0 is falsy, so a real count of zero disappears."
+        truthy: "Returning the value itself is the same truthiness test as `Boolean`, so 0 is dropped."
+  - id: arr-filter-search-007
+    revision: 1
+    type: multiple-choice
+    prompt: "`products.filter((p) => p.name.includes(query))` finds nothing for the query \"pro\", though a product is named \"Pro Mouse\". What is the fix?"
+    skills: [javascript.array_methods, javascript.strings]
+    options:
+      - {id: case, label: "Lower-case both the name and the query before calling `includes`"}
+      - {id: find, label: "Use `find` instead of `filter` to locate the product"}
+      - {id: equals, label: "Compare the whole name with `p.name === query`"}
+    answer:
+      correctOptionIds: [case]
+      explanation: >-
+        includes is case-sensitive, so "pro" does not occur in "Pro Mouse". Normalizing both sides makes
+        the search ignore case.
+      feedback:
+        case: "Right. Lower-casing both the name and the query makes the comparison case-insensitive."
+        find: "find uses the same test and would also find nothing; it only stops at the first match."
+        equals: "An exact comparison is stricter still: \"pro\" never equals \"Pro Mouse\"."
+  - id: arr-filter-empty-008
+    revision: 1
+    type: true-false
+    prompt: "When no element matches, `filter` returns `undefined`."
+    skills: [javascript.array_methods]
+    answer:
+      value: false
+      explanation: >-
+        filter always returns an array, empty when nothing matches. That makes it safe to call .length or
+        .map on the result. It is find that returns undefined when nothing matches.
+      feedback:
+        "false": "Right. No matches gives `[]`, so `.length` and `.map` still work."
+        "true": "filter always returns an array. `find` is the method that returns `undefined` for no match."
+  - id: arr-reduce-cart-009
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const cart = [
+          { name: "Notebook", price: 12.5, qty: 2 },
+          { name: "Backpack", price: 30, qty: 1 },
+        ]
+        const total = cart.reduce(
+          (sum, line) => sum + line.price * line.qty, 0)
+        console.log(total)
+    skills: [javascript.array_methods]
+    options:
+      - {id: total, label: "55"}
+      - {id: prices, label: "42.5"}
+      - {id: qty, label: "3"}
+    answer:
+      correctOptionIds: [total]
+      explanation: >-
+        The sum starts at 0, adds 12.5 × 2 = 25 for the notebooks, then 30 × 1 = 30 for the backpack.
+        Forgetting the quantity would give 42.5.
+      feedback:
+        total: "Right. Each line adds its price times its quantity: 25 + 30."
+        prices: "That adds the prices once each and ignores the notebook's quantity of 2."
+        qty: "That would be the number of items. The callback multiplies by price."
+  - id: arr-reduce-noinit-010
+    revision: 1
+    type: predict-output
+    prompt: "The starting value was left out. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const cart = [{ price: 12 }, { price: 30 }]
+        const total = cart.reduce((sum, line) => sum + line.price)
+        console.log(total)
+    skills: [javascript.array_methods]
+    options:
+      - {id: obj, label: "[object Object]30"}
+      - {id: right, label: "42"}
+      - {id: nan, label: "NaN"}
+    answer:
+      correctOptionIds: [obj]
+      explanation: >-
+        Without a starting value, reduce uses the first element as the accumulator and starts from the
+        second. The first object plus 30 converts the object to a string. Always pass 0 for a sum.
+      feedback:
+        obj: "Right. The accumulator started as the first object, and object + number concatenates strings."
+        right: "That needs a starting value of 0. Without it, `sum` begins as `{ price: 12 }`."
+        nan: "The object is converted to the string \"[object Object]\", so + joins strings instead of adding."
+  - id: arr-reduce-empty-011
+    revision: 1
+    type: multiple-choice
+    prompt: "An empty cart reaches `cart.reduce((sum, n) => sum + n)`. What happens?"
+    skills: [javascript.array_methods]
+    options:
+      - {id: zero, label: "It returns 0"}
+      - {id: undef, label: "It returns `undefined`"}
+      - {id: throws, label: "It throws a TypeError"}
+    answer:
+      correctOptionIds: [throws]
+      explanation: >-
+        With no starting value and no elements, reduce has nothing to begin with and throws "Reduce of empty
+        array with no initial value". Passing 0 makes an empty cart total 0.
+      feedback:
+        throws: "Right. Give reduce a starting value so empty input has an answer."
+        zero: "reduce does not know that 0 is the right answer for a sum; you have to pass it."
+        undef: "It does not return at all; it throws."
+  - id: arr-reduce-max-012
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const items = [
+          { name: "Cable", price: 9 },
+          { name: "Monitor", price: 189 },
+          { name: "Keyboard", price: 49 },
+        ]
+        const priciest = items.reduce((best, item) =>
+          item.price > best.price ? item : best)
+        console.log(priciest.name)
+    skills: [javascript.array_methods]
+    options:
+      - {id: keyboard, label: "Keyboard"}
+      - {id: cable, label: "Cable"}
+      - {id: monitor, label: "Monitor"}
+    answer:
+      correctOptionIds: [monitor]
+      explanation: >-
+        The accumulator holds the most expensive item seen so far. With no starting value it begins as the
+        first item, which is fine here because the result is one of the elements.
+      feedback:
+        monitor: "Right. Each step keeps whichever item costs more, so the monitor wins."
+        keyboard: "Keyboard is the last item, but reduce keeps the best so far, not the latest."
+        cable: "Cable is only the starting accumulator. It loses the first comparison."
+  - id: arr-reduce-count-013
+    revision: 1
+    type: predict-output
+    prompt: "A dashboard counts orders by status. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const orders = [
+          { id: 1, status: "shipped" },
+          { id: 2, status: "pending" },
+          { id: 3, status: "shipped" },
+        ]
+        const counts = orders.reduce((acc, order) => {
+          acc[order.status] = (acc[order.status] ?? 0) + 1
+          return acc
+        }, {})
+        console.log(counts)
+    skills: [javascript.array_methods, javascript.objects]
+    options:
+      - {id: counts, label: "{ shipped: 2, pending: 1 }"}
+      - {id: last, label: "{ shipped: 1, pending: 1 }"}
+      - {id: three, label: "3"}
+    answer:
+      correctOptionIds: [counts]
+      explanation: >-
+        The accumulator is an object. `?? 0` supplies 0 the first time a status appears, then each order
+        adds one to its status.
+      feedback:
+        counts: "Right. The object gains a key per status, and each order increments its key."
+        last: "Each step adds 1 to the existing count rather than resetting it."
+        three: "The starting value `{}` makes the result an object of counts, not a single number."
+  - id: arr-reduce-noreturn-014
+    revision: 1
+    type: multiple-choice
+    prompt: "The same counter is written without `return acc`. What happens?"
+    code:
+      language: javascript
+      source: |-
+        const counts = orders.reduce((acc, order) => {
+          acc[order.status] = (acc[order.status] ?? 0) + 1
+        }, {})
+    skills: [javascript.array_methods, javascript.objects]
+    options:
+      - {id: works, label: "It still counts correctly, because `acc` was changed in place"}
+      - {id: throws, label: "It throws a TypeError on the second order"}
+      - {id: empty, label: "It returns `{}`"}
+    answer:
+      correctOptionIds: [throws]
+      explanation: >-
+        Whatever the callback returns becomes the next accumulator. The first call returns undefined, so
+        the second call tries to set a property on undefined and throws.
+      feedback:
+        throws: "Right. The first call returns `undefined`, which becomes `acc` for the second call."
+        works: "Changing `acc` is not enough; reduce passes along the return value, which is `undefined`."
+        empty: "The starting `{}` is replaced by the first callback's return value, `undefined`."
+  - id: arr-reduce-group-015
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const staff = [
+          { name: "Ada", dept: "Sales" },
+          { name: "Lin", dept: "IT" },
+          { name: "Sam", dept: "Sales" },
+        ]
+        const byDept = staff.reduce((groups, person) => {
+          (groups[person.dept] ??= []).push(person.name)
+          return groups
+        }, {})
+        console.log(byDept)
+    skills: [javascript.array_methods, javascript.objects]
+    options:
+      - {id: last, label: "{ Sales: 'Sam', IT: 'Lin' }"}
+      - {id: counts, label: "{ Sales: 2, IT: 1 }"}
+      - {id: groups, label: "{ Sales: [ 'Ada', 'Sam' ], IT: [ 'Lin' ] }"}
+    answer:
+      correctOptionIds: [groups]
+      explanation: >-
+        `??=` creates an empty array the first time a department appears; push then adds the name. Each
+        department ends up with an array of everyone in it.
+      feedback:
+        groups: "Right. Each department key holds an array, created on first use and pushed to after."
+        last: "push adds to an array; nothing overwrites earlier names."
+        counts: "That would add 1 per person. This reducer pushes names into arrays."
+  - id: arr-reduce-nullish-016
+    revision: 1
+    type: multiple-choice
+    prompt: "In a group-by reducer, what does `(groups[key] ??= [])` do when `groups[key]` already holds an array?"
+    skills: [javascript.array_methods, javascript.objects]
+    options:
+      - {id: keep, label: "Returns the existing array, so earlier items are kept"}
+      - {id: reset, label: "Replaces it with a new empty array"}
+      - {id: throws, label: "Throws, because the key already exists"}
+    answer:
+      correctOptionIds: [keep]
+      explanation: >-
+        `??=` assigns only when the left side is null or undefined, and either way evaluates to the
+        property's value. Existing groups are reused, and new ones start empty.
+      feedback:
+        keep: "Right. `??=` assigns only when the key is missing, then gives back the array that is there."
+        reset: "That is what `groups[key] = []` would do. `??=` leaves an existing value alone."
+        throws: "Assigning to an existing key never throws; here it does not even assign."
+  - id: arr-reduce-index-017
+    revision: 1
+    type: predict-output
+    prompt: "An API returns a list of users, and the page needs to look them up by ID. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const users = [
+          { id: 7, name: "Ada" },
+          { id: 12, name: "Lin" },
+        ]
+        const byId = users.reduce((index, user) => {
+          index[user.id] = user
+          return index
+        }, {})
+        console.log(byId[12].name, byId[1])
+    skills: [javascript.array_methods, javascript.objects]
+    options:
+      - {id: lin, label: "Lin undefined"}
+      - {id: pos, label: "Ada Lin"}
+      - {id: throws, label: "Lin Ada"}
+    answer:
+      correctOptionIds: [lin]
+      explanation: >-
+        The result is keyed by user ID, not by position, so byId[12] is Lin and there is no user with ID 1.
+        Each lookup is now direct instead of a find over the whole list.
+      feedback:
+        lin: "Right. Keys are IDs, so 12 finds Lin and 1 finds nothing."
+        pos: "The object is keyed by `id`, not array position. There is no key 1."
+        throws: "Ada's key is 7. Reading a missing key gives `undefined`."
+  - id: arr-reduce-entries-018
+    revision: 1
+    type: multiple-choice
+    prompt: "Which expression builds the same `{ 7: 'Ada', 12: 'Lin' }` object without `reduce`?"
+    skills: [javascript.array_methods, javascript.objects]
+    options:
+      - {id: assign, label: "`Object.assign({}, users)`"}
+      - {id: entries, label: "`Object.fromEntries(users.map((u) => [u.id, u.name]))`"}
+      - {id: keys, label: "`Object.keys(users).map((k) => users[k].name)`"}
+    answer:
+      correctOptionIds: [entries]
+      explanation: >-
+        map produces [key, value] pairs and Object.fromEntries turns pairs into an object. Many readers find
+        this clearer than a reduce that builds the object step by step.
+      feedback:
+        entries: "Right. Pairs of `[id, name]` become the object's keys and values."
+        assign: "That copies the array's indexes, giving `{ 0: {...}, 1: {...} }`."
+        keys: "That returns an array of names, not an object keyed by ID."
+  - id: arr-reduce-spread-019
+    revision: 1
+    type: multiple-choice
+    prompt: "`rows.reduce((acc, r) => ({ ...acc, [r.id]: r }), {})` is fine for 50 rows but slow for 50,000. Why?"
+    skills: [javascript.array_methods, javascript.complexity_basics]
+    options:
+      - {id: reduce, label: "reduce is slower than a for loop by design"}
+      - {id: copy, label: "Each step copies every key gathered so far, so the work grows with n²"}
+      - {id: keys, label: "Objects cannot hold more than a few thousand keys efficiently"}
+    answer:
+      correctOptionIds: [copy]
+      explanation: >-
+        Spreading creates a new object with all existing keys on every iteration: 1 + 2 + … + n copies.
+        Mutating the accumulator, which reduce created for this call, keeps it O(n).
+      feedback:
+        copy: "Right. The spread rebuilds the whole object each time. Assign to `acc[r.id]` and return `acc`."
+        reduce: "reduce adds little overhead. The cost is the spread inside the callback."
+        keys: "Objects handle many thousands of keys well. Copying them all every step is the problem."
+  - id: arr-reduce-or-map-020
+    revision: 1
+    type: true-false
+    prompt: "`reduce` is the clearest choice when you need a new array with one result per element."
+    skills: [javascript.array_methods]
+    answer:
+      value: false
+      explanation: >-
+        reduce can build any value, including arrays, but one-result-per-element is exactly what map says
+        in a single word. Save reduce for totals, groups and lookup objects.
+      feedback:
+        "false": "Right. map states that intent directly; reduce makes the reader work it out."
+        "true": "It works, but map says \"one result per element\" at a glance. Use reduce to combine values."
+  - id: arr-find-missing-021
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const users = [{ id: 1, name: "Ada" }, { id: 2, name: "Lin" }]
+        const user = users.find((u) => u.id === 9)
+        console.log(user?.name ?? "Guest")
+    skills: [javascript.array_methods, javascript.objects]
+    options:
+      - {id: guest, label: "Guest"}
+      - {id: throws, label: "TypeError: Cannot read properties of undefined"}
+      - {id: undef, label: "undefined"}
+    answer:
+      correctOptionIds: [guest]
+      explanation: >-
+        find returns undefined when nothing matches. `?.` stops at undefined instead of throwing, and `??`
+        supplies the fallback.
+      feedback:
+        guest: "Right. No user has ID 9, so `user?.name` is `undefined` and `??` falls back to \"Guest\"."
+        throws: "That would happen with `user.name`. The `?.` operator stops safely at `undefined`."
+        undef: "`??` replaces `undefined` with \"Guest\"."
+  - id: arr-find-zero-022
+    revision: 1
+    type: predict-output
+    prompt: "A cart checks whether an item is already in it. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const cart = [{ sku: "A1" }, { sku: "B2" }]
+        const index = cart.findIndex((item) => item.sku === "A1")
+        if (index) console.log("found at", index)
+        else console.log("not found")
+    skills: [javascript.array_methods, javascript.conditionals]
+    options:
+      - {id: found, label: "found at 0"}
+      - {id: notfound, label: "not found"}
+      - {id: one, label: "found at 1"}
+    answer:
+      correctOptionIds: [notfound]
+      explanation: >-
+        A1 is at index 0, and 0 is falsy, so the check fails. findIndex signals "missing" with -1, which is
+        truthy. Compare explicitly: `if (index !== -1)`.
+      feedback:
+        notfound: "Right. Index 0 is falsy. Test `index !== -1` instead."
+        found: "That is what the code means to do, but `if (0)` takes the else branch."
+        one: "A1 is the first item, at index 0."
+  - id: arr-find-choose-023
+    revision: 1
+    type: multiple-choice
+    prompt: "An order page needs the single order with ID 1042 from a list. Which method fits?"
+    skills: [javascript.array_methods]
+    options:
+      - {id: filter, label: "`filter`, which returns an array of matching orders"}
+      - {id: some, label: "`some`, which reports whether a match exists"}
+      - {id: find, label: "`find`, which returns the first matching order"}
+    answer:
+      correctOptionIds: [find]
+      explanation: >-
+        find returns the element itself and stops at the first match. filter returns an array you would
+        still have to unwrap, and some returns only true or false.
+      feedback:
+        find: "Right. You get the order object, or `undefined` if there is none."
+        filter: "That gives `[order]`, and it keeps scanning after the match."
+        some: "That tells you a match exists, but not which order it is."
+  - id: arr-find-reference-024
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const products = [{ sku: "A1", price: 20 }, { sku: "B2", price: 35 }]
+        const product = products.find((p) => p.sku === "B2")
+        product.price = 0
+        console.log(products[1].price)
+    skills: [javascript.array_methods, javascript.objects]
+    options:
+      - {id: orig, label: "35"}
+      - {id: zero, label: "0"}
+      - {id: undef, label: "undefined"}
+    answer:
+      correctOptionIds: [zero]
+      explanation: >-
+        find returns the element itself, not a copy. Changing product changes the object inside the array.
+      feedback:
+        zero: "Right. `product` and `products[1]` are the same object."
+        orig: "find does not copy. The change goes straight into the array's object."
+        undef: "The product still exists; only its price changed."
+  - id: arr-every-empty-025
+    revision: 1
+    type: predict-output
+    prompt: "A checkout button checks the cart. The cart is empty. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const cart = []
+        const allInStock = cart.every((item) => item.inStock)
+        const anyOnSale = cart.some((item) => item.onSale)
+        console.log(allInStock, anyOnSale)
+    skills: [javascript.array_methods, javascript.conditionals]
+    options:
+      - {id: ff, label: "false false"}
+      - {id: tt, label: "true true"}
+      - {id: tf, label: "true false"}
+    answer:
+      correctOptionIds: [tf]
+      explanation: >-
+        every asks "is there any element that fails?" and an empty array has none, so it returns true.
+        some asks "is there any element that passes?", so it returns false. Check `cart.length` separately.
+      feedback:
+        tf: "Right. With no items, nothing fails `every` and nothing passes `some`."
+        ff: "every on an empty array is true: no item fails the test. Guard checkout with `cart.length > 0`."
+        tt: "some needs at least one passing item, and an empty cart has none."
+  - id: arr-some-short-026
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        let checks = 0
+        const hasLargeOrder = [30, 120, 45, 300].some((total) => {
+          checks++
+          return total > 100
+        })
+        console.log(hasLargeOrder, checks)
+    skills: [javascript.array_methods]
+    options:
+      - {id: four, label: "true 4"}
+      - {id: two, label: "true 2"}
+      - {id: one, label: "true 1"}
+    answer:
+      correctOptionIds: [two]
+      explanation: >-
+        some stops at the first element that passes. 30 fails, 120 passes, and 45 and 300 are never checked.
+        every likewise stops at the first failure.
+      feedback:
+        two: "Right. some stops as soon as 120 passes."
+        four: "some does not check the rest once it has an answer."
+        one: "The first total, 30, fails, so it moves on to 120."
+  - id: arr-every-validate-027
+    revision: 1
+    type: predict-output
+    prompt: "A signup form validates its fields. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const fields = [
+          { name: "email", value: "ada@example.com" },
+          { name: "password", value: "   " },
+        ]
+        const complete = fields.every((f) => f.value.trim() !== "")
+        const missing = fields
+          .filter((f) => f.value.trim() === "")
+          .map((f) => f.name)
+        console.log(complete, missing)
+    skills: [javascript.array_methods, javascript.strings]
+    options:
+      - {id: ok, label: "true []"}
+      - {id: missing, label: "false [ 'password' ]"}
+      - {id: both, label: "false [ 'email', 'password' ]"}
+    answer:
+      correctOptionIds: [missing]
+      explanation: >-
+        The password is only spaces, which trim to an empty string. every answers "is the form complete?";
+        filter answers "which fields need attention?".
+      feedback:
+        missing: "Right. every gives the yes/no answer, filter lists the fields to highlight."
+        ok: "\"   \" is blank once trimmed, so the password fails."
+        both: "The email has a real value and passes."
+  - id: arr-some-choose-028
+    revision: 1
+    type: multiple-choice
+    prompt: "A report should show a warning if any order total is over $1,000. Which expression fits?"
+    skills: [javascript.array_methods]
+    options:
+      - {id: includes, label: "`totals.includes((t) => t > 1000)`"}
+      - {id: some, label: "`totals.some((t) => t > 1000)`"}
+      - {id: every, label: "`totals.every((t) => t > 1000)`"}
+    answer:
+      correctOptionIds: [some]
+      explanation: >-
+        some takes a condition and returns true as soon as one element meets it. includes compares
+        with a value using ===, so passing a function looks for that function in the array.
+      feedback:
+        some: "Right. One large order is enough, and some stops there."
+        includes: "includes looks for an equal value. A function is never equal to a number, so this is always false."
+        every: "That warns only when every order is over $1,000."
+  - id: arr-sort-default-029
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const prices = [25, 100, 9]
+        console.log(prices.sort())
+    skills: [javascript.array_methods]
+    options:
+      - {id: num, label: "[ 9, 25, 100 ]"}
+      - {id: str, label: "[ 100, 25, 9 ]"}
+      - {id: same, label: "[ 25, 100, 9 ]"}
+    answer:
+      correctOptionIds: [str]
+      explanation: >-
+        Without a comparator, sort converts elements to strings and compares them character by character:
+        "100" < "25" < "9". Pass `(a, b) => a - b` for numbers.
+      feedback:
+        str: "Right. As strings, \"1\" comes before \"2\" and \"9\". Numbers need a comparator."
+        num: "That needs `sort((a, b) => a - b)`. The default compares text."
+        same: "sort does reorder the array; it just compares the values as strings."
+  - id: arr-sort-mutates-030
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const prices = [25, 100, 9]
+        const sorted = prices.sort((a, b) => a - b)
+        console.log(sorted === prices, prices)
+    skills: [javascript.array_methods]
+    options:
+      - {id: copy, label: "false [ 25, 100, 9 ]"}
+      - {id: same, label: "true [ 25, 100, 9 ]"}
+      - {id: mutated, label: "true [ 9, 25, 100 ]"}
+    answer:
+      correctOptionIds: [mutated]
+      explanation: >-
+        sort reorders the array in place and returns that same array. Use toSorted, or sort a copy, when
+        the original order must survive.
+      feedback:
+        mutated: "Right. sort changed `prices` itself and returned it. `toSorted` returns a sorted copy."
+        copy: "sort does not copy; `sorted` and `prices` are one array."
+        same: "Since they are one array, `prices` shows the sorted order."
+  - id: arr-sort-desc-031
+    revision: 1
+    type: multiple-choice
+    prompt: "Which comparator lists employees with the highest salary first?"
+    skills: [javascript.array_methods]
+    options:
+      - {id: asc, label: "`(a, b) => a.salary - b.salary`"}
+      - {id: bool, label: "`(a, b) => a.salary > b.salary`"}
+      - {id: desc, label: "`(a, b) => b.salary - a.salary`"}
+    answer:
+      correctOptionIds: [desc]
+      explanation: >-
+        A negative result puts a first. b.salary - a.salary is negative when a earns more, so higher salaries
+        come first. A comparator must return a number; true and false only become 1 and 0.
+      feedback:
+        desc: "Right. When `a` earns more the result is negative, so `a` goes first."
+        asc: "That sorts lowest salary first."
+        bool: "A comparator must return negative, zero or positive. A boolean never says \"a goes first\"."
+  - id: arr-sort-strings-032
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const names = ["banana", "apple", "Cherry"]
+        const byCode = names.toSorted()
+        const byLocale = names.toSorted((a, b) => a.localeCompare(b))
+        console.log(byCode, byLocale)
+    skills: [javascript.array_methods, javascript.strings]
+    options:
+      - {id: diff, label: "[ 'Cherry', 'apple', 'banana' ] [ 'apple', 'banana', 'Cherry' ]"}
+      - {id: same, label: "[ 'apple', 'banana', 'Cherry' ] [ 'apple', 'banana', 'Cherry' ]"}
+      - {id: orig, label: "[ 'banana', 'apple', 'Cherry' ] [ 'apple', 'banana', 'Cherry' ]"}
+    answer:
+      correctOptionIds: [diff]
+      explanation: >-
+        The default compares UTF-16 code units, and every capital letter comes before every lower-case one.
+        localeCompare orders text the way people expect.
+      feedback:
+        diff: "Right. By code unit, \"C\" sorts before \"a\". `localeCompare` gives alphabetical order."
+        same: "The default sort is not alphabetical: capital letters all come first."
+        orig: "toSorted does sort; it just leaves `names` itself unchanged."
+  - id: arr-flatmap-orders-033
+    revision: 1
+    type: predict-output
+    prompt: "A warehouse needs every item across all orders. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const orders = [
+          { id: 1, items: ["pen", "ink"] },
+          { id: 2, items: ["pad"] },
+        ]
+        console.log(orders.flatMap((order) => order.items))
+    skills: [javascript.array_methods]
+    options:
+      - {id: flat, label: "[ 'pen', 'ink', 'pad' ]"}
+      - {id: nested, label: "[ [ 'pen', 'ink' ], [ 'pad' ] ]"}
+      - {id: ids, label: "[ 1, 2 ]"}
+    answer:
+      correctOptionIds: [flat]
+      explanation: >-
+        flatMap maps each order to its items array, then flattens one level, so the result is a single list.
+      feedback:
+        flat: "Right. Each order's array is spread into one combined list."
+        nested: "That is what `map` gives. flatMap flattens the arrays one level."
+        ids: "The callback returns `order.items`, not `order.id`."
+  - id: arr-flat-depth-034
+    revision: 1
+    type: predict-output
+    prompt: "What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const nested = [1, [2, [3, [4]]]]
+        console.log(nested.flat())
+    skills: [javascript.array_methods]
+    options:
+      - {id: all, label: "[ 1, 2, 3, 4 ]"}
+      - {id: none, label: "[ 1, [ 2, [ 3, [Array] ] ] ]"}
+      - {id: one, label: "[ 1, 2, [ 3, [ 4 ] ] ]"}
+    answer:
+      correctOptionIds: [one]
+      explanation: >-
+        flat removes one level of nesting by default. flat(2) removes two, and flat(Infinity) removes all.
+      feedback:
+        one: "Right. Only the outermost nesting is removed. Pass a depth for more."
+        all: "That needs `flat(Infinity)`, or `flat(3)` here."
+        none: "flat does remove one level, so 2 is no longer nested."
+  - id: arr-flatmap-tags-035
+    revision: 1
+    type: predict-output
+    prompt: "Articles carry tags. What does `map` give, compared with `flatMap`?"
+    code:
+      language: javascript
+      source: |-
+        const articles = [{ tags: ["js"] }, { tags: ["css", "js"] }]
+        console.log(articles.map((a) => a.tags))
+    skills: [javascript.array_methods]
+    options:
+      - {id: nested, label: "[ [ 'js' ], [ 'css', 'js' ] ]"}
+      - {id: flat, label: "[ 'js', 'css', 'js' ]"}
+      - {id: unique, label: "[ 'js', 'css' ]"}
+    answer:
+      correctOptionIds: [nested]
+      explanation: >-
+        map keeps one result per article, and each result is an array. flatMap would give one flat list of
+        tags. Neither removes duplicates; `new Set` does that.
+      feedback:
+        nested: "Right. map returns one array per article, so the result is nested."
+        flat: "That is the flatMap result."
+        unique: "Neither map nor flatMap removes duplicates. Use `[...new Set(tags)]`."
+  - id: arr-flatmap-filter-036
+    revision: 1
+    type: predict-output
+    prompt: "Quantities typed into a form need cleaning. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const inputs = ["3", "abc", "7"]
+        const quantities = inputs.flatMap((s) =>
+          Number.isNaN(Number(s)) ? [] : [Number(s)])
+        console.log(quantities)
+    skills: [javascript.array_methods]
+    options:
+      - {id: nan, label: "[ 3, NaN, 7 ]"}
+      - {id: strings, label: "[ '3', '7' ]"}
+      - {id: clean, label: "[ 3, 7 ]"}
+    answer:
+      correctOptionIds: [clean]
+      explanation: >-
+        Returning [] drops an element and returning [value] keeps a transformed one, so flatMap filters and
+        maps in one pass.
+      feedback:
+        clean: "Right. The empty array removed \"abc\" and the others became numbers."
+        nan: "\"abc\" returned `[]`, which flattens away to nothing."
+        strings: "Each kept value is `Number(s)`, a number, not the original string."

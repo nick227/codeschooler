@@ -1,0 +1,48 @@
+id: js-map-in-depth
+revision: 1
+status: published
+title: "map: reshaping records"
+summary: "Turning API records into exactly the shape a page needs, without changing the originals."
+objectives:
+  - "Use map to extract and reshape objects without mutating the input."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.array_methods, javascript.objects]
+prerequisites: [js-map-filter-reduce, js-callback-arguments]
+
+sections:
+  - id: map
+    title: "map: reshaping records"
+    blocks:
+      - kind: prose
+        text: |-
+          `map` calls its callback once per element and returns a new array of the results, always the same length as the input. Its everyday job is reshaping data: an API returns full user records, and a page needs only `users.map((u) => u.email)`, or a dropdown needs `{ value, label }` pairs. Destructuring in the parameter list keeps these callbacks short: `({ first, last }) => `${last}, ${first}``.
+
+          Two mistakes are common. An arrow function that returns an object literal needs parentheses, `(p) => ({ label: p.name })`; without them the braces are read as a function body and every result is `undefined`. And `map` creates a new array, not new objects: a callback that changes `item.price` and returns `item` edits the original records too. Return a copy, `({ ...item, price: item.price * 0.9 })`, so the input stays untouched.
+      - kind: example
+        title: "API records to dropdown options"
+        code:
+          language: javascript
+          source: |-
+            const apiUsers = [
+              { id: 7, first: "Ada", last: "Lovelace", email: "ada@example.com" },
+              { id: 12, first: "Lin", last: "Chen", email: "lin@example.com" },
+            ]
+            const options = apiUsers.map(({ id, first, last }) => ({
+              value: id,
+              label: `${first} ${last[0]}.`,
+            }))
+            console.log(options)
+        output: "[ { value: 7, label: 'Ada L.' }, { value: 12, label: 'Lin C.' } ]"
+        walkthrough: >-
+          Each record becomes a smaller object holding only what the dropdown needs. `apiUsers` is unchanged.
+
+reinforcement:
+  - arr-map-choose-003
+  - arr-map-extract-004
+  - arr-map-object-001
+  - arr-map-shared-002
+
+related:
+  learn: [js-array-map-double-120, js-transfer-array-methods-123]
+  interview: [collections]

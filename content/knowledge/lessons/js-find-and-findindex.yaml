@@ -1,0 +1,49 @@
+id: js-find-and-findindex
+revision: 1
+status: published
+title: "find and findIndex: one match"
+summary: "Getting a single record, and handling the case where it is not there."
+objectives:
+  - "Look up one element and handle a missing result safely."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.array_methods, javascript.objects, javascript.conditionals]
+prerequisites: [js-filter-in-depth]
+
+sections:
+  - id: find
+    title: "find and findIndex: one match"
+    blocks:
+      - kind: prose
+        text: |-
+          `find` returns the first element its callback accepts, and stops looking there. `findIndex` returns that element's position instead. Use them when you want one record, such as the order with ID 1042: `filter` would hand back an array to unwrap and keep scanning after the match, while `some` would only say whether a match exists.
+
+          Every lookup can miss, and each method signals it differently. `find` returns `undefined`, so read from the result with `order?.total ?? 0` rather than `order.total`, which throws. `findIndex` returns `-1`, which is truthy, while a match at the start returns `0`, which is falsy, so `if (index)` gets both cases wrong; compare with `index !== -1`. And `find` returns the element itself, not a copy: changing it changes the object inside the array.
+      - kind: example
+        title: "Updating a cart line, or adding one"
+        code:
+          language: javascript
+          source: |-
+            const cart = [{ sku: "A1", qty: 1 }]
+            function addToCart(sku) {
+              const line = cart.find((l) => l.sku === sku)
+              if (line) line.qty += 1
+              else cart.push({ sku, qty: 1 })
+            }
+            addToCart("A1")
+            addToCart("B2")
+            console.log(cart)
+        output: "[ { sku: 'A1', qty: 2 }, { sku: 'B2', qty: 1 } ]"
+        walkthrough: >-
+          Because `find` returns the line itself, `line.qty += 1` updates the cart directly. When nothing
+          matches, `line` is `undefined` and a new line is added.
+
+reinforcement:
+  - arr-find-choose-023
+  - arr-find-missing-021
+  - arr-find-zero-022
+  - arr-find-reference-024
+
+related:
+  learn: [js-transfer-array-methods-123]
+  interview: [collections]

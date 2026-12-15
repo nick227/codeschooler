@@ -1,0 +1,51 @@
+id: js-filter-in-depth
+revision: 1
+status: published
+title: "filter: selecting records"
+summary: "Combining conditions, search boxes and the falsy values that disappear by accident."
+objectives:
+  - "Write filter conditions that keep exactly the records you mean."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.array_methods, javascript.conditionals, javascript.strings]
+prerequisites: [js-map-in-depth, js-truthiness]
+
+sections:
+  - id: filter
+    title: "filter: selecting records"
+    blocks:
+      - kind: prose
+        text: |-
+          `filter` keeps each element for which its callback returns a truthy value and returns a new array, empty when nothing matches. It never returns `undefined`, so `.length` and `.map` are always safe on the result. Real filters combine conditions: a product list narrowed by category, budget and stock is one callback joining three tests with `&&`, and an "any of these" filter uses `||`.
+
+          Truthiness is where filters go wrong. `filter(Boolean)` is a popular way to drop empty values, but it also drops `0`, `""` and `false`, which may be real data such as a stock count of zero. Say what you mean: `filter((n) => n != null)` removes only `null` and `undefined`. Search boxes have their own trap: `includes` is case-sensitive, so normalize both sides with `toLowerCase()` before comparing.
+      - kind: example
+        title: "A product search with three conditions"
+        code:
+          language: javascript
+          source: |-
+            const products = [
+              { name: "Pro Mouse", price: 25, stock: 0 },
+              { name: "Pro Keyboard", price: 49, stock: 12 },
+              { name: "Mouse Pad", price: 8, stock: 30 },
+            ]
+            function search(query, maxPrice) {
+              const q = query.toLowerCase()
+              return products.filter((p) =>
+                p.name.toLowerCase().includes(q) && p.price <= maxPrice && p.stock > 0)
+            }
+            console.log(search("pro", 50).map((p) => p.name))
+        output: "[ 'Pro Keyboard' ]"
+        walkthrough: >-
+          "pro" matches both Pro products once case is ignored, but the mouse has no stock. Note `stock > 0`
+          rather than plain `p.stock`, which states the rule instead of relying on truthiness.
+
+reinforcement:
+  - arr-filter-combined-005
+  - arr-filter-boolean-006
+  - arr-filter-search-007
+  - arr-filter-empty-008
+
+related:
+  learn: [js-array-filter-evens-121, js-transfer-array-methods-123]
+  interview: [collections]

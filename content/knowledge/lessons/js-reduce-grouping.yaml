@@ -1,0 +1,49 @@
+id: js-reduce-grouping
+revision: 1
+status: published
+title: "reduce: counting and grouping"
+summary: "Building an object of counts or groups, one element at a time."
+objectives:
+  - "Count and group records with an object accumulator."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.array_methods, javascript.objects]
+prerequisites: [js-reduce-totals, js-object-properties]
+
+sections:
+  - id: grouping
+    title: "reduce: counting and grouping"
+    blocks:
+      - kind: prose
+        text: |-
+          With `{}` as the starting value, the accumulator becomes an object you fill in as you go. To count orders by status, add one to that status's key: `acc[status] = (acc[status] ?? 0) + 1`, where `?? 0` supplies the count the first time a status appears. To group employees by department, keep an array per key: `(groups[dept] ??= []).push(name)` creates the array on first use and reuses it afterwards.
+
+          These callbacks have braces, so they must end with `return acc`. Whatever the callback returns becomes the next accumulator; forget the return and the second step receives `undefined` and throws. Changing the object in place is fine here, because the accumulator was created for this one call. Newer runtimes also offer `Object.groupBy(staff, (p) => p.dept)` for the grouping case.
+      - kind: example
+        title: "Orders grouped by customer"
+        code:
+          language: javascript
+          source: |-
+            const orders = [
+              { id: 101, customer: "Ada", total: 40 },
+              { id: 102, customer: "Lin", total: 15 },
+              { id: 103, customer: "Ada", total: 25 },
+            ]
+            const byCustomer = orders.reduce((groups, order) => {
+              (groups[order.customer] ??= []).push(order.id)
+              return groups
+            }, {})
+            console.log(byCustomer)
+        output: "{ Ada: [ 101, 103 ], Lin: [ 102 ] }"
+        walkthrough: >-
+          Ada's array is created by her first order and reused by her second.
+
+reinforcement:
+  - arr-reduce-count-013
+  - arr-reduce-group-015
+  - arr-reduce-nullish-016
+  - arr-reduce-noreturn-014
+
+related:
+  learn: [js-data-kv-089]
+  interview: [collections]

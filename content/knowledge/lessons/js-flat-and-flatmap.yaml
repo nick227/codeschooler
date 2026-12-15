@@ -1,0 +1,46 @@
+id: js-flat-and-flatmap
+revision: 1
+status: published
+title: "flat and flatMap: nested lists"
+summary: "Collecting items from nested arrays, and mapping and filtering in one pass."
+objectives:
+  - "Flatten nested collections and use flatMap to map one element to any number of results."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.array_methods]
+prerequisites: [js-map-in-depth]
+
+sections:
+  - id: flat
+    title: "flat and flatMap: nested lists"
+    blocks:
+      - kind: prose
+        text: |-
+          Real data nests: orders contain line items, articles contain tags, departments contain employees. `map` keeps one result per element, so `orders.map((o) => o.items)` gives an array of arrays. `flatMap` maps and then flattens one level, so `orders.flatMap((o) => o.items)` gives a single list of every item across every order. `flat` flattens an existing array, one level by default; pass a depth such as `flat(2)`, or `flat(Infinity)` for everything.
+
+          Because each callback result is flattened, `flatMap` can return any number of values per element: an array of several, an array of one, or an empty array to drop the element. That lets it filter and transform in one pass, such as turning form inputs into numbers while discarding anything that is not a number.
+      - kind: example
+        title: "Every item across all orders"
+        code:
+          language: javascript
+          source: |-
+            const orders = [
+              { id: 1, lines: [{ sku: "pen", qty: 3 }, { sku: "ink", qty: 1 }] },
+              { id: 2, lines: [{ sku: "pen", qty: 2 }] },
+            ]
+            const lines = orders.flatMap((order) =>
+              order.lines.map((line) => ({ orderId: order.id, ...line })))
+            console.log(lines.length, lines[2])
+        output: "3 { orderId: 2, sku: 'pen', qty: 2 }"
+        walkthrough: >-
+          The inner `map` builds each order's lines, and `flatMap` joins them into one list of three, each
+          labelled with its order.
+
+reinforcement:
+  - arr-flatmap-orders-033
+  - arr-flatmap-tags-035
+  - arr-flat-depth-034
+  - arr-flatmap-filter-036
+
+related:
+  interview: [collections]
