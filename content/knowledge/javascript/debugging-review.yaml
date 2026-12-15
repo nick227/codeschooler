@@ -1,0 +1,238 @@
+id: debugging-review
+revision: 1
+category: engineering.debugging
+title: "Errors and Debugging Review"
+description: "Reading errors and stack traces, the debugger, narrowing down bugs and useful logging."
+mode: practice
+purpose: knowledge
+questions:
+  - id: dbg-trace-first-001
+    revision: 1
+    type: multiple-choice
+    prompt: "A crash report's stack trace has five frames: three inside a charting library and two in your `dashboard.js`. Where should you look first?"
+    skills: [javascript.debugging]
+    options:
+      - {id: "top", label: "The very first frame, inside the library"}
+      - {id: "mine", label: "The first frame in `dashboard.js`"}
+      - {id: "last", label: "The bottom frame, where the program started"}
+    answer:
+      correctOptionIds: ["mine"]
+      explanation: "Libraries are rarely the source of the bug. The first frame in your own code shows the call that passed the library something it could not handle."
+      feedback:
+        "top": "The library threw the error, but it was most likely handed a bad value by your code."
+        "mine": "Right. Your own call into the library is where the bad value most likely came from."
+        "last": "The bottom frames are the start of the call chain, usually far from the problem."
+  - id: dbg-trace-message-002
+    revision: 1
+    type: multiple-choice
+    prompt: "What does `TypeError: Cannot read properties of undefined (reading 'total')` tell you?"
+    skills: [javascript.debugging, javascript.error_handling]
+    options:
+      - {id: "total", label: "The `total` property is undefined"}
+      - {id: "object", label: "The value before `.total` was undefined"}
+      - {id: "typo", label: "The word `total` is misspelled somewhere"}
+    answer:
+      correctOptionIds: ["object"]
+      explanation: "The message names the property being read, not the missing value. In `order.total`, it means `order` itself was undefined, so the question is why `order` had no value."
+      feedback:
+        "total": "The problem is the value before `.total`: that value was undefined, so no property could be read."
+        "object": "Right. Look at whatever comes before `.total`, such as `order` in `order.total`."
+        "typo": "A misspelled property gives `undefined`, not an error. The error comes from reading a property of undefined."
+  - id: dbg-trace-minified-003
+    revision: 1
+    type: true-false
+    prompt: "A production stack trace pointing to `app.min.js:1:48213` can be mapped back to your original source files with source maps."
+    skills: [javascript.debugging]
+    answer:
+      value: true
+      explanation: "Source maps record how minified code corresponds to the original files, so browsers and error-reporting tools can show the real file, line and function name."
+      feedback:
+        "true": "Right. Source maps translate minified positions back to your source."
+        "false": "This one is true. Source maps exist precisely to translate those positions back."
+  - id: dbg-type-find-004
+    revision: 1
+    type: predict-output
+    prompt: "A checkout looks up a coupon that does not exist. What is printed?"
+    code:
+      language: javascript
+      source: |-
+        const coupons = [{ code: "SAVE10", percent: 10 }]
+        const coupon = coupons.find((c) => c.code === "SAVE20")
+        try {
+          console.log(coupon.percent)
+        } catch (error) {
+          console.log(error.message)
+        }
+    skills: [javascript.debugging, javascript.error_handling, javascript.array_methods]
+    options:
+      - {id: "undef", label: "undefined"}
+      - {id: "msg", label: "Cannot read properties of undefined (reading 'percent')"}
+      - {id: "null", label: "Cannot read properties of null (reading 'percent')"}
+    answer:
+      correctOptionIds: ["msg"]
+      explanation: "find returns undefined when nothing matches. Reading any property of undefined throws this TypeError, so handle the no-match case explicitly."
+      feedback:
+        "undef": "Reading `.percent` of a found coupon could give undefined, but here no coupon was found."
+        "msg": "Right. `find` returned undefined, and reading a property of undefined throws."
+        "null": "find returns undefined, not null, when nothing matches."
+  - id: dbg-type-notfn-005
+    revision: 1
+    type: multiple-choice
+    prompt: "`response.json is not a function` appears after `const response = await fetch(url).json()`. What is wrong?"
+    skills: [javascript.debugging, javascript.fetch_api]
+    options:
+      - {id: "await", label: "`.json()` is called on the promise before it is awaited"}
+      - {id: "server", label: "The server did not send JSON"}
+      - {id: "import", label: "`fetch` needs to be imported first"}
+    answer:
+      correctOptionIds: ["await"]
+      explanation: "Member access binds tighter than await, so .json() runs on the promise returned by fetch, which has no json method. Await the response first, then call json()."
+      feedback:
+        "await": "Right. `await` applies to the whole expression; write `(await fetch(url)).json()` or use two lines."
+        "server": "A non-JSON body makes `json()` reject; here `json` is not even a function."
+        "import": "fetch is available globally in browsers and modern Node."
+  - id: dbg-type-reference-006
+    revision: 1
+    type: multiple-choice
+    prompt: "What is the difference between `ReferenceError: total is not defined` and `TypeError: Cannot read properties of undefined (reading 'total')`?"
+    skills: [javascript.debugging]
+    options:
+      - {id: "same", label: "Two wordings of the same underlying problem"}
+      - {id: "diff", label: "A missing variable name versus a missing value"}
+      - {id: "order", label: "One happens in strict mode, the other outside it"}
+    answer:
+      correctOptionIds: ["diff"]
+      explanation: "A ReferenceError means the name itself cannot be found, often a typo or a variable used outside its scope. The TypeError means the name exists but held undefined."
+      feedback:
+        "same": "They point to different mistakes: a missing variable versus a missing value."
+        "diff": "Right. A ReferenceError is about names; this TypeError is about values."
+        "order": "Both happen in either mode; they describe different problems."
+  - id: dbg-break-conditional-007
+    revision: 1
+    type: multiple-choice
+    prompt: "A bug only appears for one order out of 5,000 processed in a loop. What is the quickest way to inspect it?"
+    skills: [javascript.debugging]
+    options:
+      - {id: "log", label: "Log every order and search the output"}
+      - {id: "cond", label: "A conditional breakpoint on `order.id === 1042`"}
+      - {id: "step", label: "A normal breakpoint, stepping through each iteration"}
+    answer:
+      correctOptionIds: ["cond"]
+      explanation: "A conditional breakpoint evaluates an expression each time the line runs and pauses only when it is true, which isolates one case in a large loop."
+      feedback:
+        "log": "It works, but 5,000 log lines are slow to search, and logs show no surrounding state."
+        "cond": "Right. It pauses only for the problem order, with all its state available."
+        "step": "You would have to step through thousands of iterations to reach it."
+  - id: dbg-break-step-008
+    revision: 1
+    type: multiple-choice
+    prompt: "Paused on `const total = calculateTotal(cart)`, you want to see what happens inside `calculateTotal`. Which control do you use?"
+    skills: [javascript.debugging]
+    options:
+      - {id: "over", label: "Step over"}
+      - {id: "out", label: "Step out"}
+      - {id: "into", label: "Step into"}
+    answer:
+      correctOptionIds: ["into"]
+      explanation: "Step into follows the call into calculateTotal. Step over would run it completely and pause after it; step out leaves the current function."
+      feedback:
+        "over": "Step over runs the whole call and stops on the next line."
+        "out": "Step out finishes the function you are already in."
+        "into": "Right. Step into enters the function being called on this line."
+  - id: dbg-break-debugger-009
+    revision: 1
+    type: true-false
+    prompt: "A `debugger` statement pauses execution only when developer tools are open."
+    skills: [javascript.debugging]
+    answer:
+      value: true
+      explanation: "Without an attached debugger the statement does nothing. That is why it is harmless for most users but should still be removed before committing."
+      feedback:
+        "true": "Right. With dev tools closed, `debugger` has no effect."
+        "false": "This one is true. The statement only pauses when a debugger is attached."
+  - id: dbg-narrow-first-010
+    revision: 1
+    type: multiple-choice
+    prompt: "A user reports that the export button \"sometimes\" produces an empty file. What should you do first?"
+    skills: [javascript.debugging]
+    options:
+      - {id: "rewrite", label: "Rewrite the export code more defensively"}
+      - {id: "repro", label: "Find the steps and data that reliably reproduce it"}
+      - {id: "logs", label: "Add try...catch around the export"}
+    answer:
+      correctOptionIds: ["repro"]
+      explanation: "Until you can trigger a bug on demand, you cannot tell whether a change fixed it. Narrow down which inputs or steps make it appear."
+      feedback:
+        "rewrite": "Changing code before you know the cause may hide the bug without fixing it."
+        "repro": "Right. A reliable reproduction turns \"sometimes\" into something you can test."
+        "logs": "An empty file may not involve an error at all, and catching would hide one if it did."
+  - id: dbg-narrow-assume-011
+    revision: 1
+    type: multiple-choice
+    prompt: "A price calculation is wrong, and you are \"sure\" the API returns prices as numbers. What is the best next step?"
+    skills: [javascript.debugging]
+    options:
+      - {id: "verify", label: "Log `typeof price` for a real response"}
+      - {id: "math", label: "Re-check the arithmetic in the calculation"}
+      - {id: "round", label: "Add rounding to the final total"}
+    answer:
+      correctOptionIds: ["verify"]
+      explanation: "Bugs hide in assumptions nobody checked. If the API sends \"19.99\" as a string, \"19.99\" + 5 gives \"19.995\", not 24.99."
+      feedback:
+        "verify": "Right. Verifying the assumption takes a minute and often finds the bug, such as prices arriving as strings."
+        "math": "Worth doing later, but the untested assumption is the more likely culprit."
+        "round": "Rounding treats a symptom and may hide the real problem."
+  - id: dbg-narrow-many-012
+    revision: 1
+    type: true-false
+    prompt: "Changing several things at once is the fastest way to fix a bug, as long as the bug disappears."
+    skills: [javascript.debugging]
+    answer:
+      value: false
+      explanation: "If several changes happen together, you do not know which one fixed it, or whether one of them introduced a new problem. Change one thing at a time."
+      feedback:
+        "true": "This one is false. You learn which change mattered only by changing one thing at a time."
+        "false": "Right. Multiple changes at once hide which one actually fixed it."
+  - id: dbg-log-useful-013
+    revision: 1
+    type: multiple-choice
+    prompt: "Which log line will help most when a refund fails in production?"
+    skills: [javascript.debugging, javascript.error_handling]
+    options:
+      - {id: "here", label: "`console.log(\"refund broke\")`"}
+      - {id: "ctx", label: "`console.error(\"Refund failed\", { orderId, status })`"}
+      - {id: "all", label: "`console.log(request)`, with the full request object"}
+    answer:
+      correctOptionIds: ["ctx"]
+      explanation: "A good log line has a level, a clear message and the identifiers needed to investigate, without sensitive data."
+      feedback:
+        "here": "It confirms something failed, but not which refund or why."
+        "ctx": "Right. It records the level, the order and the failing status."
+        "all": "It may include card data and tokens, and buries the useful fields."
+  - id: dbg-log-secret-014
+    revision: 1
+    type: multiple-choice
+    prompt: "Which of these should never be written to application logs?"
+    skills: [javascript.debugging, javascript.web_security]
+    options:
+      - {id: "id", label: "The order ID"}
+      - {id: "token", label: "The user's session token"}
+      - {id: "status", label: "The HTTP status of a failed call"}
+    answer:
+      correctOptionIds: ["token"]
+      explanation: "Logs are kept, shipped to other services and read by many people. Tokens, passwords and personal data must be left out or masked."
+      feedback:
+        "id": "IDs are exactly what you need to trace a problem."
+        "token": "Right. Anyone who can read the logs could use it to act as that user."
+        "status": "Statuses are safe and useful."
+  - id: dbg-log-live-015
+    revision: 1
+    type: true-false
+    prompt: "Some browser consoles show an object's contents as they are when you expand it, not as they were when it was logged."
+    skills: [javascript.debugging]
+    answer:
+      value: true
+      explanation: "The console keeps a reference to the object, so a property changed after logging can appear with its new value. Log a copy when you need a snapshot."
+      feedback:
+        "true": "Right. Logging a copy, such as `structuredClone(obj)`, captures the moment."
+        "false": "This one is true. The console holds a live reference, so later changes can show up."
