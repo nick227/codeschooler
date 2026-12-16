@@ -1,0 +1,53 @@
+id: js-class-constructors
+revision: 1
+status: published
+title: "Constructors that guarantee a valid object"
+summary: "Validate before assigning, throw instead of returning early, and keep slow work out of the constructor."
+objectives:
+  - "Write constructors that make an invalid instance impossible."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.classes, javascript.error_handling]
+prerequisites: [js-error-objects]
+
+sections:
+  - id: main
+    title: "Constructors that guarantee a valid object"
+    blocks:
+      - kind: prose
+        text: |-
+          A class is useful because its instances can be trusted: a `Temperature` is never below absolute zero, and a `UserAccount` always has an email. Those rules are the class's invariants, and the constructor is where they are first established. Check every input in local variables, normalize it (trim, lower-case, convert units), and only then assign to `this`. When a check fails, throw: a `TypeError` for the wrong kind of value, a `RangeError` for a value out of bounds.
+
+          Do not `return` early instead. When a constructor returns nothing, `new` still hands the caller the half-built object, which then fails somewhere far from the cause. And keep the constructor fast and synchronous: it cannot be `async`, so data that has to be fetched first belongs in a static factory such as `static async load(id)`, which awaits the data and then calls `new` with it.
+      - kind: example
+        title: "Refusing an invalid reading"
+        code:
+          language: javascript
+          source: |-
+            class Temperature {
+              constructor(celsius) {
+                if (!Number.isFinite(celsius)) throw new TypeError("not a number")
+                if (celsius < -273.15) throw new RangeError("below absolute zero")
+                this.celsius = celsius
+                Object.freeze(this)
+              }
+            }
+            try {
+              new Temperature(-300)
+            } catch (error) {
+              console.log(error.name)
+            }
+        output: "RangeError"
+        walkthrough: >-
+          Both checks run before anything is assigned, so the failed call leaves no object behind.
+          `Object.freeze(this)` at the end keeps the valid state from drifting later.
+
+reinforcement:
+  - cls-ctor-return-001
+  - cls-ctor-throw-003
+  - cls-ctor-async-002
+
+related:
+  learn: [js-cls-001, js-cls-002]
+  interview: [language-features]
+  knowledge: [js-error-objects]

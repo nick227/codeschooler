@@ -1,0 +1,319 @@
+id: classes-review
+revision: 1
+category: javascript.modern_es6
+title: "Classes Review"
+description: "Constructors, private state, static factories, getters, serialization, and choosing between classes and functions."
+mode: practice
+purpose: knowledge
+questions:
+  - id: cls-ctor-return-001
+    revision: 1
+    type: predict-output
+    prompt: "A product with a negative price should never exist. What does this print?"
+    code:
+      language: javascript
+      source: |-
+        class Product {
+          constructor(name, price) {
+            if (price < 0) return
+            this.name = name
+            this.price = price
+          }
+        }
+        const lamp = new Product("Lamp", -5)
+        console.log(lamp instanceof Product, lamp.name)
+    skills: [javascript.classes]
+    options:
+      - {id: "false", label: "false undefined"}
+      - {id: "true", label: "true undefined"}
+      - {id: "lamp", label: "true Lamp"}
+    answer:
+      correctOptionIds: ["true"]
+      explanation: >-
+        A bare return inside a constructor still hands back the new object; it only skips the rest of the
+        setup. The caller gets a real Product with no name or price, which is exactly the half-built object
+        validation was meant to prevent. Throwing is the only way to refuse construction.
+      feedback:
+        "false": "`new` still returns the object it created. A bare `return` does not replace it, so `instanceof` is `true`."
+        "true": "Right. The early `return` skipped the assignments but still produced a `Product`, just an empty one. Throw instead."
+        "lamp": "The `return` runs before `this.name` is assigned, so `name` is never set."
+
+  - id: cls-ctor-async-002
+    revision: 1
+    type: multiple-choice
+    prompt: "A `Report` is only usable once its data has been fetched from an API. Where should the fetch happen?"
+    skills: [javascript.classes]
+    options:
+      - {id: "then", label: "Start the fetch in the constructor and assign the data in `.then`"}
+      - {id: "init", label: "Add a public `init()` method that every caller must remember to await"}
+      - {id: "factory", label: "In `static async load(id)`, which awaits the data and then calls `new Report(data)`"}
+      - {id: "async", label: "Mark the constructor `async` and `await` the fetch inside it"}
+    answer:
+      correctOptionIds: ["factory"]
+      explanation: >-
+        A constructor runs synchronously and should return a complete object. An async static factory does
+        the slow work first and only constructs the Report once the data exists, so no caller can ever hold a
+        Report that is still loading. Constructors cannot be async at all, and assigning in a callback leaves
+        a window where the object is incomplete.
+      feedback:
+        "then": "The constructor returns before the data arrives, so callers can use a `Report` that is not ready yet."
+        "init": "This works until someone forgets to call it. A factory makes the half-ready state impossible instead of merely discouraged."
+        "factory": "Right. The factory awaits the data, then the constructor builds a complete `Report` from it."
+        "async": "Constructors cannot be `async`; it is a syntax error. Move the asynchronous work into a static factory."
+
+  - id: cls-ctor-throw-003
+    revision: 1
+    type: true-false
+    prompt: "A bare `return;` inside a constructor cancels construction, so `new` gives the caller `undefined`."
+    skills: [javascript.classes]
+    answer:
+      value: false
+      explanation: >-
+        When a constructor returns nothing, or returns a primitive, new ignores it and still returns the
+        object being built. The only way to stop an invalid object from reaching the caller is to throw, so
+        validation in a constructor should end in a thrown TypeError or RangeError rather than a return.
+      feedback:
+        "true": "`new` still returns the object; a bare `return` only skips the remaining setup. Throw to refuse construction."
+        "false": "Right. The caller still receives a half-initialized object, which is why constructors throw on invalid input."
+
+  - id: cls-private-keys-004
+    revision: 1
+    type: predict-output
+    prompt: "What does this print?"
+    code:
+      language: javascript
+      source: |-
+        class Wallet {
+          #pin = "1234"
+          owner = "Ada"
+        }
+        const wallet = new Wallet()
+        console.log(Object.keys(wallet), JSON.stringify(wallet))
+    skills: [javascript.encapsulation]
+    options:
+      - {id: "both", label: "[\"pin\", \"owner\"] {\"pin\":\"1234\",\"owner\":\"Ada\"}"}
+      - {id: "hash", label: "[\"#pin\", \"owner\"] {\"owner\":\"Ada\"}"}
+      - {id: "owner", label: "[\"owner\"] {\"owner\":\"Ada\"}"}
+    answer:
+      correctOptionIds: ["owner"]
+      explanation: >-
+        Private fields are not properties at all, so Object.keys, for...in, spreading and JSON.stringify never
+        see them. Only code inside the class body can reach #pin. That also means a private field silently
+        disappears from saved JSON unless toJSON includes it on purpose.
+      feedback:
+        "both": "`#pin` is not a property named `pin`. Private fields never appear in keys or JSON."
+        "hash": "There is no property called `\"#pin\"`. The private field is invisible to `Object.keys` as well as to JSON."
+        "owner": "Right. Only the public `owner` field is a property; `#pin` exists only inside the class."
+
+  - id: cls-private-brand-005
+    revision: 1
+    type: multiple-choice
+    prompt: "`Ticket.isTicket(value)` must return `true` only for objects the `Ticket` constructor really created. Which check inside the class does that?"
+    skills: [javascript.encapsulation]
+    options:
+      - {id: "instanceof", label: "`value instanceof Ticket`"}
+      - {id: "brand", label: "`#code in value`, after checking `value` is an object"}
+      - {id: "duck", label: "`\"code\" in value`, after checking `value` is an object"}
+      - {id: "ctor", label: "`value.constructor === Ticket`"}
+    answer:
+      correctOptionIds: ["brand"]
+      explanation: >-
+        Only the Ticket constructor can give an object the private #code slot, so #code in value cannot be
+        faked. instanceof and constructor only inspect the prototype chain, which Object.create(Ticket.prototype)
+        copies without running the constructor, and any plain object can have a code property. The object
+        check matters because in throws when the right side is null or a primitive.
+      feedback:
+        "instanceof": "`Object.create(Ticket.prototype)` passes `instanceof` without ever running the constructor."
+        "brand": "Right. Only the constructor installs `#code`, so its presence proves the object is genuine."
+        "duck": "Any plain object such as `{ code: \"ABC-1234\" }` passes this check."
+        "ctor": "`constructor` is an ordinary inherited property; a forged object can have it, or set it."
+
+  - id: cls-static-instance-006
+    revision: 1
+    type: predict-output
+    prompt: "What does this print?"
+    code:
+      language: javascript
+      source: |-
+        class Temperature {
+          static fromFahrenheit(f) {
+            return new Temperature((f - 32) * 5 / 9)
+          }
+          constructor(celsius) {
+            this.celsius = celsius
+          }
+        }
+        const boiling = Temperature.fromFahrenheit(212)
+        console.log(boiling.celsius, typeof boiling.fromFahrenheit)
+    skills: [javascript.classes]
+    options:
+      - {id: "function", label: "100 function"}
+      - {id: "raw", label: "212 undefined"}
+      - {id: "undefined", label: "100 undefined"}
+    answer:
+      correctOptionIds: ["undefined"]
+      explanation: >-
+        A static method is a property of the class itself, not of its prototype, so instances do not inherit
+        it. Temperature.fromFahrenheit works, but boiling.fromFahrenheit is undefined. That is the point of a
+        factory: it creates instances rather than acting on one.
+      feedback:
+        "function": "Static members live on the class, not on its instances, so `boiling.fromFahrenheit` is `undefined`."
+        "raw": "The factory converts 212 °F before calling the constructor, so `celsius` is 100."
+        "undefined": "Right. The factory converted to 100 °C, and instances do not inherit static methods."
+
+  - id: cls-static-flags-007
+    revision: 1
+    type: multiple-choice
+    prompt: "Reviewers keep misreading calls like `new Report(data, true, false)`. What is the most readable fix?"
+    skills: [javascript.classes]
+    options:
+      - {id: "factories", label: "Add named factories such as `Report.draft(data)` and `Report.published(data)`"}
+      - {id: "comments", label: "Ask callers to write a comment next to each boolean argument"}
+      - {id: "defaults", label: "Give both booleans default values so most calls can omit them"}
+      - {id: "rename", label: "Rename the constructor's parameters to `isDraft` and `isPublic`"}
+    answer:
+      correctOptionIds: ["factories"]
+      explanation: >-
+        Named factories put the meaning at the call site, where it is read, and make invalid combinations
+        impossible to express. Parameter names are only visible inside the class, comments drift out of date,
+        and defaults hide the flags without explaining the ones that remain.
+      feedback:
+        "factories": "Right. Each factory names one meaning, so the call explains itself and the constructor can stay strict."
+        "comments": "Comments are optional and easily go stale. A named factory makes the meaning part of the code."
+        "defaults": "Defaults shorten some calls, but any call that passes a flag is still a bare `true` or `false`."
+        "rename": "Parameter names are invisible at the call site, which is where the confusion happens."
+
+  - id: cls-static-shared-008
+    revision: 1
+    type: true-false
+    prompt: "A static field that is updated every time an instance is created behaves like a global variable shared by all code using the class."
+    skills: [javascript.classes]
+    answer:
+      value: true
+      explanation: >-
+        There is one static field per class, not one per instance, so every caller, module and test reads and
+        writes the same value. Changing static state couples otherwise independent code and makes tests depend
+        on the order they run in. Static fields suit constants, such as Money.ZERO, far better than counters.
+      feedback:
+        "true": "Right. One shared value per class means hidden coupling, much like a global. Keep static fields constant."
+        "false": "This one is true. There is a single static field for the whole class, shared by everything that uses it."
+
+  - id: cls-json-getter-009
+    revision: 1
+    type: predict-output
+    prompt: "An order is saved with `JSON.stringify`. What does this print?"
+    code:
+      language: javascript
+      source: |-
+        class Order {
+          #items = [5, 7]
+          currency = "EUR"
+          get total() {
+            return this.#items.reduce((sum, price) => sum + price, 0)
+          }
+        }
+        console.log(JSON.stringify(new Order()))
+    skills: [javascript.encapsulation]
+    options:
+      - {id: "total", label: "{\"currency\":\"EUR\",\"total\":12}"}
+      - {id: "currency", label: "{\"currency\":\"EUR\"}"}
+      - {id: "all", label: "{\"items\":[5,7],\"currency\":\"EUR\",\"total\":12}"}
+    answer:
+      correctOptionIds: ["currency"]
+      explanation: >-
+        JSON.stringify only includes an object's own enumerable properties. The total getter lives on the
+        class prototype and #items is private, so both are skipped and only currency is saved. Write toJSON
+        when the saved shape matters, rather than relying on which fields happen to be public.
+      feedback:
+        "total": "`total` is a getter on the prototype, not an own property of the order, so `JSON.stringify` skips it."
+        "currency": "Right. Prototype getters and private fields are both left out; only the public `currency` field remains."
+        "all": "Private fields never appear in JSON, and prototype getters are not own properties."
+
+  - id: cls-getter-side-010
+    revision: 1
+    type: identify-bug
+    prompt: "Inspecting `cart.summary` in the debugger empties the cart. What is wrong with this getter?"
+    code:
+      language: javascript
+      source: |-
+        get summary() {
+          const lines = this.#items.splice(0)
+          return lines.map((item) => item.name).join(", ")
+        }
+    skills: [javascript.encapsulation]
+    options:
+      - {id: "private", label: "Getters are not allowed to read private fields"}
+      - {id: "join", label: "`join` changes the array it is called on"}
+      - {id: "twice", label: "The debugger calls every getter twice"}
+      - {id: "splice", label: "`splice(0)` removes every item from `#items` while reading it"}
+    answer:
+      correctOptionIds: ["splice"]
+      explanation: >-
+        splice removes elements from the array it is called on, so reading the getter deletes the cart's
+        contents. Anything can read a property, including loggers, debuggers and templates, so a getter must
+        never change state. Use slice() or map over the array directly to read without modifying it.
+      feedback:
+        "private": "Getters are class members, so they can read private fields like any method."
+        "join": "`join` returns a new string and leaves the array alone. The destructive call is `splice`."
+        "twice": "Even one read empties the cart. The getter itself is destructive, however often it runs."
+        "splice": "Right. `splice(0)` empties the array. Read with `this.#items.map(...)` instead."
+
+  - id: cls-fromjson-011
+    revision: 1
+    type: true-false
+    prompt: "After `JSON.parse`, a saved object still has its class's methods, so a static `fromJSON` is optional."
+    skills: [javascript.encapsulation]
+    answer:
+      value: false
+      explanation: >-
+        JSON stores data only. JSON.parse returns plain objects with Object.prototype, so methods, getters and
+        private fields are gone. A static fromJSON checks the saved shape and version and then calls the
+        constructor, which rebuilds a real instance and re-validates every rule.
+      feedback:
+        "true": "Parsed JSON is plain data with no class behind it. `fromJSON` is what turns it back into a working instance."
+        "false": "Right. Only data survives the round trip; `fromJSON` rebuilds the instance through the constructor."
+
+  - id: cls-choose-reasons-012
+    revision: 1
+    type: multiple-select
+    prompt: "Which of these are good reasons to write a class rather than plain functions?"
+    skills: [javascript.classes, javascript.encapsulation]
+    options:
+      - {id: "instances", label: "You need several independent copies, each with its own state"}
+      - {id: "namespace", label: "You want to group a few stateless helper functions together"}
+      - {id: "rules", label: "The state has rules that only the object's own methods may change"}
+      - {id: "style", label: "Classes make a codebase look more professional"}
+    answer:
+      correctOptionIds: ["instances", "rules"]
+      explanation: >-
+        A class earns its place by owning state: many independent instances, each guarding invariants through
+        private fields and methods. Grouping stateless helpers is what modules are for, and choosing classes
+        for appearance adds new, this and constructors without adding any guarantee.
+      feedback:
+        "instances": "Yes. Independent instances that each track their own state are a classic fit for a class."
+        "namespace": "Not a good reason. A module with exported functions groups helpers without the `new` and `this` ceremony."
+        "rules": "Yes. Private state plus methods that enforce its rules is exactly what classes provide."
+        "style": "Not a good reason. A class should earn its place by protecting state, not by how the code looks."
+
+  - id: cls-choose-throwaway-013
+    revision: 1
+    type: multiple-choice
+    prompt: "In the whole codebase, `PriceFormatter` is only ever used as `new PriceFormatter().format(price)`. What does that suggest?"
+    skills: [javascript.classes]
+    options:
+      - {id: "static", label: "`format` should be made `static`, keeping the class"}
+      - {id: "function", label: "A plain `formatPrice(price)` function would be simpler"}
+      - {id: "private", label: "The class needs a private field to justify itself"}
+      - {id: "extend", label: "It should extend `Intl.NumberFormat` instead"}
+    answer:
+      correctOptionIds: ["function"]
+      explanation: >-
+        An object that is created, used once and discarded holds no state between calls, so the class adds
+        nothing but ceremony. A plain function says the same thing more directly and is easier to test.
+        Making the method static keeps the empty class wrapper, and inventing state to justify a class gets
+        the reasoning backwards.
+      feedback:
+        "static": "That removes the `new`, but the class is still just a namespace for one function."
+        "function": "Right. Nothing is remembered between calls, so a function is the clearer design."
+        "private": "Adding state to justify a class is backwards. Without state to protect, use a function."
+        "extend": "Inheritance adds coupling and still leaves a throwaway object. A function is simpler."

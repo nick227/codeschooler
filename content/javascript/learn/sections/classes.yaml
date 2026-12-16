@@ -1,0 +1,4242 @@
+id: classes
+revision: 1
+title: Classes
+description: >-
+  Design classes that guarantee their own rules: constructors that refuse invalid
+  input, private state, named factories, side-effect-free getters, explicit
+  serialization, and the judgement to use plain functions when no state needs protecting.
+
+lessons:
+  - id: class-constructors
+    revision: 1
+    title: Constructors and Invariants
+    summary: Validate before assigning so an invalid object can never exist.
+    challenges:
+      - id: js-cls-001
+        revision: 1
+        language: javascript
+        title: Temperature Reading
+        instruction: |-
+          Complete the `Temperature` class so every instance is a valid, unchangeable reading.
+
+          - `constructor(value, unit)` accepts a finite number and a unit of `"C"` or `"F"`.
+          - Throw a `TypeError` when `value` is not a finite number or `unit` is anything else.
+          - Convert to Celsius and store it on `this.celsius`. Throw a `RangeError` when the reading is below absolute zero (`-273.15` °C).
+          - Freeze the instance at the end of the constructor so it cannot change later.
+          - `toFahrenheit()` returns the reading in Fahrenheit, rounded to one decimal place.
+
+          Keep the three demo functions as written.
+        examples:
+          - label: Converting readings
+            output: '[100, 98.6, -40]'
+            explanation: '`demoConversion()` reads 212 °F as 100 °C, 37 °C as 98.6 °F, and -40 °F as -40 °C.'
+          - label: Refusing invalid readings
+            output: '["RangeError", "TypeError", "TypeError"]'
+            explanation: '`demoValidation()` tries -300 °C, a `"K"` unit and the string `"20"`.'
+        starterCode: |
+          class Temperature {
+            constructor(value, unit) {
+              // Validate value and unit, convert to Celsius, check absolute zero,
+              // then assign this.celsius and freeze the instance.
+            }
+
+            toFahrenheit() {
+              // Convert this.celsius and round to one decimal place
+            }
+          }
+
+          function demoConversion() {
+            return [
+              new Temperature(212, "F").celsius,
+              new Temperature(37, "C").toFahrenheit(),
+              new Temperature(-40, "F").celsius,
+            ];
+          }
+
+          function demoValidation() {
+            const outcomes = [];
+            for (const [value, unit] of [[-300, "C"], [20, "K"], ["20", "C"]]) {
+              try {
+                new Temperature(value, unit);
+                outcomes.push("created");
+              } catch (error) {
+                outcomes.push(error.name);
+              }
+            }
+            return outcomes;
+          }
+
+          function demoFrozen() {
+            const reading = new Temperature(20, "C");
+            try {
+              reading.celsius = 99;
+            } catch (error) {}
+            return [Object.isFrozen(reading), reading.celsius];
+          }
+        skills: [javascript.classes, javascript.error_handling]
+        references:
+          - title: Class Invariants
+            summary: An invariant is a rule that holds for every instance for its whole life, such as "a temperature is never below absolute zero". The constructor is the one place that must establish it.
+            relevance: Checking `value`, `unit` and the converted Celsius value before assigning means no caller can ever hold an impossible `Temperature`.
+          - title: 'Throwing `TypeError` vs `RangeError`'
+            summary: '`TypeError` signals a value of the wrong kind (a string where a number belongs); `RangeError` signals the right kind of value outside the allowed range.'
+            relevance: '`"20"` and `"K"` are the wrong kind of input, while `-300` is a number that is simply too cold, so the demos expect different error names.'
+          - title: 'Value Objects and `Object.freeze(this)`'
+            summary: A value object is defined entirely by its data and never changes after construction. Freezing the instance turns accidental writes into no-ops (or `TypeError` in strict code).
+            relevance: '`demoFrozen()` tries to overwrite `celsius`; a frozen reading keeps `20`.'
+        level: 9
+        difficultyScore: 35
+        tags: [objects, errors, defensive-coding]
+        guidance: guided
+        checks:
+          - {type: functionExists, name: demoConversion}
+          - {type: functionReturns, label: "Readings convert to Celsius and back", name: demoConversion, args: [], value: [100, 98.6, -40]}
+          - {type: functionReturns, label: "Invalid readings throw the right error", name: demoValidation, args: [], value: ["RangeError", "TypeError", "TypeError"]}
+          - {type: functionReturns, label: "A reading cannot change after creation", name: demoFrozen, args: [], value: [true, 20]}
+        hints:
+          - level: 1
+            message: >-
+              A constructor's job is to make sure the object it returns is valid. Check every input
+              first, and throw as soon as something is wrong, so the instance is never created at all.
+              Only once every rule passes should you assign `this.celsius` and freeze the object.
+          - level: 2
+            message: >-
+              Work in order: reject a non-number or non-finite `value` and any unit other than `"C"` or
+              `"F"` with `TypeError`. Then convert Fahrenheit with `(value - 32) * 5 / 9`. Compare the
+              converted Celsius value against -273.15 and throw `RangeError` when it is lower. Finally
+              assign and call `Object.freeze(this)`.
+          - level: 3
+            message: |
+              Fill in the checks, the conversion and the rounding:
+              ```js
+              constructor(value, unit) {
+                if (typeof value !== "number" || !Number.isFinite(value)) throw new ___("value must be a finite number");
+                if (unit !== "C" && unit !== "F") throw new ___("unit must be C or F");
+                const celsius = unit === "F" ? ___ : value;
+                if (celsius < -273.15) throw new ___("below absolute zero");
+                this.celsius = celsius;
+                Object.freeze(___);
+              }
+
+              toFahrenheit() {
+                return Math.round((this.celsius * 9 / 5 + 32) * ___) / 10;
+              }
+              ```
+          - level: 4
+            message: |
+              Validating before any assignment means a failed construction leaves nothing behind, and
+              freezing at the end means the valid state can never drift. Multiplying by 10 before
+              `Math.round` and dividing afterwards rounds to one decimal place, so 37 °C becomes 98.6.
+
+              ```js
+              class Temperature {
+                constructor(value, unit) {
+                  if (typeof value !== "number" || !Number.isFinite(value)) {
+                    throw new TypeError("value must be a finite number");
+                  }
+                  if (unit !== "C" && unit !== "F") {
+                    throw new TypeError("unit must be C or F");
+                  }
+                  const celsius = unit === "F" ? (value - 32) * 5 / 9 : value;
+                  if (celsius < -273.15) {
+                    throw new RangeError("below absolute zero");
+                  }
+                  this.celsius = celsius;
+                  Object.freeze(this);
+                }
+
+                toFahrenheit() {
+                  return Math.round((this.celsius * 9 / 5 + 32) * 10) / 10;
+                }
+              }
+              ```
+        reward: {xp: 35}
+        requiresRun: false
+        runtime: &workerRuntime
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            class Temperature {
+              constructor(value, unit) {
+                if (typeof value !== "number" || !Number.isFinite(value)) {
+                  throw new TypeError("value must be a finite number");
+                }
+                if (unit !== "C" && unit !== "F") {
+                  throw new TypeError("unit must be C or F");
+                }
+                const celsius = unit === "F" ? (value - 32) * 5 / 9 : value;
+                if (celsius < -273.15) {
+                  throw new RangeError("below absolute zero");
+                }
+                this.celsius = celsius;
+                Object.freeze(this);
+              }
+
+              toFahrenheit() {
+                return Math.round((this.celsius * 9 / 5 + 32) * 10) / 10;
+              }
+            }
+
+            function demoConversion() {
+              return [
+                new Temperature(212, "F").celsius,
+                new Temperature(37, "C").toFahrenheit(),
+                new Temperature(-40, "F").celsius,
+              ];
+            }
+
+            function demoValidation() {
+              const outcomes = [];
+              for (const [value, unit] of [[-300, "C"], [20, "K"], ["20", "C"]]) {
+                try {
+                  new Temperature(value, unit);
+                  outcomes.push("created");
+                } catch (error) {
+                  outcomes.push(error.name);
+                }
+              }
+              return outcomes;
+            }
+
+            function demoFrozen() {
+              const reading = new Temperature(20, "C");
+              try {
+                reading.celsius = 99;
+              } catch (error) {}
+              return [Object.isFrozen(reading), reading.celsius];
+            }
+          acceptedSolutions:
+            - name: lookup table of converters
+              source: |
+                const TO_CELSIUS = {
+                  C: (value) => value,
+                  F: (value) => (value - 32) * 5 / 9,
+                };
+
+                class Temperature {
+                  constructor(value, unit) {
+                    if (!Number.isFinite(value)) throw new TypeError("value must be a finite number");
+                    if (!Object.hasOwn(TO_CELSIUS, unit)) throw new TypeError("unknown unit");
+                    const celsius = TO_CELSIUS[unit](value);
+                    if (celsius < -273.15) throw new RangeError("below absolute zero");
+                    this.celsius = celsius;
+                    Object.freeze(this);
+                  }
+
+                  toFahrenheit() {
+                    return Number((this.celsius * 9 / 5 + 32).toFixed(1));
+                  }
+                }
+
+                function demoConversion() {
+                  return [
+                    new Temperature(212, "F").celsius,
+                    new Temperature(37, "C").toFahrenheit(),
+                    new Temperature(-40, "F").celsius,
+                  ];
+                }
+
+                function demoValidation() {
+                  const outcomes = [];
+                  for (const [value, unit] of [[-300, "C"], [20, "K"], ["20", "C"]]) {
+                    try {
+                      new Temperature(value, unit);
+                      outcomes.push("created");
+                    } catch (error) {
+                      outcomes.push(error.name);
+                    }
+                  }
+                  return outcomes;
+                }
+
+                function demoFrozen() {
+                  const reading = new Temperature(20, "C");
+                  try {
+                    reading.celsius = 99;
+                  } catch (error) {}
+                  return [Object.isFrozen(reading), reading.celsius];
+                }
+          rejectedSolutions:
+            - name: no validation, instance is created anyway
+              source: |
+                class Temperature {
+                  constructor(value, unit) {
+                    this.celsius = unit === "F" ? (value - 32) * 5 / 9 : value;
+                    Object.freeze(this);
+                  }
+
+                  toFahrenheit() {
+                    return Math.round((this.celsius * 9 / 5 + 32) * 10) / 10;
+                  }
+                }
+
+                function demoConversion() {
+                  return [
+                    new Temperature(212, "F").celsius,
+                    new Temperature(37, "C").toFahrenheit(),
+                    new Temperature(-40, "F").celsius,
+                  ];
+                }
+
+                function demoValidation() {
+                  const outcomes = [];
+                  for (const [value, unit] of [[-300, "C"], [20, "K"], ["20", "C"]]) {
+                    try {
+                      new Temperature(value, unit);
+                      outcomes.push("created");
+                    } catch (error) {
+                      outcomes.push(error.name);
+                    }
+                  }
+                  return outcomes;
+                }
+
+                function demoFrozen() {
+                  const reading = new Temperature(20, "C");
+                  try {
+                    reading.celsius = 99;
+                  } catch (error) {}
+                  return [Object.isFrozen(reading), reading.celsius];
+                }
+            - name: valid but mutable instance
+              source: |
+                class Temperature {
+                  constructor(value, unit) {
+                    if (typeof value !== "number" || !Number.isFinite(value)) {
+                      throw new TypeError("value must be a finite number");
+                    }
+                    if (unit !== "C" && unit !== "F") {
+                      throw new TypeError("unit must be C or F");
+                    }
+                    const celsius = unit === "F" ? (value - 32) * 5 / 9 : value;
+                    if (celsius < -273.15) {
+                      throw new RangeError("below absolute zero");
+                    }
+                    this.celsius = celsius;
+                  }
+
+                  toFahrenheit() {
+                    return Math.round((this.celsius * 9 / 5 + 32) * 10) / 10;
+                  }
+                }
+
+                function demoConversion() {
+                  return [
+                    new Temperature(212, "F").celsius,
+                    new Temperature(37, "C").toFahrenheit(),
+                    new Temperature(-40, "F").celsius,
+                  ];
+                }
+
+                function demoValidation() {
+                  const outcomes = [];
+                  for (const [value, unit] of [[-300, "C"], [20, "K"], ["20", "C"]]) {
+                    try {
+                      new Temperature(value, unit);
+                      outcomes.push("created");
+                    } catch (error) {
+                      outcomes.push(error.name);
+                    }
+                  }
+                  return outcomes;
+                }
+
+                function demoFrozen() {
+                  const reading = new Temperature(20, "C");
+                  try {
+                    reading.celsius = 99;
+                  } catch (error) {}
+                  return [Object.isFrozen(reading), reading.celsius];
+                }
+
+      - id: js-cls-002
+        revision: 1
+        language: javascript
+        title: Half-Built Accounts
+        instruction: |-
+          `UserAccount` is creating broken objects: an invalid email returns early from the constructor, so callers receive an account with no `displayName`. Fix the constructor so an invalid account can never exist.
+
+          - Trim and lower-case the email, and trim the display name.
+          - Throw a `TypeError` when the normalized email has no `"@"` or the trimmed display name is empty.
+          - Validate everything before assigning any field.
+
+          Keep `label()` and `demoAccounts()` as written.
+        examples:
+          - label: demoAccounts()
+            output: '["Ada <ada@example.com>", "TypeError", "TypeError"]'
+            explanation: The first account is normalized; an email without `@` and a blank name both throw instead of producing a half-built account.
+        starterCode: |
+          class UserAccount {
+            constructor(email, displayName) {
+              this.email = email;
+              if (!email.includes("@")) {
+                return;
+              }
+              this.displayName = displayName;
+            }
+
+            label() {
+              return `${this.displayName} <${this.email}>`;
+            }
+          }
+
+          function demoAccounts() {
+            const ada = new UserAccount("  Ada@Example.com ", " Ada ");
+            const outcomes = [ada.label()];
+            for (const [email, name] of [["not-an-email", "Bob"], ["cy@example.com", "   "]]) {
+              try {
+                const account = new UserAccount(email, name);
+                outcomes.push("created: " + account.label());
+              } catch (error) {
+                outcomes.push(error.name);
+              }
+            }
+            return outcomes;
+          }
+        skills: [javascript.classes, javascript.error_handling, javascript.defensive_coding]
+        references:
+          - title: Why a Constructor Should Throw, Not Return Early
+            summary: A bare `return` inside a constructor still hands the caller a new object, just one that skipped the remaining setup. Throwing is the only way to refuse to create the instance.
+            relevance: The starter's early `return` produced `"undefined <not-an-email>"`; throwing a `TypeError` stops that account from existing.
+          - title: Normalize at the Boundary
+            summary: Clean input (trim, lower-case) once, at the moment it enters the object, so every method can rely on a single canonical form.
+            relevance: '`"  Ada@Example.com "` becomes `"ada@example.com"` in the constructor, so `label()` never has to clean it again.'
+          - title: Validate, Then Assign
+            summary: Compute and check every value in local variables before writing to `this`. A failure part-way through then leaves no partly initialized object behind.
+            relevance: Assigning `this.email` before the check is what made the half-built account possible.
+        level: 9
+        difficultyScore: 35
+        tags: [objects, errors, defensive-coding]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: demoAccounts}
+          - {type: functionReturns, label: "Valid accounts are normalized; invalid ones throw", name: demoAccounts, args: [], value: ["Ada <ada@example.com>", "TypeError", "TypeError"]}
+        hints:
+          - level: 1
+            message: >-
+              Run the starter and look at the second result: an account was created even though the
+              email was invalid. A `return` inside a constructor does not cancel construction; the caller
+              still gets the object. The constructor needs to throw so the bad account never exists.
+          - level: 2
+            message: >-
+              Move all the work into local variables first: trim and lower-case the email, trim the name.
+              Check both, throwing `TypeError` for an email without `"@"` or an empty name. Only after
+              both checks pass should you assign `this.email` and `this.displayName`.
+          - level: 3
+            message: |
+              Normalize, validate, then assign:
+              ```js
+              constructor(email, displayName) {
+                const normalizedEmail = String(email).___.toLowerCase();
+                const name = String(displayName).___;
+                if (!normalizedEmail.includes("@")) throw new TypeError("invalid email");
+                if (name === ___) throw new TypeError("display name is required");
+                this.email = normalizedEmail;
+                this.displayName = ___;
+              }
+              ```
+          - level: 4
+            message: |
+              Doing every check before touching `this` means a thrown error leaves nothing half-done,
+              and normalizing once in the constructor means `label()` always sees clean data. The demo
+              now receives two `TypeError`s instead of broken accounts.
+
+              ```js
+              class UserAccount {
+                constructor(email, displayName) {
+                  const normalizedEmail = String(email).trim().toLowerCase();
+                  const name = String(displayName).trim();
+                  if (!normalizedEmail.includes("@")) throw new TypeError("invalid email");
+                  if (name === "") throw new TypeError("display name is required");
+                  this.email = normalizedEmail;
+                  this.displayName = name;
+                }
+
+                label() {
+                  return `${this.displayName} <${this.email}>`;
+                }
+              }
+              ```
+        reward: {xp: 35}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            class UserAccount {
+              constructor(email, displayName) {
+                const normalizedEmail = String(email).trim().toLowerCase();
+                const name = String(displayName).trim();
+                if (!normalizedEmail.includes("@")) throw new TypeError("invalid email");
+                if (name === "") throw new TypeError("display name is required");
+                this.email = normalizedEmail;
+                this.displayName = name;
+              }
+
+              label() {
+                return `${this.displayName} <${this.email}>`;
+              }
+            }
+
+            function demoAccounts() {
+              const ada = new UserAccount("  Ada@Example.com ", " Ada ");
+              const outcomes = [ada.label()];
+              for (const [email, name] of [["not-an-email", "Bob"], ["cy@example.com", "   "]]) {
+                try {
+                  const account = new UserAccount(email, name);
+                  outcomes.push("created: " + account.label());
+                } catch (error) {
+                  outcomes.push(error.name);
+                }
+              }
+              return outcomes;
+            }
+          acceptedSolutions:
+            - name: validation helpers
+              source: |
+                function requireEmail(value) {
+                  const email = String(value).trim().toLowerCase();
+                  if (!email.includes("@")) throw new TypeError("invalid email");
+                  return email;
+                }
+
+                function requireName(value) {
+                  const name = String(value).trim();
+                  if (!name) throw new TypeError("display name is required");
+                  return name;
+                }
+
+                class UserAccount {
+                  constructor(email, displayName) {
+                    const checkedEmail = requireEmail(email);
+                    const checkedName = requireName(displayName);
+                    this.email = checkedEmail;
+                    this.displayName = checkedName;
+                  }
+
+                  label() {
+                    return `${this.displayName} <${this.email}>`;
+                  }
+                }
+
+                function demoAccounts() {
+                  const ada = new UserAccount("  Ada@Example.com ", " Ada ");
+                  const outcomes = [ada.label()];
+                  for (const [email, name] of [["not-an-email", "Bob"], ["cy@example.com", "   "]]) {
+                    try {
+                      const account = new UserAccount(email, name);
+                      outcomes.push("created: " + account.label());
+                    } catch (error) {
+                      outcomes.push(error.name);
+                    }
+                  }
+                  return outcomes;
+                }
+          rejectedSolutions:
+            - name: throws but never normalizes
+              source: |
+                class UserAccount {
+                  constructor(email, displayName) {
+                    if (!email.includes("@")) throw new TypeError("invalid email");
+                    if (displayName.trim() === "") throw new TypeError("display name is required");
+                    this.email = email;
+                    this.displayName = displayName;
+                  }
+
+                  label() {
+                    return `${this.displayName} <${this.email}>`;
+                  }
+                }
+
+                function demoAccounts() {
+                  const ada = new UserAccount("  Ada@Example.com ", " Ada ");
+                  const outcomes = [ada.label()];
+                  for (const [email, name] of [["not-an-email", "Bob"], ["cy@example.com", "   "]]) {
+                    try {
+                      const account = new UserAccount(email, name);
+                      outcomes.push("created: " + account.label());
+                    } catch (error) {
+                      outcomes.push(error.name);
+                    }
+                  }
+                  return outcomes;
+                }
+            - name: early return kept for blank names
+              source: |
+                class UserAccount {
+                  constructor(email, displayName) {
+                    const normalizedEmail = String(email).trim().toLowerCase();
+                    if (!normalizedEmail.includes("@")) throw new TypeError("invalid email");
+                    this.email = normalizedEmail;
+                    if (String(displayName).trim() === "") return;
+                    this.displayName = String(displayName).trim();
+                  }
+
+                  label() {
+                    return `${this.displayName} <${this.email}>`;
+                  }
+                }
+
+                function demoAccounts() {
+                  const ada = new UserAccount("  Ada@Example.com ", " Ada ");
+                  const outcomes = [ada.label()];
+                  for (const [email, name] of [["not-an-email", "Bob"], ["cy@example.com", "   "]]) {
+                    try {
+                      const account = new UserAccount(email, name);
+                      outcomes.push("created: " + account.label());
+                    } catch (error) {
+                      outcomes.push(error.name);
+                    }
+                  }
+                  return outcomes;
+                }
+
+  - id: private-state
+    revision: 1
+    title: Private State
+    summary: Use # fields so only the class can change its own data.
+    challenges:
+      - id: js-cls-003
+        revision: 1
+        language: javascript
+        title: Bank Account
+        instruction: |-
+          Build a `BankAccount` whose balance only changes through its own methods.
+
+          - Store the balance in a private `#balance` field. `constructor(openingBalance = 0)` throws a `RangeError` unless the opening balance is a finite number of zero or more.
+          - `deposit(amount)` and `withdraw(amount)` throw a `RangeError` unless `amount` is a finite number greater than zero. Both return the new balance.
+          - `withdraw` throws `new Error("Insufficient funds")` when `amount` is more than the balance, and leaves the balance unchanged.
+          - Expose a read-only `balance` getter and no public fields.
+
+          Keep the three demo functions as written.
+        examples:
+          - label: demoLedger()
+            output: '[45, "Insufficient funds"]'
+            explanation: 50 + 25 - 30 leaves 45; withdrawing 500 is refused and changes nothing.
+          - label: demoPrivacy()
+            output: '[100, [], "{}"]'
+            explanation: Assigning to `balance` has no effect, and the private field never appears in `Object.keys` or JSON.
+        starterCode: |
+          class BankAccount {
+            // Declare the private #balance field
+
+            constructor(openingBalance = 0) {
+              // Validate, then store the opening balance
+            }
+
+            deposit(amount) {}
+
+            withdraw(amount) {}
+
+            // Add a read-only balance getter
+          }
+
+          function demoLedger() {
+            const account = new BankAccount(50);
+            account.deposit(25);
+            account.withdraw(30);
+            let refused = "";
+            try {
+              account.withdraw(500);
+            } catch (error) {
+              refused = error.message;
+            }
+            return [account.balance, refused];
+          }
+
+          function demoPrivacy() {
+            const account = new BankAccount(100);
+            try {
+              account.balance = 1000000;
+            } catch (error) {}
+            return [account.balance, Object.keys(account), JSON.stringify(account)];
+          }
+
+          function demoValidation() {
+            const outcomes = [];
+            const attempts = [
+              () => new BankAccount(-5),
+              () => new BankAccount(10).deposit(0),
+              () => new BankAccount(10).withdraw(NaN),
+            ];
+            for (const attempt of attempts) {
+              try {
+                attempt();
+                outcomes.push("allowed");
+              } catch (error) {
+                outcomes.push(error.name);
+              }
+            }
+            return outcomes;
+          }
+        skills: [javascript.classes, javascript.encapsulation]
+        references:
+          - title: 'Private Fields (`#name`)'
+            summary: A field declared with `#` exists only inside the class body. Outside code cannot read it, write it, list it or serialize it, and the language enforces this rather than a naming convention.
+            relevance: '`#balance` is invisible to `Object.keys` and `JSON.stringify`, so `demoPrivacy()` sees `[]` and `"{}"`.'
+          - title: Getter Without a Setter
+            summary: A `get balance()` accessor with no matching `set` makes a property readable but not writable from outside. Assignments are ignored, or throw a `TypeError` in strict code.
+            relevance: '`account.balance = 1000000` cannot bypass `deposit`, so the balance stays `100`.'
+          - title: Guarding Invariants in Methods
+            summary: Each method that changes state checks its input and the resulting state before committing the change, so the object moves only between valid states.
+            relevance: '`withdraw(500)` throws before subtracting, which keeps the balance at `45` rather than going negative.'
+        level: 9
+        difficultyScore: 40
+        tags: [objects, design]
+        guidance: guided
+        evidence:
+          sequenceId: classes-v1
+          role: guided-practice
+        checks:
+          - {type: functionExists, name: demoLedger}
+          - {type: functionReturns, label: "Deposits and withdrawals keep the balance valid", name: demoLedger, args: [], value: [45, "Insufficient funds"]}
+          - {type: functionReturns, label: "The balance cannot be read or written from outside", name: demoPrivacy, args: [], value: [100, [], "{}"]}
+          - {type: functionReturns, label: "Invalid amounts throw RangeError", name: demoValidation, args: [], value: ["RangeError", "RangeError", "RangeError"]}
+        hints:
+          - level: 1
+            message: >-
+              The goal is that nothing outside the class can change the balance except `deposit` and
+              `withdraw`. A normal `this.balance` property can be overwritten by anyone. A private field
+              written `#balance` can only be touched by code inside the class body, so the class alone
+              enforces its rules.
+          - level: 2
+            message: >-
+              Declare `#balance = 0;` at the top of the class body. Validate the opening balance and store
+              it. Write one private check for amounts (finite and greater than zero), call it from both
+              methods, and in `withdraw` compare against `this.#balance` before subtracting. Finally add
+              `get balance()` that returns the private field.
+          - level: 3
+            message: |
+              Fill in the guard and the getter:
+              ```js
+              class BankAccount {
+                #balance = 0;
+
+                constructor(openingBalance = 0) {
+                  if (!Number.isFinite(openingBalance) || openingBalance < 0) throw new ___("invalid opening balance");
+                  this.#balance = openingBalance;
+                }
+
+                withdraw(amount) {
+                  if (!Number.isFinite(amount) || amount <= 0) throw new RangeError("invalid amount");
+                  if (amount > ___) throw new Error("Insufficient funds");
+                  this.#balance -= amount;
+                  return this.#balance;
+                }
+
+                get ___() {
+                  return this.#balance;
+                }
+              }
+              ```
+          - level: 4
+            message: |
+              The private field means the only route to the balance is through methods that check
+              their input first, and the setter-less getter lets callers read the value without being
+              able to write it. A private `#assertAmount` method keeps the validation in one place.
+
+              ```js
+              class BankAccount {
+                #balance = 0;
+
+                constructor(openingBalance = 0) {
+                  if (!Number.isFinite(openingBalance) || openingBalance < 0) {
+                    throw new RangeError("opening balance must be zero or more");
+                  }
+                  this.#balance = openingBalance;
+                }
+
+                #assertAmount(amount) {
+                  if (!Number.isFinite(amount) || amount <= 0) {
+                    throw new RangeError("amount must be greater than zero");
+                  }
+                }
+
+                deposit(amount) {
+                  this.#assertAmount(amount);
+                  this.#balance += amount;
+                  return this.#balance;
+                }
+
+                withdraw(amount) {
+                  this.#assertAmount(amount);
+                  if (amount > this.#balance) throw new Error("Insufficient funds");
+                  this.#balance -= amount;
+                  return this.#balance;
+                }
+
+                get balance() {
+                  return this.#balance;
+                }
+              }
+              ```
+        reward: {xp: 40}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            class BankAccount {
+              #balance = 0;
+
+              constructor(openingBalance = 0) {
+                if (!Number.isFinite(openingBalance) || openingBalance < 0) {
+                  throw new RangeError("opening balance must be zero or more");
+                }
+                this.#balance = openingBalance;
+              }
+
+              #assertAmount(amount) {
+                if (!Number.isFinite(amount) || amount <= 0) {
+                  throw new RangeError("amount must be greater than zero");
+                }
+              }
+
+              deposit(amount) {
+                this.#assertAmount(amount);
+                this.#balance += amount;
+                return this.#balance;
+              }
+
+              withdraw(amount) {
+                this.#assertAmount(amount);
+                if (amount > this.#balance) throw new Error("Insufficient funds");
+                this.#balance -= amount;
+                return this.#balance;
+              }
+
+              get balance() {
+                return this.#balance;
+              }
+            }
+
+            function demoLedger() {
+              const account = new BankAccount(50);
+              account.deposit(25);
+              account.withdraw(30);
+              let refused = "";
+              try {
+                account.withdraw(500);
+              } catch (error) {
+                refused = error.message;
+              }
+              return [account.balance, refused];
+            }
+
+            function demoPrivacy() {
+              const account = new BankAccount(100);
+              try {
+                account.balance = 1000000;
+              } catch (error) {}
+              return [account.balance, Object.keys(account), JSON.stringify(account)];
+            }
+
+            function demoValidation() {
+              const outcomes = [];
+              const attempts = [
+                () => new BankAccount(-5),
+                () => new BankAccount(10).deposit(0),
+                () => new BankAccount(10).withdraw(NaN),
+              ];
+              for (const attempt of attempts) {
+                try {
+                  attempt();
+                  outcomes.push("allowed");
+                } catch (error) {
+                  outcomes.push(error.name);
+                }
+              }
+              return outcomes;
+            }
+          acceptedSolutions:
+            - name: inline checks without a private method
+              source: |
+                class BankAccount {
+                  #balance;
+
+                  constructor(openingBalance = 0) {
+                    if (typeof openingBalance !== "number" || !(openingBalance >= 0) || openingBalance === Infinity) {
+                      throw new RangeError("invalid opening balance");
+                    }
+                    this.#balance = openingBalance;
+                  }
+
+                  deposit(amount) {
+                    if (!Number.isFinite(amount) || amount <= 0) throw new RangeError("invalid amount");
+                    this.#balance += amount;
+                    return this.#balance;
+                  }
+
+                  withdraw(amount) {
+                    if (!Number.isFinite(amount) || amount <= 0) throw new RangeError("invalid amount");
+                    if (amount > this.#balance) throw new Error("Insufficient funds");
+                    this.#balance -= amount;
+                    return this.#balance;
+                  }
+
+                  get balance() {
+                    return this.#balance;
+                  }
+                }
+
+                function demoLedger() {
+                  const account = new BankAccount(50);
+                  account.deposit(25);
+                  account.withdraw(30);
+                  let refused = "";
+                  try {
+                    account.withdraw(500);
+                  } catch (error) {
+                    refused = error.message;
+                  }
+                  return [account.balance, refused];
+                }
+
+                function demoPrivacy() {
+                  const account = new BankAccount(100);
+                  try {
+                    account.balance = 1000000;
+                  } catch (error) {}
+                  return [account.balance, Object.keys(account), JSON.stringify(account)];
+                }
+
+                function demoValidation() {
+                  const outcomes = [];
+                  const attempts = [
+                    () => new BankAccount(-5),
+                    () => new BankAccount(10).deposit(0),
+                    () => new BankAccount(10).withdraw(NaN),
+                  ];
+                  for (const attempt of attempts) {
+                    try {
+                      attempt();
+                      outcomes.push("allowed");
+                    } catch (error) {
+                      outcomes.push(error.name);
+                    }
+                  }
+                  return outcomes;
+                }
+          rejectedSolutions:
+            - name: underscore convention instead of a private field
+              source: |
+                class BankAccount {
+                  constructor(openingBalance = 0) {
+                    if (!Number.isFinite(openingBalance) || openingBalance < 0) throw new RangeError("invalid opening balance");
+                    this._balance = openingBalance;
+                  }
+
+                  deposit(amount) {
+                    if (!Number.isFinite(amount) || amount <= 0) throw new RangeError("invalid amount");
+                    this._balance += amount;
+                    return this._balance;
+                  }
+
+                  withdraw(amount) {
+                    if (!Number.isFinite(amount) || amount <= 0) throw new RangeError("invalid amount");
+                    if (amount > this._balance) throw new Error("Insufficient funds");
+                    this._balance -= amount;
+                    return this._balance;
+                  }
+
+                  get balance() {
+                    return this._balance;
+                  }
+                }
+
+                function demoLedger() {
+                  const account = new BankAccount(50);
+                  account.deposit(25);
+                  account.withdraw(30);
+                  let refused = "";
+                  try {
+                    account.withdraw(500);
+                  } catch (error) {
+                    refused = error.message;
+                  }
+                  return [account.balance, refused];
+                }
+
+                function demoPrivacy() {
+                  const account = new BankAccount(100);
+                  try {
+                    account.balance = 1000000;
+                  } catch (error) {}
+                  return [account.balance, Object.keys(account), JSON.stringify(account)];
+                }
+
+                function demoValidation() {
+                  const outcomes = [];
+                  const attempts = [
+                    () => new BankAccount(-5),
+                    () => new BankAccount(10).deposit(0),
+                    () => new BankAccount(10).withdraw(NaN),
+                  ];
+                  for (const attempt of attempts) {
+                    try {
+                      attempt();
+                      outcomes.push("allowed");
+                    } catch (error) {
+                      outcomes.push(error.name);
+                    }
+                  }
+                  return outcomes;
+                }
+            - name: overdraft allowed
+              source: |
+                class BankAccount {
+                  #balance = 0;
+
+                  constructor(openingBalance = 0) {
+                    if (!Number.isFinite(openingBalance) || openingBalance < 0) throw new RangeError("invalid opening balance");
+                    this.#balance = openingBalance;
+                  }
+
+                  deposit(amount) {
+                    if (!Number.isFinite(amount) || amount <= 0) throw new RangeError("invalid amount");
+                    this.#balance += amount;
+                    return this.#balance;
+                  }
+
+                  withdraw(amount) {
+                    if (!Number.isFinite(amount) || amount <= 0) throw new RangeError("invalid amount");
+                    this.#balance -= amount;
+                    if (this.#balance < 0) throw new Error("Insufficient funds");
+                    return this.#balance;
+                  }
+
+                  get balance() {
+                    return this.#balance;
+                  }
+                }
+
+                function demoLedger() {
+                  const account = new BankAccount(50);
+                  account.deposit(25);
+                  account.withdraw(30);
+                  let refused = "";
+                  try {
+                    account.withdraw(500);
+                  } catch (error) {
+                    refused = error.message;
+                  }
+                  return [account.balance, refused];
+                }
+
+                function demoPrivacy() {
+                  const account = new BankAccount(100);
+                  try {
+                    account.balance = 1000000;
+                  } catch (error) {}
+                  return [account.balance, Object.keys(account), JSON.stringify(account)];
+                }
+
+                function demoValidation() {
+                  const outcomes = [];
+                  const attempts = [
+                    () => new BankAccount(-5),
+                    () => new BankAccount(10).deposit(0),
+                    () => new BankAccount(10).withdraw(NaN),
+                  ];
+                  for (const attempt of attempts) {
+                    try {
+                      attempt();
+                      outcomes.push("allowed");
+                    } catch (error) {
+                      outcomes.push(error.name);
+                    }
+                  }
+                  return outcomes;
+                }
+
+      - id: js-cls-004
+        revision: 1
+        language: javascript
+        title: Genuine Tickets
+        instruction: |-
+          Event tickets are checked at the door, and lookalike objects must not get in.
+
+          - `constructor(code)` stores the code in a private `#code` field. Throw a `TypeError` unless the code is a string of three capital letters, a hyphen and four digits, such as `"ABC-1234"`.
+          - Add a `code` getter.
+          - `static isTicket(value)` returns `true` only for objects created by this class. Use a private brand check (`#code in value`), and return `false` for `null` and primitives instead of throwing.
+          - `equals(other)` returns `true` when `other` is a genuine ticket with the same code.
+
+          Keep `demoTickets()` and `demoValidation()` as written.
+        examples:
+          - label: demoTickets()
+            output: '[true, false, false, false, false, true, false]'
+            explanation: Only real tickets pass. A plain object with a `code` property, an object made from `Ticket.prototype`, `null` and a string are all rejected.
+          - label: demoValidation()
+            output: '["ABC-1234", "TypeError"]'
+        starterCode: |
+          class Ticket {
+            #code;
+
+            constructor(code) {
+              // Validate the format, then store it
+            }
+
+            get code() {}
+
+            static isTicket(value) {
+              // Return true only for objects that really have #code
+            }
+
+            equals(other) {}
+          }
+
+          function demoTickets() {
+            const real = new Ticket("ABC-1234");
+            const copy = new Ticket("ABC-1234");
+            const forged = { code: "ABC-1234" };
+            const hollow = Object.create(Ticket.prototype);
+            return [
+              Ticket.isTicket(real),
+              Ticket.isTicket(forged),
+              Ticket.isTicket(hollow),
+              Ticket.isTicket(null),
+              Ticket.isTicket("ABC-1234"),
+              real.equals(copy),
+              real.equals(forged),
+            ];
+          }
+
+          function demoValidation() {
+            const outcomes = [new Ticket("ABC-1234").code];
+            try {
+              new Ticket("abc-1234");
+              outcomes.push("created");
+            } catch (error) {
+              outcomes.push(error.name);
+            }
+            return outcomes;
+          }
+        skills: [javascript.classes, javascript.encapsulation]
+        references:
+          - title: 'Private Brand Checks (`#field in obj`)'
+            summary: '`#code in value` is `true` only if `value` was initialized by this class''s constructor. Unlike `instanceof`, it cannot be fooled by `Object.create(Ticket.prototype)` or a changed prototype.'
+            relevance: The `hollow` object shares Ticket's prototype but has no `#code`, so `isTicket` must reject it.
+          - title: 'The `in` Operator Throws on Primitives'
+            summary: Using `in` with a right-hand side that is not an object, such as `null` or a string, throws a `TypeError`. Check `typeof value === "object" && value !== null` first.
+            relevance: '`Ticket.isTicket(null)` and `Ticket.isTicket("ABC-1234")` must return `false` rather than crash.'
+          - title: Privacy Is Per Class, Not Per Instance
+            summary: Code inside a class can read the private fields of any instance of that class, not only `this`. That is what makes comparisons like `equals` possible without exposing the field.
+            relevance: '`equals` reads `other.#code` directly after confirming `other` is a genuine ticket.'
+        level: 9
+        difficultyScore: 45
+        tags: [objects, design]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: demoTickets}
+          - {type: functionReturns, label: "Only genuine tickets pass the brand check", name: demoTickets, args: [], value: [true, false, false, false, false, true, false]}
+          - {type: functionReturns, label: "Codes are validated and readable", name: demoValidation, args: [], value: ["ABC-1234", "TypeError"]}
+        hints:
+          - level: 1
+            message: >-
+              Checking `value.code` or using `instanceof` both trust things an outsider can fake: any object
+              can have a `code` property, and `Object.create(Ticket.prototype)` passes `instanceof`. Only
+              the constructor can give an object the private `#code` slot, so its presence is real proof.
+          - level: 2
+            message: >-
+              In `isTicket`, first return `false` unless `value` is a non-null object, because `in` throws on
+              primitives. Then return `#code in value`. Validate the format in the constructor with a
+              regular expression like `/^[A-Z]{3}-\d{4}$/`, and in `equals` combine `Ticket.isTicket(other)`
+              with a comparison of the two private codes.
+          - level: 3
+            message: |
+              Fill in the guard and the comparison:
+              ```js
+              static isTicket(value) {
+                return typeof value === "object" && value !== ___ && #code in value;
+              }
+
+              equals(other) {
+                return Ticket.isTicket(other) && other.#code === ___;
+              }
+              ```
+          - level: 4
+            message: |
+              The private brand check is the only test an outsider cannot forge, and guarding against
+              non-objects first keeps `in` from throwing. Because privacy is per class, `equals` may read
+              `other.#code` once the brand check confirms `other` really has it.
+
+              ```js
+              class Ticket {
+                #code;
+
+                constructor(code) {
+                  if (typeof code !== "string" || !/^[A-Z]{3}-\d{4}$/.test(code)) {
+                    throw new TypeError("ticket codes look like ABC-1234");
+                  }
+                  this.#code = code;
+                }
+
+                get code() {
+                  return this.#code;
+                }
+
+                static isTicket(value) {
+                  return typeof value === "object" && value !== null && #code in value;
+                }
+
+                equals(other) {
+                  return Ticket.isTicket(other) && other.#code === this.#code;
+                }
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            class Ticket {
+              #code;
+
+              constructor(code) {
+                if (typeof code !== "string" || !/^[A-Z]{3}-\d{4}$/.test(code)) {
+                  throw new TypeError("ticket codes look like ABC-1234");
+                }
+                this.#code = code;
+              }
+
+              get code() {
+                return this.#code;
+              }
+
+              static isTicket(value) {
+                return typeof value === "object" && value !== null && #code in value;
+              }
+
+              equals(other) {
+                return Ticket.isTicket(other) && other.#code === this.#code;
+              }
+            }
+
+            function demoTickets() {
+              const real = new Ticket("ABC-1234");
+              const copy = new Ticket("ABC-1234");
+              const forged = { code: "ABC-1234" };
+              const hollow = Object.create(Ticket.prototype);
+              return [
+                Ticket.isTicket(real),
+                Ticket.isTicket(forged),
+                Ticket.isTicket(hollow),
+                Ticket.isTicket(null),
+                Ticket.isTicket("ABC-1234"),
+                real.equals(copy),
+                real.equals(forged),
+              ];
+            }
+
+            function demoValidation() {
+              const outcomes = [new Ticket("ABC-1234").code];
+              try {
+                new Ticket("abc-1234");
+                outcomes.push("created");
+              } catch (error) {
+                outcomes.push(error.name);
+              }
+              return outcomes;
+            }
+          acceptedSolutions:
+            - name: Object() wrapper guard
+              source: |
+                const TICKET_CODE = /^[A-Z]{3}-\d{4}$/;
+
+                class Ticket {
+                  #code;
+
+                  constructor(code) {
+                    if (!TICKET_CODE.test(String(code)) || typeof code !== "string") throw new TypeError("bad code");
+                    this.#code = code;
+                  }
+
+                  get code() {
+                    return this.#code;
+                  }
+
+                  static isTicket(value) {
+                    if (Object(value) !== value) return false;
+                    return #code in value;
+                  }
+
+                  equals(other) {
+                    if (!Ticket.isTicket(other)) return false;
+                    return other.#code === this.#code;
+                  }
+                }
+
+                function demoTickets() {
+                  const real = new Ticket("ABC-1234");
+                  const copy = new Ticket("ABC-1234");
+                  const forged = { code: "ABC-1234" };
+                  const hollow = Object.create(Ticket.prototype);
+                  return [
+                    Ticket.isTicket(real),
+                    Ticket.isTicket(forged),
+                    Ticket.isTicket(hollow),
+                    Ticket.isTicket(null),
+                    Ticket.isTicket("ABC-1234"),
+                    real.equals(copy),
+                    real.equals(forged),
+                  ];
+                }
+
+                function demoValidation() {
+                  const outcomes = [new Ticket("ABC-1234").code];
+                  try {
+                    new Ticket("abc-1234");
+                    outcomes.push("created");
+                  } catch (error) {
+                    outcomes.push(error.name);
+                  }
+                  return outcomes;
+                }
+          rejectedSolutions:
+            - name: instanceof trusts the prototype
+              source: |
+                class Ticket {
+                  #code;
+
+                  constructor(code) {
+                    if (typeof code !== "string" || !/^[A-Z]{3}-\d{4}$/.test(code)) throw new TypeError("bad code");
+                    this.#code = code;
+                  }
+
+                  get code() {
+                    return this.#code;
+                  }
+
+                  static isTicket(value) {
+                    return value instanceof Ticket;
+                  }
+
+                  equals(other) {
+                    return Ticket.isTicket(other) && other.code === this.#code;
+                  }
+                }
+
+                function demoTickets() {
+                  const real = new Ticket("ABC-1234");
+                  const copy = new Ticket("ABC-1234");
+                  const forged = { code: "ABC-1234" };
+                  const hollow = Object.create(Ticket.prototype);
+                  return [
+                    Ticket.isTicket(real),
+                    Ticket.isTicket(forged),
+                    Ticket.isTicket(hollow),
+                    Ticket.isTicket(null),
+                    Ticket.isTicket("ABC-1234"),
+                    real.equals(copy),
+                    real.equals(forged),
+                  ];
+                }
+
+                function demoValidation() {
+                  const outcomes = [new Ticket("ABC-1234").code];
+                  try {
+                    new Ticket("abc-1234");
+                    outcomes.push("created");
+                  } catch (error) {
+                    outcomes.push(error.name);
+                  }
+                  return outcomes;
+                }
+            - name: duck typing on a public property
+              source: |
+                class Ticket {
+                  #code;
+
+                  constructor(code) {
+                    if (typeof code !== "string" || !/^[A-Z]{3}-\d{4}$/.test(code)) throw new TypeError("bad code");
+                    this.#code = code;
+                  }
+
+                  get code() {
+                    return this.#code;
+                  }
+
+                  static isTicket(value) {
+                    return typeof value === "object" && value !== null && typeof value.code === "string";
+                  }
+
+                  equals(other) {
+                    return Ticket.isTicket(other) && other.code === this.#code;
+                  }
+                }
+
+                function demoTickets() {
+                  const real = new Ticket("ABC-1234");
+                  const copy = new Ticket("ABC-1234");
+                  const forged = { code: "ABC-1234" };
+                  const hollow = Object.create(Ticket.prototype);
+                  return [
+                    Ticket.isTicket(real),
+                    Ticket.isTicket(forged),
+                    Ticket.isTicket(hollow),
+                    Ticket.isTicket(null),
+                    Ticket.isTicket("ABC-1234"),
+                    real.equals(copy),
+                    real.equals(forged),
+                  ];
+                }
+
+                function demoValidation() {
+                  const outcomes = [new Ticket("ABC-1234").code];
+                  try {
+                    new Ticket("abc-1234");
+                    outcomes.push("created");
+                  } catch (error) {
+                    outcomes.push(error.name);
+                  }
+                  return outcomes;
+                }
+
+  - id: static-factories
+    revision: 1
+    title: Static Members and Factories
+    summary: Named constructors and class-level helpers that don't belong to one instance.
+    challenges:
+      - id: js-cls-005
+        revision: 1
+        language: javascript
+        title: Money Factories
+        instruction: |-
+          Model money as whole cents so arithmetic never drifts, and give callers clear ways to create it.
+
+          - `constructor(cents)` stores an integer in a private `#cents` field and throws a `TypeError` for anything else. Add a `cents` getter.
+          - `static fromCents(cents)` returns a new `Money`.
+          - `static parse(text)` accepts strings such as `"$12.50"`, `"2.5"` and `"$0.29"`: an optional `$`, whole dollars, and an optional one- or two-digit fraction. Throw a `TypeError` for any other text. Build the cents from the digits, not from floating-point multiplication.
+          - `static ZERO` is a shared `Money` worth zero.
+          - `plus(other)` returns a new `Money` and never changes either operand. `format()` returns text such as `"$15.29"`.
+
+          Keep the three demo functions as written.
+        examples:
+          - label: demoMoney()
+            output: '[1250, 250, 29, "$15.29", "$0.07"]'
+          - label: demoImmutability()
+            output: '[100, 150, false, 0]'
+            explanation: '`plus` returns a new object; the original keeps its 100 cents.'
+        starterCode: |
+          class Money {
+            #cents;
+
+            constructor(cents) {}
+
+            static fromCents(cents) {}
+
+            static parse(text) {}
+
+            get cents() {}
+
+            plus(other) {}
+
+            format() {}
+          }
+
+          function demoMoney() {
+            const lunch = Money.parse("$12.50");
+            const tip = Money.parse("2.5");
+            const coffee = Money.parse("$0.29");
+            const total = lunch.plus(tip).plus(coffee).plus(Money.ZERO);
+            return [lunch.cents, tip.cents, coffee.cents, total.format(), Money.fromCents(7).format()];
+          }
+
+          function demoRejects() {
+            const outcomes = [];
+            const attempts = [
+              () => Money.parse("12.345"),
+              () => Money.parse("abc"),
+              () => Money.parse("-3"),
+              () => new Money(1.5),
+            ];
+            for (const attempt of attempts) {
+              try {
+                attempt();
+                outcomes.push("accepted");
+              } catch (error) {
+                outcomes.push(error.name);
+              }
+            }
+            return outcomes;
+          }
+
+          function demoImmutability() {
+            const price = Money.fromCents(100);
+            const withTax = price.plus(Money.fromCents(50));
+            return [price.cents, withTax.cents, price === withTax, Money.ZERO.cents];
+          }
+        skills: [javascript.classes, javascript.encapsulation, javascript.strings]
+        references:
+          - title: Static Factory Methods
+            summary: A static method such as `Money.parse(text)` is a named constructor. Its name says what kind of input it takes, it can validate and convert before calling `new`, and the real constructor can stay strict about its one canonical input.
+            relevance: '`parse` turns `"$12.50"` into `1250` cents, while the constructor only ever accepts an integer.'
+          - title: 'Static Fields (`static ZERO`)'
+            summary: A static field belongs to the class itself, not to each instance. It suits shared, unchanging values. A static field that changes over time is effectively a global variable.
+            relevance: '`Money.ZERO` is one immutable value that every caller can safely share.'
+          - title: Integer Cents Instead of Floating-Point Dollars
+            summary: Decimal fractions such as 0.29 have no exact binary representation, so `0.29 * 100` is `28.999999999999996`. Building cents from the digit strings avoids the error entirely.
+            relevance: '`Money.parse("$0.29")` must give exactly `29` cents.'
+        level: 9
+        difficultyScore: 45
+        tags: [objects, strings, design]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: demoMoney}
+          - {type: functionReturns, label: "Factories parse and format exact amounts", name: demoMoney, args: [], value: [1250, 250, 29, "$15.29", "$0.07"]}
+          - {type: functionReturns, label: "Invalid amounts throw TypeError", name: demoRejects, args: [], value: ["TypeError", "TypeError", "TypeError", "TypeError"]}
+          - {type: functionReturns, label: "plus returns a new value", name: demoImmutability, args: [], value: [100, 150, false, 0]}
+        hints:
+          - level: 1
+            message: >-
+              Keep the constructor strict: it accepts only an integer number of cents. Every friendlier
+              way of creating money, such as from text, goes in a static method that converts the input
+              and then calls `new Money(...)`. Static members are called on the class (`Money.parse`), not
+              on an instance.
+          - level: 2
+            message: >-
+              In `parse`, match the text with a regular expression that captures the dollars and an
+              optional fraction, for example `/^\$?(\d+)(?:\.(\d{1,2}))?$/`. Pad the fraction to two
+              digits with `padEnd(2, "0")` and compute `dollars * 100 + fraction` as integers. `plus` adds
+              the two private cent values into a new instance, and `ZERO` is a `static` field.
+          - level: 3
+            message: |
+              Parse with digits, not floats:
+              ```js
+              static parse(text) {
+                const match = /^\$?(\d+)(?:\.(\d{1,2}))?$/.exec(String(text));
+                if (!match) throw new TypeError("not an amount");
+                const fraction = (match[2] ?? "").padEnd(2, ___);
+                return new Money(Number(match[1]) * 100 + Number(___));
+              }
+
+              plus(other) {
+                return new Money(this.#cents + other.___);
+              }
+              ```
+          - level: 4
+            message: |
+              The constructor guards a single canonical form, and each factory converts into it, so no
+              instance can hold fractional cents. Parsing digit strings avoids floating-point error, and
+              returning new instances from `plus` keeps `Money` safe to share, including the static `ZERO`.
+
+              ```js
+              class Money {
+                #cents;
+
+                constructor(cents) {
+                  if (!Number.isInteger(cents)) throw new TypeError("cents must be an integer");
+                  this.#cents = cents;
+                }
+
+                static ZERO = new Money(0);
+
+                static fromCents(cents) {
+                  return new Money(cents);
+                }
+
+                static parse(text) {
+                  const match = /^\$?(\d+)(?:\.(\d{1,2}))?$/.exec(String(text));
+                  if (!match) throw new TypeError("not an amount");
+                  const fraction = (match[2] ?? "").padEnd(2, "0");
+                  return new Money(Number(match[1]) * 100 + Number(fraction));
+                }
+
+                get cents() {
+                  return this.#cents;
+                }
+
+                plus(other) {
+                  return new Money(this.#cents + other.cents);
+                }
+
+                format() {
+                  const dollars = Math.floor(this.#cents / 100);
+                  const rest = String(this.#cents % 100).padStart(2, "0");
+                  return `$${dollars}.${rest}`;
+                }
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            class Money {
+              #cents;
+
+              constructor(cents) {
+                if (!Number.isInteger(cents)) throw new TypeError("cents must be an integer");
+                this.#cents = cents;
+              }
+
+              static ZERO = new Money(0);
+
+              static fromCents(cents) {
+                return new Money(cents);
+              }
+
+              static parse(text) {
+                const match = /^\$?(\d+)(?:\.(\d{1,2}))?$/.exec(String(text));
+                if (!match) throw new TypeError("not an amount");
+                const fraction = (match[2] ?? "").padEnd(2, "0");
+                return new Money(Number(match[1]) * 100 + Number(fraction));
+              }
+
+              get cents() {
+                return this.#cents;
+              }
+
+              plus(other) {
+                return new Money(this.#cents + other.cents);
+              }
+
+              format() {
+                const dollars = Math.floor(this.#cents / 100);
+                const rest = String(this.#cents % 100).padStart(2, "0");
+                return `$${dollars}.${rest}`;
+              }
+            }
+
+            function demoMoney() {
+              const lunch = Money.parse("$12.50");
+              const tip = Money.parse("2.5");
+              const coffee = Money.parse("$0.29");
+              const total = lunch.plus(tip).plus(coffee).plus(Money.ZERO);
+              return [lunch.cents, tip.cents, coffee.cents, total.format(), Money.fromCents(7).format()];
+            }
+
+            function demoRejects() {
+              const outcomes = [];
+              const attempts = [
+                () => Money.parse("12.345"),
+                () => Money.parse("abc"),
+                () => Money.parse("-3"),
+                () => new Money(1.5),
+              ];
+              for (const attempt of attempts) {
+                try {
+                  attempt();
+                  outcomes.push("accepted");
+                } catch (error) {
+                  outcomes.push(error.name);
+                }
+              }
+              return outcomes;
+            }
+
+            function demoImmutability() {
+              const price = Money.fromCents(100);
+              const withTax = price.plus(Money.fromCents(50));
+              return [price.cents, withTax.cents, price === withTax, Money.ZERO.cents];
+            }
+          acceptedSolutions:
+            - name: split on the decimal point
+              source: |
+                class Money {
+                  #cents;
+
+                  constructor(cents) {
+                    if (typeof cents !== "number" || !Number.isInteger(cents)) throw new TypeError("integer cents only");
+                    this.#cents = cents;
+                  }
+
+                  static fromCents(cents) {
+                    return new Money(cents);
+                  }
+
+                  static parse(text) {
+                    const body = String(text).startsWith("$") ? String(text).slice(1) : String(text);
+                    const [whole, fraction = "", ...extra] = body.split(".");
+                    if (extra.length || !/^\d+$/.test(whole) || !/^\d{0,2}$/.test(fraction) || (body.includes(".") && fraction === "")) {
+                      throw new TypeError("not an amount");
+                    }
+                    return new Money(parseInt(whole, 10) * 100 + parseInt((fraction + "00").slice(0, 2), 10));
+                  }
+
+                  get cents() {
+                    return this.#cents;
+                  }
+
+                  plus(other) {
+                    return Money.fromCents(this.#cents + other.cents);
+                  }
+
+                  format() {
+                    return "$" + (this.#cents / 100).toFixed(2);
+                  }
+                }
+
+                Money.ZERO = Money.fromCents(0);
+
+                function demoMoney() {
+                  const lunch = Money.parse("$12.50");
+                  const tip = Money.parse("2.5");
+                  const coffee = Money.parse("$0.29");
+                  const total = lunch.plus(tip).plus(coffee).plus(Money.ZERO);
+                  return [lunch.cents, tip.cents, coffee.cents, total.format(), Money.fromCents(7).format()];
+                }
+
+                function demoRejects() {
+                  const outcomes = [];
+                  const attempts = [
+                    () => Money.parse("12.345"),
+                    () => Money.parse("abc"),
+                    () => Money.parse("-3"),
+                    () => new Money(1.5),
+                  ];
+                  for (const attempt of attempts) {
+                    try {
+                      attempt();
+                      outcomes.push("accepted");
+                    } catch (error) {
+                      outcomes.push(error.name);
+                    }
+                  }
+                  return outcomes;
+                }
+
+                function demoImmutability() {
+                  const price = Money.fromCents(100);
+                  const withTax = price.plus(Money.fromCents(50));
+                  return [price.cents, withTax.cents, price === withTax, Money.ZERO.cents];
+                }
+          rejectedSolutions:
+            - name: floating-point parse truncates cents
+              source: |
+                class Money {
+                  #cents;
+
+                  constructor(cents) {
+                    if (!Number.isInteger(cents)) throw new TypeError("cents must be an integer");
+                    this.#cents = cents;
+                  }
+
+                  static ZERO = new Money(0);
+
+                  static fromCents(cents) {
+                    return new Money(cents);
+                  }
+
+                  static parse(text) {
+                    if (!/^\$?\d+(\.\d{1,2})?$/.test(String(text))) throw new TypeError("not an amount");
+                    return new Money(Math.floor(parseFloat(String(text).replace("$", "")) * 100));
+                  }
+
+                  get cents() {
+                    return this.#cents;
+                  }
+
+                  plus(other) {
+                    return new Money(this.#cents + other.cents);
+                  }
+
+                  format() {
+                    return "$" + (this.#cents / 100).toFixed(2);
+                  }
+                }
+
+                function demoMoney() {
+                  const lunch = Money.parse("$12.50");
+                  const tip = Money.parse("2.5");
+                  const coffee = Money.parse("$0.29");
+                  const total = lunch.plus(tip).plus(coffee).plus(Money.ZERO);
+                  return [lunch.cents, tip.cents, coffee.cents, total.format(), Money.fromCents(7).format()];
+                }
+
+                function demoRejects() {
+                  const outcomes = [];
+                  const attempts = [
+                    () => Money.parse("12.345"),
+                    () => Money.parse("abc"),
+                    () => Money.parse("-3"),
+                    () => new Money(1.5),
+                  ];
+                  for (const attempt of attempts) {
+                    try {
+                      attempt();
+                      outcomes.push("accepted");
+                    } catch (error) {
+                      outcomes.push(error.name);
+                    }
+                  }
+                  return outcomes;
+                }
+
+                function demoImmutability() {
+                  const price = Money.fromCents(100);
+                  const withTax = price.plus(Money.fromCents(50));
+                  return [price.cents, withTax.cents, price === withTax, Money.ZERO.cents];
+                }
+            - name: plus mutates the shared value
+              source: |
+                class Money {
+                  #cents;
+
+                  constructor(cents) {
+                    if (!Number.isInteger(cents)) throw new TypeError("cents must be an integer");
+                    this.#cents = cents;
+                  }
+
+                  static ZERO = new Money(0);
+
+                  static fromCents(cents) {
+                    return new Money(cents);
+                  }
+
+                  static parse(text) {
+                    const match = /^\$?(\d+)(?:\.(\d{1,2}))?$/.exec(String(text));
+                    if (!match) throw new TypeError("not an amount");
+                    const fraction = (match[2] ?? "").padEnd(2, "0");
+                    return new Money(Number(match[1]) * 100 + Number(fraction));
+                  }
+
+                  get cents() {
+                    return this.#cents;
+                  }
+
+                  plus(other) {
+                    this.#cents += other.cents;
+                    return this;
+                  }
+
+                  format() {
+                    const dollars = Math.floor(this.#cents / 100);
+                    const rest = String(this.#cents % 100).padStart(2, "0");
+                    return `$${dollars}.${rest}`;
+                  }
+                }
+
+                function demoMoney() {
+                  const lunch = Money.parse("$12.50");
+                  const tip = Money.parse("2.5");
+                  const coffee = Money.parse("$0.29");
+                  const total = lunch.plus(tip).plus(coffee).plus(Money.ZERO);
+                  return [lunch.cents, tip.cents, coffee.cents, total.format(), Money.fromCents(7).format()];
+                }
+
+                function demoRejects() {
+                  const outcomes = [];
+                  const attempts = [
+                    () => Money.parse("12.345"),
+                    () => Money.parse("abc"),
+                    () => Money.parse("-3"),
+                    () => new Money(1.5),
+                  ];
+                  for (const attempt of attempts) {
+                    try {
+                      attempt();
+                      outcomes.push("accepted");
+                    } catch (error) {
+                      outcomes.push(error.name);
+                    }
+                  }
+                  return outcomes;
+                }
+
+                function demoImmutability() {
+                  const price = Money.fromCents(100);
+                  const withTax = price.plus(Money.fromCents(50));
+                  return [price.cents, withTax.cents, price === withTax, Money.ZERO.cents];
+                }
+
+      - id: js-cls-006
+        revision: 1
+        language: javascript
+        title: Named Ranges
+        instruction: |-
+          Calls like `new NumberRange(0, 3, false)` keep causing off-by-one bugs because nobody remembers what the boolean means. Replace that constructor with named factories.
+
+          - The constructor takes the canonical form `(first, last)`: both ends included. Store them in private fields and throw a `TypeError` unless both are integers. `last` may be `first - 1`, which is an empty range; anything smaller throws a `RangeError`.
+          - `static inclusive(start, end)` includes both ends. `static halfOpen(start, end)` includes `start` but not `end`.
+          - Add `first` and `size` getters, `includes(n)` and `toArray()`.
+          - `static compare(a, b)` orders ranges by `first`, then by `size`, so `ranges.sort(NumberRange.compare)` works.
+
+          Keep the three demo functions as written.
+        examples:
+          - label: demoRanges()
+            output: '[[1, 2, 3, 4, 5], [0, 1, 2], 0, true, false]'
+            explanation: '`halfOpen(4, 4)` is empty, and `halfOpen(0, 3)` does not include `3`.'
+          - label: demoSorting()
+            output: '[[1, 2], [1, 9], [3, 2]]'
+            explanation: Each pair is `[first, size]` after sorting.
+        starterCode: |
+          class NumberRange {
+            constructor(start, end, includeEnd) {
+              this.start = start;
+              this.end = includeEnd ? end : end - 1;
+            }
+          }
+
+          function demoRanges() {
+            const days = NumberRange.inclusive(1, 5);
+            const indexes = NumberRange.halfOpen(0, 3);
+            const empty = NumberRange.halfOpen(4, 4);
+            return [days.toArray(), indexes.toArray(), empty.size, days.includes(5), indexes.includes(3)];
+          }
+
+          function demoSorting() {
+            const ranges = [NumberRange.inclusive(3, 4), NumberRange.halfOpen(1, 10), NumberRange.inclusive(1, 2)];
+            return ranges.sort(NumberRange.compare).map((range) => [range.first, range.size]);
+          }
+
+          function demoInvalid() {
+            const outcomes = [];
+            for (const attempt of [() => NumberRange.inclusive(5, 1), () => NumberRange.halfOpen(1.5, 3)]) {
+              try {
+                attempt();
+                outcomes.push("created");
+              } catch (error) {
+                outcomes.push(error.name);
+              }
+            }
+            return outcomes;
+          }
+        skills: [javascript.classes, javascript.encapsulation, javascript.readable_code]
+        references:
+          - title: Named Constructors Replace Boolean Flags
+            summary: A boolean argument gives no clue at the call site about what it does. Separate static factories with descriptive names make each call self-explanatory and impossible to mix up.
+            relevance: '`NumberRange.halfOpen(0, 3)` reads unambiguously, where `new NumberRange(0, 3, false)` did not.'
+          - title: One Canonical Internal Form
+            summary: Factories translate whatever the caller has into a single internal representation, so every method is written once against that form.
+            relevance: Both factories convert to inclusive `(first, last)`, so `size`, `includes` and `toArray` need no special cases.
+          - title: Static Comparator Methods
+            summary: A comparison that takes two instances belongs to neither of them, so it fits as a static method. Passing `NumberRange.compare` to `sort` works because it uses its arguments, not `this`.
+            relevance: '`demoSorting()` passes the static method straight to `Array.prototype.sort`.'
+        level: 9
+        difficultyScore: 45
+        tags: [objects, design]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: demoRanges}
+          - {type: functionReturns, label: "Factories build inclusive and half-open ranges", name: demoRanges, args: [], value: [[1, 2, 3, 4, 5], [0, 1, 2], 0, true, false]}
+          - {type: functionReturns, label: "compare sorts by first, then size", name: demoSorting, args: [], value: [[1, 2], [1, 9], [3, 2]]}
+          - {type: functionReturns, label: "Invalid ranges throw", name: demoInvalid, args: [], value: ["RangeError", "TypeError"]}
+        hints:
+          - level: 1
+            message: >-
+              The bug comes from callers having to remember what a bare `true` or `false` means. Give each
+              meaning its own static factory method with a descriptive name, and have both convert into
+              one internal form, so the rest of the class only ever deals with "first and last, both
+              included".
+          - level: 2
+            message: >-
+              Store `#first` and `#last` in the constructor after checking both are integers and that
+              `last >= first - 1`. `inclusive(start, end)` calls `new NumberRange(start, end)`;
+              `halfOpen(start, end)` calls `new NumberRange(start, end - 1)`. Then `size` is
+              `last - first + 1`, and `compare` returns `a.first - b.first` or, when equal,
+              `a.size - b.size`.
+          - level: 3
+            message: |
+              Fill in the factories and comparator:
+              ```js
+              static inclusive(start, end) {
+                return new NumberRange(start, ___);
+              }
+
+              static halfOpen(start, end) {
+                return new NumberRange(start, ___);
+              }
+
+              static compare(a, b) {
+                return a.first - b.first || ___;
+              }
+              ```
+          - level: 4
+            message: |
+              Each factory names its meaning and converts to one canonical inclusive form, which removes
+              the boolean flag and the off-by-one confusion it caused. Because `compare` reads only its
+              arguments, it works when passed to `sort` without any binding.
+
+              ```js
+              class NumberRange {
+                #first;
+                #last;
+
+                constructor(first, last) {
+                  if (!Number.isInteger(first) || !Number.isInteger(last)) throw new TypeError("ends must be integers");
+                  if (last < first - 1) throw new RangeError("end comes before start");
+                  this.#first = first;
+                  this.#last = last;
+                }
+
+                static inclusive(start, end) {
+                  return new NumberRange(start, end);
+                }
+
+                static halfOpen(start, end) {
+                  return new NumberRange(start, end - 1);
+                }
+
+                static compare(a, b) {
+                  return a.first - b.first || a.size - b.size;
+                }
+
+                get first() {
+                  return this.#first;
+                }
+
+                get size() {
+                  return this.#last - this.#first + 1;
+                }
+
+                includes(n) {
+                  return n >= this.#first && n <= this.#last;
+                }
+
+                toArray() {
+                  return Array.from({ length: this.size }, (_, i) => this.#first + i);
+                }
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            class NumberRange {
+              #first;
+              #last;
+
+              constructor(first, last) {
+                if (!Number.isInteger(first) || !Number.isInteger(last)) throw new TypeError("ends must be integers");
+                if (last < first - 1) throw new RangeError("end comes before start");
+                this.#first = first;
+                this.#last = last;
+              }
+
+              static inclusive(start, end) {
+                return new NumberRange(start, end);
+              }
+
+              static halfOpen(start, end) {
+                return new NumberRange(start, end - 1);
+              }
+
+              static compare(a, b) {
+                return a.first - b.first || a.size - b.size;
+              }
+
+              get first() {
+                return this.#first;
+              }
+
+              get size() {
+                return this.#last - this.#first + 1;
+              }
+
+              includes(n) {
+                return n >= this.#first && n <= this.#last;
+              }
+
+              toArray() {
+                return Array.from({ length: this.size }, (_, i) => this.#first + i);
+              }
+            }
+
+            function demoRanges() {
+              const days = NumberRange.inclusive(1, 5);
+              const indexes = NumberRange.halfOpen(0, 3);
+              const empty = NumberRange.halfOpen(4, 4);
+              return [days.toArray(), indexes.toArray(), empty.size, days.includes(5), indexes.includes(3)];
+            }
+
+            function demoSorting() {
+              const ranges = [NumberRange.inclusive(3, 4), NumberRange.halfOpen(1, 10), NumberRange.inclusive(1, 2)];
+              return ranges.sort(NumberRange.compare).map((range) => [range.first, range.size]);
+            }
+
+            function demoInvalid() {
+              const outcomes = [];
+              for (const attempt of [() => NumberRange.inclusive(5, 1), () => NumberRange.halfOpen(1.5, 3)]) {
+                try {
+                  attempt();
+                  outcomes.push("created");
+                } catch (error) {
+                  outcomes.push(error.name);
+                }
+              }
+              return outcomes;
+            }
+          acceptedSolutions:
+            - name: loop-based toArray and explicit comparator
+              source: |
+                class NumberRange {
+                  #first;
+                  #last;
+
+                  constructor(first, last) {
+                    if (!Number.isInteger(first) || !Number.isInteger(last)) throw new TypeError("integers only");
+                    if (last + 1 < first) throw new RangeError("end before start");
+                    this.#first = first;
+                    this.#last = last;
+                  }
+
+                  static inclusive(start, end) {
+                    return new this(start, end);
+                  }
+
+                  static halfOpen(start, end) {
+                    return new this(start, end - 1);
+                  }
+
+                  static compare(a, b) {
+                    if (a.first !== b.first) return a.first < b.first ? -1 : 1;
+                    if (a.size !== b.size) return a.size < b.size ? -1 : 1;
+                    return 0;
+                  }
+
+                  get first() {
+                    return this.#first;
+                  }
+
+                  get size() {
+                    return Math.max(0, this.#last - this.#first + 1);
+                  }
+
+                  includes(n) {
+                    return this.#first <= n && n <= this.#last;
+                  }
+
+                  toArray() {
+                    const values = [];
+                    for (let n = this.#first; n <= this.#last; n += 1) values.push(n);
+                    return values;
+                  }
+                }
+
+                function demoRanges() {
+                  const days = NumberRange.inclusive(1, 5);
+                  const indexes = NumberRange.halfOpen(0, 3);
+                  const empty = NumberRange.halfOpen(4, 4);
+                  return [days.toArray(), indexes.toArray(), empty.size, days.includes(5), indexes.includes(3)];
+                }
+
+                function demoSorting() {
+                  const ranges = [NumberRange.inclusive(3, 4), NumberRange.halfOpen(1, 10), NumberRange.inclusive(1, 2)];
+                  return ranges.sort(NumberRange.compare).map((range) => [range.first, range.size]);
+                }
+
+                function demoInvalid() {
+                  const outcomes = [];
+                  for (const attempt of [() => NumberRange.inclusive(5, 1), () => NumberRange.halfOpen(1.5, 3)]) {
+                    try {
+                      attempt();
+                      outcomes.push("created");
+                    } catch (error) {
+                      outcomes.push(error.name);
+                    }
+                  }
+                  return outcomes;
+                }
+          rejectedSolutions:
+            - name: halfOpen still includes the end
+              source: |
+                class NumberRange {
+                  #first;
+                  #last;
+
+                  constructor(first, last) {
+                    if (!Number.isInteger(first) || !Number.isInteger(last)) throw new TypeError("ends must be integers");
+                    if (last < first - 1) throw new RangeError("end comes before start");
+                    this.#first = first;
+                    this.#last = last;
+                  }
+
+                  static inclusive(start, end) {
+                    return new NumberRange(start, end);
+                  }
+
+                  static halfOpen(start, end) {
+                    return new NumberRange(start, end);
+                  }
+
+                  static compare(a, b) {
+                    return a.first - b.first || a.size - b.size;
+                  }
+
+                  get first() {
+                    return this.#first;
+                  }
+
+                  get size() {
+                    return this.#last - this.#first + 1;
+                  }
+
+                  includes(n) {
+                    return n >= this.#first && n <= this.#last;
+                  }
+
+                  toArray() {
+                    return Array.from({ length: this.size }, (_, i) => this.#first + i);
+                  }
+                }
+
+                function demoRanges() {
+                  const days = NumberRange.inclusive(1, 5);
+                  const indexes = NumberRange.halfOpen(0, 3);
+                  const empty = NumberRange.halfOpen(4, 4);
+                  return [days.toArray(), indexes.toArray(), empty.size, days.includes(5), indexes.includes(3)];
+                }
+
+                function demoSorting() {
+                  const ranges = [NumberRange.inclusive(3, 4), NumberRange.halfOpen(1, 10), NumberRange.inclusive(1, 2)];
+                  return ranges.sort(NumberRange.compare).map((range) => [range.first, range.size]);
+                }
+
+                function demoInvalid() {
+                  const outcomes = [];
+                  for (const attempt of [() => NumberRange.inclusive(5, 1), () => NumberRange.halfOpen(1.5, 3)]) {
+                    try {
+                      attempt();
+                      outcomes.push("created");
+                    } catch (error) {
+                      outcomes.push(error.name);
+                    }
+                  }
+                  return outcomes;
+                }
+            - name: comparator written as an instance method
+              source: |
+                class NumberRange {
+                  #first;
+                  #last;
+
+                  constructor(first, last) {
+                    if (!Number.isInteger(first) || !Number.isInteger(last)) throw new TypeError("ends must be integers");
+                    if (last < first - 1) throw new RangeError("end comes before start");
+                    this.#first = first;
+                    this.#last = last;
+                  }
+
+                  static inclusive(start, end) {
+                    return new NumberRange(start, end);
+                  }
+
+                  static halfOpen(start, end) {
+                    return new NumberRange(start, end - 1);
+                  }
+
+                  compare(other) {
+                    return this.first - other.first || this.size - other.size;
+                  }
+
+                  get first() {
+                    return this.#first;
+                  }
+
+                  get size() {
+                    return this.#last - this.#first + 1;
+                  }
+
+                  includes(n) {
+                    return n >= this.#first && n <= this.#last;
+                  }
+
+                  toArray() {
+                    return Array.from({ length: this.size }, (_, i) => this.#first + i);
+                  }
+                }
+
+                function demoRanges() {
+                  const days = NumberRange.inclusive(1, 5);
+                  const indexes = NumberRange.halfOpen(0, 3);
+                  const empty = NumberRange.halfOpen(4, 4);
+                  return [days.toArray(), indexes.toArray(), empty.size, days.includes(5), indexes.includes(3)];
+                }
+
+                function demoSorting() {
+                  const ranges = [NumberRange.inclusive(3, 4), NumberRange.halfOpen(1, 10), NumberRange.inclusive(1, 2)];
+                  return ranges.sort(NumberRange.compare).map((range) => [range.first, range.size]);
+                }
+
+                function demoInvalid() {
+                  const outcomes = [];
+                  for (const attempt of [() => NumberRange.inclusive(5, 1), () => NumberRange.halfOpen(1.5, 3)]) {
+                    try {
+                      attempt();
+                      outcomes.push("created");
+                    } catch (error) {
+                      outcomes.push(error.name);
+                    }
+                  }
+                  return outcomes;
+                }
+
+  - id: getters-and-serialization
+    revision: 1
+    title: Getters and Serialization
+    summary: Reading a property never changes anything, and saving an object is an explicit contract.
+    challenges:
+      - id: js-cls-007
+        revision: 1
+        language: javascript
+        title: The Getter That Sorted
+        instruction: |-
+          Reading `board.leader` twice returns two different players, and reading `board.ranked` reorders the board. Fix `Leaderboard` so its getters never change anything.
+
+          - `ranked` returns a new array of copied entries, highest points first. The board keeps its insertion order, and changing the returned array or its entries must not affect the board.
+          - `leader` returns the top player's name without removing anyone, or `null` when the board is empty.
+          - Remove the read counter: a getter that counts its own reads is a side effect.
+
+          Keep `add`, `entries` and both demo functions as written.
+        examples:
+          - label: demoReads()
+            output: '["Lin", "Lin", ["Ada", "Lin", "Grace"]]'
+            explanation: Two reads of `leader` agree, and the insertion order is untouched.
+          - label: demoCopies()
+            output: '[["Lin:50", "Ada:30"], null]'
+            explanation: Editing the array returned by `ranked` does not reach the board.
+        starterCode: |
+          class Leaderboard {
+            #scores = [];
+            #reads = 0;
+
+            add(name, points) {
+              this.#scores.push({ name, points });
+            }
+
+            get entries() {
+              return this.#scores.map((score) => score.name);
+            }
+
+            get ranked() {
+              this.#reads += 1;
+              return this.#scores.sort((a, b) => b.points - a.points);
+            }
+
+            get leader() {
+              return this.ranked.shift().name;
+            }
+          }
+
+          function demoReads() {
+            const board = new Leaderboard();
+            board.add("Ada", 30);
+            board.add("Lin", 50);
+            board.add("Grace", 40);
+            const first = board.leader;
+            const second = board.leader;
+            return [first, second, board.entries];
+          }
+
+          function demoCopies() {
+            const board = new Leaderboard();
+            board.add("Ada", 30);
+            board.add("Lin", 50);
+            const ranked = board.ranked;
+            ranked[0].points = 0;
+            ranked.push({ name: "Mallory", points: 999 });
+            return [board.ranked.map((score) => `${score.name}:${score.points}`), new Leaderboard().leader];
+          }
+        skills: [javascript.classes, javascript.encapsulation, javascript.array_methods]
+        references:
+          - title: Getters Must Be Side-Effect Free
+            summary: Code reads properties freely, in logs, debuggers, templates and equality checks. A getter that changes state makes every one of those reads a hidden write.
+            relevance: '`leader` called `shift()` on the internal array, so each read removed a player.'
+          - title: '`sort` Mutates in Place'
+            summary: '`Array.prototype.sort` reorders the array it is called on and returns that same array. Copy first (`[...items]` or `slice()`) when the original order must survive.'
+            relevance: Sorting `this.#scores` directly destroyed the insertion order that `entries` reports.
+          - title: Returning Copies Protects Private State
+            summary: A private field only protects the reference. Returning the internal array, or the objects inside it, hands callers a way to change the class's state without any method.
+            relevance: '`demoCopies()` edits the returned entries; copying each entry keeps Lin at 50 points.'
+        level: 9
+        difficultyScore: 40
+        tags: [objects, sorting]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: demoReads}
+          - {type: functionReturns, label: "Reading leader twice gives the same answer", name: demoReads, args: [], value: ["Lin", "Lin", ["Ada", "Lin", "Grace"]]}
+          - {type: functionReturns, label: "ranked returns copies and leader handles an empty board", name: demoCopies, args: [], value: [["Lin:50", "Ada:30"], null]}
+        hints:
+          - level: 1
+            message: >-
+              A getter looks like a plain property, so callers expect reading it to be harmless. Here
+              `ranked` sorts the private array in place and `leader` removes the first element, so simply
+              reading the board changes it. Each getter should compute an answer from a copy and leave the
+              state exactly as it was.
+          - level: 2
+            message: >-
+              In `ranked`, map each entry to a new object with `{ ...score }`, then sort that new array by
+              points, highest first. In `leader`, read the first element of `this.ranked` without removing
+              it, returning `null` when there is none. Delete the `#reads` field and its increment.
+          - level: 3
+            message: |
+              Copy, then sort; read, don't shift:
+              ```js
+              get ranked() {
+                return this.#scores.map((score) => ({ ___ })).sort((a, b) => b.points - a.points);
+              }
+
+              get leader() {
+                const [top] = this.ranked;
+                return top ? top.name : ___;
+              }
+              ```
+          - level: 4
+            message: |
+              Copying each entry before sorting means `ranked` leaves the private array and its objects
+              untouched, and destructuring the first element reads it without removing it. With the read
+              counter gone, every getter is now a pure view of the current state.
+
+              ```js
+              class Leaderboard {
+                #scores = [];
+
+                add(name, points) {
+                  this.#scores.push({ name, points });
+                }
+
+                get entries() {
+                  return this.#scores.map((score) => score.name);
+                }
+
+                get ranked() {
+                  return this.#scores.map((score) => ({ ...score })).sort((a, b) => b.points - a.points);
+                }
+
+                get leader() {
+                  const [top] = this.ranked;
+                  return top ? top.name : null;
+                }
+              }
+              ```
+        reward: {xp: 40}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            class Leaderboard {
+              #scores = [];
+
+              add(name, points) {
+                this.#scores.push({ name, points });
+              }
+
+              get entries() {
+                return this.#scores.map((score) => score.name);
+              }
+
+              get ranked() {
+                return this.#scores.map((score) => ({ ...score })).sort((a, b) => b.points - a.points);
+              }
+
+              get leader() {
+                const [top] = this.ranked;
+                return top ? top.name : null;
+              }
+            }
+
+            function demoReads() {
+              const board = new Leaderboard();
+              board.add("Ada", 30);
+              board.add("Lin", 50);
+              board.add("Grace", 40);
+              const first = board.leader;
+              const second = board.leader;
+              return [first, second, board.entries];
+            }
+
+            function demoCopies() {
+              const board = new Leaderboard();
+              board.add("Ada", 30);
+              board.add("Lin", 50);
+              const ranked = board.ranked;
+              ranked[0].points = 0;
+              ranked.push({ name: "Mallory", points: 999 });
+              return [board.ranked.map((score) => `${score.name}:${score.points}`), new Leaderboard().leader];
+            }
+          acceptedSolutions:
+            - name: leader found with a single pass
+              source: |
+                class Leaderboard {
+                  #scores = [];
+
+                  add(name, points) {
+                    this.#scores.push({ name, points });
+                  }
+
+                  get entries() {
+                    return this.#scores.map((score) => score.name);
+                  }
+
+                  get ranked() {
+                    const copies = this.#scores.map(({ name, points }) => ({ name, points }));
+                    copies.sort((a, b) => b.points - a.points);
+                    return copies;
+                  }
+
+                  get leader() {
+                    if (this.#scores.length === 0) return null;
+                    let best = this.#scores[0];
+                    for (const score of this.#scores) {
+                      if (score.points > best.points) best = score;
+                    }
+                    return best.name;
+                  }
+                }
+
+                function demoReads() {
+                  const board = new Leaderboard();
+                  board.add("Ada", 30);
+                  board.add("Lin", 50);
+                  board.add("Grace", 40);
+                  const first = board.leader;
+                  const second = board.leader;
+                  return [first, second, board.entries];
+                }
+
+                function demoCopies() {
+                  const board = new Leaderboard();
+                  board.add("Ada", 30);
+                  board.add("Lin", 50);
+                  const ranked = board.ranked;
+                  ranked[0].points = 0;
+                  ranked.push({ name: "Mallory", points: 999 });
+                  return [board.ranked.map((score) => `${score.name}:${score.points}`), new Leaderboard().leader];
+                }
+          rejectedSolutions:
+            - name: copies the array but shares the entries
+              source: |
+                class Leaderboard {
+                  #scores = [];
+
+                  add(name, points) {
+                    this.#scores.push({ name, points });
+                  }
+
+                  get entries() {
+                    return this.#scores.map((score) => score.name);
+                  }
+
+                  get ranked() {
+                    return [...this.#scores].sort((a, b) => b.points - a.points);
+                  }
+
+                  get leader() {
+                    const [top] = this.ranked;
+                    return top ? top.name : null;
+                  }
+                }
+
+                function demoReads() {
+                  const board = new Leaderboard();
+                  board.add("Ada", 30);
+                  board.add("Lin", 50);
+                  board.add("Grace", 40);
+                  const first = board.leader;
+                  const second = board.leader;
+                  return [first, second, board.entries];
+                }
+
+                function demoCopies() {
+                  const board = new Leaderboard();
+                  board.add("Ada", 30);
+                  board.add("Lin", 50);
+                  const ranked = board.ranked;
+                  ranked[0].points = 0;
+                  ranked.push({ name: "Mallory", points: 999 });
+                  return [board.ranked.map((score) => `${score.name}:${score.points}`), new Leaderboard().leader];
+                }
+            - name: still sorts the private array in place
+              source: |
+                class Leaderboard {
+                  #scores = [];
+
+                  add(name, points) {
+                    this.#scores.push({ name, points });
+                  }
+
+                  get entries() {
+                    return this.#scores.map((score) => score.name);
+                  }
+
+                  get ranked() {
+                    return this.#scores.sort((a, b) => b.points - a.points).map((score) => ({ ...score }));
+                  }
+
+                  get leader() {
+                    const [top] = this.ranked;
+                    return top ? top.name : null;
+                  }
+                }
+
+                function demoReads() {
+                  const board = new Leaderboard();
+                  board.add("Ada", 30);
+                  board.add("Lin", 50);
+                  board.add("Grace", 40);
+                  const first = board.leader;
+                  const second = board.leader;
+                  return [first, second, board.entries];
+                }
+
+                function demoCopies() {
+                  const board = new Leaderboard();
+                  board.add("Ada", 30);
+                  board.add("Lin", 50);
+                  const ranked = board.ranked;
+                  ranked[0].points = 0;
+                  ranked.push({ name: "Mallory", points: 999 });
+                  return [board.ranked.map((score) => `${score.name}:${score.points}`), new Leaderboard().leader];
+                }
+
+      - id: js-cls-008
+        revision: 1
+        language: javascript
+        title: Session Round Trip
+        instruction: |-
+          Sessions are saved to local storage as JSON. The access token must never be written there; it is kept in a separate secure store and supplied again when the session is restored.
+
+          - `constructor({ userId, token, expiresAt })` throws a `TypeError` unless `userId` and `token` are non-empty strings and `expiresAt` is an integer. Keep the token in a private field. Add `userId` and `expiresAt` getters.
+          - `isExpired(now)` returns `true` once `now` reaches `expiresAt`. The current time is passed in so the method is easy to test.
+          - `authorizationHeader()` returns `"Bearer <token>"`.
+          - `toJSON()` returns `{ version: 1, userId, expiresAt }` and never the token.
+          - `static fromJSON(data, token)` throws a `TypeError` unless `data` is an object with `version` 1, and returns a real `Session`.
+
+          Keep the three demo functions as written.
+        examples:
+          - label: demoSerialize()
+            output: '[false, { version: 1, userId: "u42", expiresAt: 5000 }]'
+            explanation: The saved text contains no trace of the token.
+          - label: demoRestore()
+            output: '[true, "u42", false, true, "Bearer t1"]'
+        starterCode: |
+          class Session {
+            constructor({ userId, token, expiresAt }) {}
+
+            get userId() {}
+
+            get expiresAt() {}
+
+            isExpired(now) {}
+
+            authorizationHeader() {}
+
+            toJSON() {}
+
+            static fromJSON(data, token) {}
+          }
+
+          function demoSerialize() {
+            const session = new Session({ userId: "u42", token: "secret-abc", expiresAt: 5000 });
+            const text = JSON.stringify(session);
+            return [text.includes("secret"), JSON.parse(text)];
+          }
+
+          function demoRestore() {
+            const saved = JSON.parse(JSON.stringify(new Session({ userId: "u42", token: "t1", expiresAt: 5000 })));
+            const restored = Session.fromJSON(saved, "t1");
+            return [
+              restored instanceof Session,
+              restored.userId,
+              restored.isExpired(4999),
+              restored.isExpired(5000),
+              restored.authorizationHeader(),
+            ];
+          }
+
+          function demoRejects() {
+            const outcomes = [];
+            const attempts = [
+              () => Session.fromJSON({ version: 2, userId: "u42", expiresAt: 5000 }, "t1"),
+              () => Session.fromJSON(null, "t1"),
+              () => new Session({ userId: "", token: "t1", expiresAt: 5000 }),
+            ];
+            for (const attempt of attempts) {
+              try {
+                attempt();
+                outcomes.push("accepted");
+              } catch (error) {
+                outcomes.push(error.name);
+              }
+            }
+            return outcomes;
+          }
+        skills: [javascript.classes, javascript.encapsulation, javascript.error_handling]
+        references:
+          - title: '`toJSON` Defines What Leaves the Object'
+            summary: '`JSON.stringify` calls an object''s `toJSON()` method and serializes whatever it returns. Writing it explicitly makes the saved shape a deliberate contract instead of an accident of which fields happen to be public.'
+            relevance: Returning only `version`, `userId` and `expiresAt` guarantees the token never reaches storage.
+          - title: '`fromJSON` Revives a Real Instance'
+            summary: '`JSON.parse` returns plain objects with no methods and no private fields. A static `fromJSON` checks the shape and version, then calls the constructor so the restored value obeys every rule again.'
+            relevance: '`restored instanceof Session` and `restored.isExpired(...)` only work because `fromJSON` builds a real `Session`.'
+          - title: Versioned Saved Data
+            summary: Data saved today is read by tomorrow's code. A `version` field lets `fromJSON` refuse, or migrate, formats it does not understand instead of silently misreading them.
+            relevance: A `version` of 2 is rejected with a `TypeError`.
+        level: 10
+        difficultyScore: 50
+        tags: [objects, data, design]
+        guidance: independent
+        checks:
+          - {type: functionExists, name: demoSerialize}
+          - {type: functionReturns, label: "Saved JSON never contains the token", name: demoSerialize, args: [], value: [false, {version: 1, userId: "u42", expiresAt: 5000}]}
+          - {type: functionReturns, label: "fromJSON restores a working Session", name: demoRestore, args: [], value: [true, "u42", false, true, "Bearer t1"]}
+          - {type: functionReturns, label: "Bad data and versions are rejected", name: demoRejects, args: [], value: ["TypeError", "TypeError", "TypeError"]}
+        hints:
+          - level: 1
+            message: >-
+              Serialization is a boundary: whatever crosses it is stored outside your control. Rather than
+              letting `JSON.stringify` decide, write `toJSON()` to return exactly the fields that are safe
+              to store. On the way back in, `fromJSON` must rebuild a real instance through the
+              constructor so every rule is checked again.
+          - level: 2
+            message: >-
+              Validate the three inputs in the constructor and keep the token in `#token`. `toJSON()`
+              returns a new object with `version: 1`, the user id and the expiry. `fromJSON(data, token)`
+              checks `data` is a non-null object whose `version` is exactly 1, then returns
+              `new Session({ userId: data.userId, token, expiresAt: data.expiresAt })`.
+          - level: 3
+            message: |
+              The two halves of the boundary:
+              ```js
+              toJSON() {
+                return { version: 1, userId: this.#userId, expiresAt: ___ };
+              }
+
+              static fromJSON(data, token) {
+                if (typeof data !== "object" || data === null || data.version !== ___) {
+                  throw new TypeError("unsupported session data");
+                }
+                return new Session({ userId: data.userId, token, expiresAt: ___ });
+              }
+              ```
+          - level: 4
+            message: |
+              An explicit `toJSON` keeps the token out of storage no matter how the class grows, and
+              routing `fromJSON` through the constructor means restored sessions are validated exactly
+              like new ones. Passing `now` into `isExpired` keeps the method deterministic and testable.
+
+              ```js
+              class Session {
+                #userId;
+                #token;
+                #expiresAt;
+
+                constructor({ userId, token, expiresAt }) {
+                  if (typeof userId !== "string" || userId === "") throw new TypeError("userId is required");
+                  if (typeof token !== "string" || token === "") throw new TypeError("token is required");
+                  if (!Number.isInteger(expiresAt)) throw new TypeError("expiresAt must be an integer");
+                  this.#userId = userId;
+                  this.#token = token;
+                  this.#expiresAt = expiresAt;
+                }
+
+                get userId() {
+                  return this.#userId;
+                }
+
+                get expiresAt() {
+                  return this.#expiresAt;
+                }
+
+                isExpired(now) {
+                  return now >= this.#expiresAt;
+                }
+
+                authorizationHeader() {
+                  return `Bearer ${this.#token}`;
+                }
+
+                toJSON() {
+                  return { version: 1, userId: this.#userId, expiresAt: this.#expiresAt };
+                }
+
+                static fromJSON(data, token) {
+                  if (typeof data !== "object" || data === null || data.version !== 1) {
+                    throw new TypeError("unsupported session data");
+                  }
+                  return new Session({ userId: data.userId, token, expiresAt: data.expiresAt });
+                }
+              }
+              ```
+        reward: {xp: 50}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            class Session {
+              #userId;
+              #token;
+              #expiresAt;
+
+              constructor({ userId, token, expiresAt }) {
+                if (typeof userId !== "string" || userId === "") throw new TypeError("userId is required");
+                if (typeof token !== "string" || token === "") throw new TypeError("token is required");
+                if (!Number.isInteger(expiresAt)) throw new TypeError("expiresAt must be an integer");
+                this.#userId = userId;
+                this.#token = token;
+                this.#expiresAt = expiresAt;
+              }
+
+              get userId() {
+                return this.#userId;
+              }
+
+              get expiresAt() {
+                return this.#expiresAt;
+              }
+
+              isExpired(now) {
+                return now >= this.#expiresAt;
+              }
+
+              authorizationHeader() {
+                return `Bearer ${this.#token}`;
+              }
+
+              toJSON() {
+                return { version: 1, userId: this.#userId, expiresAt: this.#expiresAt };
+              }
+
+              static fromJSON(data, token) {
+                if (typeof data !== "object" || data === null || data.version !== 1) {
+                  throw new TypeError("unsupported session data");
+                }
+                return new Session({ userId: data.userId, token, expiresAt: data.expiresAt });
+              }
+            }
+
+            function demoSerialize() {
+              const session = new Session({ userId: "u42", token: "secret-abc", expiresAt: 5000 });
+              const text = JSON.stringify(session);
+              return [text.includes("secret"), JSON.parse(text)];
+            }
+
+            function demoRestore() {
+              const saved = JSON.parse(JSON.stringify(new Session({ userId: "u42", token: "t1", expiresAt: 5000 })));
+              const restored = Session.fromJSON(saved, "t1");
+              return [
+                restored instanceof Session,
+                restored.userId,
+                restored.isExpired(4999),
+                restored.isExpired(5000),
+                restored.authorizationHeader(),
+              ];
+            }
+
+            function demoRejects() {
+              const outcomes = [];
+              const attempts = [
+                () => Session.fromJSON({ version: 2, userId: "u42", expiresAt: 5000 }, "t1"),
+                () => Session.fromJSON(null, "t1"),
+                () => new Session({ userId: "", token: "t1", expiresAt: 5000 }),
+              ];
+              for (const attempt of attempts) {
+                try {
+                  attempt();
+                  outcomes.push("accepted");
+                } catch (error) {
+                  outcomes.push(error.name);
+                }
+              }
+              return outcomes;
+            }
+          acceptedSolutions:
+            - name: public read-only data with a private token
+              source: |
+                class Session {
+                  #token;
+
+                  constructor({ userId, token, expiresAt } = {}) {
+                    if (!userId || typeof userId !== "string") throw new TypeError("userId is required");
+                    if (!token || typeof token !== "string") throw new TypeError("token is required");
+                    if (!Number.isInteger(expiresAt)) throw new TypeError("expiresAt must be an integer");
+                    this.#token = token;
+                    Object.defineProperty(this, "userId", { value: userId, enumerable: true });
+                    Object.defineProperty(this, "expiresAt", { value: expiresAt, enumerable: true });
+                  }
+
+                  isExpired(now) {
+                    return !(now < this.expiresAt);
+                  }
+
+                  authorizationHeader() {
+                    return "Bearer " + this.#token;
+                  }
+
+                  toJSON() {
+                    return { version: 1, userId: this.userId, expiresAt: this.expiresAt };
+                  }
+
+                  static fromJSON(data, token) {
+                    if (!data || typeof data !== "object") throw new TypeError("expected saved session");
+                    if (data.version !== 1) throw new TypeError("unsupported version " + data.version);
+                    return new this({ userId: data.userId, token, expiresAt: data.expiresAt });
+                  }
+                }
+
+                function demoSerialize() {
+                  const session = new Session({ userId: "u42", token: "secret-abc", expiresAt: 5000 });
+                  const text = JSON.stringify(session);
+                  return [text.includes("secret"), JSON.parse(text)];
+                }
+
+                function demoRestore() {
+                  const saved = JSON.parse(JSON.stringify(new Session({ userId: "u42", token: "t1", expiresAt: 5000 })));
+                  const restored = Session.fromJSON(saved, "t1");
+                  return [
+                    restored instanceof Session,
+                    restored.userId,
+                    restored.isExpired(4999),
+                    restored.isExpired(5000),
+                    restored.authorizationHeader(),
+                  ];
+                }
+
+                function demoRejects() {
+                  const outcomes = [];
+                  const attempts = [
+                    () => Session.fromJSON({ version: 2, userId: "u42", expiresAt: 5000 }, "t1"),
+                    () => Session.fromJSON(null, "t1"),
+                    () => new Session({ userId: "", token: "t1", expiresAt: 5000 }),
+                  ];
+                  for (const attempt of attempts) {
+                    try {
+                      attempt();
+                      outcomes.push("accepted");
+                    } catch (error) {
+                      outcomes.push(error.name);
+                    }
+                  }
+                  return outcomes;
+                }
+          rejectedSolutions:
+            - name: public token leaks into storage
+              source: |
+                class Session {
+                  constructor({ userId, token, expiresAt }) {
+                    if (typeof userId !== "string" || userId === "") throw new TypeError("userId is required");
+                    if (typeof token !== "string" || token === "") throw new TypeError("token is required");
+                    if (!Number.isInteger(expiresAt)) throw new TypeError("expiresAt must be an integer");
+                    this.userId = userId;
+                    this.token = token;
+                    this.expiresAt = expiresAt;
+                  }
+
+                  isExpired(now) {
+                    return now >= this.expiresAt;
+                  }
+
+                  authorizationHeader() {
+                    return `Bearer ${this.token}`;
+                  }
+
+                  toJSON() {
+                    return { version: 1, ...this };
+                  }
+
+                  static fromJSON(data, token) {
+                    if (typeof data !== "object" || data === null || data.version !== 1) throw new TypeError("unsupported session data");
+                    return new Session({ userId: data.userId, token, expiresAt: data.expiresAt });
+                  }
+                }
+
+                function demoSerialize() {
+                  const session = new Session({ userId: "u42", token: "secret-abc", expiresAt: 5000 });
+                  const text = JSON.stringify(session);
+                  return [text.includes("secret"), JSON.parse(text)];
+                }
+
+                function demoRestore() {
+                  const saved = JSON.parse(JSON.stringify(new Session({ userId: "u42", token: "t1", expiresAt: 5000 })));
+                  const restored = Session.fromJSON(saved, "t1");
+                  return [
+                    restored instanceof Session,
+                    restored.userId,
+                    restored.isExpired(4999),
+                    restored.isExpired(5000),
+                    restored.authorizationHeader(),
+                  ];
+                }
+
+                function demoRejects() {
+                  const outcomes = [];
+                  const attempts = [
+                    () => Session.fromJSON({ version: 2, userId: "u42", expiresAt: 5000 }, "t1"),
+                    () => Session.fromJSON(null, "t1"),
+                    () => new Session({ userId: "", token: "t1", expiresAt: 5000 }),
+                  ];
+                  for (const attempt of attempts) {
+                    try {
+                      attempt();
+                      outcomes.push("accepted");
+                    } catch (error) {
+                      outcomes.push(error.name);
+                    }
+                  }
+                  return outcomes;
+                }
+            - name: fromJSON returns plain data
+              source: |
+                class Session {
+                  #userId;
+                  #token;
+                  #expiresAt;
+
+                  constructor({ userId, token, expiresAt }) {
+                    if (typeof userId !== "string" || userId === "") throw new TypeError("userId is required");
+                    if (typeof token !== "string" || token === "") throw new TypeError("token is required");
+                    if (!Number.isInteger(expiresAt)) throw new TypeError("expiresAt must be an integer");
+                    this.#userId = userId;
+                    this.#token = token;
+                    this.#expiresAt = expiresAt;
+                  }
+
+                  get userId() {
+                    return this.#userId;
+                  }
+
+                  get expiresAt() {
+                    return this.#expiresAt;
+                  }
+
+                  isExpired(now) {
+                    return now >= this.#expiresAt;
+                  }
+
+                  authorizationHeader() {
+                    return `Bearer ${this.#token}`;
+                  }
+
+                  toJSON() {
+                    return { version: 1, userId: this.#userId, expiresAt: this.#expiresAt };
+                  }
+
+                  static fromJSON(data, token) {
+                    if (typeof data !== "object" || data === null || data.version !== 1) throw new TypeError("unsupported session data");
+                    return { ...data, token };
+                  }
+                }
+
+                function demoSerialize() {
+                  const session = new Session({ userId: "u42", token: "secret-abc", expiresAt: 5000 });
+                  const text = JSON.stringify(session);
+                  return [text.includes("secret"), JSON.parse(text)];
+                }
+
+                function demoRestore() {
+                  const saved = JSON.parse(JSON.stringify(new Session({ userId: "u42", token: "t1", expiresAt: 5000 })));
+                  const restored = Session.fromJSON(saved, "t1");
+                  return [
+                    restored instanceof Session,
+                    restored.userId,
+                    restored.isExpired(4999),
+                    restored.isExpired(5000),
+                    restored.authorizationHeader(),
+                  ];
+                }
+
+                function demoRejects() {
+                  const outcomes = [];
+                  const attempts = [
+                    () => Session.fromJSON({ version: 2, userId: "u42", expiresAt: 5000 }, "t1"),
+                    () => Session.fromJSON(null, "t1"),
+                    () => new Session({ userId: "", token: "t1", expiresAt: 5000 }),
+                  ];
+                  for (const attempt of attempts) {
+                    try {
+                      attempt();
+                      outcomes.push("accepted");
+                    } catch (error) {
+                      outcomes.push(error.name);
+                    }
+                  }
+                  return outcomes;
+                }
+
+  - id: classes-or-functions
+    revision: 1
+    title: Classes or Functions
+    summary: A class earns its place by protecting state; stateless logic belongs in functions.
+    challenges:
+      - id: js-cls-009
+        revision: 1
+        language: javascript
+        title: Unclassing Utilities
+        instruction: |-
+          Neither of these classes holds state worth protecting. `TextUtils` is a bag of static methods, and `ReportBuilder` is constructed only to call `build()` once. Replace both with plain functions that behave the same way.
+
+          - `slugify(title)` and `truncate(text, max)` replace the two static methods.
+          - `buildReport(rows)` replaces `new ReportBuilder(rows).build()`.
+          - Remove both classes, so `demoShape()` reports that neither exists.
+
+          Keep `demoShape()` as written.
+        examples:
+          - label: 'slugify("  Hello, Class World! ")'
+            output: '"hello-class-world"'
+          - label: 'buildReport([{ amount: 5 }, { amount: 7 }])'
+            output: '{ count: 2, total: 12 }'
+          - label: demoShape()
+            output: '["undefined", "undefined"]'
+        starterCode: |
+          class TextUtils {
+            static slugify(title) {
+              return title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+            }
+
+            static truncate(text, max) {
+              return text.length <= max ? text : text.slice(0, max - 3) + "...";
+            }
+          }
+
+          class ReportBuilder {
+            constructor(rows) {
+              this.rows = rows;
+            }
+
+            build() {
+              const total = this.rows.reduce((sum, row) => sum + row.amount, 0);
+              return { count: this.rows.length, total };
+            }
+          }
+
+          function demoShape() {
+            return [typeof TextUtils, typeof ReportBuilder];
+          }
+        skills: [javascript.classes, javascript.functions, javascript.readable_code]
+        references:
+          - title: When a Class Adds Nothing
+            summary: A class with only static methods, or one that is created, used once and thrown away, has no state for the class to protect. It adds `new`, `this` and a name to remember without adding any guarantee.
+            relevance: '`TextUtils` and `ReportBuilder` have no invariants, so plain functions are simpler to call, import and test.'
+          - title: Pure Functions Are the Easiest Code to Test
+            summary: A function whose result depends only on its arguments can be tested with one line per case, with no setup and no instance to construct.
+            relevance: '`buildReport(rows)` is checked directly with sample rows, which the class version made awkward.'
+          - title: 'Modules, Not Classes, Group Related Functions'
+            summary: In JavaScript, a module (a file with exports) is the natural way to group related helpers. A static-only class imitates a namespace that the module system already provides.
+            relevance: '`slugify` and `truncate` can live side by side as exports of a text module.'
+        level: 9
+        difficultyScore: 35
+        tags: [functions, design]
+        guidance: supported
+        checks:
+          - {type: functionReturns, label: "slugify works as a plain function", name: slugify, args: ["  Hello, Class World! "], value: "hello-class-world"}
+          - {type: functionReturns, label: "truncate shortens long text", name: truncate, args: ["Composition over inheritance", 11], value: "Composit..."}
+          - {type: functionReturns, label: "truncate leaves short text alone", name: truncate, args: ["Short", 10], value: "Short"}
+          - {type: functionReturns, label: "buildReport totals the rows", name: buildReport, args: [[{amount: 5}, {amount: 7}]], value: {count: 2, total: 12}}
+          - {type: functionReturns, label: "buildReport handles no rows", name: buildReport, args: [[]], value: {count: 0, total: 0}}
+          - {type: functionReturns, label: "Both classes are gone", name: demoShape, args: [], value: ["undefined", "undefined"]}
+        hints:
+          - level: 1
+            message: >-
+              Ask what each class protects. `TextUtils` has no instances at all, and `ReportBuilder` stores
+              its rows only to use them once in `build()`. Neither has state that must stay consistent
+              between calls, so the class wrapper adds ceremony without adding safety. Plain functions say
+              the same thing more directly.
+          - level: 2
+            message: >-
+              Move each static method body into a top-level function with the same parameters. Turn
+              `ReportBuilder` into `buildReport(rows)`, which runs the body of `build()` using `rows`
+              instead of `this.rows`. Then delete both class declarations so `typeof` reports
+              `"undefined"` for them.
+          - level: 3
+            message: |
+              The same logic, without the classes:
+              ```js
+              function slugify(title) {
+                return title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+              }
+
+              function truncate(text, max) {
+                return text.length <= max ? text : text.slice(0, ___) + "...";
+              }
+
+              function buildReport(rows) {
+                const total = rows.reduce((sum, row) => sum + ___, 0);
+                return { count: rows.length, total };
+              }
+              ```
+          - level: 4
+            message: |
+              Because none of this code needs to remember anything between calls, plain functions are
+              the clearest design: callers write `buildReport(rows)` instead of constructing a throwaway
+              object, and each function can be tested in isolation. A class is worth it only when there
+              is state with rules to protect.
+
+              ```js
+              function slugify(title) {
+                return title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+              }
+
+              function truncate(text, max) {
+                return text.length <= max ? text : text.slice(0, max - 3) + "...";
+              }
+
+              function buildReport(rows) {
+                const total = rows.reduce((sum, row) => sum + row.amount, 0);
+                return { count: rows.length, total };
+              }
+
+              function demoShape() {
+                return [typeof TextUtils, typeof ReportBuilder];
+              }
+              ```
+        reward: {xp: 35}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            function slugify(title) {
+              return title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+            }
+
+            function truncate(text, max) {
+              return text.length <= max ? text : text.slice(0, max - 3) + "...";
+            }
+
+            function buildReport(rows) {
+              const total = rows.reduce((sum, row) => sum + row.amount, 0);
+              return { count: rows.length, total };
+            }
+
+            function demoShape() {
+              return [typeof TextUtils, typeof ReportBuilder];
+            }
+          acceptedSolutions:
+            - name: arrow functions and a loop
+              source: |
+                const slugify = (title) =>
+                  title.trim().toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).join("-");
+
+                const truncate = (text, max) => (text.length > max ? `${text.slice(0, max - 3)}...` : text);
+
+                const buildReport = (rows) => {
+                  let total = 0;
+                  for (const row of rows) total += row.amount;
+                  return { count: rows.length, total };
+                };
+
+                function demoShape() {
+                  return [typeof TextUtils, typeof ReportBuilder];
+                }
+          rejectedSolutions:
+            - name: wrappers that keep the classes
+              source: |
+                class TextUtils {
+                  static slugify(title) {
+                    return title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+                  }
+
+                  static truncate(text, max) {
+                    return text.length <= max ? text : text.slice(0, max - 3) + "...";
+                  }
+                }
+
+                class ReportBuilder {
+                  constructor(rows) {
+                    this.rows = rows;
+                  }
+
+                  build() {
+                    const total = this.rows.reduce((sum, row) => sum + row.amount, 0);
+                    return { count: this.rows.length, total };
+                  }
+                }
+
+                const slugify = (title) => TextUtils.slugify(title);
+                const truncate = (text, max) => TextUtils.truncate(text, max);
+                const buildReport = (rows) => new ReportBuilder(rows).build();
+
+                function demoShape() {
+                  return [typeof TextUtils, typeof ReportBuilder];
+                }
+            - name: truncate off by the ellipsis
+              source: |
+                function slugify(title) {
+                  return title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+                }
+
+                function truncate(text, max) {
+                  return text.length <= max ? text : text.slice(0, max) + "...";
+                }
+
+                function buildReport(rows) {
+                  const total = rows.reduce((sum, row) => sum + row.amount, 0);
+                  return { count: rows.length, total };
+                }
+
+                function demoShape() {
+                  return [typeof TextUtils, typeof ReportBuilder];
+                }
+
+      - id: js-cls-010
+        revision: 1
+        language: javascript
+        title: When State Earns a Class
+        instruction: |-
+          This rate limiter keeps its state in module-level variables, so the app can only ever have one limiter, and any code can change `tokens`. Here the state and its rules really belong together: turn it into a `TokenBucket` class.
+
+          - `constructor({ capacity, refillPerSecond, now = 0 })` throws a `RangeError` unless `capacity` is a positive integer and `refillPerSecond` is a positive finite number. A new bucket starts full.
+          - `tryTake(now)` first adds `refillPerSecond` tokens for each elapsed second since the last call, capped at `capacity`. Then, if at least one token is available, it removes one and returns `true`; otherwise it returns `false`.
+          - An `available` getter reports the tokens left after the last call, without refilling.
+          - Remove the module-level `tokens` and `lastRefill` variables.
+
+          Keep the three demo functions as written. Time is passed in as milliseconds.
+        examples:
+          - label: demoBuckets()
+            output: '[true, true, false, true, false, true, true, true, false, 0]'
+            explanation: Two buckets have separate tokens. After 500 ms only half a token has refilled; after a long pause the bucket refills only up to its capacity of 2.
+          - label: demoNoGlobals()
+            output: '["undefined", "undefined"]'
+        starterCode: |
+          let tokens = 2;
+          let lastRefill = 0;
+          const CAPACITY = 2;
+          const REFILL_PER_SECOND = 1;
+
+          function tryTake(now) {
+            tokens = Math.min(CAPACITY, tokens + ((now - lastRefill) / 1000) * REFILL_PER_SECOND);
+            lastRefill = now;
+            if (tokens < 1) return false;
+            tokens -= 1;
+            return true;
+          }
+
+          function demoBuckets() {
+            const api = new TokenBucket({ capacity: 2, refillPerSecond: 1 });
+            const search = new TokenBucket({ capacity: 1, refillPerSecond: 1 });
+            return [
+              api.tryTake(0),
+              api.tryTake(0),
+              api.tryTake(0),
+              search.tryTake(0),
+              api.tryTake(500),
+              api.tryTake(1000),
+              api.tryTake(10000),
+              api.tryTake(10000),
+              api.tryTake(10000),
+              api.available,
+            ];
+          }
+
+          function demoInvalid() {
+            const outcomes = [];
+            for (const options of [{ capacity: 0, refillPerSecond: 1 }, { capacity: 2, refillPerSecond: -1 }]) {
+              try {
+                new TokenBucket(options);
+                outcomes.push("created");
+              } catch (error) {
+                outcomes.push(error.name);
+              }
+            }
+            return outcomes;
+          }
+
+          function demoNoGlobals() {
+            return [typeof tokens, typeof lastRefill];
+          }
+        skills: [javascript.classes, javascript.encapsulation, javascript.state_management]
+        references:
+          - title: State Plus Rules Is What a Class Is For
+            summary: When several values must change together under rules, and you need more than one independent copy, a class keeps each copy's state private and its updates consistent.
+            relevance: Two `TokenBucket` instances refill and spend independently, which the module-level version could not do.
+          - title: Passing Time In
+            summary: A method that reads the clock itself is hard to test and can behave differently from one run to the next. Taking `now` as an argument makes every result reproducible.
+            relevance: '`demoBuckets()` controls time exactly, so 500 ms and 1000 ms always produce the same answers.'
+          - title: The Token Bucket Algorithm
+            summary: A bucket holds up to `capacity` tokens, refills at a steady rate, and each action spends one token. Bursts up to the capacity are allowed while the long-run rate stays bounded.
+            relevance: The refill-then-spend order in `tryTake` is the whole algorithm.
+        level: 10
+        difficultyScore: 50
+        tags: [objects, design]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: demoBuckets}
+          - {type: functionReturns, label: "Buckets spend independently and refill only up to capacity", name: demoBuckets, args: [], value: [true, true, false, true, false, true, true, true, false, 0]}
+          - {type: functionReturns, label: "Invalid settings throw RangeError", name: demoInvalid, args: [], value: ["RangeError", "RangeError"]}
+          - {type: functionReturns, label: "No module-level state remains", name: demoNoGlobals, args: [], value: ["undefined", "undefined"]}
+        hints:
+          - level: 1
+            message: >-
+              This is the opposite case from the previous challenge. The token count and the last refill
+              time must change together under a rule, and the app needs several independent limiters.
+              That is exactly what a class gives you: each instance owns private state that only its own
+              methods can update.
+          - level: 2
+            message: >-
+              Move `tokens` and `lastRefill` into private fields, along with the capacity and refill rate
+              from the constructor's options. Validate those options first. In `tryTake(now)`, compute the
+              refill from the elapsed milliseconds, cap it at capacity, record `now`, then spend a token if
+              there is a whole one available.
+          - level: 3
+            message: |
+              Refill, then spend:
+              ```js
+              tryTake(now) {
+                const elapsedSeconds = (now - this.#updatedAt) / 1000;
+                this.#tokens = Math.min(this.#capacity, this.#tokens + elapsedSeconds * ___);
+                this.#updatedAt = now;
+                if (this.#tokens < ___) return false;
+                this.#tokens -= 1;
+                return true;
+              }
+              ```
+          - level: 4
+            message: |
+              The class keeps the four related values private and changes them in one method, so they can
+              never drift apart, and each instance is an independent limiter. Validating the options in
+              the constructor guarantees every bucket starts in a sensible state.
+
+              ```js
+              class TokenBucket {
+                #capacity;
+                #refillPerSecond;
+                #tokens;
+                #updatedAt;
+
+                constructor({ capacity, refillPerSecond, now = 0 }) {
+                  if (!Number.isInteger(capacity) || capacity <= 0) throw new RangeError("capacity must be a positive integer");
+                  if (!Number.isFinite(refillPerSecond) || refillPerSecond <= 0) throw new RangeError("refill rate must be positive");
+                  this.#capacity = capacity;
+                  this.#refillPerSecond = refillPerSecond;
+                  this.#tokens = capacity;
+                  this.#updatedAt = now;
+                }
+
+                tryTake(now) {
+                  const elapsedSeconds = (now - this.#updatedAt) / 1000;
+                  this.#tokens = Math.min(this.#capacity, this.#tokens + elapsedSeconds * this.#refillPerSecond);
+                  this.#updatedAt = now;
+                  if (this.#tokens < 1) return false;
+                  this.#tokens -= 1;
+                  return true;
+                }
+
+                get available() {
+                  return this.#tokens;
+                }
+              }
+              ```
+        reward: {xp: 50}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            class TokenBucket {
+              #capacity;
+              #refillPerSecond;
+              #tokens;
+              #updatedAt;
+
+              constructor({ capacity, refillPerSecond, now = 0 }) {
+                if (!Number.isInteger(capacity) || capacity <= 0) throw new RangeError("capacity must be a positive integer");
+                if (!Number.isFinite(refillPerSecond) || refillPerSecond <= 0) throw new RangeError("refill rate must be positive");
+                this.#capacity = capacity;
+                this.#refillPerSecond = refillPerSecond;
+                this.#tokens = capacity;
+                this.#updatedAt = now;
+              }
+
+              tryTake(now) {
+                const elapsedSeconds = (now - this.#updatedAt) / 1000;
+                this.#tokens = Math.min(this.#capacity, this.#tokens + elapsedSeconds * this.#refillPerSecond);
+                this.#updatedAt = now;
+                if (this.#tokens < 1) return false;
+                this.#tokens -= 1;
+                return true;
+              }
+
+              get available() {
+                return this.#tokens;
+              }
+            }
+
+            function demoBuckets() {
+              const api = new TokenBucket({ capacity: 2, refillPerSecond: 1 });
+              const search = new TokenBucket({ capacity: 1, refillPerSecond: 1 });
+              return [
+                api.tryTake(0),
+                api.tryTake(0),
+                api.tryTake(0),
+                search.tryTake(0),
+                api.tryTake(500),
+                api.tryTake(1000),
+                api.tryTake(10000),
+                api.tryTake(10000),
+                api.tryTake(10000),
+                api.available,
+              ];
+            }
+
+            function demoInvalid() {
+              const outcomes = [];
+              for (const options of [{ capacity: 0, refillPerSecond: 1 }, { capacity: 2, refillPerSecond: -1 }]) {
+                try {
+                  new TokenBucket(options);
+                  outcomes.push("created");
+                } catch (error) {
+                  outcomes.push(error.name);
+                }
+              }
+              return outcomes;
+            }
+
+            function demoNoGlobals() {
+              return [typeof tokens, typeof lastRefill];
+            }
+          acceptedSolutions:
+            - name: private refill method
+              source: |
+                class TokenBucket {
+                  #capacity;
+                  #rate;
+                  #tokens;
+                  #updatedAt;
+
+                  constructor({ capacity, refillPerSecond, now = 0 } = {}) {
+                    if (!(Number.isInteger(capacity) && capacity > 0)) throw new RangeError("bad capacity");
+                    if (!(Number.isFinite(refillPerSecond) && refillPerSecond > 0)) throw new RangeError("bad rate");
+                    this.#capacity = capacity;
+                    this.#rate = refillPerSecond / 1000;
+                    this.#tokens = capacity;
+                    this.#updatedAt = now;
+                  }
+
+                  #refill(now) {
+                    const gained = (now - this.#updatedAt) * this.#rate;
+                    this.#tokens = Math.min(this.#capacity, this.#tokens + gained);
+                    this.#updatedAt = now;
+                  }
+
+                  tryTake(now) {
+                    this.#refill(now);
+                    if (this.#tokens >= 1) {
+                      this.#tokens -= 1;
+                      return true;
+                    }
+                    return false;
+                  }
+
+                  get available() {
+                    return this.#tokens;
+                  }
+                }
+
+                function demoBuckets() {
+                  const api = new TokenBucket({ capacity: 2, refillPerSecond: 1 });
+                  const search = new TokenBucket({ capacity: 1, refillPerSecond: 1 });
+                  return [
+                    api.tryTake(0),
+                    api.tryTake(0),
+                    api.tryTake(0),
+                    search.tryTake(0),
+                    api.tryTake(500),
+                    api.tryTake(1000),
+                    api.tryTake(10000),
+                    api.tryTake(10000),
+                    api.tryTake(10000),
+                    api.available,
+                  ];
+                }
+
+                function demoInvalid() {
+                  const outcomes = [];
+                  for (const options of [{ capacity: 0, refillPerSecond: 1 }, { capacity: 2, refillPerSecond: -1 }]) {
+                    try {
+                      new TokenBucket(options);
+                      outcomes.push("created");
+                    } catch (error) {
+                      outcomes.push(error.name);
+                    }
+                  }
+                  return outcomes;
+                }
+
+                function demoNoGlobals() {
+                  return [typeof tokens, typeof lastRefill];
+                }
+          rejectedSolutions:
+            - name: class wraps the shared module state
+              source: |
+                let tokens = 2;
+                let lastRefill = 0;
+
+                class TokenBucket {
+                  constructor({ capacity, refillPerSecond }) {
+                    if (!Number.isInteger(capacity) || capacity <= 0) throw new RangeError("bad capacity");
+                    if (!Number.isFinite(refillPerSecond) || refillPerSecond <= 0) throw new RangeError("bad rate");
+                    this.capacity = capacity;
+                    this.refillPerSecond = refillPerSecond;
+                  }
+
+                  tryTake(now) {
+                    tokens = Math.min(this.capacity, tokens + ((now - lastRefill) / 1000) * this.refillPerSecond);
+                    lastRefill = now;
+                    if (tokens < 1) return false;
+                    tokens -= 1;
+                    return true;
+                  }
+
+                  get available() {
+                    return tokens;
+                  }
+                }
+
+                function demoBuckets() {
+                  const api = new TokenBucket({ capacity: 2, refillPerSecond: 1 });
+                  const search = new TokenBucket({ capacity: 1, refillPerSecond: 1 });
+                  return [
+                    api.tryTake(0),
+                    api.tryTake(0),
+                    api.tryTake(0),
+                    search.tryTake(0),
+                    api.tryTake(500),
+                    api.tryTake(1000),
+                    api.tryTake(10000),
+                    api.tryTake(10000),
+                    api.tryTake(10000),
+                    api.available,
+                  ];
+                }
+
+                function demoInvalid() {
+                  const outcomes = [];
+                  for (const options of [{ capacity: 0, refillPerSecond: 1 }, { capacity: 2, refillPerSecond: -1 }]) {
+                    try {
+                      new TokenBucket(options);
+                      outcomes.push("created");
+                    } catch (error) {
+                      outcomes.push(error.name);
+                    }
+                  }
+                  return outcomes;
+                }
+
+                function demoNoGlobals() {
+                  return [typeof tokens, typeof lastRefill];
+                }
+            - name: refill ignores the capacity
+              source: |
+                class TokenBucket {
+                  #capacity;
+                  #refillPerSecond;
+                  #tokens;
+                  #updatedAt;
+
+                  constructor({ capacity, refillPerSecond, now = 0 }) {
+                    if (!Number.isInteger(capacity) || capacity <= 0) throw new RangeError("bad capacity");
+                    if (!Number.isFinite(refillPerSecond) || refillPerSecond <= 0) throw new RangeError("bad rate");
+                    this.#capacity = capacity;
+                    this.#refillPerSecond = refillPerSecond;
+                    this.#tokens = capacity;
+                    this.#updatedAt = now;
+                  }
+
+                  tryTake(now) {
+                    this.#tokens += ((now - this.#updatedAt) / 1000) * this.#refillPerSecond;
+                    this.#updatedAt = now;
+                    if (this.#tokens < 1) return false;
+                    this.#tokens -= 1;
+                    return true;
+                  }
+
+                  get available() {
+                    return this.#tokens;
+                  }
+                }
+
+                function demoBuckets() {
+                  const api = new TokenBucket({ capacity: 2, refillPerSecond: 1 });
+                  const search = new TokenBucket({ capacity: 1, refillPerSecond: 1 });
+                  return [
+                    api.tryTake(0),
+                    api.tryTake(0),
+                    api.tryTake(0),
+                    search.tryTake(0),
+                    api.tryTake(500),
+                    api.tryTake(1000),
+                    api.tryTake(10000),
+                    api.tryTake(10000),
+                    api.tryTake(10000),
+                    api.available,
+                  ];
+                }
+
+                function demoInvalid() {
+                  const outcomes = [];
+                  for (const options of [{ capacity: 0, refillPerSecond: 1 }, { capacity: 2, refillPerSecond: -1 }]) {
+                    try {
+                      new TokenBucket(options);
+                      outcomes.push("created");
+                    } catch (error) {
+                      outcomes.push(error.name);
+                    }
+                  }
+                  return outcomes;
+                }
+
+                function demoNoGlobals() {
+                  return [typeof tokens, typeof lastRefill];
+                }
+
+  - id: classes-transfer
+    revision: 1
+    title: Independent Practice
+    summary: Design a complete class on your own.
+    challenges:
+      - id: js-transfer-classes-011
+        revision: 1
+        language: javascript
+        title: Inventory Ledger
+        instruction: |-
+          Design an `Inventory` class for a small warehouse. Its stock must stay valid no matter how it is used.
+
+          - `constructor(items = [])` takes an array of `{ sku, quantity }`. Throw a `TypeError` for a `sku` that is not a non-empty string and a `RangeError` for a `quantity` that is not a non-negative integer. Keep the stock in a private `Map`.
+          - `receive(sku, quantity)` adds stock; `ship(sku, quantity)` removes it. Both throw a `RangeError` unless `quantity` is a positive integer.
+          - `ship` throws `new Error("Insufficient stock for <sku>")` when there is not enough, and changes nothing.
+          - `quantityOf(sku)` returns `0` for unknown SKUs. A `totalUnits` getter returns the sum of all quantities.
+          - `toJSON()` returns `{ version: 1, items }`, with items sorted by `sku` and zero quantities left out. `static fromJSON(data)` throws a `TypeError` unless `data.version` is 1, and returns a real `Inventory`.
+          - Instances have no public fields.
+
+          Keep the three demo functions as written.
+        examples:
+          - label: demoOperations()
+            output: '[6, 5, 0, 11, "Insufficient stock for pad"]'
+          - label: demoRoundTrip()
+            output: '[{ version: 1, items: [{ sku: "pad", quantity: 5 }, { sku: "pen", quantity: 6 }] }, true, 11, []]'
+            explanation: '`ink` reached zero, so it is left out of the saved data.'
+        starterCode: |
+          class Inventory {
+            // Design the class here
+          }
+
+          function demoOperations() {
+            const stock = new Inventory([{ sku: "pen", quantity: 10 }, { sku: "ink", quantity: 2 }]);
+            stock.receive("pad", 5);
+            stock.ship("pen", 4);
+            stock.ship("ink", 2);
+            let refused = "";
+            try {
+              stock.ship("pad", 9);
+            } catch (error) {
+              refused = error.message;
+            }
+            return [stock.quantityOf("pen"), stock.quantityOf("pad"), stock.quantityOf("glue"), stock.totalUnits, refused];
+          }
+
+          function demoRoundTrip() {
+            const stock = new Inventory([{ sku: "pen", quantity: 10 }, { sku: "ink", quantity: 2 }]);
+            stock.receive("pad", 5);
+            stock.ship("pen", 4);
+            stock.ship("ink", 2);
+            const saved = JSON.parse(JSON.stringify(stock));
+            const restored = Inventory.fromJSON(saved);
+            return [saved, restored instanceof Inventory, restored.totalUnits, Object.keys(restored)];
+          }
+
+          function demoValidation() {
+            const outcomes = [];
+            const attempts = [
+              () => new Inventory([{ sku: "", quantity: 1 }]),
+              () => new Inventory([{ sku: "pen", quantity: -1 }]),
+              () => new Inventory().receive("pen", 1.5),
+              () => Inventory.fromJSON({ version: 2, items: [] }),
+            ];
+            for (const attempt of attempts) {
+              try {
+                attempt();
+                outcomes.push("allowed");
+              } catch (error) {
+                outcomes.push(error.name);
+              }
+            }
+            return outcomes;
+          }
+        skills: [javascript.classes, javascript.encapsulation]
+        references:
+          - title: Designing from Invariants
+            summary: Start a class by listing the rules that must always hold, here that no quantity is negative or fractional. Then make sure the constructor and every method that changes state enforce them.
+            relevance: Validating in the constructor, `receive` and `ship` keeps every reachable `Inventory` valid.
+          - title: 'Private `Map` for Keyed State'
+            summary: A `Map` stores keyed data without the inherited-key surprises of plain objects, and keeping it in a private field means no caller can add a negative entry directly.
+            relevance: '`Object.keys(restored)` is `[]` because the stock lives in a private field.'
+          - title: Explicit Serialization Contract
+            summary: '`toJSON` and `fromJSON` define the saved format, including a version. Sorting and dropping empty entries make the output stable and easy to compare.'
+            relevance: '`demoRoundTrip()` expects items sorted by SKU, without `ink`, and a restored real `Inventory`.'
+        level: 10
+        difficultyScore: 55
+        tags: [objects, data, design]
+        guidance: independent
+        evidence:
+          sequenceId: classes-v1
+          role: transfer
+        checks:
+          - {type: functionExists, name: demoOperations}
+          - {type: functionReturns, label: "Stock moves in and out safely", name: demoOperations, args: [], value: [6, 5, 0, 11, "Insufficient stock for pad"]}
+          - {type: functionReturns, label: "Inventory saves and restores", name: demoRoundTrip, args: [], value: [{version: 1, items: [{sku: "pad", quantity: 5}, {sku: "pen", quantity: 6}]}, true, 11, []]}
+          - {type: functionReturns, label: "Invalid input is rejected", name: demoValidation, args: [], value: ["TypeError", "RangeError", "RangeError", "TypeError"]}
+        hints:
+          - level: 1
+            message: >-
+              Begin with the rule the class protects: every quantity is a whole number of zero or more.
+              Every way into the object, whether the constructor, `receive`, `ship` or `fromJSON`, must
+              enforce that rule, and the stock itself must live where outside code cannot reach it.
+          - level: 2
+            message: >-
+              Keep a private `#stock = new Map()`. Write small private helpers that check a SKU and a
+              quantity, and use them in the constructor and both methods. In `ship`, compare against
+              `quantityOf(sku)` before subtracting. Build `toJSON` from the map's entries, filtering out
+              zeros and sorting by SKU; `fromJSON` checks the version and passes the items to the
+              constructor.
+          - level: 3
+            message: |
+              The serialization half:
+              ```js
+              toJSON() {
+                const items = [...this.#stock]
+                  .filter(([, quantity]) => quantity > ___)
+                  .sort(([a], [b]) => a.localeCompare(b))
+                  .map(([sku, quantity]) => ({ sku, quantity }));
+                return { version: 1, items };
+              }
+
+              static fromJSON(data) {
+                if (!data || data.version !== ___) throw new TypeError("unsupported inventory data");
+                return new Inventory(___);
+              }
+              ```
+          - level: 4
+            message: |
+              Every entry point validates before it changes anything, the stock lives in a private `Map`,
+              and the saved format is an explicit, versioned contract. Restoring through the constructor
+              means saved data is checked by exactly the same rules as new data.
+
+              ```js
+              class Inventory {
+                #stock = new Map();
+
+                constructor(items = []) {
+                  for (const { sku, quantity } of items) {
+                    Inventory.#checkSku(sku);
+                    if (!Number.isInteger(quantity) || quantity < 0) throw new RangeError("quantity must be zero or more");
+                    this.#stock.set(sku, quantity);
+                  }
+                }
+
+                static #checkSku(sku) {
+                  if (typeof sku !== "string" || sku === "") throw new TypeError("sku must be a non-empty string");
+                }
+
+                static #checkAmount(quantity) {
+                  if (!Number.isInteger(quantity) || quantity <= 0) throw new RangeError("quantity must be a positive integer");
+                }
+
+                receive(sku, quantity) {
+                  Inventory.#checkSku(sku);
+                  Inventory.#checkAmount(quantity);
+                  this.#stock.set(sku, this.quantityOf(sku) + quantity);
+                }
+
+                ship(sku, quantity) {
+                  Inventory.#checkAmount(quantity);
+                  if (this.quantityOf(sku) < quantity) throw new Error(`Insufficient stock for ${sku}`);
+                  this.#stock.set(sku, this.quantityOf(sku) - quantity);
+                }
+
+                quantityOf(sku) {
+                  return this.#stock.get(sku) ?? 0;
+                }
+
+                get totalUnits() {
+                  let total = 0;
+                  for (const quantity of this.#stock.values()) total += quantity;
+                  return total;
+                }
+
+                toJSON() {
+                  const items = [...this.#stock]
+                    .filter(([, quantity]) => quantity > 0)
+                    .sort(([a], [b]) => a.localeCompare(b))
+                    .map(([sku, quantity]) => ({ sku, quantity }));
+                  return { version: 1, items };
+                }
+
+                static fromJSON(data) {
+                  if (!data || data.version !== 1) throw new TypeError("unsupported inventory data");
+                  return new Inventory(data.items);
+                }
+              }
+              ```
+        reward: {xp: 60}
+        requiresRun: false
+        runtime: *workerRuntime
+        authoring:
+          referenceSolution: |
+            class Inventory {
+              #stock = new Map();
+
+              constructor(items = []) {
+                for (const { sku, quantity } of items) {
+                  Inventory.#checkSku(sku);
+                  if (!Number.isInteger(quantity) || quantity < 0) throw new RangeError("quantity must be zero or more");
+                  this.#stock.set(sku, quantity);
+                }
+              }
+
+              static #checkSku(sku) {
+                if (typeof sku !== "string" || sku === "") throw new TypeError("sku must be a non-empty string");
+              }
+
+              static #checkAmount(quantity) {
+                if (!Number.isInteger(quantity) || quantity <= 0) throw new RangeError("quantity must be a positive integer");
+              }
+
+              receive(sku, quantity) {
+                Inventory.#checkSku(sku);
+                Inventory.#checkAmount(quantity);
+                this.#stock.set(sku, this.quantityOf(sku) + quantity);
+              }
+
+              ship(sku, quantity) {
+                Inventory.#checkAmount(quantity);
+                if (this.quantityOf(sku) < quantity) throw new Error(`Insufficient stock for ${sku}`);
+                this.#stock.set(sku, this.quantityOf(sku) - quantity);
+              }
+
+              quantityOf(sku) {
+                return this.#stock.get(sku) ?? 0;
+              }
+
+              get totalUnits() {
+                let total = 0;
+                for (const quantity of this.#stock.values()) total += quantity;
+                return total;
+              }
+
+              toJSON() {
+                const items = [...this.#stock]
+                  .filter(([, quantity]) => quantity > 0)
+                  .sort(([a], [b]) => a.localeCompare(b))
+                  .map(([sku, quantity]) => ({ sku, quantity }));
+                return { version: 1, items };
+              }
+
+              static fromJSON(data) {
+                if (!data || data.version !== 1) throw new TypeError("unsupported inventory data");
+                return new Inventory(data.items);
+              }
+            }
+
+            function demoOperations() {
+              const stock = new Inventory([{ sku: "pen", quantity: 10 }, { sku: "ink", quantity: 2 }]);
+              stock.receive("pad", 5);
+              stock.ship("pen", 4);
+              stock.ship("ink", 2);
+              let refused = "";
+              try {
+                stock.ship("pad", 9);
+              } catch (error) {
+                refused = error.message;
+              }
+              return [stock.quantityOf("pen"), stock.quantityOf("pad"), stock.quantityOf("glue"), stock.totalUnits, refused];
+            }
+
+            function demoRoundTrip() {
+              const stock = new Inventory([{ sku: "pen", quantity: 10 }, { sku: "ink", quantity: 2 }]);
+              stock.receive("pad", 5);
+              stock.ship("pen", 4);
+              stock.ship("ink", 2);
+              const saved = JSON.parse(JSON.stringify(stock));
+              const restored = Inventory.fromJSON(saved);
+              return [saved, restored instanceof Inventory, restored.totalUnits, Object.keys(restored)];
+            }
+
+            function demoValidation() {
+              const outcomes = [];
+              const attempts = [
+                () => new Inventory([{ sku: "", quantity: 1 }]),
+                () => new Inventory([{ sku: "pen", quantity: -1 }]),
+                () => new Inventory().receive("pen", 1.5),
+                () => Inventory.fromJSON({ version: 2, items: [] }),
+              ];
+              for (const attempt of attempts) {
+                try {
+                  attempt();
+                  outcomes.push("allowed");
+                } catch (error) {
+                  outcomes.push(error.name);
+                }
+              }
+              return outcomes;
+            }
+          acceptedSolutions:
+            - name: instance helpers and reduce
+              source: |
+                class Inventory {
+                  #stock;
+
+                  constructor(items = []) {
+                    this.#stock = new Map();
+                    for (const item of items) {
+                      this.#requireSku(item.sku);
+                      if (!(Number.isInteger(item.quantity) && item.quantity >= 0)) throw new RangeError("bad quantity");
+                      this.#stock.set(item.sku, item.quantity);
+                    }
+                  }
+
+                  #requireSku(sku) {
+                    if (!sku || typeof sku !== "string") throw new TypeError("bad sku");
+                  }
+
+                  #requirePositive(quantity) {
+                    if (!(Number.isInteger(quantity) && quantity > 0)) throw new RangeError("bad quantity");
+                  }
+
+                  receive(sku, quantity) {
+                    this.#requireSku(sku);
+                    this.#requirePositive(quantity);
+                    this.#stock.set(sku, (this.#stock.get(sku) || 0) + quantity);
+                  }
+
+                  ship(sku, quantity) {
+                    this.#requirePositive(quantity);
+                    const current = this.#stock.get(sku) || 0;
+                    if (current < quantity) throw new Error("Insufficient stock for " + sku);
+                    this.#stock.set(sku, current - quantity);
+                  }
+
+                  quantityOf(sku) {
+                    return this.#stock.has(sku) ? this.#stock.get(sku) : 0;
+                  }
+
+                  get totalUnits() {
+                    return [...this.#stock.values()].reduce((sum, quantity) => sum + quantity, 0);
+                  }
+
+                  toJSON() {
+                    const skus = [...this.#stock.keys()].filter((sku) => this.#stock.get(sku) > 0).sort();
+                    return { version: 1, items: skus.map((sku) => ({ sku, quantity: this.#stock.get(sku) })) };
+                  }
+
+                  static fromJSON(data) {
+                    if (typeof data !== "object" || data === null || data.version !== 1) throw new TypeError("bad version");
+                    return new this(data.items);
+                  }
+                }
+
+                function demoOperations() {
+                  const stock = new Inventory([{ sku: "pen", quantity: 10 }, { sku: "ink", quantity: 2 }]);
+                  stock.receive("pad", 5);
+                  stock.ship("pen", 4);
+                  stock.ship("ink", 2);
+                  let refused = "";
+                  try {
+                    stock.ship("pad", 9);
+                  } catch (error) {
+                    refused = error.message;
+                  }
+                  return [stock.quantityOf("pen"), stock.quantityOf("pad"), stock.quantityOf("glue"), stock.totalUnits, refused];
+                }
+
+                function demoRoundTrip() {
+                  const stock = new Inventory([{ sku: "pen", quantity: 10 }, { sku: "ink", quantity: 2 }]);
+                  stock.receive("pad", 5);
+                  stock.ship("pen", 4);
+                  stock.ship("ink", 2);
+                  const saved = JSON.parse(JSON.stringify(stock));
+                  const restored = Inventory.fromJSON(saved);
+                  return [saved, restored instanceof Inventory, restored.totalUnits, Object.keys(restored)];
+                }
+
+                function demoValidation() {
+                  const outcomes = [];
+                  const attempts = [
+                    () => new Inventory([{ sku: "", quantity: 1 }]),
+                    () => new Inventory([{ sku: "pen", quantity: -1 }]),
+                    () => new Inventory().receive("pen", 1.5),
+                    () => Inventory.fromJSON({ version: 2, items: [] }),
+                  ];
+                  for (const attempt of attempts) {
+                    try {
+                      attempt();
+                      outcomes.push("allowed");
+                    } catch (error) {
+                      outcomes.push(error.name);
+                    }
+                  }
+                  return outcomes;
+                }
+          rejectedSolutions:
+            - name: public stock map
+              source: |
+                class Inventory {
+                  constructor(items = []) {
+                    this.stock = new Map();
+                    for (const { sku, quantity } of items) {
+                      if (typeof sku !== "string" || sku === "") throw new TypeError("bad sku");
+                      if (!Number.isInteger(quantity) || quantity < 0) throw new RangeError("bad quantity");
+                      this.stock.set(sku, quantity);
+                    }
+                  }
+
+                  receive(sku, quantity) {
+                    if (typeof sku !== "string" || sku === "") throw new TypeError("bad sku");
+                    if (!Number.isInteger(quantity) || quantity <= 0) throw new RangeError("bad quantity");
+                    this.stock.set(sku, this.quantityOf(sku) + quantity);
+                  }
+
+                  ship(sku, quantity) {
+                    if (!Number.isInteger(quantity) || quantity <= 0) throw new RangeError("bad quantity");
+                    if (this.quantityOf(sku) < quantity) throw new Error(`Insufficient stock for ${sku}`);
+                    this.stock.set(sku, this.quantityOf(sku) - quantity);
+                  }
+
+                  quantityOf(sku) {
+                    return this.stock.get(sku) ?? 0;
+                  }
+
+                  get totalUnits() {
+                    let total = 0;
+                    for (const quantity of this.stock.values()) total += quantity;
+                    return total;
+                  }
+
+                  toJSON() {
+                    const items = [...this.stock]
+                      .filter(([, quantity]) => quantity > 0)
+                      .sort(([a], [b]) => a.localeCompare(b))
+                      .map(([sku, quantity]) => ({ sku, quantity }));
+                    return { version: 1, items };
+                  }
+
+                  static fromJSON(data) {
+                    if (!data || data.version !== 1) throw new TypeError("unsupported inventory data");
+                    return new Inventory(data.items);
+                  }
+                }
+
+                function demoOperations() {
+                  const stock = new Inventory([{ sku: "pen", quantity: 10 }, { sku: "ink", quantity: 2 }]);
+                  stock.receive("pad", 5);
+                  stock.ship("pen", 4);
+                  stock.ship("ink", 2);
+                  let refused = "";
+                  try {
+                    stock.ship("pad", 9);
+                  } catch (error) {
+                    refused = error.message;
+                  }
+                  return [stock.quantityOf("pen"), stock.quantityOf("pad"), stock.quantityOf("glue"), stock.totalUnits, refused];
+                }
+
+                function demoRoundTrip() {
+                  const stock = new Inventory([{ sku: "pen", quantity: 10 }, { sku: "ink", quantity: 2 }]);
+                  stock.receive("pad", 5);
+                  stock.ship("pen", 4);
+                  stock.ship("ink", 2);
+                  const saved = JSON.parse(JSON.stringify(stock));
+                  const restored = Inventory.fromJSON(saved);
+                  return [saved, restored instanceof Inventory, restored.totalUnits, Object.keys(restored)];
+                }
+
+                function demoValidation() {
+                  const outcomes = [];
+                  const attempts = [
+                    () => new Inventory([{ sku: "", quantity: 1 }]),
+                    () => new Inventory([{ sku: "pen", quantity: -1 }]),
+                    () => new Inventory().receive("pen", 1.5),
+                    () => Inventory.fromJSON({ version: 2, items: [] }),
+                  ];
+                  for (const attempt of attempts) {
+                    try {
+                      attempt();
+                      outcomes.push("allowed");
+                    } catch (error) {
+                      outcomes.push(error.name);
+                    }
+                  }
+                  return outcomes;
+                }
+            - name: ship drives stock negative
+              source: |
+                class Inventory {
+                  #stock = new Map();
+
+                  constructor(items = []) {
+                    for (const { sku, quantity } of items) {
+                      if (typeof sku !== "string" || sku === "") throw new TypeError("bad sku");
+                      if (!Number.isInteger(quantity) || quantity < 0) throw new RangeError("bad quantity");
+                      this.#stock.set(sku, quantity);
+                    }
+                  }
+
+                  receive(sku, quantity) {
+                    if (typeof sku !== "string" || sku === "") throw new TypeError("bad sku");
+                    if (!Number.isInteger(quantity) || quantity <= 0) throw new RangeError("bad quantity");
+                    this.#stock.set(sku, this.quantityOf(sku) + quantity);
+                  }
+
+                  ship(sku, quantity) {
+                    if (!Number.isInteger(quantity) || quantity <= 0) throw new RangeError("bad quantity");
+                    const remaining = this.quantityOf(sku) - quantity;
+                    this.#stock.set(sku, remaining);
+                    if (remaining < 0) throw new Error(`Insufficient stock for ${sku}`);
+                  }
+
+                  quantityOf(sku) {
+                    return this.#stock.get(sku) ?? 0;
+                  }
+
+                  get totalUnits() {
+                    let total = 0;
+                    for (const quantity of this.#stock.values()) total += quantity;
+                    return total;
+                  }
+
+                  toJSON() {
+                    const items = [...this.#stock]
+                      .filter(([, quantity]) => quantity > 0)
+                      .sort(([a], [b]) => a.localeCompare(b))
+                      .map(([sku, quantity]) => ({ sku, quantity }));
+                    return { version: 1, items };
+                  }
+
+                  static fromJSON(data) {
+                    if (!data || data.version !== 1) throw new TypeError("unsupported inventory data");
+                    return new Inventory(data.items);
+                  }
+                }
+
+                function demoOperations() {
+                  const stock = new Inventory([{ sku: "pen", quantity: 10 }, { sku: "ink", quantity: 2 }]);
+                  stock.receive("pad", 5);
+                  stock.ship("pen", 4);
+                  stock.ship("ink", 2);
+                  let refused = "";
+                  try {
+                    stock.ship("pad", 9);
+                  } catch (error) {
+                    refused = error.message;
+                  }
+                  return [stock.quantityOf("pen"), stock.quantityOf("pad"), stock.quantityOf("glue"), stock.totalUnits, refused];
+                }
+
+                function demoRoundTrip() {
+                  const stock = new Inventory([{ sku: "pen", quantity: 10 }, { sku: "ink", quantity: 2 }]);
+                  stock.receive("pad", 5);
+                  stock.ship("pen", 4);
+                  stock.ship("ink", 2);
+                  const saved = JSON.parse(JSON.stringify(stock));
+                  const restored = Inventory.fromJSON(saved);
+                  return [saved, restored instanceof Inventory, restored.totalUnits, Object.keys(restored)];
+                }
+
+                function demoValidation() {
+                  const outcomes = [];
+                  const attempts = [
+                    () => new Inventory([{ sku: "", quantity: 1 }]),
+                    () => new Inventory([{ sku: "pen", quantity: -1 }]),
+                    () => new Inventory().receive("pen", 1.5),
+                    () => Inventory.fromJSON({ version: 2, items: [] }),
+                  ];
+                  for (const attempt of attempts) {
+                    try {
+                      attempt();
+                      outcomes.push("allowed");
+                    } catch (error) {
+                      outcomes.push(error.name);
+                    }
+                  }
+                  return outcomes;
+                }

@@ -1,13 +1,13 @@
 id: js-classes
-revision: 1
+revision: 2
 status: published
 title: "Classes and private fields"
-summary: "Class syntax, truly private state with #, and when a plain function is simpler."
+summary: "Private state with #, brand checks that cannot be faked, and keeping this when methods are passed around."
 objectives:
-  - "Write classes with private fields and recognise when a class is unnecessary."
+  - "Protect a class's state with private fields and private brand checks."
 difficulty: intermediate
 technologies: ["JavaScript"]
-skills: [javascript.objects, javascript.closures, javascript.functions]
+skills: [javascript.objects, javascript.closures, javascript.functions, javascript.classes, javascript.encapsulation]
 prerequisites: [js-this-and-arrows]
 
 sections:
@@ -16,14 +16,18 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A class bundles state with the methods that work on it. A `Cart` class might hold an `#items` array, an `add(item)` method and a `count` getter. Fields starting with `#` are private; code outside the class cannot read or change them, so the class can guarantee its own rules, such as never allowing a negative quantity. Getters like `count` look like properties but compute their value each time.
+          A class bundles state with the methods that work on it. A `BankAccount` might hold a `#balance`, `deposit` and `withdraw` methods and a `balance` getter. Fields starting with `#` are private: outside code cannot read, write or list them, so the class alone enforces its rules, such as never going below zero. A `_balance` naming convention protects nothing, since anyone can still assign to it. Private fields are not properties at all, so `Object.keys`, spreading and `JSON.stringify` never see them.
 
-          Use a class when you have state plus behaviour that must stay consistent, especially with many instances. When you only need to transform data, plain functions are simpler and easier to test. And watch `this`: passing a method as a callback, such as `button.addEventListener("click", cart.clear)`, loses the instance, so `this` is undefined inside it; pass an arrow function, `() => cart.clear()`, instead.
+          Privacy is per class, not per instance: a method may read `other.#balance` on another account. That also gives you a check that cannot be faked. Only the constructor installs a private field, so `#code in value` is true only for genuine instances, unlike `instanceof`, which `Object.create(Ticket.prototype)` passes. Check that `value` is an object first, because `in` throws on `null` and primitives.
+
+          Watch `this`: passing a method as a callback, such as `button.addEventListener("click", cart.clear)`, loses the instance, so `this` is undefined inside it; pass an arrow function, `() => cart.clear()`, instead.
 
 reinforcement:
   - js-class-private-016
+  - cls-private-keys-004
+  - cls-private-brand-005
   - js-class-this-017
-  - js-class-when-018
 
 related:
+  learn: [js-cls-003, js-cls-004]
   interview: [language-features]

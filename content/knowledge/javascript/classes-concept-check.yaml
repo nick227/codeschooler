@@ -1,0 +1,160 @@
+id: classes-concept-check
+revision: 1
+category: javascript.modern_es6
+title: "Classes Concept Check"
+description: "Check constructor invariants, private state, factories and serialization after the Classes lessons."
+mode: checkpoint
+purpose: concept-check
+evidenceSequenceId: classes-v1
+questions:
+  - id: classes-concept-invariant-001
+    revision: 1
+    type: multiple-choice
+    prompt: "An account's balance must never go negative. Which design guarantees that?"
+    skills: [javascript.classes, javascript.encapsulation]
+    options:
+      - {id: "comment", label: "A public `balance` field with a comment asking callers not to go below zero"}
+      - {id: "underscore", label: "A `_balance` field that `withdraw` checks before subtracting"}
+      - {id: "private", label: "A private `#balance` that `withdraw` checks before subtracting"}
+    answer:
+      correctOptionIds: ["private"]
+      explanation: >-
+        A rule is only guaranteed if no code can get around it. With a private field, the methods that check
+        their input are the only way to change the balance. A comment is advice, and an underscore is a naming
+        convention: any caller can still write account._balance = -500.
+      feedback:
+        "comment": "A comment cannot stop `account.balance = -500`. Only the class's own code should be able to change it."
+        "underscore": "`withdraw` is safe, but anyone can still write `account._balance = -500` directly."
+        "private": "Right. With `#balance`, the checked methods are the only route to the value."
+
+  - id: classes-concept-ctor-002
+    revision: 1
+    type: predict-output
+    prompt: "What does this print?"
+    code:
+      language: javascript
+      source: |-
+        class Percent {
+          constructor(value) {
+            if (value < 0 || value > 100) throw new RangeError("0 to 100 only")
+            this.value = value
+          }
+        }
+        let created = 0
+        for (const value of [50, 150, 100]) {
+          try {
+            new Percent(value)
+            created++
+          } catch (error) {
+            console.log(error.name)
+          }
+        }
+        console.log(created)
+    skills: [javascript.classes]
+    options:
+      - {id: "two", label: "RangeError, then 2"}
+      - {id: "three", label: "RangeError, then 3"}
+      - {id: "silent", label: "2"}
+    answer:
+      correctOptionIds: ["two"]
+      explanation: >-
+        150 fails the check, so the constructor throws before assigning anything and created++ never runs
+        for it. The catch logs the error's name. 50 and 100 are both inside the range, so exactly two Percent
+        objects are created and the invalid one never exists.
+      feedback:
+        "two": "Right. The throw stops construction for 150, so `created` counts only the two valid values."
+        "three": "When the constructor throws, the line after `new Percent(value)` is skipped, so 150 is not counted."
+        "silent": "The `catch` block logs `error.name`, so `RangeError` is printed before the count."
+
+  - id: classes-concept-private-003
+    revision: 1
+    type: predict-output
+    prompt: "What does this print?"
+    code:
+      language: javascript
+      source: |-
+        class Counter {
+          #count = 0
+          increment() {
+            return ++this.#count
+          }
+        }
+        const a = new Counter()
+        const b = new Counter()
+        a.increment()
+        a.increment()
+        b.increment()
+        console.log(a.increment(), b.increment())
+    skills: [javascript.classes, javascript.encapsulation]
+    options:
+      - {id: "shared", label: "4 5"}
+      - {id: "own", label: "3 2"}
+      - {id: "same", label: "3 3"}
+    answer:
+      correctOptionIds: ["own"]
+      explanation: >-
+        Each instance gets its own #count, initialized to 0 when it is constructed. a has been incremented
+        twice, so its third call returns 3; b once, so its second call returns 2. Private fields are per
+        instance, unlike static fields, which are shared by the whole class.
+      feedback:
+        "shared": "That would need one shared counter, like a static field. Each instance has its own `#count`."
+        "own": "Right. `a` and `b` each keep a separate private count."
+        "same": "`b` was incremented only once before the last line, so its second call returns 2."
+
+  - id: classes-concept-factory-004
+    revision: 1
+    type: multiple-choice
+    prompt: "Which of these belongs as a static method on a `Color` class?"
+    skills: [javascript.classes]
+    options:
+      - {id: "lighten", label: "`lighten(amount)`, returning a lighter copy of this color"}
+      - {id: "hex", label: "`toHex()`, formatting this color as a hex string"}
+      - {id: "set", label: "`setRed(value)`, changing this color's red channel"}
+      - {id: "parse", label: "`fromHex(text)`, building a color from a string such as `\"#ff0000\"`"}
+    answer:
+      correctOptionIds: ["parse"]
+      explanation: >-
+        A static method works without an existing instance. fromHex starts from a string and produces a new
+        Color, which makes it a named factory. The other three all operate on one particular color, so they
+        need this and belong on instances.
+      feedback:
+        "lighten": "This works on one existing color, so it needs `this` and belongs on the instance."
+        "hex": "Formatting reads one color's channels, so it is an instance method."
+        "set": "Changing a channel acts on one particular color, which makes it an instance method."
+        "parse": "Right. It creates a color from another format, with no instance to start from: a static factory."
+
+  - id: classes-concept-serialize-005
+    revision: 1
+    type: multiple-choice
+    prompt: "A `User` must be saved with its `id` and `name` but never its access token. What is the most reliable approach?"
+    skills: [javascript.encapsulation]
+    options:
+      - {id: "delete", label: "Delete the token property just before each save, then add it back"}
+      - {id: "tojson", label: "Keep the token in a private field and write `toJSON()` returning `{ id, name }`"}
+      - {id: "underscore", label: "Store it as `_token` so that `JSON.stringify` knows to skip it"}
+    answer:
+      correctOptionIds: ["tojson"]
+      explanation: >-
+        toJSON makes the saved shape an explicit contract that holds no matter how many call sites save a
+        user, and the private field keeps the token unreachable from outside the class. Remembering to delete
+        it at every save fails the first time someone forgets, and JSON.stringify gives underscores no special
+        meaning.
+      feedback:
+        "delete": "Every save site has to remember this, and the first one that forgets leaks the token."
+        "tojson": "Right. The class itself decides what leaves it, and the token is never reachable from outside."
+        "underscore": "`JSON.stringify` treats `_token` like any other property and saves it."
+
+  - id: classes-concept-getter-006
+    revision: 1
+    type: true-false
+    prompt: "A getter may safely sort the class's private array in place, because callers cannot see private fields."
+    skills: [javascript.encapsulation]
+    answer:
+      value: false
+      explanation: >-
+        Private fields stop outside code from reaching the array, but the getter is the class's own code.
+        Sorting in place changes the stored order every time the property is read, so anything that depends
+        on insertion order breaks. A getter should sort a copy and leave the state unchanged.
+      feedback:
+        "true": "Privacy does not stop the class's own getter from changing state. Each read would reorder the stored data."
+        "false": "Right. Reading a property must not change anything; sort a copy instead."

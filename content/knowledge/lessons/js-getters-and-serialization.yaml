@@ -1,0 +1,41 @@
+id: js-getters-and-serialization
+revision: 1
+status: published
+title: "Getters and serialization boundaries"
+summary: "Getters that never change state, and toJSON and fromJSON as an explicit contract for saved data."
+objectives:
+  - "Write side-effect-free getters and an explicit, versioned serialization contract for a class."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.classes, javascript.encapsulation]
+prerequisites: [js-json, js-classes]
+
+sections:
+  - id: main
+    title: "Getters and serialization boundaries"
+    blocks:
+      - kind: prose
+        text: |-
+          A getter looks like a plain property, so code reads it freely: loggers, debuggers, templates, equality checks. Reading must therefore never change anything. Compute from a copy (`[...this.#items].sort(...)`, never an in-place `sort` or `splice`), and return copies of internal arrays and objects, or callers can change private state without calling a single method.
+
+          Saving an instance is a boundary too. `JSON.stringify` keeps only own, enumerable, public properties: private fields and prototype getters are silently dropped, while a public secret is silently kept. Define the saved shape yourself with `toJSON()`, including a `version`. Going back, `JSON.parse` returns plain data with no methods, so add `static fromJSON(data)`, which checks the version and calls the constructor so restored objects are validated exactly like new ones.
+      - kind: comparison
+        items:
+          - title: "Accidental format"
+            tone: client-error
+            summary: "Whatever happens to be public gets saved."
+            points: ["Public `token` field leaks into storage", "Private fields and getters vanish", "Restored data has no methods"]
+          - title: "Explicit contract"
+            tone: success
+            summary: "The class decides what leaves and what comes back."
+            points: ["`toJSON()` returns `{ version, ...safe fields }`", "Secrets stay in private fields", "`fromJSON` checks the version and calls `new`"]
+
+reinforcement:
+  - cls-json-getter-009
+  - cls-getter-side-010
+  - cls-fromjson-011
+
+related:
+  learn: [js-cls-007, js-cls-008]
+  interview: [language-features]
+  knowledge: [js-json]
