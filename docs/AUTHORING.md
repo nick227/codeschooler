@@ -36,6 +36,17 @@ For **Learn** challenges (including LeetCode modules under `content/javascript/l
 - Level 3 (`hint_quality`): actionable implementation blueprint of at least 45 characters, distinct from levels 2 and 4.
 - Level 4 (`hint_quality`): at least 50 characters / 8 words of prose explaining *why* the solution works plus working code (fenced block).
 
+## Cancellation and events in challenges
+
+Learn challenges may use `AbortController`, `AbortSignal`, `EventTarget`,
+`Event`, `CustomEvent`, `DOMException` and `queueMicrotask`: the QuickJS
+authority provides them through `abortControllerPrelude()`, with the same
+behaviour as browsers. Check error `name`s and abort `reason`s, never platform
+error messages, which differ between browsers. Before a challenge relies on
+behaviour the parity corpus (`packages/language-javascript/src/abortParityCorpus.ts`)
+does not cover yet, add a case there; the server and browser parity tests then
+prove both hosts agree.
+
 ## Learn evidence sequences
 
 For a skill sequence `*-v1`:

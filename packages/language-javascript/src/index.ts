@@ -5,6 +5,9 @@ export { buildProgram, buildSyncProgram } from './sandboxWrap'
 export { MINIMAL_DOM_FACTORY, minimalDomPrelude, installMinimalDom } from './minimalDom'
 export { DETERMINISTIC_TIMERS_FACTORY, deterministicTimersPrelude } from './deterministicTimers'
 export { structuredClonePrelude } from './structuredClonePrelude'
+export { abortControllerPrelude } from './abortControllerPrelude'
+export { ABORT_PARITY_CASES, abortParityChecks, abortParityFunctionName, abortParitySource } from './abortParityCorpus'
+export type { AbortParityCase } from './abortParityCorpus'
 export { snapshotValue, formatSnapshot, truncateErrorText, SNAPSHOT_LIMITS } from './snapshot'
 export type {
   Diagnostic,

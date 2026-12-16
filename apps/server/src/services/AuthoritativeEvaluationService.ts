@@ -1,7 +1,7 @@
 import { getQuickJS } from 'quickjs-emscripten'
 import type { Challenge } from '@code-trainer/content-schema'
 import { evaluateChecks, isComplete, probesForChecks } from '@code-trainer/evaluators'
-import { buildSyncProgram, deterministicTimersPrelude, minimalDomPrelude, structuredClonePrelude, type ExecutionResult } from '@code-trainer/language-javascript'
+import { abortControllerPrelude, buildSyncProgram, deterministicTimersPrelude, minimalDomPrelude, structuredClonePrelude, type ExecutionResult } from '@code-trainer/language-javascript'
 import { parse } from 'acorn'
 import { randomBytes } from 'node:crypto'
 
@@ -39,7 +39,12 @@ export class AuthoritativeEvaluationService {
     const context = runtime.newContext()
 
     try {
-      const domSource = challenge.runtime?.environment === 'dom' ? `${structuredClonePrelude()}${minimalDomPrelude()}${source}` : `${structuredClonePrelude()}${source}`
+      // Platform APIs QuickJS lacks. The abort prelude runs after the minimal
+      // DOM so the DOM's Event stays global (docs/35, MR 2).
+      const platform = challenge.runtime?.environment === 'dom'
+        ? `${structuredClonePrelude()}${minimalDomPrelude()}${abortControllerPrelude()}`
+        : `${structuredClonePrelude()}${abortControllerPrelude()}`
+      const domSource = `${platform}${source}`
       const learnerSource = challenge.runtime?.capabilities?.timers ? `${deterministicTimersPrelude()}${domSource}` : domSource
       const program = buildSyncProgram(learnerSource, probesForChecks(challenge.checks), {
         maxOutputBytes: outputBytes,
