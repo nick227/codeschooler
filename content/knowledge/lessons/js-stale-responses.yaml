@@ -1,5 +1,5 @@
 id: js-stale-responses
-revision: 1
+revision: 2
 status: published
 title: "Race conditions and stale responses"
 summary: "Responses arrive out of order: keeping the screen in step with the newest request."
@@ -16,30 +16,41 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Responses do not arrive in the order requests were sent. In an autocomplete, typing "ca" and then "cat" sends two requests; if the "ca" response is slower, it lands last and replaces the correct results with results for a query the user has already changed. The same happens when someone clicks quickly between tabs or orders, or leaves a page before its data arrives and the late response updates a view that no longer exists.
+          A race condition occurs when the correctness of a result depends on the order in which operations finish. Consider autocomplete: the user types ca, then cat. If the older request finishes last, its response may replace the newer search results.
 
-          Two techniques fix it, and they work best together. First, only let the newest request update the screen: give each request an id and drop any response whose id is no longer the latest. Second, abort the previous request before starting a new one, and abort a view's requests when it closes, so the browser stops downloading results nobody will see. Ignore the resulting `AbortError`s.
+          Assign each request an increasing identifier. Before updating the interface, compare that identifier with the latest one. Apply the same check before displaying an error or clearing a loading indicator. When the view closes, invalidate its current identifier so no pending result can update it.
+
+          Cancellation complements this guard. Abort the previous request when starting a new one, and abort outstanding work when the view closes. Cancellation reduces unnecessary work when the dependency supports it, but a dependency may ignore the signal or already have completed. The identity check remains necessary. Handle intentional cancellation separately from genuine failures.
       - kind: example
         title: "Only the newest query updates the screen"
         code:
           language: javascript
           source: |-
-            const search = (query, ms) => new Promise((resolve) =>
-              setTimeout(() => resolve(`results for ${query}`), ms))
-
             let latest = 0
-            async function onInput(query, ms) {
+            async function onInput(query, search) {
               const id = ++latest
-              const results = await search(query, ms)
-              if (id !== latest) return // a newer query has started
-              console.log(results)
+              try {
+                const results = await search(query)
+                if (id === latest) console.log(results)
+              } catch (error) {
+                if (id === latest) console.log("Search failed")
+              }
             }
-            onInput("ca", 40) // slow response
-            onInput("cat", 10)
+
+            const pending = new Map()
+            const search = query => new Promise(resolve => {
+              pending.set(query, resolve)
+            })
+            const older = onInput("ca", search)
+            const newer = onInput("cat", search)
+            pending.get("cat")("results for cat")
+            pending.get("ca")("results for ca")
+            Promise.all([older, newer])
         output: "results for cat"
         walkthrough: >-
-          The slow "ca" response arrives with id 1 after `latest` has become 2, so it is dropped. In a real
-          handler, also abort the previous request at the start of `onInput`.
+          The two requests are resolved explicitly, in reverse order. The latest identifier is 2,
+          so only the cat response updates the interface. On disposal, increment latest to invalidate
+          pending results. A real fetch implementation should also abort unnecessary requests.
 
 reinforcement:
   - req-stale-order-017
