@@ -16,19 +16,62 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          In a regular function, `this` is set by how the function is called, not where it is written. Calling `counter.increment()` sets `this` to `counter`. Passing `counter.increment` somewhere else hands over the bare function, and whoever calls it decides `this`. An event listener calls it with `this` set to the element, so the method updates the button instead of the counter. Pass `() => counter.increment()`, or `counter.increment.bind(counter)`, to keep the connection.
-
-          Arrow functions have no `this` of their own. They use the `this` of the code that surrounds them, whoever calls them. That makes arrows ideal for callbacks inside a method, where you want the method's `this`, and wrong for the methods themselves: in `{ count: 0, inc: () => this.count++ }`, `this` is not the object.
-      - kind: comparison
-        items:
-          - title: "Regular function"
-            tone: concept
-            summary: "this comes from the call."
-            points: ["counter.increment(): this is counter", "Passed as a callback: this is whatever the caller chooses", "Right for object methods"]
-          - title: "Arrow function"
-            tone: success
-            summary: "this comes from the surrounding code."
-            points: ["Ignores how it is called", "Right for callbacks inside methods", "Wrong as an object method"]
+          For an ordinary JavaScript function, the value of this usually depends on how it is called. Calling a method through an object supplies that object as the receiver. The function can use this to access the receiver's properties.
+      - kind: example
+        title: "Call a method with its receiver"
+        code:
+          language: javascript
+          source: |-
+            const counter = {
+              count: 0,
+              increment() { this.count += 1 }
+            }
+            counter.increment()
+            console.log(counter.count)
+        output: |-
+          1
+        walkthrough: |-
+          The call expression counter.increment() supplies counter as this. The method reads and updates its count property.
+      - kind: prose
+        text: |-
+          Passing a method as a callback passes the function value, not the original receiver. A plain strict-mode call has undefined as this. Other APIs may provide a different receiver. For example, a browser normally calls a regular event listener with this set to the current event target. A method expecting a counter can fail or modify the wrong object.
+      - kind: example
+        title: "Preserve the intended receiver"
+        code:
+          language: javascript
+          source: |-
+            const counter = {
+              count: 0,
+              increment() { this.count += 1 }
+            }
+            const callback = counter.increment.bind(counter)
+            callback()
+            const wrapper = () => counter.increment()
+            wrapper()
+            console.log(counter.count)
+        output: |-
+          2
+        walkthrough: |-
+          bind creates a function with a fixed receiver. The wrapper instead performs the original method call whenever it runs. Both preserve the intended counter.
+      - kind: prose
+        text: |-
+          An arrow function does not define its own this. It uses this from the enclosing scope. This is useful for callbacks created inside a method when they need the method's receiver. An arrow stored as an object property does not automatically receive that object as this.
+      - kind: example
+        title: "Use an arrow within a method"
+        code:
+          language: javascript
+          source: |-
+            const report = {
+              prefix: 'ID',
+              format(values) {
+                return values.map(value => `${this.prefix}-${value}`)
+              }
+            }
+            console.log(report.format([1, 2]).join(', '))
+        output: |-
+          ID-1, ID-2
+        walkthrough: |-
+          Calling format supplies report as this. Its arrow callback uses that same receiver. It does not depend on how map calls the callback.
 
 reinforcement:
   - this-handler-005

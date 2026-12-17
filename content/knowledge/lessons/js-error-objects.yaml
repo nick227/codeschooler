@@ -16,9 +16,55 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Always throw `Error` objects, not strings: an `Error` records a stack trace showing where it was created, and code catching it can rely on `error.message`. For failures callers handle differently, define a subclass, `class ValidationError extends Error {}`, and check it with `instanceof`. Set `this.name` in the subclass so logs show the right type.
-
-          When you catch a low-level error and throw a clearer one, keep the original as the cause: `throw new Error("Could not load the invoice", { cause: error })`. The new message explains what failed in terms the caller understands, and `error.cause` keeps the underlying database or network error for debugging. Most logging tools print the cause chain.
+          JavaScript allows any value to be thrown, but application code should normally throw Error objects. An Error provides a message and an error type. Many runtimes also provide a stack trace that helps identify where the error originated.
+      - kind: example
+        title: "Throw an error with a descriptive message"
+        code:
+          language: javascript
+          source: |-
+            function requireQuantity(quantity) {
+              if (quantity < 0) throw new Error('Quantity must not be negative')
+              return quantity
+            }
+            try {
+              requireQuantity(-1)
+            } catch (error) {
+              console.log(error.message)
+            }
+        output: |-
+          Quantity must not be negative
+        walkthrough: |-
+          The function reports the violated requirement rather than returning an invalid quantity. The caller handles the exception and can read its message.
+      - kind: prose
+        text: |-
+          When callers need to distinguish types of failure, define a custom Error subclass. Set its name when you want diagnostic output to identify that class. Call super in its constructor to initialize the inherited error properties.
+      - kind: example
+        title: "Distinguish a validation error"
+        code:
+          language: javascript
+          source: |-
+            class ValidationError extends Error {
+              constructor(message) {
+                super(message)
+                this.name = 'ValidationError'
+              }
+            }
+            const error = new ValidationError('Missing name')
+            console.log(error instanceof Error)
+            console.log(error instanceof ValidationError)
+            console.log(error.name)
+        output: |-
+          true
+          true
+          ValidationError
+        walkthrough: |-
+          The custom error retains the Error interface and can be identified with instanceof in the same realm.
+      - kind: prose
+        text: |-
+          Sometimes a low-level failure needs a higher-level explanation. In environments supporting Error cause, `new Error('Could not load invoice', { cause: error })` keeps the original thrown value as the cause. The new message describes the failed operation, while cause preserves the underlying failure for diagnostics.
+      - kind: prose
+        text: |-
+          Do not assume every caught value is an Error, especially when working with external code. Check its type when necessary. Preserve useful diagnostic information without showing internal details or sensitive data to users.
 
 reinforcement:
   - mod-err-cause-004

@@ -16,25 +16,42 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Destructuring reads several properties into variables in one statement: `const { name, email } = user` is shorthand for two separate reads. It only reads, so the source object is left exactly as it was. The same syntax works in function parameters, which makes the options a function expects visible at a glance: `function connect({ host, port = 5432 })`.
-
-          A default, written `role = "guest"`, applies when the value is `undefined`. That includes a property that exists but holds `undefined`, not just a missing one. `null` is a real value, so it does not trigger the default; if `null` should also fall back, use `?? "guest"` instead.
+          Destructuring reads values from an object or array and assigns them to variables. In object destructuring, the names inside the braces identify properties. You can give a property a different local name using a colon.
       - kind: example
-        title: "Defaults cover undefined, not null"
+        title: "Read and rename properties"
         code:
           language: javascript
           source: |-
-            const read = ({ name, role = "guest" }) => `${name}: ${role}`
-
-            console.log(read({ name: "Ada" }))
-            console.log(read({ name: "Grace", role: undefined }))
-            console.log(read({ name: "Linus", role: null }))
+            const user = { name: 'Ada', role: 'editor' }
+            const { name, role: accessLevel } = user
+            console.log(name, accessLevel)
+        output: |-
+          Ada editor
+        walkthrough: |-
+          The name variable receives the name property. The accessLevel variable receives the role property. Neither operation removes properties from user.
+      - kind: prose
+        text: |-
+          You can also destructure a function parameter. This makes it clear which options the function reads. A default value applies only when the selected value is undefined, including when the property is absent.
+      - kind: example
+        title: "Compare missing, undefined and null"
+        code:
+          language: javascript
+          source: |-
+            function describe({ name, role = 'guest' }) {
+              return `${name}: ${role}`
+            }
+            console.log(describe({ name: 'Ada' }))
+            console.log(describe({ name: 'Grace', role: undefined }))
+            console.log(describe({ name: 'Lin', role: null }))
         output: |-
           Ada: guest
           Grace: guest
-          Linus: null
-        walkthrough: >-
-          A missing property and an `undefined` one both get the default. `null` is kept as it is.
+          Lin: null
+        walkthrough: |-
+          The first two calls supply no defined role, so both receive the default. The third supplies null, which does not trigger the default. Use nullish coalescing if both null and undefined should use a fallback.
+      - kind: prose
+        text: |-
+          Array destructuring reads values by iteration order rather than property name. For example, `const [first, second] = items` assigns the first two values. Destructuring does not clone nested objects. A variable that receives an object still references that object.
 
 reinforcement:
   - modern-destructure-001
