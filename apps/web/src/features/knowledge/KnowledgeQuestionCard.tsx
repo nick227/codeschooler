@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { CodeBlock, RichText } from '../../components/code'
-import { playLearningSound, prepareLearningAudio } from '../audio/learningSounds'
+import { sfx } from '../../audio'
 import { ChoiceQuestion, isQuestionAnswered, type SelectableQuestion } from '../../components/questions/ChoiceQuestion'
 import { AnswerCheckError, checkKnowledgeAnswer, readCorrectAnswer, rememberCorrectAnswer, type CheckedAnswer, type RestoredAnswer } from './knowledgeAnswers'
 
@@ -95,7 +95,7 @@ export function KnowledgeQuestionCard({ question, attemptPrefix, startedAt, onRe
       setError(question.type === 'matching' ? 'Choose a match for every row first.' : 'Choose an answer first.')
       return
     }
-    void prepareLearningAudio()
+    sfx.prepare()
     setError('')
     setPending(true)
     try {
@@ -105,10 +105,12 @@ export function KnowledgeQuestionCard({ question, attemptPrefix, startedAt, onRe
       })
       if (!mounted.current) return
       setResult(checked)
-      playLearningSound(checked.correct ? 'correct' : 'incorrect')
+      sfx.emit(checked.correct ? 'knowledge.correct' : 'knowledge.incorrect')
       if (checked.correct) rememberCorrectAnswer(question.id, question.revision, { selected, result: checked })
       onResult?.(question.id, checked)
     } catch (caught) {
+      if (!mounted.current) return
+      sfx.emit('system.error')
       setError(caught instanceof AnswerCheckError && caught.reason === 'server'
         ? 'Something went wrong on our side while checking this answer.'
         : 'We couldn’t reach the server to check this answer. Check your connection.')

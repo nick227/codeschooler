@@ -6,7 +6,7 @@ import { AppShell } from '../../components/AppShell'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { CodeBlock, RichText } from '../../components/code'
 import { AuthDialog } from '../auth/AuthDialog'
-import { playLearningSound } from '../audio/learningSounds'
+import { sfx } from '../../audio'
 import { localDraftRepository } from '../workspace/persistence/LocalDraftRepository'
 import { KnowledgeFigure, VISUAL_KINDS, type KnowledgeAsset, type KnowledgeVisualData } from './KnowledgeFigure'
 import { KnowledgeQuestionCard, type KnowledgeQuestion } from './KnowledgeQuestionCard'
@@ -217,6 +217,7 @@ export function KnowledgeLessonPage() {
     const isPassed = (id: string) => next[id]?.correct ?? earlier.get(id) === 'correct'
     if (!justCompleted && !completedBefore && data.questions.every((question) => isPassed(question.id))) {
       setJustCompleted(true)
+      sfx.emit('knowledge.completed')
       localDraftRepository.markCompleted(data.id, 0)
       localDraftRepository.recordEvidence({ challengeId: data.id, contentRevision: data.revision, kind: 'PRACTICE', result: 'INDEPENDENT_SUCCESS', hintsUsed: 0, attempts: 1 })
       void catalog.refetch()
@@ -337,8 +338,8 @@ export function KnowledgeLessonPage() {
                 </div>
               ) : <span />}
               <div className="kl-pager__side is-next">
-                <Link className="kl-pager__title" to={data.next?.path ?? subjectPath} onClick={() => playLearningSound('next')} tabIndex={-1} aria-hidden="true">{data.next?.title ?? `Back to ${data.subject.title}`}</Link>
-                <Link className="kl-pager__button is-next" to={data.next?.path ?? subjectPath} onClick={() => playLearningSound('next')} aria-label={data.next ? `Next: ${data.next.title}` : `Back to ${data.subject.title}`}>Next →</Link>
+                <Link className="kl-pager__title" to={data.next?.path ?? subjectPath} onClick={() => sfx.emit('knowledge.next')} tabIndex={-1} aria-hidden="true">{data.next?.title ?? `Back to ${data.subject.title}`}</Link>
+                <Link className="kl-pager__button is-next" to={data.next?.path ?? subjectPath} onClick={() => sfx.emit('knowledge.next')} aria-label={data.next ? `Next: ${data.next.title}` : `Back to ${data.subject.title}`}>Next →</Link>
               </div>
             </nav>
             {related.length ? (

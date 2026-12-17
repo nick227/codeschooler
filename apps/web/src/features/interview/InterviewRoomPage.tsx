@@ -1,3 +1,4 @@
+import { sfx } from '../../audio'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { ConversationEntry } from '@code-trainer/interview-engine'
@@ -182,6 +183,7 @@ function Room({ sessionId, room, voice }: { sessionId: string; room: InterviewRo
   async function saveToAccount() {
     const stored = interviewStore.load(sessionId)
     if (!stored) return
+    sfx.prepare()
     setSaving('saving')
     try {
       const responses = Object.entries(stored.state.answers).filter(([itemId]) => stored.state.evaluations[itemId]).map(([itemId, answer]) => ({
@@ -193,8 +195,10 @@ function Room({ sessionId, room, voice }: { sessionId: string; room: InterviewRo
       }))
       const session = await interviewApi.importLocal({ plan: stored.script.plan, responses, transcript: stored.state.transcript, completed: stored.state.phase === 'complete', startedAt: stored.startedAt, ...(stored.activeDurationMs !== undefined ? { activeDurationMs: stored.activeDurationMs } : {}) })
       interviewStore.markSaved(sessionId, session.id)
+      sfx.emit('system.saved')
       navigate(session.status === 'completed' ? `/interview/review/${session.id}` : `/interview/room/${session.id}`)
     } catch {
+      sfx.emit('system.error')
       setSaving('failed')
     }
   }
