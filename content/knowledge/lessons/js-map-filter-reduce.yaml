@@ -16,25 +16,41 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Each of these methods takes a callback and returns something new; none of them changes the original array. `map` calls the callback on every element and returns a new array of the results, always the same length. `filter` returns a new array holding only the elements for which the callback returns a truthy value. When you want just the first match, use `find` instead.
-
-          `reduce` combines all elements into a single value, such as a total. Its callback receives the running result and the next element. Give it a starting value as the second argument: `reduce((sum, n) => sum + n, 0)`. Without one, it starts from the first element, which works until the array is empty, at which point it throws.
+          Array methods let you describe what should happen to a collection without manually managing loop indexes. map transforms elements, filter selects elements, and reduce combines elements into a result. Each receives a callback function that defines the operation.
       - kind: example
-        title: "One pipeline, three steps"
+        title: "Transform and select numbers"
         code:
           language: javascript
           source: |-
-            const orders = [12, 40, 7, 25]
-
-            const large = orders.filter((amount) => amount >= 20)
-            const withTax = large.map((amount) => amount * 1.1)
-            const total = withTax.reduce((sum, amount) => sum + amount, 0)
-
-            console.log(large, Math.round(total))
-        output: "[ 40, 25 ] 72"
-        walkthrough: >-
-          `filter` keeps the two large orders, `map` adds tax to each, and `reduce` adds them up.
-          `orders` itself is never modified.
+            const amounts = [12, 40, 7, 25]
+            const doubled = amounts.map(amount => amount * 2)
+            const large = amounts.filter(amount => amount >= 20)
+            console.log(doubled.join(', '))
+            console.log(large.join(', '))
+        output: |-
+          24, 80, 14, 50
+          40, 25
+        walkthrough: |-
+          map returns an array with the same length, containing the callback results at corresponding positions. For a dense array, filter checks every element and keeps only those whose callback result is truthy.
+      - kind: prose
+        text: |-
+          Use find instead of filter when you need only the first matching element. The reduce method produces one accumulated result, which may be a number, object, array or another value. Its callback receives the previous accumulator and the current element.
+      - kind: example
+        title: "Combine selected amounts into a total"
+        code:
+          language: javascript
+          source: |-
+            const amounts = [12, 40, 7, 25]
+            const large = amounts.filter(amount => amount >= 20)
+            const total = large.reduce((sum, amount) => sum + amount, 0)
+            console.log(total)
+        output: |-
+          65
+        walkthrough: |-
+          The initial accumulator is zero. The first callback returns 40, and the next returns 65. That final accumulator is the return value of reduce.
+      - kind: prose
+        text: |-
+          Supply an initial accumulator when possible. Without one, reduce uses the first present element as the initial value and throws if there are no present elements. These three methods do not themselves mutate the original array, but a callback can mutate it or its objects. Return new values rather than changing inputs when you need to preserve them.
 
 reinforcement:
   - array-methods-map-001

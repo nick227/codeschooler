@@ -16,15 +16,51 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          JavaScript has no built-in matrix type. A grid is an array of rows, where each row is itself an array. `matrix[r]` is a whole row, and `matrix[r][c]` is the cell in column `c` of that row: row first, then column. `matrix.length` counts the rows and `matrix[0].length` counts the columns.
-
-          Mixing up the two indexes is a classic bug that hides on square grids, because both dimensions are equal. It surfaces as soon as the grid has more columns than rows, or the reverse, so test grid code with a non-square example.
+          A two-dimensional grid can be represented as an array of rows. Each row is another array. JavaScript does not provide a dedicated built-in matrix type, so the structure and dimensions are conventions established by the program.
+          
+          The first index selects the row. The second index selects the column within that row. Both indexes begin at zero.
       - kind: table
-        columns: ["Row", "c = 0", "c = 1", "c = 2"]
+        columns: ["Row","Column 0","Column 1","Column 2"]
         rows:
-          - ["r = 0", "1", "2", "3"]
-          - ["r = 1", "4", "5", "6"]
-        caption: "matrix = [[1, 2, 3], [4, 5, 6]]: 2 rows and 3 columns, so matrix[1][2] is 6."
+          - ["0","1","2","3"]
+          - ["1","4","5","6"]
+        caption: "A rectangular grid with two rows and three columns."
+      - kind: example
+        title: "Read a cell and its grid dimensions"
+        code:
+          language: javascript
+          source: |-
+            const matrix = [[1, 2, 3], [4, 5, 6]]
+            console.log(matrix.length)
+            console.log(matrix[0].length)
+            console.log(matrix[1][2])
+        output: |-
+          2
+          3
+          6
+        walkthrough: |-
+          The outer array contains two rows. The first row contains three columns. Row 1 is the second row, and column 2 is its third value.
+      - kind: prose
+        text: |-
+          The first row's length describes the column count only when all rows have the same length. Check for an empty matrix before reading matrix[0].length. If rows have different lengths, validate each row separately.
+      - kind: example
+        title: "Visit every cell of a rectangular grid"
+        code:
+          language: javascript
+          source: |-
+            const matrix = [[1, 2, 3], [4, 5, 6]]
+            let total = 0
+            for (const row of matrix) {
+              for (const value of row) total += value
+            }
+            console.log(total)
+        output: |-
+          21
+        walkthrough: |-
+          The outer loop selects one row at a time. The inner loop visits the values in that row. This traversal also works with rows of different lengths.
+      - kind: prose
+        text: |-
+          Test indexed grid code with a non-square example. Swapping row and column indexes can appear to work for a square grid but produce missing cells or incorrect results for a rectangular one.
 
 reinforcement:
   - mat-intro-004

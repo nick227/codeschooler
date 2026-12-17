@@ -16,23 +16,40 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A `Set` holds unique values and answers "is this value here?" in constant time on average. That makes it the fix for a common slow pattern: checking every item of one list with `includes` on another scans the second list each time, O(n·m) work. Building `new Set(list)` once makes each check O(1), so the whole job becomes O(n + m).
-
-          A `Map` stores values under keys of any type and is built for frequent lookups and updates. `map.get(key)` returns `undefined` for a missing key, but also when the stored value really is `undefined`. When that difference matters, as it does for a cache or a default value, ask `map.has(key)` first.
+          A Set stores unique values. Adding the same primitive value twice does not create two entries. Use its has method to check whether a value is present. This is useful when a program performs many membership checks against the same collection.
       - kind: example
-        title: "Shared values in linear time"
+        title: "Find people who are both invited and present"
         code:
           language: javascript
           source: |-
-            const invited = ["ada", "grace", "linus", "joan"]
-            const arrived = new Set(["grace", "joan", "tim"])
-
-            const present = invited.filter((name) => arrived.has(name))
-            console.log(present)
-        output: "[ 'grace', 'joan' ]"
-        walkthrough: >-
-          Each `has` call is a single lookup, however many people arrived. With an array and
-          `includes`, every check would scan the whole list.
+            const invited = ['ada', 'grace', 'linus', 'joan']
+            const arrived = new Set(['grace', 'joan', 'tim'])
+            const present = invited.filter(name => arrived.has(name))
+            console.log(present.join(', '))
+        output: |-
+          grace, joan
+        walkthrough: |-
+          The Set is created once. Each invited name is checked against it. Repeated array includes calls could scan the arrived list each time.
+      - kind: prose
+        text: |-
+          Map and Set implementations are required to provide sublinear access on average. Common hash-based implementations provide approximately constant-time average lookup. Under that assumption, building the Set and checking n names against m arrivals takes O(n + m) time rather than O(n × m). It also uses additional memory.
+      - kind: prose
+        text: |-
+          A Map associates keys with values. Unlike plain object property keys, Map keys can be numbers, objects or other values without conversion to strings. set inserts or updates an entry. get retrieves its value and has checks whether the key exists.
+      - kind: example
+        title: "Distinguish a missing key from an undefined value"
+        code:
+          language: javascript
+          source: |-
+            const cache = new Map()
+            cache.set('profile', undefined)
+            console.log(cache.get('profile'), cache.get('settings'))
+            console.log(cache.has('profile'), cache.has('settings'))
+        output: |-
+          undefined undefined
+          true false
+        walkthrough: |-
+          Both get calls return undefined, but only profile is stored. Use has when the distinction matters. For object keys in a Map or Set, equality uses object identity rather than comparing their contents.
 
 reinforcement:
   - ds-set-002
