@@ -1,5 +1,5 @@
 id: async-advanced-review
-revision: 2
+revision: 3
 category: javascript.async
 title: "Async Advanced Review"
 description: "Check then-chains, Promise.all, and await error fallbacks."
@@ -7,18 +7,18 @@ mode: practice
 purpose: knowledge
 questions:
   - id: async-then-001
-    revision: 1
+    revision: 2
     type: multiple-choice
     prompt: "What does `promise.then((value) => value + 1)` return?"
     skills: [javascript.promises]
     options:
       - {id: num, label: "The number value + 1, available immediately"}
-      - {id: next, label: "A new Promise that resolves to value + 1"}
+      - {id: next, label: "A new promise that fulfills with value + 1 if the original fulfills with a number"}
       - {id: void, label: "The same promise object, now holding value + 1"}
     answer:
       correctOptionIds: [next]
       explanation: >-
-        then always returns a new promise. Whatever its callback returns becomes that promise's value,
+        then always returns a new promise. If its fulfillment callback returns a value, the new promise adopts that result,
         which is what makes chains like fetch().then(parse).then(render) work. The value is never
         available synchronously, and the original promise is not changed.
       feedback:
@@ -27,7 +27,7 @@ questions:
         void: "The original promise is never changed. `then` creates a new one for the callback's result."
 
   - id: async-all-002
-    revision: 2
+    revision: 3
     type: true-false
     prompt: >-
       `Promise.all([p1, p2])` waits for both promises to settle and then reports each result, even if
@@ -36,15 +36,15 @@ questions:
     answer:
       value: false
       explanation: >-
-        Promise.all rejects as soon as any input rejects, and you lose the other results. When you need
+        Promise.all rejects as soon as any input rejects, without returning an array of successful results. Other operations are not automatically cancelled. When you need
         every outcome, successes and failures alike, use Promise.allSettled, which resolves to an array
         of { status, value } or { status, reason } objects.
       feedback:
         "false": "Right. `Promise.all` rejects as soon as any input rejects. To get every outcome, use `Promise.allSettled`."
-        "true": "`Promise.all` fails fast: one rejection rejects the whole thing, and the other results are lost. `Promise.allSettled` reports each result."
+        "true": "`Promise.all` fails fast: one rejection rejects the whole thing, and no successful result array is returned. `Promise.allSettled` reports each result."
 
   - id: async-safe-003
-    revision: 1
+    revision: 2
     type: multiple-choice
     prompt: "Why wrap `await promise` in `try`/`catch`?"
     skills: [javascript.async_await, javascript.error_handling]
@@ -61,7 +61,7 @@ questions:
       feedback:
         fallback: "`await` turns a rejection into an exception at that line, so a surrounding `catch` can recover, log or show a message."
         faster: "`try`/`catch` has no effect on timing. It only decides what happens when the promise rejects."
-        sync: "Nothing can stop a promise from rejecting. `catch` lets you handle the rejection instead of passing it on."
+        sync: "A surrounding try/catch does not prevent the awaited promise from rejecting. `catch` lets you handle the rejection instead of passing it on."
 
   - id: async-reject-004
     revision: 1
