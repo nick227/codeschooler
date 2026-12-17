@@ -1,0 +1,45 @@
+id: arch-inheritance-depth
+revision: 1
+status: published
+title: "Composition and inheritance"
+summary: "Choose between extending a class and giving an object a collaborator."
+objectives:
+  - "Use composition to vary behavior without extending a class."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.classes, javascript.composition_over_inheritance]
+prerequisites: [arch-composition, js-classes]
+sections:
+  - id: main
+    title: "Composition and inheritance"
+    blocks:
+      - kind: prose
+        text: |-
+          Inheritance lets a subclass reuse and override behavior from a parent class. Changes to a parent method can affect subclasses that depend on it. This becomes harder to manage when several levels of inheritance override the same methods.
+          
+          Composition builds an object from other objects or functions. For example, a user can receive a permission policy instead of inheriting from a different class for every combination of permissions.
+      - kind: example
+        title: "Provide a permission policy"
+        code:
+          language: javascript
+          source: |-
+            class User {
+              constructor(policy) {
+                this.policy = policy
+              }
+              can(action) {
+                return this.policy(action)
+              }
+            }
+            const reader = new User(action => action === "read")
+            console.log(reader.can("read"), reader.can("delete"))
+        output: "true false"
+        walkthrough: |-
+          The User class delegates permission decisions to the supplied function. A different policy can change those decisions without changing the class.
+      - kind: prose
+        text: |-
+          Inheritance remains useful when a subclass must satisfy the contract of its parent, such as a custom Error subclass. Prefer composition when the main requirement is to exchange or combine independent behaviors.
+reinforcement:
+  - cls-design-composition-001
+related:
+  knowledge: [arch-composition, arch-dependencies]

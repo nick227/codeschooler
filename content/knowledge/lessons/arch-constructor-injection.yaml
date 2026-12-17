@@ -1,0 +1,49 @@
+id: arch-constructor-injection
+revision: 1
+status: published
+title: "Constructor dependency injection"
+summary: "Supply required collaborators when creating an instance."
+objectives:
+  - "Inject a required dependency and substitute a deterministic implementation in a test."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.classes, javascript.dependency_direction, javascript.test_seams]
+prerequisites: [arch-dependencies, js-class-constructors]
+sections:
+  - id: main
+    title: "Constructor dependency injection"
+    blocks:
+      - kind: prose
+        text: |-
+          Constructor injection means passing the dependencies a class needs into its constructor. An order service might receive a repository, a clock and an ID generator. The service uses their public operations without choosing their implementations.
+          
+          Check required dependencies during construction. For optional dependencies, provide a default only when the class can operate correctly without a supplied implementation.
+      - kind: example
+        title: "Supply a predictable clock"
+        code:
+          language: javascript
+          source: |-
+            class OrderService {
+              #clock
+              constructor(clock) {
+                if (typeof clock !== "function") {
+                  throw new TypeError("clock is required")
+                }
+                this.#clock = clock
+              }
+              create() {
+                return { createdAt: this.#clock() }
+              }
+            }
+            const service = new OrderService(() => 123)
+            console.log(service.create().createdAt)
+        output: "123"
+        walkthrough: |-
+          The service receives a clock function. A test supplies a fixed value, while production can supply Date.now. The service does not need to change.
+      - kind: prose
+        text: |-
+          Inject dependencies when a class needs to work with different implementations or when an external operation must be controlled in a test. Ordinary internal objects and simple calculations do not need to be injected merely to follow a design pattern.
+reinforcement:
+  - cls-design-injection-002
+related:
+  knowledge: [arch-dependencies, arch-inheritance-depth]
