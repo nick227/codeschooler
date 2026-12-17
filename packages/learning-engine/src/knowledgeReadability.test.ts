@@ -45,7 +45,7 @@ test('the existing catalog stays structurally valid; expanded lessons are accept
 })
 
 test('long lessons and examples remain advisory, even above the guidance', () => {
-  const value = lesson(Array(40).fill('A variable has a name. Read the name to access the value.').join('\n\n'))
+  const value = lesson(Array(50).fill('A variable has a name. Read the name to access the value.').join('\n\n'))
   value.sections[0]!.blocks.push({
     kind: 'example', title: 'Long example', code: { language: 'javascript', source: Array(41).fill('console.log(1)').join('\n') },
     walkthrough: 'Every line prints one.',
