@@ -16,9 +16,33 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Several recent additions replace code people used to write by hand. `items.at(-1)` reads the last element, clearer than `items[items.length - 1]`. `findLast` and `findLastIndex` search from the end, such as the most recent failed payment. `Array.from({ length: 5 }, (_, i) => i + 1)` builds `[1, 2, 3, 4, 5]`, handy for page numbers, and `Array.from(set)` turns a Set or other iterable into an array.
-
-          `Object.groupBy(orders, (o) => o.status)` groups an array into an object of arrays keyed by whatever the callback returns, replacing a common `reduce`. `Map.groupBy` does the same with a Map when the keys are not strings. Check your target environments support these, Node 21 or newer and current browsers for the grouping functions, or use a polyfill.
+          JavaScript's built-in collections include helpers for common operations. These methods can express the intent of an operation without a manual loop. Check that the runtimes you support implement the method, or use a compatible alternative.
+      - kind: example
+        title: "Read from the end and generate page numbers"
+        code:
+          language: javascript
+          source: |-
+            const items = ['first', 'middle', 'last']
+            console.log(items.at(-1))
+            const pages = Array.from({ length: 5 }, (_, index) => index + 1)
+            console.log(pages.join(', '))
+        output: |-
+          last
+          1, 2, 3, 4, 5
+        walkthrough: |-
+          at accepts a negative index relative to the end. Array.from constructs an array from an iterable or array-like value. Its optional mapping callback calculates the values for the five positions.
+      - kind: prose
+        text: |-
+          findLast and findLastIndex search an array starting at its end. They are useful for finding the most recent matching record when the array is ordered chronologically. The first returns a matching element or undefined. The second returns an index or -1.
+      - kind: prose
+        text: |-
+          Object.groupBy groups elements using a callback that returns a key. For example, `Object.groupBy(orders, order => order.status)` returns a null-prototype object whose properties hold arrays of matching orders. The original order objects are not cloned. Map.groupBy instead returns a Map and supports keys of arbitrary types.
+      - kind: prose
+        text: |-
+          These grouping helpers are newer than many array methods. Check runtime compatibility before using them. A reduce operation with a suitable accumulator or an explicit loop can provide equivalent grouping when the built-in helper is unavailable.
+      - kind: prose
+        text: |-
+          Array.from can also turn an iterable into an ordinary array, such as `Array.from(new Set(tags))`. Choose a helper based on the returned data type and the behavior required, not simply because it makes the code shorter.
 
 reinforcement:
   - mod-help-at-007

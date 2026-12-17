@@ -16,9 +16,61 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Most text work needs no regular expression. `trim()` removes surrounding whitespace from input, `includes`, `startsWith` and `endsWith` answer yes-or-no questions, `split(",")` and `join(", ")` convert between strings and arrays, `padStart(2, "0")` gives "07", and `replaceAll("-", " ")` replaces every match (plain `replace` with a string replaces only the first). Strings are immutable: every method returns a new string, so `name.trim()` on its own line changes nothing.
-
-          Regular expressions describe patterns: `/^\d{5}$/.test(zip)` checks for exactly five digits. Anchor validation patterns with `^` and `$`, or they match anywhere inside the text. Keep them simple: a regex that tries to validate every possible email address is unreadable and still wrong; check for an "@" and confirm by sending an email.
+          Strings represent text. JavaScript provides methods for common text operations: trim removes leading and trailing whitespace, includes checks for a substring, startsWith and endsWith check the beginning and end, and split turns a string into an array. Array join can combine strings again.
+      - kind: example
+        title: "Normalize and split input"
+        code:
+          language: javascript
+          source: |-
+            const raw = '  pen,book  '
+            const cleaned = raw.trim()
+            const items = cleaned.split(',')
+            console.log(items.join(' / '))
+            console.log(raw.length, cleaned.length)
+        output: |-
+          pen / book
+          12 8
+        walkthrough: |-
+          trim returns a new string without the surrounding spaces. split separates the cleaned text into two values. The original raw string still contains its original whitespace.
+      - kind: prose
+        text: |-
+          Strings are immutable. A string method does not change the original string. Keep the returned value when you want the transformed text. With a string search argument, replace replaces only the first occurrence, while replaceAll replaces all occurrences.
+      - kind: example
+        title: "Replace text and pad a value"
+        code:
+          language: javascript
+          source: |-
+            const label = 'a-b-c'
+            console.log(label.replace('-', ' '))
+            console.log(label.replaceAll('-', ' '))
+            console.log('7'.padStart(2, '0'))
+        output: |-
+          a b-c
+          a b c
+          07
+        walkthrough: |-
+          replace changes the first matching hyphen. replaceAll changes both. padStart adds a leading zero to produce a string of length two.
+      - kind: prose
+        text: |-
+          A regular expression describes a text pattern. The test method returns a Boolean indicating whether the pattern matches. The caret and dollar sign are anchors used to constrain where a match begins and ends.
+      - kind: example
+        title: "Check for a five-digit code"
+        code:
+          language: javascript
+          source: |-
+            const pattern = /^\d{5}$/
+            console.log(pattern.test('12345'))
+            console.log(pattern.test('A12345'))
+            console.log(pattern.test('1234'))
+        output: |-
+          true
+          false
+          false
+        walkthrough: |-
+          The pattern requires five digits, starting at the beginning and ending at the end of the input. Without the anchors, a longer string containing five consecutive digits could pass.
+      - kind: prose
+        text: |-
+          Use ordinary string methods when they express the task clearly. Use a regular expression when you need to describe a pattern, and test valid and invalid inputs. Complex requirements, such as email address verification, may also require application-level checks beyond a text pattern.
 
 reinforcement:
   - js-str-replace-013

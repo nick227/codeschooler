@@ -16,9 +16,54 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          The same `...` syntax does two opposite jobs. As rest, it gathers: `function log(level, ...messages)` collects every extra argument into an array, and `const { password, ...publicUser } = user` copies every property except `password` into a new object, a clean way to drop fields before sending data to the client. As spread, it expands: `Math.max(...prices)` passes an array as separate arguments.
-
-          In object spread, later properties win. `{ ...defaults, ...options }` starts from the defaults and lets the caller's options override them; reversing the order lets the defaults overwrite what the caller asked for. The same rule makes `{ ...product, price: 0 }` a copy with one field changed. (How far a spread copy goes, one level only, is covered in References and copies.)
+          The three-dot syntax has two related uses. Rest collects remaining values into a container. Spread expands values from a container into another expression. The surrounding syntax determines which operation takes place.
+      - kind: example
+        title: "Collect and expand arguments"
+        code:
+          language: javascript
+          source: |-
+            function total(...amounts) {
+              return amounts.reduce((sum, amount) => sum + amount, 0)
+            }
+            const prices = [4, 6, 8]
+            console.log(total(...prices))
+        output: |-
+          18
+        walkthrough: |-
+          The spread in the call supplies three separate arguments. The rest parameter collects those arguments into the amounts array. Rest parameters must appear last in the parameter list.
+      - kind: example
+        title: "Collect remaining object properties"
+        code:
+          language: javascript
+          source: |-
+            const user = { name: 'Ada', role: 'editor', internalId: 17 }
+            const { internalId, ...publicUser } = user
+            console.log(publicUser.name, publicUser.role)
+            console.log(publicUser.internalId)
+        output: |-
+          Ada editor
+          undefined
+        walkthrough: |-
+          Destructuring extracts internalId, and object rest copies the remaining own enumerable properties. This is a shallow copy. For an external API response, prefer explicitly selecting permitted fields so newly added sensitive properties are not exposed accidentally.
+      - kind: prose
+        text: |-
+          Object spread copies properties in the order written. If a property appears more than once, the later assignment wins. This allows caller-provided options to override defaults.
+      - kind: example
+        title: "Merge configuration with defaults"
+        code:
+          language: javascript
+          source: |-
+            const defaults = { limit: 10, format: 'json' }
+            const options = { limit: 25 }
+            const config = { ...defaults, ...options }
+            console.log(config.limit, config.format)
+        output: |-
+          25 json
+        walkthrough: |-
+          The default limit is copied first. The options object replaces it with 25. The default format stays because options does not supply it. Reversing the spreads would overwrite the requested limit.
+      - kind: prose
+        text: |-
+          Spread and rest copy values, not the nested objects they reference. Copy nested levels separately when they must be independent.
 
 reinforcement:
   - js-spread-order-001

@@ -16,9 +16,44 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Arrays have `map` and `filter`; objects do not. To transform an object, convert it to an array, transform, and convert back. `Object.keys(obj)` gives the property names, `Object.values(obj)` the values, and `Object.entries(obj)` gives `[key, value]` pairs. `Object.fromEntries(pairs)` builds an object from pairs again, so `Object.fromEntries(Object.entries(prices).map(([k, v]) => [k, v * 1.2]))` adds tax to every price in a lookup object.
-
-          These methods list properties in the order they were added. They are also the simplest way to count properties, `Object.keys(cart).length`, since objects have no `length`. When you need frequent additions and removals, or non-string keys, a `Map` is a better fit.
+          Plain objects store named properties, while array methods operate on indexed collections. To transform an object's own enumerable string-keyed properties, convert them into an array first. Object.keys returns the keys, Object.values returns the values, and Object.entries returns pairs containing a key and its value.
+      - kind: example
+        title: "Inspect the properties of a price lookup"
+        code:
+          language: javascript
+          source: |-
+            const prices = { pen: 4, book: 10 }
+            console.log(Object.keys(prices).join(', '))
+            console.log(Object.values(prices).join(', '))
+            console.log(JSON.stringify(Object.entries(prices)))
+        output: |-
+          pen, book
+          4, 10
+          [["pen",4],["book",10]]
+        walkthrough: |-
+          Each entry is a two-element array. The first element is the property name, and the second is the associated value. Object.keys(prices).length counts the own enumerable string keys.
+      - kind: prose
+        text: |-
+          Object.fromEntries performs the reverse operation. It accepts an iterable of key-value pairs and creates an object from them. You can map or filter the entries before constructing the result.
+      - kind: example
+        title: "Transform every value in an object"
+        code:
+          language: javascript
+          source: |-
+            const prices = { pen: 4, book: 10 }
+            const entries = Object.entries(prices)
+            const doubled = entries.map(([key, value]) => [key, value * 2])
+            const result = Object.fromEntries(doubled)
+            console.log(result.pen, result.book)
+            console.log(prices.pen)
+        output: |-
+          8 20
+          4
+        walkthrough: |-
+          Destructuring separates each key and value. The callback preserves the key and returns a new value. fromEntries builds a new object, leaving the original prices unchanged.
+      - kind: prose
+        text: |-
+          These enumeration methods omit inherited properties, symbols and non-enumerable properties. Integer-index keys appear in numeric order before other string keys, which normally follow insertion order. Do not depend on arbitrary object key order for application sorting. A Map may be clearer when the collection needs arbitrary key types or frequent insertion and deletion.
 
 reinforcement:
   - js-entries-filter-007

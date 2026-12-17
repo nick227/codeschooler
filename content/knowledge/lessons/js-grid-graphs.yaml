@@ -16,16 +16,54 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A graph is a set of nodes joined by edges. A grid is a graph in disguise: each cell is a node, and it is connected to its neighbours up, down, left and right. Many grid problems, such as counting islands, finding regions of the same colour or spreading through a maze, become graph traversals once you see them this way.
-
-          To count islands, scan every cell. When you find land that has not been visited, count one island and immediately flood it: visit that cell and all land connected to it, marking each as visited, with depth-first or breadth-first search. The rest of that island is then skipped by the scan, so each island is counted exactly once, and each cell is touched a constant number of times, O(rows × cols) in total.
+          A graph represents nodes and connections between them. In a grid problem, each cell can represent a node. The permitted moves define its connections. When movement is restricted to up, down, left and right, diagonally touching cells are not connected.
       - kind: table
-        columns: ["Row", "c = 0", "c = 1", "c = 2", "c = 3"]
+        columns: ["Row","0","1","2","3"]
         rows:
-          - ["r = 0", "A", "A", "·", "B"]
-          - ["r = 1", "A", "·", "·", "B"]
-          - ["r = 2", "·", "·", "C", "·"]
-        caption: "Three islands. Finding A at (0, 0) floods all three A cells, so the scan never counts them again."
+          - ["0","A","A","·","B"]
+          - ["1","A","·","·","B"]
+          - ["2","·","·","C","·"]
+        caption: "Three connected regions of land, labelled A, B and C for explanation."
+      - kind: prose
+        text: |-
+          To count connected regions, scan the grid. When you find an unvisited land cell, increase the region count. Then visit every land cell reachable from that starting cell and mark each one as visited. This traversal is often called flood fill. Once a region has been visited, subsequent scans must not count its cells again.
+      - kind: example
+        title: "Count connected regions with a stack"
+        code:
+          language: javascript
+          source: |-
+            function countRegions(grid) {
+              let count = 0
+              const rows = grid.length
+              const cols = grid[0]?.length ?? 0
+              for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                  if (grid[r][c] !== 1) continue
+                  count++
+                  const stack = [[r, c]]
+                  grid[r][c] = 0
+                  while (stack.length) {
+                    const [y, x] = stack.pop()
+                    for (const [dy, dx] of [[1,0], [-1,0], [0,1], [0,-1]]) {
+                      const ny = y + dy, nx = x + dx
+                      if (grid[ny]?.[nx] === 1) {
+                        grid[ny][nx] = 0
+                        stack.push([ny, nx])
+                      }
+                    }
+                  }
+                }
+              }
+              return count
+            }
+            console.log(countRegions([[1,1,0,1],[1,0,0,1],[0,0,1,0]]))
+        output: |-
+          3
+        walkthrough: |-
+          The outer scan discovers one land cell per region. The stack visits its connected neighbors. Marking a cell before adding it to the stack prevents duplicate visits. Water and out-of-range positions are ignored.
+      - kind: prose
+        text: |-
+          This implementation assumes a rectangular grid of zeros and ones and changes visited land to zero. If the input must be preserved, use a separate visited structure instead. Each cell is scanned and visited at most a constant number of times, so the time is O(rows × columns). The stack may require additional space proportional to the grid size.
 
 reinforcement:
   - graph-islands-003

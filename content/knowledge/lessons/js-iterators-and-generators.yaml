@@ -16,9 +16,52 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          `for...of`, spread and destructuring work with any iterable: arrays, strings, Maps, Sets and the results of `Object.entries`. An iterable produces its values one at a time when asked. That is why `[...new Set(tags)]` turns a Set into an array, and why `for (const [key, value] of map)` works.
-
-          A generator function, written `function*`, produces values on demand with `yield`. Each `yield` pauses the function until the next value is requested, so a generator can represent a long or even endless sequence without building it in memory. An async generator can yield pages from an API one at a time: `for await (const page of fetchPages())`. Most application code only needs to consume iterables; write a generator when values should be produced lazily.
+          An iterable is a value that can supply an iterator through its Symbol.iterator method. An iterator produces values one at a time through next calls. Each next call returns an object containing a value and a done flag. Arrays, strings, Maps and Sets are built-in iterables.
+      - kind: example
+        title: "Consume an iterable"
+        code:
+          language: javascript
+          source: |-
+            const tags = new Set(['html', 'css', 'html'])
+            for (const tag of tags) console.log(tag)
+            console.log([...tags].length)
+        output: |-
+          html
+          css
+          2
+        walkthrough: |-
+          The Set supplies an iterator over its unique values. for...of reads each value until the iterator finishes. Spread consumes another iterator to construct an array.
+      - kind: prose
+        text: |-
+          A generator function is declared with function followed by an asterisk. Calling it creates a generator object without immediately running its body to completion. Each yield produces a value and suspends execution until the next value is requested.
+      - kind: example
+        title: "Produce values as requested"
+        code:
+          language: javascript
+          source: |-
+            function* range(start, end) {
+              for (let number = start; number <= end; number++) {
+                yield number
+              }
+            }
+            const numbers = range(1, 3)
+            console.log(numbers.next().value)
+            console.log(numbers.next().value)
+            console.log(numbers.next().value)
+            console.log(numbers.next().done)
+        output: |-
+          1
+          2
+          3
+          true
+        walkthrough: |-
+          Each next call resumes the generator until it yields another number or finishes. The loop's local state is preserved between calls.
+      - kind: prose
+        text: |-
+          A generator can avoid building a complete collection when consumers need only some of its values. It is useful for long sequences and incremental processing. Spreading a generator or passing it to Array.from consumes it completely, so do not do this with an unbounded generator.
+      - kind: prose
+        text: |-
+          An async generator can yield results as asynchronous operations complete. A for await...of loop consumes those results. Use ordinary iterables for synchronous collections, and introduce asynchronous iteration when the next value requires asynchronous work.
 
 reinforcement:
   - mod-gen-yield-010

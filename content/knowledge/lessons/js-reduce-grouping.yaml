@@ -16,27 +16,40 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          With `{}` as the starting value, the accumulator becomes an object you fill in as you go. To count orders by status, add one to that status's key: `acc[status] = (acc[status] ?? 0) + 1`, where `?? 0` supplies the count the first time a status appears. To group employees by department, keep an array per key: `(groups[dept] ??= []).push(name)` creates the array on first use and reuses it afterwards.
-
-          These callbacks have braces, so they must end with `return acc`. Whatever the callback returns becomes the next accumulator; forget the return and the second step receives `undefined` and throws. Changing the object in place is fine here, because the accumulator was created for this one call. Newer runtimes also offer `Object.groupBy(staff, (p) => p.dept)` for the grouping case.
+          A reducer can accumulate counts in an object. Start with an empty accumulator and update the property corresponding to each element. A null-prototype object is useful for arbitrary string keys because it has no inherited properties.
       - kind: example
-        title: "Orders grouped by customer"
+        title: "Core behavior"
         code:
           language: javascript
           source: |-
-            const orders = [
-              { id: 101, customer: "Ada", total: 40 },
-              { id: 102, customer: "Lin", total: 15 },
-              { id: 103, customer: "Ada", total: 25 },
-            ]
-            const byCustomer = orders.reduce((groups, order) => {
-              (groups[order.customer] ??= []).push(order.id)
-              return groups
-            }, {})
-            console.log(byCustomer)
-        output: "{ Ada: [ 101, 103 ], Lin: [ 102 ] }"
-        walkthrough: >-
-          Ada's array is created by her first order and reused by her second.
+            const statuses = ['paid', 'open', 'paid']
+            const counts = statuses.reduce((acc, status) => {
+              acc[status] = (acc[status] ?? 0) + 1
+              return acc
+            }, Object.create(null))
+            console.log(counts.paid, counts.open)
+        output: |-
+          2 1
+        walkthrough: |-
+          The first paid entry initializes its count to one. The second paid entry finds the existing count and increments it. The returned accumulator becomes the next callback's first argument.
+      - kind: prose
+        text: |-
+          Grouping follows the same pattern, but each key stores an array instead of a number. Nullish assignment creates an array only if the existing value is null or undefined.
+      - kind: example
+        title: "Apply the concept"
+        code:
+          language: javascript
+          source: |-
+            const orders = [{ customer: 'Ada', id: 1 }, { customer: 'Lin', id: 2 }, { customer: 'Ada', id: 3 }]
+            const groups = orders.reduce((acc, order) => {
+              (acc[order.customer] ??= []).push(order.id)
+              return acc
+            }, Object.create(null))
+            console.log(groups.Ada.join(', '))
+        output: |-
+          1, 3
+        walkthrough: |-
+          The accumulator is created for this operation, so updating it is intentional. Forgetting return acc makes the next accumulator undefined. Object.groupBy is an alternative in compatible runtimes.
 
 reinforcement:
   - arr-reduce-count-013

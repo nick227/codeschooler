@@ -16,25 +16,49 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Transposing reflects a grid across its main diagonal: the value at `matrix[r][c]` moves to `result[c][r]`, so rows become columns. The shape swaps too, and a grid with m rows and n columns becomes one with n rows and m columns. A non-square grid therefore cannot be transposed inside its own arrays; build a new one with `Array.from({ length: n }, () => Array(m))`. A square grid can be transposed in place by swapping `matrix[r][c]` with `matrix[c][r]` for every cell above the diagonal.
-
-          Rotating a square grid 90° clockwise takes two such steps: transpose it, then reverse each row. Either step alone produces a mirror image rather than a rotation. For a counter-clockwise turn, reverse each row first and then transpose.
+          Transposing a rectangular grid turns each original column into a new row. A value at row r and column c moves to row c and column r. A grid with two rows and three columns therefore becomes a grid with three rows and two columns.
       - kind: example
-        title: "Transpose a 2 × 3 grid"
+        title: "Transpose a rectangular grid"
         code:
           language: javascript
           source: |-
             function transpose(matrix) {
+              if (matrix.length === 0) return []
               const rows = matrix.length
-              const cols = matrix[0].length
-              return Array.from({ length: cols }, (_, c) =>
-                Array.from({ length: rows }, (_, r) => matrix[r][c]))
+              const columns = matrix[0].length
+              return Array.from({ length: columns }, (_, column) =>
+                Array.from({ length: rows }, (_, row) => matrix[row][column]))
             }
-            console.log(transpose([[1, 2, 3], [4, 5, 6]]))
-        output: "[ [ 1, 4 ], [ 2, 5 ], [ 3, 6 ] ]"
-        walkthrough: >-
-          Each new row `c` collects column `c` of the input, so 2 rows of 3 become 3 rows of 2. The
-          input is left untouched.
+            console.log(JSON.stringify(transpose([[1, 2, 3], [4, 5, 6]])))
+        output: |-
+          [[1,4],[2,5],[3,6]]
+        walkthrough: |-
+          The first new row collects values from original column 0. The second collects column 1, and the third collects column 2. This assumes the input rows have equal length.
+      - kind: prose
+        text: |-
+          A square grid can be transposed without creating another grid. Swap each pair of cells across the main diagonal once. Visit only cells above the diagonal; visiting the other half would swap the same pairs back. A rectangular grid changes shape, so constructing new row arrays is usually simpler.
+      - kind: example
+        title: "Rotate a square grid clockwise"
+        code:
+          language: javascript
+          source: |-
+            const matrix = [[1, 2], [3, 4]]
+            for (let row = 0; row < matrix.length; row++) {
+              for (let column = row + 1; column < matrix.length; column++) {
+                const value = matrix[row][column]
+                matrix[row][column] = matrix[column][row]
+                matrix[column][row] = value
+              }
+            }
+            for (const row of matrix) row.reverse()
+            console.log(JSON.stringify(matrix))
+        output: |-
+          [[3,1],[4,2]]
+        walkthrough: |-
+          Transposition first produces [[1,3],[2,4]]. Reversing each row then produces the clockwise rotation. To rotate counterclockwise, reverse each row first and then transpose.
+      - kind: prose
+        text: |-
+          Transposing or rotating a square grid visits O(n²) cells. The in-place square rotation uses constant additional working storage apart from the existing grid. The rectangular transpose shown above allocates a new grid.
 
 reinforcement:
   - mat-intro-001

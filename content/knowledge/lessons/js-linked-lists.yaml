@@ -16,17 +16,77 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A linked list is a chain of nodes, each holding a value and a `next` reference to the node after it. The last node's `next` is `null`. Unlike an array there are no indexes; to reach the fifth node you follow `next` four times. Removing a node means pointing its predecessor past it, which is awkward for the head, because the head has no predecessor. A dummy node placed before the head fixes that, and the real head is `dummy.next` afterwards.
-
-          Two pointers moving at different speeds solve several list problems. To detect a cycle, advance a slow pointer one step and a fast pointer two steps at a time. If the list ends, the fast pointer reaches `null`. If there is a loop, the fast pointer gains one step per move and eventually lands on the slow one. A `Set` of visited nodes also works, but it costs O(n) memory instead of O(1).
-      - kind: table
-        columns: ["Move", "slow", "fast"]
-        rows:
-          - ["Start", "1", "1"]
-          - ["1", "2", "3"]
-          - ["2", "3", "2"]
-          - ["3", "4", "4"]
-        caption: "The list 1 → 2 → 3 → 4, where 4 links back to 2. On move 3 both pointers reach node 4: there is a cycle."
+          A singly linked list consists of nodes. Each node stores a value and a reference named next to the following node. The last node has next set to null. The head references the first node. Unlike an array, a linked list has no direct indexed access; reaching a later node requires following references.
+      - kind: example
+        title: "Traverse a linked list"
+        code:
+          language: javascript
+          source: |-
+            const head = { value: 1, next: { value: 2, next: null } }
+            let current = head
+            while (current !== null) {
+              console.log(current.value)
+              current = current.next
+            }
+        output: |-
+          1
+          2
+        walkthrough: |-
+          The variable current starts at the head. Each iteration reads a value and moves to the next node. Reaching null ends the traversal.
+      - kind: prose
+        text: |-
+          Removing a node changes its predecessor's next reference. Removing the head is a special case because it has no predecessor. A temporary dummy node gives the head a predecessor too. After updating links, dummy.next is the resulting head.
+      - kind: example
+        title: "Remove the first matching node"
+        code:
+          language: javascript
+          source: |-
+            function remove(head, value) {
+              const dummy = { next: head }
+              let previous = dummy
+              while (previous.next) {
+                if (previous.next.value === value) {
+                  previous.next = previous.next.next
+                  break
+                }
+                previous = previous.next
+              }
+              return dummy.next
+            }
+            const head = { value: 1, next: { value: 2, next: null } }
+            console.log(remove(head, 1).value)
+        output: |-
+          2
+        walkthrough: |-
+          The dummy node initially points to node 1. Its next reference is changed to node 2. Returning dummy.next handles head removal using the same operation as any other removal.
+      - kind: prose
+        text: |-
+          Two pointers can detect a cycle without storing every visited node. Advance a slow pointer one step and a fast pointer two steps. If fast or fast.next reaches null, the list has no cycle. If the pointers meet after advancing, there is a cycle.
+      - kind: example
+        title: "Detect a cycle"
+        code:
+          language: javascript
+          source: |-
+            function hasCycle(head) {
+              let slow = head, fast = head
+              while (fast && fast.next) {
+                slow = slow.next
+                fast = fast.next.next
+                if (slow === fast) return true
+              }
+              return false
+            }
+            const a = { value: 1, next: null }
+            const b = { value: 2, next: a }
+            a.next = b
+            console.log(hasCycle(a))
+        output: |-
+          true
+        walkthrough: |-
+          The two nodes refer to each other. The pointers eventually reference the same node. Comparing references, not stored values, is essential because distinct nodes can have equal values.
+      - kind: prose
+        text: |-
+          Cycle detection with two pointers takes O(n) time and O(1) auxiliary space for n reachable nodes. A Set of visited node references also works but uses O(n) additional space.
 
 reinforcement:
   - mwd-nth-005
