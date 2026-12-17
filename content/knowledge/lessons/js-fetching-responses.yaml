@@ -1,5 +1,5 @@
 id: js-fetching-responses
-revision: 1
+revision: 2
 status: published
 title: "Fetching API responses"
 summary: "What fetch resolves and rejects for, and turning HTTP errors into errors your code handles."
@@ -16,27 +16,29 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          `fetch` resolves as soon as the server sends a response, whatever its status. A 404 or a 500 is a completed request: the promise resolves, `response.ok` is `false`, and `response.status` says what went wrong. `fetch` rejects only when no response arrives at all: the device is offline, the domain does not resolve, CORS blocks the request, or it is aborted. These are two different failures. An HTTP error means the server answered no; a network error means nothing answered.
+          `fetch` returns a promise that normally fulfills when response headers are available, before the entire response body has necessarily arrived. HTTP error statuses such as 404 and 500 do not by themselves reject that promise. Check `response.ok`, which is true for statuses from 200 through 299, and use `response.status` to identify an HTTP failure.
 
-          So every request needs two checks: catch the rejection for network failures, and test `response.ok` for HTTP failures. Reading the body can fail too: `response.json()` rejects with a `SyntaxError` when the body is not JSON, such as an HTML error page from a proxy. A small helper that throws for any non-OK status, ideally keeping the status on the error, lets callers handle every failure in one `catch`.
+          The fetch promise can reject for reasons such as a network failure, invalid request parameters, a browser security restriction or cancellation. A rejection does not establish whether the server received or processed the request.
+
+          Reading the body is a separate asynchronous operation. `response.json()` can reject if the body is invalid JSON, if reading is interrupted or if the body was already consumed. An empty successful response, such as a 204, also has no JSON to parse. A helper for an endpoint that promises JSON can check the HTTP status, preserve it in an error, and return the body-reading promise. The caller can handle failures from both stages.
       - kind: table
         columns: ["What happened", "fetch", "Your code sees"]
         rows:
-          - ["200 with JSON", "Resolves", "ok is true; json() gives data"]
-          - ["404 or 500", "Resolves", "ok is false; check status"]
+          - ["200 with valid JSON", "Fulfills", "ok is true; json() fulfills if reading succeeds"]
+          - ["404 or 500", "Fulfills", "ok is false; check status"]
           - ["Offline or DNS failure", "Rejects", "TypeError"]
-          - ["Body is not JSON", "Resolves", "json() rejects: SyntaxError"]
+          - ["Body is not JSON", "Fulfills", "json() rejects: SyntaxError"]
+          - ["204 No Content", "Fulfills", "ok is true; do not parse an empty body as JSON"]
       - kind: example
         title: "A fetch helper that throws for HTTP errors"
         code:
           language: javascript
           source: |-
             // Stands in for the network: the service is down
-            const fetch = async () =>
-              new Response("Service unavailable", { status: 503 })
+            const request = async () => ({ ok: false, status: 503 })
 
-            async function getJson(url) {
-              const response = await fetch(url)
+            async function getJson(url, fetcher = fetch) {
+              const response = await fetcher(url)
               if (!response.ok) {
                 const error = new Error(`HTTP ${response.status}`)
                 error.status = response.status
@@ -44,7 +46,7 @@ sections:
               }
               return response.json()
             }
-            getJson("/api/dashboard")
+            getJson("/api/dashboard", request)
               .catch((error) => console.log(error.message, error.status))
         output: "HTTP 503 503"
         walkthrough: >-
@@ -58,4 +60,5 @@ reinforcement:
   - req-fetch-json-004
 
 related:
+  learn: [js-parse-api-json-050]
   interview: [async, http-apis]

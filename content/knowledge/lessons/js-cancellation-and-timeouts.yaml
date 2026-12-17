@@ -1,8 +1,8 @@
 id: js-cancellation-and-timeouts
-revision: 1
+revision: 2
 status: published
 title: "Cancellation and timeouts"
-summary: "Stopping requests with AbortController, giving them time limits, and telling the two apart."
+summary: "Requesting cancellation, setting time limits and handling their different outcomes."
 objectives:
   - "Cancel and time-limit requests with abort signals, and handle AbortError and TimeoutError differently."
 difficulty: intermediate
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A request is stopped with an abort signal. Create an `AbortController`, pass `controller.signal` to `fetch(url, { signal })`, and call `controller.abort()` when the result is no longer wanted: the user closed the panel or typed a new query. The browser stops the request and the `fetch` promise rejects with an `AbortError`. For a time limit, pass `AbortSignal.timeout(5000)`; when it fires, `fetch` rejects with a `TimeoutError`. `AbortSignal.any([a, b])` combines signals, so one request can have both a cancel button and a time limit.
+          An AbortController lets your code request cancellation of an operation that supports an abort signal. Create a controller, pass its signal to `fetch(url, { signal: controller.signal })`, and call `controller.abort()` when the result is no longer needed. The default abort reason is an AbortError. Cancellation can also interrupt reading the response body after fetch has fulfilled.
 
-          The two errors mean different things. A cancellation is something your own code asked for, so handle it silently. A timeout is a real failure: the user is still waiting, so tell them and offer to try again. And remember that `Promise.race` against a timer only stops waiting; the request keeps running in the background. Only a signal stops the request itself.
+          For a deadline, supported runtimes provide `AbortSignal.timeout(5000)`. Its signal aborts with a TimeoutError when its active-time limit expires. `AbortSignal.any([a, b])` combines signals and uses the reason from the first signal to abort. Check runtime support before using these helpers. A signal cannot be reset after it aborts; create a new controller for each independent operation.
+
+          Treat intentional cancellation differently from unexpected failures. When a user closes a panel, there is usually no need to display an error. When a request times out while the user is waiting, show a useful message and consider a safe retry. Custom abort reasons are possible, so do not assume every cancellation has the same error name.
+
+          `Promise.race` alone stops waiting for an operation but does not cancel it. Even aborting fetch does not undo server-side work that already occurred. Cancellation is cooperative, and a separate request-identity check may be needed to prevent an old response from updating the interface.
       - kind: comparison
         items:
           - title: "Cancellation"
@@ -44,10 +48,10 @@ sections:
               console.log(signal.reason.name)
             })
             // The user closes the panel before the time limit
-            setTimeout(() => userCancel.abort(), 5)
+            userCancel.abort()
         output: "AbortError"
         walkthrough: >-
-          The user cancelled first, so the reason is an AbortError. Had the 30 ms limit passed first, it
+          The explicit abort occurs immediately, so the combined signal receives an AbortError. Had the time limit expired first, it
           would have been a TimeoutError.
 
 reinforcement:

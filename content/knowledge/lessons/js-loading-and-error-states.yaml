@@ -1,8 +1,8 @@
 id: js-loading-and-error-states
-revision: 1
+revision: 2
 status: published
 title: "Loading and error states"
-summary: "Tracking a request from start to finish so the interface never gets stuck or sends twice."
+summary: "Tracking request status, clearing loading indicators and preventing accidental duplicate submissions."
 objectives:
   - "Model request status, always clear loading, and prevent duplicate submissions."
 difficulty: intermediate
@@ -16,9 +16,11 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Every request moves through the same states: idle, loading, then success or error. Track it as one `status` value rather than separate `isLoading` and `hasError` flags, which allow impossible combinations such as loading and failed at once. Then each state has one obvious screen: a spinner, the data, or a message with a Try again button. When refreshing data that is already on screen, keep showing it during the reload instead of blanking the page.
+          For a simple request, a status value such as idle, loading, success or error makes the interface easier to reason about. Only one of these states is active at a time. More complex interfaces may track data availability separately from request status. For example, a dashboard can keep previously loaded data visible while a refresh is in progress or after a refresh fails.
 
-          The most common bug is a spinner that never stops. If `setLoading(false)` sits after an `await`, a rejection skips it; put it in a `finally` block so it runs on both paths. The second is the double submission: on a slow connection people click Place order again. While the status is loading, ignore further submissions and disable the button. The server should still reject duplicates, because the interface cannot catch every case.
+          When using a separate loading flag, reset it in a finally block so both fulfillment and rejection clear it. If requests overlap, only the current request should update its loading state; an older request must not clear the indicator for a newer one.
+
+          Prevent accidental duplicate submissions by setting the loading state before the first await, ignoring further submissions while it is active, and disabling the submit button. Client-side controls are not a complete duplicate-prevention mechanism. For operations that must happen only once, the server also needs a way to recognize repeated attempts, such as an idempotency key.
       - kind: example
         title: "Ignoring a second submission"
         code:
@@ -36,13 +38,13 @@ sections:
               }
               return status
             }
-            const send = () => new Promise((r) => setTimeout(r, 20))
+            const send = () => Promise.resolve()
             Promise.all([submitOrder(send), submitOrder(send)])
               .then((results) => console.log(results))
         output: "[ 'success', 'ignored' ]"
         walkthrough: >-
-          The second click arrives while the first order is in flight, so it is ignored instead of
-          sending a duplicate.
+          The first call sets loading before it reaches await. The second call sees loading and returns ignored.
+          The first call resumes later and returns success.
 
 reinforcement:
   - req-state-finally-009
