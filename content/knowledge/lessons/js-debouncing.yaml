@@ -1,5 +1,5 @@
 id: js-debouncing
-revision: 1
+revision: 2
 status: published
 title: "Debouncing"
 summary: "Waiting for a pause before acting: autocomplete, validation and autosave."
@@ -16,9 +16,11 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A debounced function waits until calls stop for a set time, then runs once with the latest arguments. Each call cancels the pending timer and starts a new one, so typing "javascript" into a search box sends one request, 300 ms after the last keystroke, instead of ten. It suits work where only the final value matters: autocomplete, checking whether a username is taken, and autosaving a draft.
+          A trailing-edge debounce runs a function only after calls have stopped for a specified delay. Each call cancels the previous pending timer and schedules a new one with the latest arguments. For autocomplete, a 300 ms debounce can avoid sending a request for every keystroke when the user types continuously.
 
-          The timer lives in the debounced function's closure, so create it once and reuse it: `const save = debounce(saveDraft, 500)`. Calling `debounce(...)` inside an event handler creates a fresh timer per event, and nothing is ever cancelled. Remember that a debounce does nothing while activity continues; someone typing non-stop sees no results until they pause. For autosave, also save immediately when the page is about to close, so the last edit is not lost in the pending timer.
+          Create the debounced function once and reuse it. Its closure holds the timer shared by successive calls. Creating a new debounced function inside each event handler invocation creates independent timers that cannot cancel one another.
+
+          Continuous input can postpone a trailing-edge debounce indefinitely. For autosave, consider periodic saving or a maximum wait, and persist drafts before the page closes. A last-minute network request during page unload is not guaranteed to finish. Cancel pending timers when their owner is disposed. Cancelling a timer does not cancel an async operation that has already started.
       - kind: example
         title: "Autosave after the typing stops"
         code:
@@ -26,22 +28,24 @@ sections:
           source: |-
             function debounce(fn, ms) {
               let timer
-              return (...args) => {
+              function run(...args) {
                 clearTimeout(timer)
                 timer = setTimeout(() => fn(...args), ms)
               }
+              run.cancel = () => clearTimeout(timer)
+              return run
             }
             const autosave = debounce((text) => {
               console.log("saved:", text)
             }, 30)
-            // Keystrokes 10 ms apart, then a pause
+            // Three calls in the same task, followed by a pause
             autosave("H")
-            setTimeout(() => autosave("Hi"), 10)
-            setTimeout(() => autosave("Hi!"), 20)
+            autosave("Hi")
+            autosave("Hi!")
         output: "saved: Hi!"
         walkthrough: >-
-          Each keystroke restarts the 30 ms wait. Only the last one is followed by a pause, so one save
-          runs, with the full text.
+          Each call replaces the pending timer. Only the last callback remains scheduled, so one save
+          runs with the full text. Call autosave.cancel() before disposal to discard pending work.
 
 reinforcement:
   - req-debounce-calls-021

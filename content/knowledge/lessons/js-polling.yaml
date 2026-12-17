@@ -1,5 +1,5 @@
 id: js-polling
-revision: 1
+revision: 2
 status: published
 title: "Polling"
 summary: "Checking for updates on a schedule without overlapping requests, wasted work or endless retries."
@@ -16,37 +16,66 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Polling asks the server for news on a schedule: is the report export finished, are there new notifications? Schedule each check with `setTimeout` after the previous response arrives, not with `setInterval`, which fires on time whether or not the last request has finished and lets slow responses overlap and arrive out of order.
+          Polling means requesting updated information repeatedly, such as checking whether a report export has finished. Schedule the next check after the previous request finishes to prevent overlapping requests. An interval timer alone does not wait for an async callback to complete.
 
-          A good poller also knows when to stop and when to slow down. Stop when the job is done, and give callers a way to stop early, clearing the timer and aborting the request in flight, for example when a view closes. Back off on errors, doubling the delay up to a cap so a struggling service is not hammered, and return to the normal rate once it recovers. Pause while the tab is hidden (`visibilitychange`) and check at once when it returns. Polling suits occasional checks where a few seconds of delay is fine; for instant, frequent updates such as chat, a push connection like WebSockets or server-sent events fits better.
+          A poller needs a stopping condition and an explicit cleanup function. Clearing a timer prevents a scheduled check, but does not stop a check already in progress. Mark the poller as stopped before aborting its current request, and check that state again after awaiting a response. Otherwise a late response could schedule another timer.
+
+          Handle failures deliberately. Temporary failures may warrant bounded backoff; permanent failures should stop polling and report an error. Consider a maximum elapsed time or number of attempts. For nonessential updates, pause while the page is hidden and resume when visible, if appropriate. For frequent real-time updates, consider server-sent events or WebSockets instead.
       - kind: example
         title: "Polling until an export is ready"
         code:
           language: javascript
           source: |-
-            const statuses = ["queued", "processing", "done"]
-            const getStatus = async () => statuses.shift()
-
-            function poll(onDone, delay = 10) {
+            function poll(getStatus, onDone, onError, delay = 10) {
               let timer
+              let stopped = false
+              const controller = new AbortController()
+
+              function stop() {
+                stopped = true
+                clearTimeout(timer)
+                controller.abort()
+              }
+
               async function check() {
-                const status = await getStatus()
+                if (stopped) return
+                let status
+                try {
+                  status = await getStatus(controller.signal)
+                } catch (error) {
+                  if (stopped) return
+                  stop()
+                  onError(error)
+                  return
+                }
+                if (stopped) return
                 console.log(status)
-                if (status === "done") return onDone()
+                if (status === "done") {
+                  stop()
+                  onDone()
+                  return
+                }
                 timer = setTimeout(check, delay)
               }
-              check()
-              return () => clearTimeout(timer) // call to stop early
+
+              void check()
+              return stop
             }
-            poll(() => console.log("report ready"))
+
+            const statuses = ["queued", "processing", "done"]
+            const getStatus = async () => statuses.shift()
+            poll(getStatus, () => console.log("report ready"),
+              error => console.log("poll failed", error))
         output: |-
           queued
           processing
           done
           report ready
         walkthrough: >-
-          Each check is scheduled only after the previous answer, so requests never overlap, and the
-          returned function lets a closing view stop the loop.
+          Each check schedules the next only after receiving a response. The stop function
+          clears the timer and aborts the signal. Even if getStatus ignores the signal,
+          the stopped guard prevents a late response from scheduling another check.
+          This minimal example stops on errors; a production poller can add a bounded retry policy.
 
 reinforcement:
   - req-poll-interval-033
