@@ -4,7 +4,7 @@ export function WorkspaceHeader({ title, sectionId }: { title: string; sectionId
   return (
     <header className="workspace-header-bar">
       <h1 className="workspace-activity-title">{title}</h1>
-      <Link className="workspace-back" to={`/learn/javascript-fundamentals/${sectionId}`}>← {sectionId}</Link>
+      <Link className="workspace-back" to={`/learn/javascript-fundamentals/${sectionId}`}>← {sectionId.replaceAll('-',' ')}</Link>
     </header>
   )
 }
