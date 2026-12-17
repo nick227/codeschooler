@@ -1,0 +1,40 @@
+id: js-lifecycle-and-teardown
+revision: 1
+status: published
+title: "Lifecycle and teardown"
+summary: "Manage resources from initialization through disposal."
+objectives:
+  - "Manage resources from initialization through disposal."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: ["javascript.classes","javascript.resource_lifecycle"]
+prerequisites: ["js-classes","js-cancellation-and-timeouts"]
+sections:
+  - id: main
+    title: "Lifecycle and teardown"
+    blocks:
+      - kind: prose
+        text: |-
+          A lifecycle describes the states an object passes through while it is in use. A service may begin idle, start running, and eventually become disposed. Define which operations are valid in each state. Repeated start calls should not register duplicate listeners, and repeated disposal should be safe.
+          
+          An object that registers listeners or starts requests should release those resources when it is disposed. An AbortController can group event listeners registered with its signal. Calling abort removes those listeners and signals any requests that use the same signal. An aborted signal cannot be reused.
+      - kind: example
+        title: "Lifecycle and teardown example"
+        code:
+          language: javascript
+          source: |-
+            const target = new EventTarget()
+            const controller = new AbortController()
+            let calls = 0
+            target.addEventListener("change", () => calls++, {
+              signal: controller.signal
+            })
+            target.dispatchEvent(new Event("change"))
+            controller.abort()
+            target.dispatchEvent(new Event("change"))
+            console.log(calls)
+        output: "1"
+        walkthrough: "The first event reaches the listener. Aborting removes the registered listener, so the second event does not increase the count."
+reinforcement: ["cls-design-lifecycle-003"]
+related:
+  knowledge: ["js-cancellation-and-timeouts"]
