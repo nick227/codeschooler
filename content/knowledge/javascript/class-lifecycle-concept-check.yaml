@@ -1,0 +1,110 @@
+id: class-lifecycle-concept-check
+revision: 1
+category: javascript.modern_es6
+title: "Class Lifecycle Concept Check"
+description: "Check lifecycle guards, resource cleanup and cancellation after guided and independent practice."
+mode: checkpoint
+purpose: concept-check
+evidenceSequenceId: class-lifecycle-v1
+questions:
+  - id: lifecycle-start-001
+    revision: 1
+    type: multiple-choice
+    prompt: "A service is already running when start() is called again. What should happen?"
+    skills: ["javascript.classes","javascript.resource_lifecycle"]
+    options:
+      - {id: "option-1", label: "Register a second set of listeners"}
+      - {id: "option-2", label: "Leave the service running without registering again"}
+      - {id: "option-3", label: "Dispose the service automatically"}
+    answer:
+      correctOptionIds: ["option-2"]
+      explanation: "An idempotent start avoids duplicating resources while the service is running."
+      feedback:
+        option-1: "Repeated registration can create duplicate callbacks and additional cleanup work."
+        option-2: "An idempotent start avoids duplicating resources while the service is running."
+        option-3: "Starting an active service does not imply that it should be disposed."
+
+  - id: lifecycle-abort-002
+    revision: 1
+    type: multiple-choice
+    prompt: "A class registers several listeners with the same AbortSignal. How should it remove those listeners during disposal?"
+    skills: ["javascript.resource_lifecycle","javascript.cancellation"]
+    options:
+      - {id: "option-1", label: "Abort the controller that owns the signal"}
+      - {id: "option-2", label: "Create a fresh controller and abort it"}
+      - {id: "option-3", label: "Set the controller field to null"}
+    answer:
+      correctOptionIds: ["option-1"]
+      explanation: "Aborting the original controller removes listeners registered with its signal."
+      feedback:
+        option-1: "Aborting the original controller removes listeners registered with its signal."
+        option-2: "A fresh controller has a different signal and cannot remove those registrations."
+        option-3: "Dropping a reference does not remove registered listeners."
+
+  - id: lifecycle-stale-003
+    revision: 1
+    type: multiple-choice
+    prompt: "An older request resolves after a newer request has already updated the state. What prevents the older response from replacing the state?"
+    skills: ["javascript.classes","javascript.cancellation"]
+    options:
+      - {id: "option-1", label: "Use the same controller for every request"}
+      - {id: "option-2", label: "Assume abort always stops the dependency"}
+      - {id: "option-3", label: "Verify that the response belongs to the current non-aborted request"}
+    answer:
+      correctOptionIds: ["option-3"]
+      explanation: "Checking request identity and the signal prevents obsolete results from being applied."
+      feedback:
+        option-1: "An aborted signal cannot be reused for a new request."
+        option-2: "Some dependencies may ignore the signal or complete before cancellation takes effect."
+        option-3: "Checking request identity and the signal prevents obsolete results from being applied."
+
+  - id: lifecycle-error-004
+    revision: 1
+    type: multiple-choice
+    prompt: "A request rejects with a network error rather than AbortError. What should the service do?"
+    skills: ["javascript.cancellation"]
+    options:
+      - {id: "option-1", label: "Report or propagate the genuine failure"}
+      - {id: "option-2", label: "Ignore all request errors"}
+      - {id: "option-3", label: "Automatically dispose every subscriber"}
+    answer:
+      correctOptionIds: ["option-1"]
+      explanation: "Expected cancellation is distinct from a real request failure, which callers need to handle."
+      feedback:
+        option-1: "Expected cancellation is distinct from a real request failure, which callers need to handle."
+        option-2: "Ignoring all errors hides genuine failures."
+        option-3: "A request failure does not necessarily end the service lifecycle."
+
+  - id: lifecycle-dispose-005
+    revision: 1
+    type: multiple-choice
+    prompt: "Which cleanup strategy is appropriate for a disposed PriceTicker?"
+    skills: ["javascript.classes","javascript.resource_lifecycle","javascript.cancellation"]
+    options:
+      - {id: "option-1", label: "Keep the current request and all subscribers"}
+      - {id: "option-2", label: "Abort the current request, clear subscriptions and reject further refreshes"}
+      - {id: "option-3", label: "Clear only the most recently added listener"}
+    answer:
+      correctOptionIds: ["option-2"]
+      explanation: "Disposal releases owned resources and prevents the instance from starting new work."
+      feedback:
+        option-1: "Keeping work and subscriptions allows obsolete updates and retains resources."
+        option-2: "Disposal releases owned resources and prevents the instance from starting new work."
+        option-3: "Removing one listener leaves other registrations and active work behind."
+
+  - id: lifecycle-subscription-006
+    revision: 1
+    type: multiple-choice
+    prompt: "The same callback is subscribed twice. Each subscription returns its own unsubscribe function. What should calling the first unsubscribe twice do?"
+    skills: ["javascript.classes","javascript.resource_lifecycle"]
+    options:
+      - {id: "option-1", label: "Remove both registrations"}
+      - {id: "option-2", label: "Throw an error on the second call"}
+      - {id: "option-3", label: "Remove only the first registration and leave the second active"}
+    answer:
+      correctOptionIds: ["option-3"]
+      explanation: "Each unsubscribe owns its registration, not every use of the callback."
+      feedback:
+        option-1: "Independent subscriptions must not remove one another."
+        option-2: "An idempotent unsubscribe is safe to call again."
+        option-3: "Each unsubscribe owns its registration, not every use of the callback."
