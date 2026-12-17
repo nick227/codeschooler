@@ -1,0 +1,574 @@
+id: class-design
+revision: 1
+title: Class Design and Lifecycle
+description: Design classes with independent responsibilities and explicit dependencies.
+lessons:
+  - id: class-composition
+    revision: 1
+    title: Composition over Inheritance
+    summary: Delegate behavior to collaborators rather than extending a hierarchy.
+    challenges:
+      - id: js-cls-101
+        revision: 1
+        language: javascript
+        title: "Flattening the Hierarchy"
+        instruction: "Replace the inheritance hierarchy with one User class that accepts a permission policy function. Its can(action) method must return the policy result. Each instance must retain its own policy. Keep demoPermissions as written."
+        examples:
+          - input: "demoPermissions(\"edit\")"
+            output: "[false,true]"
+        starterCode: |
+          class User {
+            constructor(policy) {
+              // Store the supplied policy.
+            }
+            can(action) {
+              // Delegate to the policy.
+            }
+          }
+          
+          function demoPermissions(action) {
+            const reader = new User(a => a === "read");
+            const editor = new User(a => a === "read" || a === "edit");
+            return [reader.can(action), editor.can(action)];
+          }
+        skills: [javascript.classes, javascript.composition_over_inheritance]
+        references:
+          - title: "Composition"
+            summary: "Composition gives an object another object or function to perform part of its work."
+            relevance: "The permission policy supplies the decision without a subclass."
+          - title: "Instance state"
+            summary: "Each instance can store its own dependencies."
+            relevance: "Creating an editor must not change an existing reader."
+        level: 12
+        difficultyScore: 45
+        tags: [design, objects]
+        guidance: guided
+        checks:
+          - {type: functionExists, name: demoPermissions}
+          - {"type":"functionReturns","name":"demoPermissions","args":["edit"],"value":[false,true]}
+          - {"type":"functionReturns","name":"demoPermissions","args":["read"],"value":[true,true]}
+          - {"type":"functionReturns","name":"demoPermissions","args":["delete"],"value":[false,false]}
+        hints:
+          - level: 1
+            message: "The two users need different rules but the same public method. Store each rule on its own instance rather than on the class."
+          - level: 2
+            message: "Assign the constructor argument to an instance field. In can(action), call that stored function with action and return its result."
+          - level: 3
+            message: |
+              Complete the missing expressions:
+              ```js
+              class User {
+                constructor(policy) { this.policy = ___; }
+                can(action) { return this.policy(___); }
+              }
+              ```
+          - level: 4
+            message: |
+              Assign the constructor argument to an instance field. In can(action), call that stored function with action and return its result.
+              
+              ```js
+              class User {
+                constructor(policy) { this.policy = policy; }
+                can(action) { return this.policy(action); }
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            class User {
+              constructor(policy) { this.policy = policy; }
+              can(action) { return this.policy(action); }
+            }
+            
+            function demoPermissions(action) {
+              const reader = new User(a => a === "read");
+              const editor = new User(a => a === "read" || a === "edit");
+              return [reader.can(action), editor.can(action)];
+            }
+          acceptedSolutions:
+            - name: alternate implementation
+              source: |
+                class User {
+                  #policy;
+                  constructor(policy) { this.#policy = policy; }
+                  can(action) { return this.#policy(action); }
+                }
+                
+                function demoPermissions(action) {
+                  const reader = new User(a => a === "read");
+                  const editor = new User(a => a === "read" || a === "edit");
+                  return [reader.can(action), editor.can(action)];
+                }
+          rejectedSolutions:
+            - name: "shared policy overrides previous instance"
+              source: |
+                class User {
+                  constructor(policy) { User.policy = policy; }
+                  can(action) { return User.policy(action); }
+                }
+                
+                function demoPermissions(action) {
+                  const reader = new User(a => a === "read");
+                  const editor = new User(a => a === "read" || a === "edit");
+                  return [reader.can(action), editor.can(action)];
+                }
+
+      - id: js-cls-102
+        revision: 1
+        language: javascript
+        title: "Fragile Base Class"
+        instruction: "Replace the CountingSet subclass with a class that wraps a Set. add(value) inserts a value; addAll(values) inserts each value; count returns the number of distinct values. Keep demoCount as written."
+        examples:
+          - input: "demoCount([\"a\",\"b\",\"b\"])"
+            output: "[2,false]"
+        starterCode: |
+          class CountingSet extends Set {
+            count = 0;
+            add(value) {
+              this.count++;
+              return super.add(value);
+            }
+            addAll(values) {
+              this.count += values.length;
+              for (const value of values) this.add(value);
+            }
+          }
+          
+          function demoCount(values) {
+            const items = new CountingSet();
+            items.add("a");
+            items.addAll(values);
+            return [items.count, items instanceof Set];
+          }
+        skills: [javascript.classes, javascript.composition_over_inheritance]
+        references:
+          - title: "Delegation"
+            summary: "A wrapper forwards operations to an internal object."
+            relevance: "Use an internal Set rather than overriding inherited methods."
+          - title: "Set size"
+            summary: "A Set stores each distinct value once."
+            relevance: "Read size instead of maintaining a separate counter."
+        level: 12
+        difficultyScore: 45
+        tags: [design, objects]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: demoCount}
+          - {"type":"functionReturns","name":"demoCount","args":[["a","b","b"]],"value":[2,false]}
+          - {"type":"functionReturns","name":"demoCount","args":[[]],"value":[1,false]}
+          - {"type":"functionReturns","name":"demoCount","args":[["c","d"]],"value":[3,false]}
+        hints:
+          - level: 1
+            message: "The counter and the Set can disagree because the overridden add method is also called by addAll. Use one source of truth."
+          - level: 2
+            message: "Create an internal Set, forward each insertion to its add method, and expose the internal size through a count getter."
+          - level: 3
+            message: |
+              Complete the missing expressions:
+              ```js
+              class CountingSet {
+                #set = new Set();
+                add(value) { this.#set.___(value); }
+                addAll(values) { for (const value of values) this.add(value); }
+                get count() { return this.#set.___; }
+              }
+              ```
+          - level: 4
+            message: |
+              Create an internal Set, forward each insertion to its add method, and expose the internal size through a count getter.
+              
+              ```js
+              class CountingSet {
+                #set = new Set();
+                add(value) { this.#set.add(value); }
+                addAll(values) { for (const value of values) this.add(value); }
+                get count() { return this.#set.size; }
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            class CountingSet {
+              #set = new Set();
+              add(value) { this.#set.add(value); }
+              addAll(values) { for (const value of values) this.add(value); }
+              get count() { return this.#set.size; }
+            }
+            
+            function demoCount(values) {
+              const items = new CountingSet();
+              items.add("a");
+              items.addAll(values);
+              return [items.count, items instanceof Set];
+            }
+          acceptedSolutions:
+            - name: alternate implementation
+              source: |
+                class CountingSet {
+                  constructor() { this.values = new Set(); }
+                  add(value) { this.values.add(value); }
+                  addAll(values) { values.forEach(value => this.add(value)); }
+                  get count() { return this.values.size; }
+                }
+                
+                function demoCount(values) {
+                  const items = new CountingSet();
+                  items.add("a");
+                  items.addAll(values);
+                  return [items.count, items instanceof Set];
+                }
+          rejectedSolutions:
+            - name: "counts additions twice and counts duplicates"
+              source: |
+                class CountingSet extends Set {
+                  count = 0;
+                  add(value) { this.count++; return super.add(value); }
+                  addAll(values) { this.count += values.length; for (const value of values) this.add(value); }
+                }
+                
+                function demoCount(values) {
+                  const items = new CountingSet();
+                  items.add("a");
+                  items.addAll(values);
+                  return [items.count, items instanceof Set];
+                }
+
+  - id: class-injection
+    revision: 1
+    title: Dependency Injection
+    summary: Supply dependencies explicitly and validate required operations.
+    challenges:
+      - id: js-cls-103
+        revision: 1
+        language: javascript
+        title: "Order Service with Fakes"
+        instruction: "Implement OrderService with constructor dependencies repo, clock and ids. create(item) must construct {id, item, createdAt} using ids() and clock(), call repo.save(order) once, and return the order. Keep demoOrder as written."
+        examples:
+          - input: "demoOrder(\"pen\", 123, \"o1\")"
+            output: "[{\"id\":\"o1\",\"item\":\"pen\",\"createdAt\":123},[{\"id\":\"o1\",\"item\":\"pen\",\"createdAt\":123}]]"
+        starterCode: |
+          class OrderService {
+            constructor({ repo, clock, ids }) {
+              // Store the dependencies.
+            }
+            create(item) {
+              // Build, save and return the order.
+            }
+          }
+          
+          function demoOrder(item, time, id) {
+            const saved = [];
+            const service = new OrderService({
+              repo: { save(order) { saved.push(order); } },
+              clock: () => time,
+              ids: () => id
+            });
+            const order = service.create(item);
+            return [order, saved];
+          }
+        skills: [javascript.classes, javascript.dependency_injection]
+        references:
+          - title: "Constructor injection"
+            summary: "Supply collaborators when creating an instance."
+            relevance: "The service receives a repository, clock and ID generator."
+          - title: "Deterministic tests"
+            summary: "A fake dependency returns controlled values or records calls."
+            relevance: "The demo checks both the returned order and the saved record."
+        level: 12
+        difficultyScore: 45
+        tags: [design, objects]
+        guidance: guided
+        checks:
+          - {type: functionExists, name: demoOrder}
+          - {"type":"functionReturns","name":"demoOrder","args":["pen",123,"o1"],"value":[{"id":"o1","item":"pen","createdAt":123},[{"id":"o1","item":"pen","createdAt":123}]]}
+          - {"type":"functionReturns","name":"demoOrder","args":["book",456,"o2"],"value":[{"id":"o2","item":"book","createdAt":456},[{"id":"o2","item":"book","createdAt":456}]]}
+        hints:
+          - level: 1
+            message: "The service should coordinate its dependencies, not create them. Think about which supplied operation determines each field of the order."
+          - level: 2
+            message: "Store repo, clock and ids in the constructor. Call ids and clock to build the order, then call repo.save with that same object."
+          - level: 3
+            message: |
+              Complete the missing expressions:
+              ```js
+              create(item) {
+                const order = { id: this.___(), item, createdAt: this.___() };
+                this.repo.___(order);
+                return order;
+              }
+              ```
+          - level: 4
+            message: |
+              Store repo, clock and ids in the constructor. Call ids and clock to build the order, then call repo.save with that same object.
+              
+              ```js
+              class OrderService {
+                constructor({ repo, clock, ids }) {
+                  this.repo = repo; this.clock = clock; this.ids = ids;
+                }
+                create(item) {
+                  const order = { id: this.ids(), item, createdAt: this.clock() };
+                  this.repo.save(order);
+                  return order;
+                }
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            class OrderService {
+              constructor({ repo, clock, ids }) {
+                this.repo = repo; this.clock = clock; this.ids = ids;
+              }
+              create(item) {
+                const order = { id: this.ids(), item, createdAt: this.clock() };
+                this.repo.save(order);
+                return order;
+              }
+            }
+            
+            function demoOrder(item, time, id) {
+              const saved = [];
+              const service = new OrderService({
+                repo: { save(order) { saved.push(order); } },
+                clock: () => time,
+                ids: () => id
+              });
+              const order = service.create(item);
+              return [order, saved];
+            }
+          acceptedSolutions:
+            - name: alternate implementation
+              source: |
+                class OrderService {
+                  #deps;
+                  constructor(deps) { this.#deps = deps; }
+                  create(item) {
+                    const { repo, clock, ids } = this.#deps;
+                    const order = { id: ids(), item, createdAt: clock() };
+                    repo.save(order);
+                    return order;
+                  }
+                }
+                
+                function demoOrder(item, time, id) {
+                  const saved = [];
+                  const service = new OrderService({
+                    repo: { save(order) { saved.push(order); } },
+                    clock: () => time,
+                    ids: () => id
+                  });
+                  const order = service.create(item);
+                  return [order, saved];
+                }
+          rejectedSolutions:
+            - name: "uses real clock instead of injected clock"
+              source: |
+                class OrderService {
+                  constructor({ repo, clock, ids }) { this.repo = repo; this.ids = ids; }
+                  create(item) {
+                    const order = { id: this.ids(), item, createdAt: Date.now() };
+                    this.repo.save(order);
+                    return order;
+                  }
+                }
+                
+                function demoOrder(item, time, id) {
+                  const saved = [];
+                  const service = new OrderService({
+                    repo: { save(order) { saved.push(order); } },
+                    clock: () => time,
+                    ids: () => id
+                  });
+                  const order = service.create(item);
+                  return [order, saved];
+                }
+
+      - id: js-cls-104
+        revision: 1
+        language: javascript
+        title: "Missing Collaborator"
+        instruction: "Complete ReportService. The constructor must throw TypeError with message 'repo is required' unless repo has a read function. Accept an optional logger function, defaulting to a no-op. Reject a supplied non-function logger with TypeError and message 'logger must be a function'. read(id) must read through repo, log id once and return the result. Keep demoReport and demoMissing as written."
+        examples:
+          - input: "demoReport(\"a\")"
+            output: "[\"report:a\",[\"a\"],\"report:a\"]"
+        starterCode: |
+          class ReportService {
+            constructor({ repo, logger } = {}) {
+              // Validate and store dependencies.
+            }
+            read(id) {
+              // Read, log and return.
+            }
+          }
+          
+          function demoReport(id) {
+            const logs = [];
+            const repo = { read(key) { return "report:" + key; } };
+            const service = new ReportService({ repo, logger: key => logs.push(key) });
+            return [service.read(id), logs, new ReportService({ repo }).read(id)];
+          }
+          function demoMissing() {
+            return [{}, { repo: {} }, { repo: { read() {} }, logger: null }].map(deps => {
+              try { new ReportService(deps); return "created"; }
+              catch (error) { return error.name + ": " + error.message; }
+            });
+          }
+        skills: [javascript.classes, javascript.dependency_injection]
+        references:
+          - title: "Required dependencies"
+            summary: "Validate the operations a dependency must provide before storing it."
+            relevance: "Check that repo.read is a function."
+          - title: "Optional dependencies"
+            summary: "A default implementation can remove the need for conditional calls."
+            relevance: "A no-op logger allows read to call logger every time."
+        level: 12
+        difficultyScore: 45
+        tags: [design, objects]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: demoReport}
+          - {"type":"functionReturns","name":"demoReport","args":["a"],"value":["report:a",["a"],"report:a"]}
+          - {"type":"functionReturns","name":"demoReport","args":["b"],"value":["report:b",["b"],"report:b"]}
+          - {"type":"functionReturns","name":"demoMissing","args":[],"value":["TypeError: repo is required","TypeError: repo is required","TypeError: logger must be a function"]}
+        hints:
+          - level: 1
+            message: "Separate the required collaborator from the optional one. A missing repository should fail during construction, not when read runs later."
+          - level: 2
+            message: "Check typeof repo?.read and typeof logger. Use a default parameter for an omitted logger, but reject any supplied value that is not callable."
+          - level: 3
+            message: |
+              Complete the missing expressions:
+              ```js
+              constructor({ repo, logger = () => {} } = {}) {
+                if (typeof repo?.read !== "function") throw new TypeError(___);
+                if (typeof logger !== "function") throw new TypeError(___);
+                this.repo = repo;
+                this.logger = logger;
+              }
+              ```
+          - level: 4
+            message: |
+              Check typeof repo?.read and typeof logger. Use a default parameter for an omitted logger, but reject any supplied value that is not callable.
+              
+              ```js
+              class ReportService {
+                constructor({ repo, logger = () => {} } = {}) {
+                  if (typeof repo?.read !== "function") throw new TypeError("repo is required");
+                  if (typeof logger !== "function") throw new TypeError("logger must be a function");
+                  this.repo = repo; this.logger = logger;
+                }
+                read(id) {
+                  const result = this.repo.read(id);
+                  this.logger(id);
+                  return result;
+                }
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            class ReportService {
+              constructor({ repo, logger = () => {} } = {}) {
+                if (typeof repo?.read !== "function") throw new TypeError("repo is required");
+                if (typeof logger !== "function") throw new TypeError("logger must be a function");
+                this.repo = repo; this.logger = logger;
+              }
+              read(id) {
+                const result = this.repo.read(id);
+                this.logger(id);
+                return result;
+              }
+            }
+            
+            function demoReport(id) {
+              const logs = [];
+              const repo = { read(key) { return "report:" + key; } };
+              const service = new ReportService({ repo, logger: key => logs.push(key) });
+              return [service.read(id), logs, new ReportService({ repo }).read(id)];
+            }
+            function demoMissing() {
+              return [{}, { repo: {} }, { repo: { read() {} }, logger: null }].map(deps => {
+                try { new ReportService(deps); return "created"; }
+                catch (error) { return error.name + ": " + error.message; }
+              });
+            }
+          acceptedSolutions:
+            - name: alternate implementation
+              source: |
+                class ReportService {
+                  constructor({ repo, logger } = {}) {
+                    if (!repo || typeof repo.read !== "function") throw new TypeError("repo is required");
+                    if (logger !== undefined && typeof logger !== "function") throw new TypeError("logger must be a function");
+                    this.repo = repo;
+                    this.logger = logger === undefined ? function () {} : logger;
+                  }
+                  read(id) {
+                    const result = this.repo.read(id);
+                    this.logger(id);
+                    return result;
+                  }
+                }
+                
+                function demoReport(id) {
+                  const logs = [];
+                  const repo = { read(key) { return "report:" + key; } };
+                  const service = new ReportService({ repo, logger: key => logs.push(key) });
+                  return [service.read(id), logs, new ReportService({ repo }).read(id)];
+                }
+                function demoMissing() {
+                  return [{}, { repo: {} }, { repo: { read() {} }, logger: null }].map(deps => {
+                    try { new ReportService(deps); return "created"; }
+                    catch (error) { return error.name + ": " + error.message; }
+                  });
+                }
+          rejectedSolutions:
+            - name: "accepts missing or invalid collaborators"
+              source: |
+                class ReportService {
+                  constructor({ repo, logger = () => {} } = {}) {
+                    this.repo = repo; this.logger = logger;
+                  }
+                  read(id) {
+                    const result = this.repo.read(id);
+                    this.logger(id);
+                    return result;
+                  }
+                }
+                
+                function demoReport(id) {
+                  const logs = [];
+                  const repo = { read(key) { return "report:" + key; } };
+                  const service = new ReportService({ repo, logger: key => logs.push(key) });
+                  return [service.read(id), logs, new ReportService({ repo }).read(id)];
+                }
+                function demoMissing() {
+                  return [{}, { repo: {} }, { repo: { read() {} }, logger: null }].map(deps => {
+                    try { new ReportService(deps); return "created"; }
+                    catch (error) { return error.name + ": " + error.message; }
+                  });
+                }
