@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { MAX_GUIDED_HINT_LEVEL, SOLUTION_HINT_LEVEL } from '../../utils/hintFormatting'
 import { WorkspaceTabs } from './WorkspaceTabs'
+import { playLearningSound } from '../audio/learningSounds'
 import type { RailTab } from './InstructionRail'
 import { CompletionToast } from './CompletionToast'
 import { DiagnosticsDock } from './DiagnosticsDock'
@@ -104,8 +105,16 @@ export function ChallengeWorkspace({
               source={state.source}
               diagnostic={invalidDiagnostic}
               onChange={controller.changeSource}
-              onRun={() => void controller.run()}
-              onCheck={() => void controller.check()}
+              onRun={() => {
+                if (state.phase === 'running' || state.phase === 'checking') return
+                playLearningSound('run')
+                void controller.run()
+              }}
+              onCheck={() => {
+                if (state.phase === 'running' || state.phase === 'checking' || state.phase === 'complete') return
+                playLearningSound('submit')
+                void controller.check()
+              }}
             />
           </div>
           <div

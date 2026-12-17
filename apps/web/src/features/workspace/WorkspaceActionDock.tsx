@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import { playLearningSound } from '../audio/learningSounds'
 import type { WorkspaceViewState } from './workspace.types'
 
 export function WorkspaceActionDock({ state, continueTo, onRun, onCheck }: {
@@ -23,7 +24,7 @@ export function WorkspaceActionDock({ state, continueTo, onRun, onCheck }: {
         <button
           type="button"
           className="action-btn secondary-button"
-          onClick={onRun}
+          onClick={() => { playLearningSound('run'); onRun() }}
           disabled={running || checking}
           title="Run (Ctrl or Command + Enter)"
         >
@@ -37,7 +38,7 @@ export function WorkspaceActionDock({ state, continueTo, onRun, onCheck }: {
           <button
             type="button"
             className="action-btn primary-button"
-            onClick={onCheck}
+            onClick={() => { playLearningSound('submit'); onCheck() }}
             disabled={running || checking}
             title="Submit (Ctrl or Command + Shift + Enter)"
           >
@@ -48,7 +49,11 @@ export function WorkspaceActionDock({ state, continueTo, onRun, onCheck }: {
           type="button"
           className="action-btn primary-button next-btn"
           disabled={!isComplete}
-          onClick={() => { if (isComplete) navigate(continueTo) }}
+          onClick={() => {
+            if (!isComplete) return
+            playLearningSound(continueTo.endsWith('/complete') ? 'module-complete' : 'next')
+            navigate(continueTo)
+          }}
         >
           Next <span aria-hidden="true">→</span>
         </button>
