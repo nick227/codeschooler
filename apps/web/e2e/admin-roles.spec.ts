@@ -33,7 +33,7 @@ test.describe('Role-aware administrative navigation', () => {
       let accountRequests = 0
       page.on('request', (request) => { if (new URL(request.url()).pathname === '/auth/me') accountRequests += 1 })
       await page.goto('/learn')
-      await expect(primary(page).getByRole('link', { name: 'Learn' })).toBeVisible()
+      await expect(primary(page).getByRole('link', { name: 'Challenges' })).toBeVisible()
       await expect(primary(page).getByRole('link', { name: 'Studio' })).toHaveCount(0)
       for (const path of ['/admin/content', '/admin/ai', '/admin/audit']) {
         await page.goto(path)

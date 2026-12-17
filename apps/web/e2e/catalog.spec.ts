@@ -176,6 +176,8 @@ test('full Learn curriculum keeps independent progress stable across module sele
     await expect(links.nth(1).locator('.section-count')).toHaveCSS('color', 'rgb(21, 128, 61)')
     const coverage = page.getByRole('region', { name: 'Learning progress' })
     await expect(coverage).toContainText(`${completedIds.length} of ${navigation.reduce((sum, section) => sum + section.challengeIds.length, 0)}`)
+    await expect(coverage).toBeVisible()
+    await expect(page.locator('.catalog-columns')).toBeVisible()
     const coverageBox = (await coverage.boundingBox())!
     const gridBox = (await page.locator('.catalog-columns').boundingBox())!
     expect(coverageBox.y - gridBox.y - gridBox.height).toBe(56)
@@ -184,7 +186,8 @@ test('full Learn curriculum keeps independent progress stable across module sele
     await links.nth(1).click()
     // The section lists each exercise, not each lesson.
     await expect(page.locator('.catalog-item-link')).toHaveCount(navigation[1].challengeIds.length)
-    expect((await coverage.boundingBox())!.y).toBe(coverageBox.y)
+    await expect(coverage).toBeVisible()
+    await expect.poll(async () => (await coverage.boundingBox())?.y).toBe(coverageBox.y)
     await page.screenshot({ path: `test-results/catalog-full-${width}.png`, fullPage: true })
   }
 })
