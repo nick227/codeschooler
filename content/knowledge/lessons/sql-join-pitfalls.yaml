@@ -16,9 +16,54 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A join repeats each row of one table for every matching row of the other. Joining `orders` to `order_items` gives one row per item, so `SUM(orders.total)` over that join counts an order with three items three times, and a revenue report comes out inflated. Aggregate at the right level: sum the items themselves, aggregate in a subquery before joining, or use `COUNT(DISTINCT orders.id)` for counts.
-
-          A LEFT JOIN keeps rows with no match, filling the right side with NULL, but a condition on the right table in `WHERE` then removes those rows, turning it back into an inner join. To list every customer with their 2026 orders, including customers with none, put the date condition in the `ON` clause: `LEFT JOIN orders o ON o.customer_id = c.id AND o.created_at >= '2026-01-01'`.
+          A SQL join produces one result row for each matching combination of rows. In a one-to-many relationship, such as an order with several items, a single order can appear several times in the result. This is correct join behavior, but it can cause an incorrect calculation when you sum a value stored on the order.
+          
+          Suppose order 10 has a total of 60 and contains three items. A join between orders and order_items produces three rows for that order.
+      - kind: table
+        columns: ["Order ID","Order total","Item ID","Item total"]
+        rows:
+          - ["10","60","101","10"]
+          - ["10","60","102","20"]
+          - ["10","60","103","30"]
+        caption: "The order total repeats because the result contains one row per matching item."
+      - kind: example
+        title: "A sum at the wrong level"
+        code:
+          language: sql
+          source: |-
+            SELECT SUM(orders.total)
+            FROM orders
+            JOIN order_items ON order_items.order_id = orders.id;
+        walkthrough: |-
+          The result is 180 for this example, because the value 60 appears three times. If you need revenue from order totals, sum the orders table directly or aggregate the relevant order IDs before summing. If item totals represent the desired revenue, summing item totals gives 60.
+      - kind: prose
+        text: |-
+          For counts, COUNT(DISTINCT orders.id) counts each matching order ID only once. It does not count orders excluded by the join. Do not use SUM(DISTINCT orders.total) to solve the repeated-row problem, because different orders can have the same total.
+      - kind: prose
+        text: |-
+          A LEFT JOIN preserves rows from the left table even if no matching row exists on the right. Columns from the missing right row contain NULL. However, WHERE filters the result after the join. A comparison such as `o.created_at >= '2026-01-01'` is not true for a NULL value, so WHERE removes the unmatched customer.
+      - kind: example
+        title: "Keep customers without 2026 orders"
+        code:
+          language: sql
+          source: |-
+            SELECT c.name, o.id
+            FROM customers c
+            LEFT JOIN orders o
+              ON o.customer_id = c.id
+              AND o.created_at >= '2026-01-01'
+              AND o.created_at < '2027-01-01';
+        walkthrough: |-
+          The ON conditions determine which orders match each customer. Restricting the dates here preserves customers without an order in that range. Their order ID remains NULL. The upper date boundary excludes orders from later years.
+      - kind: table
+        columns: ["Customer","Order in 2026","Returned order ID"]
+        rows:
+          - ["Ada","Yes","10"]
+          - ["Lin","No","NULL"]
+        caption: "Both customers remain in the corrected query result."
+      - kind: prose
+        text: |-
+          When reviewing a join, first identify what one result row represents. Then decide which values should be counted or summed. For an outer join, distinguish conditions that determine a match from conditions that remove result rows.
 
 reinforcement:
   - data-join-double-010

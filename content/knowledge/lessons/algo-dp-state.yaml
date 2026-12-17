@@ -16,28 +16,63 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Most dynamic programming bugs come from a vague state. Write down exactly what `dp[i]` means before coding. "The best subarray ending exactly at i" makes Kadane's algorithm one line, `current = max(nums[i], current + nums[i])`, with the overall answer tracked separately. Maximum Product Subarray also keeps the smallest product ending at i, because a negative number turns the smallest into the largest. The longest increasing subsequence uses the same "ends at i" state, so its answer is `max(dp)`, not `dp[n - 1]`.
-
-          Other problems index by amount or length. In Coin Change, `dp[a]` is the fewest coins making exactly `a`: one more than the best `dp[a - coin]`. In Word Break, `dp[i]` says whether the first i characters split into words, and it is true when some earlier splittable prefix is followed by a dictionary word. Decode Ways counts the ways to decode the first i digits, using two digits only when they form 10 to 26.
+          Dynamic programming solves a problem by storing answers to smaller problems and using them to calculate larger answers. A state is the precise meaning of one stored answer. Define that meaning before choosing an array, loop or formula.
+          
+          For example, Coin Change asks for the fewest coins that make a target amount. Let `dp[a]` mean the minimum number of coins whose values add up to exactly a. Assume coins have positive integer values and may be used repeatedly. The index represents an amount, not a position in the input array.
+      - kind: prose
+        text: |-
+          The base case is a known answer that does not require another calculation. Here `dp[0] = 0`, because no coins are needed to make zero. Initialize other entries to Infinity, meaning that no solution has been found yet.
+          
+          To calculate the answer for amount a, consider using each coin as the final coin. If its value is no greater than a, the remaining amount is a minus that coin. If the smaller amount can be made with dp[a - coin] coins, adding one more coin produces a candidate answer. Keep the smallest candidate.
+      - kind: table
+        columns: ["Amount","One optimal combination","Minimum coins"]
+        rows:
+          - ["0","None","0"]
+          - ["1","1","1"]
+          - ["2","1 + 1","2"]
+          - ["3","3","1"]
+          - ["4","4","1"]
+          - ["5","4 + 1","2"]
+          - ["6","3 + 3","2"]
+        caption: "Use coins 1, 3 and 4. At amount 6, using coin 3 leaves amount 3, which already has a solution of one coin."
       - kind: example
-        title: "Fewest coins"
+        title: "Calculate the minimum number of coins"
         code:
           language: javascript
           source: |-
             function coinChange(coins, amount) {
               const dp = Array(amount + 1).fill(Infinity)
               dp[0] = 0
-              for (let a = 1; a <= amount; a++) {
+              for (let current = 1; current <= amount; current++) {
                 for (const coin of coins) {
-                  if (coin <= a) dp[a] = Math.min(dp[a], dp[a - coin] + 1)
+                  if (coin <= current) {
+                    const candidate = dp[current - coin] + 1
+                    dp[current] = Math.min(dp[current], candidate)
+                  }
                 }
               }
               return dp[amount] === Infinity ? -1 : dp[amount]
             }
             console.log(coinChange([1, 3, 4], 6))
-        output: "2"
-        walkthrough: >-
-          3 + 3 uses two coins. Greedily taking the 4 first would need three: 4 + 1 + 1.
+        output: |-
+          2
+        walkthrough: |-
+          Amounts are calculated in increasing order, so every smaller amount is available when needed. For amount 6, the candidate counts for coins 1, 3 and 4 are 3, 2 and 3. The minimum is 2. Unlike always selecting the largest coin, this method compares every possible final coin.
+      - kind: prose
+        text: |-
+          Other problems need different state definitions. Kadane's maximum subarray algorithm tracks the best sum of a contiguous range ending exactly at the current index. At each index, either extend the previous range or begin a new one. For values -2, 4, -1, the ending sums are -2, 4 and 3. The overall best is 4, not the final ending sum.
+          
+          Maximum Product Subarray needs both the largest and smallest product ending at each index. A negative number reverses their order when multiplied. In [2, -3, -4], the product -6 becomes 24 when multiplied by -4. Keeping only the largest previous product would lose that possibility.
+      - kind: prose
+        text: |-
+          For Longest Increasing Subsequence, a subsequence keeps elements in their original order but may skip elements. Let dp[i] represent the longest increasing subsequence ending at index i. Extend any earlier subsequence whose final value is smaller than the current value. For [3, 5, 2], the lengths are 1, 2 and 1. The answer is the maximum length, 2, rather than the final entry.
+          
+          Word Break uses dp[i] to represent whether the first i characters can be divided into dictionary words. The empty prefix is valid. A longer prefix is valid if a shorter valid prefix is followed by a dictionary word. For example, if "code" is valid and "school" is a word, "codeschool" is valid.
+      - kind: prose
+        text: |-
+          Decode Ways counts possible interpretations of a string of digits, where 1 through 26 represent letters A through Z. Define dp[i] as the number of ways to decode the first i digits. A single digit is valid from 1 to 9, and two digits are valid from 10 to 26. Thus "12" can be decoded as 1 followed by 2, or as 12. A leading zero is not a valid code.
+          
+          Before implementing a dynamic programming solution, state what each entry means, identify its base case, explain which smaller answers it depends on, and decide which entry or combination of entries gives the final answer.
 
 reinforcement:
   - lc-kadane-001
