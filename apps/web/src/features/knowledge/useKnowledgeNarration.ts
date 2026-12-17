@@ -26,6 +26,7 @@ export function useKnowledgeNarration(segments: readonly NarrationSegment[], les
   useEffect(() => () => player.stop(), [player])
   useEffect(() => {
     if (state.status === 'playing') return sfx.suppress()
+    return undefined
   }, [state.status])
 
   return { player, state, available: supported && segments.length > 0 }
