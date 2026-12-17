@@ -16,28 +16,41 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Every call to a function creates a fresh scope, and a function returned from that call keeps it. A function factory uses this to produce configured functions: `makeMultiplier(2)` and `makeMultiplier(3)` each create their own `factor`, and each returned function remembers its own. Forms use the same idea for rules: `minLength(8)` and `matches(/\d/)` return small checks you can collect into an array and run with `rules.every((rule) => rule(value))`.
-
-          Because each call creates new variables, factories also give every instance its own state. Two counters from `makeCounter()` never share a count. That state is private, too: if a factory declares `let on = false` and returns `{ get, flip }`, outside code can only reach `on` through those methods, because the returned object has no `on` property at all.
+          A closure lets a function access variables from the scope in which it was created. A function factory uses closures to create functions with independent configuration or state. Each call creates a new local environment.
       - kind: example
-        title: "Validation rules from factories"
+        title: "Create independent multipliers"
         code:
           language: javascript
           source: |-
-            const minLength = (n) => (value) =>
-              value.length >= n || `At least ${n} characters`
-            const matches = (pattern, message) => (value) =>
-              pattern.test(value) || message
-
-            const passwordRules = [minLength(8), matches(/\d/, "Include a number")]
-            const errors = (value, rules) =>
-              rules.map((rule) => rule(value)).filter((result) => result !== true)
-
-            console.log(errors("hunter", passwordRules))
-        output: "[ 'At least 8 characters', 'Include a number' ]"
-        walkthrough: >-
-          Each rule remembers its own setting. A rule returns `true` or an error message, so mapping and
-          filtering collects every message at once.
+            function makeMultiplier(factor) {
+              return value => value * factor
+            }
+            const double = makeMultiplier(2)
+            const triple = makeMultiplier(3)
+            console.log(double(5), triple(5))
+        output: |-
+          10 15
+        walkthrough: |-
+          The returned functions access different factor bindings. Each binding belongs to its own invocation of makeMultiplier.
+      - kind: prose
+        text: |-
+          Factories can also return functions that update private local state. Outside code cannot directly access those local variables. This is useful when several operations must share state without exposing it as an object property.
+      - kind: example
+        title: "Maintain separate counter state"
+        code:
+          language: javascript
+          source: |-
+            function makeCounter() {
+              let count = 0
+              return () => ++count
+            }
+            const first = makeCounter()
+            const second = makeCounter()
+            console.log(first(), first(), second())
+        output: |-
+          1 2 1
+        walkthrough: |-
+          The first counter retains its own count between calls. The second counter starts from zero. Validation factories can similarly retain configuration, such as minimum length, and return true or an explanatory message. When collecting messages, test explicitly for true rather than relying on truthiness.
 
 reinforcement:
   - closure-factor-001

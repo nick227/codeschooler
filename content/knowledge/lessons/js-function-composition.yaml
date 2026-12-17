@@ -16,28 +16,39 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Chaining works when every step is a method on the same kind of value. Composition works with any functions: the output of one becomes the input of the next. A `pipe` helper takes functions and returns a new one that runs them left to right, so `pipe(trim, lower, dashes)` turns "  Ada Lovelace " into "ada-lovelace". `compose` runs them right to left, the way nested calls read: `compose(addFee, round)(x)` is `addFee(round(x))`. The order matters whenever steps do not commute, so check which helper you are using.
-
-          The real benefit is naming. `orders.filter((o) => o.status === "paid" && o.total > 100).map((o) => o.id)` becomes `orders.filter(isLargePaid).map(toId)`, which reads as a sentence, and each helper can be tested and reused. You can pass a one-parameter function straight to `map`, as in `prices.map(round)`; wrap it only when it takes optional extra parameters, as `parseInt` does.
+          Function composition connects functions so the output of one becomes the input of the next. Unlike a method chain, the functions do not need to be methods on the intermediate value. A common pipe helper applies functions from left to right.
       - kind: example
-        title: "A username pipeline"
+        title: "Build a text-processing pipeline"
         code:
           language: javascript
           source: |-
-            const pipe = (...fns) => (value) =>
-              fns.reduce((v, fn) => fn(v), value)
-
-            const trim = (s) => s.trim()
-            const lower = (s) => s.toLowerCase()
-            const dashes = (s) => s.replace(/\s+/g, "-")
-            const stripSymbols = (s) => s.replace(/[^a-z0-9-]/g, "")
-
-            const toUsername = pipe(trim, lower, dashes, stripSymbols)
-            console.log(toUsername("  Grace M. Hopper! "))
-        output: "grace-m-hopper"
-        walkthrough: >-
-          Each step is a plain, testable function. `pipe` is a single `reduce` that feeds each result into the
-          next function.
+            const pipe = (...functions) => input =>
+              functions.reduce((value, fn) => fn(value), input)
+            const trim = text => text.trim()
+            const lower = text => text.toLowerCase()
+            const dashes = text => text.replace(/\s+/g, '-')
+            console.log(pipe(trim, lower, dashes)('  Ada Lovelace  '))
+        output: |-
+          ada-lovelace
+        walkthrough: |-
+          The result of trim becomes the input to lower, then the result becomes the input to dashes. Each function has a separate responsibility.
+      - kind: prose
+        text: |-
+          A compose helper conventionally applies functions from right to left. Order matters when operations depend on previous results. Define or inspect the helper rather than assuming the name guarantees its behavior.
+      - kind: example
+        title: "Apply functions in reverse order"
+        code:
+          language: javascript
+          source: |-
+            const compose = (...functions) => input =>
+              functions.reduceRight((value, fn) => fn(value), input)
+            const double = number => number * 2
+            const addOne = number => number + 1
+            console.log(compose(double, addOne)(3))
+        output: |-
+          8
+        walkthrough: |-
+          addOne runs first and returns 4. double receives 4 and returns 8. Named functions can also make array callbacks clearer. Pass a function directly only if its behavior is compatible with the arguments the caller supplies.
 
 reinforcement:
   - cmb-pipe-009
