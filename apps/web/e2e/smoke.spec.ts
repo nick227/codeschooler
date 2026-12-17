@@ -316,7 +316,7 @@ test('Learn Next unlocks only on successful submission and opens the next challe
   await expect(next).toBeDisabled()
   await editor.fill('const score = 5')
   await actions.getByRole('button', { name: 'Submit', exact: true }).click()
-  await expect(page.getByRole('region', { name: 'Program diagnostics' })).toContainText('1 of 2 tests passed')
+  await expect(page.getByRole('region', { name: 'Program diagnostics' })).toContainText('1 passed · 1 failed')
   await expect(next).toBeDisabled()
   await editor.fill('const score = 10')
   await actions.getByRole('button', { name: 'Run', exact: true }).click()

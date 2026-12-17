@@ -66,8 +66,8 @@ describe('Knowledge lesson API contract', () => {
     // Every published module appears once, in library order.
     const library = knowledgeContent().library.subjects.flatMap((subject) => subject.topics.flatMap((topic) => topic.lessons))
     expect(lessons.map((item) => item.id)).toEqual(library)
-    // Modules take a few minutes, not a chapter's worth.
-    expect(lessons.every((item) => (item.readingMinutes ?? 0) >= 1 && (item.readingMinutes ?? 0) <= 4)).toBe(true)
+    // Reading time is positive metadata, not an editorial length limit.
+    expect(lessons.every((item) => Number.isFinite(item.readingMinutes) && (item.readingMinutes ?? 0) >= 1)).toBe(true)
     expect(ids).not.toContain('http-status-comparison')
     expect(ids).not.toContain('web-and-http-review')
     expect(ids).not.toContain('web-and-http-practice')

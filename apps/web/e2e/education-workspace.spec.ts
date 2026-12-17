@@ -34,7 +34,13 @@ for (const width of [390, 1440]) {
     await expect(page.locator('.solution-panel')).toContainText('Start with zero')
     expect(reveals).toBe(1)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    await expect(page.getByRole('link', { name: 'Next →', exact: true })).toHaveAttribute('href', /\/next$/)
+    const next = page.getByRole('button', { name: 'Next', exact: true })
+    await expect(next).toBeVisible()
+    await expect(next).toBeDisabled()
+    await page.getByRole('button', { name: 'Submit', exact: true }).click()
+    await expect(next).toBeEnabled()
+    await next.click()
+    await expect(page).toHaveURL(/\/next$/)
   })
 
   test(`Projects study and recoverable solution loading at ${width}px`, async ({ page }) => {

@@ -201,20 +201,21 @@ Knowledge is a library of **focused modules**: subject → topic → module
   `difficulty`, `technologies`, canonical `skills`, usually one section of
   `blocks`, `reinforcement` questions and `related` Learn challenges,
   Projects, Interview subjects and other modules.
-- **Size limits** (`MODULE_LIMITS`, enforced by `content:validate`): at most
-  3 paragraphs, 2 visuals, 1 callout, 1 worked example of 16 lines or fewer,
-  and 2 sections. No `hero`, `misconceptions` or `takeaways`. If you need
-  more, write a second module.
+- **Editorial standard:** [Knowledge editorial standard](36-knowledge-editorial-standard.md).
+  Use the length and examples the concept needs. No hard paragraph, section,
+  figure or code-line quotas. Readability findings are advisory. Preserve the
+  existing focused-module layout and avoid decorative or repetitive blocks.
 - **Blocks:** `prose` (paragraphs separated by blank lines), `terms`,
   `callout`, `example` (its `output` is run and compared by the gate),
   `check` (a question asked at that point; rarely needed in a module), and
   visuals: `anatomy`, `annotated-code`, `bands`, `table`, `comparison`,
   `sequence`, `chart` and `image`.
 
-Start from the questions you are teaching, then write the explanation a
-learner needs to answer them well. Every question must be answerable from the
-module's text. Put a common mistake in the prose or in the feedback of the
-option that makes it.
+Start from the concept and the learner's prerequisites. Establish the problem,
+explain the behavior, introduce terminology, demonstrate it and explain the
+reasoning. Review existing questions against the teaching; every question must
+be answerable from the module and its stated prerequisites. Use direct language
+and meaningful examples. Put common mistakes in the reading or answer feedback.
 
 Questions live in quiz-set files under `content/knowledge/javascript/` and
 are referenced by id, so evidence, revisions and completion keep working. A
