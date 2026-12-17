@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCurrentUser } from '@code-trainer/sdk'
 import { AuthDialog } from '../auth/AuthDialog'
-import { playLearningSound } from '../audio/learningSounds'
+import { sfx } from '../../audio'
 
 export function ModuleCompleteScreen({
   pillarLabel,
@@ -40,7 +40,7 @@ export function ModuleCompleteScreen({
 
       <div className="completion-actions">
         {continueTo ? (
-          <Link className="primary-button" to={continueTo} onClick={() => { if (continueTo.startsWith('/learn/')) playLearningSound('next') }}>{continueLabel}</Link>
+          <Link className="primary-button" to={continueTo} onClick={() => { if (continueTo.startsWith('/learn/')) sfx.emit('challenge.next') }}>{continueLabel}</Link>
         ) : null}
         {onRetry ? (
           <button type="button" className="secondary-button" onClick={onRetry}>{retryLabel}</button>

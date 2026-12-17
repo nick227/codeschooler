@@ -1,3 +1,4 @@
+import { SoundSettings } from '../../audio/SoundSettings'
 import { Link } from 'react-router-dom'
 import { AppShell } from '../../components/AppShell'
 import { localDraftRepository } from '../workspace/persistence/LocalDraftRepository'
@@ -114,6 +115,8 @@ export function ProfilePage() {
             </Link>
           </div>
         </header>
+
+        <SoundSettings />
 
         {/* Progress & XP Overview */}
         <section className="profile-section ui-stack" aria-label="Progress summary">

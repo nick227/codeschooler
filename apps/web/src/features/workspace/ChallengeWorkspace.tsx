@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { MAX_GUIDED_HINT_LEVEL, SOLUTION_HINT_LEVEL } from '../../utils/hintFormatting'
 import { WorkspaceTabs } from './WorkspaceTabs'
-import { playLearningSound } from '../audio/learningSounds'
+import { sfx } from '../../audio'
 import type { RailTab } from './InstructionRail'
 import { CompletionToast } from './CompletionToast'
 import { DiagnosticsDock } from './DiagnosticsDock'
@@ -56,6 +56,15 @@ export function ChallengeWorkspace({
     }
   }, [tab, state.phase, state.hintPending, state.hintError, state.hints, controller.requestHint])
 
+  const lastFeedback = useRef<number | undefined>(undefined)
+  useEffect(() => {
+    const result = state.submission
+    if (!result || result.seq === lastFeedback.current) return
+    lastFeedback.current = result.seq
+    if (state.phase === 'complete' || result.kind === 'run-passed') sfx.emit('challenge.passed')
+    else if (state.phase === 'feedback' || result.kind === 'run-failed') sfx.emit('challenge.failed')
+  }, [state.submission, state.phase])
+
   const invalidDiagnostic = state.observation.state === 'invalid' ? state.observation.diagnostic : undefined
 
   return (
@@ -75,8 +84,8 @@ export function ChallengeWorkspace({
           tab={tab}
           onLoad={(source) => controller.changeSource(source)}
           state={state}
-          onHint={() => void controller.requestHint()}
-          onReveal={() => void controller.requestHint(true)}
+          onHint={() => { sfx.emit('challenge.hint'); void controller.requestHint() }}
+          onReveal={() => { sfx.emit('challenge.hint'); void controller.requestHint(true) }}
         />
         <div
           className="workspace-splitter"
@@ -107,12 +116,12 @@ export function ChallengeWorkspace({
               onChange={controller.changeSource}
               onRun={() => {
                 if (state.phase === 'running' || state.phase === 'checking') return
-                playLearningSound('run')
+                sfx.emit('challenge.run')
                 void controller.run()
               }}
               onCheck={() => {
                 if (state.phase === 'running' || state.phase === 'checking' || state.phase === 'complete') return
-                playLearningSound('submit')
+                sfx.emit('challenge.submit')
                 void controller.check()
               }}
             />

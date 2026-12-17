@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { playLearningSound } from '../audio/learningSounds'
+import { sfx } from '../../audio'
 import type { WorkspaceViewState } from './workspace.types'
 
 export function WorkspaceActionDock({ state, continueTo, onRun, onCheck }: {
@@ -24,7 +24,7 @@ export function WorkspaceActionDock({ state, continueTo, onRun, onCheck }: {
         <button
           type="button"
           className="action-btn secondary-button"
-          onClick={() => { playLearningSound('run'); onRun() }}
+          onClick={() => { sfx.emit('challenge.run'); onRun() }}
           disabled={running || checking}
           title="Run (Ctrl or Command + Enter)"
         >
@@ -38,7 +38,7 @@ export function WorkspaceActionDock({ state, continueTo, onRun, onCheck }: {
           <button
             type="button"
             className="action-btn primary-button"
-            onClick={() => { playLearningSound('submit'); onCheck() }}
+            onClick={() => { sfx.emit('challenge.submit'); onCheck() }}
             disabled={running || checking}
             title="Submit (Ctrl or Command + Shift + Enter)"
           >
@@ -51,7 +51,7 @@ export function WorkspaceActionDock({ state, continueTo, onRun, onCheck }: {
           disabled={!isComplete}
           onClick={() => {
             if (!isComplete) return
-            playLearningSound(continueTo.endsWith('/complete') ? 'module-complete' : 'next')
+            sfx.emit(continueTo.endsWith('/complete') ? 'module.completed' : 'challenge.next')
             navigate(continueTo)
           }}
         >

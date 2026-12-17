@@ -1,3 +1,4 @@
+import { sfx } from '../../audio'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { useParams, useSearchParams } from 'react-router-dom'
@@ -106,7 +107,11 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
     if (lastError && milestoneState.phase !== 'checking' && milestoneState.phase !== 'feedback') setOutput('console')
   }, [lastError, milestoneState.phase])
   useEffect(() => {
-    if (previousCheck.current === `${milestone.id}:checking` && ['feedback', 'complete'].includes(milestoneState.phase)) setOutput('results')
+    if (previousCheck.current === `${milestone.id}:checking` && ['feedback', 'complete'].includes(milestoneState.phase)) {
+      setOutput('results')
+      if (milestoneState.phase === 'complete') sfx.emit(milestoneState.completion?.newlyCompleted ? 'project.completed' : 'project.passed')
+      else sfx.emit('project.failed')
+    }
     previousCheck.current = `${milestone.id}:${milestoneState.phase}`
   }, [milestone.id, milestoneState.phase])
 
@@ -251,7 +256,7 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
               onCreate={controller.createEntry}
               onRename={controller.renameEntry}
               onDelete={controller.deleteEntry}
-              onResetFile={controller.resetFile}
+              onResetFile={(path) => { sfx.emit('project.reset'); controller.resetFile(path) }}
             />
             <Splitter label="Resize files" resize={files} min={160} max={340} />
           </div>
@@ -270,8 +275,8 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
               diagnostic={controller.diagnostic}
               revealTarget={revealTarget}
               onChange={controller.changeActiveFile}
-              onRun={() => controller.run()}
-              onCheck={() => void controller.check()}
+              onRun={() => { sfx.emit('project.run'); controller.run() }}
+              onCheck={() => { sfx.emit('project.submit'); void controller.check() }}
             />
           </div>
           {controller.diagnostic ? (
@@ -315,7 +320,7 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
               className="action-btn secondary-button"
               title="Run app preview (Ctrl+Enter / ⌘+Enter)"
               aria-keyshortcuts="Control+Enter Meta+Enter"
-              onClick={() => controller.run()}
+              onClick={() => { sfx.emit('project.run'); controller.run() }}
             >
               <span aria-hidden="true">▶</span> Run
             </button>
@@ -324,7 +329,7 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
               className={`action-btn ${complete ? 'secondary-button' : 'primary-button'}`}
               title="Submit project checks (Ctrl+Shift+Enter / ⌘+Shift+Enter)"
               aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
-              onClick={() => void controller.check()}
+              onClick={() => { sfx.emit('project.submit'); void controller.check() }}
               disabled={checking}
             >
               {checking ? 'Submitting…' : complete ? 'Submit again' : 'Submit'}
