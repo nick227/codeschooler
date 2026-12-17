@@ -16,19 +16,37 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          APIs return lists, but pages often look items up by ID. Converting once, `users.reduce((index, u) => { index[u.id] = u; return index }, {})`, turns every later lookup into `byId[12]` instead of a `find` over the whole list. The keys are IDs, not positions, so a missing ID gives `undefined`. When each entry is a simple key and value, `Object.fromEntries(users.map((u) => [u.id, u.name]))` says the same thing more directly.
-
-          A popular one-liner, `({ ...acc, [r.id]: r })`, copies every key gathered so far on every step. For 50 rows nobody notices; for 50,000 the work grows with the square of the input. Assign into the accumulator and return it instead. And not every job is a reduce: for one result per element, `map` states the intent in a word, and reduce is best kept for combining many values into one.
-      - kind: comparison
-        items:
-          - title: "Assign and return"
-            tone: success
-            summary: "index[u.id] = u; return index"
-            points: ["One object, filled in place", "O(n) for any size of list"]
-          - title: "Spread every step"
-            tone: client-error
-            summary: "({ ...acc, [u.id]: u })"
-            points: ["A new object on every element", "O(n²): slow on large lists"]
+          A lookup associates a key with a value so callers can retrieve records by ID rather than repeatedly searching an array. The keys are identifiers, not array indexes. Decide how duplicate IDs should be handled.
+      - kind: example
+        title: "Core behavior"
+        code:
+          language: javascript
+          source: |-
+            const users = [{ id: 7, name: 'Ada' }, { id: 12, name: 'Lin' }]
+            const byId = users.reduce((index, user) => {
+              index[user.id] = user
+              return index
+            }, Object.create(null))
+            console.log(byId[12].name, byId[99])
+        output: |-
+          Lin undefined
+        walkthrough: |-
+          The reducer builds an index once. Reading an absent ID returns undefined. The records are still shared with the original array.
+      - kind: prose
+        text: |-
+          For a simple key-value transformation, Object.fromEntries can express the same operation directly. If repeated keys appear, the last value wins. Repeatedly spreading the entire growing accumulator can require quadratic work when keys are distinct.
+      - kind: example
+        title: "Apply the concept"
+        code:
+          language: javascript
+          source: |-
+            const users = [{ id: 7, name: 'Ada' }, { id: 12, name: 'Lin' }]
+            const names = Object.fromEntries(users.map(user => [user.id, user.name]))
+            console.log(names[7], names[12])
+        output: |-
+          Ada Lin
+        walkthrough: |-
+          map creates one pair per record. fromEntries creates the lookup. Use map alone when the required result is an array with one transformed result per element.
 
 reinforcement:
   - arr-reduce-index-017
