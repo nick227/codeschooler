@@ -16,27 +16,51 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          `checkout(cart, pricing)` receives its pricing service instead of importing a specific one. It depends only on something with the right method, so production passes the real service and a test passes a fake. Storage works the same way: if callers only ever use `get(key)` and `set(key, value)`, the store behind them can move from an in-memory `Map` to Redis without changing a single caller.
-
-          External data deserves the same care. An adapter translates another system's shape into yours at the boundary: `toUser(apiUser)` turns `{ user_name }` into `{ name }`. The rest of your code depends only on your own types, so when the provider changes its format, one function changes.
+          A dependency is another function, object or service that a piece of code needs to perform its work. For example, a checkout function needs a way to calculate the price of a shopping cart. If checkout creates or imports one specific pricing implementation, it becomes difficult to test it with a different pricing rule.
+          
+          Dependency injection means supplying a dependency from outside the code that uses it. The checkout function can receive a pricing object as an argument. It only needs to know how to call that object's total method, not how the method calculates its result.
       - kind: example
-        title: "An adapter at the edge"
+        title: "Provide a pricing dependency"
         code:
           language: javascript
           source: |-
-            // The payment provider's shape, which you do not control
-            const apiUser = { user_name: "ada", signup_ts: 1767225600 }
-
-            const toUser = (raw) => ({
-              name: raw.user_name,
-              joined: new Date(raw.signup_ts * 1000).toISOString().slice(0, 10),
-            })
-
-            console.log(toUser(apiUser))
-        output: "{ name: 'ada', joined: '2026-01-01' }"
-        walkthrough: >-
-          Only `toUser` knows about `user_name` and Unix timestamps. Everything else works with
-          `name` and `joined`.
+            function checkout(cart, pricing) {
+              return pricing.total(cart)
+            }
+            const testPricing = {
+              total(cart) { return 25 }
+            }
+            console.log(checkout([], testPricing))
+        output: |-
+          25
+        walkthrough: |-
+          The fake pricing service returns a known value. A test can check checkout without connecting to a real pricing service. Production code can supply a different object with the same total method. The expected method and its behavior form an interface, even without a TypeScript interface declaration.
+      - kind: prose
+        text: |-
+          A small interface can also separate application code from storage. A key-value store associates a key with a value, such as a user ID with a session record. Code that reads and writes through get and set methods does not need to know whether the underlying data is held in a Map or a remote cache.
+          
+          The implementations must preserve the same contract. A remote cache may require asynchronous methods and introduce connection failures. Design the interface to account for those differences before replacing an in-memory implementation.
+      - kind: prose
+        text: |-
+          External services may also return data in a format that differs from the format used by your application. An adapter is code that translates between those formats or interfaces. Perform the translation when data enters the application so other components do not need to understand the external format.
+      - kind: example
+        title: "Convert an external user record"
+        code:
+          language: javascript
+          source: |-
+            const externalUser = { user_name: 'Ada' }
+            function toUser(record) {
+              return { name: record.user_name }
+            }
+            const user = toUser(externalUser)
+            console.log(user.name)
+        output: |-
+          Ada
+        walkthrough: |-
+          The adapter reads the external property user_name and returns the internal property name. Other components use user.name. If the provider renames user_name, the conversion can be updated in one place, provided the internal meaning of name remains unchanged.
+      - kind: prose
+        text: |-
+          Dependency injection and adapters are useful when code needs different implementations, test substitutes or external integrations. Do not add an interface or adapter merely because a pattern exists. Introduce it when the separation solves a concrete problem.
 
 reinforcement:
   - comp3-deps-001

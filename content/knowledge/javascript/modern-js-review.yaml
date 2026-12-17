@@ -331,7 +331,7 @@ questions:
   - id: js-class-this-017
     revision: 1
     type: multiple-choice
-    prompt: "`saveButton.addEventListener(\"click\", editor.save)` throws \"Cannot read properties of undefined\" inside `save`. Why?"
+    prompt: "`saveButton.addEventListener(\"click\", editor.save)` calls `save` with the button as `this` instead of the editor. Why?"
     skills: [javascript.objects, javascript.functions]
     options:
       - {id: "this", label: "Passing the method alone loses `this`"}
@@ -339,11 +339,11 @@ questions:
       - {id: "private", label: "Methods cannot read private fields from events"}
     answer:
       correctOptionIds: ["this"]
-      explanation: "this depends on how a function is called. editor.save passed as a value is called without editor, so this is undefined in a class (classes use strict mode)."
+      explanation: "Passing editor.save supplies a function, not a bound method. A regular DOM listener receives the element as this. Calling editor.save() inside an arrow callback preserves the editor as the receiver."
       feedback:
         "this": "Right. Use `() => editor.save()` so the method is called on editor."
         "event": "They can, as long as the method is called on its object."
-        "private": "Private fields are fine; this is undefined, so there is no object to read from."
+        "private": "Private fields are accessible when the method receives the correct class instance. Here the receiver is the button, not the editor."
   - id: js-class-when-018
     revision: 1
     type: true-false
@@ -354,4 +354,4 @@ questions:
       explanation: "Classes are useful for protecting state across method calls. Stateless transformations are simpler, more reusable and easier to test as plain functions."
       feedback:
         "true": "Right. Reach for a class when there is state to protect."
-        "false": "This one is true. Without state, a class only adds ceremony."
+        "false": "This one is true. A stateless transformation can usually be expressed as a function without creating an instance."

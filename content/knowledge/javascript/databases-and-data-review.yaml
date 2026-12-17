@@ -31,17 +31,17 @@ questions:
   - id: data-kv-002
     revision: 1
     type: true-false
-    prompt: "A key-value store interface with only `get(key)` and `set(key, value)` lets you swap an in-memory `Map` for a remote cache without changing calling code."
+    prompt: "A key-value store interface with `get(key)` and `set(key, value)` lets you replace an in-memory store with a remote cache without changing callers, provided both implementations obey the same contract."
     skills: [javascript.key_value_stores]
     answer:
       value: true
       explanation: >-
-        If callers only use get(key) and set(key, value), the storage behind them can change from an
-        in-memory Map to Redis without touching calling code. The interface hides the storage engine,
-        and tests can use the in-memory version.
+        The interface hides the storage implementation. Both implementations must preserve its behavior,
+        including whether methods return promises and how failures are reported. Tests can use an
+        in-memory implementation of the same contract.
       feedback:
-        "true": "Callers depend only on `get` and `set`, so the storage behind them can change, and tests can use the in-memory version."
-        "false": "This one is true. A narrow interface hides the storage engine, so moving from a `Map` to Redis touches only the implementation."
+        "true": "Callers use the same contract for either implementation. A test can supply an in-memory store with the same return types and behavior."
+        "false": "A replacement can work without caller changes when both stores implement the same contract, including asynchronous behavior."
 
   - id: data-join-003
     revision: 1
