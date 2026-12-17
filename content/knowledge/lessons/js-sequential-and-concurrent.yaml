@@ -1,5 +1,5 @@
 id: js-sequential-and-concurrent
-revision: 1
+revision: 2
 status: published
 title: "Sequential and concurrent execution"
 summary: "Awaiting one request after another versus starting them together, and when each is right."
@@ -16,9 +16,14 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A request starts the moment you call the function that makes it, not when you `await` it. `await` only decides when your function continues. So two styles that look almost identical behave very differently. `await getUser(); await getOrders()` starts the orders request only after the user has arrived, and the waits add up. `const user = getUser(); const orders = getOrders()` starts both at once, and awaiting them afterwards takes only as long as the slower one.
 
-          Sequential code is right when there is a real dependency: you cannot fetch a user's orders before you know the user's ID. When requests are independent, such as the panels of a dashboard, start them together. Three 300 ms requests take about 900 ms in sequence and about 300 ms concurrently. Unnecessary sequential awaits are one of the most common reasons a page loads slowly.
+          An asynchronous function starts executing when you call it. It may start a request immediately, or it may do other work before starting the request. The `await` expression pauses the surrounding async function until the awaited value is available. It does not pause the entire application.
+
+          Use sequential execution when one operation needs the result of another. For example, get the user first, then use the user's ID to request their orders.
+
+          When operations are independent, call both functions before waiting for their results. Use `Promise.all` to wait for both and handle a rejection from either. The waiting periods can overlap. If three independent requests each take about 300 ms, sequential execution takes about 900 ms, while concurrent execution may take about 300 ms, assuming sufficient resources and little overhead.
+
+          Concurrency means operations overlap in time. Parallelism means work executes simultaneously. Overlapping network requests does not require JavaScript callbacks to execute simultaneously. Limit concurrency when the service or device cannot handle all the requests at once.
       - kind: comparison
         items:
           - title: "Sequential"
@@ -28,7 +33,33 @@ sections:
           - title: "Concurrent"
             tone: success
             summary: "Independent requests start together and overlap."
-            points: ["const salesP = getSales()", "const trafficP = getTraffic()", "Total ≈ the slowest request"]
+            points: ["const [sales, traffic] = await Promise.all([getSales(), getTraffic()])", "Both functions are called before waiting", "Total ≈ the slowest request, if resources permit"]
+
+      - kind: example
+        title: "Start independent operations before waiting"
+        code:
+          language: javascript
+          source: |-
+            async function load(label) {
+              console.log("start", label)
+              await Promise.resolve()
+              console.log("finish", label)
+              return label
+            }
+            async function dashboard() {
+              await Promise.all([load("sales"), load("traffic")])
+              console.log("ready")
+            }
+            dashboard()
+        output: |-
+          start sales
+          start traffic
+          finish sales
+          finish traffic
+          ready
+        walkthrough: >-
+          Both calls reach their await before either resumes. Promise.all waits for both results.
+          The example shows overlapping execution without depending on timer durations.
 
 reinforcement:
   - asy-seq-order-001
@@ -37,4 +68,5 @@ reinforcement:
   - asy-dependent-004
 
 related:
+  learn: [js-async-101, js-promise-all-labels-118]
   interview: [async]

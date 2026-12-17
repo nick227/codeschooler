@@ -1,5 +1,5 @@
 id: js-async-iteration
-revision: 1
+revision: 2
 status: published
 title: "Async callbacks and iteration"
 summary: "Why forEach and filter do not wait for async callbacks, and the loops that do."
@@ -16,15 +16,22 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          An `async` callback returns a promise, and array methods treat that promise like any other return value. `forEach` throws it away, so nothing waits: `ids.forEach(async (id) => await save(id))` returns immediately and the saves finish later, after the code you assumed ran last. `map` collects the promises into an array, which is useful once you hand that array to `Promise.all`. `filter` is the most surprising: a promise is an object, and objects are truthy, so an async predicate keeps every element.
 
-          Choose the form that matches the work. To process items one at a time, in order, use `for...of` with `await` in the body; the loop itself pauses at each `await`. To process them concurrently, `await Promise.all(items.map(fn))`. For an async filter, resolve the checks first and then filter with the results.
+          An async callback always returns a promise. Ordinary array methods do not await that promise. They use it according to the rules of the method.
+
+          The `forEach` method calls the callback for each present element and ignores its return value. An async callback can continue after forEach returns. If its promise rejects without a handler, the rejection may be unhandled.
+
+          The `map` method collects callback return values. With an async callback, the result is an array of promises, not an array of their fulfilled values. Use `Promise.all` to wait for those values in input order.
+
+          The `filter` method keeps an element when the callback returns a truthy value. A promise is an object and is always truthy, even when it eventually fulfills with false. To filter asynchronously, collect the boolean results first, then use ordinary filter.
+
+          To perform operations one at a time, use a for...of loop with await in its body. To start independent operations concurrently, use `await Promise.all(items.map(item => fn(item)))`. Both forms propagate failures unless you handle them. For large collections, consider a concurrency limit.
       - kind: table
         columns: ["Code", "Waits?", "Result"]
         rows:
-          - ["items.forEach(async ...)", "No", "undefined; work finishes later"]
+          - ["items.forEach(async ...)", "No", "undefined; callback promises are ignored"]
           - ["items.map(async ...)", "No", "An array of promises"]
-          - ["await Promise.all(items.map(fn))", "Yes, concurrently", "An array of results"]
+          - ["await Promise.all(items.map(item => fn(item)))", "Yes, concurrently", "An array of results if all fulfill"]
           - ["for (const item of items) await fn(item)", "Yes, one at a time", "Each step finishes before the next"]
       - kind: example
         title: "Filtering with an async check"
@@ -52,4 +59,5 @@ reinforcement:
   - asy-filter-008
 
 related:
+  learn: [js-async-101, js-async-103]
   interview: [async]
