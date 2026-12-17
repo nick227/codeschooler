@@ -1,0 +1,53 @@
+id: js-class-constructors
+revision: 1
+status: published
+title: "Constructors that guarantee a valid object"
+summary: "Validate before assigning, throw instead of returning early, and keep slow work out of the constructor."
+objectives:
+  - "Write constructors that make an invalid instance impossible."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.classes, javascript.error_handling]
+prerequisites: [js-error-objects]
+
+sections:
+  - id: main
+    title: "Constructors that guarantee a valid object"
+    blocks:
+      - kind: prose
+        text: |-
+          A constructor initializes a new instance. It can also enforce rules that every valid instance must follow. For example, a temperature must not be below absolute zero. A rule that must remain true throughout an object's lifetime is called an invariant. Validate and normalize inputs before assigning them to fields. Throw a `TypeError` for an incorrect type or a `RangeError` for a value outside the accepted range.
+
+          Returning early without a value does not reject construction. The caller still receives an instance, which may be missing required fields. Throw an error instead. Constructors cannot be declared `async`. When initialization requires fetched data, use an asynchronous factory method that awaits the data before constructing the instance.
+      - kind: example
+        title: "Refusing an invalid reading"
+        code:
+          language: javascript
+          source: |-
+            class Temperature {
+              constructor(celsius) {
+                if (!Number.isFinite(celsius)) throw new TypeError("not a number")
+                if (celsius < -273.15) throw new RangeError("below absolute zero")
+                this.celsius = celsius
+                Object.freeze(this)
+              }
+            }
+            try {
+              new Temperature(-300)
+            } catch (error) {
+              console.log(error.name)
+            }
+        output: "RangeError"
+        walkthrough: >-
+          Both checks run before the field is assigned. If validation fails, the caller receives an exception instead of an instance.
+          `Object.freeze(this)` prevents changes to the public celsius property. Freezing is shallow and does not freeze private fields.
+
+reinforcement:
+  - cls-ctor-return-001
+  - cls-ctor-throw-003
+  - cls-ctor-async-002
+
+related:
+  learn: [js-cls-001, js-cls-002]
+  interview: [language-features]
+  knowledge: [js-error-objects]

@@ -1,0 +1,51 @@
+id: js-static-members
+revision: 1
+status: published
+title: "Static members and factory methods"
+summary: "Members that belong to the class rather than an instance, named constructors, and why changing static state is a hidden global."
+objectives:
+  - "Use static factories and constants, and avoid shared mutable static state."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: [javascript.classes, javascript.encapsulation]
+prerequisites: [js-classes]
+
+sections:
+  - id: main
+    title: "Static members and factory methods"
+    blocks:
+      - kind: prose
+        text: |-
+          A `static` member belongs to the class rather than its instances. For example, call `Duration.minutes(2)` on the class itself. A static factory method creates and returns an instance. Factories can accept different input formats and convert them to the format required by the constructor. A name such as `Report.draft(data)` can also make the purpose of a call clearer than several boolean arguments.
+
+          Static fields can hold values shared by all instances, such as a zero duration. Public static fields are writable by default, even when their names use uppercase letters. Mutable static state, such as a shared counter, can make tests and callers affect each other. When state should be independent, store it on an instance or pass it explicitly.
+      - kind: example
+        title: "Named constructors over one strict constructor"
+        code:
+          language: javascript
+          source: |-
+            class Duration {
+              #ms
+              constructor(ms) {
+                if (!Number.isInteger(ms) || ms < 0) throw new RangeError("bad duration")
+                this.#ms = ms
+              }
+              static seconds(n) { return new Duration(n * 1000) }
+              static minutes(n) { return new Duration(n * 60000) }
+              static ZERO = new Duration(0)
+              get ms() { return this.#ms }
+            }
+            console.log(Duration.minutes(2).ms, Duration.ZERO.ms, typeof new Duration(5).seconds)
+        output: "120000 0 undefined"
+        walkthrough: >-
+          Each factory names its unit and converts to milliseconds. The constructor only ever sees an integer,
+          and instances such as `new Duration(5)` have no `seconds` method of their own.
+
+reinforcement:
+  - cls-static-instance-006
+  - cls-static-flags-007
+  - cls-static-shared-008
+
+related:
+  learn: [js-cls-005, js-cls-006]
+  interview: [language-features]
