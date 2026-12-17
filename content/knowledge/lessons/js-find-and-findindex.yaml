@@ -16,27 +16,40 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          `find` returns the first element its callback accepts, and stops looking there. `findIndex` returns that element's position instead. Use them when you want one record, such as the order with ID 1042: `filter` would hand back an array to unwrap and keep scanning after the match, while `some` would only say whether a match exists.
-
-          Every lookup can miss, and each method signals it differently. `find` returns `undefined`, so read from the result with `order?.total ?? 0` rather than `order.total`, which throws. `findIndex` returns `-1`, which is truthy, while a match at the start returns `0`, which is falsy, so `if (index)` gets both cases wrong; compare with `index !== -1`. And `find` returns the element itself, not a copy: changing it changes the object inside the array.
+          find returns the first element that satisfies a callback. findIndex returns the position of that element instead. Both stop when a match is found. Use filter when you need all matches, and some when you only need to know whether a match exists.
       - kind: example
-        title: "Updating a cart line, or adding one"
+        title: "Core behavior"
         code:
           language: javascript
           source: |-
-            const cart = [{ sku: "A1", qty: 1 }]
-            function addToCart(sku) {
-              const line = cart.find((l) => l.sku === sku)
-              if (line) line.qty += 1
-              else cart.push({ sku, qty: 1 })
-            }
-            addToCart("A1")
-            addToCart("B2")
-            console.log(cart)
-        output: "[ { sku: 'A1', qty: 2 }, { sku: 'B2', qty: 1 } ]"
-        walkthrough: >-
-          Because `find` returns the line itself, `line.qty += 1` updates the cart directly. When nothing
-          matches, `line` is `undefined` and a new line is added.
+            const orders = [{ id: 7, total: 20 }, { id: 12, total: 50 }]
+            console.log(orders.find(o => o.id === 12).total)
+            console.log(orders.find(o => o.id === 99))
+            console.log(orders.findIndex(o => o.id === 7))
+            console.log(orders.findIndex(o => o.id === 99))
+        output: |-
+          50
+          undefined
+          0
+          -1
+        walkthrough: |-
+          find returns undefined when there is no match. findIndex returns -1. Index zero is a valid result, so testing the index for truthiness is incorrect.
+      - kind: prose
+        text: |-
+          Use index !== -1 to check for a matching index. When accessing a possibly absent result from find, use an explicit check or optional chaining. A returned object is the same object stored in the array, not a copy.
+      - kind: example
+        title: "Apply the concept"
+        code:
+          language: javascript
+          source: |-
+            const cart = [{ sku: 'A1', qty: 1 }]
+            const line = cart.find(item => item.sku === 'A1')
+            if (line) line.qty += 1
+            console.log(cart[0].qty)
+        output: |-
+          2
+        walkthrough: |-
+          The found object is shared with the cart. Changing its quantity changes the original record. If mutation is not intended, create an updated copy instead.
 
 reinforcement:
   - arr-find-choose-023

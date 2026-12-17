@@ -16,17 +16,36 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A few array methods change the array they are called on: `push`, `pop`, `splice`, `sort`, `reverse` and `fill`. Inside a function this is a hidden side effect. `topScores(scores)` that calls `scores.sort(...)` before slicing returns the right answer and quietly reorders the caller's array. Each mutating method has a copying alternative that returns a new array instead: `toSorted`, `toReversed`, `toSpliced`, `with(index, value)` for replacing one element, and spreading for adding: `[...items, item]`.
-
-          Nested records need a copy at every level that changes. To move a user to Leeds, copy the user and copy the address: `{ ...user, address: { ...user.address, city: "Leeds" } }`. The spreads carry every unchanged field across, and the original user is left exactly as it was, which is what lets interfaces compare old and new state cheaply.
-      - kind: table
-        columns: ["Changes the original", "Returns a new array"]
-        rows:
-          - ["sort(compare)", "toSorted(compare)"]
-          - ["reverse()", "toReversed()"]
-          - ["splice(i, 1)", "toSpliced(i, 1)"]
-          - ["arr[i] = value", "with(i, value)"]
-          - ["push(item)", "[...arr, item]"]
+          A side effect is an observable change beyond a function's returned result. Mutation changes an existing object or array. Methods such as push, pop, splice, sort, reverse and fill mutate their receiver. A caller may not expect a helper function to alter its input.
+      - kind: example
+        title: "Sort without modifying the caller's array"
+        code:
+          language: javascript
+          source: |-
+            const scores = [2, 8, 4]
+            const sorted = [...scores].sort((a,b) => b - a)
+            console.log(sorted.join(', '))
+            console.log(scores.join(', '))
+        output: |-
+          8, 4, 2
+          2, 8, 4
+        walkthrough: |-
+          The new array is sorted without reordering the original. Modern copying methods include toSorted, toReversed, toSpliced and with; use them when supported.
+      - kind: prose
+        text: |-
+          A shallow copy protects only the container's structure. Updating a nested record without mutation requires copying each object along the changed path. Unchanged nested values can remain shared.
+      - kind: example
+        title: "Update a nested record"
+        code:
+          language: javascript
+          source: |-
+            const user = { name: 'Ada', address: { city: 'Austin' } }
+            const updated = { ...user, address: { ...user.address, city: 'Leeds' } }
+            console.log(user.address.city, updated.address.city)
+        output: |-
+          Austin Leeds
+        walkthrough: |-
+          Both the user object and its address are copied. The original address remains unchanged. Mutation can be appropriate for locally owned data, but make it intentional and explicit.
 
 reinforcement:
   - cmb-mutation-reverse-019

@@ -16,9 +16,56 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Parameters are the names in a function's definition; arguments are the values passed when it is called. JavaScript does not check the count. A parameter with no matching argument is `undefined`, and extra arguments are ignored. So `greet()` with a `name` parameter runs and prints "Hello, undefined" instead of failing.
-
-          A default value, `function greet(name = "there")`, is used when the argument is missing or `undefined`. It is not used for `null`, `0` or an empty string, which are real values. When a function takes several options, pass one object instead, `createUser({ name, role: "admin" })`, so arguments are named and their order cannot be mixed up.
+          A function can receive values from the code that calls it. Parameters are the names listed in the function definition. Arguments are the values supplied in a call. JavaScript assigns each argument to its corresponding parameter by position.
+      - kind: example
+        title: "Pass values to a function"
+        code:
+          language: javascript
+          source: |-
+            function shipping(total, rate) {
+              return total * rate
+            }
+            console.log(shipping(50, 0.1))
+            console.log(shipping(50))
+        output: |-
+          5
+          NaN
+        walkthrough: |-
+          The first call assigns 50 to total and 0.1 to rate. The second call supplies no rate, so rate is undefined. Multiplying a number by undefined produces NaN. JavaScript does not automatically reject calls with missing arguments.
+      - kind: prose
+        text: |-
+          Extra arguments do not create extra named parameters. Functions can still access them through rest parameters or, in ordinary non-arrow functions, the arguments object. If a missing argument has a useful default, specify it in the parameter declaration.
+      - kind: example
+        title: "Use a default parameter"
+        code:
+          language: javascript
+          source: |-
+            function greet(name = 'there') {
+              return `Hi, ${name}`
+            }
+            console.log(greet())
+            console.log(greet(null))
+        output: |-
+          Hi, there
+          Hi, null
+        walkthrough: |-
+          A default is used when the argument is omitted or explicitly undefined. It is not used for null, zero or an empty string. Those are supplied values.
+      - kind: prose
+        text: |-
+          For functions with many configuration options, an object can make the call easier to understand. Instead of remembering what a sequence of Boolean arguments means, the caller can name each option.
+      - kind: example
+        title: "Pass named options"
+        code:
+          language: javascript
+          source: |-
+            function describeUser(options) {
+              return `${options.name}: ${options.role}`
+            }
+            console.log(describeUser({ role: 'editor', name: 'Ada' }))
+        output: |-
+          Ada: editor
+        walkthrough: |-
+          The function receives one object and reads its properties by name. Reordering the properties does not change the result. Required properties still need validation if callers may omit them.
 
 reinforcement:
   - fund-param-missing-010

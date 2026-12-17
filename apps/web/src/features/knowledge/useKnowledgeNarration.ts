@@ -1,3 +1,4 @@
+import { sfx } from '../../audio'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { NarrationPlayer, type NarrationSegment } from '../interview/speech/narration'
 import { speechProviders } from '../interview/speech/providers'
@@ -23,6 +24,10 @@ export function useKnowledgeNarration(segments: readonly NarrationSegment[], les
     return () => { current = false }
   }, [output])
   useEffect(() => () => player.stop(), [player])
+  useEffect(() => {
+    if (state.status === 'playing') return sfx.suppress()
+    return undefined
+  }, [state.status])
 
   return { player, state, available: supported && segments.length > 0 }
 }

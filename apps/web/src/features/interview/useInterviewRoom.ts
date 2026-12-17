@@ -1,3 +1,4 @@
+import { sfx } from '../../audio'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   itemFor,
@@ -178,6 +179,9 @@ export function useInterviewRoom(sessionId: string) {
     if (!script || !previous) return previous
     const next = reduceInterview(script, previous, event)
     if (next === previous) return previous
+    if (next.phase === 'complete' && previous.phase !== 'complete') sfx.emit('interview.completed')
+    else if (event.type === 'start') sfx.emit('interview.started')
+    else if (event.type === 'next') sfx.emit('interview.next')
     stateRef.current = next
     setLoaded((current) => (current ? { ...current, state: next } : current))
     persistLocal()

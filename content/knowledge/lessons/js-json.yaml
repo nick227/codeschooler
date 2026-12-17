@@ -16,9 +16,56 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          JSON is the text format APIs and storage use. `JSON.stringify(value)` turns data into a string and `JSON.parse(text)` turns it back. Not everything survives: `undefined` properties and functions are dropped, `Date` objects become ISO strings and stay strings after parsing, `Map` and `Set` become empty objects, and `NaN` becomes `null`.
-
-          `JSON.parse` throws a `SyntaxError` on invalid input, so wrap it in `try...catch` when the text comes from storage or a user. Pass a third argument to stringify for readable output when debugging: `JSON.stringify(data, null, 2)`. After parsing dates, convert them back with `new Date(value)` where you need date behaviour.
+          JSON is a text format for representing structured data. JSON.stringify converts supported JavaScript values into JSON text. JSON.parse reads valid JSON text and constructs JavaScript values. These methods are common when exchanging data with APIs or storing a serializable application record.
+      - kind: example
+        title: "Serialize and read a record"
+        code:
+          language: javascript
+          source: |-
+            const record = { name: 'Ada', active: true }
+            const text = JSON.stringify(record)
+            const restored = JSON.parse(text)
+            console.log(text)
+            console.log(restored.name, restored.active)
+        output: |-
+          {"name":"Ada","active":true}
+          Ada true
+        walkthrough: |-
+          The serialized value is a string. Parsing creates a new object with the represented properties. The original record and restored object have different identities.
+      - kind: prose
+        text: |-
+          JSON does not represent all JavaScript values. Undefined and function-valued object properties are normally omitted. In arrays, unsupported elements such as undefined become null. Non-finite numbers become null. A valid Date normally serializes to an ISO-format string, which parsing does not automatically convert back into a Date.
+      - kind: example
+        title: "Observe values that change during serialization"
+        code:
+          language: javascript
+          source: |-
+            const record = { missing: undefined, score: NaN, items: [undefined] }
+            console.log(JSON.stringify(record))
+        output: |-
+          {"score":null,"items":[null]}
+        walkthrough: |-
+          The missing object property is omitted. The non-finite score becomes null, and the array position is preserved with null.
+      - kind: prose
+        text: |-
+          Maps and Sets normally serialize as empty objects unless you explicitly convert their entries or provide custom serialization. Circular references and BigInt values normally cause stringify to throw. JSON is not a general-purpose deep-copy mechanism.
+      - kind: example
+        title: "Handle invalid JSON"
+        code:
+          language: javascript
+          source: |-
+            try {
+              JSON.parse('{invalid')
+            } catch (error) {
+              console.log(error.name)
+            }
+        output: |-
+          SyntaxError
+        walkthrough: |-
+          Invalid JSON causes parse to throw. Handle this failure where the application can report invalid data or provide an explicitly acceptable fallback.
+      - kind: prose
+        text: |-
+          For readable diagnostic output, use JSON.stringify(data, null, 2). After parsing external data, validate its structure. Convert serialized dates back to Date objects only in fields that the application's data contract identifies as timestamps.
 
 reinforcement:
   - mod-json-drop-001

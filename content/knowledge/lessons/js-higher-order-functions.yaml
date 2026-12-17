@@ -16,26 +16,46 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A higher-order function takes a function as an argument, returns one, or both. You already use the first kind: `map`, `filter`, `setTimeout` and `addEventListener` all accept functions. The second kind lets you build the callbacks those methods need. `inCategory("books")` can return `(product) => product.category === "books"`, and `sortBy("salary")` can return a comparator, so one small function serves every category or every column of a dashboard table.
-
-          Mind which call produces the callback. `products.filter(inCategory("books"))` calls the factory once and hands `filter` the predicate it returned. `products.filter(inCategory)` passes the factory itself; each call returns a function, every function is truthy, and every product passes. Wrappers are a third use: `once(fn)` returns a function that runs `fn` on its first call and ignores the rest, which is exactly what a payment button needs.
+          A higher-order function accepts a function, returns a function, or both. Array map and filter accept callbacks. A function factory returns a configured function that can be used as a callback.
       - kind: example
-        title: "One factory, many filters"
+        title: "Core behavior"
         code:
           language: javascript
           source: |-
-            const priceBelow = (limit) => (product) => product.price < limit
-            const products = [
-              { name: "Cable", price: 9 },
-              { name: "Keyboard", price: 49 },
-              { name: "Monitor", price: 189 },
-            ]
-            const budget = products.filter(priceBelow(50)).map((p) => p.name)
-            const cheap = products.filter(priceBelow(10)).map((p) => p.name)
-            console.log(budget, cheap)
-        output: "[ 'Cable', 'Keyboard' ] [ 'Cable' ]"
-        walkthrough: >-
-          Each call to `priceBelow` returns a new predicate that remembers its own `limit`.
+            function priceBelow(limit) {
+              return product => product.price < limit
+            }
+            const products = [{ price: 9 }, { price: 49 }, { price: 189 }]
+            console.log(products.filter(priceBelow(50)).length)
+            console.log(products.filter(priceBelow(10)).length)
+        output: |-
+          2
+          1
+        walkthrough: |-
+          Each factory call creates a predicate that remembers its own limit. Passing priceBelow itself instead of calling it would return a function for each product, and those functions would all be truthy.
+      - kind: prose
+        text: |-
+          A factory can also create comparators based on a selected field. A wrapper can control how another function is called. For example, a once wrapper can limit a synchronous operation to one invocation per wrapper instance.
+      - kind: example
+        title: "Apply the concept"
+        code:
+          language: javascript
+          source: |-
+            function once(fn) {
+              let called = false
+              return () => {
+                if (called) return
+                called = true
+                return fn()
+              }
+            }
+            const run = once(() => console.log('Started'))
+            run()
+            run()
+        output: |-
+          Started
+        walkthrough: |-
+          The closure preserves called between invocations. This only controls calls through this wrapper; it is not a substitute for server-side idempotency in operations such as payments.
 
 reinforcement:
   - adv-hof-which-012

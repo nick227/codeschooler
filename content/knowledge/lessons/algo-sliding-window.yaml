@@ -16,27 +16,51 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A sliding window is a range of consecutive elements that moves along an array. For the best total of any 3 consecutive days, you do not re-add three values at each step: subtract the day that leaves the window and add the day that enters. Each step is O(1) and the whole scan O(n).
-
-          A variable window grows on the right and shrinks on the left to keep a condition true. Minimum Window Substring grows until the window contains every required character, then shrinks while it still does, recording the shortest. In Longest Repeating Character Replacement the window is valid while `windowLength - maxFrequency <= k`, the number of characters that would need replacing. Each index enters and leaves at most once, so variable windows are O(n) as well.
+          A sliding window tracks a consecutive range of elements in an array or string. Instead of calculating a result from the beginning for every range, update the existing result as the boundaries move.
+          
+          Imagine finding the highest total sales over any three consecutive days. Every range contains three days, so this is a fixed-size window. When the window moves one day forward, only two values change: one leaves and one enters.
+      - kind: table
+        columns: ["Window","Update","Sum"]
+        rows:
+          - ["4, 2, 1","Initial sum","7"]
+          - ["2, 1, 7","7 − 4 + 7","10"]
+          - ["1, 7, 8","10 − 2 + 8","16"]
+          - ["7, 8, 1","16 − 1 + 1","16"]
+          - ["8, 1, 2","16 − 7 + 2","11"]
+        caption: "The maximum sum is 16. Two windows reach that total."
       - kind: example
-        title: "Best sum of k consecutive values"
+        title: "Find the largest sum of three consecutive values"
         code:
           language: javascript
           source: |-
-            function maxWindowSum(nums, k) {
-              let sum = nums.slice(0, k).reduce((a, b) => a + b, 0)
+            function maxWindowSum(numbers, size) {
+              let sum = 0
+              for (let index = 0; index < size; index++) {
+                sum += numbers[index]
+              }
               let best = sum
-              for (let i = k; i < nums.length; i++) {
-                sum += nums[i] - nums[i - k]
+              for (let right = size; right < numbers.length; right++) {
+                sum -= numbers[right - size]
+                sum += numbers[right]
                 best = Math.max(best, sum)
               }
               return best
             }
             console.log(maxWindowSum([4, 2, 1, 7, 8, 1, 2], 3))
-        output: "16"
-        walkthrough: >-
-          One line moves the window: add `nums[i]`, drop `nums[i - k]`. The best window is 1, 7, 8.
+        output: |-
+          16
+        walkthrough: |-
+          The first loop calculates the initial window sum. The second loop adds the next value and removes the value that is now outside the window. The best variable retains the largest sum encountered. This example assumes size is a positive integer no larger than the array length.
+      - kind: prose
+        text: |-
+          With n elements and a window size k, recomputing every sum can take O(n × k) operations. Updating the sum requires constant work per step, so the full scan takes O(n) time.
+          
+          A variable-size window is useful when the required length is not known. For Minimum Window Substring, the goal is to find the shortest substring containing every required character, including repeated characters. Extend the right boundary until the required counts are present. Record the length, then move the left boundary forward while the counts remain sufficient. Record each shorter valid range.
+      - kind: prose
+        text: |-
+          For Longest Repeating Character Replacement, the goal is the longest range that can contain one repeated character after at most k replacements. Keep the most frequent character in the range. Every other character needs replacing. For example, AAABC has length 5 and three occurrences of A, so it needs two replacements. The validity condition is `windowLength - maxFrequency <= k`, where maxFrequency is the largest actual character count in the current window.
+          
+          Expand the right boundary to consider new characters and move the left boundary when the condition fails. Each index enters and leaves at most once. With constant-time count updates and validity checks, this gives a linear scan.
 
 reinforcement:
   - algo-window-002

@@ -6,6 +6,7 @@ import { AppShell } from '../../components/AppShell'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { CodeBlock, RichText } from '../../components/code'
 import { AuthDialog } from '../auth/AuthDialog'
+import { sfx } from '../../audio'
 import { localDraftRepository } from '../workspace/persistence/LocalDraftRepository'
 import { KnowledgeFigure, VISUAL_KINDS, type KnowledgeAsset, type KnowledgeVisualData } from './KnowledgeFigure'
 import { KnowledgeQuestionCard, type KnowledgeQuestion } from './KnowledgeQuestionCard'
@@ -80,8 +81,8 @@ function layoutBlocks(blocks: Block[]): Layout[] {
 }
 
 /**
- * A Knowledge module (docs/33): one concept in a few paragraphs, at most two
- * figures and a short example, then the questions it prepares the reader for.
+ * A Knowledge module teaches one concept with enough prose and examples for
+ * understanding, then the questions it prepares the reader for (docs/36).
  * Nothing is locked and nothing must be answered to move on. Visits are
  * remembered quietly, apart from understanding, which only answers show.
  */
@@ -216,6 +217,7 @@ export function KnowledgeLessonPage() {
     const isPassed = (id: string) => next[id]?.correct ?? earlier.get(id) === 'correct'
     if (!justCompleted && !completedBefore && data.questions.every((question) => isPassed(question.id))) {
       setJustCompleted(true)
+      sfx.emit('knowledge.completed')
       localDraftRepository.markCompleted(data.id, 0)
       localDraftRepository.recordEvidence({ challengeId: data.id, contentRevision: data.revision, kind: 'PRACTICE', result: 'INDEPENDENT_SUCCESS', hintsUsed: 0, attempts: 1 })
       void catalog.refetch()
@@ -336,8 +338,8 @@ export function KnowledgeLessonPage() {
                 </div>
               ) : <span />}
               <div className="kl-pager__side is-next">
-                <Link className="kl-pager__title" to={data.next?.path ?? subjectPath} tabIndex={-1} aria-hidden="true">{data.next?.title ?? `Back to ${data.subject.title}`}</Link>
-                <Link className="kl-pager__button is-next" to={data.next?.path ?? subjectPath} aria-label={data.next ? `Next: ${data.next.title}` : `Back to ${data.subject.title}`}>Next →</Link>
+                <Link className="kl-pager__title" to={data.next?.path ?? subjectPath} onClick={() => sfx.emit('knowledge.next')} tabIndex={-1} aria-hidden="true">{data.next?.title ?? `Back to ${data.subject.title}`}</Link>
+                <Link className="kl-pager__button is-next" to={data.next?.path ?? subjectPath} onClick={() => sfx.emit('knowledge.next')} aria-label={data.next ? `Next: ${data.next.title}` : `Back to ${data.subject.title}`}>Next →</Link>
               </div>
             </nav>
             {related.length ? (

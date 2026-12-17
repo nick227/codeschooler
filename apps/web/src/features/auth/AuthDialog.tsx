@@ -18,10 +18,10 @@ async function mergeAnonymousProgress(): Promise<void> {
   localDraftRepository.clearMergedAnonymousData()
 }
 
-export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function AuthDialog({ open, onClose, initialMode = 'register' }: { open: boolean; onClose: () => void; initialMode?: 'login' | 'register' }) {
   const login = useLogin()
   const register = useRegister()
-  const [mode, setMode] = useState<'login' | 'register'>('register')
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode)
   const [mergeError, setMergeError] = useState('')
 
   if (!open) return null

@@ -16,9 +16,52 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A generic function has a type parameter, written in angle brackets, so it works for many types while keeping track of which one. `function first<T>(items: T[]): T | undefined` returns a `string` for a string array and a `Product` for a product array; TypeScript infers `T` from the argument. Writing `items: any[]` instead would accept everything and return `any`, throwing the type information away. You already use generics constantly: `Array<Product>`, `Promise<User>`, `Map<string, number>`.
-
-          A constraint limits what `T` can be. `function sortBy<T, K extends keyof T>(items: T[], key: K)` accepts only keys that exist on the item type, so `sortBy(products, "prise")` is a compile error. `function longest<T extends { length: number }>(a: T, b: T)` works for strings and arrays alike. Use generics when a function's output type depends on its input type; otherwise a plain type is simpler.
+          Generics let TypeScript describe code that works with several types while preserving information about the particular type being used. Suppose a function returns the first element of an array. You want the same function to work for strings, numbers and objects without writing a separate implementation for each type.
+      - kind: example
+        title: "A generic function"
+        code:
+          language: typescript
+          source: |-
+            function first<T>(items: T[]): T | undefined {
+              return items[0]
+            }
+            const name = first(['Ada', 'Lin'])
+            const score = first([10, 20])
+        walkthrough: |-
+          T is a type parameter, a placeholder for a type. The parameter items is an array of T, and the return type is T or undefined. TypeScript infers T from the argument: name has type string | undefined, and score has type number | undefined. Undefined is possible because the array may be empty.
+      - kind: prose
+        text: |-
+          Type inference is the compiler's ability to determine a type from available information. You can also specify the type explicitly, such as first<string>(['Ada']).
+          
+          Using any[] as the parameter type and any as the return type also accepts different arrays, but discards the relationship between input and output. The caller could attempt a string method on a number without a useful type error. Generics preserve that relationship. They do not add runtime type checks.
+      - kind: example
+        title: "Restrict a generic type"
+        code:
+          language: typescript
+          source: |-
+            function lengthOf<T extends { length: number }>(value: T) {
+              return value.length
+            }
+            lengthOf('hello')
+            lengthOf([1, 2, 3])
+        walkthrough: |-
+          The extends clause is a constraint. It requires T to have a numeric length property. Both strings and arrays satisfy it. A number such as 42 does not, so passing 42 produces a type error.
+      - kind: example
+        title: "Restrict a property name"
+        code:
+          language: typescript
+          source: |-
+            function pluck<T, K extends keyof T>(items: T[], key: K) {
+              return items.map(item => item[key])
+            }
+            const products = [{ name: 'Cable', price: 9 }]
+            const prices = pluck(products, 'price')
+            // pluck(products, 'prise') // Type error
+        walkthrough: |-
+          Here keyof T describes the permitted property keys of T. For these products, they are name and price. K must be one of those keys. TypeScript rejects the misspelling prise and knows that prices contains numbers.
+      - kind: prose
+        text: |-
+          Use generics when a function or type needs to preserve a relationship between types. Familiar examples include Array<Product>, Promise<User> and Map<string, number>. If a function accepts one specific type and has no useful type relationship to preserve, a normal parameter type is often sufficient.
 
 reinforcement:
   - ts-gen-infer-016

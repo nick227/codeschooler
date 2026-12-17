@@ -1,3 +1,4 @@
+import { sfx } from '../../audio'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { checkChallenge } from '@code-trainer/evaluators'
 import { DEFAULT_RUNTIME_MANIFEST, observeSource, parse } from '@code-trainer/language-javascript'
@@ -605,6 +606,7 @@ export function useWorkspaceController(challenge: PublicChallenge) {
   }, [assistantHint, challenge.id, challenge.revision, state.hints, state.outcomes, state.parseResult.diagnostic?.message, state.runtime.result?.error?.message])
 
   const reset = useCallback(() => {
+    sfx.emit('challenge.reset')
     persistBeforeAction()
     changeSource(challenge.starterCode)
   }, [challenge.starterCode, changeSource, persistBeforeAction])

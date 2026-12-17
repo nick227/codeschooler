@@ -16,9 +16,46 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          When you click a button, the click event fires on the button and then bubbles up through every ancestor: its list item, the list, the page. A listener on an ancestor therefore hears clicks on everything inside it. In that listener, `event.target` is the element actually clicked, which may be a nested icon or span, and `event.currentTarget` is the element the listener is attached to.
-
-          Event delegation uses this to handle a whole list with one listener on the container. Use `event.target.closest("button[data-id]")` to find the relevant element from wherever the click landed, and return if it is `null`. Delegation keeps working for items added later, which per-item listeners would miss, and avoids attaching hundreds of handlers. Reach for `stopPropagation` rarely: it hides the event from every ancestor, including analytics and other components that rely on it.
+          A click on an element can also be handled by listeners attached to its ancestors. This behavior is called event bubbling. For example, a click on an icon inside a button can reach the button and then the list that contains it.
+          
+          The event object identifies two different elements. `event.target` identifies the element where the event originated. `event.currentTarget` identifies the element whose listener is currently running. These can be different.
+      - kind: table
+        columns: ["Listener attached to","target","currentTarget"]
+        rows:
+          - ["Button","Icon","Button"]
+          - ["List","Icon","List"]
+        caption: "The same click reaches multiple listeners as it bubbles through the document."
+      - kind: prose
+        text: |-
+          Suppose a task list contains many delete buttons. Attaching a separate listener to every button works, but each newly created button needs its own listener. Instead, attach one listener to the list. This is called event delegation.
+      - kind: example
+        title: "One listener for a list of buttons"
+        code:
+          language: html
+          source: |-
+            <ul id="tasks">
+              <li><button data-id="7"><span>Delete</span></button></li>
+              <li><button data-id="8"><span>Delete</span></button></li>
+            </ul>
+        walkthrough: |-
+          Each button has a data-id attribute that identifies its task. The span is inside the button, so a click on its text can originate from the span.
+      - kind: example
+        title: "Find the button that was clicked"
+        code:
+          language: javascript
+          source: |-
+            const list = document.querySelector('#tasks')
+            list.addEventListener('click', event => {
+              if (!(event.target instanceof Element)) return
+              const button = event.target.closest('button[data-id]')
+              if (!button || !list.contains(button)) return
+              console.log(button.dataset.id)
+            })
+        walkthrough: |-
+          The closest method checks the element itself and then its ancestors for a matching selector. If the click is on the first span, closest finds its button and the handler prints 7. If the click is outside a matching button, the handler returns without doing anything.
+      - kind: prose
+        text: |-
+          A new button added to this list later can use the same listener because its clicks also bubble to the list. This is useful for dynamically rendered interfaces. Calling stopPropagation prevents further propagation of an event. Use it only when that behavior is necessary; other listeners may depend on receiving the event. Not all event types bubble.
 
 reinforcement:
   - dom-deleg-target-001

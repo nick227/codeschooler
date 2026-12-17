@@ -15,15 +15,44 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          An array keeps values in order, and each position has a number called its index. Indexes start at 0, so in `["red", "green", "blue"]` the first element is at index 0 and `"green"` is at index 1. `indexOf` works the same way: it returns the position of the first match, or -1 if the value is absent.
-
-          `length` is the number of elements, which is always one more than the last index. The last element is therefore `items[items.length - 1]`, or `items.at(-1)`. Reading a position that does not exist, such as `items[items.length]` or `items[-1]`, does not throw. It quietly returns `undefined`, and the error tends to surface later, far from the mistake. `push` adds to the end and increases `length` by one.
-      - kind: table
-        columns: ["Index", "0", "1", "2"]
-        rows:
-          - ["Value", "\"red\"", "\"green\"", "\"blue\""]
-          - ["Read with", "colors[0]", "colors[1]", "colors[2] or colors.at(-1)"]
-        caption: "Three elements, so length is 3 and the last index is 2."
+          An array stores values at numbered positions called indexes. The first index is zero. In an array containing three colors, index 0 identifies the first color, index 1 the second, and index 2 the third.
+      - kind: example
+        title: "Read the first and last values"
+        code:
+          language: javascript
+          source: |-
+            const colors = ['red', 'green', 'blue']
+            console.log(colors[0], colors[1])
+            console.log(colors.length, colors[colors.length - 1])
+            console.log(colors.at(-1))
+        output: |-
+          red green
+          3 blue
+          blue
+        walkthrough: |-
+          The length is three, so the last index is two. The at method also accepts negative positions: -1 means the last position.
+      - kind: prose
+        text: |-
+          Array length describes the range of indexed positions, not necessarily the number of populated elements. A sparse array can contain empty positions. For ordinary dense arrays, length equals the number of elements. Reading an absent position normally produces undefined; bracket notation with -1 does not count backward.
+      - kind: example
+        title: "Search for a value and append another"
+        code:
+          language: javascript
+          source: |-
+            const colors = ['red', 'green', 'blue']
+            console.log(colors.indexOf('green'))
+            console.log(colors.indexOf('purple'))
+            colors.push('purple')
+            console.log(colors.length, colors[3])
+        output: |-
+          1
+          -1
+          4 purple
+        walkthrough: |-
+          indexOf returns the first matching index or -1 when no match exists. push appends a value and increases length. The new value occupies index 3.
+      - kind: prose
+        text: |-
+          Use length to check whether an index is within the array's range. If missing positions are possible, check whether a value actually exists before using it. Accessing a property of undefined can throw a TypeError.
 
 reinforcement:
   - arrays-index-001

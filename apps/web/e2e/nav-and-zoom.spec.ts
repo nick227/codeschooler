@@ -109,7 +109,7 @@ async function assertSharedHeaderFits(page: Page, width: number, signedIn = fals
   expect(overflow.scrollWidth, `no horizontal page overflow at ${width}px`).toBeLessThanOrEqual(overflow.clientWidth)
 
   const header = page.locator('.site-header')
-  const brand = header.getByRole('link', { name: /Code Trainer/i })
+  const brand = header.getByRole('link', { name: /CodeSchooler/i })
   await expectWithinViewport(brand, 'Brand', width)
   const mobile = width <= 860
   let brandBefore: { x: number; y: number; width: number; height: number } | null = null
@@ -146,7 +146,7 @@ async function assertSharedHeaderFits(page: Page, width: number, signedIn = fals
     expect(Math.abs((dropdownBox.x + dropdownBox.width) - (triggerBefore!.x + triggerBefore!.width))).toBeLessThanOrEqual(2)
     expect(dropdownBox.x).toBeGreaterThanOrEqual(shellBox.x - 1)
     expect(dropdownBox.x + dropdownBox.width).toBeLessThanOrEqual(shellBox.x + shellBox.width + 1)
-    await expect(navigation).not.toContainText('Explore Code Trainer')
+    await expect(navigation).not.toContainText('Explore CodeSchooler')
     await expect(navigation).not.toContainText('Current area')
   }
   for (const linkName of ['Challenges', 'Projects', 'Interview', 'Knowledge']) {
@@ -158,8 +158,8 @@ async function assertSharedHeaderFits(page: Page, width: number, signedIn = fals
     width,
   )
   await expectWithinViewport(
-    navigation.getByRole('button', { name: signedIn ? 'Sign out' : 'Save progress', exact: true }),
-    signedIn ? 'Sign out' : 'Save progress', width,
+    navigation.getByRole('button', { name: signedIn ? 'Sign out' : mobile ? 'Save progress' : 'Sign in', exact: true }),
+    signedIn ? 'Sign out' : mobile ? 'Save progress' : 'Sign in', width,
   )
   if (mobile) {
     await page.keyboard.press('Escape')
@@ -322,7 +322,7 @@ test('navigating between Knowledge, Challenges, Projects, Interview, and Home ke
   async function measureHeader(isMobile: boolean) {
     const header = page.locator('.site-header')
     const headerBox = (await header.boundingBox())!
-    const brandBox = (await header.getByRole('link', { name: /Code Trainer/i }).boundingBox())!
+    const brandBox = (await header.getByRole('link', { name: /CodeSchooler/i }).boundingBox())!
     if (isMobile) {
       const triggerBox = (await header.getByRole('button', { name: /navigation/i }).boundingBox())!
       return { headerBox, brandBox, rightBox: triggerBox, navBox: null }
@@ -370,21 +370,21 @@ test('navigating between Knowledge, Challenges, Projects, Interview, and Home ke
       { link: 'Challenges', ready: () => page.getByRole('heading', { level: 1, name: 'Challenges' }), checkScroll: true },
       { link: 'Projects', ready: () => page.getByRole('heading', { level: 1, name: 'Projects' }) },
       { link: 'Interview', ready: () => page.getByRole('heading', { level: 1, name: 'Mock Interviews' }) },
-      { link: 'Code Trainer', ready: () => page.locator('.site-header') },
+      { link: 'CodeSchooler', ready: () => page.locator('.site-header') },
       { link: 'Knowledge', ready: () => page.getByRole('heading', { level: 1, name: 'Knowledge' }) },
     ]
 
     for (const step of steps) {
-      if (viewport.mobile && step.link !== 'Code Trainer') {
+      if (viewport.mobile && step.link !== 'CodeSchooler') {
         await page.getByRole('button', { name: 'Open navigation' }).click()
         await page.locator('#mobile-navigation').getByRole('link', { name: new RegExp(`^${step.link}`) }).click()
-      } else if (step.link === 'Code Trainer') {
+      } else if (step.link === 'CodeSchooler') {
         await page.locator('.site-header .brand').click()
       } else {
         await page.locator('.site-header > nav').getByRole('link', { name: step.link, exact: true }).click()
       }
       await expect(step.ready()).toBeVisible()
-      if (step.link === 'Code Trainer') await expect(page).toHaveURL((url) => url.pathname === '/')
+      if (step.link === 'CodeSchooler') await expect(page).toHaveURL((url) => url.pathname === '/')
 
       const sameHeader = await page.evaluate(() =>
         document.querySelector('.site-header') === (window as Window & { __persistedHeader?: Element | null }).__persistedHeader,

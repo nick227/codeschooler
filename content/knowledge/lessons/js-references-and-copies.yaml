@@ -16,23 +16,47 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Numbers, strings and booleans are copied when you assign them. Objects and arrays are not: a variable holds a reference to them, and assignment copies the reference. After `const b = a`, both names point at the same array, so `b.push(4)` changes what `a` sees as well. `const` does not help here; it stops the name from being reassigned, not the array from being changed.
-
-          To get a separate array or object, copy it: `[...xs, item]` builds a new array with an extra element, and `{ ...user, name: "Ada" }` builds a new object with one property replaced. React state updates rely on exactly this. These copies are shallow. Only the top level is new; nested objects and arrays are still shared, so changing `copy.tags` also changes `original.tags`. Use `structuredClone(value)` when you need a deep copy.
+          Assigning a value to another variable copies that value. For primitives such as numbers, the variables then hold independent primitive values. For objects, the copied value is a reference to the same object. Both variables can therefore access the same mutable data.
       - kind: example
-        title: "Shallow means one level"
+        title: "Two names, one array"
         code:
           language: javascript
           source: |-
-            const original = { title: "Draft", tags: ["news"] }
-            const copy = { ...original, title: "Final" }
-            copy.tags.push("urgent")
-
-            console.log(original.title, original.tags)
-        output: "Draft [ 'news', 'urgent' ]"
-        walkthrough: >-
-          Replacing `title` on the copy leaves the original alone. The `tags` array was never copied,
-          so the push reaches both.
+            const original = [1, 2]
+            const other = original
+            other.push(3)
+            console.log(original.join(', '))
+            console.log(original === other)
+        output: |-
+          1, 2, 3
+          true
+        walkthrough: |-
+          The assignment did not create a second array. Both variables refer to one array. The const declarations prevent reassignment of the variables, not modification of the array.
+      - kind: prose
+        text: |-
+          Array spread creates a new array containing the values from an iterable. Object spread creates a new object containing the source's own enumerable properties. The new container has its own identity. Its nested object values, however, are still references to the original nested objects. This is called a shallow copy.
+      - kind: example
+        title: "Copy the levels that change"
+        code:
+          language: javascript
+          source: |-
+            const original = { title: 'Draft', tags: ['news'] }
+            const shallow = { ...original, title: 'Final' }
+            shallow.tags.push('urgent')
+            const separate = { ...original, tags: [...original.tags] }
+            separate.tags.push('review')
+            console.log(original.title)
+            console.log(original.tags.join(', '))
+            console.log(separate.tags.join(', '))
+        output: |-
+          Draft
+          news, urgent
+          news, urgent, review
+        walkthrough: |-
+          Changing the title affects only shallow. Its tags array is shared, so the first push affects original. The separate object has a new tags array, so its later push does not change original.
+      - kind: prose
+        text: |-
+          Copy each changed level when updating nested state. If you need an independent copy of a larger supported data structure, structuredClone may be useful. It supports many built-in data types and cycles, but cannot clone functions and does not preserve every object behavior, such as custom prototypes. Choose a copying strategy based on the data contract.
 
 reinforcement:
   - reference-assign-004

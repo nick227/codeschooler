@@ -16,9 +16,48 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          `push` adds to the end and `pop` removes from the end; `unshift` adds to the start and `shift` removes from the start. All four change the array in place. `push` returns the new length, which surprises people who expect the array: `const list = items.push(x)` stores a number.
-
-          `slice(start, end)` copies part of an array without changing it, which is how you take the first page of results: `items.slice(0, 10)`. `splice(start, count)` removes items in place and returns the removed ones, and can insert items at the same position. The names are easy to confuse, so remember that slice copies and splice changes. When an array is shared, such as React state, prefer copying versions such as `[...items, x]`, `items.slice()` and `items.toSpliced()`.
+          Array methods can add or remove elements. Some change the existing array. This is called mutation. Other methods return a new array, leaving the original array's structure unchanged.
+      - kind: example
+        title: "Add and remove at the end"
+        code:
+          language: javascript
+          source: |-
+            const items = ['pen', 'cup']
+            const length = items.push('book')
+            console.log(length)
+            console.log(items.pop())
+            console.log(items.join(', '))
+        output: |-
+          3
+          book
+          pen, cup
+        walkthrough: |-
+          push returns the new length, not the array. pop removes and returns the last element. Both operations modify items.
+      - kind: prose
+        text: |-
+          Use unshift to add elements at the beginning, and shift to remove and return the first element. Both mutate the array. pop and shift return undefined when the array is empty.
+      - kind: example
+        title: "Copy a range or remove a range"
+        code:
+          language: javascript
+          source: |-
+            const items = ['pen', 'cup', 'book', 'lamp']
+            const page = items.slice(1, 3)
+            console.log(page.join(', '))
+            console.log(items.length)
+            const removed = items.splice(1, 2)
+            console.log(removed.join(', '))
+            console.log(items.join(', '))
+        output: |-
+          cup, book
+          4
+          cup, book
+          pen, lamp
+        walkthrough: |-
+          slice includes the start index and excludes the end index. splice takes a starting index and a removal count. It returns the removed elements and changes the original array.
+      - kind: prose
+        text: |-
+          splice can also insert elements using additional arguments. When the original array must remain unchanged, use slice, spread or a copying method such as toSpliced in environments that support it. For example, `[...items, 'book']` returns a new array with one extra element. These copies are shallow: object elements are still shared.
 
 reinforcement:
   - col-add-push-001

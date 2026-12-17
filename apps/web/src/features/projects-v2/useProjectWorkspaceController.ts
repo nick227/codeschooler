@@ -1,3 +1,4 @@
+import { sfx } from '../../audio'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { checkChallenge, type CheckOutcome } from '@code-trainer/evaluators'
 import {
@@ -374,6 +375,7 @@ export function useProjectWorkspaceController(
   const resetFile = useCallback((path: string) => {
     const content = starterFiles.get(path)
     if (content === undefined) return
+    sfx.emit('project.reset')
     sync.saveRecovery(snapshotRef.current)
     setHasRecovery(true)
     vfsRef.current.writeFile(path, content)
@@ -384,6 +386,7 @@ export function useProjectWorkspaceController(
   }, [commit, markMilestonesStale, scheduleAutoRun, starterFiles, sync])
 
   const resetProject = useCallback(() => {
+    sfx.emit('project.reset')
     sync.saveRecovery(snapshotRef.current)
     setHasRecovery(true)
     vfsRef.current = VirtualFileSystem.fromSnapshot(starter)
@@ -452,6 +455,7 @@ export function useProjectWorkspaceController(
     let blockedResult: MilestoneState['blockedError'] | undefined
     let blockedTeaching: TeachingResponse | undefined
     let latestCompletion: MilestoneState['completion'] | undefined
+    let newlyCompleted = false
 
     for (const item of project.milestones) {
       const itemChallenge = challengesById[item.challengeId]
@@ -540,6 +544,7 @@ export function useProjectWorkspaceController(
       })
       if (outcome.status === 'complete') {
         latestCompletion = outcome.completion
+        newlyCompleted ||= outcome.completion.newlyCompleted
         updateMilestone(item.challengeId, (current) => ({
           ...current,
           phase: 'complete',
@@ -553,6 +558,7 @@ export function useProjectWorkspaceController(
     const seq = ++evalSeqRef.current
     setFirstFailingId(nextFirstFailing)
     if (blockedResult) {
+      sfx.emit('system.error')
       updateMilestone(activeId, (current) => ({
         ...current,
         phase: 'feedback',
@@ -566,6 +572,7 @@ export function useProjectWorkspaceController(
     }
 
     if (!allPassed) {
+      sfx.emit(newlyCompleted ? 'project.milestone' : 'project.failed')
       const passedCount = aggregatedOutcomes.filter((o) => o.status === 'passed').length
       updateMilestone(activeId, (current) => ({
         ...current,
@@ -584,6 +591,7 @@ export function useProjectWorkspaceController(
       return
     }
 
+    sfx.emit(newlyCompleted ? 'project.completed' : 'project.passed')
     updateMilestone(activeId, (current) => ({
       ...current,
       phase: 'complete',
@@ -605,6 +613,7 @@ export function useProjectWorkspaceController(
     const currentLevel = Math.max(0, ...hintMilestoneState.hints.filter((hint) => hint.level < 4).map((hint) => hint.level))
     if ((!reveal && currentLevel >= 3) || (reveal && hintMilestoneState.hints.some((hint) => hint.level === 4))) return
 
+    sfx.emit('project.hint')
     hintPendingIdsRef.current.add(challengeId)
     let source = ''
     try {

@@ -16,9 +16,22 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Each file is a module with its own scope; nothing is shared unless it is exported. Named exports, `export function formatPrice() {}`, are imported by their exact name: `import { formatPrice } from "./money.js"`, and a typo is an error. A default export, `export default function Cart() {}`, can be imported under any name, so the same function can appear under different names in different files. Many teams prefer named exports for that reason.
-
-          Top-level code in a module runs once, the first time anything imports it, and every importer shares the same instance. That makes a module a natural home for shared setup such as an API client, but also means side effects at the top level (starting timers, reading the DOM) run as soon as some file imports it. Imported bindings are read-only: you cannot reassign an imported variable, only call the functions the module exports to change its state.
+          An ECMAScript module has its own scope. It can make selected bindings available to other modules with export statements. An import statement makes those exported bindings available in another module. In browsers and Node.js, whether a file is treated as a module depends on how it is loaded or configured.
+      - kind: prose
+        text: |-
+          A named export has an exported name. For example, in money.js you can write `export function formatPrice(price) { return price.toFixed(2) }`. Another module can use `import { formatPrice } from './money.js'`. The requested exported name must exist. An alias, such as `import { formatPrice as format } from './money.js'`, can change the local name.
+      - kind: prose
+        text: |-
+          A module can also provide one default export. For example, cart.js might contain `export default function createCart() { return [] }`. An importer can write `import createCart from './cart.js'` or choose another local name. Named exports use braces; default imports do not.
+      - kind: prose
+        text: |-
+          In a typical module graph, a particular module instance is evaluated once and its importers share the same exported bindings. For example, if two application modules import the same client.js module, they normally share the client created there. Different resolved module identities or separate execution environments can create separate instances.
+      - kind: prose
+        text: |-
+          Top-level module code can perform side effects during evaluation. A timer or network request started at the top level may begin simply because another module imports it. Prefer explicit initialization functions when the caller needs to control timing.
+      - kind: prose
+        text: |-
+          Imported bindings are live and read-only from the importing module. If an exporting module changes its exported variable, the importer can observe the new value, but it cannot reassign the imported binding. An imported object may still be mutable. Use exported functions to express intentional changes to shared state.
 
 reinforcement:
   - js-mod-named-004

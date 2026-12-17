@@ -16,31 +16,38 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A chain is too complicated when a reader cannot say what the data looks like after each step. Break it with named intermediate values, such as `paidOrders` and `totalsByCustomer`, which document each stage, give you places to inspect while debugging, and cost nothing at run time. Move decisions out of callbacks: three nested ternaries inside `map` become a named `badgeFor(order)` with plain `if` statements, and the chain shrinks to `orders.map(badgeFor)`.
-
-          Watch for repeated work, but do not trade clarity for it. Computing `orders.filter(isLate).length` in three places should become one named value. Collapsing a report's count, total and average into a single clever `reduce`, though, saves almost nothing on a few hundred records and makes every future change harder. Filter once, then compute each figure in its own short line.
+          A chain becomes difficult to understand when its intermediate values or decisions are unclear. Extract named steps when they help communicate the data flow. Use descriptive helper functions for complex callback conditions.
       - kind: example
-        title: "From one dense chain to named steps"
+        title: "Extract named processing steps"
         code:
           language: javascript
           source: |-
-            const isPaid = (o) => o.status === "paid" && o.total > 0
-            const addToCustomer = (totals, o) => {
-              totals[o.customer] = (totals[o.customer] ?? 0) + o.total
-              return totals
-            }
-            const orders = [
-              { customer: "Ada", status: "paid", total: 40 },
-              { customer: "Lin", status: "void", total: 15 },
-              { customer: "Ada", status: "paid", total: 25 },
-            ]
+            const orders = [{ status: 'paid', total: 40 }, { status: 'void', total: 15 }, { status: 'paid', total: 25 }]
+            const isPaid = order => order.status === 'paid'
             const paidOrders = orders.filter(isPaid)
-            console.log(paidOrders.reduce(addToCustomer, {}))
-        output: "{ Ada: 65 }"
-        walkthrough: >-
-          The one-expression version, `orders.filter((o) => ...).reduce((acc, o) => ({ ...acc, ... }), {})`,
-          does the same work in a form that is hard to read and copies the accumulator on every step. Here
-          each rule is named once, and `paidOrders` stays available for the rest of the report.
+            const total = paidOrders.reduce((sum, order) => sum + order.total, 0)
+            console.log(paidOrders.length, total)
+        output: |-
+          2 65
+        walkthrough: |-
+          The named intermediate array is available for inspection or reuse. The predicate and total calculation each express one operation.
+      - kind: prose
+        text: |-
+          Repeatedly filtering the same unchanged collection can waste work. Save the result when several calculations need it. On the other hand, combining every calculation into one complicated reducer may reduce readability without a meaningful performance benefit.
+      - kind: example
+        title: "Calculate separate report statistics"
+        code:
+          language: javascript
+          source: |-
+            const amounts = [40, 25]
+            const count = amounts.length
+            const total = amounts.reduce((sum, amount) => sum + amount, 0)
+            const average = count > 0 ? total / count : 0
+            console.log(count, total, average)
+        output: |-
+          2 65 32.5
+        walkthrough: |-
+          Each statistic has a clear definition. The average handles an empty list according to the chosen application policy. Measure performance before replacing understandable code with a more complex optimization.
 
 reinforcement:
   - cmb-refactor-long-026

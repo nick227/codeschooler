@@ -16,24 +16,55 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          `for...of` walks the values of an array, string or other iterable, in order. It is the simplest way to visit every item when you do not need the index.
-
-          `for...in` walks the keys of an object. On an array those keys are the indexes, given as strings such as `"0"` and `"1"`, so it rarely does what you want there, and it can also pick up extra properties. Use `for...of` for arrays and `for...in`, or `Object.keys`, for the properties of a plain object.
+          JavaScript provides several loop forms. Use `for...of` when you want each value in an array or another iterable. An iterable is a value that supplies a sequence of items, such as an array or string.
       - kind: example
-        title: "Values versus keys"
+        title: "Read the values in an array"
         code:
           language: javascript
           source: |-
-            const pets = ["cat", "dog"]
-            for (const pet of pets) console.log(pet)
-            for (const key in pets) console.log(key)
+            const pets = ['cat', 'dog']
+            for (const pet of pets) {
+              console.log(pet)
+            }
         output: |-
           cat
           dog
-          0
-          1
-        walkthrough: >-
-          The same array gives its values to `for...of` and its indexes to `for...in`.
+        walkthrough: |-
+          On each iteration, pet receives the next value. You do not need to calculate an index.
+      - kind: prose
+        text: |-
+          A `for...in` loop visits enumerable string property names. For an ordinary array, those names include its existing indexes as strings. It can also visit additional enumerable properties, including inherited ones, so it is usually not the right loop for array values.
+      - kind: example
+        title: "Read array property names"
+        code:
+          language: javascript
+          source: |-
+            const pets = ['cat', 'dog']
+            for (const key in pets) {
+              console.log(key, typeof key)
+            }
+        output: |-
+          0 string
+          1 string
+        walkthrough: |-
+          Each key is a string. It identifies a property of the array rather than directly providing the pet's name.
+      - kind: example
+        title: "Read an object's own keys"
+        code:
+          language: javascript
+          source: |-
+            const user = { name: 'Ada', role: 'editor' }
+            for (const key of Object.keys(user)) {
+              console.log(key, user[key])
+            }
+        output: |-
+          name Ada
+          role editor
+        walkthrough: |-
+          Object.keys returns the object's own enumerable string keys. Bracket notation reads the property named by each key.
+      - kind: prose
+        text: |-
+          Choose the loop based on the information you need. For array values, use for...of. For an index, use a counting loop or array entries. For an object's own enumerable string properties, Object.keys or Object.entries makes the intent explicit.
 
 reinforcement:
   - loops-forof-004

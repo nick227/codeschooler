@@ -16,14 +16,36 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          `some` returns `true` if at least one element passes its test; `every` returns `true` only if all of them do. Both stop as soon as the answer is known: `some` at the first pass, `every` at the first failure. That makes them the natural tools for validation, such as "is every field filled in?" or "is any order over $1,000?". `includes` cannot do this job, because it compares values with `===` rather than running a test.
-
-          Empty arrays are the trap. `every` on `[]` is `true`, because no element fails, and `some` on `[]` is `false`, because none passes. So `cart.every((i) => i.inStock)` happily approves an empty cart; check `cart.length > 0` as well. When a form needs both an answer and details, pair them: `every` decides whether to submit, and `filter` lists the fields to highlight.
-      - kind: table
-        columns: ["Expression", "[3, 8, 2]", "[]"]
-        rows:
-          - ["some((n) => n > 5)", "true (stops at 8)", "false"]
-          - ["every((n) => n > 5)", "false (stops at 3)", "true"]
+          some asks whether at least one element passes a test. every asks whether all elements pass. Both return Booleans and stop early when the result is determined. some stops at the first passing element; every stops at the first failing element.
+      - kind: example
+        title: "Core behavior"
+        code:
+          language: javascript
+          source: |-
+            const values = [3, 8, 2]
+            console.log(values.some(n => n > 5))
+            console.log(values.every(n => n > 5))
+        output: |-
+          true
+          false
+        walkthrough: |-
+          some finds 8 and stops. every fails immediately at 3. includes instead checks whether a particular value is present; it does not accept a predicate.
+      - kind: prose
+        text: |-
+          For an empty array, some returns false and every returns true because there is no element that violates its condition. A business rule may also require the collection to contain at least one item.
+      - kind: example
+        title: "Apply the concept"
+        code:
+          language: javascript
+          source: |-
+            const cart = []
+            console.log(cart.every(item => item.inStock))
+            console.log(cart.length > 0 && cart.every(item => item.inStock))
+        output: |-
+          true
+          false
+        walkthrough: |-
+          The first test finds no failing item. The second separately requires a nonempty cart. Use filter when the caller needs the actual failing records rather than only a Boolean.
 
 reinforcement:
   - arr-some-choose-028

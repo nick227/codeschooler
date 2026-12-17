@@ -16,9 +16,57 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A class bundles state with the methods that work on it. A `Cart` class might hold an `#items` array, an `add(item)` method and a `count` getter. Fields starting with `#` are private; code outside the class cannot read or change them, so the class can guarantee its own rules, such as never allowing a negative quantity. Getters like `count` look like properties but compute their value each time.
-
-          Use a class when you have state plus behaviour that must stay consistent, especially with many instances. When you only need to transform data, plain functions are simpler and easier to test. And watch `this`: passing a method as a callback, such as `button.addEventListener("click", cart.clear)`, loses the instance, so `this` is undefined inside it; pass an arrow function, `() => cart.clear()`, instead.
+          A class describes how to create objects that have the same kinds of data and behavior. For example, every counter needs a number and a way to increase it. Each object created from the class is an instance, with its own data.
+          
+          A field stores data on an instance. A method is a function defined by the class. The constructor, when provided, initializes an instance when you call new. Inside an instance method, this usually refers to the object used to call that method.
+      - kind: example
+        title: "Keep a counter's value private"
+        code:
+          language: javascript
+          source: |-
+            class Counter {
+              #count = 0
+              increment() {
+                this.#count += 1
+              }
+              get value() {
+                return this.#count
+              }
+            }
+            const counter = new Counter()
+            counter.increment()
+            counter.count = 10
+            console.log(counter.value)
+        output: |-
+          1
+        walkthrough: |-
+          The private field #count starts at 0. Calling increment increases it to 1. Assigning counter.count creates a different public property; it does not modify #count. The value getter reads the private field, so the output is 1.
+      - kind: prose
+        text: |-
+          A field beginning with # is private. Code outside the declaring class cannot access it using that private name. By controlling the methods that change a field, a class can enforce rules about its data. For example, a cart can reject negative quantities.
+          
+          A getter is a method accessed using property syntax. Reading counter.value calls the getter without parentheses. Keep getters focused on reading or calculating values rather than changing state.
+      - kind: example
+        title: "Preserve the instance when passing a method"
+        code:
+          language: javascript
+          source: |-
+            class Editor {
+              name = "Draft"
+              save() {
+                return this.name
+              }
+            }
+            const editor = new Editor()
+            const saveDraft = () => editor.save()
+            console.log(saveDraft())
+        output: |-
+          Draft
+        walkthrough: |-
+          Passing editor.save alone passes a function without preserving its original receiver. The caller determines this. A DOM event listener normally receives the element as this, not the editor. An arrow callback that calls editor.save() explicitly preserves the intended instance.
+      - kind: prose
+        text: |-
+          Choose a class when multiple operations need to maintain the same object's state or when several independent instances are useful. A function that only converts a value or calculates a total usually needs no instance. A plain function is often the clearer choice for that work.
 
 reinforcement:
   - js-class-private-016

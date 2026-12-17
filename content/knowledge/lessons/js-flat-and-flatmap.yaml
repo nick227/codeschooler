@@ -16,25 +16,35 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Real data nests: orders contain line items, articles contain tags, departments contain employees. `map` keeps one result per element, so `orders.map((o) => o.items)` gives an array of arrays. `flatMap` maps and then flattens one level, so `orders.flatMap((o) => o.items)` gives a single list of every item across every order. `flat` flattens an existing array, one level by default; pass a depth such as `flat(2)`, or `flat(Infinity)` for everything.
-
-          Because each callback result is flattened, `flatMap` can return any number of values per element: an array of several, an array of one, or an empty array to drop the element. That lets it filter and transform in one pass, such as turning form inputs into numbers while discarding anything that is not a number.
+          Nested arrays store arrays as elements. flat creates a new array by removing a specified number of nesting levels. The default depth is one. flatMap maps each element and flattens returned arrays by one level.
       - kind: example
-        title: "Every item across all orders"
+        title: "Core behavior"
         code:
           language: javascript
           source: |-
-            const orders = [
-              { id: 1, lines: [{ sku: "pen", qty: 3 }, { sku: "ink", qty: 1 }] },
-              { id: 2, lines: [{ sku: "pen", qty: 2 }] },
-            ]
-            const lines = orders.flatMap((order) =>
-              order.lines.map((line) => ({ orderId: order.id, ...line })))
-            console.log(lines.length, lines[2])
-        output: "3 { orderId: 2, sku: 'pen', qty: 2 }"
-        walkthrough: >-
-          The inner `map` builds each order's lines, and `flatMap` joins them into one list of three, each
-          labelled with its order.
+            const nested = [[1, 2], [3, [4]]]
+            console.log(JSON.stringify(nested.flat()))
+            console.log(JSON.stringify(nested.flat(2)))
+        output: |-
+          [1,2,3,[4]]
+          [1,2,3,4]
+        walkthrough: |-
+          The first call removes one nesting level. The second removes two. Use an appropriate depth for the intended data structure.
+      - kind: prose
+        text: |-
+          flatMap allows a callback to produce zero, one or several elements. Returning an empty array omits the input element. Returning an array of several values inserts each of them into the output.
+      - kind: example
+        title: "Apply the concept"
+        code:
+          language: javascript
+          source: |-
+            const orders = [{ id: 1, items: ['pen', 'ink'] }, { id: 2, items: ['cup'] }]
+            const lines = orders.flatMap(order => order.items.map(item => ({ orderId: order.id, item })))
+            console.log(lines.length, lines[2].orderId, lines[2].item)
+        output: |-
+          3 2 cup
+        walkthrough: |-
+          The inner map labels every item with its order ID. flatMap combines the separate item arrays. This preserves the association that would be lost by flattening only the item names.
 
 reinforcement:
   - arr-flatmap-orders-033

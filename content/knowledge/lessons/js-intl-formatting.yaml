@@ -16,9 +16,22 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Hand-formatting money with `"$" + price.toFixed(2)` breaks as soon as a price reaches the thousands or a customer uses another locale. `Intl.NumberFormat` handles separators, symbols and placement: `new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(1234.5)` gives `$1,234.50`, and the same call with `"de-DE"` and `"EUR"` gives `1.234,50 €`. Create the formatter once and reuse it; constructing one is relatively costly.
-
-          Dates work the same way with `Intl.DateTimeFormat` or `date.toLocaleDateString(locale, options)`, which output "March 3, 2026" or "3. März 2026" from the same date. Pass a `timeZone` when the time zone matters: a timestamp shown without one uses the viewer's zone, which is why an order placed late at night can appear under the next day. Store dates in UTC and format them only for display.
+          Formatting converts data into text for a reader. The same numeric value can be displayed with different grouping separators, decimal separators and currency symbols. The Intl API provides locale-aware formatting without manually assembling those strings.
+      - kind: prose
+        text: |-
+          For example, `new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(1234.5)` typically produces a US dollar amount with a comma for grouping and a decimal point. Using locale de-DE and currency EUR instead produces a German-style euro amount, with the symbol after the number. The currency option controls display; it does not convert exchange rates.
+      - kind: prose
+        text: |-
+          Create a formatter once when formatting many values with the same options. Use its format method for each value. Locale data and available locales depend on the runtime, so exact output, including spaces, can differ across environments.
+      - kind: prose
+        text: |-
+          Dates can be formatted using Intl.DateTimeFormat. For example, create a date with `new Date('2026-03-03T12:00:00Z')`, then format it using `new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(date)`. A typical result is March 3, 2026. A German locale can display the same date in a different order and language.
+      - kind: prose
+        text: |-
+          A JavaScript Date represents an instant in time. Formatting that instant in different time zones can produce different calendar dates. Specify a timeZone when a report must use a fixed business zone rather than the viewer's default zone.
+      - kind: prose
+        text: |-
+          Keep numeric values as numbers while calculating and format them for display afterward. Store instants in an unambiguous representation such as a UTC timestamp. Calendar-only dates, such as birthdays, have different requirements and should not automatically be interpreted as UTC instants.
 
 reinforcement:
   - js-intl-currency-010

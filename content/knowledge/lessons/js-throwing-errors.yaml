@@ -15,26 +15,48 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Throw when a function cannot do its job and carrying on would produce a wrong answer, such as a negative quantity in an order or a missing required setting. The exception stops the work at the point of failure, where the cause is still obvious. Expected outcomes are different: a search that finds nothing should return an empty array or `null`, so callers handle it with a normal `if` rather than `try`/`catch`.
-
-          At the edges of a program, a fallback can turn a failure into something usable. `safeParse(text, {})` catches the error from `JSON.parse` and returns an empty object instead. Use this only where the default is genuinely acceptable, and log what you caught. A blanket `catch` that silently returns a default hides real bugs.
+          Throw an exception when an operation cannot fulfill its contract and continuing would produce an invalid result. Use normal return values for expected outcomes, such as a search with no matches. The appropriate choice depends on what callers need to distinguish.
       - kind: example
-        title: "Throw on bad input, fall back at the edge"
+        title: "Reject invalid input"
         code:
           language: javascript
           source: |-
             function lineTotal(price, quantity) {
-              if (quantity < 0) throw new Error("quantity must not be negative")
+              if (quantity < 0) throw new Error('Negative quantity')
               return price * quantity
             }
-            function safeParse(text, fallback) {
-              try { return JSON.parse(text) } catch { return fallback }
+            try {
+              lineTotal(5, -1)
+            } catch (error) {
+              console.log(error.message)
             }
-            console.log(lineTotal(5, 3), safeParse("{oops", {}))
-        output: "15 {}"
-        walkthrough: >-
-          `lineTotal` refuses impossible input outright. `safeParse` sits where untrusted text enters
-          the program and supplies a safe default.
+        output: |-
+          Negative quantity
+        walkthrough: |-
+          The operation rejects a quantity that violates its contract. The exception reaches the caller rather than returning a misleading total.
+      - kind: prose
+        text: |-
+          A fallback is appropriate only when it represents an acceptable result. Catch errors at a boundary where the application can report the failure or recover meaningfully. Avoid treating unrelated failures as expected missing data.
+      - kind: example
+        title: "Recover from invalid JSON"
+        code:
+          language: javascript
+          source: |-
+            function parsePreference(text, fallback) {
+              try {
+                return JSON.parse(text)
+              } catch (error) {
+                if (!(error instanceof SyntaxError)) throw error
+                console.log('Invalid preference')
+                return fallback
+              }
+            }
+            console.log(parsePreference('{invalid', 'default'))
+        output: |-
+          Invalid preference
+          default
+        walkthrough: |-
+          The fallback is used for invalid JSON, and the failure is reported. Other errors propagate. A successful parse still requires validation of the resulting data.
 
 reinforcement:
   - error-throw-003
