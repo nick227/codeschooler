@@ -71,7 +71,7 @@ export function ChallengeWorkspace({
   return (
     <div className="workspace-page learn-workspace">
       <CompletionToast completion={state.phase === 'complete' ? state.completion : undefined} />
-      <WorkspaceHeader title={challenge.title} />
+      <WorkspaceHeader title={challenge.title} sectionId={sectionId} />
       <WorkspaceTabs id="learn" label="Learning surfaces" selected={tab} onSelect={selectTab} tabs={[
         { id: 'problem', label: 'Problem' }, { id: 'reference', label: 'Reference' }, { id: 'hints', label: 'Hints' },
         { id: 'solution', label: 'Solution' },
