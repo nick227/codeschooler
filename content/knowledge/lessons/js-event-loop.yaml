@@ -1,5 +1,5 @@
 id: js-event-loop
-revision: 1
+revision: 2
 status: published
 title: "The event loop"
 summary: "Why JavaScript runs one thing at a time, and the order in which waiting callbacks get their turn."
@@ -18,7 +18,7 @@ sections:
         text: |-
           The event loop coordinates when JavaScript can run work that is waiting to execute. In a browser, the main JavaScript thread handles script execution, event callbacks and much of the work required to update the page. A callback cannot interrupt code that is already running on that thread.
           
-          A timer makes its callback eligible to run after a delay. A delay of zero does not mean the callback runs immediately. It must wait for the current work to finish.
+          Calling `setTimeout` asks the runtime to make a callback eligible after at least the requested delay. A delay of zero does not mean the callback runs immediately. It must wait for the current work to finish.
       - kind: example
         title: "Compare synchronous code, promises and timers"
         code:
@@ -44,9 +44,9 @@ sections:
         caption: "The timer does not interrupt the script or the microtask checkpoint."
       - kind: prose
         text: |-
-          The browser processes work in tasks. A timer callback is an example of a task. Promise callbacks and the continuation of an awaited promise are microtasks. At a microtask checkpoint, pending microtasks run before the browser selects another task.
+          The browser processes work in tasks. A timer callback is an example of a task. Promise callbacks and the continuation of an awaited promise are microtasks. After the current task finishes and the JavaScript call stack is empty, the browser runs queued microtasks before selecting another task. Microtasks added during this checkpoint also run before the next task. A continuous stream of microtasks can therefore delay timers and rendering.
           
-          This explains why a long calculation on the main thread makes a page unresponsive. A timer scheduled before a two-second loop cannot run until the loop ends. Moving expensive work into smaller tasks or a Web Worker can improve responsiveness. Node.js also has an event loop, with additional scheduling rules for its own APIs.
+          This explains why a long calculation on the main thread makes a page unresponsive. A timer scheduled before a two-second loop cannot run until the loop ends. Moving expensive work into smaller tasks or a Web Worker can improve responsiveness. Node.js also has an event loop, with additional scheduling rules for its own APIs. This example uses a browser script or an ordinary Node.js script; it is not a universal ordering rule for every Node.js callback.
 
 reinforcement:
   - event-loop-order-001
