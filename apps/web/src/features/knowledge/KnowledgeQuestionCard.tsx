@@ -109,6 +109,8 @@ export function KnowledgeQuestionCard({ question, attemptPrefix, startedAt, onRe
       if (checked.correct) rememberCorrectAnswer(question.id, question.revision, { selected, result: checked })
       onResult?.(question.id, checked)
     } catch (caught) {
+      if (!mounted.current) return
+      sfx.emit('system.error')
       setError(caught instanceof AnswerCheckError && caught.reason === 'server'
         ? 'Something went wrong on our side while checking this answer.'
         : 'We couldn’t reach the server to check this answer. Check your connection.')

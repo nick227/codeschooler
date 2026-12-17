@@ -40,6 +40,7 @@ export function ChallengeWorkspace({
   const [tab, setTab] = useState<RailTab>('problem')
   const selectTab = (next: RailTab) => {
     setTab(next)
+    if (next !== tab && (next === 'hints' || next === 'solution')) sfx.emit('challenge.hint')
     if (next === 'solution') void controller.requestHint(true)
   }
 
@@ -59,11 +60,11 @@ export function ChallengeWorkspace({
   const lastFeedback = useRef<number | undefined>(undefined)
   useEffect(() => {
     const result = state.submission
-    if (!result || result.seq === lastFeedback.current) return
+    if (!result || result.seq === lastFeedback.current || state.evaluation.status === 'running') return
     lastFeedback.current = result.seq
     if (state.phase === 'complete' || result.kind === 'run-passed') sfx.emit('challenge.passed')
     else if (state.phase === 'feedback' || result.kind === 'run-failed') sfx.emit('challenge.failed')
-  }, [state.submission, state.phase])
+  }, [state.submission, state.phase, state.evaluation.status])
 
   const invalidDiagnostic = state.observation.state === 'invalid' ? state.observation.diagnostic : undefined
 

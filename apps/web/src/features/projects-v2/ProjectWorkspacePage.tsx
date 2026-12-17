@@ -107,11 +107,7 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
     if (lastError && milestoneState.phase !== 'checking' && milestoneState.phase !== 'feedback') setOutput('console')
   }, [lastError, milestoneState.phase])
   useEffect(() => {
-    if (previousCheck.current === `${milestone.id}:checking` && ['feedback', 'complete'].includes(milestoneState.phase)) {
-      setOutput('results')
-      if (milestoneState.phase === 'complete') sfx.emit(milestoneState.completion?.newlyCompleted ? 'project.completed' : 'project.passed')
-      else sfx.emit('project.failed')
-    }
+    if (previousCheck.current === `${milestone.id}:checking` && ['feedback', 'complete'].includes(milestoneState.phase)) setOutput('results')
     previousCheck.current = `${milestone.id}:${milestoneState.phase}`
   }, [milestone.id, milestoneState.phase])
 
@@ -256,7 +252,7 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
               onCreate={controller.createEntry}
               onRename={controller.renameEntry}
               onDelete={controller.deleteEntry}
-              onResetFile={(path) => { sfx.emit('project.reset'); controller.resetFile(path) }}
+              onResetFile={controller.resetFile}
             />
             <Splitter label="Resize files" resize={files} min={160} max={340} />
           </div>

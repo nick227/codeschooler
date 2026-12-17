@@ -12,7 +12,15 @@ export const sounds = {
   ],
   correct: [{ frequency: 659.25, at: 0, duration: .12 }, { frequency: 880, at: .075, duration: .16 }],
   incorrect: [{ frequency: 349.23, at: 0, duration: .11 }, { frequency: 293.66, at: .075, duration: .14 }],
-}
+  complete: [{ frequency: 587, at: 0, duration: .14 }, { frequency: 740, at: .09, duration: .14 }, { frequency: 880, at: .18, duration: .27 }],
+  discovery: [{ frequency: 880, at: 0, duration: .13 }, { frequency: 1175, at: .055, duration: .12 }],
+  reset: [{ frequency: 660, endFrequency: 330, at: 0, duration: .12 }],
+  'record-start': [{ frequency: 784, at: 0, duration: .1 }],
+  'record-stop': [{ frequency: 523, at: 0, duration: .1 }],
+  alert: [{ frequency: 587, at: 0, duration: .1 }, { frequency: 587, at: .15, duration: .1 }],
+  save: [{ frequency: 784, at: 0, duration: .08 }],
+  error: [{ frequency: 247, endFrequency: 196, at: 0, duration: .18 }],
+} satisfies Record<string, readonly Note[]>
 
 export type SoundId = keyof typeof sounds
 export const soundEvents = {

@@ -44,11 +44,11 @@ function useBrowserVoice({ entries, enabled }: { entries: ConversationEntry[]; e
     setSpeaking(true)
     const release = sfx.suppress()
     try {
-    while (queue.current.length) {
-      const text = queue.current.shift()!
-      current.current = output.speak(text, { ...(settingsRef.current.voiceId ? { voiceId: settingsRef.current.voiceId } : {}), rate: settingsRef.current.rate })
-      await current.current.done
-    }
+      while (queue.current.length) {
+        const text = queue.current.shift()!
+        current.current = output.speak(text, { ...(settingsRef.current.voiceId ? { voiceId: settingsRef.current.voiceId } : {}), rate: settingsRef.current.rate })
+        await current.current.done
+      }
     } finally {
       release()
       current.current = undefined
