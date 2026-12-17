@@ -16,29 +16,44 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A promise stands for a result that may not exist yet, such as the reply to a network request. You attach a callback with `.then`, and it runs once the promise has a value. That callback always runs later: after the code that is currently running has finished, even if the promise already holds its value. So code written after a `.then` line runs before the callback does.
-
-          `await` is a more readable way to wait for a promise. It pauses the surrounding function until the promise settles and gives you its value. It is allowed only inside a function marked `async`, or at the top level of a module; anywhere else it is a syntax error. An `async` function itself returns a promise, so its callers wait for it too.
+          Some operations take time to complete, such as requesting data from a server. A promise is an object that represents the eventual success or failure of an operation. It begins pending and later becomes fulfilled with a value or rejected with a reason.
+          
+          Use .then to register a function that will receive the fulfilled value. That function is called a callback. JavaScript schedules it to run after the code currently executing finishes, even if the promise is already fulfilled.
       - kind: example
-        title: "then callbacks wait their turn"
+        title: "A fulfilled promise still schedules its callback"
         code:
           language: javascript
           source: |-
-            Promise.resolve("ready").then((value) => console.log(value))
+            const result = Promise.resolve("ready")
+            result.then(value => console.log(value))
             console.log("start")
-
-            async function load() {
-              const value = await Promise.resolve("loaded")
-              console.log(value)
-            }
-            load()
         output: |-
           start
           ready
-          loaded
-        walkthrough: >-
-          Both lines with `console.log` outside the callbacks run first. Only then do the waiting
-          callbacks run, in the order their promises were resolved.
+        walkthrough: |-
+          Promise.resolve creates an already fulfilled promise. The then call schedules the callback, but the current script continues. It prints start first. After the script finishes, the callback prints ready.
+      - kind: prose
+        text: |-
+          The await expression lets an async function wait for a promise without blocking other JavaScript work. When execution reaches await, the function suspends. When the promise fulfills, execution resumes with its value. If the promise rejects, await throws the rejection reason.
+      - kind: example
+        title: "Use await inside an async function"
+        code:
+          language: javascript
+          source: |-
+            async function loadName() {
+              const name = await Promise.resolve("Ada")
+              console.log(name)
+            }
+            loadName()
+            console.log("loading")
+        output: |-
+          loading
+          Ada
+        walkthrough: |-
+          Calling loadName starts the function. It reaches await and suspends, so the outer script prints loading. The function then resumes and prints Ada. The call to loadName itself returns a promise.
+      - kind: prose
+        text: |-
+          Use await inside a function marked async, or at the top level of an ES module. In an ordinary non-async function, await is not valid in this role. To obtain the result of an async function, its caller can use await or then. The function does not return its eventual value directly.
 
 reinforcement:
   - async-resolve-003

@@ -16,28 +16,55 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A variable declared with `let` or `const` exists only inside the block or function where it is declared. Code inside can see variables from outside, but not the other way round. If a function declares a variable with the same name as an outer one, the inner declaration shadows it: inside the function the name means the new local variable, and the outer one is untouched.
-
-          A function also remembers the variables around it at the moment it was created. When one function returns another, the inner function can keep reading and updating the outer function's variables long after the outer call has finished. This is a closure, and it is how JavaScript usually builds counters and private state.
+          Scope determines where a variable can be accessed in a program. A variable declared inside a function is local to that function. A variable declared with let or const inside a block, such as an if statement, is local to that block.
+          
+          Code inside a function can also access variables declared in its surrounding scope. Code outside the function cannot directly access its local variables.
       - kind: example
-        title: "A counter with private state"
+        title: "Local variables with the same name"
+        code:
+          language: javascript
+          source: |-
+            let count = 0
+            function increment() {
+              let count = 10
+              count += 1
+              console.log(count)
+            }
+            increment()
+            console.log(count)
+        output: |-
+          11
+          0
+        walkthrough: |-
+          The inner let declaration creates a separate variable. Inside increment, count refers to the local variable, which becomes 11. Outside increment, count still refers to the original variable, which holds 0. This is called shadowing.
+      - kind: prose
+        text: |-
+          A function can retain access to variables in the scope where it was created, even when it is called elsewhere. This combination of a function and access to its surrounding variables is called a closure.
+          
+          A function can return another function as its result. The returned function can continue using the outer function's variables after the outer function finishes.
+      - kind: example
+        title: "A counter that retains its value"
         code:
           language: javascript
           source: |-
             function makeCounter() {
               let count = 0
-              return () => {
+              return function next() {
                 count += 1
                 return count
               }
             }
             const next = makeCounter()
-            next()
             console.log(next())
-        output: "2"
-        walkthrough: >-
-          `makeCounter` has finished by the time `next` is called, yet `count` survives because the
-          returned function closes over it. No other code can reach `count` directly.
+            console.log(next())
+        output: |-
+          1
+          2
+        walkthrough: |-
+          Calling makeCounter creates count and returns the inner function without calling it. The variable next now refers to that inner function. The first call increases count to 1. The second call uses the same count and increases it to 2. No new counter is created between these calls.
+      - kind: prose
+        text: |-
+          Each call to makeCounter creates a separate local count. If you create two counters, they can advance independently. The caller cannot access either count directly; it can only use the returned function. This makes closures useful for maintaining private state, such as a counter or a cached result.
 
 reinforcement:
   - functions-no-return-002

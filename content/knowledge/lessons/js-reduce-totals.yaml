@@ -2,7 +2,7 @@ id: js-reduce-totals
 revision: 1
 status: published
 title: "reduce: totals and extremes"
-summary: "Folding a list into one number or one winner, and why the starting value matters."
+summary: "How reduce accumulates a result, why an initial value matters, and how to find a maximum."
 objectives:
   - "Compute totals and maximums with reduce and always choose a starting value deliberately."
 difficulty: intermediate
@@ -16,15 +16,56 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          `reduce(callback, start)` walks the array carrying one value along, the accumulator. The callback receives the accumulator and the next element and returns the new accumulator; after the last element, that value is the result. A cart total is `cart.reduce((sum, line) => sum + line.price * line.qty, 0)`: the accumulator starts at 0 and every line adds to it.
-
-          The starting value decides the accumulator's type, so leave it out only on purpose. Without one, reduce starts from the first element: with an array of objects, `sum` begins as an object and `sum + 30` becomes `"[object Object]30"`, and an empty array throws a TypeError. Leaving it out is reasonable when the answer is one of the elements, such as the most expensive product, where the first item is a natural first "best so far".
+          Use `reduce` when you need to combine an array of values into one result. A shopping cart total is a common example. The result can be a number, an object or another type.
+          
+          The reduce method calls a function for each element. That function receives the accumulated result so far and the current element. It returns the result to use on the next iteration. The accumulated value is called the accumulator.
+      - kind: example
+        title: "Calculate a cart total"
+        code:
+          language: javascript
+          source: |-
+            const cart = [
+              { price: 12.5, qty: 2 },
+              { price: 30, qty: 1 },
+            ]
+            const total = cart.reduce((sum, line) => {
+              const lineTotal = line.price * line.qty
+              return sum + lineTotal
+            }, 0)
+            console.log(total)
+        output: |-
+          55
+        walkthrough: |-
+          The second argument, 0, is the initial accumulator. The callback adds each item's price multiplied by its quantity. Each returned sum becomes the accumulator for the next call.
       - kind: table
-        columns: ["Step", "sum (accumulator)", "line", "Returned"]
+        columns: ["Iteration","Previous sum","Item total","New sum"]
         rows:
-          - ["1", "0 (start)", "Notebook, 12.50 × 2", "25"]
-          - ["2", "25", "Backpack, 30 × 1", "55"]
-        caption: "cart.reduce((sum, line) => sum + line.price * line.qty, 0) returns 55."
+          - ["1","0","25","25"]
+          - ["2","25","30","55"]
+        caption: "The final accumulator is the result of reduce."
+      - kind: prose
+        text: |-
+          If you omit the initial value, reduce uses the first element as the accumulator and begins processing at the second element. For a cart of objects, the first accumulator would be an object rather than a number. Adding a number to a plain object can produce a string such as "[object Object]30" instead of a total.
+          
+          An empty array without an initial value throws a TypeError. Providing 0 makes an empty cart return 0. Always supply an appropriate initial value when calculating a sum.
+      - kind: example
+        title: "Find the most expensive product"
+        code:
+          language: javascript
+          source: |-
+            const products = [
+              { name: "Cable", price: 9 },
+              { name: "Monitor", price: 189 },
+              { name: "Keyboard", price: 49 },
+            ]
+            const mostExpensive = products.reduce((best, product) => {
+              return product.price > best.price ? product : best
+            })
+            console.log(mostExpensive.name)
+        output: |-
+          Monitor
+        walkthrough: |-
+          Here the result should be one of the product objects. Starting with the first product is appropriate because the array is known to be nonempty. The monitor replaces the cable, and the keyboard does not replace the monitor. For an array that might be empty, check its length first.
 
 reinforcement:
   - arr-reduce-cart-009

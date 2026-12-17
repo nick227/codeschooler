@@ -16,16 +16,37 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          JavaScript runs on a single thread: one piece of code at a time, each to completion. Timers, network replies and clicks do not interrupt running code. Their callbacks wait in a queue, and the event loop starts the next one only when the current code has finished. That is why a long loop freezes the page, and why `setTimeout(fn, 0)` means "as soon as possible after the current work", not "now".
-
-          There are two queues with different priorities. Promise callbacks (`then`, and code resuming after `await`) are microtasks. Timers and events are tasks. After each task, the engine empties the entire microtask queue before taking the next task. So the order is: the current synchronous code, then every pending promise callback, then the next timer or event.
+          The event loop coordinates when JavaScript can run work that is waiting to execute. In a browser, the main JavaScript thread handles script execution, event callbacks and much of the work required to update the page. A callback cannot interrupt code that is already running on that thread.
+          
+          A timer makes its callback eligible to run after a delay. A delay of zero does not mean the callback runs immediately. It must wait for the current work to finish.
+      - kind: example
+        title: "Compare synchronous code, promises and timers"
+        code:
+          language: javascript
+          source: |-
+            console.log("A")
+            setTimeout(() => console.log("B"), 0)
+            Promise.resolve().then(() => console.log("C"))
+            console.log("D")
+        output: |-
+          A
+          D
+          C
+          B
+        walkthrough: |-
+          The script prints A, schedules a timer, schedules a promise callback and prints D. At the next microtask checkpoint, JavaScript executes the promise callback and prints C. The timer callback runs later and prints B.
       - kind: table
-        columns: ["Step", "What runs", "Printed"]
+        columns: ["Stage","Waiting work","Output"]
         rows:
-          - ["1", "The script itself, top to bottom", "A, D"]
-          - ["2", "All microtasks: the promise callback", "C"]
-          - ["3", "The next task: the 0 ms timer", "B"]
-        caption: "For console.log(\"A\"); setTimeout(B, 0); Promise.resolve().then(C); console.log(\"D\")."
+          - ["Current script","Timer B, promise C","A, D"]
+          - ["Microtask checkpoint","Timer B","C"]
+          - ["Timer task","None","B"]
+        caption: "The timer does not interrupt the script or the microtask checkpoint."
+      - kind: prose
+        text: |-
+          The browser processes work in tasks. A timer callback is an example of a task. Promise callbacks and the continuation of an awaited promise are microtasks. At a microtask checkpoint, pending microtasks run before the browser selects another task.
+          
+          This explains why a long calculation on the main thread makes a page unresponsive. A timer scheduled before a two-second loop cannot run until the loop ends. Moving expensive work into smaller tasks or a Web Worker can improve responsiveness. Node.js also has an event loop, with additional scheduling rules for its own APIs.
 
 reinforcement:
   - event-loop-order-001
