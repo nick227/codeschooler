@@ -16,9 +16,9 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A getter looks like a plain property, so code reads it freely: loggers, debuggers, templates, equality checks. Reading must therefore never change anything. Compute from a copy (`[...this.#items].sort(...)`, never an in-place `sort` or `splice`), and return copies of internal arrays and objects, or callers can change private state without calling a single method.
+          A getter runs when a property is read. Prefer getters that calculate or return a value without modifying the object's state. For example, sort a copy of an internal array with `[...this.#items].sort(...)` rather than sorting the original. Returning a reference to an internal array lets callers modify it directly. Return a copy when that would violate the class's rules. A shallow copy still shares nested objects.
 
-          Saving an instance is a boundary too. `JSON.stringify` keeps only own, enumerable, public properties: private fields and prototype getters are silently dropped, while a public secret is silently kept. Define the saved shape yourself with `toJSON()`, including a `version`. Going back, `JSON.parse` returns plain data with no methods, so add `static fromJSON(data)`, which checks the version and calls the constructor so restored objects are validated exactly like new ones.
+          By default, `JSON.stringify` serializes an object's own enumerable string-keyed properties when their values support JSON serialization. Private fields and prototype getters are not included. Define `toJSON()` to select the data that should be saved, and include a version when the format may change. `JSON.parse` returns plain data rather than a class instance. A static `fromJSON(data)` factory can validate that data and call the constructor to restore an instance.
       - kind: comparison
         items:
           - title: "Accidental format"
