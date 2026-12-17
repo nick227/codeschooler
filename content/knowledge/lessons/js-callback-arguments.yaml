@@ -16,16 +16,36 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          When you pass a callback, the function receiving it decides how it is called: with which arguments, how often, and what is done with the result. Array methods call their callback with three arguments, the element, its index and the whole array. Passing an existing function directly can misfire when it accepts extra parameters: `["10", "10", "10"].map(parseInt)` gives `[10, NaN, 2]`, because each index arrives as `parseInt`'s radix. Wrap it to control the arguments: `map((s) => parseInt(s, 10))`, or use `map(Number)`.
-
-          Return values matter just as much. `map` collects them, `filter` keeps an element when its callback returns something truthy, and `forEach` throws them away and returns `undefined`. An arrow function with braces returns `undefined` unless it says `return`, so `filter((p) => { p.inStock })` keeps nothing. Callbacks also let your own functions delegate decisions: `loadOrders(url, onError)` reports a failure and lets each caller choose its response.
-      - kind: table
-        columns: ["Method", "Callback receives", "Uses the return value?"]
-        rows:
-          - ["forEach", "element, index, array", "No; returns undefined"]
-          - ["map", "element, index, array", "Yes; collects each result"]
-          - ["filter", "element, index, array", "Yes; keeps truthy results"]
-          - ["sort", "two elements to compare", "Yes; negative, zero or positive"]
+          The code receiving a callback decides which arguments it receives, when it runs and whether its return value is used. For map, filter and forEach, the arguments are the element, index and array. Other methods have different callback contracts.
+      - kind: example
+        title: "Core behavior"
+        code:
+          language: javascript
+          source: |-
+            const values = ['10', '10', '10']
+            console.log(values.map(parseInt).join(', '))
+            console.log(values.map(text => parseInt(text, 10)).join(', '))
+        output: |-
+          10, NaN, 2
+          10, 10, 10
+        walkthrough: |-
+          Passing parseInt directly supplies the index as its radix. At index 0 it uses the default radix, at index 1 the radix is invalid, and at index 2 it parses binary. The wrapper supplies radix ten explicitly.
+      - kind: prose
+        text: |-
+          map collects callback results. filter keeps original elements whose callback result is truthy. forEach discards callback results and returns undefined. A block-bodied arrow function needs an explicit return.
+      - kind: example
+        title: "Apply the concept"
+        code:
+          language: javascript
+          source: |-
+            const values = [1, 2, 3]
+            console.log(values.filter(n => { n > 1 }).length)
+            console.log(values.filter(n => n > 1).length)
+        output: |-
+          0
+          2
+        walkthrough: |-
+          The first callback returns undefined each time. The second returns a Boolean. When defining your own callback API, document its arguments and how its result affects the operation.
 
 reinforcement:
   - adv-cb-parseint-004
