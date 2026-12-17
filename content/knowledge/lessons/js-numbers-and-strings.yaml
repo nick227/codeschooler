@@ -15,17 +15,41 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          The number `7` and the string `"7"` look alike on screen but behave differently. Values from form fields, URLs and many APIs arrive as strings, so this matters in real code. With a string on either side, `+` joins text instead of adding: `"2" + 3` is `"23"`. Comparing two strings with `<` or `>` goes character by character, like sorting words, so `"10" > "9"` is false because `"1"` comes before `"9"`.
-
-          For equality, use `===`. It compares type and value and never converts, so `5 === "5"` is false. The older `==` converts before comparing, which makes `5 == "5"` true but also produces surprises such as `0 == ""` being true. When a value arrives as text, convert it once with `Number(value)` and then compare it strictly.
-      - kind: table
-        columns: ["Expression", "Result", "Why"]
-        rows:
-          - ["\"2\" + 3", "\"23\"", "A string on either side makes + join text"]
-          - ["\"10\" > \"9\"", "false", "Strings compare character by character"]
-          - ["5 === \"5\"", "false", "Different types are never strictly equal"]
-          - ["5 == \"5\"", "true", "== converts the string first"]
-          - ["Number(\"7\") === 7", "true", "Convert, then compare strictly"]
+          JavaScript distinguishes numbers from strings. The number `7` can be used in arithmetic. The string `"7"` contains the character 7. Form inputs and URL parameters often provide strings, even when the user enters a number.
+          
+          The `+` operator performs addition or joins strings. When one operand is a string and the other is a number, JavaScript converts the number to text and joins the two strings.
+      - kind: example
+        title: "Addition and string concatenation"
+        code:
+          language: javascript
+          source: |-
+            console.log(2 + 3)
+            console.log('2' + 3)
+            console.log(Number('2') + 3)
+        output: |-
+          5
+          23
+          5
+        walkthrough: |-
+          The first expression adds two numbers. The second joins two strings. The third converts the input to a number before adding.
+      - kind: prose
+        text: |-
+          Comparison also depends on the types. Two numbers are compared by magnitude. Two strings are compared by their character codes from left to right. The first differing character determines the order. For example, '10' comes before '9' because its first character is '1'.
+      - kind: example
+        title: "Compare values with and without conversion"
+        code:
+          language: javascript
+          source: |-
+            console.log(10 > 9, '10' > '9')
+            console.log(5 === '5', 5 == '5')
+        output: |-
+          true false
+          false true
+        walkthrough: |-
+          Strict equality (`===`) does not convert operands. A number and a string are not strictly equal. Loose equality (`==`) converts the string in this example, so the second comparison is true.
+      - kind: prose
+        text: |-
+          Prefer strict equality for predictable comparisons. When input should represent a number, convert it with `Number` and validate the result. A conversion can fail or produce a value you did not intend. The lesson on type conversion explains how to handle those cases.
 
 reinforcement:
   - functions-return-001

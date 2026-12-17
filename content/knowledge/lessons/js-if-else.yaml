@@ -16,24 +16,45 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          An `if` statement runs its block only when its condition holds. Adding `else` gives a second block for every other case, so for any input exactly one of the two runs. Without an `else`, it is possible for nothing to run at all, which is fine when there is simply nothing to do.
-
-          When there are more than two outcomes, chain the tests with `else if`. JavaScript checks them from the top and runs the first one that matches, then skips the rest of the chain, including the final `else`. Order therefore matters: put the most specific test first, or a broader test above it will catch its cases.
+          An if statement allows a program to choose whether to execute a block of code. JavaScript evaluates the condition in parentheses. If the result is truthy, it executes the block. A comparison such as `score >= 60` produces a Boolean value, true or false.
+          
+          An optional else block executes when the condition is falsy. When condition evaluation completes normally, exactly one branch of an if/else pair is selected.
       - kind: example
-        title: "The first match wins"
+        title: "Choose between two outcomes"
+        code:
+          language: javascript
+          source: |-
+            const score = 72
+            if (score >= 60) {
+              console.log('Pass')
+            } else {
+              console.log('Try again')
+            }
+        output: |-
+          Pass
+        walkthrough: |-
+          The comparison is true because 72 is at least 60. The first block executes and the else block is skipped. If the score were 50, the else block would execute instead.
+      - kind: prose
+        text: |-
+          Use else if to test additional conditions when the earlier ones fail. JavaScript evaluates the conditions in order. Once it selects a branch, it skips the remaining branches of the same chain.
+      - kind: example
+        title: "Check score ranges in order"
         code:
           language: javascript
           source: |-
             function grade(score) {
-              if (score >= 90) return "A"
-              else if (score >= 80) return "B"
-              else return "C"
+              if (score >= 90) return 'A'
+              else if (score >= 80) return 'B'
+              else return 'C'
             }
             console.log(grade(95), grade(85), grade(40))
-        output: "A B C"
-        walkthrough: >-
-          95 also passes `score >= 80`, but the chain stops at the first match, so it gets an A. Swap
-          the first two tests and every score above 80 would get a B.
+        output: |-
+          A B C
+        walkthrough: |-
+          A score of 95 satisfies both comparisons, but the first branch returns A. For 85, the first comparison fails and the second succeeds. For 40, both fail, so the else branch returns C.
+      - kind: prose
+        text: |-
+          Test more restrictive conditions before broader ones when they overlap. If the test for scores of at least 80 came first, a score of 95 would receive B. Use independent if statements instead when several actions may need to run for the same input.
 
 reinforcement:
   - conditionals-concept-paths-002
