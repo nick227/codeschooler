@@ -111,7 +111,6 @@ export function MobileNavigation({ studio }: { studio: boolean }) {
           <span className="mobile-menu-icon" aria-hidden="true">
             <span />
             <span />
-            <span />
           </span>
         </button>
         {open && (

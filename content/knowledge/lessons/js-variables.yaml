@@ -2,7 +2,7 @@ id: js-variables
 revision: 1
 status: published
 title: "Variables hold values"
-summary: "What a variable stores, when let and const apply, and why changing one variable never changes another."
+summary: "How variables refer to values, how assignment works, and when to use let or const."
 objectives:
   - "Predict what a variable holds after later assignments."
 difficulty: beginner
@@ -15,17 +15,27 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A variable is a name for a value. `let price = 6` creates the name `price` and stores the number 6 under it; from then on, writing `price` reads that value. Declare with `let` when the value will change, like a counter or a running total, and with `const` when it should not. Assigning a new value to a `const` name throws a `TypeError`, which catches accidental overwrites early.
-
-          The expression on the right of `=` is worked out once, at the moment of assignment, and only the result is stored. So `const total = price + 2` stores 8, not the formula. If `price` changes afterwards, `total` does not follow it. A variable remembers a value, not how the value was calculated.
-      - kind: anatomy
-        segments:
-          - {text: "const", label: "keyword", note: "Can it change? const: no", tone: neutral}
-          - {text: " total", label: "name", note: "How you refer to it", tone: concept}
-          - {text: " = ", label: "assign", tone: neutral}
-          - {text: "price + 2", label: "expression", note: "Worked out once", tone: success}
+          A variable is a name that your program uses to refer to a value. For example, a shopping cart might use a variable named `price` to store the price of a product. You can read that value later by writing the variable's name.
+          
+          Use `let` to declare a variable that you intend to assign a new value. Use `const` when the variable should continue to refer to the same value. Reassigning a const variable throws a TypeError, which is an error that JavaScript reports during execution.
       - kind: example
-        title: "Assigning later does not reach back"
+        title: "Changing a variable"
+        code:
+          language: javascript
+          source: |-
+            let quantity = 2
+            quantity = 3
+            const price = 5
+            console.log(quantity * price)
+        output: |-
+          15
+        walkthrough: |-
+          The first line creates quantity with the value 2. The second assigns 3 to the same variable. JavaScript then multiplies the current quantity by price, producing 15.
+      - kind: prose
+        text: |-
+          Assignment evaluates the expression on the right of the equals sign before storing its result. It does not store a formula that updates automatically.
+      - kind: example
+        title: "Calculated values do not update automatically"
         code:
           language: javascript
           source: |-
@@ -33,10 +43,13 @@ sections:
             const total = price + 2
             price = 10
             console.log(price, total)
-        output: "10 8"
-        walkthrough: >-
-          `price` now holds 10, but `total` kept the 8 it was given. To keep a value in step with
-          another, recalculate it when you need it, for example with a function.
+        output: |-
+          10 8
+        walkthrough: |-
+          When total is declared, price is 6, so total receives 8. Changing price to 10 does not repeat the earlier calculation. To obtain 12, calculate price + 2 again.
+      - kind: prose
+        text: |-
+          A const declaration prevents reassignment of the variable itself. It does not make an object or array immutable. For example, a const array can still have elements added to it. Two variables can also refer to the same object, so changes to that object may be visible through both names. The next lessons on objects explain this distinction.
 
 reinforcement:
   - variables-concept-value-001

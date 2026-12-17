@@ -1,3 +1,4 @@
+import { sfx } from '../../audio'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { useParams, useSearchParams } from 'react-router-dom'
@@ -270,8 +271,8 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
               diagnostic={controller.diagnostic}
               revealTarget={revealTarget}
               onChange={controller.changeActiveFile}
-              onRun={() => controller.run()}
-              onCheck={() => void controller.check()}
+              onRun={() => { sfx.emit('project.run'); controller.run() }}
+              onCheck={() => { sfx.emit('project.submit'); void controller.check() }}
             />
           </div>
           {controller.diagnostic ? (
@@ -315,7 +316,7 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
               className="action-btn secondary-button"
               title="Run app preview (Ctrl+Enter / ⌘+Enter)"
               aria-keyshortcuts="Control+Enter Meta+Enter"
-              onClick={() => controller.run()}
+              onClick={() => { sfx.emit('project.run'); controller.run() }}
             >
               <span aria-hidden="true">▶</span> Run
             </button>
@@ -324,7 +325,7 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
               className={`action-btn ${complete ? 'secondary-button' : 'primary-button'}`}
               title="Submit project checks (Ctrl+Shift+Enter / ⌘+Shift+Enter)"
               aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
-              onClick={() => void controller.check()}
+              onClick={() => { sfx.emit('project.submit'); void controller.check() }}
               disabled={checking}
             >
               {checking ? 'Submitting…' : complete ? 'Submit again' : 'Submit'}

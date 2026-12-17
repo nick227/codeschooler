@@ -16,17 +16,62 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A binary tree is made of nodes that each have up to two children, `left` and `right`. A node with no children is a leaf. Most tree code is recursive: handle the current node, then call the same function on each child. A root-to-leaf path ends only at a leaf, so a path-sum check subtracts each value on the way down and tests the remaining target at leaves alone. Testing at a node that still has one child would accept a path that stops halfway.
-
-          A binary search tree adds an ordering rule: every value in a node's left subtree is smaller than the node, and every value in its right subtree is larger. The rule covers whole subtrees, not just the two children, which is why checking each parent against its children is not enough. Instead, pass down the range each node must fall within, narrowing it at every step.
+          A binary tree consists of nodes that can each have up to two children, conventionally called left and right. The root is the starting node. A leaf has no children. A recursive traversal handles the current node and then applies the same operation to its children.
+      - kind: example
+        title: "Check a root-to-leaf path sum"
+        code:
+          language: javascript
+          source: |-
+            function hasPathSum(node, target) {
+              if (!node) return false
+              const remaining = target - node.value
+              if (!node.left && !node.right) return remaining === 0
+              return hasPathSum(node.left, remaining) ||
+                hasPathSum(node.right, remaining)
+            }
+            const tree = { value: 5, left: { value: 3 }, right: { value: 8 } }
+            console.log(hasPathSum(tree, 8))
+            console.log(hasPathSum(tree, 5))
+        output: |-
+          true
+          false
+        walkthrough: |-
+          The path through 5 and 3 sums to 8 and ends at a leaf. A target of 5 matches only the root, which is not a leaf. The function must not accept that incomplete path.
+      - kind: prose
+        text: |-
+          A binary search tree has an additional ordering rule. In a tree with unique numeric values, every value in the left subtree is smaller than its root, and every value in the right subtree is larger. Checking only direct children cannot establish this rule for the entire tree.
       - kind: table
-        columns: ["Node", "Position", "Allowed range", "Valid"]
+        columns: ["Node","Position","Required range"]
         rows:
-          - ["5", "Root", "Any value", "yes"]
-          - ["3", "Left of 5", "Below 5", "yes"]
-          - ["8", "Right of 5", "Above 5", "yes"]
-          - ["6", "Right of 3, inside 5's left subtree", "Above 3 and below 5", "no"]
-        caption: "6 is a fine right child for 3, but it sits in 5's left subtree, so it breaks the rule. Only the range check catches it."
+          - ["5","Root","Any finite number"]
+          - ["3","Left of 5","Below 5"]
+          - ["8","Right of 5","Above 5"]
+          - ["6","Right child of 3","Above 3 and below 5"]
+        caption: "Node 6 violates the root's constraint even though it is greater than its parent, 3."
+      - kind: example
+        title: "Validate the full ordering rule"
+        code:
+          language: javascript
+          source: |-
+            function isBST(node, min = -Infinity, max = Infinity) {
+              if (!node) return true
+              if (!(node.value > min && node.value < max)) return false
+              return isBST(node.left, min, node.value) &&
+                isBST(node.right, node.value, max)
+            }
+            const tree = {
+              value: 5,
+              left: { value: 3, right: { value: 6 } },
+              right: { value: 8 }
+            }
+            console.log(isBST(tree))
+        output: |-
+          false
+        walkthrough: |-
+          The left subtree receives an upper bound of 5. The right child of node 3 must then be between 3 and 5. Node 6 fails that check.
+      - kind: prose
+        text: |-
+          The example assumes unique finite numeric values. Trees that permit duplicates need an explicit ordering policy. Validation visits at most every node and uses recursive stack space proportional to the tree height.
 
 reinforcement:
   - tree-path-002

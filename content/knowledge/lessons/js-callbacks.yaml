@@ -16,9 +16,46 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Functions are values, so you can pass one to another function. A function handed over to be called later is a callback. In `button.addEventListener("click", save)`, the browser stores `save` and calls it each time the button is clicked. Array methods work the same way: `[3, 1, 2].sort(compare)` calls `compare` whenever it needs to order two items.
-
-          Notice that `save` has no parentheses. `save` is the function itself; `save()` calls it immediately and passes on whatever it returns, usually `undefined`. Writing `addEventListener("click", save())` is a very common bug: the save happens once, at setup, and clicks do nothing.
+          A function is a value in JavaScript. You can store a function in a variable and pass it as an argument to another function. A callback is a function supplied to other code so that code can call it when needed. Callbacks can run immediately during an operation or later in response to an event.
+      - kind: example
+        title: "Pass a function to another function"
+        code:
+          language: javascript
+          source: |-
+            function applyToValue(value, operation) {
+              return operation(value)
+            }
+            function double(number) {
+              return number * 2
+            }
+            console.log(applyToValue(5, double))
+        output: |-
+          10
+        walkthrough: |-
+          The second argument is the function double itself. Inside applyToValue, operation refers to that function. Calling operation(5) returns 10. This callback runs synchronously.
+      - kind: prose
+        text: |-
+          In a browser, a click listener is a callback that runs when a click occurs. In `button.addEventListener('click', save)`, save refers to the function. The browser registers it without calling it during registration.
+          
+          The expression `save()` is different: it calls the function immediately and evaluates to its return value. Passing that expression instead of the function usually supplies undefined rather than a usable callback.
+      - kind: example
+        title: "Distinguish a function from a call"
+        code:
+          language: javascript
+          source: |-
+            function save() {
+              return 'Saved'
+            }
+            console.log(typeof save)
+            console.log(typeof save())
+        output: |-
+          function
+          string
+        walkthrough: |-
+          The first expression examines the function itself. The second calls save and examines the returned string. A callback parameter expects the function, not that string.
+      - kind: prose
+        text: |-
+          When a callback needs additional arguments, pass a function that performs the call later, such as `() => save(documentId)`. The arrow function is registered first; save runs only when the registered function is called.
 
 reinforcement:
   - async-callback-001

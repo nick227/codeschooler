@@ -1,6 +1,10 @@
 # 34 — Knowledge curriculum roadmap
 
-Status: **revised for focused modules.** An earlier version planned 83 long
+Status: **historical curriculum inventory.** The editorial and size rules below
+are superseded by [the Knowledge editorial standard](36-knowledge-editorial-standard.md).
+Keep the subject organization and question identities, not the old size limits.
+
+Earlier status: **revised for focused modules.** An earlier version planned 83 long
 lessons of 1,500–3,000 words each. That overshot what Knowledge is for, so it
 is replaced by this plan. The long drafts written for batches 1–5 are kept on
 the unmerged branch `knowledge/longform-archive` and can be mined for wording

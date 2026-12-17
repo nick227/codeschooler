@@ -16,9 +16,57 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          JavaScript follows the usual order of operations: `*`, `/` and `%` before `+` and `-`, so `2 + 3 * 4` is 14; use parentheses whenever the order is not obvious. The remainder operator `%` gives what is left after division: `7 % 3` is 1. It answers practical questions such as "is this number even?" (`n % 2 === 0`) and "which column does item 7 go in?" (`7 % 3`).
-
-          `Math.round` rounds to the nearest whole number, `Math.floor` always rounds down and `Math.ceil` always rounds up. They suit different jobs: the number of pages needed for 45 items at 10 per page is `Math.ceil(45 / 10)`, which is 5, while `Math.floor` would lose the last page. Dividing by zero does not throw; it gives `Infinity`, so check divisors that come from data.
+          Arithmetic operators calculate new values from numbers. JavaScript evaluates multiplication, division and remainder before addition and subtraction. This order is called operator precedence. Use parentheses to explicitly control which expression is evaluated first.
+      - kind: example
+        title: "Control the order of operations"
+        code:
+          language: javascript
+          source: |-
+            const price = 4
+            const fee = 2
+            console.log(fee + price * 3)
+            console.log((fee + price) * 3)
+        output: |-
+          14
+          18
+        walkthrough: |-
+          Without parentheses, JavaScript multiplies 4 by 3 and adds 2. With parentheses, it adds 2 and 4 first, then multiplies by 3.
+      - kind: prose
+        text: |-
+          The remainder operator `%` returns the remainder after division. For positive integers, 7 % 3 is 1 because two groups of three leave one remaining. A number is even when its remainder after division by two is zero. JavaScript's remainder may be negative when the dividend is negative.
+      - kind: example
+        title: "Check whether a number is even"
+        code:
+          language: javascript
+          source: |-
+            console.log(7 % 3)
+            console.log(4 % 2 === 0)
+            console.log(5 % 2 === 0)
+        output: |-
+          1
+          true
+          false
+        walkthrough: |-
+          Four divides evenly by two, but five leaves a remainder of one. This test can alternate the appearance of rows in a table.
+      - kind: prose
+        text: |-
+          Use `Math.round` to round to the nearest integer, `Math.floor` to round toward negative infinity, and `Math.ceil` to round toward positive infinity. For pagination, a partially filled page still needs its own page number.
+      - kind: example
+        title: "Calculate the number of pages"
+        code:
+          language: javascript
+          source: |-
+            const items = 45
+            const pageSize = 10
+            const pages = items / pageSize
+            console.log(Math.floor(pages), Math.ceil(pages))
+        output: |-
+          4 5
+        walkthrough: |-
+          The division produces 4.5. Floor returns 4, which would omit the final five items. Ceil returns 5, the number of pages required.
+      - kind: prose
+        text: |-
+          Check divisors from external input. For JavaScript numbers, dividing a nonzero finite number by zero produces positive or negative Infinity; zero divided by zero produces NaN. Neither operation throws an exception.
 
 reinforcement:
   - fund-math-prec-001

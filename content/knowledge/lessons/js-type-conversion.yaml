@@ -16,9 +16,55 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Input from forms, URLs and files arrives as text, so convert it on purpose. `Number("42")` gives 42, `Number("")` gives 0, and `Number("42px")` gives `NaN` because the whole string must be a number. `parseInt("42px", 10)` reads digits until it meets something else and gives 42, which suits values with units; always pass 10 as the base. `parseFloat` does the same for decimals.
-
-          `String(value)` converts to text, and `Boolean(value)` applies the truthiness rules, so `Boolean("false")` is `true` because the string is not empty. After converting, check the result: `Number.isNaN(n)` detects failed conversions. Validate where input enters the program, so the rest of the code can trust its types.
+          Type conversion changes a value into a value of another type. A quantity entered in a form may arrive as text, although the application needs a number. Converting explicitly makes the intended type clear.
+          
+          `Number` converts a numeric string as a whole. Leading and trailing whitespace is allowed. An empty or whitespace-only string becomes zero. If the text cannot be interpreted as a number, the result is NaN, meaning Not a Number.
+      - kind: example
+        title: "Convert complete numbers and numeric prefixes"
+        code:
+          language: javascript
+          source: |-
+            console.log(Number('42'))
+            console.log(Number('42px'))
+            console.log(parseInt('42px', 10))
+            console.log(parseFloat('4.5px'))
+        output: |-
+          42
+          NaN
+          42
+          4.5
+        walkthrough: |-
+          Number rejects the trailing px. parseInt reads an integer prefix using base ten, while parseFloat reads a decimal number prefix. Use prefix parsing only when trailing text is expected and permitted.
+      - kind: prose
+        text: |-
+          A successful conversion is not necessarily valid input. An empty quantity field becomes zero with Number, and 'Infinity' becomes Infinity. Validate required text, finite numeric values and any permitted range.
+      - kind: example
+        title: "Reject an empty quantity field"
+        code:
+          language: javascript
+          source: |-
+            const raw = ''
+            const quantity = Number(raw)
+            const valid = raw.trim() !== '' && Number.isFinite(quantity)
+            console.log(quantity, Number.isNaN(quantity), valid)
+        output: |-
+          0 false false
+        walkthrough: |-
+          The conversion returns zero, so isNaN is false. Checking the original text prevents an empty field from being treated as a supplied number.
+      - kind: prose
+        text: |-
+          `String(value)` converts a value to text. `Boolean(value)` applies the truthiness rules; it does not interpret the meaning of a word. A nonempty string containing 'false' is truthy.
+      - kind: example
+        title: "Interpret a Boolean setting stored as text"
+        code:
+          language: javascript
+          source: |-
+            const raw = 'false'
+            console.log(Boolean(raw), raw === 'true')
+        output: |-
+          true false
+        walkthrough: |-
+          Boolean checks whether the string is empty. Strict comparison checks its actual contents. If a setting accepts only the strings true and false, validate the text before converting it.
 
 reinforcement:
   - fund-conv-number-007

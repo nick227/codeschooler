@@ -16,26 +16,34 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          `map` calls its callback once per element and returns a new array of the results, always the same length as the input. Its everyday job is reshaping data: an API returns full user records, and a page needs only `users.map((u) => u.email)`, or a dropdown needs `{ value, label }` pairs. Destructuring in the parameter list keeps these callbacks short: `({ first, last }) => `${last}, ${first}``.
-
-          Two mistakes are common. An arrow function that returns an object literal needs parentheses, `(p) => ({ label: p.name })`; without them the braces are read as a function body and every result is `undefined`. And `map` creates a new array, not new objects: a callback that changes `item.price` and returns `item` edits the original records too. Return a copy, `({ ...item, price: item.price * 0.9 })`, so the input stays untouched.
+          Use map when each input element should produce a corresponding output element. The result has the same length as the input; sparse array holes remain holes. A callback can extract a property or build a new record.
       - kind: example
-        title: "API records to dropdown options"
+        title: "Core behavior"
         code:
           language: javascript
           source: |-
-            const apiUsers = [
-              { id: 7, first: "Ada", last: "Lovelace", email: "ada@example.com" },
-              { id: 12, first: "Lin", last: "Chen", email: "lin@example.com" },
-            ]
-            const options = apiUsers.map(({ id, first, last }) => ({
-              value: id,
-              label: `${first} ${last[0]}.`,
-            }))
-            console.log(options)
-        output: "[ { value: 7, label: 'Ada L.' }, { value: 12, label: 'Lin C.' } ]"
-        walkthrough: >-
-          Each record becomes a smaller object holding only what the dropdown needs. `apiUsers` is unchanged.
+            const users = [{ id: 7, name: 'Ada' }, { id: 12, name: 'Lin' }]
+            const options = users.map(user => ({ value: user.id, label: user.name }))
+            console.log(options[0].value, options[0].label)
+        output: |-
+          7 Ada
+        walkthrough: |-
+          The callback returns a new object for each user. Parentheses around the object literal distinguish it from an arrow function block.
+      - kind: prose
+        text: |-
+          map does not itself mutate the input, but its callback can. Returning a new array does not guarantee that the objects inside it are new. Copy each object you intend to change.
+      - kind: example
+        title: "Apply the concept"
+        code:
+          language: javascript
+          source: |-
+            const products = [{ price: 20 }]
+            const discounted = products.map(product => ({ ...product, price: product.price * 0.9 }))
+            console.log(products[0].price, discounted[0].price)
+        output: |-
+          20 18
+        walkthrough: |-
+          The callback creates a new object and replaces its price. The original object remains unchanged. If nested objects need changing, copy those levels too.
 
 reinforcement:
   - arr-map-choose-003

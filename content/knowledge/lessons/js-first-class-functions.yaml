@@ -16,28 +16,34 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          In JavaScript a function is a value like a number or a string. You can assign it to another variable, store it in an object or array, pass it to a function and return it from one. `const format = formatPrice` runs nothing: it gives the same function a second name. Only parentheses call it, and `formatPrice(1999)` evaluates to whatever the function returns.
-
-          Storing functions in an object replaces long `if` and `switch` chains. A form can keep `validators = { email: isEmail, zip: isZip }` and check each field with `validators[field](value)`: the square brackets look the function up and the parentheses call it. Adding a field, or an export format, or a message type, then means adding one entry, while the code that does the lookup never changes.
+          A function is a value. Assigning it to a variable copies the function reference without executing its body. Calling the function with parentheses executes its body and produces its return value.
       - kind: example
-        title: "Choosing an exporter at runtime"
+        title: "Core behavior"
         code:
           language: javascript
           source: |-
-            const exporters = {
-              csv: (rows) => rows.map((r) => r.join(",")).join("\n"),
-              json: (rows) => JSON.stringify(rows),
-            }
-            function exportReport(rows, format) {
-              const exporter = exporters[format]
-              if (!exporter) throw new Error(`Unsupported format: ${format}`)
-              return exporter(rows)
-            }
-            console.log(exportReport([["Ada", 95], ["Lin", 72]], "csv"))
-        output: "Ada,95\nLin,72"
-        walkthrough: >-
-          `exporters[format]` is a function or `undefined`. Checking before calling turns an unknown format
-          into a clear error instead of "exporter is not a function".
+            function double(n) { return n * 2 }
+            const operation = double
+            console.log(operation(4))
+        output: |-
+          8
+        walkthrough: |-
+          The variable operation refers to double. Calling operation with 4 invokes that function.
+      - kind: prose
+        text: |-
+          Store functions in a lookup when an input selects behavior. Check that the requested entry exists and is callable before invoking it. A Map or an own-property check avoids accidentally selecting inherited object properties.
+      - kind: example
+        title: "Apply the concept"
+        code:
+          language: javascript
+          source: |-
+            const actions = new Map([['double', n => n * 2], ['square', n => n * n]])
+            const action = actions.get('square')
+            console.log(action(3))
+        output: |-
+          9
+        walkthrough: |-
+          The lookup selects a function, then the call executes it. Adding another operation does not require changing the lookup logic.
 
 reinforcement:
   - adv-fn-reference-002

@@ -16,29 +16,36 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          `filter` keeps each element for which its callback returns a truthy value and returns a new array, empty when nothing matches. It never returns `undefined`, so `.length` and `.map` are always safe on the result. Real filters combine conditions: a product list narrowed by category, budget and stock is one callback joining three tests with `&&`, and an "any of these" filter uses `||`.
-
-          Truthiness is where filters go wrong. `filter(Boolean)` is a popular way to drop empty values, but it also drops `0`, `""` and `false`, which may be real data such as a stock count of zero. Say what you mean: `filter((n) => n != null)` removes only `null` and `undefined`. Search boxes have their own trap: `includes` is case-sensitive, so normalize both sides with `toLowerCase()` before comparing.
+          filter constructs an array of the original elements whose callback returns a truthy value. If no elements match, it returns an empty array. Use explicit comparisons to describe the selection rule.
       - kind: example
-        title: "A product search with three conditions"
+        title: "Core behavior"
         code:
           language: javascript
           source: |-
-            const products = [
-              { name: "Pro Mouse", price: 25, stock: 0 },
-              { name: "Pro Keyboard", price: 49, stock: 12 },
-              { name: "Mouse Pad", price: 8, stock: 30 },
-            ]
-            function search(query, maxPrice) {
-              const q = query.toLowerCase()
-              return products.filter((p) =>
-                p.name.toLowerCase().includes(q) && p.price <= maxPrice && p.stock > 0)
-            }
-            console.log(search("pro", 50).map((p) => p.name))
-        output: "[ 'Pro Keyboard' ]"
-        walkthrough: >-
-          "pro" matches both Pro products once case is ignored, but the mouse has no stock. Note `stock > 0`
-          rather than plain `p.stock`, which states the rule instead of relying on truthiness.
+            const products = [{ name: 'Pro Mouse', price: 25, stock: 0 }, { name: 'Pro Keyboard', price: 49, stock: 12 }]
+            const query = 'pro'
+            const matches = products.filter(p => p.name.toLowerCase().includes(query.toLowerCase()) && p.price <= 50 && p.stock > 0)
+            console.log(matches[0].name)
+        output: |-
+          Pro Keyboard
+        walkthrough: |-
+          Both names match the case-normalized search, but only the keyboard has positive stock. The conditions must all hold.
+      - kind: prose
+        text: |-
+          Using Boolean as the callback removes every falsy value, including valid zero counts, false settings and empty strings. If only null represents missing data, test for null explicitly. To remove both null and undefined, a nullish check is appropriate.
+      - kind: example
+        title: "Apply the concept"
+        code:
+          language: javascript
+          source: |-
+            const counts = [4, 0, null, 7]
+            console.log(counts.filter(Boolean).join(', '))
+            console.log(counts.filter(n => n !== null).join(', '))
+        output: |-
+          4, 7
+          4, 0, 7
+        walkthrough: |-
+          The second filter preserves zero. Select the condition according to the meaning of missing data in the application.
 
 reinforcement:
   - arr-filter-combined-005

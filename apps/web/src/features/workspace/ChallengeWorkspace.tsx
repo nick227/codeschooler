@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { MAX_GUIDED_HINT_LEVEL, SOLUTION_HINT_LEVEL } from '../../utils/hintFormatting'
 import { WorkspaceTabs } from './WorkspaceTabs'
+import { sfx } from '../../audio'
 import type { RailTab } from './InstructionRail'
 import { CompletionToast } from './CompletionToast'
 import { DiagnosticsDock } from './DiagnosticsDock'
@@ -39,6 +40,7 @@ export function ChallengeWorkspace({
   const [tab, setTab] = useState<RailTab>('problem')
   const selectTab = (next: RailTab) => {
     setTab(next)
+    if (next !== tab && (next === 'hints' || next === 'solution')) sfx.emit('challenge.hint')
     if (next === 'solution') void controller.requestHint(true)
   }
 
@@ -55,15 +57,24 @@ export function ChallengeWorkspace({
     }
   }, [tab, state.phase, state.hintPending, state.hintError, state.hints, controller.requestHint])
 
+  const lastFeedback = useRef<number | undefined>(undefined)
+  useEffect(() => {
+    const result = state.submission
+    if (!result || result.seq === lastFeedback.current || state.evaluation.status === 'running') return
+    lastFeedback.current = result.seq
+    if (state.phase === 'complete' || result.kind === 'run-passed') sfx.emit('challenge.passed')
+    else if (state.phase === 'feedback' || result.kind === 'run-failed') sfx.emit('challenge.failed')
+  }, [state.submission, state.phase, state.evaluation.status])
+
   const invalidDiagnostic = state.observation.state === 'invalid' ? state.observation.diagnostic : undefined
 
   return (
     <div className="workspace-page learn-workspace">
       <CompletionToast completion={state.phase === 'complete' ? state.completion : undefined} />
-      <WorkspaceHeader title={challenge.title} />
+      <WorkspaceHeader title={challenge.title} sectionId={sectionId} />
       <WorkspaceTabs id="learn" label="Learning surfaces" selected={tab} onSelect={selectTab} tabs={[
-        { id: 'problem', label: 'Problem' }, { id: 'hints', label: 'Hints' },
-        { id: 'solution', label: 'Solution' }, { id: 'reference', label: 'Reference' },
+        { id: 'problem', label: 'Problem' }, { id: 'reference', label: 'Reference' }, { id: 'hints', label: 'Hints' },
+        { id: 'solution', label: 'Solution' },
       ]} />
       <main
         className="workspace-layout"
@@ -74,8 +85,8 @@ export function ChallengeWorkspace({
           tab={tab}
           onLoad={(source) => controller.changeSource(source)}
           state={state}
-          onHint={() => void controller.requestHint()}
-          onReveal={() => void controller.requestHint(true)}
+          onHint={() => { sfx.emit('challenge.hint'); void controller.requestHint() }}
+          onReveal={() => { sfx.emit('challenge.hint'); void controller.requestHint(true) }}
         />
         <div
           className="workspace-splitter"
@@ -104,8 +115,16 @@ export function ChallengeWorkspace({
               source={state.source}
               diagnostic={invalidDiagnostic}
               onChange={controller.changeSource}
-              onRun={() => void controller.run()}
-              onCheck={() => void controller.check()}
+              onRun={() => {
+                if (state.phase === 'running' || state.phase === 'checking') return
+                sfx.emit('challenge.run')
+                void controller.run()
+              }}
+              onCheck={() => {
+                if (state.phase === 'running' || state.phase === 'checking' || state.phase === 'complete') return
+                sfx.emit('challenge.submit')
+                void controller.check()
+              }}
             />
           </div>
           <div

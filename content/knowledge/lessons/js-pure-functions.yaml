@@ -16,19 +16,40 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A pure function returns the same result for the same arguments and changes nothing outside itself. `lineTotal(price, qty)` is pure. A function that reads the clock (`Date.now()`), random numbers or a variable defined elsewhere is not, because its answer can change while its arguments stay the same: `withTax(100)` gives 120 today and 110 after someone edits the shared `taxRate`. A function that pushes into the array it was given is not pure either, even if it also returns a value.
-
-          The fix is usually to pass the dependency in: `withTax(price, rate)`, `isExpired(card, now)`, and `addItem(cart, item)` returning `[...cart, item]`. Pure functions are trivial to test, with no setup or mocks, safe to cache by their arguments, and safe to reuse in chains and pipelines, because running them never disturbs anything else. Side effects still have to happen somewhere; keep them at the edges, in the code that saves, renders or sends.
-      - kind: comparison
-        items:
-          - title: "Impure"
-            tone: client-error
-            summary: "Depends on or changes the outside world."
-            points: ["price * (1 + taxRate)", "card.expires < Date.now()", "cart.push(item)"]
-          - title: "Pure"
-            tone: success
-            summary: "Everything it needs arrives as an argument."
-            points: ["price * (1 + rate)", "card.expires < now", "[...cart, item]"]
+          A pure function produces a result determined by its inputs and does not cause observable changes outside the function. Reading mutable external state can make results depend on something other than the supplied arguments. Changing an input object is also a side effect.
+      - kind: example
+        title: "Observe a mutable external dependency"
+        code:
+          language: javascript
+          source: |-
+            let taxRate = 0.2
+            const total = price => price * (1 + taxRate)
+            console.log(Math.round(total(100)))
+            taxRate = 0.1
+            console.log(Math.round(total(100)))
+        output: |-
+          120
+          110
+        walkthrough: |-
+          The same argument gives different results because the function reads a mutable external variable.
+      - kind: prose
+        text: |-
+          Pass changing dependencies as explicit arguments when practical. For example, pass the current time into an expiration check rather than reading the clock inside it. Return updated collections without mutating inputs.
+      - kind: example
+        title: "Pass dependencies explicitly"
+        code:
+          language: javascript
+          source: |-
+            const withTax = (price, rate) => price * (1 + rate)
+            const addItem = (cart, item) => [...cart, item]
+            const cart = ['pen']
+            console.log(Math.round(withTax(100, 0.2)))
+            console.log(addItem(cart, 'cup').length, cart.length)
+        output: |-
+          120
+          2 1
+        walkthrough: |-
+          The calculation depends on its arguments. The array operation creates a new container. Pure calculations are easier to test and can support memoization when input and output identity and mutation are handled appropriately. Keep necessary side effects in clearly defined operations.
 
 reinforcement:
   - cmb-pure-identify-015

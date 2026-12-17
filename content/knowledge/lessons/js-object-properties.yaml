@@ -15,27 +15,46 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          An object stores values under names called keys. Dot notation, `user.name`, is the everyday way to read one, but the name after the dot is taken literally: `user.key` always looks for a property called `key`. When the property name is in a variable, or contains characters such as a hyphen, use brackets: `user[key]` evaluates `key` first and reads the property it names.
-
-          Reading a property that does not exist gives `undefined` rather than an error, just as with a missing array index. So a typo in a property name, or dots used where brackets were needed, shows up as an unexpected `undefined`.
+          An object stores values under property keys. Use dot notation when you know the property name while writing the code. For example, user.name reads the property named name. The identifier after a dot is interpreted literally.
       - kind: example
-        title: "Dots are literal; brackets evaluate"
+        title: "Read a property using a variable"
         code:
           language: javascript
           source: |-
-            const user = { name: "Ada", "favorite-color": "teal" }
-            const key = "name"
-
+            const user = { name: 'Ada', 'favorite-color': 'teal' }
+            const key = 'name'
+            console.log(user.name)
             console.log(user.key)
             console.log(user[key])
-            console.log(user["favorite-color"])
+            console.log(user['favorite-color'])
         output: |-
+          Ada
           undefined
           Ada
           teal
-        walkthrough: >-
-          `user.key` asks for a property named `key`. `user[key]` asks for the property named by the
-          variable, which is `name`.
+        walkthrough: |-
+          user.key looks for a property literally named key. user[key] evaluates the variable first, so it reads name. Brackets also support names containing characters that cannot appear in dot notation.
+      - kind: prose
+        text: |-
+          An absent property normally returns undefined, rather than throwing. This can happen because the field is optional or because the property name is misspelled. A property can also explicitly contain undefined.
+      - kind: example
+        title: "Distinguish presence from value"
+        code:
+          language: javascript
+          source: |-
+            const record = { phone: undefined }
+            console.log(record.phone, record.email)
+            console.log(Object.prototype.hasOwnProperty.call(record, 'phone'))
+            console.log(Object.prototype.hasOwnProperty.call(record, 'email'))
+        output: |-
+          undefined undefined
+          true
+          false
+        walkthrough: |-
+          Both reads produce undefined, but only phone is an own property. A property can exist even when its stored value is undefined.
+      - kind: prose
+        text: |-
+          In modern environments, Object.hasOwn(record, key) is a shorter way to check for an own property. Use bracket notation when the property name comes from input or another variable. Validate external keys before using them to update an object.
 
 reinforcement:
   - objects-dot-003

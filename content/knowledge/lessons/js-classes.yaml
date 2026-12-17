@@ -16,11 +16,61 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A class bundles state with the methods that work on it. A `BankAccount` might hold a `#balance`, `deposit` and `withdraw` methods and a `balance` getter. Fields starting with `#` are private: outside code cannot read, write or list them, so the class alone enforces its rules, such as never going below zero. A `_balance` naming convention protects nothing, since anyone can still assign to it. Private fields are not properties at all, so `Object.keys`, spreading and `JSON.stringify` never see them.
+          A class describes how to create objects with related data and behavior. Each object created from the class is an instance. Fields hold data, constructors initialize instances, and methods provide operations on that data.
 
-          Privacy is per class, not per instance: a method may read `other.#balance` on another account. That also gives you a check that cannot be faked. Only the constructor installs a private field, so `#code in value` is true only for genuine instances, unlike `instanceof`, which `Object.create(Ticket.prototype)` passes. Check that `value` is an object first, because `in` throws on `null` and primitives.
+          A field whose name starts with # is private. Only code within the declaring class can use that private name. A name beginning with an underscore is merely a convention and remains publicly accessible.
+      - kind: example
+        title: "Protect a counter's state"
+        code:
+          language: javascript
+          source: |-
+            class Counter {
+              #count = 0
+              increment() { this.#count += 1 }
+              get value() { return this.#count }
+            }
+            const counter = new Counter()
+            counter.increment()
+            counter.count = 10
+            console.log(counter.value)
+            console.log(Object.keys(counter).join(', '))
+        output: |-
+          1
+          count
+        walkthrough: |-
+          Assigning counter.count creates an unrelated public property. The private field remains 1. Private fields are not ordinary object properties, so Object.keys, object spread and default JSON serialization do not enumerate them.
+      - kind: prose
+        text: |-
+          Private access belongs to the declaring class, not to one particular instance. A method can access the private field of another object that carries the same private field. The expression #code in value checks for that field inside the class. This is called a private brand check. The right operand must be an object.
+      - kind: example
+        title: "Distinguish a private field from a prototype"
+        code:
+          language: javascript
+          source: |-
+            class Ticket {
+              #code = 123
+              static hasCode(value) {
+                return value !== null &&
+                  (typeof value === 'object' || typeof value === 'function') &&
+                  #code in value
+              }
+            }
+            const real = new Ticket()
+            const imitation = Object.create(Ticket.prototype)
+            console.log(imitation instanceof Ticket)
+            console.log(Ticket.hasCode(real))
+            console.log(Ticket.hasCode(imitation))
+        output: |-
+          true
+          true
+          false
+        walkthrough: |-
+          The imitation has Ticket.prototype in its prototype chain, but it does not carry the private field. The private brand check tests the field directly rather than relying on prototype identity.
+      - kind: prose
+        text: |-
+          Passing an instance method as a callback does not preserve its receiver. A plain call to a class method has undefined as this, while a browser event listener normally receives the current event target as this. Use an arrow callback such as () => counter.increment() or bind the method to the instance when the callback needs that instance.
 
-          Watch `this`: passing a method as a callback, such as `button.addEventListener("click", cart.clear)`, loses the instance, so `this` is undefined inside it; pass an arrow function, `() => cart.clear()`, instead.
+          Private fields help a class enforce rules about its state through its public operations. For example, an inventory class can reject an update that would produce a negative quantity. A separate lesson covers when a class is useful and when a plain function is clearer.
 
 reinforcement:
   - js-class-private-016

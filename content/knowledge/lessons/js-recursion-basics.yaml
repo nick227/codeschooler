@@ -16,9 +16,51 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A recursive function calls itself on a smaller part of the problem. It suits data that contains smaller copies of itself: categories with subcategories, comments with replies, folders with folders. Each call handles one level and passes the nested parts to itself, so the function does not need to know how deep the data goes.
-
-          Every recursive function needs a base case that returns without calling itself, such as a category with no children. Without one, or if the input never gets smaller, the calls never end and JavaScript stops with `RangeError: Maximum call stack size exceeded`. For flat lists, a loop is simpler; reach for recursion when the data is a tree.
+          Recursion occurs when a function calls itself, directly or through another function. It is useful when a problem can be divided into smaller instances of the same problem. A folder containing other folders is one example. A recursive function needs a stopping condition, called a base case, and a way to make progress toward that condition.
+      - kind: example
+        title: "Count down to a base case"
+        code:
+          language: javascript
+          source: |-
+            function countDown(number) {
+              if (number <= 0) return
+              console.log(number)
+              countDown(number - 1)
+            }
+            countDown(3)
+        output: |-
+          3
+          2
+          1
+        walkthrough: |-
+          The first call prints 3 and calls countDown with 2. That call prints 2 and calls with 1. The next call receives 0 and returns without another recursive call. Each earlier call then finishes.
+      - kind: prose
+        text: |-
+          Recursive calls can also return results that earlier calls use. Consider a comment thread where each comment contains an array of replies. The same counting function can process the top-level comments and every nested reply array.
+      - kind: example
+        title: "Count comments and nested replies"
+        code:
+          language: javascript
+          source: |-
+            function countAll(comments) {
+              let total = 0
+              for (const comment of comments) {
+                total += 1 + countAll(comment.replies)
+              }
+              return total
+            }
+            const thread = [
+              { replies: [{ replies: [] }, { replies: [] }] },
+              { replies: [] }
+            ]
+            console.log(countAll(thread))
+        output: |-
+          4
+        walkthrough: |-
+          An empty reply array causes zero loop iterations and returns zero. Each leaf comment contributes one. The first top-level comment contributes itself and two replies, making three. The second contributes one, for a total of four.
+      - kind: prose
+        text: |-
+          If a recursive call never reaches a base case, JavaScript eventually runs out of call stack space and throws a RangeError. The call stack tracks active function calls. Even correctly terminating recursion can exceed the stack limit when the input is very deep. For a flat array, a loop is often easier to understand and uses no growing stack. For nested structures, recursion or an explicit stack may be appropriate.
 
 reinforcement:
   - cf-rec-count-028

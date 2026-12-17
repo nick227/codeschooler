@@ -16,19 +16,43 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          `break` ends the whole loop immediately; code after the loop runs next. Use it when you are searching and have found what you need, so the rest of the items are not checked for nothing.
-
-          `continue` ends only the current pass and moves on to the next item. Use it to skip entries you cannot use, such as blank lines or negative numbers, while still processing everything else.
-      - kind: comparison
-        items:
-          - title: "break"
-            tone: client-error
-            summary: "Stops the loop."
-            points: ["Finding the first match", "Nothing after the current item runs", "In [1, 2, 3, 4], breaking at 3 processes 1 and 2"]
-          - title: "continue"
-            tone: concept
-            summary: "Skips this item and keeps going."
-            points: ["Filtering out bad entries", "The loop moves on to the next item", "In [1, 2, 3, 4], skipping 3 processes 1, 2 and 4"]
+          A loop normally repeats until its condition becomes false or it has visited every item. The `break` statement ends the current loop early. Execution resumes with the first statement after the loop.
+      - kind: example
+        title: "Stop at the first matching item"
+        code:
+          language: javascript
+          source: |-
+            const numbers = [1, 2, 3, 4]
+            for (const number of numbers) {
+              if (number === 3) break
+              console.log(number)
+            }
+            console.log('Finished')
+        output: |-
+          1
+          2
+          Finished
+        walkthrough: |-
+          When number becomes 3, break executes before console.log. The loop ends without visiting 4. Execution continues after the loop and prints Finished.
+      - kind: prose
+        text: |-
+          The `continue` statement skips the rest of the current iteration without ending the loop. In a for loop with an update expression, that update still runs. In a while loop, control returns directly to the condition check.
+      - kind: example
+        title: "Skip an unwanted item"
+        code:
+          language: javascript
+          source: |-
+            const numbers = [1, 2, 3, 4]
+            for (const number of numbers) {
+              if (number === 3) continue
+              console.log(number)
+            }
+        output: |-
+          1
+          2
+          4
+        walkthrough: |-
+          When number is 3, continue skips the print statement. The next iteration processes 4. Use break when no further items need processing, and continue when only the current item should be skipped.
 
 reinforcement:
   - loops-break-002

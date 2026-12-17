@@ -414,37 +414,11 @@ function validateKnowledgeLessons(catalog: ContentCatalog, challenges: Challenge
     const blocks = lesson.sections.flatMap((section) => section.blocks)
     if (!blocks.some((block) => block.kind === 'prose')) errors.push(`${where} has no explanatory prose`)
     validateBlocks(lesson, assetsById, errors)
-    validateModuleSize(lesson, errors)
+    // The current reading page does not render these legacy fields. Do not
+    // accept teaching material that a learner cannot see.
+    if (lesson.misconceptions.length) errors.push(`${where} lists misconceptions separately; put the explanation in visible reading blocks or question feedback`)
+    if (lesson.takeaways.length) errors.push(`${where} has takeaways; put necessary explanation in visible reading blocks`)
   }
-}
-
-/**
- * A Knowledge lesson is a focused module (docs/33): one concept, read in a few
- * minutes, teaching what its questions reinforce. These limits keep it that
- * way; split a larger subject into several modules instead.
- */
-export const MODULE_LIMITS = { sections: 2, paragraphs: 3, callouts: 1, visuals: 2, examples: 1, exampleLines: 16 } as const
-const VISUAL_BLOCKS = new Set(['comparison', 'anatomy', 'annotated-code', 'bands', 'table', 'sequence', 'chart', 'image'])
-
-function validateModuleSize(lesson: KnowledgeLesson, errors: string[]) {
-  const where = `Knowledge lesson "${lesson.id}"`
-  const blocks = lesson.sections.flatMap((section) => section.blocks)
-  const paragraphs = blocks.flatMap((block) => block.kind === 'prose' ? block.text.split(/\n\s*\n/).filter((part) => part.trim()) : []).length
-  const count = (kind: string) => blocks.filter((block) => block.kind === kind).length
-  const visuals = blocks.filter((block) => VISUAL_BLOCKS.has(block.kind)).length + (lesson.hero ? 1 : 0)
-  const L = MODULE_LIMITS
-  if (lesson.sections.length > L.sections) errors.push(`${where} has ${lesson.sections.length} sections; a module has at most ${L.sections}. Split it into separate lessons`)
-  if (paragraphs > L.paragraphs) errors.push(`${where} has ${paragraphs} paragraphs; a module explains its concept in at most ${L.paragraphs}`)
-  if (count('callout') > L.callouts) errors.push(`${where} has ${count('callout')} callouts; at most ${L.callouts}`)
-  if (visuals > L.visuals) errors.push(`${where} has ${visuals} visuals (figures, images or a hero); at most ${L.visuals}`)
-  if (count('example') > L.examples) errors.push(`${where} has ${count('example')} worked examples; at most ${L.examples}`)
-  for (const block of blocks) {
-    if (block.kind !== 'example') continue
-    const lines = block.code.source.split('\n').length
-    if (lines > L.exampleLines) errors.push(`${where} example "${block.title}" is ${lines} lines; keep examples to ${L.exampleLines} or fewer`)
-  }
-  if (lesson.misconceptions.length) errors.push(`${where} lists misconceptions separately; put a common mistake in the prose or in a question's feedback`)
-  if (lesson.takeaways.length) errors.push(`${where} has takeaways; a module does not repeat itself in a summary`)
 }
 
 export function loadAndValidateCatalog(): { catalog: ContentCatalog; errors: string[] } {

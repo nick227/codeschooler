@@ -1,3 +1,4 @@
+import { sfx } from '../../../audio'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { ConversationEntry } from '@code-trainer/interview-engine'
 import type { VoiceRoomIntegration } from '../InterviewRoomPage'
@@ -41,14 +42,19 @@ function useBrowserVoice({ entries, enabled }: { entries: ConversationEntry[]; e
     if (pumping.current) return
     pumping.current = true
     setSpeaking(true)
-    while (queue.current.length) {
-      const text = queue.current.shift()!
-      current.current = output.speak(text, { ...(settingsRef.current.voiceId ? { voiceId: settingsRef.current.voiceId } : {}), rate: settingsRef.current.rate })
-      await current.current.done
+    const release = sfx.suppress()
+    try {
+      while (queue.current.length) {
+        const text = queue.current.shift()!
+        current.current = output.speak(text, { ...(settingsRef.current.voiceId ? { voiceId: settingsRef.current.voiceId } : {}), rate: settingsRef.current.rate })
+        await current.current.done
+      }
+    } finally {
+      release()
+      current.current = undefined
+      pumping.current = false
+      setSpeaking(false)
     }
-    current.current = undefined
-    pumping.current = false
-    setSpeaking(false)
   }, [output])
 
   useEffect(() => {
@@ -82,15 +88,19 @@ function useBrowserVoice({ entries, enabled }: { entries: ConversationEntry[]; e
 
   const beginTurn = useCallback(async (onText: (text: string) => void, existing: string) => {
     stopSpeaking()
+    sfx.prepare()
+    const release = sfx.suppress()
     setRecording({ status: 'recording', interim: '' })
     try {
       const result = await input.startTurn(LANG, (interim) => setRecording({ status: 'recording', interim }), { local: Boolean(recognition.result?.local) })
+      release()
+      sfx.emit('interview.recordStop')
       setRecording({ status: 'idle' })
       if (result.text) onText(existing.trim() ? `${existing.trim()} ${result.text}` : result.text)
       else setRecording({ status: 'error', message: "I didn't catch anything. Try again, or type your answer." })
     } catch (cause) {
       setRecording({ status: 'error', message: cause instanceof SpeechInputError ? cause.message : 'Recording failed. You can keep typing.' })
-    }
+    } finally { release() }
   }, [input, recognition, stopSpeaking])
 
   const recognitionAvailable = Boolean(recognition.result?.available)

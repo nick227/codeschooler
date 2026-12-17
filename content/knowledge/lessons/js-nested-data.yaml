@@ -16,9 +16,46 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Real data is nested: an order has a customer object and an array of items, each with a product. Read it one level at a time from left to right: `order.items[0].product.name` is the name of the first item's product. When any level might be missing, such as an order with no items, use optional chaining, `order.items[0]?.product?.name`, so a missing level gives `undefined` instead of a crash.
-
-          To transform nested data, work with the array you need: `order.items.map((item) => item.product.name)` lists product names, and `order.items.reduce((sum, item) => sum + item.qty * item.product.price, 0)` totals the order. Log the data once with `console.log(JSON.stringify(data, null, 2))` to see its real shape before writing the code; many bugs come from guessing it.
+          Nested data contains arrays and objects inside other arrays or objects. An order may contain a customer object and an array of purchased items. Each item may contain its own product object. To read a value, follow the structure one level at a time.
+      - kind: example
+        title: "Read a product name and calculate a total"
+        code:
+          language: javascript
+          source: |-
+            const order = {
+              items: [
+                { qty: 2, product: { name: 'Pen', price: 3 } },
+                { qty: 1, product: { name: 'Book', price: 8 } }
+              ]
+            }
+            console.log(order.items[0].product.name)
+            const total = order.items.reduce((sum, item) => {
+              return sum + item.qty * item.product.price
+            }, 0)
+            console.log(total)
+        output: |-
+          Pen
+          14
+        walkthrough: |-
+          First read the items array. Index 0 selects its first object, then product selects the nested object, and name reads the desired property. The total adds each item's quantity multiplied by its price.
+      - kind: prose
+        text: |-
+          When a level may be missing, ordinary property access can throw. Optional chaining stops when the value immediately before an optional access is null or undefined. Add optional access at each level where absence is expected.
+      - kind: example
+        title: "Handle missing items"
+        code:
+          language: javascript
+          source: |-
+            const order = { items: [] }
+            const name = order.items?.[0]?.product?.name
+            console.log(name ?? 'No product')
+        output: |-
+          No product
+        walkthrough: |-
+          The items array exists but has no first element. The next optional access stops, and nullish coalescing supplies the fallback.
+      - kind: prose
+        text: |-
+          Before transforming unfamiliar API data, inspect its structure. For JSON-compatible data, JSON.stringify(data, null, 2) is useful for readable debugging output. It does not preserve every JavaScript value and cannot handle circular references by default. Validate required fields and types instead of treating optional chaining as complete validation.
 
 reinforcement:
   - col-nest-read-004

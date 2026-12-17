@@ -16,26 +16,37 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Without arguments, `sort` converts elements to strings and compares them character by character, so `[25, 100, 9]` becomes `[100, 25, 9]`, and capital letters come before every lower-case one. Pass a comparator: a function of two elements returning a negative number when `a` should come first, a positive number when `b` should, and 0 for a tie. `(a, b) => a - b` sorts numbers ascending, `(a, b) => b.salary - a.salary` puts the highest salary first, and `(a, b) => a.name.localeCompare(b.name)` sorts text alphabetically.
-
-          `sort` reorders the array in place and returns that same array, so sorting a list you received also reorders it for every other part of the program holding it. `toSorted` takes the same comparator and returns a sorted copy, leaving the original alone. Prefer it for data you did not create, such as component props, state or an API response you still need in its original order.
+          Without a comparator, sort orders defined elements by their string representations using UTF-16 code units. Numeric values may therefore appear in an unexpected order. A comparator receives two elements and returns a negative number if the first should precede the second, a positive number for the reverse, or zero for a tie.
       - kind: example
-        title: "A sortable employee table"
+        title: "Core behavior"
         code:
           language: javascript
           source: |-
-            const staff = [
-              { name: "lin", salary: 72000 },
-              { name: "Ada", salary: 95000 },
-              { name: "Sam", salary: 72000 },
-            ]
-            const bySalary = staff.toSorted((a, b) =>
-              b.salary - a.salary || a.name.localeCompare(b.name))
-            console.log(bySalary.map((e) => e.name), staff[0].name)
-        output: "[ 'Ada', 'lin', 'Sam' ] lin"
-        walkthrough: >-
-          Salaries decide first. When they tie, the difference is 0, so `||` falls through to the name
-          comparison. `staff` keeps its original order.
+            const numbers = [25, 100, 9]
+            console.log([...numbers].sort().join(', '))
+            console.log([...numbers].sort((a, b) => a - b).join(', '))
+        output: |-
+          100, 25, 9
+          9, 25, 100
+        walkthrough: |-
+          Default sorting compares text. Subtraction produces the required sign for ascending numeric order. Reverse the subtraction for descending order.
+      - kind: prose
+        text: |-
+          sort changes the existing array and returns it. toSorted returns a new sorted array in supported environments. You can also copy a dense array with spread and sort that copy. For text ordering appropriate to a language, use localeCompare with an appropriate locale.
+      - kind: example
+        title: "Apply the concept"
+        code:
+          language: javascript
+          source: |-
+            const staff = [{ name: 'Lin', salary: 72 }, { name: 'Ada', salary: 95 }, { name: 'Sam', salary: 72 }]
+            const ranked = [...staff].sort((a, b) => b.salary - a.salary || a.name.localeCompare(b.name))
+            console.log(ranked.map(p => p.name).join(', '))
+            console.log(staff[0].name)
+        output: |-
+          Ada, Lin, Sam
+          Lin
+        walkthrough: |-
+          Salary determines the primary order. When salaries are equal, the comparator uses the name. The original array order stays unchanged, although its objects are shared.
 
 reinforcement:
   - arr-sort-default-029

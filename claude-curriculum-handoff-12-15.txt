@@ -1,0 +1,142 @@
+# CodeSchooler — JavaScript Classes Curriculum Handoff
+
+## Project context
+
+Repository: https://github.com/nick227/codeschooler
+
+CodeSchooler is an interactive software engineering education platform with four primary areas:
+
+- **Challenges** — Interactive coding exercises.
+- **Projects** — Complete application development exercises.
+- **Interview** — Technical interview preparation.
+- **Knowledge** — Software engineering lessons and conceptual assessments.
+
+The stack includes React, TypeScript, Vite, Fastify, Prisma, MySQL, pnpm, YAML-based curriculum content, Vitest, Playwright and QuickJS.
+
+The Challenges section was recently renamed from Learn in the UI. Internal `/learn` routes and component names remain unchanged intentionally.
+
+## Current initiative
+
+Expand the JavaScript curriculum to teach professional class design, not just basic object-oriented syntax.
+
+The curriculum should cover:
+
+- Class foundations and constructor discipline.
+- Hard encapsulation with `#` private fields.
+- Static members and factory methods.
+- Composition over deep inheritance.
+- Explicit dependency injection.
+- Lifecycle guards and AbortController teardown.
+- Side-effect-free getters and serialization boundaries.
+- Observable state and reactive subscriptions.
+- Async flows and request cancellation.
+- Cohesive classes versus plain functions.
+
+The architectural goal is to teach learners how working engineers design stateful, testable, maintainable JavaScript objects, including recognizing when classes are unnecessary.
+
+## Approved curriculum architecture
+
+Two new Challenges sections:
+
+1. `classes` — Classes foundations, positioned after Errors & Debugging.
+2. `class-design` — Class Design and Lifecycle, positioned after Software Design and before Software Composition.
+
+Each section includes guided exercises, independent transfer challenges, Knowledge lessons and a concept check connected through the existing evidence-sequence architecture.
+
+The detailed curriculum plan is:
+
+`docs/35-js-classes-curriculum-plan.md`
+
+This document is currently available on the PR #31 branch. Read it before implementing additional curriculum.
+
+## Work Claude has completed
+
+### PR #31 — Classes foundations
+
+https://github.com/nick227/codeschooler/pull/31
+
+Branch: `feature/classes-foundations`
+
+Implemented:
+
+- Eleven challenges across six lessons.
+- Constructor validation, normalization and invariants.
+- Private fields and private brand checks.
+- Static factories and named constructors.
+- Side-effect-free getters.
+- Versioned `toJSON` and `fromJSON` serialization.
+- Classes versus plain functions.
+- Independent Inventory transfer challenge.
+- `classes-v1` evidence sequence.
+- Four new Knowledge modules and a revised existing `js-classes` module.
+- New Classes Knowledge topic.
+- Thirteen review questions.
+- Six-question concept check.
+
+Claude reported:
+
+- All correct solutions pass in browser and server evaluators.
+- All 22 deliberately incorrect solutions fail their intended checks.
+- Incorrect solutions fail through behavioral assertions rather than incidental crashes.
+- Content gate passes.
+- Package test suites pass.
+- Challenge and Knowledge pages were visually inspected.
+- Learner-safe content projection was checked.
+
+Do not recreate this work.
+
+### PR #32 — AbortController evaluator compatibility
+
+https://github.com/nick227/codeschooler/pull/32
+
+QuickJS lacks several browser APIs required by the advanced class curriculum.
+
+The approved solution was to introduce compatibility implementations into the authoritative evaluator rather than teaching artificial cancellation APIs.
+
+Claude implemented conditional support for:
+
+- AbortController
+- AbortSignal
+- EventTarget
+- Event
+- CustomEvent
+- DOMException
+- queueMicrotask
+
+Native implementations are preserved wherever available.
+
+Important new files include:
+
+- `packages/language-javascript/src/abortControllerPrelude.ts`
+- `packages/language-javascript/src/abortParityCorpus.ts`
+- `packages/language-javascript/src/abortControllerPrelude.test.ts`
+- `apps/server/src/services/abort-parity.test.ts`
+- `apps/web/e2e/abort-parity.spec.ts`
+
+Claude reported that a shared corpus of 14 programs passes across Node, QuickJS, Chromium and Firefox, including Worker and DOM execution environments.
+
+An intentionally incorrect cancellation implementation fails the same check in browser and server evaluators.
+
+Existing challenge regressions, content validation, typechecking, linting and package tests reportedly pass.
+
+MR #32 is a prerequisite for the advanced class curriculum.
+
+## Where Claude stopped
+
+Claude reached its usage limit while preparing a maintenance MR to fix five pre-existing browser test failures.
+
+At the last reported state, PRs #31 and #32 were open and unmerged.
+
+Both PRs were created independently from main. Main subsequently received additional navigation changes.
+
+The local primary checkout may be shared with another agent. Claude used separate Git worktrees to avoid interfering with unrelated changes.
+
+Check actual Git status, remote PR status and worktrees before proceeding. Do not assume Claude's local changes were committed or pushed.
+
+## Immediate priority — Restore CI
+
+Claude reproduced five browser failures on an untouched main checkout, establishing that they predate the curriculum work.
+
+Identified failures:
+
+1. Two failures in `admin-roles

@@ -16,9 +16,51 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          When code inside `try` throws, the rest of the `try` block is skipped and control jumps to `catch`, which receives the error. If nothing throws, `catch` is skipped. A `finally` block runs afterwards in both cases, even if `try` or `catch` returns, which makes it the place for cleanup: hiding a spinner, closing a file, releasing a lock.
-
-          Catch errors where you can do something useful about them, such as showing a message or using a fallback. Catching an error and ignoring it hides bugs; if you cannot handle it, let it propagate to a caller that can. In async code, `try...catch` works with `await` exactly the same way.
+          When JavaScript throws an exception, normal execution of the current block stops. A try statement lets you handle exceptions from code inside its try block. If an exception reaches the associated catch block, the catch parameter receives the thrown value. If no exception occurs, catch is skipped.
+      - kind: example
+        title: "Handle a failed operation"
+        code:
+          language: javascript
+          source: |-
+            try {
+              console.log('saving')
+              throw new Error('disk full')
+              console.log('saved')
+            } catch (error) {
+              console.log(error.message)
+            } finally {
+              console.log('done')
+            }
+        output: |-
+          saving
+          disk full
+          done
+        walkthrough: |-
+          The exception skips the saved message. The catch block prints the error message. The finally block then prints done. A finally block runs when control leaves try or catch, whether the operation succeeds or throws.
+      - kind: prose
+        text: |-
+          Use finally for cleanup that must happen on either path, such as clearing a loading indicator. A return inside try or catch does not skip finally.
+      - kind: example
+        title: "Cleanup before returning a result"
+        code:
+          language: javascript
+          source: |-
+            function load() {
+              try {
+                return 'data'
+              } finally {
+                console.log('cleanup')
+              }
+            }
+            console.log(load())
+        output: |-
+          cleanup
+          data
+        walkthrough: |-
+          The return value is determined in try. The finally block runs before the function returns that value to its caller. Avoid returning or throwing from finally unintentionally, because that can replace the pending return or exception.
+      - kind: prose
+        text: |-
+          Handle errors where you can provide a meaningful response, such as reporting a failure or using a suitable fallback. An empty catch hides the error without addressing it. If the current function cannot handle an exception, allow it to reach its caller. In async functions, try and catch can also handle rejected promises when the promise is awaited. A promise rejected later without await is not caught merely because it was created inside try.
 
 reinforcement:
   - cf-try-order-025
