@@ -1,6 +1,6 @@
 # Knowledge as an interactive textbook (MR3 proposal, for review)
 
-> Editorial policy: [Knowledge editorial standard](35-knowledge-editorial-standard.md) supersedes the fixed size limits in this historical design.
+> Editorial policy: [Knowledge editorial standard](36-knowledge-editorial-standard.md) supersedes the fixed size limits in this historical design.
 
 > **Superseded in part (focused modules).** Knowledge pages are now short,
 > focused modules, not long topic pages: 1–3 paragraphs, at most two visuals,

@@ -414,6 +414,10 @@ function validateKnowledgeLessons(catalog: ContentCatalog, challenges: Challenge
     const blocks = lesson.sections.flatMap((section) => section.blocks)
     if (!blocks.some((block) => block.kind === 'prose')) errors.push(`${where} has no explanatory prose`)
     validateBlocks(lesson, assetsById, errors)
+    // The current reading page does not render these legacy fields. Do not
+    // accept teaching material that a learner cannot see.
+    if (lesson.misconceptions.length) errors.push(`${where} lists misconceptions separately; put the explanation in visible reading blocks or question feedback`)
+    if (lesson.takeaways.length) errors.push(`${where} has takeaways; put necessary explanation in visible reading blocks`)
   }
 }
 

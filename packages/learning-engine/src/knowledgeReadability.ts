@@ -39,14 +39,16 @@ export function runKnowledgeReadabilityGate(lessons: readonly KnowledgeLesson[])
       itemId: lesson.id, requirement, action, detail,
     })
     const sentences = prose.flatMap((part) => part.split(/(?<=[.!?])\s+/))
-    const longestSentence = Math.max(0, ...sentences.map(wordCount))
+    const longestSentenceText = sentences.reduce((longest, part) => wordCount(part) > wordCount(longest) ? part : longest, '')
+    const longestSentence = wordCount(longestSentenceText)
     if (longestSentence > READABILITY_GUIDANCE.longSentenceWords) add(
       'Readability: long sentence', 'Review the sentence; separate independent ideas if that improves clarity',
-      `${longestSentence} words in the longest sentence`)
-    const longestParagraph = Math.max(0, ...prose.map(wordCount))
+      `${longestSentence} words: ${longestSentenceText.slice(0, 100)}${longestSentenceText.length > 100 ? '…' : ''}`)
+    const longestParagraphText = prose.reduce((longest, part) => wordCount(part) > wordCount(longest) ? part : longest, '')
+    const longestParagraph = wordCount(longestParagraphText)
     if (longestParagraph > READABILITY_GUIDANCE.denseParagraphWords) add(
       'Readability: dense paragraph', 'Give each paragraph one main idea; do not remove necessary explanation',
-      `${longestParagraph} words in the longest paragraph`)
+      `${longestParagraph} words: ${longestParagraphText.slice(0, 100)}${longestParagraphText.length > 100 ? '…' : ''}`)
     const fillers = [...new Set(prose.flatMap((part) => [...part.matchAll(fillerPattern)].map((match) => match[0].toLowerCase())))]
     if (fillers.length) add(
       'Readability: possible filler phrasing', 'Replace filler with a direct explanation where appropriate', fillers.join(', '))

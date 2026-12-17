@@ -201,7 +201,7 @@ Knowledge is a library of **focused modules**: subject → topic → module
   `difficulty`, `technologies`, canonical `skills`, usually one section of
   `blocks`, `reinforcement` questions and `related` Learn challenges,
   Projects, Interview subjects and other modules.
-- **Editorial standard:** [Knowledge editorial standard](35-knowledge-editorial-standard.md).
+- **Editorial standard:** [Knowledge editorial standard](36-knowledge-editorial-standard.md).
   Use the length and examples the concept needs. No hard paragraph, section,
   figure or code-line quotas. Readability findings are advisory. Preserve the
   existing focused-module layout and avoid decorative or repetitive blocks.

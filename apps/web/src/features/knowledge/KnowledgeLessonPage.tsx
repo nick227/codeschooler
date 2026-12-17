@@ -81,8 +81,8 @@ function layoutBlocks(blocks: Block[]): Layout[] {
 }
 
 /**
- * A Knowledge module (docs/33): one concept in a few paragraphs, at most two
- * figures and a short example, then the questions it prepares the reader for.
+ * A Knowledge module teaches one concept with enough prose and examples for
+ * understanding, then the questions it prepares the reader for (docs/36).
  * Nothing is locked and nothing must be answered to move on. Visits are
  * remembered quietly, apart from understanding, which only answers show.
  */

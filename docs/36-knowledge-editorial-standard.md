@@ -50,9 +50,9 @@ where they explain more clearly than prose. No decorative images.
 Typical prose lengths, not targets or minimums: beginner 250–500 words,
 intermediate 350–700, advanced 450–1,000. Shorter is fine when sufficient.
 Split when the lesson teaches a separate concept, not because a counter is
-exceeded. Multiple sections, visuals and worked examples are allowed. Avoid
-authoring unused hero, misconception and takeaway fields: the current lesson
-page does not render all legacy fields. Teach mistakes in visible reading blocks.
+exceeded. Multiple sections, visuals and worked examples are allowed. Avoid authoring unused hero fields. Separate misconception and takeaway fields
+remain structurally rejected because the current lesson page does not render them.
+Teach mistakes in visible reading blocks.
 
 | Avoid | Prefer |
 | --- | --- |
@@ -94,7 +94,7 @@ rewrite. Automated warnings are evidence for review, not an editorial score.
 The structural validator continues to require valid lesson placement, skills,
 question references, option-specific feedback, explanatory prose and valid
 assets. Behavioral, question-quality and coverage checks remain in place.
-Former module-size errors are removed. The pedagogical gate emits non-blocking
+Former module-size errors are removed; guards against unrendered misconception and takeaway content remain. The pedagogical gate emits non-blocking
 readability warnings for unusually long sentences (>35 words), paragraphs
 (>130 words), selected filler phrases, prose above the typical upper length
 for the difficulty, and examples longer than 40 lines. Inline/fenced code is
