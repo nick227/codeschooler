@@ -16,9 +16,50 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Many loops search: the most expensive item in a cart, the first order that failed, whether any field is empty. Each uses a variable that records what has been found so far and is updated as the loop runs. Its starting value matters. To find a maximum, start with the first item or `-Infinity`, not 0: with all-negative values, such as temperature changes, 0 would win even though it is not in the list.
-
-          When you only need the first match, `break` as soon as you find it; there is no point checking the rest. When you need to know whether any item matched, use a boolean that starts `false`. Each of these has a matching array method, `Math.max(...values)`, `find` and `some`, which are usually shorter. Writing the loop yourself is still useful when you track several things at once, such as the largest order and how many orders were refunded, in one pass.
+          A search examines values to find an item or determine whether a condition holds. A loop can maintain a variable that records the result found so far. The initial value must match what the variable represents.
+      - kind: example
+        title: "Find a maximum in a nonempty array"
+        code:
+          language: javascript
+          source: |-
+            const changes = [-4, -1, -7]
+            let largest = changes[0]
+            for (const change of changes) {
+              if (change > largest) largest = change
+            }
+            console.log(largest)
+        output: |-
+          -1
+        walkthrough: |-
+          The variable starts with an actual input value, -4. The second value replaces it with -1, and the third is smaller. Starting at zero would incorrectly return zero because every input is negative.
+      - kind: prose
+        text: |-
+          For a maximum, negative Infinity can also serve as the initial value. Decide separately what should happen when the input is empty; there is no maximum element in an empty array.
+      - kind: example
+        title: "Find the first matching order"
+        code:
+          language: javascript
+          source: |-
+            const orders = [
+              { id: 1, status: 'paid' },
+              { id: 2, status: 'failed' },
+              { id: 3, status: 'failed' }
+            ]
+            let firstFailed = null
+            for (const order of orders) {
+              if (order.status === 'failed') {
+                firstFailed = order.id
+                break
+              }
+            }
+            console.log(firstFailed)
+        output: |-
+          2
+        walkthrough: |-
+          The initial null means no match has been found. When order 2 matches, the variable receives its ID and break ends the search. Without break, a later match could overwrite it.
+      - kind: prose
+        text: |-
+          If you only need to know whether a match exists, use a Boolean flag that starts false and becomes true when a match is found. The array methods find and some express these two searches directly. A loop is useful when you need to track multiple results together.
 
 reinforcement:
   - cf-search-max-013

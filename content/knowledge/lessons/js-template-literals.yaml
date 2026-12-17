@@ -16,9 +16,51 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A template literal is a string written in backticks. Anything inside `${...}` is evaluated and inserted: `` `Hello, ${user.name}! You have ${cart.length} items.` `` reads far more clearly than joining pieces with `+`. Any expression works inside the braces, including arithmetic, function calls and the ternary operator, and template literals can span several lines without special characters.
-
-          Inserted values are converted to strings, which reveals mistakes: a missing property appears as `undefined`, an object as `[object Object]`, and an unformatted price as `19.5` instead of `19.50`. Format values before inserting them, for example with `toFixed(2)` or `Intl.NumberFormat`. Strings have a `length`, and individual characters are read with indexes, `name[0]`, just like arrays.
+          A template literal is a string written between backticks. It lets you combine fixed text with values from your program. Place an expression inside `${...}` to evaluate it and insert its string representation into the result. This is called interpolation.
+      - kind: example
+        title: "Insert a value into a message"
+        code:
+          language: javascript
+          source: |-
+            const name = 'Ada'
+            const message = `Hello, ${name}!`
+            console.log(message)
+        output: |-
+          Hello, Ada!
+        walkthrough: |-
+          JavaScript reads name and inserts its value into the message. The surrounding text stays unchanged.
+      - kind: example
+        title: "Format a calculated value"
+        code:
+          language: javascript
+          source: |-
+            const quantity = 3
+            const price = 2.5
+            const total = quantity * price
+            console.log(`${quantity} items: $${total.toFixed(2)}`)
+        output: |-
+          3 items: $7.50
+        walkthrough: |-
+          The first expression inserts the quantity. The second calls toFixed(2), which returns text with two decimal places. The dollar sign before that expression is literal text.
+      - kind: prose
+        text: |-
+          Interpolation converts values to strings. Interpolating an ordinary object usually produces `[object Object]`, not a list of its properties. Interpolating a missing property produces the text `undefined`. Select the property you actually need, and check its value before formatting it.
+      - kind: example
+        title: "Use line breaks inside a string"
+        code:
+          language: javascript
+          source: |-
+            const message = `Order received
+            Thank you!`
+            console.log(message)
+        output: |-
+          Order received
+          Thank you!
+        walkthrough: |-
+          The line break between the backticks becomes part of the string. You do not need a newline escape.
+      - kind: prose
+        text: |-
+          Template literals produce ordinary strings. You can read their length and access indexed characters, such as `message[0]`.
 
 reinforcement:
   - fund-tpl-basic-004

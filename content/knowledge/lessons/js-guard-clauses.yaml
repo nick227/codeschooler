@@ -16,9 +16,47 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Deeply nested `if` blocks are hard to follow: the main logic ends up four levels in, and the `else` branches that handle problems are far from the conditions that caused them. A guard clause checks a special case at the top of a function and returns immediately: `if (!cart.items.length) return "Your cart is empty"`. After the guards, the rest of the function can assume everything is valid.
-
-          Order the guards from the most basic check to the most specific: missing input, then permissions, then business rules. Each guard should handle one reason and return or throw a clear result. Early returns are not only for errors; `if (cached) return cached` is a guard too.
+          A guard clause handles a condition that allows a function to return before executing its main logic. Instead of nesting the normal operation inside several if blocks, check each special case and return an appropriate result.
+      - kind: example
+        title: "Calculate shipping with early returns"
+        code:
+          language: javascript
+          source: |-
+            function shippingCost(order) {
+              if (order.items.length === 0) return 0
+              if (order.total >= 50) return 0
+              return 4.99
+            }
+            console.log(shippingCost({ items: ['mug'], total: 60 }))
+            console.log(shippingCost({ items: ['mug'], total: 20 }))
+        output: |-
+          0
+          4.99
+        walkthrough: |-
+          The first order is not empty, but qualifies for free shipping. The second order passes neither guard and reaches the regular fee. Once a return executes, the remaining statements in that function call are skipped.
+      - kind: prose
+        text: |-
+          Guards can also check input before accessing its properties. For example, check that an order exists before reading order.items. Order guards according to their dependencies and the results your application must return. Permission checks may need to run before business rules when access must be restricted.
+      - kind: example
+        title: "Handle missing input before reading it"
+        code:
+          language: javascript
+          source: |-
+            function getDisplayName(user) {
+              if (user == null) return 'Guest'
+              if (user.name === '') return 'Guest'
+              return user.name
+            }
+            console.log(getDisplayName(null))
+            console.log(getDisplayName({ name: 'Ada' }))
+        output: |-
+          Guest
+          Ada
+        walkthrough: |-
+          The first guard prevents reading a property from null. The next handles a supplied user with an empty name. This example assumes other user records have a valid name property.
+      - kind: prose
+        text: |-
+          Early returns are not only for errors. They can handle valid special cases, such as an empty result, a cached value or free shipping. Prefer guards when they make the normal path and exceptional cases easier to distinguish.
 
 reinforcement:
   - cf-guard-refactor-022

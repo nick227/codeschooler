@@ -15,28 +15,56 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A function call is an expression: it evaluates to whatever the function returns. `return` hands a value back to the caller, which can store it, compare it or pass it on. `console.log` is different. It shows something on screen and gives nothing back, so a function that only logs returns `undefined`. Printing a result is not the same as returning it.
-
-          Arrow functions have two forms. Without braces, `(n) => n * n` returns its expression automatically. With braces, the body is a block like any other function and needs an explicit `return`; forget it and the call returns `undefined`.
+          A function call evaluates to the value returned by the function. Use a return statement to give a result back to the caller. The caller can store that result, use it in a calculation or pass it to another function. Returning also ends the current function call.
       - kind: example
-        title: "Logging is not returning"
+        title: "Use a returned value"
         code:
           language: javascript
           source: |-
-            const shout = (word) => {
+            function double(number) {
+              return number * 2
+            }
+            const result = double(4)
+            console.log(result + 1)
+        output: |-
+          9
+        walkthrough: |-
+          The call to double returns 8. The caller stores it in result, then adds 1. The function does not need to print anything.
+      - kind: prose
+        text: |-
+          `console.log` displays information, but it does not return the information it displays. A function that finishes without a return statement returns undefined.
+      - kind: example
+        title: "Distinguish printing from returning"
+        code:
+          language: javascript
+          source: |-
+            function shout(word) {
               console.log(word.toUpperCase())
             }
-            const loud = (word) => word.toUpperCase()
-
-            console.log(shout("hi"))
-            console.log(loud("hi"))
+            const result = shout('hi')
+            console.log(result)
         output: |-
           HI
           undefined
-          HI
-        walkthrough: >-
-          `shout` prints `HI` itself and returns `undefined`, which the outer `console.log` then
-          prints. `loud` returns its result, so the caller decides what to do with it.
+        walkthrough: |-
+          The function prints HI during the call. It then finishes without returning a value. The variable result receives undefined, which the outer console.log prints.
+      - kind: prose
+        text: |-
+          Arrow functions can return an expression automatically when their body is written without braces. A body enclosed in braces is a block and requires an explicit return statement to produce a result.
+      - kind: example
+        title: "Compare arrow function bodies"
+        code:
+          language: javascript
+          source: |-
+            const square = number => number * number
+            const incomplete = number => { number * number }
+            console.log(square(4))
+            console.log(incomplete(4))
+        output: |-
+          16
+          undefined
+        walkthrough: |-
+          Both functions calculate the product. Only square returns it. Add `return number * number` inside the braces to make incomplete return the calculated value.
 
 reinforcement:
   - functions-concept-return-001

@@ -16,9 +16,42 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Arrays start at index 0, so the last index is `length - 1`. The standard loop `for (let i = 0; i < items.length; i++)` visits every item. Writing `<=` adds one extra pass, where `items[items.length]` is `undefined`, and a crash usually follows. Starting at 1 silently skips the first item. These mistakes are called off-by-one errors, and they are among the most common bugs in any language.
-
-          Check a loop by testing its edges: what happens with an empty array, one item, and the last item? For a range such as "pages 1 to 5", decide whether both ends are included and write the condition to match: `page <= 5` includes 5, `page < 5` does not. Where you can, `for...of` and array methods avoid index arithmetic entirely.
+          An off-by-one error occurs when a loop visits one item too many or too few. Array indexes begin at zero. An array containing two items has indexes 0 and 1, not 1 and 2. Its length is 2.
+      - kind: example
+        title: "Visit exactly the existing indexes"
+        code:
+          language: javascript
+          source: |-
+            const names = ['Ada', 'Grace']
+            for (let index = 0; index < names.length; index++) {
+              console.log(names[index])
+            }
+        output: |-
+          Ada
+          Grace
+        walkthrough: |-
+          The condition permits indexes 0 and 1. When index becomes 2, the condition is false and the loop stops.
+      - kind: prose
+        text: |-
+          Changing the condition to `index <= names.length` allows an extra iteration. Reading the array at index 2 returns undefined. That read alone does not throw, but later code that attempts to access a property of the missing value may fail.
+      - kind: example
+        title: "Include the final page number"
+        code:
+          language: javascript
+          source: |-
+            const totalPages = 3
+            for (let page = 1; page <= totalPages; page++) {
+              console.log(page)
+            }
+        output: |-
+          1
+          2
+          3
+        walkthrough: |-
+          Page numbers begin at 1, and the final page is included. Here <= is correct. The boundary depends on the range you intend to visit.
+      - kind: prose
+        text: |-
+          Test loops with empty input, one item and the last expected item. Write down the first and last permitted index when the condition is unclear. If you only need values from an array, a for...of loop can avoid index calculations entirely.
 
 reinforcement:
   - cf-obo-lte-007

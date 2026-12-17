@@ -16,9 +16,39 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          `undefined` means a value was never set: a declared variable with no value, a missing property, a missing argument, a function that returns nothing. `null` means "deliberately empty" and is assigned on purpose, as in `selectedProduct = null` when nothing is selected. APIs use `null` in JSON for a field that exists but has no value, such as `"phone": null`.
-
-          Both are falsy, and reading a property of either throws a TypeError, the most common crash in JavaScript. To check for both at once, use `value == null`, or `value ?? fallback` for a default. `typeof null` is `"object"`, a long-standing quirk, so do not use `typeof` to detect null.
+          JavaScript has two distinct values that commonly represent missing information: null and undefined. A declared variable without an initializer has the value undefined. Reading a missing property on an ordinary object also returns undefined. Missing function arguments and functions without a return value produce undefined as well.
+          
+          Programs often use null to explicitly represent the absence of a value. An application can set selectedProduct to null when nothing is selected. These are conventions; JavaScript also permits explicitly assigning undefined.
+      - kind: example
+        title: "Distinguish an empty field from a missing property"
+        code:
+          language: javascript
+          source: |-
+            const user = { name: 'Ada', phone: null }
+            console.log(user.phone, user.email)
+            console.log(typeof null, typeof undefined)
+        output: |-
+          null undefined
+          object undefined
+        walkthrough: |-
+          The phone property exists with the value null. Email is absent, so reading it gives undefined. The result of typeof null is 'object' for historical reasons; null itself is not an object.
+      - kind: prose
+        text: |-
+          Both values are falsy. Attempting to read a property directly from either throws a TypeError. To test specifically for null, use strict equality with null. To test for either missing value, use `value === null || value === undefined`, or the deliberate loose equality check `value == null` for ordinary application values.
+      - kind: example
+        title: "Provide a default for missing data"
+        code:
+          language: javascript
+          source: |-
+            const savedVolume = 0
+            const missingVolume = null
+            console.log(savedVolume ?? 50)
+            console.log(missingVolume ?? 50)
+        output: |-
+          0
+          50
+        walkthrough: |-
+          The nullish coalescing operator returns its right operand only when the left operand is null or undefined. It preserves zero, which can be a valid volume setting.
 
 reinforcement:
   - fund-null-sources-013

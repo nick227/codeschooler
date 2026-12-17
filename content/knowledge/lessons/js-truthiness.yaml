@@ -16,19 +16,50 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A condition does not have to be `true` or `false`. JavaScript treats a short list of values as falsy and everything else as truthy. That is why `if (name)` is a common way to check that a name was entered: an empty string is falsy. Watch out for `"0"`: it is a non-empty string, so it is truthy, even though the number `0` is falsy. Form inputs are always strings, so convert them before testing for zero.
-
-          `&&` is true only when both sides are truthy, and `||` when at least one is. Both stop as soon as the answer is known: in `age >= 18 && hasTicket`, an age under 18 means `hasTicket` is never even read.
-      - kind: comparison
-        items:
-          - title: "Falsy"
-            tone: client-error
-            summary: "Only these values count as false in a condition."
-            points: ["false", "0 and -0", "\"\" (the empty string)", "null and undefined", "NaN"]
-          - title: "Truthy"
-            tone: success
-            summary: "Everything else, including values that look empty or zero."
-            points: ["\"0\" and \"false\" (non-empty strings)", "[] (an empty array)", "{} (an empty object)", "Any non-zero number"]
+          A condition can evaluate to a value that is not a Boolean. JavaScript converts that value to a Boolean when deciding whether to execute an if block. A value treated as true is called truthy. A value treated as false is called falsy.
+      - kind: table
+        columns: ["Falsy values","Examples of truthy values"]
+        rows:
+          - ["false","true"]
+          - ["0, -0, 0n","1, -1"]
+          - ["Empty string","'0', 'false'"]
+          - ["null, undefined","[] (empty array)"]
+          - ["NaN","{} (empty object)"]
+        caption: "These cover ordinary JavaScript values; browsers also have the historical document.all exception."
+      - kind: example
+        title: "Compare a numeric zero and a text zero"
+        code:
+          language: javascript
+          source: |-
+            console.log(Boolean(0), Boolean('0'))
+            console.log(Boolean(''), Boolean('false'))
+        output: |-
+          false true
+          false true
+        walkthrough: |-
+          The number zero and the empty string are falsy. Both '0' and 'false' contain characters, so they are truthy regardless of their meaning as text.
+      - kind: prose
+        text: |-
+          Use `&&` when two conditions must both hold, and `||` when at least one must hold. These operators evaluate from left to right. They stop as soon as the result is determined, which is called short-circuit evaluation. They return one of their operand values, not necessarily a Boolean.
+      - kind: example
+        title: "Combine conditions"
+        code:
+          language: javascript
+          source: |-
+            const age = 20
+            const hasTicket = true
+            if (age >= 18 && hasTicket) {
+              console.log('Admitted')
+            }
+            console.log('' || 'Guest')
+        output: |-
+          Admitted
+          Guest
+        walkthrough: |-
+          Both admission conditions are true. If the age comparison were false, JavaScript would not evaluate hasTicket. The second expression returns Guest because the empty string is falsy.
+      - kind: prose
+        text: |-
+          If zero is a valid input, testing `if (quantity)` would incorrectly reject it. Use an explicit comparison or a validation function when truthiness is not the intended test.
 
 reinforcement:
   - conditionals-concept-else-001
