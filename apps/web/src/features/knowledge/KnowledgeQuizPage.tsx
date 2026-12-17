@@ -5,6 +5,7 @@ import { useCurrentUser } from '@code-trainer/sdk'
 import { AppShell } from '../../components/AppShell'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { AuthDialog } from '../auth/AuthDialog'
+import { playLearningSound } from '../audio/learningSounds'
 import { modeItemWorkspacePath, nextModeItemId } from '../completion/resolveModuleContinue'
 import { localDraftRepository } from '../workspace/persistence/LocalDraftRepository'
 import { localTelemetryRepository } from '../workspace/persistence/LocalTelemetryRepository'
@@ -150,7 +151,7 @@ export function KnowledgeQuizPage() {
           <footer className="quiz-next">
             <Link className="text-button" to="/knowledge">← Knowledge</Link>
             {nextQuiz ? (
-              <Link className="kt-next__topic" to={modeItemWorkspacePath('knowledge', nextQuiz)}>
+              <Link className="kt-next__topic" to={modeItemWorkspacePath('knowledge', nextQuiz)} onClick={() => playLearningSound('next')}>
                 <span>Next</span>
                 <strong>{nextQuiz.title} →</strong>
               </Link>

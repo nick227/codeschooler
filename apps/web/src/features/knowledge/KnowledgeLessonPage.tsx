@@ -6,6 +6,7 @@ import { AppShell } from '../../components/AppShell'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { CodeBlock, RichText } from '../../components/code'
 import { AuthDialog } from '../auth/AuthDialog'
+import { playLearningSound } from '../audio/learningSounds'
 import { localDraftRepository } from '../workspace/persistence/LocalDraftRepository'
 import { KnowledgeFigure, VISUAL_KINDS, type KnowledgeAsset, type KnowledgeVisualData } from './KnowledgeFigure'
 import { KnowledgeQuestionCard, type KnowledgeQuestion } from './KnowledgeQuestionCard'
@@ -336,8 +337,8 @@ export function KnowledgeLessonPage() {
                 </div>
               ) : <span />}
               <div className="kl-pager__side is-next">
-                <Link className="kl-pager__title" to={data.next?.path ?? subjectPath} tabIndex={-1} aria-hidden="true">{data.next?.title ?? `Back to ${data.subject.title}`}</Link>
-                <Link className="kl-pager__button is-next" to={data.next?.path ?? subjectPath} aria-label={data.next ? `Next: ${data.next.title}` : `Back to ${data.subject.title}`}>Next →</Link>
+                <Link className="kl-pager__title" to={data.next?.path ?? subjectPath} onClick={() => playLearningSound('next')} tabIndex={-1} aria-hidden="true">{data.next?.title ?? `Back to ${data.subject.title}`}</Link>
+                <Link className="kl-pager__button is-next" to={data.next?.path ?? subjectPath} onClick={() => playLearningSound('next')} aria-label={data.next ? `Next: ${data.next.title}` : `Back to ${data.subject.title}`}>Next →</Link>
               </div>
             </nav>
             {related.length ? (

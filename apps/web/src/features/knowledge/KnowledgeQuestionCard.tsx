@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { CodeBlock, RichText } from '../../components/code'
+import { playLearningSound, prepareLearningAudio } from '../audio/learningSounds'
 import { ChoiceQuestion, isQuestionAnswered, type SelectableQuestion } from '../../components/questions/ChoiceQuestion'
 import { AnswerCheckError, checkKnowledgeAnswer, readCorrectAnswer, rememberCorrectAnswer, type CheckedAnswer, type RestoredAnswer } from './knowledgeAnswers'
 
@@ -74,6 +75,11 @@ export function KnowledgeQuestionCard({ question, attemptPrefix, startedAt, onRe
   const [error, setError] = useState('')
   const checks = useRef(0)
   const touched = useRef(false)
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
   const promptId = useId()
 
   // Saved progress can arrive after the page has rendered; show it unless the learner has already answered.
@@ -89,6 +95,7 @@ export function KnowledgeQuestionCard({ question, attemptPrefix, startedAt, onRe
       setError(question.type === 'matching' ? 'Choose a match for every row first.' : 'Choose an answer first.')
       return
     }
+    void prepareLearningAudio()
     setError('')
     setPending(true)
     try {
@@ -96,7 +103,9 @@ export function KnowledgeQuestionCard({ question, attemptPrefix, startedAt, onRe
       const checked = await checkKnowledgeAnswer({
         questionId: question.id, selected, attemptId: `${attemptPrefix}:${question.id}:${checks.current}`, durationMs: Date.now() - startedAt,
       })
+      if (!mounted.current) return
       setResult(checked)
+      playLearningSound(checked.correct ? 'correct' : 'incorrect')
       if (checked.correct) rememberCorrectAnswer(question.id, question.revision, { selected, result: checked })
       onResult?.(question.id, checked)
     } catch (caught) {
