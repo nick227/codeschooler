@@ -16,9 +16,59 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Removing items from an array while looping forward over it skips elements. When `splice(i, 1)` removes the item at index `i`, every later item shifts down by one, and then `i++` jumps past the item that just moved into position `i`. Two expired coupons in a row leave the second one behind. Adding items inside a `for...of` loop can be worse: the loop reaches the new items too, and may never end.
-
-          The simplest fix is to build a new array instead: `const active = coupons.filter((c) => !c.expired)`. That also leaves the original untouched for any other code using it. If you must change the array in place, loop backwards from the last index, so removals only shift items you have already visited.
+          Removing an element from an array changes the indexes of the elements that follow it. If a forward loop also increments its index after removal, it can skip an element that has shifted into the position it just processed.
+      - kind: example
+        title: "See how a forward loop skips a coupon"
+        code:
+          language: javascript
+          source: |-
+            const coupons = ['OLD1', 'OLD2', 'SAVE10']
+            for (let index = 0; index < coupons.length; index++) {
+              if (coupons[index].startsWith('OLD')) {
+                coupons.splice(index, 1)
+              }
+            }
+            console.log(coupons.join(', '))
+        output: |-
+          OLD2, SAVE10
+        walkthrough: |-
+          Removing OLD1 at index 0 shifts OLD2 to index 0. The loop then increments index to 1 and visits SAVE10. OLD2 remains because the loop never checks its new position.
+      - kind: prose
+        text: |-
+          If you only need a list of the retained elements, use filter. It creates a new array without removing elements from the original array.
+      - kind: example
+        title: "Create a list of active coupons"
+        code:
+          language: javascript
+          source: |-
+            const coupons = ['OLD1', 'OLD2', 'SAVE10']
+            const active = coupons.filter(code => !code.startsWith('OLD'))
+            console.log(active.join(', '))
+            console.log(coupons.length)
+        output: |-
+          SAVE10
+          3
+        walkthrough: |-
+          The callback returns true for codes that should remain. The result contains SAVE10, and the original array still contains three elements. The new array can still share object elements with the original.
+      - kind: example
+        title: "Remove items from the end toward the start"
+        code:
+          language: javascript
+          source: |-
+            const coupons = ['OLD1', 'OLD2', 'SAVE10']
+            for (let index = coupons.length - 1; index >= 0; index--) {
+              if (coupons[index].startsWith('OLD')) {
+                coupons.splice(index, 1)
+              }
+            }
+            console.log(coupons.join(', '))
+        output: |-
+          SAVE10
+        walkthrough: |-
+          Removing an element shifts later elements, which this loop has already visited. The earlier indexes remain available for the next iteration.
+      - kind: prose
+        text: |-
+          Use a new array when you do not need to modify the existing array. When removing elements in place, a backward loop is often appropriate. Be careful when adding items during iteration too: an array iterator can visit newly appended items, and repeated appends can prevent the loop from ending.
 
 reinforcement:
   - cf-mut-splice-010

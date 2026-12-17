@@ -16,9 +16,53 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          The ternary operator picks one of two values: `const label = count === 1 ? "item" : "items"`. It is ideal for short choices inside an expression, such as a template string. Nested ternaries quickly become hard to read; use `if` or a small function instead.
-
-          For defaults, `??` uses the right side only when the left is `null` or `undefined`, while `||` uses it for any falsy value. That difference matters for real values that happen to be falsy: with `const qty = input.qty || 1`, a quantity of 0 becomes 1, but `input.qty ?? 1` keeps 0. Optional chaining, `user?.address?.city`, returns `undefined` instead of throwing when something along the way is missing, and pairs naturally with `??` for a fallback.
+          A conditional expression chooses a value based on a condition. The ternary operator uses three operands: a condition, the expression used when it is truthy, and the expression used when it is falsy. Its syntax is `condition ? firstValue : secondValue`.
+      - kind: example
+        title: "Choose singular or plural wording"
+        code:
+          language: javascript
+          source: |-
+            const count = 1
+            const label = count === 1 ? 'item' : 'items'
+            console.log(`${count} ${label}`)
+        output: |-
+          1 item
+        walkthrough: |-
+          The comparison is true, so the result is item. Only the selected expression is evaluated. Use a normal if statement when a choice involves several steps.
+      - kind: prose
+        text: |-
+          The nullish coalescing operator `??` supplies a default only when its left operand is null or undefined. The logical OR operator `||` supplies its right operand for any falsy value. That includes zero and the empty string.
+      - kind: example
+        title: "Preserve a saved volume of zero"
+        code:
+          language: javascript
+          source: |-
+            const saved = { volume: 0 }
+            console.log(saved.volume || 50)
+            console.log(saved.volume ?? 50)
+        output: |-
+          50
+          0
+        walkthrough: |-
+          OR replaces zero because it is falsy. Nullish coalescing preserves it because it is neither null nor undefined. Choose ?? when those two missing values are the only reason to use a default.
+      - kind: prose
+        text: |-
+          Optional chaining, written `?.`, stops property access when the value immediately to its left is null or undefined. The result is undefined instead of a property-access error.
+      - kind: example
+        title: "Read an optional address"
+        code:
+          language: javascript
+          source: |-
+            const order = { customer: null }
+            const city = order.customer?.address?.city ?? 'No address'
+            console.log(city)
+        output: |-
+          No address
+        walkthrough: |-
+          Customer is null, so the optional chain produces undefined. The default supplies No address. The second optional access also protects against a missing address when a customer exists.
+      - kind: prose
+        text: |-
+          Optional chaining does not validate the type or contents of a property. It handles missing values. Use it when absence is expected, and validate required fields when they must be present.
 
 reinforcement:
   - cf-cond-nullish-019
