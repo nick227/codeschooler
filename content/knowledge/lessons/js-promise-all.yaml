@@ -1,5 +1,5 @@
 id: js-promise-all
-revision: 1
+revision: 2
 status: published
 title: "Promise.all()"
 summary: "Running independent work concurrently and waiting for every result, or the first failure."
@@ -16,25 +16,22 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          `Promise.all` takes an array of promises and returns one promise for an array of their results. The results are in input order, not completion order, so `const [profile, orders] = await Promise.all([getProfile(), getOrders()])` is safe however quickly each request finishes. Combined with `map`, it is the standard way to run a list of requests concurrently: `await Promise.all(ids.map(getUser))`.
+          `Promise.all` accepts an iterable of promises or ordinary values and returns a new promise. If all inputs fulfill, its result is an array in input order, regardless of completion order. For example, `const [profile, orders] = await Promise.all([getProfile(), getOrders()])` assigns each result to the correct variable.
 
-          It fails fast. As soon as any input rejects, the whole `Promise.all` rejects with that error, and the successful results are discarded. That is the right behaviour when the work is useless unless every part succeeds, such as checkout needing price, stock and shipping. It does not stop the other operations, though: they run to completion and their results are ignored. Cancelling them needs an `AbortController`, covered later.
+          The function calls start the operations, not Promise.all itself. To process a list concurrently, use `await Promise.all(ids.map(id => getUser(id)))`. For an empty array, the result is an empty array.
+
+          If any input rejects, the returned promise rejects with the first rejection observed. Use this when all results are required, such as loading price, stock and shipping information for checkout. Other operations are not automatically cancelled, and their side effects are not undone. To stop an operation, use cancellation supported by that operation, such as an abort signal for fetch.
       - kind: example
         title: "Results in input order"
         code:
           language: javascript
           source: |-
-            const load = (label, ms) => new Promise((resolve) =>
-              setTimeout(() => resolve(label), ms))
-
-            async function dashboard() {
-              const [sales, traffic] = await Promise.all([
-                load("sales", 30),
-                load("traffic", 5),
-              ])
-              console.log(sales, traffic)
-            }
-            dashboard()
+            let finishSales
+            const sales = new Promise(resolve => { finishSales = resolve })
+            const traffic = Promise.resolve("traffic")
+            Promise.all([sales, traffic])
+              .then(([a, b]) => console.log(a, b))
+            finishSales("sales")
         output: "sales traffic"
         walkthrough: >-
           Traffic finishes first, but each result sits at its input's position, so destructuring by
