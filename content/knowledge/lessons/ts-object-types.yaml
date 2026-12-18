@@ -1,5 +1,5 @@
 id: ts-object-types
-revision: 1
+revision: 2
 status: published
 title: "Object types: type and interface"
 summary: "Describing the shape of objects, with optional and read-only properties."
@@ -16,9 +16,30 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          An object type lists properties and their types: `type Product = { id: string; name: string; price: number; salePrice?: number }`. A `?` marks a property that may be absent, and `readonly id: string` stops code reassigning it. `interface Product { … }` describes the same shape. The two are interchangeable for objects; teams usually pick one style. `type` can also name unions and other types, which interfaces cannot.
+          An object type describes required properties and the types of their values. Use a type alias or an interface to name that shape. A property followed by ? may be omitted; when reading it with strict null checks enabled, account for undefined. A readonly property cannot be reassigned through a reference with that type. This is a compile-time restriction, not a runtime freeze.
+      - kind: example
+        title: "Describe the properties a function needs"
+        code:
+          language: typescript
+          source: |-
+            type Product = {
+              readonly id: string
+              name: string
+              price: number
+              salePrice?: number
+            }
+            function displayPrice(product: Product): number {
+              return product.salePrice ?? product.price
+            }
+            const cable = { id: "p1", name: "Cable", price: 9, stock: 4 }
+            displayPrice(cable) // 9
+        walkthrough: |-
+          The cable object has every required property, plus stock. TypeScript compares shapes rather than requiring a particular named type. This is called structural typing. A fresh object literal passed directly to a function is subject to additional checks for unexpected property names.
+      - kind: prose
+        text: |-
+          An interface can describe the same Product object. Both interfaces and object type aliases can be extended to describe larger shapes. An interface can also be reopened through another declaration; a type alias cannot. Type aliases can name unions and primitive types as well as objects.
 
-          For objects used as lookups, `Record<string, Product>` describes "any string key, a product value". Beware that indexing it gives `Product` even for a key that does not exist; with the `noUncheckedIndexedAccess` compiler option, the result is `Product | undefined`, which matches reality. TypeScript compares shapes, not names: any object with the right properties fits the type, whatever created it.
+          For a lookup table, Record<string, Product> describes string keys with Product values. By default a lookup may be typed as Product even when its key is missing at runtime. Enable noUncheckedIndexedAccess to include undefined for lookups through an index signature. Handle the missing result before reading product properties.
 
 reinforcement:
   - ts-obj-optional-007

@@ -17,7 +17,7 @@ questions:
       - {id: "any", label: "`any[]`"}
     answer:
       correctOptionIds: ["tuple"]
-      explanation: "A tuple fixes the length and the type at each position, so callers destructuring const [name, stock] get a string and a number."
+      explanation: "The tuple type specifies two positions, so destructuring const [name, stock] gives a string and a number. It does not freeze the runtime array."
       feedback:
         "arr": "That allows any length and any order of strings and numbers."
         "tuple": "Right. Exactly two values, each with its own type."
@@ -42,7 +42,7 @@ questions:
       explanation: "readonly arrays have no mutating methods in their type, so in-place changes to the caller's data are caught at compile time."
       feedback:
         "none": "`readonly` removes mutating methods from the type."
-        "sort": "Right. Use `toSorted()` or copy first."
+        "sort": "Copy the array before sorting, or use toSorted() if your runtime supports it."
         "param": "Readonly array parameters are allowed and common."
   - id: ts-arr-asconst-003
     revision: 1
@@ -101,7 +101,7 @@ questions:
   - id: ts-util-update-007
     revision: 1
     type: multiple-choice
-    prompt: "A `PATCH /users/:id` handler accepts any subset of a user's editable fields. Which type fits the body?"
+    prompt: "Given `type User = { id: string; name: string; email: string }`, which type describes a PATCH body where only name and email may be changed?"
     skills: [typescript.types, typescript.generics]
     options:
       - {id: "user", label: "`User`"}
@@ -109,15 +109,15 @@ questions:
       - {id: "any", label: "`Record<string, any>`"}
     answer:
       correctOptionIds: ["partial"]
-      explanation: "Omit removes fields clients must not change, and Partial makes the rest optional, which matches what a partial update may send."
+      explanation: "Omit excludes id from the type, and Partial makes name and email optional. This describes the intended body shape; it does not validate a request."
       feedback:
         "user": "That would require every field on every update."
-        "partial": "Right. Optional fields, and the id cannot be changed."
+        "partial": "Name and email become optional; id is excluded from the declared shape. Runtime validation must still reject disallowed fields."
         "any": "That accepts any keys and values, so nothing is checked."
   - id: ts-util-public-008
     revision: 1
     type: multiple-choice
-    prompt: "API responses must never include `passwordHash`. Which type describes a public user?"
+    prompt: "Which type derives a public user shape from User by excluding passwordHash, without duplicating the other fields?"
     skills: [typescript.types]
     options:
       - {id: "omit", label: "`Omit<User, \"passwordHash\">`"}
@@ -125,9 +125,9 @@ questions:
       - {id: "partial", label: "`Partial<User>`"}
     answer:
       correctOptionIds: ["omit"]
-      explanation: "Deriving the public type with Omit keeps it aligned with User, and the compiler then rejects code that tries to return the hash."
+      explanation: "Omit excludes passwordHash from the declared type, but it does not strip runtime properties. Construct or serialize an object containing only allowed fields before returning it."
       feedback:
-        "omit": "Right. Every other field stays in sync with User."
+        "omit": "The other declared fields stay aligned with User. Explicitly project the allowed fields at runtime."
         "copy": "Hand-copied fields drift when User changes."
         "partial": "Partial still allows passwordHash."
   - id: ts-util-follow-009
@@ -215,7 +215,7 @@ questions:
       feedback:
         "message": "Message text changes easily and can match unrelated errors."
         "any": "`any` hides mistakes in the property name."
-        "instance": "Right. It narrows the type and matches only that class."
+        "instance": "Right. It identifies instances of NotFoundError (including subclasses), unlike a check on arbitrary message text."
   - id: ts-catch-any-015
     revision: 1
     type: true-false
@@ -230,7 +230,7 @@ questions:
   - id: ts-cfg-ci-016
     revision: 1
     type: multiple-choice
-    prompt: "A Vite project builds successfully even though the editor shows type errors. Why, and what fixes it?"
+    prompt: "A Vite project runs its bundler successfully even though the editor shows type errors. Why, and what fixes it?"
     skills: [typescript.types]
     options:
       - {id: "vite", label: "Vite removes types without checking them; add `tsc --noEmit` to CI"}

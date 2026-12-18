@@ -1,5 +1,5 @@
 id: ts-arrays-and-tuples
-revision: 1
+revision: 2
 status: published
 title: "Arrays, tuples and readonly"
 summary: "Typing lists, fixed-length pairs, and collections that must not be changed."
@@ -16,9 +16,30 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          An array type describes a list of one element type: `string[]` or `Array<Product>`. A tuple describes a fixed-length array where each position has its own type: `[string, number]` for a name and a quantity. Tuples are common for functions that return two related values, as React's `useState` returns `[value, setValue]`, and for `Object.entries`, which gives `[string, T][]`.
+          An array type describes a collection of elements. Use string[] or Array<string> when every item is a string. An array can have any length, including zero. If an array may contain more than one element type, use a union as its element type.
 
-          Mark arrays `readonly` when a function should not change them: `function total(prices: readonly number[])` makes `prices.push(...)` and `prices.sort()` compile errors, which documents and enforces that the caller's array is safe. TypeScript infers a plain array for `["S", "M", "L"]`; add `as const` to get a read-only tuple of the exact values.
+          A tuple describes a particular sequence of positions and their types. A type such as [string, number] describes a pair with a string in position zero and a number in position one. TypeScript can check both the expected positions and the length when assigning a tuple value. Mutable tuples are still JavaScript arrays and may be changed at runtime; use readonly when mutation is not intended.
+      - kind: example
+        title: "Return a typed pair without changing the input"
+        code:
+          language: typescript
+          source: |-
+            function cheapest(prices: readonly number[]): number | undefined {
+              return [...prices].sort((a, b) => a - b)[0]
+            }
+            function stock(): [string, number] {
+              return ["Cable", 4]
+            }
+            const [name, quantity] = stock()
+            const input = [7, 3, 5]
+            const price = cheapest(input)
+        walkthrough: |-
+          The tuple gives name type string and quantity type number. cheapest returns 3. The input stays in its original order because sort runs on a copy. With no prices, the result is undefined.
+      - kind: prose
+        text: |-
+          A readonly array type prevents mutating methods such as push and sort through that reference. It does not freeze the underlying array or prevent changes through another writable reference.
+
+          TypeScript normally infers ["S", "M", "L"] as string[]. Add as const to infer the readonly tuple with the exact literal values "S", "M" and "L". This is useful when those values define an allowed set.
 
 reinforcement:
   - ts-arr-tuple-001

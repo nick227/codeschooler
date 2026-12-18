@@ -1,5 +1,5 @@
 id: ts-literal-types
-revision: 1
+revision: 2
 status: published
 title: "Literal types, as const and enums"
 summary: "Restricting values to an exact set, and choosing between unions and enums."
@@ -16,9 +16,31 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A literal type is a single exact value: `"pending"` rather than any `string`. A union of literals lists every allowed value: `type Status = "pending" | "paid" | "shipped"`. Passing `"payed"` is then a compile error, and editors autocomplete the valid options. This is the usual way to type statuses, sizes, roles and other fixed sets.
+          A literal type describes one exact value, such as "pending" instead of any string. A union of literal types lists several permitted values. Use a literal union when an application field must be one of a known set of statuses, sizes or roles. TypeScript can report an invalid spelling when you pass a value to a function that expects that union.
 
-          To keep a runtime list and a type in sync, write the values once: `const STATUSES = ["pending", "paid", "shipped"] as const`, then `type Status = (typeof STATUSES)[number]`. TypeScript also has `enum`, which generates a runtime object, but most teams prefer literal unions because they need no extra code and work with plain strings from APIs. The `satisfies` operator checks a value against a type without widening it: `const labels = { pending: "Awaiting payment", paid: "Paid", shipped: "Sent" } satisfies Record<Status, string>` errors if a status is missing.
+          When the program also needs an array of permitted values, avoid maintaining the list and the type separately. Use as const to preserve the exact array elements in its type. Indexed access with number derives the union of its element types.
+      - kind: example
+        title: "Derive statuses and check labels"
+        code:
+          language: typescript
+          source: |-
+            const STATUSES = ["pending", "paid", "shipped"] as const
+            type Status = (typeof STATUSES)[number]
+            const labels = {
+              pending: "Awaiting payment",
+              paid: "Paid",
+              shipped: "Sent"
+            } satisfies Record<Status, string>
+            function label(status: Status): string {
+              return labels[status]
+            }
+            const text = label("paid")
+            // label("payed") // Type error
+        walkthrough: |-
+          Status is the union "pending" | "paid" | "shipped". The label call returns "Paid". The satisfies operator checks the object against Record<Status, string> without replacing its inferred type with that record type. Removing shipped from labels produces an error.
+      - kind: prose
+        text: |-
+          A regular TypeScript enum creates a named type and emits a runtime object. It can be useful when the program needs named constants. Literal unions work directly with plain string values and require no extra emitted type code, so they are often convenient for API data. Neither approach validates incoming strings automatically. Check external values against the allowed set before using them as a Status.
 
 reinforcement:
   - ts-lit-typo-004

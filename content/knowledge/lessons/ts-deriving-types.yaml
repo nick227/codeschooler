@@ -1,5 +1,5 @@
 id: ts-deriving-types
-revision: 1
+revision: 2
 status: published
 title: "Deriving types with typeof and keyof"
 summary: "Getting types from existing values and objects so there is one source of truth."
@@ -16,9 +16,29 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          In a type position, `typeof value` gives the type of an existing variable: `type Config = typeof defaultConfig` describes a settings object without writing its type separately. `keyof T` gives the union of an object type's keys, so `keyof Product` might be `"id" | "name" | "price"`. Indexed access, `Product["price"]`, gives the type of one property.
+          TypeScript can derive a type from existing values and types. In a type position, typeof reads the static type of a value. This differs from the JavaScript typeof operator used in an expression, which evaluates at runtime to a string such as "object" or "number".
 
-          Combined, these let types follow the code. `function sortBy<T>(items: T[], key: keyof T)` accepts only real property names. `(typeof ROLES)[number]` turns a constant array into a union. Use them where a value is genuinely the source of truth, such as a configuration object or a list of allowed values; for domain models such as `User`, a written type is usually clearer.
+          The keyof operator yields the permitted property keys of an object type. For an ordinary object shape with known string properties, this is a union of literal property names. Indexed access, such as Product["price"], obtains the type of one property. Combining them can constrain callers to real property names and preserve the corresponding value type.
+      - kind: example
+        title: "Get a property while preserving its type"
+        code:
+          language: typescript
+          source: |-
+            const defaultSettings = { retryCount: 3, debug: false }
+            type Settings = typeof defaultSettings
+            type SettingKey = keyof Settings
+            type RetryCount = Settings["retryCount"]
+            function getSetting<K extends SettingKey>(key: K): Settings[K] {
+              return defaultSettings[key]
+            }
+            const count = getSetting("retryCount")
+            const debug = getSetting("debug")
+            // getSetting("unknown") // Type error
+        walkthrough: |-
+          SettingKey is "retryCount" | "debug". RetryCount is number. The generic key identifies the chosen property, so count has type number and debug has type boolean. Unknown keys are rejected.
+      - kind: prose
+        text: |-
+          Indexed access can also use a union of keys. Settings[keyof Settings] is number | boolean. For a literal tuple, (typeof ROLES)[number] obtains the union of its element types. Derive types when an existing value really defines the permitted data, such as a configuration object. A separately named object type may be clearer when the domain model is not determined by any one value.
 
 reinforcement:
   - ts-derive-keyof-010

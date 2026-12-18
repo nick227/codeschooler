@@ -1,5 +1,5 @@
 id: ts-typing-functions
-revision: 1
+revision: 2
 status: published
 title: "Typing functions"
 summary: "Parameter and return types, optional parameters, and the types of callbacks."
@@ -16,9 +16,27 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Functions are where types help most. Annotate each parameter, `function formatPrice(cents: number, currency = "USD"): string`, and every caller is checked. A parameter with a default is automatically optional; mark others optional with `?`, as in `discount?: number`, and the type inside the function becomes `number | undefined`, so the compiler makes you handle the missing case. A function that returns nothing has the return type `void`.
+          A function type describes the arguments callers can supply and the value the function returns. Annotate parameters so that TypeScript checks calls and makes the intended input available to the implementation.
 
-          Callbacks are typed with arrow syntax: `onSave: (draft: Draft) => void` describes a function that receives a draft. A callback may accept fewer parameters than the type lists, so a function that ignores its argument is still accepted. An explicit return type on exported functions catches the mistake of returning the wrong thing in one branch.
+          A parameter followed by ? is optional. Under strict null checks, an omitted optional number parameter has the value undefined, so its type inside the function is number | undefined. A default value is another way to allow omission. When the default is a number, the parameter is a number inside the function.
+      - kind: example
+        title: "An optional discount"
+        code:
+          language: typescript
+          source: |-
+            function applyDiscount(total: number, percent?: number): number {
+              const discount = percent ?? 0
+              return total * (1 - discount / 100)
+            }
+            const fullPrice = applyDiscount(100)
+            const reducedPrice = applyDiscount(100, 20)
+        walkthrough: |-
+          The first call returns 100 and the second returns 80. The fallback converts an absent percentage into zero. A string argument would be a type error.
+      - kind: prose
+        text: |-
+          A callback is a function passed to another function. A type such as (order: Order) => void says that the caller supplies an Order and does not use the callback's return value. A callback that ignores its order argument is valid. A function returning a value can also be assigned to a callback type returning void, because the caller discards the result.
+
+          TypeScript can infer return types from the returned expressions. An explicit return type is useful at a public boundary: if a branch accidentally returns a string instead of a number, the compiler reports the error in that branch instead of letting the inferred return type expand to string | number.
 
 reinforcement:
   - ts-fn-optional-004

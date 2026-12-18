@@ -21,7 +21,7 @@ questions:
       feedback:
         "error": "Types are removed before the code runs, so nothing checks the value."
         "string": "Right. The annotation is a promise you made, not a check the runtime performs."
-        "convert": "TypeScript never converts values; it only checks your code at compile time."
+        "convert": "Type annotations do not convert values; conversion requires runtime JavaScript code."
   - id: ts-basics-infer-002
     revision: 1
     type: multiple-choice
@@ -41,7 +41,7 @@ questions:
       explanation: "Inference gives most variables accurate types without annotations. You add types where inference has nothing to go on, such as function parameters."
       feedback:
         "strings": "Right. It infers an array of strings, so `tags.push(42)` is a compile error."
-        "any": "TypeScript infers precise types where it can; any is only used when it cannot."
+        "any": "The array initializer supplies strings, so no any element type is needed."
         "tuple": "Array literals infer as arrays unless you ask for a tuple with `as const`."
   - id: ts-basics-annotate-003
     revision: 1
@@ -57,7 +57,7 @@ questions:
   - id: ts-fn-optional-004
     revision: 1
     type: multiple-choice
-    prompt: "In `function applyDiscount(total: number, percent?: number)`, what is the type of `percent` inside the function?"
+    prompt: "With strict null checks enabled, what is the type of `percent` inside `function applyDiscount(total: number, percent?: number)`?"
     skills: [typescript.types]
     options:
       - {id: "num", label: "`number`"}
@@ -73,7 +73,7 @@ questions:
   - id: ts-fn-callback-005
     revision: 1
     type: multiple-choice
-    prompt: "Which type describes a callback that receives an order and returns nothing?"
+    prompt: "Which type describes a callback that receives an order and whose return value the caller does not use?"
     skills: [typescript.types]
     options:
       - {id: "arrow", label: "`(order: Order) => void`"}
@@ -105,7 +105,7 @@ questions:
       - {id: "required", label: "TypeScript requires return types on exported functions"}
     answer:
       correctOptionIds: ["catch"]
-      explanation: "With an inferred return type, a mistaken return in one branch changes the type to string | number and the error appears far away, at a caller. An explicit type reports it where it happens."
+      explanation: "With an inferred return type, a mistaken return in one branch changes the type to string | number and the error appears far away, at a caller. An explicit type reports the incorrect return inside the function."
       feedback:
         "speed": "Types are erased, so they have no effect on speed."
         "catch": "Right. Without it, a stray `return input` silently widens the inferred return type."
@@ -172,10 +172,11 @@ questions:
   - id: ts-union-discriminated-011
     revision: 1
     type: multiple-choice
-    prompt: "Given this type, why can you not read `result.data` without a check?"
+    prompt: "Given this type, why can you not read `result.data` without narrowing?"
     code:
       language: typescript
       source: |-
+        type Order = { id: string }
         type Result =
           | { status: "success"; data: Order[] }
           | { status: "error"; message: string }
@@ -209,7 +210,7 @@ questions:
   - id: ts-null-find-013
     revision: 1
     type: multiple-choice
-    prompt: "Why does TypeScript report an error on `products.find((p) => p.id === id).price`?"
+    prompt: "With strict null checks enabled, why does TypeScript report an error on `products.find((p) => p.id === id).price`?"
     skills: [typescript.narrowing, javascript.array_methods]
     options:
       - {id: "none", label: "Because `find` can return `undefined` when nothing matches"}
@@ -225,7 +226,7 @@ questions:
   - id: ts-null-assert-014
     revision: 1
     type: multiple-choice
-    prompt: "What does writing `document.querySelector(\"#total\")!.textContent = sum` do?"
+    prompt: "What does the non-null assertion do in `document.querySelector(\"#total\")!.textContent = String(sum)`?"
     skills: [typescript.narrowing, javascript.dom_selection]
     options:
       - {id: "check", label: "It checks at run time that the element exists"}
@@ -245,10 +246,10 @@ questions:
     skills: [typescript.narrowing]
     answer:
       value: true
-      explanation: "Without strict null checks, null and undefined are allowed everywhere, so the most common runtime crash, reading a property of a missing value, goes unreported."
+      explanation: "Without strict null checks, null and undefined can be assigned to most types. The compiler may not report an access to a property on a missing value."
       feedback:
         "true": "Right. Strict mode is where most of TypeScript's safety comes from."
-        "false": "This one is true. Strict null checks catch the most common crash."
+        "false": "This one is true. Strict null checks report unsafe accesses to possibly missing values."
   - id: ts-gen-infer-016
     revision: 1
     type: multiple-choice
@@ -294,7 +295,7 @@ questions:
       correctOptionIds: ["error"]
       explanation: "K extends keyof T restricts the key to the property names of T, so misspelled keys are caught where they are written."
       feedback:
-        "undef": "It never runs: the typo is caught first."
+        "undef": "The type checker catches the typo. If JavaScript is still emitted and run, the property lookup may return undefined."
         "error": "Right. The constraint limits key to real property names."
         "ok": "K must be one of the product's keys, not any string."
   - id: ts-api-unknown-019
@@ -326,9 +327,9 @@ questions:
       correctOptionIds: ["claim"]
       explanation: "as tells the compiler to trust you. If the API changes or returns an error body, the program continues with wrong data until something breaks later."
       feedback:
-        "slow": "Casts are erased; they cost nothing and check nothing."
+        "slow": "Type assertions are erased; they do not convert or check data."
         "claim": "Right. Validate the data, for example with a schema, instead of asserting it."
-        "error": "It compiles, which is exactly why it is dangerous."
+        "error": "The assertion can compile without checking that the parsed response matches User."
   - id: ts-api-promise-021
     revision: 1
     type: multiple-choice

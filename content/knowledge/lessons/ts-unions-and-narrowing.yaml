@@ -1,5 +1,5 @@
 id: ts-unions-and-narrowing
-revision: 1
+revision: 2
 status: published
 title: "Unions and narrowing"
 summary: "Values that can be one of several types, and checks that let TypeScript know which."
@@ -16,9 +16,32 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A union type says a value is one of several: `string | number`, or `"idle" | "loading" | "success" | "error"` for a request status. Before you use type-specific features, narrow the union with a check TypeScript understands: `typeof value === "string"`, `Array.isArray(value)`, `"email" in contact`, or comparing to a literal. Inside the `if`, the compiler knows the narrower type; after an early `return`, it knows the remaining one.
+          A union type describes a value that may belong to more than one type. For example, string | number represents either a string or a number. TypeScript allows operations that are safe for all members of the union. For operations specific to a member, first check the value.
 
-          The most useful pattern is the discriminated union: every variant has a shared literal field such as `status` or `kind`. `{ status: "success"; data: Order[] } | { status: "error"; message: string }` makes it impossible to read `data` without first checking for success. In a `switch` over the field, assigning the leftover value to a variable of type `never` in the `default` makes the compiler report any variant you forgot to handle.
+          Narrowing is the compiler's process of refining a type using the control flow of your code. It recognizes checks such as typeof value === "string", Array.isArray(value), and property checks with in. A truthiness check alone does not distinguish strings from numbers.
+      - kind: example
+        title: "Model a response with a discriminated union"
+        code:
+          language: typescript
+          source: |-
+            type Result =
+              | { status: "success"; data: string[] }
+              | { status: "error"; message: string }
+            function describe(result: Result): string {
+              switch (result.status) {
+                case "success": return result.data.join(", ")
+                case "error": return result.message
+                default: {
+                  const unhandled: never = result
+                  return unhandled
+                }
+              }
+            }
+        walkthrough: |-
+          Both variants contain status, with a different literal value in each. Checking status tells TypeScript which properties exist. This is a discriminated union. The success branch can read data; the error branch can read message.
+      - kind: prose
+        text: |-
+          The type never represents a value that cannot occur. When the switch handles every status, TypeScript narrows result to never in the default branch. Add another variant and the assignment to unhandled becomes a type error until you add its case. This is an exhaustiveness check. It helps keep control flow aligned with the union, but it does not validate unknown data received at runtime.
 
 reinforcement:
   - ts-union-narrow-010
