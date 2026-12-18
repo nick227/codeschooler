@@ -1,0 +1,103 @@
+id: class-design-review
+revision: 1
+category: javascript.modern_es6
+title: "Class Design Review"
+description: "Composition, dependency injection, lifecycle, subscriptions and request cancellation."
+mode: practice
+purpose: knowledge
+questions:
+  - id: cls-design-composition-001
+    revision: 1
+    type: multiple-choice
+    prompt: "A User class needs several interchangeable permission policies. Which design avoids creating a subclass for every policy?"
+    skills: [javascript.composition_over_inheritance]
+    options:
+      - {id: "policy", label: "Pass a permission policy into each User instance"}
+      - {id: "subclass", label: "Create a separate User subclass for every policy"}
+      - {id: "global", label: "Store the active policy in a shared global variable"}
+    answer:
+      correctOptionIds: ["policy"]
+      explanation: >-
+        With composition, each User delegates permission decisions to the policy object it was given, so a new
+        policy is a new object rather than a new class. Subclassing multiplies classes for every combination,
+        and a global forces every user to share one policy.
+      feedback:
+        policy: "Right. Each instance can use a different policy without changing the User class."
+        subclass: "This adds a class for every policy, and combining two policies would need yet another subclass."
+        global: "A shared variable gives every user the same policy, so instances cannot choose independently."
+  - id: cls-design-injection-002
+    revision: 1
+    type: multiple-choice
+    prompt: "How can a test make an OrderService return a predictable creation time?"
+    skills: [javascript.test_seams, javascript.dependency_injection]
+    options:
+      - {id: "clock", label: "Inject a clock function that returns a fixed value"}
+      - {id: "wait", label: "Wait until the system clock reaches the expected time"}
+      - {id: "skip", label: "Remove the creation time from the service output"}
+    answer:
+      correctOptionIds: ["clock"]
+      explanation: >-
+        When the service receives its clock through the constructor, a test can pass a function that always
+        returns the same time and assert the exact result. Waiting on the real clock makes the test slow and
+        flaky, and deleting the field changes what the service does instead of testing it.
+      feedback:
+        clock: "Right. The test controls the time input and can compare the output exactly."
+        wait: "Real time never lines up exactly between runs, so this test would pass or fail by chance."
+        skip: "Removing the field changes the service's contract rather than making it testable."
+  - id: cls-design-lifecycle-003
+    revision: 1
+    type: multiple-choice
+    prompt: "What should happen when dispose() is called a second time?"
+    skills: [javascript.resource_lifecycle]
+    options:
+      - {id: "repeat", label: "Release the same resources again"}
+      - {id: "no-op", label: "Return without repeating cleanup"}
+      - {id: "restart", label: "Restart the object so it can run again"}
+    answer:
+      correctOptionIds: ["no-op"]
+      explanation: >-
+        Disposal should be idempotent: the first call releases resources and records the disposed state, and
+        later calls see that state and return. Repeating cleanup can release a resource twice or throw, and a
+        disposed object has finished its lifecycle, so it should not restart.
+      feedback:
+        repeat: "Releasing a resource twice can throw or free something another owner now uses. Check the state first."
+        no-op: "Right. A guard on the disposed state makes extra calls safe, so callers never need to track it."
+        restart: "A disposed object has ended its lifecycle. Create a new instance if more work is needed."
+  - id: cls-design-observe-004
+    revision: 1
+    type: multiple-choice
+    prompt: "A store notifies listeners by looping over its listener array. Why should it loop over a copy of the array?"
+    skills: [javascript.state_management]
+    options:
+      - {id: "stable", label: "A listener that unsubscribes cannot make the loop skip another"}
+      - {id: "lock", label: "Listeners can no longer unsubscribe at all"}
+      - {id: "async", label: "Each callback then runs asynchronously"}
+    answer:
+      correctOptionIds: ["stable"]
+      explanation: >-
+        If a listener unsubscribes during notification, removing it from the array being looped over shifts the
+        later listeners down one index, so the loop skips the next one. Looping over a copy keeps the current
+        notification stable. Copying does not block unsubscribing, and it does not change when callbacks run.
+      feedback:
+        stable: "Right. The copy is fixed for this notification, so removals only affect the next one."
+        lock: "Unsubscribing still works. It changes the original array, which the next notification uses."
+        async: "Copying an array is synchronous. It does not change how or when callbacks are scheduled."
+  - id: cls-design-cancel-005
+    revision: 1
+    type: multiple-choice
+    prompt: "Why check request identity before applying a response even after aborting the old request?"
+    skills: [javascript.cancellation]
+    options:
+      - {id: "order", label: "Abort always makes promises resolve in order"}
+      - {id: "ignored", label: "A dependency may ignore cancellation and return an older result"}
+      - {id: "shared", label: "Every request shares one permanent signal"}
+    answer:
+      correctOptionIds: ["ignored"]
+      explanation: >-
+        Abort is a request, not a guarantee: a dependency can ignore the signal or finish before it notices. An
+        identity check prevents an obsolete response from overwriting newer state in either case. Abort does
+        not reorder promises, and an aborted signal cannot be reused for the next request.
+      feedback:
+        order: "Abort does not control the order in which promises settle. Check which request produced the result."
+        ignored: "Right. The identity check still protects the state when cancellation does not take effect."
+        shared: "An aborted signal stays aborted. Each new request needs a fresh controller."

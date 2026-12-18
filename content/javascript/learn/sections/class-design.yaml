@@ -1,0 +1,2039 @@
+id: class-design
+revision: 1
+title: Class Design and Lifecycle
+description: Design classes with explicit dependencies, safe subscriptions and predictable resource cleanup.
+lessons:
+  - id: class-composition
+    revision: 1
+    title: Composition over Inheritance
+    summary: Delegate behavior to collaborators rather than extending a hierarchy.
+    challenges:
+      - id: js-cls-101
+        revision: 1
+        language: javascript
+        title: "Flattening the Hierarchy"
+        instruction: "Replace the inheritance hierarchy with one User class that accepts a permission policy function. Its can(action) method must return the policy result. Each instance must retain its own policy. Keep demoPermissions as written."
+        examples:
+          - input: "demoPermissions(\"edit\")"
+            output: "[false,true]"
+        starterCode: |
+          class User {
+            constructor(policy) {
+              // Store the supplied policy.
+            }
+            can(action) {
+              // Delegate to the policy.
+            }
+          }
+          
+          function demoPermissions(action) {
+            const reader = new User(a => a === "read");
+            const editor = new User(a => a === "read" || a === "edit");
+            return [reader.can(action), editor.can(action)];
+          }
+        skills: [javascript.classes, javascript.composition_over_inheritance]
+        references:
+          - title: "Composition"
+            summary: "Composition gives an object another object or function to perform part of its work."
+            relevance: "The permission policy supplies the decision without a subclass."
+          - title: "Instance state"
+            summary: "Each instance can store its own dependencies."
+            relevance: "Creating an editor must not change an existing reader."
+        level: 12
+        difficultyScore: 45
+        tags: [design, objects]
+        guidance: guided
+        checks:
+          - {type: functionExists, name: demoPermissions}
+          - {"type":"functionReturns","name":"demoPermissions","args":["edit"],"value":[false,true]}
+          - {"type":"functionReturns","name":"demoPermissions","args":["read"],"value":[true,true]}
+          - {"type":"functionReturns","name":"demoPermissions","args":["delete"],"value":[false,false]}
+        hints:
+          - level: 1
+            message: "The two users need different rules but the same public method. Store each rule on its own instance rather than on the class."
+          - level: 2
+            message: "Assign the constructor argument to an instance field. In can(action), call that stored function with action and return its result."
+          - level: 3
+            message: |
+              Complete the missing expressions:
+              ```js
+              class User {
+                constructor(policy) { this.policy = ___; }
+                can(action) { return this.policy(___); }
+              }
+              ```
+          - level: 4
+            message: |
+              Assign the constructor argument to an instance field. In can(action), call that stored function with action and return its result.
+              
+              ```js
+              class User {
+                constructor(policy) { this.policy = policy; }
+                can(action) { return this.policy(action); }
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            class User {
+              constructor(policy) { this.policy = policy; }
+              can(action) { return this.policy(action); }
+            }
+            
+            function demoPermissions(action) {
+              const reader = new User(a => a === "read");
+              const editor = new User(a => a === "read" || a === "edit");
+              return [reader.can(action), editor.can(action)];
+            }
+          acceptedSolutions:
+            - name: alternate implementation
+              source: |
+                class User {
+                  #policy;
+                  constructor(policy) { this.#policy = policy; }
+                  can(action) { return this.#policy(action); }
+                }
+                
+                function demoPermissions(action) {
+                  const reader = new User(a => a === "read");
+                  const editor = new User(a => a === "read" || a === "edit");
+                  return [reader.can(action), editor.can(action)];
+                }
+          rejectedSolutions:
+            - name: "shared policy overrides previous instance"
+              source: |
+                class User {
+                  constructor(policy) { User.policy = policy; }
+                  can(action) { return User.policy(action); }
+                }
+                
+                function demoPermissions(action) {
+                  const reader = new User(a => a === "read");
+                  const editor = new User(a => a === "read" || a === "edit");
+                  return [reader.can(action), editor.can(action)];
+                }
+
+      - id: js-cls-102
+        revision: 1
+        language: javascript
+        title: "Fragile Base Class"
+        instruction: "Replace the CountingSet subclass with a class that wraps a Set. add(value) inserts a value; addAll(values) inserts each value; count returns the number of distinct values. Keep demoCount as written."
+        examples:
+          - input: "demoCount([\"a\",\"b\",\"b\"])"
+            output: "[2,false]"
+        starterCode: |
+          class CountingSet extends Set {
+            count = 0;
+            add(value) {
+              this.count++;
+              return super.add(value);
+            }
+            addAll(values) {
+              this.count += values.length;
+              for (const value of values) this.add(value);
+            }
+          }
+          
+          function demoCount(values) {
+            const items = new CountingSet();
+            items.add("a");
+            items.addAll(values);
+            return [items.count, items instanceof Set];
+          }
+        skills: [javascript.classes, javascript.composition_over_inheritance]
+        references:
+          - title: "Delegation"
+            summary: "A wrapper forwards operations to an internal object."
+            relevance: "Use an internal Set rather than overriding inherited methods."
+          - title: "Set size"
+            summary: "A Set stores each distinct value once."
+            relevance: "Read size instead of maintaining a separate counter."
+        level: 12
+        difficultyScore: 45
+        tags: [design, objects]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: demoCount}
+          - {"type":"functionReturns","name":"demoCount","args":[["a","b","b"]],"value":[2,false]}
+          - {"type":"functionReturns","name":"demoCount","args":[[]],"value":[1,false]}
+          - {"type":"functionReturns","name":"demoCount","args":[["c","d"]],"value":[3,false]}
+        hints:
+          - level: 1
+            message: "The counter and the Set can disagree because the overridden add method is also called by addAll. Use one source of truth."
+          - level: 2
+            message: "Create an internal Set, forward each insertion to its add method, and expose the internal size through a count getter."
+          - level: 3
+            message: |
+              Complete the missing expressions:
+              ```js
+              class CountingSet {
+                #set = new Set();
+                add(value) { this.#set.___(value); }
+                addAll(values) { for (const value of values) this.add(value); }
+                get count() { return this.#set.___; }
+              }
+              ```
+          - level: 4
+            message: |
+              Create an internal Set, forward each insertion to its add method, and expose the internal size through a count getter.
+              
+              ```js
+              class CountingSet {
+                #set = new Set();
+                add(value) { this.#set.add(value); }
+                addAll(values) { for (const value of values) this.add(value); }
+                get count() { return this.#set.size; }
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            class CountingSet {
+              #set = new Set();
+              add(value) { this.#set.add(value); }
+              addAll(values) { for (const value of values) this.add(value); }
+              get count() { return this.#set.size; }
+            }
+            
+            function demoCount(values) {
+              const items = new CountingSet();
+              items.add("a");
+              items.addAll(values);
+              return [items.count, items instanceof Set];
+            }
+          acceptedSolutions:
+            - name: alternate implementation
+              source: |
+                class CountingSet {
+                  constructor() { this.values = new Set(); }
+                  add(value) { this.values.add(value); }
+                  addAll(values) { values.forEach(value => this.add(value)); }
+                  get count() { return this.values.size; }
+                }
+                
+                function demoCount(values) {
+                  const items = new CountingSet();
+                  items.add("a");
+                  items.addAll(values);
+                  return [items.count, items instanceof Set];
+                }
+          rejectedSolutions:
+            - name: "counts additions twice and counts duplicates"
+              source: |
+                class CountingSet extends Set {
+                  count = 0;
+                  add(value) { this.count++; return super.add(value); }
+                  addAll(values) { this.count += values.length; for (const value of values) this.add(value); }
+                }
+                
+                function demoCount(values) {
+                  const items = new CountingSet();
+                  items.add("a");
+                  items.addAll(values);
+                  return [items.count, items instanceof Set];
+                }
+
+  - id: class-injection
+    revision: 1
+    title: Dependency Injection
+    summary: Supply dependencies explicitly and validate required operations.
+    challenges:
+      - id: js-cls-103
+        revision: 1
+        language: javascript
+        title: "Order Service with Fakes"
+        instruction: "Implement OrderService with constructor dependencies repo, clock and ids. create(item) must construct {id, item, createdAt} using ids() and clock(), call repo.save(order) once, and return the order. Keep demoOrder as written."
+        examples:
+          - input: "demoOrder(\"pen\", 123, \"o1\")"
+            output: "[{\"id\":\"o1\",\"item\":\"pen\",\"createdAt\":123},[{\"id\":\"o1\",\"item\":\"pen\",\"createdAt\":123}]]"
+        starterCode: |
+          class OrderService {
+            constructor({ repo, clock, ids }) {
+              // Store the dependencies.
+            }
+            create(item) {
+              // Build, save and return the order.
+            }
+          }
+          
+          function demoOrder(item, time, id) {
+            const saved = [];
+            const service = new OrderService({
+              repo: { save(order) { saved.push(order); } },
+              clock: () => time,
+              ids: () => id
+            });
+            const order = service.create(item);
+            return [order, saved];
+          }
+        skills: [javascript.classes, javascript.dependency_injection]
+        references:
+          - title: "Constructor injection"
+            summary: "Supply collaborators when creating an instance."
+            relevance: "The service receives a repository, clock and ID generator."
+          - title: "Deterministic tests"
+            summary: "A fake dependency returns controlled values or records calls."
+            relevance: "The demo checks both the returned order and the saved record."
+        level: 12
+        difficultyScore: 45
+        tags: [design, objects]
+        guidance: guided
+        checks:
+          - {type: functionExists, name: demoOrder}
+          - {"type":"functionReturns","name":"demoOrder","args":["pen",123,"o1"],"value":[{"id":"o1","item":"pen","createdAt":123},[{"id":"o1","item":"pen","createdAt":123}]]}
+          - {"type":"functionReturns","name":"demoOrder","args":["book",456,"o2"],"value":[{"id":"o2","item":"book","createdAt":456},[{"id":"o2","item":"book","createdAt":456}]]}
+        hints:
+          - level: 1
+            message: "The service should coordinate its dependencies, not create them. Think about which supplied operation determines each field of the order."
+          - level: 2
+            message: "Store repo, clock and ids in the constructor. Call ids and clock to build the order, then call repo.save with that same object."
+          - level: 3
+            message: |
+              Complete the missing expressions:
+              ```js
+              create(item) {
+                const order = { id: this.___(), item, createdAt: this.___() };
+                this.repo.___(order);
+                return order;
+              }
+              ```
+          - level: 4
+            message: |
+              Store repo, clock and ids in the constructor. Call ids and clock to build the order, then call repo.save with that same object.
+              
+              ```js
+              class OrderService {
+                constructor({ repo, clock, ids }) {
+                  this.repo = repo; this.clock = clock; this.ids = ids;
+                }
+                create(item) {
+                  const order = { id: this.ids(), item, createdAt: this.clock() };
+                  this.repo.save(order);
+                  return order;
+                }
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            class OrderService {
+              constructor({ repo, clock, ids }) {
+                this.repo = repo; this.clock = clock; this.ids = ids;
+              }
+              create(item) {
+                const order = { id: this.ids(), item, createdAt: this.clock() };
+                this.repo.save(order);
+                return order;
+              }
+            }
+            
+            function demoOrder(item, time, id) {
+              const saved = [];
+              const service = new OrderService({
+                repo: { save(order) { saved.push(order); } },
+                clock: () => time,
+                ids: () => id
+              });
+              const order = service.create(item);
+              return [order, saved];
+            }
+          acceptedSolutions:
+            - name: alternate implementation
+              source: |
+                class OrderService {
+                  #deps;
+                  constructor(deps) { this.#deps = deps; }
+                  create(item) {
+                    const { repo, clock, ids } = this.#deps;
+                    const order = { id: ids(), item, createdAt: clock() };
+                    repo.save(order);
+                    return order;
+                  }
+                }
+                
+                function demoOrder(item, time, id) {
+                  const saved = [];
+                  const service = new OrderService({
+                    repo: { save(order) { saved.push(order); } },
+                    clock: () => time,
+                    ids: () => id
+                  });
+                  const order = service.create(item);
+                  return [order, saved];
+                }
+          rejectedSolutions:
+            - name: "uses real clock instead of injected clock"
+              source: |
+                class OrderService {
+                  constructor({ repo, clock, ids }) { this.repo = repo; this.ids = ids; }
+                  create(item) {
+                    const order = { id: this.ids(), item, createdAt: Date.now() };
+                    this.repo.save(order);
+                    return order;
+                  }
+                }
+                
+                function demoOrder(item, time, id) {
+                  const saved = [];
+                  const service = new OrderService({
+                    repo: { save(order) { saved.push(order); } },
+                    clock: () => time,
+                    ids: () => id
+                  });
+                  const order = service.create(item);
+                  return [order, saved];
+                }
+
+      - id: js-cls-104
+        revision: 1
+        language: javascript
+        title: "Missing Collaborator"
+        instruction: "Complete ReportService. The constructor must throw TypeError with message 'repo is required' unless repo has a read function. Accept an optional logger function, defaulting to a no-op. Reject a supplied non-function logger with TypeError and message 'logger must be a function'. read(id) must read through repo, log id once and return the result. Keep demoReport and demoMissing as written."
+        examples:
+          - input: "demoReport(\"a\")"
+            output: "[\"report:a\",[\"a\"],\"report:a\"]"
+        starterCode: |
+          class ReportService {
+            constructor({ repo, logger } = {}) {
+              // Validate and store dependencies.
+            }
+            read(id) {
+              // Read, log and return.
+            }
+          }
+          
+          function demoReport(id) {
+            const logs = [];
+            const repo = { read(key) { return "report:" + key; } };
+            const service = new ReportService({ repo, logger: key => logs.push(key) });
+            return [service.read(id), logs, new ReportService({ repo }).read(id)];
+          }
+          function demoMissing() {
+            return [{}, { repo: {} }, { repo: { read() {} }, logger: null }].map(deps => {
+              try { new ReportService(deps); return "created"; }
+              catch (error) { return error.name + ": " + error.message; }
+            });
+          }
+        skills: [javascript.classes, javascript.dependency_injection]
+        references:
+          - title: "Required dependencies"
+            summary: "Validate the operations a dependency must provide before storing it."
+            relevance: "Check that repo.read is a function."
+          - title: "Optional dependencies"
+            summary: "A default implementation can remove the need for conditional calls."
+            relevance: "A no-op logger allows read to call logger every time."
+        level: 12
+        difficultyScore: 45
+        tags: [design, objects]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: demoReport}
+          - {"type":"functionReturns","name":"demoReport","args":["a"],"value":["report:a",["a"],"report:a"]}
+          - {"type":"functionReturns","name":"demoReport","args":["b"],"value":["report:b",["b"],"report:b"]}
+          - {"type":"functionReturns","name":"demoMissing","args":[],"value":["TypeError: repo is required","TypeError: repo is required","TypeError: logger must be a function"]}
+        hints:
+          - level: 1
+            message: "Separate the required collaborator from the optional one. A missing repository should fail during construction, not when read runs later."
+          - level: 2
+            message: "Check typeof repo?.read and typeof logger. Use a default parameter for an omitted logger, but reject any supplied value that is not callable."
+          - level: 3
+            message: |
+              Complete the missing expressions:
+              ```js
+              constructor({ repo, logger = () => {} } = {}) {
+                if (typeof repo?.read !== "function") throw new TypeError(___);
+                if (typeof logger !== "function") throw new TypeError(___);
+                this.repo = repo;
+                this.logger = logger;
+              }
+              ```
+          - level: 4
+            message: |
+              Check typeof repo?.read and typeof logger. Use a default parameter for an omitted logger, but reject any supplied value that is not callable.
+              
+              ```js
+              class ReportService {
+                constructor({ repo, logger = () => {} } = {}) {
+                  if (typeof repo?.read !== "function") throw new TypeError("repo is required");
+                  if (typeof logger !== "function") throw new TypeError("logger must be a function");
+                  this.repo = repo; this.logger = logger;
+                }
+                read(id) {
+                  const result = this.repo.read(id);
+                  this.logger(id);
+                  return result;
+                }
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            class ReportService {
+              constructor({ repo, logger = () => {} } = {}) {
+                if (typeof repo?.read !== "function") throw new TypeError("repo is required");
+                if (typeof logger !== "function") throw new TypeError("logger must be a function");
+                this.repo = repo; this.logger = logger;
+              }
+              read(id) {
+                const result = this.repo.read(id);
+                this.logger(id);
+                return result;
+              }
+            }
+            
+            function demoReport(id) {
+              const logs = [];
+              const repo = { read(key) { return "report:" + key; } };
+              const service = new ReportService({ repo, logger: key => logs.push(key) });
+              return [service.read(id), logs, new ReportService({ repo }).read(id)];
+            }
+            function demoMissing() {
+              return [{}, { repo: {} }, { repo: { read() {} }, logger: null }].map(deps => {
+                try { new ReportService(deps); return "created"; }
+                catch (error) { return error.name + ": " + error.message; }
+              });
+            }
+          acceptedSolutions:
+            - name: alternate implementation
+              source: |
+                class ReportService {
+                  constructor({ repo, logger } = {}) {
+                    if (!repo || typeof repo.read !== "function") throw new TypeError("repo is required");
+                    if (logger !== undefined && typeof logger !== "function") throw new TypeError("logger must be a function");
+                    this.repo = repo;
+                    this.logger = logger === undefined ? function () {} : logger;
+                  }
+                  read(id) {
+                    const result = this.repo.read(id);
+                    this.logger(id);
+                    return result;
+                  }
+                }
+                
+                function demoReport(id) {
+                  const logs = [];
+                  const repo = { read(key) { return "report:" + key; } };
+                  const service = new ReportService({ repo, logger: key => logs.push(key) });
+                  return [service.read(id), logs, new ReportService({ repo }).read(id)];
+                }
+                function demoMissing() {
+                  return [{}, { repo: {} }, { repo: { read() {} }, logger: null }].map(deps => {
+                    try { new ReportService(deps); return "created"; }
+                    catch (error) { return error.name + ": " + error.message; }
+                  });
+                }
+          rejectedSolutions:
+            - name: "accepts missing or invalid collaborators"
+              source: |
+                class ReportService {
+                  constructor({ repo, logger = () => {} } = {}) {
+                    this.repo = repo; this.logger = logger;
+                  }
+                  read(id) {
+                    const result = this.repo.read(id);
+                    this.logger(id);
+                    return result;
+                  }
+                }
+                
+                function demoReport(id) {
+                  const logs = [];
+                  const repo = { read(key) { return "report:" + key; } };
+                  const service = new ReportService({ repo, logger: key => logs.push(key) });
+                  return [service.read(id), logs, new ReportService({ repo }).read(id)];
+                }
+                function demoMissing() {
+                  return [{}, { repo: {} }, { repo: { read() {} }, logger: null }].map(deps => {
+                    try { new ReportService(deps); return "created"; }
+                    catch (error) { return error.name + ": " + error.message; }
+                  });
+                }
+
+  - id: class-resource-lifecycle
+    revision: 1
+    title: Lifecycle and Teardown
+    summary: Manage state transitions and clean up resources.
+    challenges:
+      - id: js-cls-105
+        revision: 1
+        language: javascript
+        title: "Start Once, Dispose Once"
+        instruction: "Implement Service with state initially idle. start() moves idle to running and calls onStart once; repeated starts while running do nothing. dispose() moves either idle or running to disposed, calling onStop only if it was running. Further disposal is a no-op and starting after disposal throws Error with message disposed. Keep demoLifecycle as written."
+        examples:
+          - input: "demoLifecycle(true)"
+            output: "[\"disposed\",[\"start\",\"stop\"],\"disposed\"]"
+        starterCode: |
+          class Service {
+            state = "idle";
+            constructor(onStart, onStop) {
+              this.onStart = onStart;
+              this.onStop = onStop;
+            }
+            start() { /* Update state and call onStart. */ }
+            dispose() { /* Release resources if running. */ }
+          }
+
+          function demoLifecycle(startFirst) {
+            const calls = [];
+            const service = new Service(() => calls.push("start"), () => calls.push("stop"));
+            if (startFirst) { service.start(); service.start(); }
+            service.dispose();
+            service.dispose();
+            let error;
+            try { service.start(); } catch (e) { error = e.message; }
+            return [service.state, calls, error];
+          }
+        skills: ["javascript.classes","javascript.resource_lifecycle"]
+        references:
+          - title: "Lifecycle states"
+            summary: "Explicit states describe which operations are valid."
+            relevance: "Use idle, running and disposed."
+          - title: "Idempotent cleanup"
+            summary: "Repeated cleanup must not release resources twice."
+            relevance: "Guard dispose before performing cleanup."
+        level: 12
+        difficultyScore: 50
+        tags: [design, objects]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: demoLifecycle}
+          - {"type":"functionReturns","name":"demoLifecycle","args":[true],"value":["disposed",["start","stop"],"disposed"]}
+          - {"type":"functionReturns","name":"demoLifecycle","args":[false],"value":["disposed",[],"disposed"]}
+        hints:
+          - level: 1
+            message: "Track the current state before changing it. Repeated start and dispose calls must not perform their side effects again."
+          - level: 2
+            message: "Reject start after disposal, skip start when already running, and only call onStop if the previous state was running."
+          - level: 3
+            message: |
+              Complete this blueprint:
+              ```js
+              start() {
+                if (this.state === "disposed") throw new Error("disposed");
+                if (this.state === "running") return;
+                this.state = ___;
+                this.onStart();
+              }
+              ```
+          - level: 4
+            message: |
+              Reject start after disposal, skip start when already running, and only call onStop if the previous state was running.
+
+              ```js
+              class Service {
+                state = "idle";
+                constructor(onStart, onStop) {
+                  this.onStart = onStart;
+                  this.onStop = onStop;
+                }
+                start() {
+                  if (this.state === "disposed") throw new Error("disposed");
+                  if (this.state === "running") return;
+                  this.state = "running";
+                  this.onStart();
+                }
+                dispose() {
+                  if (this.state === "disposed") return;
+                  const running = this.state === "running";
+                  this.state = "disposed";
+                  if (running) this.onStop();
+                }
+              }
+              ```
+        reward: {xp: 50}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            class Service {
+              state = "idle";
+              constructor(onStart, onStop) {
+                this.onStart = onStart;
+                this.onStop = onStop;
+              }
+              start() {
+                if (this.state === "disposed") throw new Error("disposed");
+                if (this.state === "running") return;
+                this.state = "running";
+                this.onStart();
+              }
+              dispose() {
+                if (this.state === "disposed") return;
+                const running = this.state === "running";
+                this.state = "disposed";
+                if (running) this.onStop();
+              }
+            }
+
+            function demoLifecycle(startFirst) {
+              const calls = [];
+              const service = new Service(() => calls.push("start"), () => calls.push("stop"));
+              if (startFirst) { service.start(); service.start(); }
+              service.dispose();
+              service.dispose();
+              let error;
+              try { service.start(); } catch (e) { error = e.message; }
+              return [service.state, calls, error];
+            }
+          acceptedSolutions:
+            - name: alternate implementation
+              source: |
+                class Service {
+                  state = "idle";
+                  constructor(onStart, onStop) {
+                    this.onStart = onStart;
+                    this.onStop = onStop;
+                  }
+                  start() {
+                    if (this.state === "disposed") throw new Error("disposed");
+                    if (this.state !== "idle") return;
+                    this.state = "running";
+                    this.onStart();
+                  }
+                  dispose() {
+                    if (this.state === "disposed") return;
+                    const running = this.state === "running";
+                    this.state = "disposed";
+                    if (running) this.onStop();
+                  }
+                }
+
+                function demoLifecycle(startFirst) {
+                  const calls = [];
+                  const service = new Service(() => calls.push("start"), () => calls.push("stop"));
+                  if (startFirst) { service.start(); service.start(); }
+                  service.dispose();
+                  service.dispose();
+                  let error;
+                  try { service.start(); } catch (e) { error = e.message; }
+                  return [service.state, calls, error];
+                }
+          rejectedSolutions:
+            - name: "repeats initialization"
+              source: |
+                class Service {
+                  state = "idle";
+                  constructor(onStart, onStop) {
+                    this.onStart = onStart;
+                    this.onStop = onStop;
+                  }
+                  start() {
+                    if (this.state === "disposed") throw new Error("disposed");
+                    
+                    this.state = "running";
+                    this.onStart();
+                  }
+                  dispose() {
+                    if (this.state === "disposed") return;
+                    const running = this.state === "running";
+                    this.state = "disposed";
+                    if (running) this.onStop();
+                  }
+                }
+
+                function demoLifecycle(startFirst) {
+                  const calls = [];
+                  const service = new Service(() => calls.push("start"), () => calls.push("stop"));
+                  if (startFirst) { service.start(); service.start(); }
+                  service.dispose();
+                  service.dispose();
+                  let error;
+                  try { service.start(); } catch (e) { error = e.message; }
+                  return [service.state, calls, error];
+                }
+
+      - id: js-cls-106
+        revision: 1
+        language: javascript
+        title: "One Abort, Every Listener"
+        instruction: "Implement ListenerGroup using one AbortController per instance. listen(type, fn) registers a listener on the supplied EventTarget with that controller's signal. dispose() aborts the controller; repeated disposal is safe and listeners added after disposal do not run. Keep demoListeners as written."
+        examples:
+          - input: "demoListeners()"
+            output: "[\"a\",\"other\",\"b\",\"other\"]"
+        starterCode: |
+          class ListenerGroup {
+            constructor(target) { this.target = target; }
+            listen(type, fn) { /* Register a listener with a signal. */ }
+            dispose() { /* Abort all registrations. */ }
+          }
+
+          function demoListeners() {
+            const target = new EventTarget();
+            const group = new ListenerGroup(target);
+            const other = new ListenerGroup(target);
+            const calls = [];
+            group.listen("a", () => calls.push("a"));
+            group.listen("b", () => calls.push("b"));
+            other.listen("a", () => calls.push("other"));
+            target.dispatchEvent(new Event("a"));
+            target.dispatchEvent(new Event("b"));
+            group.dispose();
+            group.dispose();
+            group.listen("b", () => calls.push("late"));
+            target.dispatchEvent(new Event("a"));
+            target.dispatchEvent(new Event("b"));
+            return calls;
+          }
+        skills: ["javascript.classes","javascript.resource_lifecycle"]
+        references:
+          - title: "AbortController"
+            summary: "A controller owns a signal that can be aborted once."
+            relevance: "Create one controller for each group."
+          - title: "Listener signal"
+            summary: "EventTarget accepts a signal in listener options."
+            relevance: "The signal removes its associated listeners on abort."
+        level: 12
+        difficultyScore: 50
+        tags: [design, objects]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: demoListeners}
+          - {"type":"functionReturns","name":"demoListeners","args":[],"value":["a","other","b","other"]}
+        hints:
+          - level: 1
+            message: "Give each group its own controller so disposing one group does not remove listeners owned by another group."
+          - level: 2
+            message: "Pass the controller signal as the third addEventListener argument and call abort on the controller during disposal."
+          - level: 3
+            message: |
+              Complete this blueprint:
+              ```js
+              listen(type, fn) {
+                this.target.addEventListener(type, fn, { signal: ___ });
+              }
+              dispose() { ___.abort(); }
+              ```
+          - level: 4
+            message: |
+              Pass the controller signal as the third addEventListener argument and call abort on the controller during disposal.
+
+              ```js
+              class ListenerGroup {
+                #controller = new AbortController();
+                constructor(target) { this.target = target; }
+                listen(type, fn) {
+                  this.target.addEventListener(type, fn, { signal: this.#controller.signal });
+                }
+                dispose() { this.#controller.abort(); }
+              }
+              ```
+        reward: {xp: 50}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            class ListenerGroup {
+              #controller = new AbortController();
+              constructor(target) { this.target = target; }
+              listen(type, fn) {
+                this.target.addEventListener(type, fn, { signal: this.#controller.signal });
+              }
+              dispose() { this.#controller.abort(); }
+            }
+
+            function demoListeners() {
+              const target = new EventTarget();
+              const group = new ListenerGroup(target);
+              const other = new ListenerGroup(target);
+              const calls = [];
+              group.listen("a", () => calls.push("a"));
+              group.listen("b", () => calls.push("b"));
+              other.listen("a", () => calls.push("other"));
+              target.dispatchEvent(new Event("a"));
+              target.dispatchEvent(new Event("b"));
+              group.dispose();
+              group.dispose();
+              group.listen("b", () => calls.push("late"));
+              target.dispatchEvent(new Event("a"));
+              target.dispatchEvent(new Event("b"));
+              return calls;
+            }
+          acceptedSolutions:
+            - name: alternate implementation
+              source: |
+                class ListenerGroup {
+                  controller = new AbortController();
+                  constructor(target) { this.target = target; }
+                  listen(type, fn) {
+                    this.target.addEventListener(type, fn, { signal: this.controller.signal });
+                  }
+                  dispose() { this.controller.abort(); }
+                }
+
+                function demoListeners() {
+                  const target = new EventTarget();
+                  const group = new ListenerGroup(target);
+                  const other = new ListenerGroup(target);
+                  const calls = [];
+                  group.listen("a", () => calls.push("a"));
+                  group.listen("b", () => calls.push("b"));
+                  other.listen("a", () => calls.push("other"));
+                  target.dispatchEvent(new Event("a"));
+                  target.dispatchEvent(new Event("b"));
+                  group.dispose();
+                  group.dispose();
+                  group.listen("b", () => calls.push("late"));
+                  target.dispatchEvent(new Event("a"));
+                  target.dispatchEvent(new Event("b"));
+                  return calls;
+                }
+          rejectedSolutions:
+            - name: "listeners are not attached to the signal"
+              source: |
+                class ListenerGroup {
+                  #controller = new AbortController();
+                  constructor(target) { this.target = target; }
+                  listen(type, fn) {
+                    this.target.addEventListener(type, fn);
+                  }
+                  dispose() { this.#controller.abort(); }
+                }
+
+                function demoListeners() {
+                  const target = new EventTarget();
+                  const group = new ListenerGroup(target);
+                  const other = new ListenerGroup(target);
+                  const calls = [];
+                  group.listen("a", () => calls.push("a"));
+                  group.listen("b", () => calls.push("b"));
+                  other.listen("a", () => calls.push("other"));
+                  target.dispatchEvent(new Event("a"));
+                  target.dispatchEvent(new Event("b"));
+                  group.dispose();
+                  group.dispose();
+                  group.listen("b", () => calls.push("late"));
+                  target.dispatchEvent(new Event("a"));
+                  target.dispatchEvent(new Event("b"));
+                  return calls;
+                }
+
+  - id: class-observable-state
+    revision: 1
+    title: Observable State
+    summary: Subscribe, publish snapshots and unsubscribe safely.
+    challenges:
+      - id: js-cls-107
+        revision: 1
+        language: javascript
+        title: "Subscribable Store"
+        instruction: "Implement Store for primitive values. subscribe(fn) registers an independent callback and returns a function that unsubscribes it. set(value) updates the value, then notifies subscribers with a frozen {value} snapshot; use Object.is to skip unchanged values. Keep demoStore as written."
+        examples:
+          - input: "demoStore()"
+            output: "[[1,true],[1,true],[2,true]]"
+        starterCode: |
+          class Store {
+            constructor(value) { /* Store initial state. */ }
+            subscribe(fn) { /* Register and return unsubscribe. */ }
+            set(value) { /* Update and notify. */ }
+          }
+
+          function demoStore() {
+            const store = new Store(0);
+            const log = [];
+            const fn = snapshot => log.push([snapshot.value, Object.isFrozen(snapshot)]);
+            const off = store.subscribe(fn);
+            const off2 = store.subscribe(fn);
+            store.set(1);
+            store.set(1);
+            off();
+            off();
+            store.set(2);
+            off2();
+            store.set(3);
+            return log;
+          }
+        skills: ["javascript.classes","javascript.state_management","javascript.event_driven"]
+        references:
+          - title: "Subscriptions"
+            summary: "A registration should have an independent removal operation."
+            relevance: "Wrap each callback in a unique entry."
+          - title: "State snapshots"
+            summary: "Notify after updating and supply a stable representation."
+            relevance: "Freeze the object containing the primitive value."
+        level: 12
+        difficultyScore: 50
+        tags: [design, objects]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: demoStore}
+          - {"type":"functionReturns","name":"demoStore","args":[],"value":[[1,true],[1,true],[2,true]]}
+        hints:
+          - level: 1
+            message: "Distinguish subscription identity from callback identity. The same function can be registered twice and each registration must be removable."
+          - level: 2
+            message: "Store unique entries, return a closure that deletes the entry, skip unchanged values with Object.is and notify with a frozen snapshot."
+          - level: 3
+            message: |
+              Complete this blueprint:
+              ```js
+              set(value) {
+                if (Object.is(value, this.#value)) return;
+                this.#value = ___;
+                const snapshot = Object.freeze({ value });
+                for (const entry of [...this.#listeners]) ___;
+              }
+              ```
+          - level: 4
+            message: |
+              Store unique entries, return a closure that deletes the entry, skip unchanged values with Object.is and notify with a frozen snapshot.
+
+              ```js
+              class Store {
+                #value;
+                #listeners = new Set();
+                constructor(value) { this.#value = value; }
+                subscribe(fn) {
+                  const entry = { fn };
+                  this.#listeners.add(entry);
+                  return () => this.#listeners.delete(entry);
+                }
+                set(value) {
+                  if (Object.is(value, this.#value)) return;
+                  this.#value = value;
+                  const snapshot = Object.freeze({ value });
+                  for (const entry of [...this.#listeners]) entry.fn(snapshot);
+                }
+              }
+              ```
+        reward: {xp: 50}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            class Store {
+              #value;
+              #listeners = new Set();
+              constructor(value) { this.#value = value; }
+              subscribe(fn) {
+                const entry = { fn };
+                this.#listeners.add(entry);
+                return () => this.#listeners.delete(entry);
+              }
+              set(value) {
+                if (Object.is(value, this.#value)) return;
+                this.#value = value;
+                const snapshot = Object.freeze({ value });
+                for (const entry of [...this.#listeners]) entry.fn(snapshot);
+              }
+            }
+
+            function demoStore() {
+              const store = new Store(0);
+              const log = [];
+              const fn = snapshot => log.push([snapshot.value, Object.isFrozen(snapshot)]);
+              const off = store.subscribe(fn);
+              const off2 = store.subscribe(fn);
+              store.set(1);
+              store.set(1);
+              off();
+              off();
+              store.set(2);
+              off2();
+              store.set(3);
+              return log;
+            }
+          acceptedSolutions:
+            - name: alternate implementation
+              source: |
+                class Store {
+                  #value;
+                  #listeners = new Map();
+                  constructor(value) { this.#value = value; }
+                  subscribe(fn) {
+                    const entry = { fn };
+                    this.#listeners.set(entry, entry);
+                    return () => this.#listeners.delete(entry);
+                  }
+                  set(value) {
+                    if (Object.is(value, this.#value)) return;
+                    this.#value = value;
+                    const snapshot = Object.freeze({ value });
+                    for (const entry of [...this.#listeners.values()]) entry.fn(snapshot);
+                  }
+                }
+
+                function demoStore() {
+                  const store = new Store(0);
+                  const log = [];
+                  const fn = snapshot => log.push([snapshot.value, Object.isFrozen(snapshot)]);
+                  const off = store.subscribe(fn);
+                  const off2 = store.subscribe(fn);
+                  store.set(1);
+                  store.set(1);
+                  off();
+                  off();
+                  store.set(2);
+                  off2();
+                  store.set(3);
+                  return log;
+                }
+          rejectedSolutions:
+            - name: "notifies on unchanged values"
+              source: |
+                class Store {
+                  #value;
+                  #listeners = new Set();
+                  constructor(value) { this.#value = value; }
+                  subscribe(fn) {
+                    const entry = { fn };
+                    this.#listeners.add(entry);
+                    return () => this.#listeners.delete(entry);
+                  }
+                  set(value) {
+                    
+                    this.#value = value;
+                    const snapshot = Object.freeze({ value });
+                    for (const entry of [...this.#listeners]) entry.fn(snapshot);
+                  }
+                }
+
+                function demoStore() {
+                  const store = new Store(0);
+                  const log = [];
+                  const fn = snapshot => log.push([snapshot.value, Object.isFrozen(snapshot)]);
+                  const off = store.subscribe(fn);
+                  const off2 = store.subscribe(fn);
+                  store.set(1);
+                  store.set(1);
+                  off();
+                  off();
+                  store.set(2);
+                  off2();
+                  store.set(3);
+                  return log;
+                }
+
+      - id: js-cls-108
+        revision: 1
+        language: javascript
+        title: "Unsubscribe Mid-Notify"
+        instruction: "Fix Notifier so a callback can unsubscribe itself during notify without skipping later callbacks. Deliver each notification to the registrations present at the start of that notification. Unsubscription must be safe to repeat. Keep demoNotify as written."
+        examples:
+          - input: "demoNotify()"
+            output: "[\"a:1\",\"b:1\",\"b:2\"]"
+        starterCode: |
+          class Notifier {
+            #listeners = [];
+            subscribe(fn) {
+              const entry = { fn };
+              this.#listeners.push(entry);
+              return () => {
+                const i = this.#listeners.indexOf(entry);
+                if (i !== -1) this.#listeners.splice(i, 1);
+              };
+            }
+            notify(value) {
+              for (const entry of this.#listeners) entry.fn(value);
+            }
+          }
+
+          function demoNotify() {
+            const notifier = new Notifier();
+            const log = [];
+            let off;
+            off = notifier.subscribe(v => { log.push("a:" + v); off(); off(); });
+            notifier.subscribe(v => log.push("b:" + v));
+            notifier.notify(1);
+            notifier.notify(2);
+            return log;
+          }
+        skills: ["javascript.classes","javascript.event_driven"]
+        references:
+          - title: "Iteration and mutation"
+            summary: "Removing an array entry changes the index of following entries."
+            relevance: "A callback can otherwise cause a later callback to be skipped."
+          - title: "Snapshot iteration"
+            summary: "Copy a collection before iterating when it may change."
+            relevance: "Spread or slice makes the notification loop stable."
+        level: 12
+        difficultyScore: 50
+        tags: [design, objects]
+        guidance: supported
+        checks:
+          - {type: functionExists, name: demoNotify}
+          - {"type":"functionReturns","name":"demoNotify","args":[],"value":["a:1","b:1","b:2"]}
+        hints:
+          - level: 1
+            message: "When the first callback removes itself, the second callback moves into the index already visited. Avoid iterating the changing array directly."
+          - level: 2
+            message: "Create a shallow copy of the listener array at the start of notify and iterate that copy while unsubscribe modifies the original."
+          - level: 3
+            message: |
+              Complete this blueprint:
+              ```js
+              notify(value) {
+                for (const entry of ___) entry.fn(value);
+              }
+              ```
+          - level: 4
+            message: |
+              Create a shallow copy of the listener array at the start of notify and iterate that copy while unsubscribe modifies the original.
+
+              ```js
+              class Notifier {
+                #listeners = [];
+                subscribe(fn) {
+                  const entry = { fn };
+                  this.#listeners.push(entry);
+                  return () => {
+                    const i = this.#listeners.indexOf(entry);
+                    if (i !== -1) this.#listeners.splice(i, 1);
+                  };
+                }
+                notify(value) {
+                  for (const entry of [...this.#listeners]) entry.fn(value);
+                }
+              }
+              ```
+        reward: {xp: 50}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            class Notifier {
+              #listeners = [];
+              subscribe(fn) {
+                const entry = { fn };
+                this.#listeners.push(entry);
+                return () => {
+                  const i = this.#listeners.indexOf(entry);
+                  if (i !== -1) this.#listeners.splice(i, 1);
+                };
+              }
+              notify(value) {
+                for (const entry of [...this.#listeners]) entry.fn(value);
+              }
+            }
+
+            function demoNotify() {
+              const notifier = new Notifier();
+              const log = [];
+              let off;
+              off = notifier.subscribe(v => { log.push("a:" + v); off(); off(); });
+              notifier.subscribe(v => log.push("b:" + v));
+              notifier.notify(1);
+              notifier.notify(2);
+              return log;
+            }
+          acceptedSolutions:
+            - name: alternate implementation
+              source: |
+                class Notifier {
+                  #listeners = [];
+                  subscribe(fn) {
+                    const entry = { fn };
+                    this.#listeners.push(entry);
+                    return () => {
+                      const i = this.#listeners.indexOf(entry);
+                      if (i !== -1) this.#listeners.splice(i, 1);
+                    };
+                  }
+                  notify(value) {
+                    for (const entry of this.#listeners.slice()) entry.fn(value);
+                  }
+                }
+
+                function demoNotify() {
+                  const notifier = new Notifier();
+                  const log = [];
+                  let off;
+                  off = notifier.subscribe(v => { log.push("a:" + v); off(); off(); });
+                  notifier.subscribe(v => log.push("b:" + v));
+                  notifier.notify(1);
+                  notifier.notify(2);
+                  return log;
+                }
+          rejectedSolutions:
+            - name: "mutates the iterated array"
+              source: |
+                class Notifier {
+                  #listeners = [];
+                  subscribe(fn) {
+                    const entry = { fn };
+                    this.#listeners.push(entry);
+                    return () => {
+                      const i = this.#listeners.indexOf(entry);
+                      if (i !== -1) this.#listeners.splice(i, 1);
+                    };
+                  }
+                  notify(value) {
+                    for (const entry of this.#listeners) entry.fn(value);
+                  }
+                }
+
+                function demoNotify() {
+                  const notifier = new Notifier();
+                  const log = [];
+                  let off;
+                  off = notifier.subscribe(v => { log.push("a:" + v); off(); off(); });
+                  notifier.subscribe(v => log.push("b:" + v));
+                  notifier.notify(1);
+                  notifier.notify(2);
+                  return log;
+                }
+
+  - id: class-request-cancellation
+    revision: 1
+    title: Request Cancellation
+    summary: Cancel obsolete requests and guard against stale results.
+    challenges:
+      - id: js-cls-109
+        revision: 1
+        language: javascript
+        title: "Latest Search Wins"
+        instruction: "Implement Search with result initially null. search(query) aborts any prior request, calls fetchResults(query, signal), and applies only the newest non-aborted result. Ignore AbortError but propagate other errors. dispose() cancels in-flight work; later search calls reject with Error('disposed'). Keep both demo functions as written."
+        examples:
+          - input: "demoSearch()"
+            output: "[[true,true,true],\"new result\",\"disposed\"]"
+        starterCode: |
+          class Search {
+            result = null;
+            constructor(fetchResults) { this.fetchResults = fetchResults; }
+            async search(query) { /* Cancel previous work and await the latest result. */ }
+            dispose() { /* Cancel work and prevent future requests. */ }
+          }
+
+          function makeFetch() {
+            const requests = [];
+            function fetchValue(key, signal) {
+              return new Promise((resolve, reject) => {
+                requests.push({ key, signal, resolve, reject });
+              });
+            }
+            return { requests, fetchValue };
+          }
+          async function demoSearch() {
+            const { requests, fetchValue } = makeFetch();
+            const service = new Search(fetchValue);
+            const old = service.search("old");
+            const current = service.search("new");
+            requests[1].resolve("new result");
+            await current;
+            requests[0].resolve("old result");
+            await old;
+            const pending = service.search("pending");
+            service.dispose();
+            requests[2].resolve("disposed result");
+            await pending;
+            let error;
+            try { await service.search("late"); } catch (e) { error = e.message; }
+            return [requests.map(r => r.signal.aborted), service.result, error];
+          }
+          async function demoSearchErrors() {
+            const { requests, fetchValue } = makeFetch();
+            const service = new Search(fetchValue);
+            const a = service.search("a");
+            requests[0].reject(Object.assign(new Error("cancelled"), { name: "AbortError" }));
+            await a;
+            const b = service.search("b");
+            requests[1].reject(new Error("offline"));
+            try { await b; } catch (e) { return e.message; }
+            return "ignored";
+          }
+        skills: ["javascript.classes","javascript.resource_lifecycle","javascript.cancellation"]
+        references:
+          - title: "Request ownership"
+            summary: "Keep the controller for the current request."
+            relevance: "Abort the previous controller before creating a new one."
+          - title: "Stale response guard"
+            summary: "A dependency can ignore abort and still resolve."
+            relevance: "Check identity and signal before applying a result."
+        level: 12
+        difficultyScore: 50
+        tags: [design, objects]
+        guidance: guided
+        evidence:
+          sequenceId: class-lifecycle-v1
+          role: guided-practice
+        checks:
+          - {type: functionExists, name: demoSearch}
+          - {"type":"functionReturns","name":"demoSearch","args":[],"value":[[true,true,true],"new result","disposed"]}
+          - {"type":"functionReturns","name":"demoSearchErrors","args":[],"value":"offline"}
+        hints:
+          - level: 1
+            message: "Every search must own a fresh controller. An earlier response may arrive after a newer response even when the earlier signal is aborted."
+          - level: 2
+            message: "Capture the new controller locally, await the injected function, then update result only if that controller is still current and not aborted."
+          - level: 3
+            message: |
+              Complete this blueprint:
+              ```js
+              const controller = new AbortController();
+              this.#controller = controller;
+              const result = await this.fetchResults(query, controller.signal);
+              if (___ && !controller.signal.aborted) {
+                this.result = result;
+              }
+              ```
+          - level: 4
+            message: |
+              Capture the new controller locally, await the injected function, then update result only if that controller is still current and not aborted.
+
+              ```js
+              class Search {
+                #controller;
+                #disposed = false;
+                result = null;
+                constructor(fetchResults) { this.fetchResults = fetchResults; }
+                async search(query) {
+                  if (this.#disposed) throw new Error("disposed");
+                  this.#controller?.abort();
+                  const controller = new AbortController();
+                  this.#controller = controller;
+                  try {
+                    const result = await this.fetchResults(query, controller.signal);
+                    if (this.#controller === controller && !controller.signal.aborted) {
+                      this.result = result;
+                    }
+                  } catch (error) {
+                    if (error.name !== "AbortError") throw error;
+                  }
+                }
+                dispose() {
+                  this.#disposed = true;
+                  this.#controller?.abort();
+                }
+              }
+              ```
+        reward: {xp: 50}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            class Search {
+              #controller;
+              #disposed = false;
+              result = null;
+              constructor(fetchResults) { this.fetchResults = fetchResults; }
+              async search(query) {
+                if (this.#disposed) throw new Error("disposed");
+                this.#controller?.abort();
+                const controller = new AbortController();
+                this.#controller = controller;
+                try {
+                  const result = await this.fetchResults(query, controller.signal);
+                  if (this.#controller === controller && !controller.signal.aborted) {
+                    this.result = result;
+                  }
+                } catch (error) {
+                  if (error.name !== "AbortError") throw error;
+                }
+              }
+              dispose() {
+                this.#disposed = true;
+                this.#controller?.abort();
+              }
+            }
+
+            function makeFetch() {
+              const requests = [];
+              function fetchValue(key, signal) {
+                return new Promise((resolve, reject) => {
+                  requests.push({ key, signal, resolve, reject });
+                });
+              }
+              return { requests, fetchValue };
+            }
+            async function demoSearch() {
+              const { requests, fetchValue } = makeFetch();
+              const service = new Search(fetchValue);
+              const old = service.search("old");
+              const current = service.search("new");
+              requests[1].resolve("new result");
+              await current;
+              requests[0].resolve("old result");
+              await old;
+              const pending = service.search("pending");
+              service.dispose();
+              requests[2].resolve("disposed result");
+              await pending;
+              let error;
+              try { await service.search("late"); } catch (e) { error = e.message; }
+              return [requests.map(r => r.signal.aborted), service.result, error];
+            }
+            async function demoSearchErrors() {
+              const { requests, fetchValue } = makeFetch();
+              const service = new Search(fetchValue);
+              const a = service.search("a");
+              requests[0].reject(Object.assign(new Error("cancelled"), { name: "AbortError" }));
+              await a;
+              const b = service.search("b");
+              requests[1].reject(new Error("offline"));
+              try { await b; } catch (e) { return e.message; }
+              return "ignored";
+            }
+          acceptedSolutions:
+            - name: alternate implementation
+              source: |
+                class Search {
+                  #controller;
+                  #disposed = false;
+                  result = null;
+                  constructor(fetchResults) { this.fetchResults = fetchResults; }
+                  async search(query) {
+                    if (this.#disposed) throw new Error("disposed");
+                    this.#controller?.abort();
+                    const controller = new AbortController();
+                    this.#controller = controller;
+                    try {
+                      const result = await this.fetchResults(query, controller.signal);
+                      if (!controller.signal.aborted && this.#controller === controller) {
+                        this.result = result;
+                      }
+                    } catch (error) {
+                      if (error.name !== "AbortError") throw error;
+                    }
+                  }
+                  dispose() {
+                    this.#disposed = true;
+                    this.#controller?.abort();
+                  }
+                }
+
+                function makeFetch() {
+                  const requests = [];
+                  function fetchValue(key, signal) {
+                    return new Promise((resolve, reject) => {
+                      requests.push({ key, signal, resolve, reject });
+                    });
+                  }
+                  return { requests, fetchValue };
+                }
+                async function demoSearch() {
+                  const { requests, fetchValue } = makeFetch();
+                  const service = new Search(fetchValue);
+                  const old = service.search("old");
+                  const current = service.search("new");
+                  requests[1].resolve("new result");
+                  await current;
+                  requests[0].resolve("old result");
+                  await old;
+                  const pending = service.search("pending");
+                  service.dispose();
+                  requests[2].resolve("disposed result");
+                  await pending;
+                  let error;
+                  try { await service.search("late"); } catch (e) { error = e.message; }
+                  return [requests.map(r => r.signal.aborted), service.result, error];
+                }
+                async function demoSearchErrors() {
+                  const { requests, fetchValue } = makeFetch();
+                  const service = new Search(fetchValue);
+                  const a = service.search("a");
+                  requests[0].reject(Object.assign(new Error("cancelled"), { name: "AbortError" }));
+                  await a;
+                  const b = service.search("b");
+                  requests[1].reject(new Error("offline"));
+                  try { await b; } catch (e) { return e.message; }
+                  return "ignored";
+                }
+          rejectedSolutions:
+            - name: "applies obsolete responses"
+              source: |
+                class Search {
+                  #controller;
+                  #disposed = false;
+                  result = null;
+                  constructor(fetchResults) { this.fetchResults = fetchResults; }
+                  async search(query) {
+                    if (this.#disposed) throw new Error("disposed");
+                    this.#controller?.abort();
+                    const controller = new AbortController();
+                    this.#controller = controller;
+                    try {
+                      const result = await this.fetchResults(query, controller.signal);
+                      if (true) {
+                        this.result = result;
+                      }
+                    } catch (error) {
+                      if (error.name !== "AbortError") throw error;
+                    }
+                  }
+                  dispose() {
+                    this.#disposed = true;
+                    this.#controller?.abort();
+                  }
+                }
+
+                function makeFetch() {
+                  const requests = [];
+                  function fetchValue(key, signal) {
+                    return new Promise((resolve, reject) => {
+                      requests.push({ key, signal, resolve, reject });
+                    });
+                  }
+                  return { requests, fetchValue };
+                }
+                async function demoSearch() {
+                  const { requests, fetchValue } = makeFetch();
+                  const service = new Search(fetchValue);
+                  const old = service.search("old");
+                  const current = service.search("new");
+                  requests[1].resolve("new result");
+                  await current;
+                  requests[0].resolve("old result");
+                  await old;
+                  const pending = service.search("pending");
+                  service.dispose();
+                  requests[2].resolve("disposed result");
+                  await pending;
+                  let error;
+                  try { await service.search("late"); } catch (e) { error = e.message; }
+                  return [requests.map(r => r.signal.aborted), service.result, error];
+                }
+                async function demoSearchErrors() {
+                  const { requests, fetchValue } = makeFetch();
+                  const service = new Search(fetchValue);
+                  const a = service.search("a");
+                  requests[0].reject(Object.assign(new Error("cancelled"), { name: "AbortError" }));
+                  await a;
+                  const b = service.search("b");
+                  requests[1].reject(new Error("offline"));
+                  try { await b; } catch (e) { return e.message; }
+                  return "ignored";
+                }
+
+  - id: class-lifecycle-transfer
+    revision: 1
+    title: Independent Practice
+    summary: Combine subscriptions and asynchronous resource ownership.
+    challenges:
+      - id: js-transfer-lifecycle-110
+        revision: 1
+        language: javascript
+        title: "Live Price Ticker"
+        instruction: "Implement PriceTicker with an injected fetchQuote(symbol, signal). subscribe returns an idempotent unsubscribe function. refresh aborts the previous request, notifies current subscribers with only the newest non-aborted quote, ignores AbortError and propagates other request errors. dispose aborts current work, clears subscriptions and prevents future refresh or subscribe calls with Error('disposed'). Keep demoTicker and demoTickerErrors as written."
+        examples:
+          - input: "demoTicker()"
+            output: "[[[\"a\",20],[\"b\",20],[\"b\",30]],[true,true,true,true],\"disposed\",\"disposed\"]"
+        starterCode: |
+          class PriceTicker {
+            constructor(fetchQuote) { this.fetchQuote = fetchQuote; }
+            subscribe(fn) { /* Register and return unsubscribe. */ }
+            async refresh(symbol) { /* Manage request and notify listeners. */ }
+            dispose() { /* Release requests and subscriptions. */ }
+          }
+
+          function makeFetch() {
+            const requests = [];
+            function fetchValue(key, signal) {
+              return new Promise((resolve, reject) => {
+                requests.push({ key, signal, resolve, reject });
+              });
+            }
+            return { requests, fetchValue };
+          }
+          async function demoTicker() {
+            const { requests, fetchValue } = makeFetch();
+            const ticker = new PriceTicker(fetchValue);
+            const log = [];
+            const off = ticker.subscribe(v => log.push(["a", v]));
+            ticker.subscribe(v => log.push(["b", v]));
+            const old = ticker.refresh("OLD");
+            const fresh = ticker.refresh("NEW");
+            requests[1].resolve(20);
+            await fresh;
+            requests[0].resolve(10);
+            await old;
+            off();
+            const third = ticker.refresh("NEW");
+            requests[2].resolve(30);
+            await third;
+            const pending = ticker.refresh("NEW");
+            ticker.dispose();
+            ticker.dispose();
+            requests[3].resolve(40);
+            await pending;
+            let error;
+            try { await ticker.refresh("late"); } catch (e) { error = e.message; }
+            let subError;
+            try { ticker.subscribe(() => {}); } catch (e) { subError = e.message; }
+            return [log, requests.map(r => r.signal.aborted), error, subError];
+          }
+          async function demoTickerErrors() {
+            const { requests, fetchValue } = makeFetch();
+            const ticker = new PriceTicker(fetchValue);
+            const a = ticker.refresh("A");
+            requests[0].reject(Object.assign(new Error("cancelled"), { name: "AbortError" }));
+            await a;
+            const b = ticker.refresh("B");
+            requests[1].reject(new Error("offline"));
+            try { await b; } catch (e) { return e.message; }
+            return "ignored";
+          }
+        skills: ["javascript.classes","javascript.resource_lifecycle","javascript.cancellation"]
+        references:
+          - title: "Resource lifecycle"
+            summary: "An object should release requests and subscriptions it owns."
+            relevance: "Disposal aborts the controller and clears listeners."
+          - title: "Latest request wins"
+            summary: "Only the current non-aborted request may publish its result."
+            relevance: "Use a local controller to distinguish requests."
+          - title: "Independent subscriptions"
+            summary: "Each subscription owns a removal function."
+            relevance: "Use unique entries to support repeated subscriptions."
+        level: 12
+        difficultyScore: 50
+        tags: [design, objects]
+        guidance: independent
+        evidence:
+          sequenceId: class-lifecycle-v1
+          role: transfer
+        checks:
+          - {type: functionExists, name: demoTicker}
+          - {"type":"functionReturns","name":"demoTicker","args":[],"value":[[["a",20],["b",20],["b",30]],[true,true,true,true],"disposed","disposed"]}
+          - {"type":"functionReturns","name":"demoTickerErrors","args":[],"value":"offline"}
+        hints:
+          - level: 1
+            message: "Combine the request ownership and subscription patterns. Keep the controller for the current request, the listener collection and a disposed flag."
+          - level: 2
+            message: "Abort before starting another refresh, guard the result before notifying a snapshot of listeners, and clear listeners and abort during disposal."
+          - level: 3
+            message: |
+              Complete this blueprint:
+              ```js
+              async refresh(symbol) {
+                if (this.#disposed) throw new Error("disposed");
+                this.#controller?.abort();
+                const controller = new AbortController();
+                this.#controller = controller;
+                // Await the injected fetch, handling AbortError separately.
+                // Notify only if controller is current and not aborted.
+              }
+              ```
+          - level: 4
+            message: |
+              Abort before starting another refresh, guard the result before notifying a snapshot of listeners, and clear listeners and abort during disposal.
+
+              ```js
+              class PriceTicker {
+                #controller;
+                #disposed = false;
+                #listeners = new Set();
+                constructor(fetchQuote) { this.fetchQuote = fetchQuote; }
+                subscribe(fn) {
+                  if (this.#disposed) throw new Error("disposed");
+                  const entry = { fn };
+                  this.#listeners.add(entry);
+                  return () => this.#listeners.delete(entry);
+                }
+                async refresh(symbol) {
+                  if (this.#disposed) throw new Error("disposed");
+                  this.#controller?.abort();
+                  const controller = new AbortController();
+                  this.#controller = controller;
+                  let value;
+                  try {
+                    value = await this.fetchQuote(symbol, controller.signal);
+                  } catch (error) {
+                    if (error.name !== "AbortError") throw error;
+                    return;
+                  }
+                  if (this.#controller !== controller || controller.signal.aborted) return;
+                  for (const entry of [...this.#listeners]) entry.fn(value);
+                }
+                dispose() {
+                  this.#disposed = true;
+                  this.#controller?.abort();
+                  this.#listeners.clear();
+                }
+              }
+              ```
+        reward: {xp: 50}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            class PriceTicker {
+              #controller;
+              #disposed = false;
+              #listeners = new Set();
+              constructor(fetchQuote) { this.fetchQuote = fetchQuote; }
+              subscribe(fn) {
+                if (this.#disposed) throw new Error("disposed");
+                const entry = { fn };
+                this.#listeners.add(entry);
+                return () => this.#listeners.delete(entry);
+              }
+              async refresh(symbol) {
+                if (this.#disposed) throw new Error("disposed");
+                this.#controller?.abort();
+                const controller = new AbortController();
+                this.#controller = controller;
+                let value;
+                try {
+                  value = await this.fetchQuote(symbol, controller.signal);
+                } catch (error) {
+                  if (error.name !== "AbortError") throw error;
+                  return;
+                }
+                if (this.#controller !== controller || controller.signal.aborted) return;
+                for (const entry of [...this.#listeners]) entry.fn(value);
+              }
+              dispose() {
+                this.#disposed = true;
+                this.#controller?.abort();
+                this.#listeners.clear();
+              }
+            }
+
+            function makeFetch() {
+              const requests = [];
+              function fetchValue(key, signal) {
+                return new Promise((resolve, reject) => {
+                  requests.push({ key, signal, resolve, reject });
+                });
+              }
+              return { requests, fetchValue };
+            }
+            async function demoTicker() {
+              const { requests, fetchValue } = makeFetch();
+              const ticker = new PriceTicker(fetchValue);
+              const log = [];
+              const off = ticker.subscribe(v => log.push(["a", v]));
+              ticker.subscribe(v => log.push(["b", v]));
+              const old = ticker.refresh("OLD");
+              const fresh = ticker.refresh("NEW");
+              requests[1].resolve(20);
+              await fresh;
+              requests[0].resolve(10);
+              await old;
+              off();
+              const third = ticker.refresh("NEW");
+              requests[2].resolve(30);
+              await third;
+              const pending = ticker.refresh("NEW");
+              ticker.dispose();
+              ticker.dispose();
+              requests[3].resolve(40);
+              await pending;
+              let error;
+              try { await ticker.refresh("late"); } catch (e) { error = e.message; }
+              let subError;
+              try { ticker.subscribe(() => {}); } catch (e) { subError = e.message; }
+              return [log, requests.map(r => r.signal.aborted), error, subError];
+            }
+            async function demoTickerErrors() {
+              const { requests, fetchValue } = makeFetch();
+              const ticker = new PriceTicker(fetchValue);
+              const a = ticker.refresh("A");
+              requests[0].reject(Object.assign(new Error("cancelled"), { name: "AbortError" }));
+              await a;
+              const b = ticker.refresh("B");
+              requests[1].reject(new Error("offline"));
+              try { await b; } catch (e) { return e.message; }
+              return "ignored";
+            }
+          acceptedSolutions:
+            - name: alternate implementation
+              source: |
+                class PriceTicker {
+                  #controller;
+                  #disposed = false;
+                  #listeners = new Map();
+                  constructor(fetchQuote) { this.fetchQuote = fetchQuote; }
+                  subscribe(fn) {
+                    if (this.#disposed) throw new Error("disposed");
+                    const entry = { fn };
+                    this.#listeners.set(entry, entry);
+                    return () => this.#listeners.delete(entry);
+                  }
+                  async refresh(symbol) {
+                    if (this.#disposed) throw new Error("disposed");
+                    this.#controller?.abort();
+                    const controller = new AbortController();
+                    this.#controller = controller;
+                    let value;
+                    try {
+                      value = await this.fetchQuote(symbol, controller.signal);
+                    } catch (error) {
+                      if (error.name !== "AbortError") throw error;
+                      return;
+                    }
+                    if (this.#controller !== controller || controller.signal.aborted) return;
+                    for (const entry of [...this.#listeners.values()]) entry.fn(value);
+                  }
+                  dispose() {
+                    this.#disposed = true;
+                    this.#controller?.abort();
+                    this.#listeners.clear();
+                  }
+                }
+
+                function makeFetch() {
+                  const requests = [];
+                  function fetchValue(key, signal) {
+                    return new Promise((resolve, reject) => {
+                      requests.push({ key, signal, resolve, reject });
+                    });
+                  }
+                  return { requests, fetchValue };
+                }
+                async function demoTicker() {
+                  const { requests, fetchValue } = makeFetch();
+                  const ticker = new PriceTicker(fetchValue);
+                  const log = [];
+                  const off = ticker.subscribe(v => log.push(["a", v]));
+                  ticker.subscribe(v => log.push(["b", v]));
+                  const old = ticker.refresh("OLD");
+                  const fresh = ticker.refresh("NEW");
+                  requests[1].resolve(20);
+                  await fresh;
+                  requests[0].resolve(10);
+                  await old;
+                  off();
+                  const third = ticker.refresh("NEW");
+                  requests[2].resolve(30);
+                  await third;
+                  const pending = ticker.refresh("NEW");
+                  ticker.dispose();
+                  ticker.dispose();
+                  requests[3].resolve(40);
+                  await pending;
+                  let error;
+                  try { await ticker.refresh("late"); } catch (e) { error = e.message; }
+                  let subError;
+                  try { ticker.subscribe(() => {}); } catch (e) { subError = e.message; }
+                  return [log, requests.map(r => r.signal.aborted), error, subError];
+                }
+                async function demoTickerErrors() {
+                  const { requests, fetchValue } = makeFetch();
+                  const ticker = new PriceTicker(fetchValue);
+                  const a = ticker.refresh("A");
+                  requests[0].reject(Object.assign(new Error("cancelled"), { name: "AbortError" }));
+                  await a;
+                  const b = ticker.refresh("B");
+                  requests[1].reject(new Error("offline"));
+                  try { await b; } catch (e) { return e.message; }
+                  return "ignored";
+                }
+          rejectedSolutions:
+            - name: "disposal does not abort current request"
+              source: |
+                class PriceTicker {
+                  #controller;
+                  #disposed = false;
+                  #listeners = new Set();
+                  constructor(fetchQuote) { this.fetchQuote = fetchQuote; }
+                  subscribe(fn) {
+                    if (this.#disposed) throw new Error("disposed");
+                    const entry = { fn };
+                    this.#listeners.add(entry);
+                    return () => this.#listeners.delete(entry);
+                  }
+                  async refresh(symbol) {
+                    if (this.#disposed) throw new Error("disposed");
+                    this.#controller?.abort();
+                    const controller = new AbortController();
+                    this.#controller = controller;
+                    let value;
+                    try {
+                      value = await this.fetchQuote(symbol, controller.signal);
+                    } catch (error) {
+                      if (error.name !== "AbortError") throw error;
+                      return;
+                    }
+                    if (this.#controller !== controller || controller.signal.aborted) return;
+                    for (const entry of [...this.#listeners]) entry.fn(value);
+                  }
+                  dispose() {
+                    this.#disposed = true;
+                    this.#listeners.clear();
+                  }
+                }
+
+                function makeFetch() {
+                  const requests = [];
+                  function fetchValue(key, signal) {
+                    return new Promise((resolve, reject) => {
+                      requests.push({ key, signal, resolve, reject });
+                    });
+                  }
+                  return { requests, fetchValue };
+                }
+                async function demoTicker() {
+                  const { requests, fetchValue } = makeFetch();
+                  const ticker = new PriceTicker(fetchValue);
+                  const log = [];
+                  const off = ticker.subscribe(v => log.push(["a", v]));
+                  ticker.subscribe(v => log.push(["b", v]));
+                  const old = ticker.refresh("OLD");
+                  const fresh = ticker.refresh("NEW");
+                  requests[1].resolve(20);
+                  await fresh;
+                  requests[0].resolve(10);
+                  await old;
+                  off();
+                  const third = ticker.refresh("NEW");
+                  requests[2].resolve(30);
+                  await third;
+                  const pending = ticker.refresh("NEW");
+                  ticker.dispose();
+                  ticker.dispose();
+                  requests[3].resolve(40);
+                  await pending;
+                  let error;
+                  try { await ticker.refresh("late"); } catch (e) { error = e.message; }
+                  let subError;
+                  try { ticker.subscribe(() => {}); } catch (e) { subError = e.message; }
+                  return [log, requests.map(r => r.signal.aborted), error, subError];
+                }
+                async function demoTickerErrors() {
+                  const { requests, fetchValue } = makeFetch();
+                  const ticker = new PriceTicker(fetchValue);
+                  const a = ticker.refresh("A");
+                  requests[0].reject(Object.assign(new Error("cancelled"), { name: "AbortError" }));
+                  await a;
+                  const b = ticker.refresh("B");
+                  requests[1].reject(new Error("offline"));
+                  try { await b; } catch (e) { return e.message; }
+                  return "ignored";
+                }

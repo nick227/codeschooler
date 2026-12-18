@@ -1,0 +1,40 @@
+id: js-owning-in-flight-requests
+revision: 1
+status: published
+title: "Objects that own their requests"
+summary: "Cancel previous requests and apply only the current result."
+objectives:
+  - "Cancel previous requests and apply only the current result."
+difficulty: intermediate
+technologies: ["JavaScript"]
+skills: ["javascript.classes","javascript.cancellation"]
+prerequisites: ["js-stale-responses","js-cancellation-and-timeouts"]
+sections:
+  - id: main
+    title: "Objects that own their requests"
+    blocks:
+      - kind: prose
+        text: |-
+          An object that starts a request should track the controller for that request. When a newer request replaces it, abort the previous controller and create a new one. On disposal, abort the current request and prevent further updates.
+          
+          Cancellation alone does not guarantee that an older result cannot arrive. A dependency might ignore the signal, or a response may already have completed. Before updating state, verify that the request is still current and that its signal has not been aborted. Handle expected cancellation separately from genuine errors.
+      - kind: example
+        title: "Objects that own their requests example"
+        code:
+          language: javascript
+          source: |-
+            let current
+            function begin() {
+              current?.abort()
+              current = new AbortController()
+              return current.signal
+            }
+            const first = begin()
+            const second = begin()
+            console.log(first.aborted, second.aborted)
+        output: "true false"
+        walkthrough: "Starting the second operation aborts the first signal. The new operation receives a fresh signal that remains active."
+reinforcement: ["cls-design-cancel-005"]
+related:
+  learn: ["js-cls-109","js-transfer-lifecycle-110"]
+  knowledge: ["js-stale-responses","js-cancellation-and-timeouts"]

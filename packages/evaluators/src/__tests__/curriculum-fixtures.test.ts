@@ -95,7 +95,7 @@ async function programOutput(source: string): Promise<string[]> {
   const context = createContext({
     console: { log: (...args: unknown[]) => lines.push(format(...args)) },
     setTimeout, clearTimeout, setInterval, clearInterval, Promise, URL, URLSearchParams,
-    AbortController, AbortSignal, DOMException, Response,
+    AbortController, AbortSignal, DOMException, Response, EventTarget, Event, CustomEvent,
   })
   // A fresh document per program supports the same DOM subset as challenge fixtures.
   runInContext(`globalThis.document = ${MINIMAL_DOM_FACTORY}()`, context, { timeout: 1000 })

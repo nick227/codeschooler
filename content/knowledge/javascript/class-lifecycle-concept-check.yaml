@@ -1,0 +1,128 @@
+id: class-lifecycle-concept-check
+revision: 1
+category: javascript.modern_es6
+title: "Class Lifecycle Concept Check"
+description: "Check lifecycle guards, resource cleanup and cancellation after guided and independent practice."
+mode: checkpoint
+purpose: concept-check
+evidenceSequenceId: class-lifecycle-v1
+questions:
+  - id: lifecycle-start-001
+    revision: 1
+    type: multiple-choice
+    prompt: "A service is already running when start() is called again. What should happen?"
+    skills: [javascript.classes, javascript.resource_lifecycle]
+    options:
+      - {id: "register", label: "Register a second set of listeners"}
+      - {id: "no-op", label: "Keep running without registering again"}
+      - {id: "dispose", label: "Dispose the service automatically"}
+    answer:
+      correctOptionIds: ["no-op"]
+      explanation: >-
+        A start guard checks the current state and returns when the service is already running, so resources are
+        created only once. Registering again would make every event fire its handler twice, and a repeated start
+        is not a reason to end the service's lifecycle.
+      feedback:
+        register: "Two registrations mean every event runs the handler twice, and both need cleaning up later."
+        no-op: "Right. Checking the state first makes repeated start() calls safe."
+        dispose: "Calling start() again does not mean the caller is finished with the service."
+
+  - id: lifecycle-abort-002
+    revision: 1
+    type: multiple-choice
+    prompt: "A class registers several listeners with the same AbortSignal. How should it remove those listeners during disposal?"
+    skills: [javascript.resource_lifecycle, javascript.cancellation]
+    options:
+      - {id: "abort-owner", label: "Abort the controller that owns the signal"}
+      - {id: "abort-fresh", label: "Create a fresh controller and abort it"}
+      - {id: "null-field", label: "Set the controller field to null"}
+    answer:
+      correctOptionIds: ["abort-owner"]
+      explanation: >-
+        Listeners registered with { signal } are removed when that particular signal aborts, so one abort() on its
+        controller removes all of them at once. A fresh controller has a different signal that no listener knows
+        about, and dropping the reference leaves every listener registered.
+      feedback:
+        abort-owner: "Right. Every listener registered with that signal is removed by one abort() call."
+        abort-fresh: "A new controller has a new signal. The existing listeners were registered with the old one."
+        null-field: "The event target still holds the listeners. Losing your reference does not remove them."
+
+  - id: lifecycle-stale-003
+    revision: 1
+    type: multiple-choice
+    prompt: "An older request resolves after a newer request has already updated the state. What prevents the older response from replacing the state?"
+    skills: [javascript.classes, javascript.cancellation]
+    options:
+      - {id: "same-controller", label: "Use one controller for every request"}
+      - {id: "trust-abort", label: "Assume abort always stops the dependency"}
+      - {id: "check-current", label: "Check that the response is from the current request"}
+    answer:
+      correctOptionIds: ["check-current"]
+      explanation: >-
+        Before applying a result, compare the request that produced it with the one the object currently owns, and
+        drop it if they differ. Abort alone is not enough, because a dependency can ignore the signal, and one
+        controller cannot be shared because an aborted signal stays aborted.
+      feedback:
+        same-controller: "Once that controller aborts, its signal stays aborted, so every later request would start cancelled."
+        trust-abort: "A dependency can ignore the signal or finish before it notices the abort."
+        check-current: "Right. A stale result is recognized and dropped, whether or not the abort took effect."
+
+  - id: lifecycle-error-004
+    revision: 1
+    type: multiple-choice
+    prompt: "A request rejects with a network error rather than AbortError. What should the service do?"
+    skills: [javascript.cancellation]
+    options:
+      - {id: "report", label: "Report or rethrow the network failure"}
+      - {id: "ignore", label: "Ignore every rejected request"}
+      - {id: "dispose", label: "Dispose the service and its subscribers"}
+    answer:
+      correctOptionIds: ["report"]
+      explanation: >-
+        An AbortError is expected, because the service caused it by cancelling, so it can be ignored. A network
+        error is a real failure that callers need to see. Ignoring every rejection hides those failures, and one
+        failed request does not mean the service's lifecycle is over.
+      feedback:
+        report: "Right. Only the cancellation the service caused itself is safe to ignore."
+        ignore: "This hides genuine failures. Check the error's name and ignore only AbortError."
+        dispose: "One failed request does not end the service. The next refresh may succeed."
+
+  - id: lifecycle-dispose-005
+    revision: 1
+    type: multiple-choice
+    prompt: "Which cleanup strategy is appropriate for a disposed PriceTicker?"
+    skills: [javascript.classes, javascript.resource_lifecycle, javascript.cancellation]
+    options:
+      - {id: "keep", label: "Keep the current request and all subscribers"}
+      - {id: "release-all", label: "Abort the request, clear subscribers, refuse refreshes"}
+      - {id: "last-only", label: "Remove only the most recently added subscriber"}
+    answer:
+      correctOptionIds: ["release-all"]
+      explanation: >-
+        Disposal releases everything the object owns, in-flight work and subscribers alike, and blocks new work
+        so nothing starts again. Keeping the request lets a stale price reach subscribers after disposal, and
+        removing one subscriber leaves the rest of the resources behind.
+      feedback:
+        keep: "The request could still finish and notify subscribers after the ticker was disposed."
+        release-all: "Right. Nothing the ticker owns survives disposal, and it cannot start new work."
+        last-only: "The other subscribers and the in-flight request are still held after disposal."
+
+  - id: lifecycle-subscription-006
+    revision: 1
+    type: multiple-choice
+    prompt: "The same callback is subscribed twice. Each subscription returns its own unsubscribe function. What should calling the first unsubscribe twice do?"
+    skills: [javascript.classes, javascript.resource_lifecycle]
+    options:
+      - {id: "remove-both", label: "Remove both registrations"}
+      - {id: "throw", label: "Throw an error on the second call"}
+      - {id: "remove-first", label: "Remove the first registration only"}
+    answer:
+      correctOptionIds: ["remove-first"]
+      explanation: >-
+        Each unsubscribe function belongs to one registration, not to the callback, so it removes only its own
+        entry, and a second call finds nothing left to remove. Removing both would cancel a subscription the
+        caller still owns, and throwing makes cleanup code fragile.
+      feedback:
+        remove-both: "The second subscription is independent. Its own unsubscribe function decides when it ends."
+        throw: "Unsubscribe should be idempotent, so cleanup code can call it without checking first."
+        remove-first: "Right. Each unsubscribe owns exactly one registration, and extra calls do nothing."
