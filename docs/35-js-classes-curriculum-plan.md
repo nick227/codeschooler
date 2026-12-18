@@ -1,6 +1,6 @@
 # 35 — JavaScript classes curriculum plan
 
-Status: **approved; MR 1 (Section A), MR 2 (evaluator compatibility) and MR 3 (Section B) delivered.**
+Status: **approved and delivered.** MR 1 (Section A), MR 2 (evaluator compatibility), MR 3 (Section B) and MR 4 (the Delivery Tracker project, specified in [docs/37](37-class-design-project-spec.md)) are complete.
 
 Decisions (approved 2026-12-15):
 
@@ -232,7 +232,7 @@ suite, and merges independently.
 | **1. Foundations** | skills `javascript.classes` and `javascript.encapsulation`; `classes` section after `errors-and-debugging`; five Knowledge modules (four new, `js-classes` narrowed); `classes-review`; `classes-concept-check`; `subjects.yaml` topic | delivered |
 | **2. Evaluator `AbortController` compatibility** | `abortControllerPrelude()` and an `EventTarget` shim in `language-javascript`, injected by the server QuickJS evaluator; parity tests that run the same programs in the browser Worker and in QuickJS and compare results | delivered (#32) |
 | **3. Advanced class design** | skills `dependency_injection`, `resource_lifecycle`, `cancellation`; `class-design` section after `software-design`; five Knowledge additions; `class-design-review`; `class-lifecycle-concept-check` | delivered (#39) |
-| **4. Projects** | an application built from the `class-design` patterns | later |
+| **4. Projects** | an application built from the `class-design` patterns: Delivery Tracker (`js-project-delivery-tracker`), specified in docs/37, with its runtime prerequisite (#45) | delivered (#46) |
 
 Interview references ride along with MR 3: `bank-javascript-references`
 includes both classes quiz sets and concept checks, plus `js-cls-003`, `-005`,

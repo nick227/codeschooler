@@ -1,0 +1,617 @@
+id: js-project-delivery-tracker
+revision: 1
+category: engineering.architecture
+title: Delivery Tracker
+description: >-
+  Build a shipment tracker for a support desk from small classes, each with
+  one job: an API client, a store for the page state, a search that cancels
+  outdated requests, and a detail panel that cleans up after itself when you
+  pick another shipment.
+references:
+  - title: "Pass dependencies into the constructor"
+    summary: >-
+      A class that creates its own dependencies, or uses globals such as
+      fetch, is tied to them. When the constructor receives its dependencies
+      instead, the page can pass real ones and a test can pass fakes. Throw a
+      TypeError as soon as a required dependency is missing.
+    relevance: >-
+      `ShipmentApi`, `ShipmentSearch` and `ShipmentPanel` receive their
+      dependencies as constructor options. `js/main.js` is the only file that
+      creates the real ones.
+  - title: "Stop work with an AbortController"
+    summary: >-
+      Pass a controller's signal to every addEventListener call and fetch that
+      an object starts. One call to abort() then removes those listeners and
+      cancels the request. An aborted signal stays aborted, so each new request
+      needs a new controller.
+    relevance: >-
+      `ShipmentPanel` registers its button listeners with one signal that lasts
+      as long as the panel. `ShipmentSearch` and the panel create a new
+      controller for each request.
+  - title: "Observable state"
+    summary: >-
+      A store calls its subscribers after each change and passes them a frozen
+      copy of the state. subscribe returns a function that removes the
+      subscription. Loop over a copy of the listener list, because a listener
+      may unsubscribe while the loop is running.
+    relevance: >-
+      `TrackerStore` holds the search state. `js/main.js` subscribes the
+      results list to it.
+solutionGuide:
+  - >-
+    The tracker is a few small classes that `js/main.js` creates and connects.
+    That file is the composition root: the one place that decides which real
+    objects the app uses. It creates the store, the search and one detail panel
+    at a time, and passes each of them the API client and scheduler it needs.
+    Every object that starts work is also responsible for stopping it. The
+    search aborts its previous request, and the panel's dispose() removes its
+    listeners, aborts its request and stops its refresh. Formatting and
+    rendering stay plain functions, because they hold no state. Because every
+    dependency is passed in, the checks can replace each one with a fake: a
+    fetch that records its calls, an API whose requests finish only when the
+    check says so, and a scheduler that runs refreshes on demand.
+solutionFileGuides:
+  - path: /index.html
+    summary: Lay out the search box, results list and the detail panel with its Refresh and Close buttons.
+  - path: /styles.css
+    summary: Style the two-column layout, result buttons, selected state and panel, collapsing to one column on narrow screens.
+  - path: /shared/shipments.js
+    summary: Provide the seed shipments that the simulated server searches and returns.
+  - path: /server/app.js
+    summary: Serve shipment search and shipment details, with a 404 for unknown ids and a 500 for the query "fail".
+  - path: /js/api-client.js
+    summary: Keep the injected fetch in a private field, pass each request's signal through, and turn error responses into an ApiError with a status.
+  - path: /js/store.js
+    summary: Hold frozen state privately, give every subscription its own unsubscribe, skip unchanged updates, and notify over a copy of the listeners.
+  - path: /js/search.js
+    summary: Abort the previous search before starting a new one, ignore AbortError and stale results, and write loading, ready and error states to the store.
+  - path: /js/detail-panel.js
+    summary: Guard the idle, running and disposed states, register listeners with one signal that lasts as long as the panel, refresh through the injected scheduler, and release everything in dispose().
+  - path: /js/format.js
+    summary: Format status labels, delivery estimates, events and the last-checked time as plain functions.
+  - path: /js/view.js
+    summary: Render the results list and the shipment panel from data, without owning any state.
+  - path: /js/main.js
+    summary: Create the real dependencies, dispose the previous panel before opening another, and tear everything down in the app's dispose().
+skills:
+  - javascript.classes
+  - javascript.encapsulation
+  - javascript.dependency_injection
+  - javascript.resource_lifecycle
+  - javascript.cancellation
+  - javascript.state_management
+  - javascript.dom_events
+  - javascript.async_await
+  - javascript.fetch_api
+  - javascript.error_handling
+application:
+  kind: application
+  track: frontend
+  difficulty: hard
+  technologies: [html, css, javascript, modules, classes, fetch]
+  buildSummary: A shipment search with a detail panel that refreshes itself, built from classes that receive their dependencies and clean up after themselves.
+  outcomes:
+    - api-client.js calls the simulated API only through the fetch function it receives.
+    - store.js holds the page state and notifies subscribers safely.
+    - search.js cancels the previous request so the newest search always wins.
+    - detail-panel.js and main.js release every listener, request and timer when a panel or the app is disposed.
+  tree: delivery-tracker
+  entry:
+    html: /index.html
+    js: /js/main.js
+    css: [/styles.css]
+    server: /server/app.js
+  runtime:
+    network: false
+    storage: false
+    timers: true
+    dom: true
+    virtualApi: true
+  defaultOpen: [/js/api-client.js, /js/store.js, /js/search.js, /js/detail-panel.js, /js/main.js]
+milestones:
+  - id: js-project-delivery-tracker-api
+    revision: 1
+    title: Inject the Fetch Function
+    summary: Build ShipmentApi so it uses the fetch function it receives.
+    focusPaths: [/js/api-client.js]
+    evaluate: /__checks__/app.js
+    requirements:
+      - In js/api-client.js, the constructor throws a TypeError naming fetch when no fetch function is given.
+      - search(query, { signal }) and get(id, { signal }) call the injected fetch with an encoded URL and pass the signal through.
+      - An error response throws an ApiError that carries the response status.
+      - The fetch function and base URL are private fields.
+    solutionNotes: >-
+      The client never uses the global fetch, so the page decides which fetch
+      it gets and a test can pass a fake that records calls. The private #get
+      method keeps URL building, signal passing and error handling in one
+      place. ApiError gives callers a status code to check, so they do not have
+      to read the error message. main.js wraps the browser's fetch in an arrow
+      function, because calling fetch as a method of another object throws a
+      TypeError.
+    fixtures:
+      rejected:
+        - name: ignores the injected fetch
+          files:
+            - path: /js/api-client.js
+              content: |
+                export class ApiError extends Error {
+                  constructor(status, message) {
+                    super(message);
+                    this.name = 'ApiError';
+                    this.status = status;
+                  }
+                }
+
+                export class ShipmentApi {
+                  #baseUrl;
+
+                  constructor({ fetch, baseUrl = '/api' } = {}) {
+                    if (typeof fetch !== 'function') throw new TypeError('ShipmentApi needs a fetch function');
+                    this.#baseUrl = baseUrl;
+                  }
+
+                  async search(query, { signal } = {}) {
+                    return (await this.#get(`/shipments?q=${encodeURIComponent(query)}`, signal)).results;
+                  }
+
+                  async get(id, { signal } = {}) {
+                    return this.#get(`/shipments/${encodeURIComponent(id)}`, signal);
+                  }
+
+                  async #get(path, signal) {
+                    const response = await fetch(this.#baseUrl + path, { signal });
+                    const body = await response.json();
+                    if (!response.ok) throw new ApiError(response.status, body.error);
+                    return body;
+                  }
+                }
+    challenge:
+      id: js-project-delivery-tracker-001
+      revision: 1
+      language: javascript
+      title: Inject the Fetch Function
+      instruction: >-
+        In `js/api-client.js`, complete `ShipmentApi`. Keep the injected
+        `fetch` and `baseUrl` in private fields, throw a `TypeError` naming
+        `fetch` when it is missing, pass each request's `signal` to fetch, and
+        throw an `ApiError` with the response status when the response is not
+        ok.
+      skills: [javascript.classes, javascript.dependency_injection, javascript.fetch_api, javascript.error_handling]
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: apiRequiresFetch
+          args: []
+          value: {name: TypeError, namesFetch: true}
+          label: A missing fetch function is rejected with a TypeError that names it
+        - type: functionReturns
+          name: apiContract
+          args: []
+          value:
+            calls:
+              - ['/api/shipments?q=ada%20lin', true]
+              - ['/api/shipments/DT-1001', true]
+              - ['/api/shipments/NOPE', false]
+            found: [DT-1003]
+            shipment: DT-1001
+            notFound: {name: ApiError, status: 404, isApiError: true, isError: true}
+            fieldsHidden: true
+          label: Requests use the injected fetch and signal, and errors become ApiError
+        - type: functionReturns
+          name: apiAgainstServer
+          args: []
+          value:
+            found: [DT-1001, DT-1003]
+            status: delivered
+            failure: [ApiError, 500]
+            aborted: AbortError
+          label: The client works against the simulated server, including an aborted request
+      hints:
+        - level: 1
+          message: >-
+            The class should not decide which fetch it uses. Store the function
+            the constructor receives and use it for every request. Then the
+            page can pass the real fetch and a test can pass a fake.
+        - level: 2
+          message: >-
+            Add `#fetch` and `#baseUrl` fields and assign them in the
+            constructor after the TypeError guard. A private `#get(path,
+            signal)` method can build the URL, call `this.#fetch(url, {
+            signal })`, read the JSON body and throw `new
+            ApiError(response.status, body.error)` when `response.ok` is false.
+        - level: 3
+          message: >-
+            `search` calls `#get` with `/shipments?q=` plus
+            `encodeURIComponent(query)` and returns `body.results`. `get` calls
+            `#get` with `/shipments/` plus the encoded id and returns the body.
+            Both pass on the `signal` from their options object.
+      reward: {xp: 40}
+      runtime: &domRuntime
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities: {network: false, storage: false, timers: true, dom: true}
+
+  - id: js-project-delivery-tracker-store
+    revision: 1
+    title: Keep State in a Store
+    summary: Build TrackerStore, which holds the search state and updates the results list.
+    focusPaths: [/js/store.js]
+    evaluate: /__checks__/app.js
+    requirements:
+      - In js/store.js, state is private and the state getter returns a frozen snapshot.
+      - subscribe(listener) returns an unsubscribe function. Each subscription is independent, and calling unsubscribe twice is safe.
+      - update(patch) notifies listeners only when a value changed, and only after the state has changed.
+      - A listener that unsubscribes while being notified does not make the loop skip another listener.
+    solutionNotes: >-
+      Only the store can change the search state, so every change goes through
+      update() and every listener receives the same frozen state. Each
+      subscription is stored as its own object, so subscribing the same
+      function twice creates two independent subscriptions. Looping over a copy
+      of the list means a listener that unsubscribes cannot make the loop skip
+      the next one. The results list in main.js only has to subscribe.
+    fixtures:
+      rejected:
+        - name: removes listeners from the array it is looping over
+          files:
+            - path: /js/store.js
+              content: |
+                export class TrackerStore {
+                  #state;
+                  #listeners = [];
+
+                  constructor(initialState) {
+                    this.#state = Object.freeze({ ...initialState });
+                  }
+
+                  get state() {
+                    return this.#state;
+                  }
+
+                  subscribe(listener) {
+                    const entry = { listener };
+                    this.#listeners.push(entry);
+                    return () => {
+                      const index = this.#listeners.indexOf(entry);
+                      if (index !== -1) this.#listeners.splice(index, 1);
+                    };
+                  }
+
+                  update(patch) {
+                    const changed = Object.keys(patch).some((key) => !Object.is(this.#state[key], patch[key]));
+                    if (!changed) return;
+                    this.#state = Object.freeze({ ...this.#state, ...patch });
+                    for (const { listener } of this.#listeners) listener(this.#state);
+                  }
+                }
+    challenge:
+      id: js-project-delivery-tracker-002
+      revision: 1
+      language: javascript
+      title: Keep State in a Store
+      instruction: >-
+        In `js/store.js`, complete `TrackerStore`. Keep the state private and
+        frozen, return an unsubscribe function from `subscribe`, notify only
+        when `update` changes a value, and notify over a copy of the listener
+        list.
+      skills: [javascript.classes, javascript.encapsulation, javascript.state_management]
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: storeNotifies
+          args: []
+          value:
+            trace: ['a:1', 'b:1', 'b:2']
+            state: {count: 2, label: b}
+            frozen: true
+            keys: []
+            json: '{}'
+          label: Subscribers are called only for real changes, and the state is private and frozen
+        - type: functionReturns
+          name: storeUnsubscribeDuringNotify
+          args: []
+          value:
+            trace: [first, second saw current state, second saw current state]
+            sameFunctionTwice: 1
+          label: Unsubscribing during notification skips no one, and subscriptions are independent
+        - type: functionReturns
+          name: storeDrivesResults
+          args: []
+          value: {shown: [DT-1001], empty: No shipments match.}
+          label: The results list renders from the store
+      hints:
+        - level: 1
+          message: >-
+            Only the store should be able to change the state, and listeners
+            should be called after the change has happened. Think about what
+            goes wrong when a listener removes itself from the list while you
+            are looping over that list.
+        - level: 2
+          message: >-
+            Keep `#state` frozen with `Object.freeze({ ...state })`. In
+            `subscribe`, push a new `{ listener }` object and return a function
+            that finds that exact object with `indexOf` and splices it out. In
+            `update`, compare each patched key with `Object.is` and return early
+            when nothing changed.
+        - level: 3
+          message: >-
+            Replace `#state` with a new frozen object that merges the old state
+            and the patch. Then loop over `[...this.#listeners]` and call each
+            `listener(this.#state)`. The getter returns `#state`.
+      reward: {xp: 40}
+      runtime: *domRuntime
+
+  - id: js-project-delivery-tracker-search
+    revision: 1
+    title: Cancel Stale Searches
+    summary: Build ShipmentSearch so each new search cancels the previous request.
+    focusPaths: [/js/search.js]
+    evaluate: /__checks__/app.js
+    requirements:
+      - In js/search.js, the constructor requires an api and a store.
+      - Each search(query) aborts the previous request and gives the new request its own AbortController.
+      - A stale result, one from an older search, is never applied, even when the api ignores the signal.
+      - AbortError is ignored. Any other failure sets the error state. A blank query clears the results without sending a request.
+      - dispose() aborts the request in progress and is safe to call twice.
+    solutionNotes: >-
+      The search keeps one request at a time in its #controller field.
+      Aborting the previous controller cancels a request nobody needs.
+      Comparing the controller after the await protects against an api that
+      ignores the signal. The search caused the AbortError itself, so it is not
+      shown as a failure; any other error is written to the store for the page
+      to show. A production search box would also debounce typing to send
+      fewer requests. It would still need cancellation, because debounced
+      requests can also finish out of order. The Autocomplete Search project
+      covers debouncing.
+    fixtures:
+      rejected:
+        - name: applies whichever response arrives last
+          files:
+            - path: /js/search.js
+              content: |
+                export class ShipmentSearch {
+                  #api;
+                  #store;
+
+                  constructor({ api, store } = {}) {
+                    if (!api) throw new TypeError('ShipmentSearch needs an api');
+                    if (!store) throw new TypeError('ShipmentSearch needs a store');
+                    this.#api = api;
+                    this.#store = store;
+                  }
+
+                  async search(query) {
+                    const text = String(query).trim();
+                    if (!text) {
+                      this.#store.update({ query: '', results: [], status: 'idle', error: '' });
+                      return;
+                    }
+                    this.#store.update({ query: text, status: 'loading', error: '' });
+                    try {
+                      const results = await this.#api.search(text);
+                      this.#store.update({ results, status: 'ready' });
+                    } catch (error) {
+                      if (error.name === 'AbortError') return;
+                      this.#store.update({ results: [], status: 'error', error: error.message });
+                    }
+                  }
+
+                  dispose() {}
+                }
+    challenge:
+      id: js-project-delivery-tracker-003
+      revision: 1
+      language: javascript
+      title: Cancel Stale Searches
+      instruction: >-
+        In `js/search.js`, complete `ShipmentSearch`. Each `search(query)`
+        aborts the previous request, passes a fresh signal to `api.search`,
+        applies only the newest result, ignores `AbortError` and writes other
+        failures to the store. `dispose()` aborts the request in progress.
+      skills: [javascript.classes, javascript.cancellation, javascript.async_await, javascript.error_handling]
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: searchLatestWins
+          args: []
+          value:
+            queries: [ad, ada]
+            olderAborted: true
+            newerAborted: false
+            statusWhileLoading: loading
+            results: [DT-1001, DT-1003]
+            status: ready
+          label: A newer search aborts the older one, and a late stale result is ignored
+        - type: functionReturns
+          name: searchErrorsAndEmpty
+          args: []
+          value:
+            missing: [TypeError, TypeError]
+            failed: [error, Search is temporarily unavailable]
+            afterAbort: [loading, '', adam]
+            requestsAfterEmpty: 3
+            empty: [idle, 0]
+          label: Real failures show an error, AbortError does not, and a blank query clears results
+        - type: functionReturns
+          name: searchDisposeAndUi
+          args: []
+          value:
+            disposed: {aborted: true, results: 0}
+            searching: Searching…
+            shown: [DT-1001]
+          label: dispose() cancels the search, and typing in the search box starts a search
+      hints:
+        - level: 1
+          message: >-
+            Responses can arrive in any order, and an api may ignore the
+            signal. The search has to cancel the request it no longer needs,
+            and it must also make sure an old result never replaces a newer
+            one.
+        - level: 2
+          message: >-
+            Keep a `#controller` field. At the start of `search`, call
+            `this.#controller?.abort()`, then store a new `AbortController` in a
+            local variable and in the field. After `await this.#api.search(text,
+            { signal: controller.signal })`, return early unless `controller ===
+            this.#controller`.
+        - level: 3
+          message: >-
+            In the `catch`, return when `error.name === 'AbortError'` or the
+            controller is no longer current. Otherwise update the store with
+            `status: 'error'` and the error message. A blank query aborts the
+            current request, sets the field to `null` and sets `status: 'idle'`
+            with no results. `dispose()` sets a disposed flag and aborts the
+            current controller.
+      reward: {xp: 50}
+      runtime: *domRuntime
+
+  - id: js-project-delivery-tracker-panel
+    revision: 1
+    title: Clean Up the Detail Panel
+    summary: Give ShipmentPanel a start and dispose lifecycle, and release everything when the app is disposed.
+    focusPaths: [/js/detail-panel.js, /js/main.js]
+    evaluate: /__checks__/app.js
+    requirements:
+      - In js/detail-panel.js, the constructor requires root, api, scheduler and shipmentId.
+      - start() moves the panel from idle to running. A second start() does nothing, and start() after dispose() throws.
+      - start() registers the button listeners with one signal that lasts as long as the panel, loads the shipment and schedules a refresh with scheduler.every(REFRESH_MS, ...).
+      - Each refresh aborts the previous one. dispose() aborts the panel's signal and the request, stops the refresh, hides the panel and is safe to call twice.
+      - In js/main.js, select() disposes the previous panel. The app's dispose() also unsubscribes the results list and disposes the search and the panel.
+    solutionNotes: >-
+      Every listener the panel registers uses the same signal, so dispose()
+      removes them all with one abort() call instead of keeping a list of
+      handlers. The scheduler returns a stop function. The panel keeps it next
+      to its request controller, so dispose() can stop the listeners, the
+      request and the refresh. Each shipment gets a new panel, so main.js only
+      has to dispose the old panel before creating the next one. A panel that
+      is never disposed keeps refreshing a shipment nobody is looking at.
+    fixtures:
+      rejected:
+        - name: dispose() leaves the refresh scheduled
+          files:
+            - path: /js/detail-panel.js
+              content: |
+                import { renderPanelMessage, renderShipment } from './view.js';
+
+                export const REFRESH_MS = 5000;
+
+                export class ShipmentPanel {
+                  #root;
+                  #api;
+                  #scheduler;
+                  #shipmentId;
+                  #onClose;
+                  #state = 'idle';
+                  #lifetime = new AbortController();
+                  #request = null;
+
+                  constructor(root, { api, scheduler, shipmentId, onClose = () => {} } = {}) {
+                    if (!root) throw new TypeError('ShipmentPanel needs a root element');
+                    if (!api) throw new TypeError('ShipmentPanel needs an api');
+                    if (!scheduler) throw new TypeError('ShipmentPanel needs a scheduler');
+                    if (!shipmentId) throw new TypeError('ShipmentPanel needs a shipmentId');
+                    this.#root = root;
+                    this.#api = api;
+                    this.#scheduler = scheduler;
+                    this.#shipmentId = shipmentId;
+                    this.#onClose = onClose;
+                  }
+
+                  get state() {
+                    return this.#state;
+                  }
+
+                  start() {
+                    if (this.#state === 'disposed') throw new Error('ShipmentPanel was disposed; create a new one');
+                    if (this.#state === 'running') return;
+                    this.#state = 'running';
+                    const { signal } = this.#lifetime;
+                    this.#root.querySelector('[data-action=refresh]').addEventListener('click', () => this.refresh(), { signal });
+                    this.#root.querySelector('[data-action=close]').addEventListener('click', () => this.#onClose(), { signal });
+                    this.#scheduler.every(REFRESH_MS, () => this.refresh());
+                    renderPanelMessage(this.#root, this.#shipmentId, 'Loading…');
+                    this.#root.hidden = false;
+                    this.refresh();
+                  }
+
+                  async refresh() {
+                    if (this.#state !== 'running') return;
+                    this.#request?.abort();
+                    const request = new AbortController();
+                    this.#request = request;
+                    try {
+                      const shipment = await this.#api.get(this.#shipmentId, { signal: request.signal });
+                      if (request !== this.#request) return;
+                      renderShipment(this.#root, shipment);
+                    } catch (error) {
+                      if (error.name === 'AbortError' || request !== this.#request) return;
+                      renderPanelMessage(this.#root, this.#shipmentId, error.message, true);
+                    }
+                  }
+
+                  dispose() {
+                    if (this.#state === 'disposed') return;
+                    this.#state = 'disposed';
+                    this.#lifetime.abort();
+                    this.#request?.abort();
+                    this.#request = null;
+                    this.#root.hidden = true;
+                  }
+                }
+    challenge:
+      id: js-project-delivery-tracker-004
+      revision: 1
+      language: javascript
+      title: Clean Up the Detail Panel
+      instruction: >-
+        In `js/detail-panel.js`, complete `ShipmentPanel` with guarded `start()`
+        and `dispose()`, one `AbortController` for its listeners, a
+        cancellable `refresh()` and a refresh scheduled through the injected
+        scheduler. Then fix `select()` and `dispose()` in `js/main.js` so the
+        previous panel and everything the app owns are released.
+      skills: [javascript.classes, javascript.resource_lifecycle, javascript.cancellation, javascript.dom_events, javascript.dependency_injection]
+      guidance: supported
+      checks:
+        - type: functionReturns
+          name: panelLifecycle
+          args: []
+          value:
+            missingApi: TypeError
+            before: idle
+            afterStart: {state: running, requests: 1, scheduled: 1, hidden: false}
+            title: DT-1001 for Ada Park
+            refreshes: 3
+            refreshAborted: true
+            afterDispose: {state: disposed, requests: 3, scheduled: 0, inFlightAborted: true, hidden: true}
+            restart: Error
+          label: The panel starts once, and dispose() releases its listeners, request and refresh
+        - type: functionReturns
+          name: appSwitchesPanels
+          args: []
+          value:
+            afterSwitch: {firstAborted: true, scheduled: 1, title: DT-1002 for Ben Ortiz, refreshedIds: [DT-1002]}
+            afterDispose: {requests: 0, scheduled: 0, refreshAborted: true, hidden: true}
+          label: Selecting another shipment disposes the old panel; app dispose() leaves nothing running
+      hints:
+        - level: 1
+          message: >-
+            The panel must be able to stop everything it starts: its button
+            listeners, the request in progress and the scheduled refresh. After
+            you pick another shipment, exactly one panel should be running.
+        - level: 2
+          message: >-
+            Create `#lifetime = new AbortController()` and pass `{ signal:
+            this.#lifetime.signal }` to both `addEventListener` calls in
+            `start()`. Store the function that `this.#scheduler.every(REFRESH_MS,
+            () => this.refresh())` returns. Give each refresh its own
+            controller, as the search does.
+        - level: 3
+          message: >-
+            `dispose()` returns if the panel is already disposed. Otherwise it
+            sets the state, calls `#lifetime.abort()`, aborts `#request`, calls
+            the stop function and hides the root. In `js/main.js`, call
+            `panel?.dispose()` before creating a new panel. Make the app's
+            `dispose()` also call `unsubscribe()`, `search.dispose()` and
+            `panel?.dispose()`.
+      reward: {xp: 60}
+      runtime: *domRuntime

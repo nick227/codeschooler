@@ -20,10 +20,11 @@ const PROJECTS = [
   'js-project-document-db',
   'js-project-safe-rendering',
   'js-project-chat-widget',
+  'js-project-delivery-tracker',
 ]
 
 describe('PROJECT_GUIDES', () => {
-  it('provides concise natural-prose guides for all eighteen projects', () => {
+  it('provides concise natural-prose guides for all nineteen projects', () => {
     for (const id of PROJECTS) {
       const guide = PROJECT_GUIDES[id]
       expect(guide).toBeDefined()

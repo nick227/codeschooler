@@ -70,7 +70,7 @@ js/api-client.js         class ShipmentApi
 js/store.js              class TrackerStore
 js/search.js             class ShipmentSearch
 js/detail-panel.js       class ShipmentPanel
-js/format.js             plain functions: formatStatus, formatEta, formatEvent, formatChecks
+js/format.js             plain functions: formatStatus, formatEta, formatEvent, formatCheckedAt
 js/view.js               plain rendering functions: renderResults, renderShipment
 ```
 

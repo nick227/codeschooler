@@ -9,15 +9,10 @@ describe('authoritative server-side evaluation for authored fixtures', () => {
   ]
 
   for (const ch of challenges) {
-    const sourceSample = String(ch.authoring.referenceSolution || '')
-    const usesTimers = /setTimeout\(|setInterval\(/.test(sourceSample)
     // DOM challenges run inside QuickJS with an in-isolate document prelude.
-    // Promise/async probes settle when the isolate drains pending jobs.
-    // Timer challenges still need a different server runtime.
-    const supportsServer =
-      (ch.runtime.environment === 'worker' || ch.runtime.environment === 'dom') &&
-      !ch.runtime.capabilities.timers &&
-      !usesTimers
+    // Promise/async probes settle when the isolate drains pending jobs, and
+    // timer challenges get the deterministic timers prelude, as in production.
+    const supportsServer = ch.runtime.environment === 'worker' || ch.runtime.environment === 'dom'
     const testFn = supportsServer ? it : it.skip
     testFn(`${ch.id} passes authoritative evaluation fixtures`, async () => {
       // supply lastSuccessfulRunSource when challenge requiresRun so server marks complete
