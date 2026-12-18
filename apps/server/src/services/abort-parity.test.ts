@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { getQuickJS } from 'quickjs-emscripten'
 import type { Challenge } from '@code-trainer/content-schema'
 import { evaluateChecks, probesForChecks, type CheckOutcome } from '@code-trainer/evaluators'
-import { ABORT_PARITY_CASES, abortParityChecks, abortParitySource, buildProgram, type ExecutionResult } from '@code-trainer/language-javascript'
+import { abortParityCases, abortParityChecks, abortParitySource, buildProgram, installMinimalDom, type ExecutionResult } from '@code-trainer/language-javascript'
+import { linkProjectModules, VirtualFileSystem } from '@code-trainer/project-runtime'
 import { AuthoritativeEvaluationService } from './AuthoritativeEvaluationService'
 
 /**
@@ -18,21 +19,25 @@ const source = abortParitySource()
 
 const corpusChallenge = (environment: 'worker' | 'dom') => ({
   id: `abort-parity-${environment}`, revision: 1, language: 'javascript', title: 'Abort parity', instruction: 'Parity corpus',
-  starterCode: source, skills: ['javascript.promises'], guidance: 'independent', hints: [], reward: { xp: 0 }, requiresRun: false,
+  starterCode: abortParitySource(environment), skills: ['javascript.promises'], guidance: 'independent', hints: [], reward: { xp: 0 }, requiresRun: false,
   runtime: {
     environment,
     timeoutMs: 2000,
     maxOutputBytes: 32768,
     capabilities: { network: false, storage: false, timers: false, dom: environment === 'dom' },
   },
-  checks: abortParityChecks(),
-  authoring: { referenceSolution: source, acceptedSolutions: [{ name: 'corpus', source }], rejectedSolutions: [{ name: 'empty', source: '' }] },
+  checks: abortParityChecks(environment),
+  authoring: { referenceSolution: abortParitySource(environment), acceptedSolutions: [{ name: 'corpus', source: abortParitySource(environment) }], rejectedSolutions: [{ name: 'empty', source: '' }] },
 }) as Challenge
 
-/** The browser Check path: the same program builder and Judgment, with platform APIs. */
+/**
+ * The browser Check path: the same program builder and Judgment, with platform
+ * APIs. DOM runs get the shared minimal document; real-DOM parity is in e2e.
+ */
 async function browserJudgment(program: string, challenge: Challenge): Promise<CheckOutcome[]> {
   const run = new Function(buildProgram(program, probesForChecks(challenge.checks))) as () => Promise<{ logs: string[]; probes: ExecutionResult['probes']; runtimeError?: string }>
-  const raw = await run()
+  const restore = challenge.runtime.environment === 'dom' ? installMinimalDom() : () => {}
+  const raw = await run().finally(restore)
   expect(raw.runtimeError).toBeUndefined()
   return evaluateChecks(challenge.checks, { success: true, logs: raw.logs, probes: raw.probes, durationMs: 0 })
 }
@@ -51,12 +56,13 @@ describe('AbortController browser/server parity', () => {
   for (const environment of ['worker', 'dom'] as const) {
     it(`${environment}: browser Judgment and the QuickJS authority pass every corpus case alike`, async () => {
       const challenge = corpusChallenge(environment)
-      const browser = await browserJudgment(source, challenge)
-      const server = await new AuthoritativeEvaluationService().check(source, challenge)
+      const program = abortParitySource(environment)
+      const browser = await browserJudgment(program, challenge)
+      const server = await new AuthoritativeEvaluationService().check(program, challenge)
 
       expect(server.execution.error).toBeUndefined()
       expect(summary(server.outcomes)).toEqual(summary(browser))
-      expect(server.outcomes).toHaveLength(ABORT_PARITY_CASES.length)
+      expect(server.outcomes).toHaveLength(abortParityCases(environment).length)
       expect(server.outcomes.filter((outcome) => !outcome.passed).map((outcome) => outcome.check.label)).toEqual([])
       expect(server.complete).toBe(true)
     })
@@ -71,5 +77,35 @@ describe('AbortController browser/server parity', () => {
     const failed = (outcomes: CheckOutcome[]) => outcomes.filter((outcome) => !outcome.passed).map((outcome) => outcome.check.label)
     expect(failed(browser)).toEqual(['a newer request aborts the one in flight'])
     expect(failed(server.outcomes)).toEqual(failed(browser))
+  })
+
+  it('virtual:server fetch honours an AbortSignal in the QuickJS authority as in the browser', async () => {
+    // docs/37 MR 4a: projects' simulated backend, linked and judged like a milestone.
+    const files = new VirtualFileSystem([
+      { path: '/server/app.js', content: `import { createServer } from 'virtual:server';
+export const calls = [];
+export const app = createServer();
+app.get('/api/ping', (req, res) => { calls.push(req.query.n); res.json({ n: req.query.n }); });` },
+      { path: '/__checks__/abort.js', content: `import { calls } from '../server/app.js';
+async function attempt(n, signal) {
+  try { return 'ok:' + (await (await fetch('/api/ping?n=' + n, { signal })).json()).n; }
+  catch (error) { return error.name; }
+}
+export async function scenario() {
+  const before = new AbortController();
+  before.abort();
+  const during = new AbortController();
+  const pending = attempt(2, during.signal);
+  during.abort();
+  return [await attempt(1, before.signal), await pending, await attempt(3, new AbortController().signal), calls.join(',')];
+}` },
+    ])
+    const program = linkProjectModules(files, '/__checks__/abort.js', { virtualApi: true, serverEntry: '/server/app.js', connectOptions: { log: false } }).source
+    const challenge = { ...corpusChallenge('dom'), checks: [{ type: 'functionReturns', label: 'aborted requests reject and never reach the server', name: 'scenario', args: [], value: ['AbortError', 'AbortError', 'ok:3', '3'] }] } as Challenge
+    const browser = await browserJudgment(program, challenge)
+    const server = await new AuthoritativeEvaluationService().check(program, challenge)
+    expect(server.execution.error).toBeUndefined()
+    expect(summary(browser)).toEqual([['aborted requests reject and never reach the server', true]])
+    expect(summary(server.outcomes)).toEqual(summary(browser))
   })
 })

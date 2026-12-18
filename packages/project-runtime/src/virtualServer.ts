@@ -232,13 +232,36 @@ export function virtualFetch(input, init) {
     log("Warning: request body was not a string — did you forget JSON.stringify()?");
     body = String(body);
   }
+  const signal = options.signal && typeof options.signal.addEventListener === "function" ? options.signal : null;
+  if (signal && signal.aborted) return Promise.reject(abortReason(signal));
   const app = connected;
-  const run = () => app.handle({ method: options.method || "GET", url: url, headers: options.headers, body: body }).then(toResponse);
+  const run = () => signal && signal.aborted
+    ? Promise.reject(abortReason(signal))
+    : app.handle({ method: options.method || "GET", url: url, headers: options.headers, body: body }).then(toResponse);
   const latency = Number(connectedOptions.latencyMs || 0);
-  if (latency > 0 && typeof setTimeout === "function") {
-    return new Promise((resolve) => setTimeout(resolve, latency)).then(run);
-  }
-  return Promise.resolve().then(run);
+  const response = latency > 0 && typeof setTimeout === "function"
+    ? new Promise((resolve) => setTimeout(resolve, latency)).then(run)
+    : Promise.resolve().then(run);
+  if (!signal) return response;
+  // Like fetch: aborting before the response settles rejects with the
+  // signal's reason. A request aborted before dispatch never reaches the
+  // server; one already dispatched may still have been handled.
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(abortReason(signal));
+    signal.addEventListener("abort", onAbort, { once: true });
+    response.then(
+      (value) => { signal.removeEventListener("abort", onAbort); resolve(value); },
+      (error) => { signal.removeEventListener("abort", onAbort); reject(error); },
+    );
+  });
+}
+
+function abortReason(signal) {
+  if (signal.reason !== undefined) return signal.reason;
+  if (typeof DOMException === "function") return new DOMException("This operation was aborted", "AbortError");
+  const error = new Error("This operation was aborted");
+  error.name = "AbortError";
+  return error;
 }
 
 export async function request(app, method, url, body, headers) {

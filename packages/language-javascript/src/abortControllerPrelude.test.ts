@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import vm from 'node:vm'
 import { abortControllerPrelude } from './abortControllerPrelude'
 import { ABORT_PARITY_CASES, abortParityFunctionName, abortParitySource } from './abortParityCorpus'
-import { minimalDomPrelude } from './minimalDom'
+import { installMinimalDom, minimalDomPrelude } from './minimalDom'
 
 const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor as new (body: string) => () => Promise<unknown>
 /** Normalizes values from another realm so toEqual compares plain data. */
@@ -20,15 +20,23 @@ describe('abort parity corpus', () => {
   for (const item of ABORT_PARITY_CASES) {
     const call = `${abortParityFunctionName(item)}()`
     it(`${item.name}: Node's native implementation matches the expected log`, async () => {
-      const run = new AsyncFunction(`${abortParitySource()}\nreturn await ${call};`)
-      expect(plain(await run())).toEqual(item.expected)
+      // DOM cases get the shared minimal document; the signal stays native.
+      const restore = item.dom ? installMinimalDom() : () => {}
+      try {
+        const run = new AsyncFunction(`${abortParitySource(item.dom ? 'dom' : 'worker')}\nreturn await ${call};`)
+        expect(plain(await run())).toEqual(item.expected)
+      } finally {
+        restore()
+      }
     })
-    it(`${item.name}: the prelude in a bare realm matches the expected log`, async () => {
-      const result = await (runInBareRealm(`${abortControllerPrelude()}${abortParitySource()}\n${call}`) as Promise<unknown>)
-      expect(plain(result)).toEqual(item.expected)
-    })
+    if (!item.dom) {
+      it(`${item.name}: the prelude in a bare realm matches the expected log`, async () => {
+        const result = await (runInBareRealm(`${abortControllerPrelude()}${abortParitySource()}\n${call}`) as Promise<unknown>)
+        expect(plain(result)).toEqual(item.expected)
+      })
+    }
     it(`${item.name}: the prelude after the minimal DOM matches the expected log`, async () => {
-      const result = await (runInBareRealm(`${minimalDomPrelude()}${abortControllerPrelude()}${abortParitySource()}\n${call}`) as Promise<unknown>)
+      const result = await (runInBareRealm(`${minimalDomPrelude()}${abortControllerPrelude()}${abortParitySource('dom')}\n${call}`) as Promise<unknown>)
       expect(plain(result)).toEqual(item.expected)
     })
   }

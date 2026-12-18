@@ -101,3 +101,64 @@ describe('virtual:server', () => {
     expect(result[3]).toMatch(/Network access is disabled/)
   })
 })
+
+describe('virtual:server fetch cancellation', () => {
+  const abortServer = `import { createServer } from 'virtual:server';
+export const calls = [];
+export const app = createServer();
+app.get('/api/ping', (req, res) => { calls.push(req.query.n); res.json({ n: req.query.n }); });
+`
+  const abortClient = `export async function attempt(n, signal) {
+  try {
+    const response = await fetch('/api/ping?n=' + n, { signal });
+    return 'ok:' + (await response.json()).n;
+  } catch (error) {
+    return error.name + ':' + (error instanceof Error);
+  }
+}
+`
+  const abortHarness = `import { calls } from '../server/app.js';
+import { attempt } from '../js/api.js';
+export async function scenario() {
+  const log = [];
+  const before = new AbortController();
+  before.abort();
+  log.push(await attempt(1, before.signal));
+
+  const during = new AbortController();
+  const pending = attempt(2, during.signal);
+  during.abort();
+  log.push(await pending);
+
+  const after = new AbortController();
+  log.push(await attempt(3, after.signal));
+  after.abort();
+
+  const custom = new AbortController();
+  const withReason = fetch('/api/ping?n=4', { signal: custom.signal }).catch((reason) => reason);
+  custom.abort('stale');
+  log.push(await withReason);
+
+  log.push(await attempt(5));
+  log.push(calls.join(','));
+  return log;
+}
+`
+  const linkWith = (latencyMs: number) => linkProjectModules(new VirtualFileSystem([
+    { path: '/server/app.js', content: abortServer },
+    { path: '/js/api.js', content: abortClient },
+    { path: '/__checks__/abort.js', content: abortHarness },
+  ]), '/__checks__/abort.js', { virtualApi: true, serverEntry: '/server/app.js', connectOptions: { log: false, latencyMs } })
+
+  // Aborting before dispatch never reaches the server, and a pending fetch
+  // rejects with the signal's reason, as the platform's fetch does.
+  it('rejects with AbortError when the signal aborts before dispatch (no latency)', async () => {
+    const result = await new Function(`${linkWith(0).source}; return scenario();`)()
+    expect(result).toEqual(['AbortError:true', 'AbortError:true', 'ok:3', 'stale', 'ok:5', '3,5'])
+  })
+
+  it('rejects during simulated latency without calling the server', async () => {
+    const result = await new Function(`${linkWith(20).source}; return scenario();`)()
+    expect(result).toEqual(['AbortError:true', 'AbortError:true', 'ok:3', 'stale', 'ok:5', '3,5'])
+  })
+})

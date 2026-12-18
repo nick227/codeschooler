@@ -6,8 +6,8 @@ export { MINIMAL_DOM_FACTORY, minimalDomPrelude, installMinimalDom } from './min
 export { DETERMINISTIC_TIMERS_FACTORY, deterministicTimersPrelude } from './deterministicTimers'
 export { structuredClonePrelude } from './structuredClonePrelude'
 export { abortControllerPrelude } from './abortControllerPrelude'
-export { ABORT_PARITY_CASES, abortParityChecks, abortParityFunctionName, abortParitySource } from './abortParityCorpus'
-export type { AbortParityCase } from './abortParityCorpus'
+export { ABORT_PARITY_CASES, abortParityCases, abortParityChecks, abortParityFunctionName, abortParitySource } from './abortParityCorpus'
+export type { AbortParityCase, AbortParityEnvironment } from './abortParityCorpus'
 export { snapshotValue, formatSnapshot, truncateErrorText, SNAPSHOT_LIMITS } from './snapshot'
 export type {
   Diagnostic,

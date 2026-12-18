@@ -90,7 +90,9 @@ authored fixture. Parity is claimed only for the subset below.
 - Selectors: tag, `#id`, `.class`, `[attr]`, `[attr=value]` (and `~= |= ^= $= *=`),
   `:checked`, `:disabled`, `:enabled`, `:first-child`, `:last-child`,
   descendant and child combinators, comma lists; `matches` and `closest`.
-- Events with bubbling, `preventDefault`, `stopPropagation`, `new Event(type)`.
+- Events with bubbling, `preventDefault`, `stopPropagation`, `new Event(type)`;
+  listener options `once` and `signal` (an aborted signal removes the listener,
+  on elements and `document`; docs/37 MR 4a).
 
 ### Simulated backend (`virtual:server`)
 
@@ -100,7 +102,9 @@ with `use` / `get` / `post` / `put` / `patch` / `delete`, path parameters,
 query strings, JSON bodies, middleware with `next()`, `req.get(header)`,
 `res.status / set / json / send / end / sendStatus`, standard status text, and
 404 / 500 handling. The client's `fetch` is routed to the connected app with
-simulated latency; `request(app, method, url, body, headers)` lets checks call
+simulated latency and honours `init.signal`: a request aborted before dispatch
+never reaches the app, and a pending one rejects with the signal's reason
+(`AbortError` by default); `request(app, method, url, body, headers)` lets checks call
 routes directly. Absolute URLs are rejected, server `console` output is
 prefixed `[server]`, and data lives in memory for the life of the preview.
 Client code cannot import `/server/**`; server code cannot import client code.

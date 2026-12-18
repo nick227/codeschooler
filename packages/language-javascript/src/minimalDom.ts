@@ -173,10 +173,13 @@ export const MINIMAL_DOM_FACTORY = String.raw`(() => {
     },
     addEventListener(type, handler, options) {
       if (typeof handler !== "function" && !(handler && typeof handler.handleEvent === "function")) return;
+      const signal = listenerSignal(options);
+      if (signal && signal.aborted) return;
       const key = String(type);
       if (!this.__listeners[key]) this.__listeners[key] = [];
       if (this.__listeners[key].some((entry) => entry.handler === handler)) return;
       this.__listeners[key].push({ handler: handler, once: Boolean(options && typeof options === "object" && options.once) });
+      if (signal) signal.addEventListener("abort", () => this.removeEventListener(key, handler), { once: true });
     },
     removeEventListener(type, handler) {
       const key = String(type);
@@ -360,6 +363,13 @@ export const MINIMAL_DOM_FACTORY = String.raw`(() => {
     element.onsubmit = null;
     element.onkeydown = null;
     return element;
+  };
+
+  // An AbortSignal passed as { signal } removes the listener when it aborts,
+  // as in browsers. Duck-typed: the AbortController prelude may load later.
+  const listenerSignal = (options) => {
+    const signal = options && typeof options === "object" ? options.signal : undefined;
+    return signal && typeof signal.addEventListener === "function" ? signal : undefined;
   };
 
   const callListeners = (node, event) => {
@@ -572,7 +582,13 @@ export const MINIMAL_DOM_FACTORY = String.raw`(() => {
     querySelectorAll(selector) { return queryAll(body, selector, false); },
     getElementsByTagName(tag) { return queryAll(body, String(tag), false); },
     getElementsByClassName(names) { return body.getElementsByClassName(names); },
-    addEventListener(type, handler) { const key = String(type); (documentListeners[key] = documentListeners[key] || []).push(handler); },
+    addEventListener(type, handler, options) {
+      const signal = listenerSignal(options);
+      if (signal && signal.aborted) return;
+      const key = String(type);
+      (documentListeners[key] = documentListeners[key] || []).push(handler);
+      if (signal) signal.addEventListener("abort", () => documentNode.removeEventListener(key, handler), { once: true });
+    },
     removeEventListener(type, handler) { const key = String(type); documentListeners[key] = (documentListeners[key] || []).filter((entry) => entry !== handler); },
     dispatchEvent(event) { for (const handler of (documentListeners[event.type] || []).slice()) handler(event); return !event.defaultPrevented; },
     __Event: MiniEvent,
