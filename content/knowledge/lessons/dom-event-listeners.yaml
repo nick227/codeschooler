@@ -1,8 +1,8 @@
 id: dom-event-listeners
-revision: 1
+revision: 2
 status: published
 title: "Responding to events"
-summary: "Registering a handler with addEventListener, and the parentheses that break it."
+summary: "Registering event callbacks, passing arguments and removing listeners."
 objectives:
   - "Register click handlers correctly, including handlers that need arguments."
 difficulty: beginner
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          `button.addEventListener("click", handleClick)` asks the browser to call `handleClick` every time the button is clicked. The browser passes an event object describing what happened, such as which element was clicked or which key was pressed. The event name has no `on` prefix: it is `"click"`, not `"onclick"`.
+          An event describes something that happened, such as a click or a key press. Use `button.addEventListener("click", handleClick)` to register a function that the browser calls when that event reaches the button. The browser passes the event object to the function. Use the event name click, not onclick.
 
-          The most common mistake is writing `handleClick()`. The parentheses call the function immediately, while the listener is being set up, and register its return value, usually `undefined`, so clicks then do nothing. Pass the function itself. When the handler needs an argument, wrap it: `() => removeItem(id)` creates a new function that calls `removeItem` later, on each click.
+          Passing handleClick registers the function itself. Writing handleClick() calls it immediately and passes its return value to addEventListener. Unless that return value is a suitable listener, it will not register the intended handler.
+
+          To supply your own arguments, register a wrapper such as `() => removeItem(id)`. The wrapper calls removeItem when the event occurs, rather than during setup.
+
+          A listener can outlive the view that registered it. Keep a reference to the registered function if you need to remove it using removeEventListener with the same event type and capture setting. Creating another arrow function with identical code does not give you the same function reference. An abort signal is another way to manage listener cleanup in supported browsers.
       - kind: example
         title: "Passing a handler that needs an argument"
         code:
@@ -29,10 +33,16 @@ sections:
             }
 
             const button = document.querySelector("#remove-42")
-            button.addEventListener("click", () => removeItem("item-42"))
+            const handleRemove = () => removeItem("item-42")
+            button?.addEventListener("click", handleRemove)
+
+            // Call during view cleanup if the button is still present.
+            function cleanup() {
+              button?.removeEventListener("click", handleRemove)
+            }
         walkthrough: >-
-          The arrow function is what gets registered. `removeItem` runs only when the button is
-          clicked, with the id it needs.
+          The wrapper is registered if the button exists. Clicking the button calls removeItem with the
+          required ID. The cleanup function can remove the listener because it uses the same wrapper.
 
 reinforcement:
   - dom-click-004

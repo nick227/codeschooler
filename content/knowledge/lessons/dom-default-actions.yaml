@@ -1,5 +1,5 @@
 id: dom-default-actions
-revision: 1
+revision: 2
 status: published
 title: "Default actions and preventDefault"
 summary: "Stopping the browser's built-in behaviour, and how that differs from stopping propagation."
@@ -16,9 +16,27 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Many events come with a built-in action: submitting a form reloads the page, clicking a link navigates, pressing Space scrolls. `event.preventDefault()` cancels that action so your code can handle it instead, such as submitting a form with `fetch` and showing the result without a reload. It does not stop the event bubbling; that is `stopPropagation`, a separate decision.
+          Some events have a browser-defined default action. Clicking a link may navigate to another page, for example. Calling `event.preventDefault()` requests cancellation of the default action. It works only if the event is cancelable and the listener is not passive.
 
-          Listen for the form's `submit` event rather than the button's `click`: `submit` also fires when the user presses Enter in a field, and the browser runs its built-in validation (`required`, `type="email"`) before it. Call `preventDefault()` at the top of the handler, before any `await`. The browser performs the default action as soon as the handler returns, and an async handler returns at its first `await`.
+          Cancelling the default action does not stop propagation. Calling stopPropagation affects which other nodes receive the event, but does not itself cancel the default action. Choose the method that matches what you want to change.
+
+          For custom form submission, listen for submit on the form rather than click on its submit button. The submit event covers keyboard submission as well as button activation, and normal interactive submission performs built-in validation first. Calling the form's submit() method directly bypasses that event and validation; requestSubmit() follows the normal submission process.
+
+          Call preventDefault synchronously in an async event handler, before the first await. Event dispatch does not wait for the promise returned by an async listener. Once dispatch finishes, the browser may perform the default action before the asynchronous continuation runs.
+      - kind: example
+        title: "Handle form submission without navigation"
+        code:
+          language: javascript
+          source: |-
+            const form = document.querySelector("#contact")
+            form?.addEventListener("submit", event => {
+              event.preventDefault()
+              console.log("Handle submission here")
+            })
+        walkthrough: >-
+          If the contact form exists, this registers a listener for its submit event.
+          The listener cancels the normal submission before handling it in JavaScript.
+          A real handler would also validate and send the data, then report the outcome.
 
 reinforcement:
   - dom-default-submit-004
