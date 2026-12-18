@@ -1,10 +1,10 @@
 id: algo-linked-list-techniques
-revision: 1
+revision: 2
 status: published
 title: "Linked list techniques"
-summary: "Dummy heads, reversing in place, and mapping originals to copies."
+summary: "Use dummy nodes, reverse links safely, and copy lists with random references."
 objectives:
-  - "Use dummy nodes, in-place reversal and node maps to solve list problems cleanly."
+  - "Explain when linked lists are useful and apply dummy nodes, in-place reversal and node maps."
 difficulty: advanced
 technologies: ["JavaScript", "Algorithms"]
 skills: [javascript.linked_lists, javascript.algorithms_two_pointers, javascript.maps]
@@ -16,9 +16,15 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A dummy node placed before the head removes the special case for the first node. When merging two sorted lists, append every node to `tail.next` and return `dummy.next`; the code never has to ask whether the result is still empty.
+          JavaScript arrays are usually the simplest choice for an ordered collection. A linked list is useful when you already have a reference to a node and need to insert or remove its successor without shifting other elements. Finding a node by position still takes O(n) time. Linked lists also appear inside structures such as caches that need to move entries between positions quickly.
 
-          Reversing pointers in place saves memory. To check a palindrome with O(1) extra space, find the middle with slow and fast pointers, reverse the second half, then walk both halves together. Copying into an array, or recursing to the end, would use O(n). Copying a list whose nodes also have random pointers needs a `Map` from each original node to its copy, so each copy's random pointer can be wired to the right copy rather than back into the original list.
+          A dummy node is a temporary node placed before the first result node. Keep a tail reference to the last node you have appended. The dummy lets you use the same append operation whether the result is empty or already contains nodes. Return `dummy.next`, not the dummy itself.
+
+          To reverse a singly linked list in place, save the current node's next reference before changing it. Redirect the current node to the previous node, then advance both references. Saving the next node prevents you from losing the rest of the list.
+
+          For a palindrome check, use slow and fast pointers to find the midpoint, reverse the second half, and compare values from the two halves. Skip the middle node in an odd-length list. Reverse the second half again and reconnect it if the original list must remain unchanged. This takes O(n) time and O(1) extra space. An array of values is often simpler, but uses O(n) extra space.
+
+          When copying nodes with both next and random references, create one new node per original and store the pairs in a Map. In a second pass, set every copy's next and random references by looking up their originals in the Map (or use null for a missing reference). This handles random links that point forward, backward or to the same node, without any copy pointing back into the original list. It uses O(n) time and O(n) extra space under the usual constant-time Map assumption.
       - kind: example
         title: "Merge two sorted lists with a dummy head"
         code:
@@ -27,21 +33,64 @@ sections:
             function merge(a, b) {
               const dummy = { next: null }
               let tail = dummy
+
               while (a && b) {
-                if (a.val <= b.val) { tail.next = a; a = a.next }
-                else { tail.next = b; b = b.next }
+                if (a.val <= b.val) {
+                  tail.next = a
+                  a = a.next
+                } else {
+                  tail.next = b
+                  b = b.next
+                }
                 tail = tail.next
               }
+
               tail.next = a ?? b
               return dummy.next
             }
-            const list = (...vals) => vals.reduceRight((next, val) => ({ val, next }), null)
-            let node = merge(list(1, 4), list(2, 3, 5)), out = []
-            while (node) { out.push(node.val); node = node.next }
-            console.log(out.join(" "))
+
+            const list = (...values) =>
+              values.reduceRight((next, val) => ({ val, next }), null)
+
+            let node = merge(list(1, 4), list(2, 3, 5))
+            const values = []
+            while (node) {
+              values.push(node.val)
+              node = node.next
+            }
+            console.log(values.join(" "))
         output: "1 2 3 4 5"
         walkthrough: >-
-          The dummy node lets the first comparison append to `tail.next` like every other step. The leftover 5 is attached in one assignment.
+          Compare the first remaining nodes of two sorted, disjoint lists. Append the smaller node and advance only its list. When either list runs out, attach the remaining sorted nodes. The function reuses and reconnects the input nodes, so it changes the original lists. For lengths m and n it takes O(m + n) time in the worst case and O(1) extra space.
+      - kind: example
+        title: "Reverse a list without losing the remaining nodes"
+        code:
+          language: javascript
+          source: |-
+            function reverse(head) {
+              let previous = null
+              let current = head
+
+              while (current) {
+                const next = current.next
+                current.next = previous
+                previous = current
+                current = next
+              }
+              return previous
+            }
+
+            const head = { val: 1, next: { val: 2, next: { val: 3, next: null } } }
+            let node = reverse(head)
+            const values = []
+            while (node) {
+              values.push(node.val)
+              node = node.next
+            }
+            console.log(values.join(" "))
+        output: "3 2 1"
+        walkthrough: >-
+          Save the link to node 2 before making node 1 point to null. Repeat with nodes 2 and 3. At the end, previous refers to the new head. An empty list returns null and a one-node list returns that node. Each node is visited once, so the time is O(n) and extra space is O(1).
 
 reinforcement:
   - lc-merge-003
