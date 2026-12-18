@@ -1,5 +1,5 @@
 id: arch-monolith-and-microservices
-revision: 1
+revision: 2
 status: published
 title: "Monoliths and microservices"
 summary: "One deployable application versus many small services, and when splitting pays off."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A monolith is one application deployed as a unit; microservices split the system into independently deployed services, each owning its data, such as catalog, orders and payments. Microservices let large organisations deploy and scale parts independently, with teams owning their own services. They also turn function calls into network calls that can fail, require each service to have its own database and monitoring, and make a change spanning several services a coordinated release.
+          A monolith is an application deployed as one unit. A modular monolith divides that application into clear internal features such as booking, billing and notifications. It can still run multiple instances, use workers and scale horizontally. The deployment boundary is separate from the quality of the code's internal structure.
 
-          For most products and teams, a modular monolith is the better start: one deployment, but internally divided into modules with clear boundaries and no reaching into each other's tables. If a module later needs to scale or deploy independently, its boundary is already drawn and it can be extracted. Splitting a system before you understand its boundaries tends to produce a distributed monolith: all the costs of services, none of the independence.
+          Microservices are independently deployable services with explicitly owned responsibilities and data. A billing service may have a different release schedule or scaling needs from a catalog service. Services communicate over network contracts instead of direct function calls. That introduces timeouts, partial failures, monitoring requirements and cross-service consistency problems. Each service should own its data access and schema changes; this does not necessarily require a separate physical database server for every service.
+
+          For a small team building a booking product, one deployment with clear modules usually reduces operational effort. A separate image-processing worker may be justified early if its resource needs differ. Extract other modules when measurements or team ownership demonstrate a concrete need for independent deployment, fault isolation or scaling.
+
+          If a pricing change requires deploying three services in a coordinated order every time, the system has lost much of the intended independence. This is often called a distributed monolith. Design contracts for compatible changes and define data ownership before splitting. A network boundary is not a solution to unclear internal responsibilities; it makes those dependencies more expensive to operate.
 
 reinforcement:
   - arch-ms-start-001

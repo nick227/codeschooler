@@ -1,5 +1,5 @@
 id: arch-events-and-state
-revision: 1
+revision: 2
 status: published
 title: "Events and shared state"
 summary: "Decoupling with an event bus, and a store that tells subscribers when state changes."
@@ -16,11 +16,15 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          With an event bus, code announces what happened, `bus.emit("order:placed", order)`, and other code subscribes to the events it cares about. The order code no longer calls the email, analytics and inventory modules directly, so you can add a new reaction without touching it. The price is visibility: nothing at the emitting line tells a reader what will happen next.
+          Events report that something happened. An event bus allows code to emit a named event and other code to subscribe to it. For example, after a new order has been committed, an application can notify optional analytics or UI listeners without calling those modules directly. This separates the publisher from the listener implementations, but both still depend on the event name and data contract.
 
-          A state store is a close relative. It holds shared state, and components subscribe to hear about changes. Listeners run after `set` changes the state, often only when the value actually changed, never on `get`, which would trigger work on every read. `subscribe` usually returns an `unsubscribe` function, so a component that goes away stops listening.
+          Do not use an in-process event bus as a substitute for a required business operation or a durable queue. A listener may throw, callback ordering varies by implementation, and an in-memory event disappears if the process stops. If stock reservation is required before checkout succeeds, coordinate that operation explicitly. For reliable background work, use durable messages and handle duplicate delivery.
+
+          A state store keeps a current value and allows subscribers to respond to updates. A cart count can update both a navigation badge and checkout summary. Notify subscribers after setting the state so any reads observe the current value. Reads should not trigger change notifications. The subscribe method should return an unsubscribe function so a component can remove its registration when it is no longer active.
+
+          The sample uses a small synchronous store. A production store may also suppress equivalent updates, isolate listener failures, and iterate over a snapshot if subscribers change the collection during notification.
       - kind: example
-        title: "A store in a dozen lines"
+        title: "Subscribe to cart changes"
         code:
           language: javascript
           source: |-
@@ -28,7 +32,10 @@ sections:
               const listeners = new Set()
               return {
                 get: () => state,
-                set(next) { state = next; listeners.forEach((listener) => listener(state)) },
+                set(next) {
+                  state = next
+                  for (const listener of [...listeners]) listener(state)
+                },
                 subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener) },
               }
             }
@@ -39,8 +46,7 @@ sections:
             cart.set({ items: 2 })
         output: "items: 1"
         walkthrough: >-
-          The listener hears the first change. After `stop()` it is removed, so the second change
-          passes silently.
+          The first update stores the new cart value and the listener prints its item count. The stop function removes the listener, so the second update changes the store without printing a notification.
 
 reinforcement:
   - comp-events-003

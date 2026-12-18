@@ -1,8 +1,8 @@
 id: arch-state-machines
-revision: 1
+revision: 2
 status: published
 title: "State machines"
-summary: "Modelling processes with explicit states and allowed transitions instead of a pile of flags."
+summary: "Represent process stages explicitly and validate which transitions are allowed."
 objectives:
   - "Model multi-step processes as state machines with explicit allowed transitions."
 difficulty: intermediate
@@ -16,9 +16,39 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Many features are processes: an order goes from pending to paid to shipped to delivered, and can be cancelled only before shipping. Modelling that with flags (`isPaid`, `isShipped`, `isCancelled`) allows nonsense combinations such as shipped and cancelled. A state machine lists the states and the transitions allowed from each: `{ pending: ["paid", "cancelled"], paid: ["shipped", "refunded"], shipped: ["delivered"] }`. Any other move is rejected.
+          A state machine represents a process using a set of states and rules for moving between them. It is useful when valid actions depend on what has already happened. A booking can move from pending to confirmed to completed. It can be cancelled before completion, according to the application's cancellation policy.
 
-          The machine makes rules explicit and testable in one place, and every attempted transition can be validated and logged. It works the same way on the server (an order or booking workflow) and in the interface (a checkout form moving through editing, submitting, success and error). Store the current state as one field, and derive the available actions from it: a Cancel button appears only when `cancelled` is a valid next state.
+          Independent boolean flags can express contradictory combinations if they represent mutually exclusive stages. A single status field represents one stage, and a transition table defines which destinations are allowed. Not all attributes belong in that status: payment and fulfillment may be independent processes and deserve separate state when they can progress independently.
+
+          For a booking, a transition from confirmed to completed is valid. A transition from completed to cancelled is not. The server should enforce those rules when changing persisted data, even if the interface hides an invalid button. Concurrent requests also need an atomic update or a version check so that two requests cannot both act on an outdated state.
+
+          The same idea helps an interface represent editing, submitting, succeeded and failed. The interface can prevent a second submit while submitting, and display the appropriate feedback. The server still needs its own safeguards against duplicate submissions. A state machine makes behavior explicit; it does not by itself enforce those safeguards.
+      - kind: example
+        title: "Validate a booking transition"
+        code:
+          language: javascript
+          source: |-
+            const allowed = {
+              pending: ["confirmed", "cancelled"],
+              confirmed: ["completed", "cancelled"],
+              completed: [],
+              cancelled: []
+            }
+            function transition(status, next) {
+              if (!Object.hasOwn(allowed, status) || !allowed[status].includes(next)) {
+                throw new Error(`cannot go from ${status} to ${next}`)
+              }
+              return next
+            }
+            console.log(transition("confirmed", "completed"))
+            try {
+              transition("completed", "cancelled")
+            } catch (error) {
+              console.log(error.message)
+            }
+        output: "completed\ncannot go from completed to cancelled"
+        walkthrough: |-
+          The first transition completes a confirmed booking. The second throws an error because cancellation is not allowed. A production API should translate this rejection into its documented error response and enforce valid changes atomically.
 
 reinforcement:
   - arch-sm-flags-007

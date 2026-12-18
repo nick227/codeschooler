@@ -9,7 +9,7 @@ questions:
   - id: arch-cc-change-001
     revision: 1
     type: multiple-choice
-    prompt: "Adding a new shipping option requires edits in eight files across `controllers/`, `models/`, `utils/` and `views/`. What does that suggest?"
+    prompt: "Adding a shipping option requires repeating the same pricing rule in eight files across `controllers/`, `models/`, `utils/` and `views/`. What does the repeated rule suggest?"
     skills: [javascript.separation_of_concerns, javascript.modules_boundaries]
     options:
       - {id: "cohesion", label: "Low cohesion: related logic is spread across the codebase"}
@@ -19,9 +19,9 @@ questions:
       correctOptionIds: ["cohesion"]
       explanation: "When one conceptual change touches many unrelated places, the code for that concept is scattered. High cohesion keeps it together."
       feedback:
-        "cohesion": "Right. Grouping shipping code by feature would keep the change in one place."
+        "cohesion": "A shared shipping rule would let its behavior change in one place."
         "coupling": "More files would not help if related code stays scattered."
-        "normal": "Changes that ripple across many places are a sign of weak structure."
+        "normal": "Repeating the same rule increases the chance of inconsistent changes."
   - id: arch-cc-db-002
     revision: 1
     type: multiple-choice
@@ -29,15 +29,15 @@ questions:
     skills: [javascript.modules_boundaries, javascript.dependency_direction]
     options:
       - {id: "speed", label: "Queries become slower"}
-      - {id: "coupled", label: "Neither can change the table without breaking the other"}
+      - {id: "coupled", label: "Schema or meaning changes require coordination between both services"}
       - {id: "none", label: "None; sharing data avoids duplication"}
     answer:
       correctOptionIds: ["coupled"]
       explanation: "A shared table couples services through its schema: renaming a column or changing its meaning requires coordinating both. An API between them keeps the contract explicit."
       feedback:
         "speed": "Speed is not the main concern."
-        "coupled": "Right. A shared table is a hidden contract between them."
-        "none": "Sharing storage couples the services as tightly as sharing code."
+        "coupled": "Both services depend on the table schema and data rules."
+        "none": "Both services must agree on changes to the shared data contract."
   - id: arch-cc-utils-003
     revision: 1
     type: true-false
@@ -47,8 +47,8 @@ questions:
       value: false
       explanation: "A module of unrelated helpers has low cohesion, and because everything imports it, any change risks breaking many features. Keep helpers with the feature that uses them until real reuse appears."
       feedback:
-        "true": "This one is false. It usually means low cohesion and wide coupling."
-        "false": "Right. A grab-bag module couples everything to it."
+        "true": "It usually means low cohesion and wide coupling."
+        "false": "Unrelated helpers collected in one module make many features depend on it."
   - id: arch-pat-adapter-004
     revision: 1
     type: multiple-choice
@@ -60,10 +60,10 @@ questions:
       - {id: "singleton", label: "Singleton"}
     answer:
       correctOptionIds: ["adapter"]
-      explanation: "An adapter puts the vendor's API behind your own interface. When the vendor changes, you rewrite the adapter, not every caller."
+      explanation: "An adapter puts the vendor's API behind your own interface. When the vendor changes, update the adapter as long as the application's own contract can remain the same."
       feedback:
         "observer": "Observer notifies subscribers of events; it does not isolate a vendor API."
-        "adapter": "Right. One module translating between your interface and the vendor's would be the only place to change."
+        "adapter": "One module translating between your interface and the vendor's can isolate compatible vendor changes from the callers."
         "singleton": "One shared instance would still expose the vendor's API everywhere."
   - id: arch-pat-strategy-005
     revision: 1
@@ -78,7 +78,7 @@ questions:
       correctOptionIds: ["strategy"]
       explanation: "Interchangeable algorithms behind one signature, such as (order) => price, are the strategy pattern; in JavaScript a lookup of functions is enough."
       feedback:
-        "strategy": "Right. Adding a carrier means adding one function, not editing the chain."
+        "strategy": "Adding a carrier means adding one function, not editing the chain."
         "observer": "Only one carrier's price is needed; broadcasting adds confusion."
         "inherit": "Inheritance adds rigidity for what is simply one interchangeable function."
   - id: arch-pat-speculative-006
@@ -90,12 +90,12 @@ questions:
       value: false
       explanation: "Speculative abstraction adds indirection now for a change that may never come, and when change does come it is often different from what was anticipated. Add the pattern when the need appears."
       feedback:
-        "true": "This one is false. Abstract when the need is real."
-        "false": "Right. Unneeded abstraction makes code harder to change, not easier."
+        "true": "Introduce an interface when it addresses an identifiable requirement."
+        "false": "Unneeded abstraction makes code harder to change, not easier."
   - id: arch-sm-flags-007
     revision: 1
     type: multiple-choice
-    prompt: "An order record has `isPaid`, `isShipped` and `isCancelled` booleans. Support finds orders that are both shipped and cancelled. What design prevents this?"
+    prompt: "An order record has `isPaid`, `isShipped` and `isCancelled` booleans. Support finds orders that are both shipped and cancelled. What design represents mutually exclusive fulfillment stages more clearly?"
     skills: [javascript.state_management]
     options:
       - {id: "validate", label: "Add more validation checks around the flags"}
@@ -103,10 +103,10 @@ questions:
       - {id: "db", label: "Move the flags into a separate table"}
     answer:
       correctOptionIds: ["machine"]
-      explanation: "A single status plus allowed transitions makes contradictory combinations impossible to store and puts the business rules in one testable table."
+      explanation: "A single status represents one fulfillment stage; enforcing allowed transitions at writes prevents invalid changes. Independent payment state may still need its own field."
       feedback:
         "validate": "Each new check is another place to forget; the model still allows the bad combination."
-        "machine": "Right. Shipped-and-cancelled is no longer representable."
+        "machine": "The single field represents one fulfillment stage, and checked transitions prevent invalid moves."
         "db": "Where the flags live does not stop contradictory combinations."
   - id: arch-sm-transition-008
     revision: 1
@@ -137,7 +137,7 @@ questions:
       explanation: "The table defines every legal move. Anything not listed, such as cancelling a completed booking, is rejected in one place instead of by scattered checks."
       feedback:
         "moved": "completed allows no further transitions."
-        "reject": "Right. The transition table has no exit from completed."
+        "reject": "The transition table has no exit from completed."
         "error": "allowed.completed is an empty array, so includes works and returns false."
   - id: arch-sm-ui-009
     revision: 1
@@ -146,10 +146,10 @@ questions:
     skills: [javascript.state_management]
     answer:
       value: true
-      explanation: "The same idea prevents UI bugs such as submitting twice or showing a spinner and an error together: each state defines what is shown and which events are accepted."
+      explanation: "Each state defines what is displayed and which events are accepted, helping prevent conflicting UI behavior. The server must still handle duplicate requests."
       feedback:
-        "true": "Right. UI flows are processes too."
-        "false": "This one is true. Interfaces benefit from explicit states as much as servers."
+        "true": "UI flows are processes too."
+        "false": "Interfaces benefit from explicit states as much as servers."
   - id: arch-state-kind-010
     revision: 1
     type: multiple-choice
@@ -164,7 +164,7 @@ questions:
       explanation: "Server state is a cached copy of data owned elsewhere and can become stale. Client state, such as an open tab, exists only in the interface."
       feedback:
         "cart": "Orders are owned by the server; the page shows a copy."
-        "tab": "Right. Only the interface knows or cares which tab is open."
+        "tab": "Only the interface knows or cares which tab is open."
         "price": "Prices come from the server and can change there."
   - id: arch-state-stale-011
     revision: 1
@@ -177,10 +177,10 @@ questions:
       - {id: "reload", label: "Reload the whole page after every edit"}
     answer:
       correctOptionIds: ["cache"]
-      explanation: "Server data copied into client state becomes a second source of truth. Caching it with invalidation after mutations keeps every view consistent with the server."
+      explanation: "Server data copied into client state becomes a second source of truth. Using a shared cache and invalidating it after updates gives views a common way to refresh confirmed data. Handle failed refreshes explicitly."
       feedback:
-        "update": "That is the step that keeps being forgotten."
-        "cache": "Right. The server stays the single source of truth."
+        "update": "Manually coordinating independent copies increases the risk that a view remains stale."
+        "cache": "The server remains authoritative and views use a shared refresh mechanism."
         "reload": "It works but throws away all client state and is slow."
   - id: arch-state-local-012
     revision: 1
@@ -191,8 +191,8 @@ questions:
       value: true
       explanation: "Local state is easier to follow and cannot be changed by unrelated code. Lift state up only when several parts of the interface need it."
       feedback:
-        "true": "Right. Keep state as close as possible to where it is used."
-        "false": "This one is true. Global stores are for genuinely shared state."
+        "true": "Keep state as close as possible to where it is used."
+        "false": "Global stores are for genuinely shared state."
   - id: arch-rest-paginate-013
     revision: 1
     type: multiple-choice
@@ -207,12 +207,12 @@ questions:
       explanation: "Unbounded lists grow with the data until they time out. Pagination, ideally cursor-based for changing data, keeps every response bounded."
       feedback:
         "cache": "Caching a 4-million-row response still makes it huge to send and render."
-        "paginate": "Right. Clients fetch what they need, in bounded pieces."
+        "paginate": "Clients fetch what they need, in bounded pieces."
         "compress": "Compression helps, but the list keeps growing without limit."
   - id: arch-rest-breaking-014
     revision: 1
     type: multiple-choice
-    prompt: "Which change to a public API response is backwards compatible?"
+    prompt: "Which change is generally backward compatible for clients that ignore unknown response fields?"
     skills: [javascript.api_design, javascript.interfaces_contracts]
     options:
       - {id: "rename", label: "Renaming `total` to `amount`"}
@@ -220,22 +220,22 @@ questions:
       - {id: "type", label: "Changing `total` from a number to a string"}
     answer:
       correctOptionIds: ["add"]
-      explanation: "Clients rely on the fields and types they already read. Adding fields keeps them working; renames and type changes require a new version or a transition period."
+      explanation: "Clients rely on the fields and types they already read. Adding an optional field is compatible with clients that tolerate unknown fields; renames and type changes require a transition or version."
       feedback:
         "rename": "Clients reading total would get undefined."
-        "add": "Right. Existing clients ignore fields they do not use."
+        "add": "Clients that tolerate unknown fields keep reading their existing fields."
         "type": "Clients doing arithmetic on total would break."
   - id: arch-rest-consistent-015
     revision: 1
     type: true-false
-    prompt: "Using the same error format and date format across every endpoint matters more than which particular REST conventions you choose."
+    prompt: "When several endpoints expose the same kind of error or timestamp, a consistent documented representation makes them easier for clients to handle."
     skills: [javascript.api_design]
     answer:
       value: true
       explanation: "Consistency lets clients write one error handler and one date parser. Inconsistent endpoints force special cases into every client."
       feedback:
-        "true": "Right. Consistency is what makes an API predictable."
-        "false": "This one is true. Predictability beats any single convention."
+        "true": "Consistency is what makes an API predictable."
+        "false": "A common format lets clients reuse parsing and error handling."
   - id: arch-gql-fit-016
     revision: 1
     type: multiple-choice
@@ -250,7 +250,7 @@ questions:
       explanation: "GraphQL is most useful when many clients need different shapes of related data. With one client, its flexibility adds machinery without much benefit."
       feedback:
         "simple": "A simple REST API is usually less work here."
-        "many": "Right. Each client asks for exactly what its screens need."
+        "many": "Each client asks for exactly what its screens need."
         "files": "File transfer is a poor fit for GraphQL's JSON queries."
   - id: arch-gql-n1-017
     revision: 1
@@ -263,9 +263,9 @@ questions:
       - {id: "cache", label: "Cache the whole query result for an hour"}
     answer:
       correctOptionIds: ["loader"]
-      explanation: "Field resolvers run per item, so related lookups multiply. A batching loader groups them into one query per request."
+      explanation: "Field resolvers run per item, so related lookups multiply. A batching loader groups compatible lookups into one or a few queries and can cache results within the request."
       feedback:
-        "loader": "Right. It collects the IDs requested in one tick and loads them in one query."
+        "loader": "It batches compatible IDs instead of querying for each order."
         "rest": "REST endpoints can have the same N+1 problem."
         "cache": "Caching hides the cost only until the data or query changes."
   - id: arch-gql-caching-018
@@ -275,10 +275,10 @@ questions:
     skills: [javascript.api_design, javascript.http_caching]
     answer:
       value: false
-      explanation: "REST GET requests have distinct URLs that browsers, CDNs and proxies cache naturally. GraphQL queries usually share one POST endpoint, so caching needs extra tooling."
+      explanation: "REST GET requests have distinct URLs that browsers, CDNs and proxies cache naturally. Many GraphQL clients use POST, so ordinary URL-based HTTP caching needs additional design. GraphQL queries can also use GET."
       feedback:
-        "true": "This one is false. One endpoint makes HTTP caching harder."
-        "false": "Right. Distinct GET URLs are what HTTP caches rely on."
+        "true": "A shared POST endpoint does not automatically distinguish query results for HTTP caching."
+        "false": "Distinct cacheable GET URLs are straightforward to cache; GraphQL often needs additional design."
   - id: arch-rt-choose-019
     revision: 1
     type: multiple-choice
@@ -294,7 +294,7 @@ questions:
       feedback:
         "poll": "A 30-second delay is far too slow for chat."
         "sse": "SSE only streams from server to client; sending still needs separate requests."
-        "ws": "Right. Both sides can send messages at any moment over one connection."
+        "ws": "Both sides can send messages at any moment over one connection."
   - id: arch-rt-scale-020
     revision: 1
     type: multiple-choice
@@ -306,10 +306,10 @@ questions:
       - {id: "db", label: "Their browsers reload the page"}
     answer:
       correctOptionIds: ["pubsub"]
-      explanation: "Each WebSocket lives on one server. A shared pub/sub layer broadcasts messages to every server, which then delivers them to its connected clients."
+      explanation: "Each WebSocket lives on one server. A shared messaging layer distributes room events to the relevant servers, which deliver them to authorized connected clients."
       feedback:
         "direct": "Server A holds no connection to those users."
-        "pubsub": "Right. Every server receives the message and forwards it to its own connections."
+        "pubsub": "Interested servers receive the event and forward it to authorized room members."
         "db": "Reloading would defeat the purpose of real-time delivery."
   - id: arch-rt-missed-021
     revision: 1
@@ -318,7 +318,7 @@ questions:
     skills: [javascript.event_driven, javascript.failure_design]
     answer:
       value: true
-      explanation: "Push is best-effort: nothing reaches a closed connection. After reconnecting, the client asks for everything since the last message it saw."
+      explanation: "A closed connection cannot receive live messages. If the system stores message history, a reconnecting client can request messages after its last known position."
       feedback:
-        "true": "Right. Reconnect, then catch up."
-        "false": "This one is true. Messages sent during the gap are lost unless fetched."
+        "true": "Recover missed data using message IDs or a fresh snapshot."
+        "false": "A live connection alone cannot guarantee delivery while the client is disconnected."

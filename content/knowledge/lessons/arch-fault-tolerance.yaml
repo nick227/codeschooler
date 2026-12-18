@@ -1,5 +1,5 @@
 id: arch-fault-tolerance
-revision: 1
+revision: 2
 status: published
 title: "Fault tolerance"
 summary: "Timeouts, circuit breakers and graceful degradation: keeping one failure from spreading."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          In a system with many dependencies, some part will fail regularly. The goal is to stop one failure spreading to the rest. Give every outgoing call a timeout, so a hung recommendation service cannot tie up all your request handlers. Retries help with brief glitches (see Retry strategies in Async), but against a service that is down they only add load. A circuit breaker counts recent failures and, past a threshold, fails calls immediately for a while before trying again, giving the dependency room to recover.
+          Fault tolerance is the ability to continue providing intended behavior when a dependency fails. Decide which operations a request requires and what it can omit. A product page may show product information without optional recommendations. A checkout cannot report payment success if payment status is unknown.
 
-          Decide in advance what the product does when a part is missing. If recommendations are down, show the product page without them; if the loyalty service is down, let checkout continue and award points later from a queue. Graceful degradation keeps the core journey working. Isolate resources too: a separate connection pool for a slow dependency stops it exhausting the pool your checkout needs.
+          A timeout bounds how long a caller waits for an operation. Set it within the request's overall time budget and cancel underlying work when supported. Otherwise a timed-out operation can continue consuming resources. Use limited retries with backoff for transient failures, and retry operations with side effects only when they are safe to repeat or have idempotency protection.
+
+          A circuit breaker tracks failures from a dependency. When its failure threshold is exceeded, it opens and rejects new calls quickly for a recovery period. It then permits limited trial requests; success can close the circuit, while continued failure opens it again. This protects callers and the dependency from continued pressure. A breaker needs thresholds and monitoring suited to actual traffic.
+
+          Graceful degradation means providing a reduced but correct experience, such as hiding unavailable reviews. Separate resource limits for optional dependencies can prevent them from consuming connections needed for critical work. Monitor degraded requests as failures of the optional feature, even if the overall page returns successfully.
 
 reinforcement:
   - arch-ft-timeout-016

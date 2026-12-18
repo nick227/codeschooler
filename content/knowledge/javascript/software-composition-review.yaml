@@ -9,7 +9,7 @@ questions:
   - id: comp-boundary-001
     revision: 1
     type: multiple-choice
-    prompt: "A counter module keeps its count private and exposes only `get()` and `inc()`. What does that small public API buy you?"
+    prompt: "A counter module keeps its count private and exposes only `get()` and `inc()`. What design principle does that demonstrate?"
     skills: [javascript.modules_boundaries]
     options:
       - {id: sorting, label: "Inheritance from a shared base Counter class"}
@@ -39,12 +39,12 @@ questions:
         reports, each with its own formatting.
       feedback:
         "true": "The calculation can be tested without any UI and reused for emails or reports, each formatting the number its own way."
-        "false": "This one is true. Keeping the number separate from its display format lets each part change and be tested on its own."
+        "false": "Keeping the number separate from its display format lets each part change and be tested on its own."
 
   - id: comp-events-003
     revision: 1
     type: multiple-choice
-    prompt: "What does `bus.emit(\"order:placed\", order)` gain over calling the email, analytics and inventory code directly?"
+    prompt: "What is the design benefit of emitting an order event for independent reactions rather than directly calling each listener?"
     skills: [javascript.event_driven]
     options:
       - {id: merged, label: "Guaranteed to run in the order they were written"}
@@ -54,12 +54,12 @@ questions:
       correctOptionIds: [decoupled]
       explanation: >-
         bus.emit("order:placed", order) lets you add email, analytics or inventory listeners without
-        changing the code that places orders. The trade-off is that the flow is harder to follow,
+        changing the code that places orders. The listeners must still agree with the event contract. The flow can be harder to follow,
         because nothing at the emitting line shows what will react.
       feedback:
         decoupled: "The code placing orders does not know who listens, so new reactions can be added without touching it."
-        merged: "An event bus does not guarantee a meaningful order between listeners, and the order should not matter."
-        sync-only: "Listeners do not return values to the publisher. That one-way flow is what keeps the two sides separate."
+        merged: "Ordering depends on the event bus implementation. Independent reactions should not rely on undocumented ordering."
+        sync-only: "An event bus typically reports an event rather than collecting synchronous results for the publisher."
 
   - id: comp-adapter-004
     revision: 1

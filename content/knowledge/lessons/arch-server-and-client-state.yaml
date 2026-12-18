@@ -1,5 +1,5 @@
 id: arch-server-and-client-state
-revision: 1
+revision: 2
 status: published
 title: "Server state and client state"
 summary: "Data owned by the server versus state owned by the interface, and keeping a single source of truth."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Front-end state comes in two kinds. Server state, such as products, orders and the signed-in user, is owned by the server: the browser holds a cached copy that can go stale. Client state, such as which tab is open, a draft in a form or whether a menu is expanded, exists only in the interface. Mixing them, for example copying API results into a global store and editing them there, creates two sources of truth that drift apart.
+          Server state is information whose authoritative version lives outside the interface, such as a user's order history or a product's current price. Client state describes interaction inside the interface, such as an open settings tab, the selected row or unsaved input. These responsibilities can coexist in the same view.
 
-          Treat server state as a cache: fetch it, show it, refetch or invalidate it after a change, and let a data-fetching library (TanStack Query, SWR, or a framework loader) handle caching, deduplication and refreshing. Keep client state as local as possible, inside the component that uses it, and lift it to shared state only when several distant parts of the page need it. A global store for everything is a common source of accidental complexity.
+          Suppose a project is renamed from "Demo" to "Release". The project detail and sidebar both display the name from the server. If the sidebar copied the original list into a separate store, it may continue displaying "Demo" after the save succeeds. Use a shared cache for the server data, and update it from the confirmed response or invalidate it so that the next read fetches current data. Invalidation marks data as stale; it does not guarantee that a network request succeeds or that every view is already refreshed.
+
+          A data-fetching library can manage request deduplication, cache keys, freshness and loading states. It is not necessary to introduce one for every small feature. A local form draft is a legitimate separate copy when the user is editing without saving. Keep the draft separate from confirmed server data, then reconcile it after success or display an error on failure.
+
+          Keep local interaction state where it is used. Share it when several components must coordinate. Use an application-wide store for state with actual application-wide ownership, not simply because many types of data exist.
 
 reinforcement:
   - arch-state-kind-010

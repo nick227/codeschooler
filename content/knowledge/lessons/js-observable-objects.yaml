@@ -1,5 +1,5 @@
 id: js-observable-objects
-revision: 1
+revision: 2
 status: published
 title: "Observable objects"
 summary: "Notify subscribers after state changes and provide a way to unsubscribe."
@@ -15,11 +15,15 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          An observable object stores state and lets other code subscribe to changes. A subscribe method registers a callback and returns a function that removes that registration. Update the state before notifying listeners so subscribers receive the current value.
-          
-          Iterate over a snapshot of the listener collection when callbacks can unsubscribe during notification. This avoids skipping unrelated callbacks. Return copies of mutable state when subscribers should not modify internal values. A shallow frozen copy does not protect nested objects.
+          An observable object holds state and notifies subscribers after a change. A delivery tracker can notify its list and details panel when the selected shipment changes. The object that owns the selection does not need to know which parts of the interface display it.
+
+          A subscribe method registers a callback and returns a function that removes that registration. Components should remove their subscriptions when they stop using the object. Update the stored state before notifying listeners so they can read the current value.
+
+          Callbacks may also unsubscribe during notification. If a method loops over a mutable listener array and removes the current listener, the remaining entries shift and the next callback may be skipped. Iterating over a snapshot avoids this problem; define whether a callback removed during delivery should still receive that particular notification.
+
+          Do not expose mutable internal state when callers should not be able to change it. A shallow frozen copy protects only its own properties, not nested objects. Choose a state representation and update contract appropriate for the application. The following example isolates subscription and notification behavior; it is not a full store.
       - kind: example
-        title: "Observable objects example"
+        title: "Register and remove a listener"
         code:
           language: javascript
           source: |-
