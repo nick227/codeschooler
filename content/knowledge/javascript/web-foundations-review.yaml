@@ -21,7 +21,7 @@ questions:
         no-cache allows storing but requires revalidation before every reuse, usually with an ETag.
         no-store is the directive that forbids storing at all.
       feedback:
-        revalidate: "Right. The copy is kept, and each reuse first asks the server whether it is still current."
+        revalidate: "The copy is kept, and each reuse first asks the server whether it is still current."
         never: "That is `no-store`. Despite its name, `no-cache` does allow storing."
         short: "Lifetimes are set with `max-age`. `no-cache` means revalidate before every use."
   - id: web-cache-hashed-002
@@ -36,16 +36,15 @@ questions:
     answer:
       correctOptionIds: [forever]
       explanation: >-
-        A changed file gets a new name, so a given name always means the same bytes and can be cached
-        for a year. The HTML that references it is revalidated, so new deploys still reach users.
+        If deployment preserves content-addressed assets, a given name identifies the same bytes and can be cached for a long time. HTML needs an appropriate update policy.
       feedback:
-        forever: "Right. New code ships under a new file name, so this one can never go stale."
-        nostore: "That re-downloads identical bytes on every visit. The hash in the name already guarantees freshness."
+        forever: "A different content hash produces a different URL; retain old assets while clients may reference them."
+        nostore: "That re-downloads identical bytes on every visit. The asset must remain immutable at that URL for the policy to work."
         html: "The HTML needs revalidation because its name never changes. A hashed file does not."
   - id: web-cache-etag-003
     revision: 1
     type: multiple-choice
-    prompt: "The browser sends `If-None-Match: \"v7\"` and the resource still has ETag `\"v7\"`. What does the server reply?"
+    prompt: "For a conditional GET, the browser sends `If-None-Match: \"v7\"` and the resource still has ETag `\"v7\"`. What does the server reply?"
     skills: [javascript.http_caching, javascript.http_status]
     options:
       - {id: ok, label: "200 OK with the full body again"}
@@ -58,7 +57,7 @@ questions:
         browser reuses what it has. Only the headers cross the network.
       feedback:
         notmod: "Right. 304 says \"use your copy\", saving the whole download."
-        ok: "That works, but it wastes the download. Matching ETags mean the copy is still good."
+        ok: "A matching conditional GET normally requires 304 rather than a full response. Matching ETags mean the copy is still good."
         conflict: "409 is for edits that clash with the current state. This is a read with nothing to send."
   - id: web-cache-private-004
     revision: 1
@@ -71,7 +70,7 @@ questions:
         public lets shared caches such as CDNs store the response and hand it to anyone who asks for
         the same URL. Per-user data should be private, or no-store if it is sensitive.
       feedback:
-        "false": "Right. A shared cache could serve one user's details to another. Use `private` or `no-store`."
+        "false": "A shared cache could serve one user's details to another. Use `private` or `no-store`."
         "true": "A CDN keyed by URL would hand this user's details to the next person who requests it. Use `private`."
   - id: web-cookie-httponly-005
     revision: 1
@@ -85,11 +84,9 @@ questions:
     answer:
       correctOptionIds: [read]
       explanation: >-
-        HttpOnly hides the cookie from JavaScript, so an XSS payload cannot steal it. The browser still
-        sends it with requests, so it does nothing against CSRF; SameSite does that. Secure keeps it
-        off plain HTTP.
+        HttpOnly prevents access through document.cookie. The browser can still send the cookie with requests, including requests from injected code. SameSite reduces cross-site attachment but is not a complete CSRF defense.
       feedback:
-        read: "Right. Scripts cannot read it, so a successful XSS attack cannot copy the session ID."
+        read: "Scripts cannot directly read an HttpOnly cookie through document.cookie."
         csrf: "HttpOnly cookies are still attached to requests. `SameSite` limits cross-site sending."
         http: "That is the `Secure` attribute."
   - id: web-cookie-samesite-006
@@ -108,8 +105,8 @@ questions:
         signed in, but withholds it from cross-site POSTs, fetches and embedded requests. Strict withholds
         it from every cross-site request, including links.
       feedback:
-        nav: "Right. Links still work, while forged cross-site POSTs arrive without the session."
-        always: "That is `SameSite=None`, which also requires `Secure`."
+        nav: "Eligible top-level safe navigations retain the cookie; explicit Lax normally excludes cross-site POSTs."
+        always: "SameSite=None permits cross-site cookie delivery subject to Secure and other browser cookie rules."
         never: "That is closer to `Strict`, which drops it even on incoming links."
   - id: web-session-logout-007
     revision: 1
@@ -122,20 +119,20 @@ questions:
         The cookie only holds an ID that points at session data on the server. If the server keeps the
         session, anyone who copied that ID can keep using it after the user logs out.
       feedback:
-        "true": "Right. Deleting the server record makes every copy of the ID worthless."
+        "true": "Deleting the server record makes every copy of the ID worthless."
         "false": "Clearing the cookie only affects this browser. A copied session ID would still work until the server forgets it."
   - id: web-cookie-secure-008
     revision: 1
     type: true-false
-    prompt: "A cookie marked `Secure` is only sent over HTTPS connections."
+    prompt: "For a normal production web origin, a cookie marked `Secure` is only sent over secure connections such as HTTPS."
     skills: [javascript.http_caching]
     answer:
       value: true
       explanation: >-
         Secure keeps the cookie off unencrypted connections, where anyone on the network could read it.
       feedback:
-        "true": "Right. Over plain HTTP the cookie could be read by anyone on the network."
-        "false": "This one is true. That is exactly what `Secure` means."
+        "true": "Over plain HTTP the cookie could be read by anyone on the network."
+        "false": "Secure restricts transmission to secure connections; browsers can make localhost exceptions."
   - id: web-cors-origin-009
     revision: 1
     type: multiple-choice
@@ -151,13 +148,13 @@ questions:
         An origin is the scheme, host and port together. Changing any one of them, here the port, makes
         a different origin, so reading the response needs the API's permission.
       feedback:
-        port: "Right. Scheme, host and port must all match, and 5173 is not 3001."
+        port: "Scheme, host and port must all match, and 5173 is not 3001."
         host: "localhost is not special. A page and API on the same port would need no CORS."
         same: "The host matches, but the port is part of the origin too."
   - id: web-cors-enforce-010
     revision: 1
     type: multiple-choice
-    prompt: "Your API has no CORS headers. What happens when a script on another site calls it from a user's browser?"
+    prompt: "Your API has no CORS headers. What happens when another origin makes a simple cross-origin fetch to it?"
     skills: [javascript.web_security]
     options:
       - {id: blocked, label: "The server rejects the request before running it"}
@@ -170,13 +167,13 @@ questions:
         the calling script just cannot read the result. Tools such as curl ignore CORS completely, so it
         is no substitute for authentication.
       feedback:
-        read: "Right. CORS controls who may read responses in a browser. It does not protect the server."
-        blocked: "Servers do not enforce CORS. Simple requests arrive and run; only the response is withheld."
+        read: "CORS controls who may read responses in a browser. It is not an authentication or authorization mechanism."
+        blocked: "The browser can send a simple request and then withhold access to its response. The server still applies its own authorization checks."
         curl: "curl does not implement CORS at all. Only browsers enforce it."
   - id: web-cors-preflight-011
     revision: 1
     type: multiple-choice
-    prompt: "Before sending `PUT /profile` with a JSON body to another origin, the browser first sends what?"
+    prompt: "Without a cached preflight permission, what does the browser send before a cross-origin PUT with JSON?"
     skills: [javascript.web_security, javascript.http_methods]
     options:
       - {id: get, label: "A GET to the same URL, to check that it exists"}
@@ -186,25 +183,24 @@ questions:
       correctOptionIds: [options]
       explanation: >-
         Methods other than GET, HEAD and POST, and JSON content types, are not "simple", so the browser
-        asks permission first with OPTIONS. Only if the response allows them does the real request go out.
+        asks permission first with OPTIONS. The actual request is sent only if the preflight permits it.
       feedback:
-        options: "Right. The server must answer the OPTIONS request with matching Access-Control-Allow headers."
+        options: "The server must answer the OPTIONS request with matching Access-Control-Allow headers."
         get: "The browser never sends an extra GET. The permission check uses OPTIONS."
         none: "Only simple requests skip the preflight. PUT and a JSON body both trigger one."
   - id: web-cors-credentials-012
     revision: 1
     type: true-false
-    prompt: "An API can answer `Access-Control-Allow-Origin: *` and still let browsers send cookies with cross-origin requests."
+    prompt: "An API can use `Access-Control-Allow-Origin: *` to let a cross-origin script read a response to a credentialed fetch."
     skills: [javascript.web_security]
     answer:
       value: false
       explanation: >-
         For credentialed requests the browser requires the exact origin in Access-Control-Allow-Origin
-        and Access-Control-Allow-Credentials: true. A wildcard would let every site act with the user's
-        cookies, so browsers refuse it.
+        and Access-Control-Allow-Credentials: true. Browsers refuse to expose credentialed responses when the allowed origin is a wildcard. Cookie attachment itself is governed separately.
       feedback:
-        "false": "Right. With credentials, the server must name the allowed origin explicitly."
-        "true": "Browsers reject `*` for credentialed requests. Echo a specific allowed origin instead."
+        "false": "With credentials, the server must name the allowed origin explicitly."
+        "true": "Browsers reject `*` for credentialed requests. Return an origin from an explicit trusted allowlist."
   - id: web-csrf-attack-013
     revision: 1
     type: multiple-choice
@@ -217,24 +213,22 @@ questions:
     answer:
       correctOptionIds: [forge]
       explanation: >-
-        The attacker never sees the cookie. A hidden form on their page posts to your site, the browser
-        attaches the user's cookies, and your server sees a normal signed-in request.
+        The attacker does not need to read the cookie. If the browser attaches eligible credentials and the server has no CSRF protection, the request can be treated as authenticated.
       feedback:
-        forge: "Right. The attack borrows the user's cookies without ever reading them."
+        forge: "The attack relies on credentials that the browser attaches automatically."
         xss: "That is cross-site scripting. CSRF runs no code on your site."
-        steal: "That is sniffing, prevented by HTTPS and `Secure`. CSRF never sees the cookie."
+        steal: "That is sniffing, prevented by HTTPS and `Secure`. CSRF does not require reading a cookie."
   - id: web-csrf-post-014
     revision: 1
     type: true-false
-    prompt: "Requiring POST instead of GET for a money transfer is enough to stop CSRF."
+    prompt: "Requiring POST rather than GET for a cookie-authenticated account update is enough to prevent CSRF."
     skills: [javascript.web_security, javascript.http_methods]
     answer:
       value: false
       explanation: >-
-        Any site can build a form that submits a POST to your URL. Use SameSite cookies, a CSRF token the
-        attacker cannot know, or a check of the Origin header.
+        A cross-site form can submit POST. Use appropriate validated CSRF tokens or origin checks and SameSite as defense in depth.
       feedback:
-        "false": "Right. A hidden form on another site can POST just as easily. Add SameSite cookies or a CSRF token."
+        "false": "A hidden form on another site can POST just as easily. Use appropriate CSRF protection and SameSite as defense in depth."
         "true": "Forms on any site can POST to your URL. POST helps only because GET must stay safe, not as a defence."
   - id: web-xss-impact-015
     revision: 1
@@ -248,11 +242,11 @@ questions:
     answer:
       correctOptionIds: [act]
       explanation: >-
-        Injected script runs with your page's full privileges. The browser attaches the cookie to its
+        Injected script runs in the application's origin, subject to browser and application restrictions. The browser attaches the cookie to its
         same-origin requests, so it can read data and perform actions as the user without ever seeing the
         cookie. HttpOnly limits the damage; preventing XSS is what matters.
       feedback:
-        act: "Right. Inside your origin, the script can do anything the user can."
+        act: "The script can make authenticated requests and read data available to scripts in that origin."
         nothing: "It never needs the cookie. Its requests carry the session automatically."
         only-ui: "It can call `fetch` like any of your own code, with the user's session attached."
   - id: web-csp-016
@@ -267,9 +261,8 @@ questions:
     answer:
       correctOptionIds: [self]
       explanation: >-
-        CSP tells the browser which sources may supply scripts. With script-src 'self', an injected
-        `<script>` tag or `onerror` handler is refused, so many XSS bugs become harmless.
+        CSP tells the browser which sources may supply scripts. With script-src 'self', inline scripts are normally blocked while scripts from permitted same-origin sources can run. CSP reduces risk but does not remove untrusted markup or prevent every XSS flaw.
       feedback:
-        self: "Right. It is a second line of defence: even injected markup cannot run script."
+        self: "It is a defense in depth measure that restricts script execution."
         https: "That is closer to `upgrade-insecure-requests`. `'self'` is about where scripts come from."
         sanitize: "CSP does not change your data. It limits what the browser will execute."

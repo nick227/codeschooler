@@ -1,5 +1,5 @@
 id: cookies-and-sessions
-revision: 1
+revision: 2
 status: published
 title: "Cookies and sessions"
 summary: "How a server remembers who you are, and the attributes that keep that cookie safe."
@@ -16,17 +16,21 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          HTTP itself forgets you between requests. A cookie fixes that: the server sends `Set-Cookie`, and the browser attaches the cookie to every later request to that site. With server-side sessions the cookie holds only a long random ID, and the session data lives on the server. Logging out must delete that server record; clearing the cookie alone leaves any copied ID still valid.
+          HTTP requests are independent. Applications that maintain a login session often issue a cookie containing a random, unpredictable session identifier. The server associates that identifier with session data such as the signed-in user and expiration time. A browser sends eligible cookies with later requests according to cookie scope, security attributes and its cookie policies.
 
-          A session cookie is effectively a password, so its attributes matter. `HttpOnly` hides it from JavaScript, so an injected script cannot read it. `Secure` sends it only over HTTPS. `SameSite=Lax`, the default in modern browsers, still sends it when someone follows a link to your site but withholds it from cross-site form posts and fetches, which blocks most request forgery.
+          Treat a session identifier as a credential. Create it using a cryptographically secure random generator, set an appropriate expiry, rotate it when authentication state changes and invalidate the server-side session when logging out. Clearing the cookie in one browser alone does not invalidate a copied identifier. The annotated header below shows the attributes using a shortened illustrative placeholder, not a production session ID.
+
+          HttpOnly prevents ordinary JavaScript access through document.cookie; it does not stop injected scripts from issuing authenticated requests. Secure restricts sending to secure connections in normal production use, with browser exceptions for localhost. SameSite controls when cookies accompany cross-site requests. Explicit SameSite=Lax permits cookies on cross-site top-level navigations using safe methods, while generally withholding them from cross-site subresource requests and form POSTs.
+
+          SameSite reduces CSRF risk but is not the only defense. For cookie-authenticated state-changing requests, use a suitable CSRF defense, such as framework protection with validated tokens or origin checks. Keep cookie scope as narrow as feasible and enforce permissions on the server.
       - kind: annotated-code
         language: http
         lines:
-          - {text: "Set-Cookie: sid=9f2c7a41e8;", note: "A long random ID. The session data stays on the server.", tone: concept}
+          - {text: "Set-Cookie: sid=9f2c7a41e8;", note: "Shortened illustrative ID; use a cryptographically random session identifier.", tone: concept}
           - {text: "  Path=/; Max-Age=86400;", note: "Sent for the whole site, for one day.", tone: neutral}
           - {text: "  HttpOnly;", note: "Scripts cannot read it through document.cookie.", tone: success}
-          - {text: "  Secure;", note: "Never sent over plain HTTP.", tone: success}
-          - {text: "  SameSite=Lax", note: "Sent when following links from other sites, not with their posts or fetches.", tone: info}
+          - {text: "  Secure;", note: "Restricted to secure connections in normal production use.", tone: success}
+          - {text: "  SameSite=Lax", note: "Permits eligible top-level safe navigations; restricts other cross-site requests.", tone: info}
 
 reinforcement:
   - web-cookie-httponly-005

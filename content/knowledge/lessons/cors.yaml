@@ -1,5 +1,5 @@
 id: cors
-revision: 1
+revision: 2
 status: published
 title: "Origins and CORS"
 summary: "Why the browser blocks some cross-origin calls, and how an API grants access."
@@ -16,9 +16,15 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          An origin is a scheme, host and port together, so `http://localhost:5173` and `http://localhost:3001` are different origins. By default a script may send requests to another origin but may not read the responses. That same-origin policy stops any website you visit from reading your email or bank pages through your signed-in browser. Cross-Origin Resource Sharing (CORS) lets an API relax it: `Access-Control-Allow-Origin: https://app.example.com` tells the browser that page may read the response.
+          An origin consists of a scheme, host and port. A development frontend at http://localhost:5173 and an API at http://localhost:3001 are different origins even though their host matches.
 
-          CORS is enforced by the browser, not the server. Requests still arrive, and curl ignores CORS entirely, so it never replaces authentication. Requests that are not "simple", such as PUT or a JSON body, are preceded by an `OPTIONS` preflight asking permission. And when cookies are involved, the server must name the exact origin and send `Access-Control-Allow-Credentials: true`; a `*` wildcard is refused.
+          The browser's same-origin policy restricts scripts from reading resources from another origin. Cross-Origin Resource Sharing (CORS) lets a server declare which origins may access responses. If the API sends Access-Control-Allow-Origin with an approved frontend origin, the browser can expose the response to that frontend subject to the other CORS rules.
+
+          Some cross-origin requests can be sent directly, and the browser then checks the response headers before exposing the result. Others, such as PUT with a JSON body, require a preflight OPTIONS request. If a required preflight is not allowed, the browser does not send the actual request. A preflight result may be cached for later requests.
+
+          For a credentialed cross-origin fetch, the client requests credentials explicitly, and the server must allow the specific approved origin and credentials. A wildcard origin is not accepted for exposing a credentialed response. Browser cookie rules still determine whether cookies are sent. If the allowed origin is selected dynamically from a trusted allowlist, account for Origin in shared cache variation.
+
+          CORS is a browser access policy, not authentication or authorization. Non-browser clients are not restricted by browser CORS rules, and directly sent requests can reach the server even when their responses cannot be read. Validate each request and protect state-changing routes independently.
       - kind: sequence
         caption: "A preflighted request from the app to an API on another origin."
         participants:
@@ -28,7 +34,7 @@ sections:
           - {from: browser, to: api, label: "OPTIONS /profile  Access-Control-Request-Method: PUT", tone: concept, note: "The browser asks first, because PUT is not a simple request."}
           - {from: api, to: browser, label: "204  Access-Control-Allow-Origin: https://app.example.com", tone: success, note: "Allow-Methods lists PUT and Allow-Headers lists Content-Type."}
           - {from: browser, to: api, label: "PUT /profile  Content-Type: application/json", tone: concept}
-          - {from: api, to: browser, label: "200 OK", tone: success, note: "The page can read the response."}
+          - {from: api, to: browser, label: "200 OK", tone: success, note: "The response also includes the matching allow-origin header."}
 
 reinforcement:
   - web-cors-origin-009

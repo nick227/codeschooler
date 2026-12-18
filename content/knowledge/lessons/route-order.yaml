@@ -1,10 +1,10 @@
 id: route-order
-revision: 1
+revision: 2
 status: published
 title: "Path parameters and route order"
-summary: "Why a parameter route can swallow a fixed path, and how to order routes."
+summary: "How overlapping path patterns match in an order-based router."
 objectives:
-  - "Order routes so a parameter does not swallow a fixed path."
+  - "Order routes in a first-match router so fixed paths are reached."
 difficulty: beginner
 technologies: ["REST"]
 skills: [javascript.rest_routing]
@@ -15,9 +15,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A pattern like `/users/:id` contains a parameter: the `:id` segment matches any single value and passes it to the handler as a string, so one route serves every user. That flexibility has a cost: `:id` also matches words meant for other routes, such as `new` or `me`.
+          A parameterized route such as /users/:id can match different single path segments and make the matched value available to a handler. For example, /users/42 provides the ID "42". The exact syntax and matching rules depend on the router.
 
-          Many small routers, including the one you build in Learn, check routes in the order they were added and stop at the first match. In that kind of router, register fixed paths like `/users/new` before any parameter route that could swallow them.
+          Consider an application with a page at /users/new for creating a user. If a router checks /users/:id first and stops at its first match, it may treat "new" as an ID and call the user-detail handler. For that style of router, register fixed paths before overlapping parameter routes, or restrict the parameter to valid ID formats.
+
+          Not every router uses registration order. Some rank literal path segments above parameters automatically. Check the behavior of the router you use and add tests covering reserved paths, valid IDs and unknown IDs. Regardless of the matching method, validate the parameter in the handler.
+
+          The diagram illustrates a router that selects the first matching route.
       - kind: image
         asset: router-dispatch
 

@@ -1,6 +1,6 @@
 id: urls-queries-and-routing
 # Revision 2: the long "URLs, query strings and routing" lesson was split into focused modules.
-revision: 2
+revision: 3
 status: published
 title: "Parts of a URL"
 summary: "Which part of a URL names the resource, which shapes the response, and which never leaves the browser."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A URL packs several decisions into one line, and each part is read by a different program. The scheme and host tell the browser which server to connect to. The path names the resource: `/products/42` is one product. The query string after `?` adjusts how that resource is returned, such as sorted or filtered. The fragment after `#` points at a place inside the page.
+          A URL identifies a resource and provides information about how to access it. In a web URL, the scheme indicates the protocol, the host identifies the destination, and an optional port identifies the service endpoint. HTTPS uses an encrypted connection.
 
-          Only the path and query travel inside the HTTP request. The fragment never leaves the browser, which scrolls to the matching element itself, so anything the server needs must go in the path, the query or the request body.
+          The path identifies a resource or route. A query string starts with ? and supplies additional information to the application, such as a filter, search term or page number. The server defines its meaning; it can affect which resource or representation is selected.
+
+          A fragment starts with #. It is interpreted on the client side, often to navigate to an element on a page or select a route in a single-page application. The browser does not send the fragment as part of the HTTP request. For a direct HTTP request, the path and query identify the target, and the host is conveyed separately. Headers and a request body can carry additional data.
+
+          For example, the product review URL below identifies product 42 and a sorting option. The fragment selects the reviews area in the browser. Avoid putting sensitive information such as credentials in a URL; URLs may be logged or stored in browser history.
       - kind: anatomy
         segments:
           - {text: "https://", label: "scheme", note: "How to connect", tone: neutral}
@@ -44,7 +48,7 @@ sections:
           #reviews
         walkthrough: >-
           `new URL` parses the address once and names each part, in the browser and in Node alike.
-          Splitting on `?` by hand breaks on the first URL with a fragment or no query.
+          The parsed properties keep the path, query and fragment separate.
 
 reinforcement:
   - http-url-parts-008

@@ -1,5 +1,5 @@
 id: http-retries
-revision: 1
+revision: 2
 status: published
 title: "Retrying requests safely"
 summary: "Which requests can be sent twice, idempotency keys, and waiting between attempts."
@@ -15,11 +15,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Networks fail awkwardly: the server can finish the work and the reply can still be lost, so a client whose request timed out cannot tell whether it happened. Retrying is harmless only for an idempotent method, one where sending the request twice leaves the server as sending it once. `GET`, `PUT` and `DELETE` are idempotent: a second `PUT /users/42` writes the same record again. `POST` is not: a second `POST /orders` creates a second order, and the customer pays twice.
+          A connection can fail after a server has completed an operation but before the client receives the response. The client cannot assume a timed-out request did not take effect. For example, submitting an order again might create a duplicate when the first order was saved successfully.
 
-          Payment and ordering APIs solve this with an idempotency key. The client sends the same unique key on every attempt, and when a key arrives again the server returns the stored result instead of acting twice.
+          An idempotent request has the same intended effect when repeated with the same input as when sent once. GET, HEAD and other safe methods are idempotent, as are PUT and DELETE. A second identical PUT asks for the same replacement state. A second DELETE may receive a different response, such as 404 after an initial success, without changing the intended effect. Concurrent changes and other application-specific behavior still matter. POST and PATCH are not inherently idempotent.
 
-          When you do retry, wait between attempts and double the delay each time, so a struggling server can recover. If the response carries a `Retry-After` header, as a `503 Service Unavailable` often does, it overrides your schedule: the server is telling you when to come back.
+          An API can support an idempotency key for an operation such as creating an order. The client generates a unique key for one intended operation and reuses it for retries of that operation. The server must implement durable, atomic handling of the key and result, scope it appropriately and reject incompatible reuse. Merely adding the header does not make a request safe.
+
+          Retry only when failure is likely to be temporary and repeating the operation is appropriate. Limit attempts and use increasing delays with random variation (jitter) so clients do not retry in unison. If a response includes Retry-After, such as a 503 or 429, respect the indicated delay or date. Do not keep retrying if the user's operation has expired or been cancelled.
       - kind: sequence
         caption: "A checkout whose reply is lost. The idempotency key lets the retry return the first result instead of charging again."
         participants:
@@ -27,9 +29,9 @@ sections:
           - {id: api, label: "Orders API"}
         steps:
           - {from: browser, to: api, label: "POST /orders  Idempotency-Key: 7f3a", tone: concept}
-          - {from: api, to: browser, label: "201 Created (order 501)", lost: true, tone: server-error, note: "The connection drops. The order exists, but the browser never hears so."}
+          - {from: api, to: browser, label: "201 Created (order 501)", lost: true, tone: server-error, note: "The connection drops. The order exists, but the browser receives no response."}
           - {from: browser, to: api, label: "POST /orders  Idempotency-Key: 7f3a", tone: concept, note: "The browser retries with the same key."}
-          - {from: api, to: browser, label: "201 Created (order 501)", tone: success, note: "Same order, charged once."}
+          - {from: api, to: browser, label: "201 Created (order 501)", tone: success, note: "The API returns the stored order result."}
 
 reinforcement:
   - http-method-001
