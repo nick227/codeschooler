@@ -1,5 +1,5 @@
 id: algo-bfs
-revision: 1
+revision: 2
 status: published
 title: "Breadth-first search"
 summary: "Exploring level by level with a queue, from one starting point or many."
@@ -16,9 +16,17 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Breadth-first search explores in rings. It takes nodes from a first-in, first-out queue, so everything one step from the start is visited before anything two steps away. In a tree that means level by level, which answers questions such as minimum depth directly: the first leaf BFS reaches is a shallowest one, so it can stop there instead of exploring every branch. Depth counts nodes, so a tree that is only a root has depth 1.
+          Breadth-first search (BFS) visits nodes in order of their distance from a starting node, measured in edges. A first-in, first-out queue holds nodes waiting to be processed. Each newly discovered neighbor goes to the back of the queue.
 
-          BFS can also start from many places at once. In Rotting Oranges every rotten orange spreads at the same time, so all of them go into the queue first, and each layer of the search is one minute. The same multi-source trick finds every cell's distance to the nearest 0 in a single pass over the grid.
+          In a graph with cycles, mark a node as visited when adding it to the queue. This prevents multiple neighbors from adding the same node repeatedly. For a tree with child links and no cycles, a separate visited set is unnecessary.
+
+          BFS finds shortest paths in an unweighted graph because every node at distance d is processed before nodes at distance d + 1. To find a route rather than just its length, record the predecessor of each newly discovered node and follow those links backward.
+
+          With adjacency lists, BFS takes O(V + E) time over the reachable vertices and edges. A visited set and queue require O(V) extra space. In JavaScript, reading an array queue with a moving head index avoids repeated shift operations, but retains the processed entries until the array is released.
+
+          Multi-source BFS starts by adding all source nodes to the queue at distance zero. In Rotting Oranges, each layer represents one minute of spreading. In a grid distance problem, starting from all zero cells finds the distance to the nearest zero for every reachable cell.
+
+          For minimum tree depth, return when the first leaf is removed from the queue. Depth in this problem counts nodes rather than edges, so the root has depth one and an empty tree has depth zero.
       - kind: example
         title: "Minimum depth, stopping at the first leaf"
         code:
@@ -38,8 +46,9 @@ sections:
             console.log(minDepth(tree))
         output: "2"
         walkthrough: >-
-          The right child is a leaf at depth 2, so BFS returns before looking at the deeper left
-          branch. Reading the queue with an index avoids the cost of `shift()`.
+          The root is processed first. Its left and right children enter the queue at depth 2.
+          Processing the left child adds a deeper node. The right child is then processed
+          before that deeper node and is a leaf, so the function returns 2.
 
 reinforcement:
   - bfs-intro-001
