@@ -31,12 +31,12 @@ export class ShipmentPanel {
     return this.#state;
   }
 
-  /** Shows the panel, wires its buttons, loads the shipment and schedules refreshes. */
+  /** Shows the panel, sets up its buttons, loads the shipment and schedules refreshes. */
   start() {
     if (this.#state === 'disposed') throw new Error('ShipmentPanel was disposed; create a new one');
     if (this.#state === 'running') return;
     this.#state = 'running';
-    // Every listener shares the panel's lifetime signal, so one abort removes them all.
+    // Every listener uses the same signal, so one abort() removes them all.
     const { signal } = this.#lifetime;
     this.#root.querySelector('[data-action=refresh]').addEventListener('click', () => this.refresh(), { signal });
     this.#root.querySelector('[data-action=close]').addEventListener('click', () => this.#onClose(), { signal });
@@ -46,7 +46,7 @@ export class ShipmentPanel {
     this.refresh();
   }
 
-  /** Loads the shipment again, cancelling a refresh that is still in flight. */
+  /** Loads the shipment again and cancels a refresh that is still in progress. */
   async refresh() {
     if (this.#state !== 'running') return;
     this.#request?.abort();

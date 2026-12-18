@@ -1,4 +1,4 @@
-// Milestone 2: the single owner of application state.
+// Milestone 2: the one object that holds and changes the search state.
 
 export class TrackerStore {
   // TODO: private state and a private list of listeners.
@@ -19,6 +19,6 @@ export class TrackerStore {
 
   /** Merges patch into the state and notifies listeners, only if a value changed. */
   update(patch) {
-    // TODO
+    // TODO: replace the state, then call each listener from a copy of the list.
   }
 }

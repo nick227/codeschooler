@@ -1,4 +1,4 @@
-// Milestone 2: the single owner of application state.
+// Milestone 2: the one object that holds and changes the search state.
 
 export class TrackerStore {
   #state;
@@ -17,7 +17,7 @@ export class TrackerStore {
   subscribe(listener) {
     if (typeof listener !== 'function') throw new TypeError('subscribe needs a function');
     // One entry per subscription, so subscribing the same function twice
-    // gives two independent registrations.
+    // creates two independent subscriptions.
     const entry = { listener };
     this.#listeners.push(entry);
     return () => {

@@ -21,6 +21,7 @@ export function formatEvent(event) {
   return `${event.at} · ${event.label}`;
 }
 
-export function formatChecks(count) {
-  return count === 1 ? 'Checked once' : `Checked ${count} times`;
+/** '2026-12-18T14:03:22.000Z' → 'Last checked 14:03:22 UTC' */
+export function formatCheckedAt(isoTime) {
+  return `Last checked ${isoTime.slice(11, 19)} UTC`;
 }

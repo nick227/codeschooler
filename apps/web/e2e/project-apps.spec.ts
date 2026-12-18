@@ -211,14 +211,16 @@ const scenarios: Array<{ id: string; run: (app: FrameLocator, page: Page) => Pro
       await search.fill('ben')
       await app.locator('[data-id="DT-1002"]').click()
       await expect(app.locator('#detail-title')).toHaveText('DT-1002 for Ben Ortiz')
-      // The simulated server counts detail requests. A leaked DT-1001 panel
-      // would refresh too, so one click would cost two requests.
-      const checked = app.locator('#detail-checked')
-      await expect(checked).toHaveText('Checked 2 times')
+      await expect(app.locator('#detail-checked')).toHaveText(/^Last checked \d\d:\d\d:\d\d UTC$/)
+      // The server log lists every request. After switching away from DT-1001,
+      // Refresh must request DT-1002 only; a leaked panel would request both.
+      const serverLog = page.locator('.project-console__line.from-server')
+      const requestsFor = (id: string) => serverLog.filter({ hasText: `GET /api/shipments/${id} ` }).count()
+      const before = { old: await requestsFor('DT-1001'), current: await requestsFor('DT-1002') }
       await app.getByRole('button', { name: 'Refresh' }).click()
-      await expect(checked).toHaveText('Checked 3 times')
+      await expect.poll(() => requestsFor('DT-1002')).toBe(before.current + 1)
       await page.waitForTimeout(600)
-      await expect(checked).toHaveText('Checked 3 times')
+      expect(await requestsFor('DT-1001')).toBe(before.old)
       await expect(app.locator('#detail-title')).toHaveText('DT-1002 for Ben Ortiz')
       await app.getByRole('button', { name: 'Close shipment' }).click()
       await expect(app.locator('#detail')).toBeHidden()

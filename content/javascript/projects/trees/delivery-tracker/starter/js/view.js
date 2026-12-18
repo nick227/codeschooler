@@ -1,5 +1,5 @@
-// Rendering helpers: they turn data into DOM and own nothing.
-import { formatChecks, formatEta, formatEvent, formatStatus } from './format.js';
+// Rendering helpers: they turn data into page elements and hold no state.
+import { formatCheckedAt, formatEta, formatEvent, formatStatus } from './format.js';
 
 export function renderResults(root, state) {
   const status = root.querySelector('#search-status');
@@ -29,7 +29,7 @@ export function renderShipment(panel, shipment) {
   status.className = 'detail__status';
   status.textContent = `${formatStatus(shipment.status)} · ${shipment.city}`;
   panel.querySelector('#detail-eta').textContent = formatEta(shipment);
-  panel.querySelector('#detail-checked').textContent = shipment.checks ? formatChecks(shipment.checks) : '';
+  panel.querySelector('#detail-checked').textContent = shipment.checkedAt ? formatCheckedAt(shipment.checkedAt) : '';
   panel.querySelector('#detail-events').replaceChildren(...shipment.events.map((event) => {
     const item = document.createElement('li');
     item.textContent = formatEvent(event);

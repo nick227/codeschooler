@@ -18,8 +18,8 @@ questions:
     answer:
       correctOptionIds: ["policy"]
       explanation: >-
-        With composition, each User delegates permission decisions to the policy object it was given, so a new
-        policy is a new object rather than a new class. Subclassing multiplies classes for every combination,
+        With composition, each User passes permission decisions to the policy object it was given, so a new
+        policy is a new object, not a new class. Subclassing multiplies classes for every combination,
         and a global forces every user to share one policy.
       feedback:
         policy: "Right. Each instance can use a different policy without changing the User class."
@@ -42,7 +42,7 @@ questions:
         flaky, and deleting the field changes what the service does instead of testing it.
       feedback:
         clock: "Right. The test controls the time input and can compare the output exactly."
-        wait: "Real time never lines up exactly between runs, so this test would pass or fail by chance."
+        wait: "The real time is different on every run, so this test would pass or fail by chance."
         skip: "Removing the field changes the service's contract rather than making it testable."
   - id: cls-design-lifecycle-003
     revision: 1
@@ -94,9 +94,10 @@ questions:
     answer:
       correctOptionIds: ["ignored"]
       explanation: >-
-        Abort is a request, not a guarantee: a dependency can ignore the signal or finish before it notices. An
-        identity check prevents an obsolete response from overwriting newer state in either case. Abort does
-        not reorder promises, and an aborted signal cannot be reused for the next request.
+        Calling abort() does not guarantee that the work stops. A dependency can ignore the signal or finish
+        before it checks it. Comparing the request that produced the response with the current request stops
+        an old response from replacing newer state in both cases. Abort does not change the order in which
+        promises settle, and an aborted signal cannot be reused for the next request.
       feedback:
         order: "Abort does not control the order in which promises settle. Check which request produced the result."
         ignored: "Right. The identity check still protects the state when cancellation does not take effect."

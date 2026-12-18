@@ -1,4 +1,4 @@
-// The composition root: the only place that chooses concrete collaborators.
+// The composition root: the only file that creates the real dependencies and connects them.
 import { ShipmentApi } from './api-client.js';
 import { TrackerStore } from './store.js';
 import { ShipmentSearch } from './search.js';
@@ -29,7 +29,7 @@ export function createApp(root, { api, scheduler } = {}) {
   }, { signal });
 
   function select(id) {
-    // Each shipment gets a fresh panel; the old one releases everything it owns.
+    // Each shipment gets a new panel. Dispose the old one first so it stops its work.
     panel?.dispose();
     panel = new ShipmentPanel(detail, { api, scheduler, shipmentId: id, onClose: close });
     store.update({ selectedId: id });
@@ -68,6 +68,6 @@ const browserScheduler = {
 
 if (typeof document !== 'undefined') {
   const root = document.querySelector('#tracker-app');
-  // Wrap fetch: calling the platform's fetch as a method of another object throws.
+  // Wrap fetch: calling the browser's fetch as a method of another object throws.
   if (root) createApp(root, { api: new ShipmentApi({ fetch: (url, init) => fetch(url, init) }), scheduler: browserScheduler });
 }

@@ -1,17 +1,17 @@
-// Milestone 3: search that owns its in-flight request. The newest search wins.
+// Milestone 3: a search that keeps one request at a time and cancels the previous one.
 
 export class ShipmentSearch {
   constructor({ api, store } = {}) {
-    // TODO: require both collaborators and keep them private.
+    // TODO: require both dependencies and keep them in private fields.
   }
 
   /** Searches for query and writes results, loading and error states to the store. */
   async search(query) {
-    // TODO
+    // TODO: abort the previous request, then search with a new AbortController.
   }
 
-  /** Cancels the in-flight search. Safe to call more than once. */
+  /** Cancels the search in progress. Safe to call more than once. */
   dispose() {
-    // TODO
+    // TODO: abort the request in progress.
   }
 }

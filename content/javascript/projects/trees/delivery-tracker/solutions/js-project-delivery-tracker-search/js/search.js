@@ -1,4 +1,4 @@
-// Milestone 3: search that owns its in-flight request. The newest search wins.
+// Milestone 3: a search that keeps one request at a time and cancels the previous one.
 
 export class ShipmentSearch {
   #api;
@@ -37,7 +37,7 @@ export class ShipmentSearch {
     }
   }
 
-  /** Cancels the in-flight search. Safe to call more than once. */
+  /** Cancels the search in progress. Safe to call more than once. */
   dispose() {
     if (this.#disposed) return;
     this.#disposed = true;

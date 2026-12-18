@@ -13,18 +13,18 @@ export class ShipmentPanel {
     return 'idle';
   }
 
-  /** Shows the panel, wires its buttons, loads the shipment and schedules refreshes. */
+  /** Shows the panel, sets up its buttons, loads the shipment and schedules refreshes. */
   start() {
-    // TODO
+    // TODO: register the button listeners, load the shipment and schedule a refresh.
   }
 
-  /** Loads the shipment again, cancelling a refresh that is still in flight. */
+  /** Loads the shipment again and cancels a refresh that is still in progress. */
   async refresh() {
-    // TODO
+    // TODO: abort the previous refresh, then load the shipment with a new AbortController.
   }
 
   /** Releases everything the panel owns. Safe to call more than once. */
   dispose() {
-    // TODO
+    // TODO: stop the listeners, the request and the refresh, then hide the panel.
   }
 }
