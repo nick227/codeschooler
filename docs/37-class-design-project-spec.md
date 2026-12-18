@@ -70,13 +70,15 @@ js/api-client.js         class ShipmentApi
 js/store.js              class TrackerStore
 js/search.js             class ShipmentSearch
 js/detail-panel.js       class ShipmentPanel
-js/format.js             plain functions: formatStatus, formatEta, formatEvent
+js/format.js             plain functions: formatStatus, formatEta, formatEvent, formatChecks
+js/view.js               plain rendering functions: renderResults, renderShipment
 ```
 
-The server is given, so the work stays on client-side class design. It exposes
-`GET /api/shipments?q=` and `GET /api/shipments/:id`, and returns 404 for
-unknown ids and 500 for a seeded `FAIL` reference, so error paths can be
-checked. As in every `virtual:server` project, learners are told that the
+The server, seed data, `format.js` and `view.js` are given, so the work stays
+on client-side class design. The server exposes `GET /api/shipments?q=` and
+`GET /api/shipments/:id`, and returns 404 for unknown ids and 500 for the query
+`fail`, so error paths can be checked. The starter `main.js` is a complete
+composition root except for two leaks that milestone 4 fixes. As in every `virtual:server` project, learners are told that the
 backend is a browser simulation.
 
 `createApp(root, { api, scheduler })` is the only exported entry point.
@@ -90,8 +92,8 @@ synthesized *previous milestone* fixture fails.
 | # | Id suffix | Focus files | Learner builds | Checks enforce (behavior, via harness exports) | Authored rejected fixture |
 |---|---|---|---|---|---|
 | 1 | `-api` | `js/api-client.js` | `ShipmentApi` with `constructor({ fetch, baseUrl })`; `search(q, { signal })` and `get(id, { signal })`; a non-2xx response throws an `ApiError` carrying `status` | missing `fetch` throws a `TypeError` naming it; the injected fetch is called (a fake records the calls) with the signal passed through; 404 becomes `ApiError` with status 404; nothing reads the global `fetch` | uses global `fetch` instead of the injected one |
-| 2 | `-store` | `js/store.js`, `js/main.js` | `TrackerStore` with private state; `subscribe(fn)` returns `unsubscribe`; `update(patch)` notifies after the change with a frozen snapshot, and not at all when nothing changed; it loops over a copy of the listeners; the results list renders from the store | trace of listener calls before and after unsubscribing; an unchanged update does not notify; a listener that unsubscribes during notification does not cause another to be skipped; snapshot is frozen; `Object.keys(store)` is empty | removes the listener from the array while notifying, so the next listener is skipped |
-| 3 | `-search` | `js/search.js`, `js/main.js` | `ShipmentSearch` owns a `#controller`; each `search(q)` aborts the previous one; it ignores `AbortError`; real failures go to the store as an error state; input events drive it | with a fake API holding deferreds that the check resolves by hand: resolving the older request after the newer one does not change the results; the previous signal is aborted; a 500 response shows the error state; an empty query clears results without a request | applies whichever response arrives last (no abort or identity check) |
+| 2 | `-store` | `js/store.js` | `TrackerStore` with private state; `subscribe(fn)` returns `unsubscribe`; `update(patch)` notifies after the change with a frozen snapshot, and not at all when nothing changed; it loops over a copy of the listeners; the results list renders from the store | trace of listener calls before and after unsubscribing; an unchanged update does not notify; a listener that unsubscribes during notification does not cause another to be skipped; snapshot is frozen; `Object.keys(store)` is empty | removes the listener from the array while notifying, so the next listener is skipped |
+| 3 | `-search` | `js/search.js` | `ShipmentSearch` owns a `#controller`; each `search(q)` aborts the previous one; it ignores `AbortError`; real failures go to the store as an error state; input events drive it | with a fake API holding deferreds that the check resolves by hand: resolving the older request after the newer one does not change the results; the previous signal is aborted; a 500 response shows the error state; an empty query clears results without a request | applies whichever response arrives last (no abort or identity check) |
 | 4 | `-panel` | `js/detail-panel.js`, `js/main.js` | `ShipmentPanel` with `idle → running → disposed`; `start()` registers DOM listeners with `{ signal }`, loads the shipment and schedules refreshes through the injected scheduler; `dispose()` aborts once, cancels the schedule and is idempotent; selecting a shipment disposes the previous panel; `createApp(...).dispose()` tears everything down | after selecting A then B: A's listeners no longer fire, A's in-flight request was aborted, A's refresh is cancelled (the fake scheduler has no pending tasks for A); `dispose()` twice does not throw; `start()` after dispose throws; app `dispose()` leaves no subscribers and no scheduled work | `dispose()` removes the click listener but leaves the refresh scheduled |
 
 `js/format.js` is in the starter as plain functions. Milestone 4's
@@ -163,3 +165,5 @@ js-project-delivery-tracker`; both fixture suites; the e2e scenario;
 2. **Milestones:** four, as above.
 3. **Server:** given in the starter.
 4. **MR 4a:** approved; it ships before the project MR.
+
+Delivered as #45 (MR 4a) and #46 (MR 4b).
