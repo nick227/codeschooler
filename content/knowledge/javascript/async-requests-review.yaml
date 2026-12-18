@@ -1,5 +1,5 @@
 id: async-requests-review
-revision: 1
+revision: 2
 category: javascript.async
 title: "Async Requests in Practice Review"
 description: "Fetching, cancellation, request state, retries, stale responses, debouncing, throttling, concurrency limits and polling."
@@ -7,7 +7,7 @@ mode: practice
 purpose: knowledge
 questions:
   - id: req-fetch-404-001
-    revision: 1
+    revision: 2
     type: predict-output
     prompt: "The server answers 404. What is printed?"
     code:
@@ -34,26 +34,26 @@ questions:
     answer:
       correctOptionIds: [notok]
       explanation: >-
-        fetch resolves whenever the server sends a response, including 404 and 500. The status is reported
+        HTTP status codes such as 404 and 500 do not by themselves reject fetch. The status is reported
         through response.ok and response.status, so your code has to check them.
       feedback:
         notok: "Right. A 404 is still a response, so fetch resolves and `ok` is false."
-        rejected: "fetch does not reject for HTTP error statuses, only when no response arrives."
+        rejected: "HTTP error statuses alone do not reject fetch. Check response.ok."
         ok: "`ok` is true only for statuses 200 to 299."
   - id: req-fetch-network-002
-    revision: 1
+    revision: 2
     type: multiple-choice
     prompt: "When does the promise returned by `fetch` reject?"
     skills: [javascript.fetch_api, javascript.error_handling]
     options:
       - {id: status500, label: "When the server responds with a 500 status"}
       - {id: notok, label: "Whenever `response.ok` is false"}
-      - {id: network, label: "When no response arrives, such as when offline"}
+      - {id: network, label: "When a network failure prevents fetch from obtaining a response"}
     answer:
       correctOptionIds: [network]
       explanation: >-
-        fetch rejects, usually with a TypeError, when the request cannot complete: offline, DNS failure,
-        a blocked CORS request, or an abort. An HTTP error status is a completed request, so it resolves.
+        Network or CORS failures can reject fetch with a TypeError. Invalid request parameters and
+        cancellation can also reject it. HTTP error statuses alone do not cause rejection.
       feedback:
         network: "Right. Network errors reject; HTTP errors resolve with `ok: false`."
         status500: "A 500 is a response from the server, so fetch resolves."
@@ -111,7 +111,7 @@ questions:
         html: "That is what `response.text()` returns. `json()` must parse the body."
         nullish: "json() never substitutes `null`; invalid JSON is an error."
   - id: req-abort-names-005
-    revision: 1
+    revision: 2
     type: predict-output
     prompt: "One request is cancelled by the user and another hits its time limit. What is printed?"
     code:
@@ -133,10 +133,9 @@ questions:
     answer:
       correctOptionIds: [names]
       explanation: >-
-        abort() gives the signal an AbortError reason, and AbortSignal.timeout gives a TimeoutError. A
-        fetch using either signal rejects with that reason, so code can tell cancellation from timeout.
+        abort() gives the signal an AbortError reason, and AbortSignal.timeout gives a TimeoutError. These are the default reasons used in this example. Custom abort reasons are also possible.
       feedback:
-        names: "Right. The error name tells you whether a person cancelled or the clock ran out."
+        names: "Right. These two signals have different default abort reasons."
         both: "AbortSignal.timeout uses its own reason, TimeoutError."
         timeout: "A plain abort() call produces an AbortError."
   - id: req-cancel-vs-timeout-006
@@ -158,7 +157,7 @@ questions:
         both: "Showing an error for a cancellation the code itself requested only confuses the user."
         retry: "Retrying a cancelled request brings back the result the user no longer wants."
   - id: req-race-cancel-007
-    revision: 1
+    revision: 2
     type: true-false
     prompt: "`Promise.race([fetch(url), timeout(5000)])` stops the request when the timeout wins."
     skills: [javascript.promises, javascript.fetch_api]
@@ -168,7 +167,7 @@ questions:
         race only stops waiting. The request keeps running and downloading. To stop it, pass a signal:
         `fetch(url, { signal: AbortSignal.timeout(5000) })`.
       feedback:
-        "false": "Right. Only an abort signal stops the request itself."
+        "false": "Right. Use a supported cancellation mechanism, such as an abort signal for fetch."
         "true": "race settles early, but the fetch carries on in the background. Use an abort signal."
   - id: req-abort-combine-008
     revision: 1
@@ -273,27 +272,27 @@ questions:
         debounce: "A 300 ms debounce does not help when the request itself takes three seconds."
         retry: "Retrying makes duplicate charges more likely, not less."
   - id: req-state-status-012
-    revision: 1
+    revision: 2
     type: multiple-choice
     prompt: "Why track a request with one `status` value (\"idle\", \"loading\", \"success\" or \"error\") instead of separate `isLoading` and `hasError` booleans?"
     skills: [javascript.state_management]
     options:
       - {id: faster, label: "It makes the request finish faster"}
-      - {id: impossible, label: "It rules out impossible combinations"}
+      - {id: impossible, label: "It rules out conflicting states in a simple request model"}
       - {id: catch, label: "It removes the need for try...catch"}
     answer:
       correctOptionIds: [impossible]
       explanation: >-
-        Two booleans allow four combinations, including loading and failed at once. One status value can
-        only be in one state, so the interface always knows exactly what to show.
+        For a simple request with mutually exclusive states, one status value prevents conflicting states.
+        More complex interfaces can track data availability separately from request status.
       feedback:
         impossible: "Right. A single status cannot be loading and failed at the same time."
         faster: "How you store state has no effect on network time."
         catch: "You still catch errors; the status records the outcome."
   - id: req-retry-which-013
-    revision: 1
+    revision: 2
     type: multiple-choice
-    prompt: "Which failure is worth retrying automatically?"
+    prompt: "For a repeat-safe read operation, which failure is a candidate for a bounded automatic retry?"
     skills: [javascript.failure_design, javascript.http_status]
     options:
       - {id: unavailable, label: "503 Service Unavailable"}
@@ -305,7 +304,7 @@ questions:
         A 503 is usually temporary, so a later attempt may succeed. A 400 or 401 will fail the same way
         until something changes: the input, or the user signing in again.
       feedback:
-        unavailable: "Right. Temporary failures are the ones worth retrying."
+        unavailable: "Right. A temporary failure may justify retrying a repeat-safe operation."
         bad: "The same request will be rejected again. Show the validation message instead."
         auth: "Retrying cannot fix missing credentials; ask the user to sign in."
   - id: req-retry-backoff-014
@@ -374,7 +373,7 @@ questions:
         saved: "That needs `retry(flaky, 3)`. The limit counts the first try too."
         gaveup3: "The loop stops after the second attempt, so `flaky` ran twice."
   - id: req-retry-post-016
-    revision: 1
+    revision: 2
     type: multiple-choice
     prompt: "A payment request times out. Why is retrying it automatically risky, and what makes it safe?"
     skills: [javascript.failure_design, javascript.http_methods]
@@ -388,7 +387,7 @@ questions:
         A timeout only says no answer arrived in time. The charge may have gone through. Sending the same
         unique key with each attempt lets the server recognise the repeat and return the original result.
       feedback:
-        key: "Right. With a repeat-safe key, a retry cannot charge twice."
+        key: "Right. The server must enforce deduplication using the same key for each attempt."
         never: "They can be retried safely once the server can recognise repeats."
         safe: "The request may have arrived and succeeded; only the reply was lost or late."
   - id: req-stale-order-017
@@ -457,7 +456,7 @@ questions:
         stale: "The \"ca\" response arrives with id 1 while latest is 2, so it is ignored."
         empty: "The \"cat\" response matches latest, so it is shown."
   - id: req-stale-abort-019
-    revision: 1
+    revision: 2
     type: multiple-choice
     prompt: "Besides ignoring stale results, what should an autocomplete do with the previous request when the user types again?"
     skills: [javascript.fetch_api, javascript.async_composition]
@@ -469,25 +468,25 @@ questions:
       correctOptionIds: [abort]
       explanation: >-
         Keep the AbortController of the request in flight and call abort() before starting the next one.
-        That saves bandwidth and server work. Ignore the resulting AbortError.
+        This can reduce unnecessary transfer and processing, but cannot undo server work already performed. Handle expected cancellation separately.
       feedback:
         abort: "Right. Cancel what is no longer needed, then start the new request."
         await: "Waiting for an unwanted response only delays the one the user asked for."
         retry: "The old query is obsolete; there is nothing worth retrying."
   - id: req-stale-cleanup-020
-    revision: 1
+    revision: 2
     type: multiple-choice
     prompt: "A user leaves an order page before its request finishes, and the late response then updates a view that is gone. What is the fix?"
     skills: [javascript.fetch_api, javascript.state_management]
     options:
       - {id: timeout, label: "Give the request a longer timeout"}
       - {id: all, label: "Load the page's data with `Promise.all`"}
-      - {id: cleanup, label: "Abort the request when the view closes"}
+      - {id: cleanup, label: "Abort the request and invalidate its identity when the view closes"}
     answer:
       correctOptionIds: [cleanup]
       explanation: >-
-        Tie each request to the lifetime of the view that started it: abort it in the view's cleanup (in
-        React, an effect's cleanup function) and ignore the AbortError.
+        Tie each request to the lifetime of the view that started it: abort it and invalidate its identity in the view's cleanup.
+        The guard prevents a late result from updating the view even if cancellation is ignored.
       feedback:
         cleanup: "Right. When the view goes away, its requests should too."
         timeout: "A longer timeout makes the late update more likely, not less."
@@ -569,9 +568,9 @@ questions:
         short: "Any delay fails here, because each call has its own separate timer."
         value: "Reading the value early is fine; the problem is the fresh timer per event."
   - id: req-debounce-continuous-024
-    revision: 1
+    revision: 2
     type: true-false
-    prompt: "With a 300 ms debounce, someone who types without pausing for 5 seconds triggers the search about 16 times."
+    prompt: "With a trailing-edge debounce of 300 ms, continuous typing with gaps shorter than 300 ms triggers the search about 16 times in five seconds."
     skills: [javascript.dom_events]
     answer:
       value: false
@@ -617,9 +616,9 @@ questions:
         debounce: "That is debouncing: only the last event. A throttle also runs during the activity."
         grid: "180 is only 60 ms after 120, so it is dropped."
   - id: req-throttle-compare-026
-    revision: 1
+    revision: 2
     type: multiple-choice
-    prompt: "A user types steadily for 2 seconds. With a 500 ms delay, how often does each technique run the handler?"
+    prompt: "A user types steadily for 2 seconds, with gaps shorter than 500 ms. Roughly how often do a leading-edge throttle and trailing-edge debounce run with a 500 ms interval?"
     skills: [javascript.dom_events]
     options:
       - {id: swapped, label: "Debounce about 4 times during typing; throttle once afterwards"}
@@ -742,9 +741,9 @@ questions:
         "true": "Right. Store results by index and the order is preserved."
         "false": "This one is true. Writing each result to its input position keeps the order."
   - id: req-limit-choose-032
-    revision: 1
+    revision: 2
     type: multiple-choice
-    prompt: "The server allows 5 concurrent uploads. Which approach finishes 500 files fastest within that limit?"
+    prompt: "The server allows 5 concurrent uploads. Which approach avoids idle worker slots when upload durations vary?"
     skills: [javascript.async_composition, javascript.work_reduction]
     options:
       - {id: chunks, label: "Batches of 5 with `Promise.all`, each batch after the last"}
@@ -756,7 +755,7 @@ questions:
         Batches respect the limit but wait for the slowest upload in each batch, leaving slots idle. A
         pool starts the next file as soon as any slot frees up.
       feedback:
-        pool: "Right. All five slots stay busy until the files run out."
+        pool: "Right. The pool can claim another item as soon as a slot becomes free."
         chunks: "It works, but each batch waits for its slowest upload while the other slots sit idle."
         serial: "One at a time wastes four of the five allowed slots."
   - id: req-poll-interval-033
@@ -809,9 +808,9 @@ questions:
         noreset: "The fourth result is a success, which resets the delay to 1000."
         fixed: "Each failure doubles the delay."
   - id: req-poll-hidden-035
-    revision: 1
+    revision: 2
     type: multiple-choice
-    prompt: "A dashboard polls for new notifications every 30 seconds. What should it do while the browser tab is hidden?"
+    prompt: "A dashboard polls for nonessential notifications every 30 seconds. What should it do while the browser tab is hidden?"
     skills: [javascript.dom_events, javascript.work_reduction]
     options:
       - {id: faster, label: "Poll faster, so it is up to date when the user returns"}
@@ -820,10 +819,10 @@ questions:
     answer:
       correctOptionIds: [pause]
       explanation: >-
-        Nobody sees a hidden tab, so polling it wastes requests and battery. Listen for visibilitychange,
+        If updates are not needed in the background, pausing can reduce requests and battery use. Listen for visibilitychange,
         stop the timer while hidden, and check immediately on return.
       feedback:
-        pause: "Right. Poll only while someone can see the results."
+        pause: "Right. Pause nonessential polling while hidden, then refresh on return."
         faster: "That spends the most requests when they are least useful."
         same: "It keeps loading data nobody is looking at."
   - id: req-poll-push-036

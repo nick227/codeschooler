@@ -1,5 +1,5 @@
 id: async-coordination-review
-revision: 1
+revision: 2
 category: javascript.async
 title: "Coordinating Async Work Review"
 description: "Sequential and concurrent awaits, async iteration, promise return values and the Promise combinators."
@@ -77,9 +77,9 @@ questions:
         seq: "Each call starts its timer when it is made, before either await."
         early: "\"done\" waits for both awaits, and by then the orders have long finished."
   - id: asy-seq-time-003
-    revision: 1
+    revision: 2
     type: multiple-choice
-    prompt: "A dashboard awaits three independent requests one after another, each taking about 300 ms. Roughly how long until all three are loaded, and how long with `Promise.all`?"
+    prompt: "A dashboard awaits three independent requests one after another, each taking about 300 ms. Assuming sufficient resources and little overhead, roughly how long in sequence versus starting all three before awaiting `Promise.all`?"
     skills: [javascript.async_await, javascript.promises]
     options:
       - {id: same, label: "About 300 ms either way"}
@@ -89,13 +89,13 @@ questions:
       correctOptionIds: [right]
       explanation: >-
         Sequential awaits add the durations together. Starting all three and waiting with Promise.all takes
-        as long as the slowest one.
+        approximately as long as the slowest one when the requests can overlap.
       feedback:
-        right: "Right. Sequential waits add up; concurrent waits take as long as the slowest request."
+        right: "Right. Sequential waits add up; concurrent waits can overlap, so the total is approximately the slowest request."
         same: "Each sequential await waits for its request before the next one starts, so the times add."
         worse: "That is backwards: Promise.all lets the three requests overlap."
   - id: asy-dependent-004
-    revision: 1
+    revision: 2
     type: multiple-choice
     prompt: "When should two requests be awaited one after the other rather than started together?"
     skills: [javascript.async_await]
@@ -107,9 +107,9 @@ questions:
       correctOptionIds: [dep]
       explanation: >-
         You cannot request a user's orders before you know the user's ID. Requests that do not depend on
-        each other should start together.
+        each other can overlap when resources and service limits permit.
       feedback:
-        dep: "Right. A real dependency forces an order; independent work should overlap."
+        dep: "Right. A real dependency forces an order; independent work can overlap if capacity permits."
         slow: "Slow independent requests benefit most from running at the same time."
         always: "Promise results are predictable; sequencing everything only adds waiting."
   - id: asy-foreach-005
@@ -183,7 +183,7 @@ questions:
         wrong: "That is the forEach behaviour. Here the loop body awaits each save."
         interleaved: "The loop does not reach the final line until every iteration has finished."
   - id: asy-map-pending-007
-    revision: 1
+    revision: 2
     type: multiple-choice
     prompt: "What does `users` hold when it is logged?"
     code:
@@ -191,7 +191,7 @@ questions:
       source: |-
         const getUser = async (id) => ({ id })
         async function loadUsers(ids) {
-          const users = ids.map(getUser)
+          const users = ids.map(id => getUser(id))
           console.log(users)
         }
         loadUsers([1, 2])
@@ -370,7 +370,7 @@ questions:
         speed: "Completion order does not matter; each result sits at its input's position."
         first: "That is closer to `Promise.race`. Promise.all waits for every input."
   - id: asy-all-reject-014
-    revision: 1
+    revision: 2
     type: predict-output
     prompt: "One of the requests fails. What is printed?"
     code:
@@ -396,17 +396,17 @@ questions:
         Promise.all rejects as soon as any input rejects, with that input's error. The successful results
         are not delivered.
       feedback:
-        failed: "Right. One rejection rejects the whole Promise.all, and the other results are lost."
+        failed: "Right. One rejection rejects the whole Promise.all, and no successful result array is returned. Other operations are not cancelled."
         two: "Promise.all never skips failures; it rejects instead."
         three: "The then callback never runs, because one input rejected."
   - id: asy-all-choose-015
-    revision: 1
+    revision: 2
     type: multiple-choice
     prompt: "Which line loads every user concurrently and waits for all of them?"
     skills: [javascript.promises, javascript.array_methods]
     options:
       - {id: foreach, label: "`ids.forEach(async (id) => users.push(await getUser(id)))`"}
-      - {id: map, label: "`const users = await Promise.all(ids.map(getUser))`"}
+      - {id: map, label: "`const users = await Promise.all(ids.map(id => getUser(id)))`"}
       - {id: mapawait, label: "`const users = ids.map(async (id) => await getUser(id))`"}
     answer:
       correctOptionIds: [map]
@@ -418,20 +418,20 @@ questions:
         foreach: "Nothing waits for forEach's callbacks, and the push order depends on which request finishes first."
         mapawait: "That gives an array of promises. It still needs `await Promise.all(...)`."
   - id: asy-all-cancel-016
-    revision: 1
+    revision: 2
     type: true-false
     prompt: "When one input rejects, `Promise.all` stops the other operations that are still running."
     skills: [javascript.promises]
     answer:
       value: false
       explanation: >-
-        Promises cannot be cancelled by Promise.all. The other requests keep running to completion; their
-        results are simply ignored. Stopping them requires something like an AbortController.
+        Promises cannot be cancelled by Promise.all. Other requests may continue independently. To stop supported operations, pass an abort signal
+        or use the cancellation mechanism they provide.
       feedback:
         "false": "Right. The other operations carry on; Promise.all just stops waiting for them."
-        "true": "Promise.all cannot stop work in progress. The other requests finish, and their results are discarded."
+        "true": "Promise.all cannot stop work in progress. Other requests may continue, including any side effects."
   - id: asy-settled-shape-017
-    revision: 1
+    revision: 2
     type: predict-output
     prompt: "What is printed?"
     code:
@@ -453,7 +453,7 @@ questions:
       correctOptionIds: [statuses]
       explanation: >-
         allSettled waits for every input and describes each one: `{ status: "fulfilled", value }` or
-        `{ status: "rejected", reason }`. It does not reject.
+        `{ status: "rejected", reason }`. An input rejection is recorded in the result array.
       feedback:
         statuses: "Right. Each result says how it settled, with a value or a reason."
         reject: "allSettled never rejects because an input rejected; it reports it instead."
@@ -491,9 +491,9 @@ questions:
         all: "The filter removes the rejected result before map reads `value`."
         none: "Two results have `status: \"fulfilled\"`, and one is rejected."
   - id: asy-settled-never-019
-    revision: 1
+    revision: 2
     type: true-false
-    prompt: "`await Promise.allSettled(requests)` does not throw, even if every request fails."
+    prompt: "Given an ordinary array of promises, rejection of every input does not cause `Promise.allSettled` to reject."
     skills: [javascript.promises, javascript.error_handling]
     answer:
       value: true
@@ -502,7 +502,7 @@ questions:
         with `status: "rejected"`, so you inspect them rather than catching an error.
       feedback:
         "true": "Right. Failures come back as results to inspect, not as an exception."
-        "false": "This one is true. allSettled always fulfils, reporting each failure in its results."
+        "false": "This one is true. With a valid array, input rejections are recorded as results. Invalid iterable input can still cause rejection."
   - id: asy-settled-choose-020
     revision: 1
     type: multiple-choice

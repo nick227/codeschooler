@@ -1,5 +1,5 @@
 id: js-throttling
-revision: 1
+revision: 2
 status: published
 title: "Throttling"
 summary: "Running at most once per interval during continuous activity, and how that differs from debouncing."
@@ -16,9 +16,11 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A throttled function runs at most once per interval, however often it is called. Scroll, resize and pointer events fire dozens of times a second; throttling a handler to once every 100 ms keeps a reading-progress bar or an infinite-scroll check responsive without doing the work on every event. Unlike a debounce, it keeps running during the activity.
+          Throttling limits how frequently a handler runs during repeated activity. For example, a scroll handler can run at most once every 100 ms rather than on every event. Unlike a trailing-edge debounce, a throttle can continue running while events arrive.
 
-          The difference decides which to use. Debouncing waits for quiet and runs once at the end: right for searches and autosave, where only the final value matters. Throttling spaces runs out while activity continues: right for anything that should visibly keep up. A throttle that only runs at the start of each interval can drop the final event, leaving a stale scroll position, so many implementations also run once more at the end.
+          A leading-edge throttle runs immediately when the interval permits and ignores intervening calls. A trailing-edge throttle schedules an invocation using the latest arguments when the interval permits. Some implementations combine both behaviors. A leading-only implementation can miss the final event, leaving the displayed state outdated.
+
+          Choose a debounce when the final value matters after a pause. Choose a throttle when updates must continue during activity. Neither technique by itself limits the number of unfinished asynchronous operations: a slow request may still overlap with the next invocation.
       - kind: comparison
         items:
           - title: "Debounce"
@@ -28,9 +30,9 @@ sections:
           - title: "Throttle"
             tone: success
             summary: "Runs at most once per interval, throughout."
-            points: ["Typing for 2 s at 500 ms: runs about 4 times", "Scroll progress, infinite scroll, drag"]
+            points: ["Continuous input for 2 s with a 500 ms interval: roughly 4 runs", "Scroll progress, infinite scroll, drag"]
       - kind: example
-        title: "Throttling by event timestamp"
+        title: "A leading-edge throttle using event timestamps"
         code:
           language: javascript
           source: |-
@@ -54,6 +56,7 @@ sections:
           check at 220
         walkthrough: >-
           Six events arrive, but only those at least 100 ms after the last accepted one run the check.
+          This leading-only example assumes nondecreasing timestamps from the same clock. It does not schedule a final call.
 
 reinforcement:
   - req-throttle-calls-025

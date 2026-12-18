@@ -1,5 +1,5 @@
 id: js-promise-allsettled
-revision: 1
+revision: 2
 status: published
 title: "Promise.allSettled()"
 summary: "Waiting for every outcome, success or failure, when partial results are still useful."
@@ -16,9 +16,11 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          `Promise.allSettled` waits for every input to finish and never rejects because one of them failed. Instead it describes each outcome: `{ status: "fulfilled", value }` or `{ status: "rejected", reason }`, in input order. Because it always fulfils, `await Promise.allSettled(requests)` does not throw; you inspect the results rather than catching an error.
+          `Promise.allSettled` waits for every input promise to settle. It returns an array in input order, with one object for each outcome: `{ status: "fulfilled", value }` or `{ status: "rejected", reason }`. Rejection of an input is recorded as data instead of rejecting the aggregate promise.
 
-          Use it when the parts are independent and partial success is worth showing. A dashboard should render the panels that loaded and mark the one that failed, not go blank because one service is down. Filter by `status` before reading `value`. When every part is required, as with checkout, `Promise.all` is still the better choice: there is no point waiting for the rest once one has failed.
+          With an ordinary array of promises, input failures do not make the await throw. Invalid input, such as a non-iterable argument, can still cause the aggregate promise to reject. An empty array fulfills with an empty array.
+
+          Use this method when partial results are useful. A dashboard can display panels that loaded successfully and show a separate error for each failed panel. Check status before reading value or reason. If every result is required, use Promise.all to report the first observed failure without waiting for the remaining results.
       - kind: example
         title: "Rendering the panels that loaded"
         code:
@@ -51,4 +53,5 @@ reinforcement:
   - asy-settled-choose-020
 
 related:
+  learn: [js-async-103]
   interview: [async]

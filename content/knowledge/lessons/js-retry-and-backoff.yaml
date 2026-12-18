@@ -1,5 +1,5 @@
 id: js-retry-and-backoff
-revision: 1
+revision: 2
 status: published
 title: "Retry strategies and backoff"
 summary: "Which failures to retry, how long to wait between attempts, and when retrying is dangerous."
@@ -16,40 +16,61 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Retry only failures that might go away on their own: network errors, timeouts, `429 Too Many Requests` and `502`, `503` or `504`. A `400`, `401`, `403`, `404` or `422` will fail the same way every time until the input or the user's credentials change, so show the error instead. Never retry an `AbortError`: your own code cancelled that request on purpose.
+          Retry a failed operation only when two conditions are met: the failure may be temporary, and repeating the operation is safe. A temporary network interruption, timeout or HTTP status such as 429, 502, 503 or 504 may justify another attempt. A validation error usually needs corrected input, not another identical request. Authentication failures may require refreshed credentials. Do not retry an intentionally cancelled operation.
 
-          Wait between attempts, and wait longer each time. Exponential backoff doubles the delay (200 ms, 400, 800) up to a cap, and random jitter spreads clients out so they do not all retry at the same moment. If the server sends a `Retry-After` header, honour it. Limit the number of attempts, then report the failure. Be careful with requests that change data: a timed-out payment may have succeeded, so retry it only when the server can recognise repeats, typically through an idempotency key sent with every attempt.
+          Classify failures at the request boundary. Fetch can reject with a TypeError for network problems, but TypeError can also indicate invalid input or a programming error. Do not retry every TypeError thrown by unrelated application code.
+
+          Exponential backoff increases the delay after each failure: for example, 200 ms, 400 ms and 800 ms, up to a maximum. Jitter adds randomness so clients do not retry at the same moment. Respect a valid Retry-After header when supplied by the server. Limit the total number of attempts and stop when the caller cancels.
+
+          A timed-out write may already have succeeded on the server. Retry writes only when their semantics make repetition safe, or when the server supports deduplication, for example through an idempotency key reused for every attempt. A client-side retry loop cannot guarantee that a write happens only once.
       - kind: table
-        columns: ["Worth retrying", "Not worth retrying"]
+        columns: ["Potentially retryable if safe", "Requires a different action"]
         rows:
-          - ["Network error (TypeError)", "400 Bad Request, 422 validation errors"]
-          - ["TimeoutError", "401 or 403: credentials or permissions"]
+          - ["Classified temporary network failure", "400 or 422: correct the input"]
+          - ["TimeoutError", "401 or 403: check credentials or permissions"]
           - ["429, honouring Retry-After", "404 Not Found"]
-          - ["502, 503, 504", "AbortError: cancelled on purpose"]
+          - ["502, 503, 504", "Intentional cancellation: stop"]
       - kind: example
         title: "Retrying transient failures with backoff"
         code:
           language: javascript
           source: |-
-            const wait = (ms) => new Promise((r) => setTimeout(r, ms))
-            const isTransient = (error) =>
-              error.name === "TypeError" || error.name === "TimeoutError" ||
-              [429, 502, 503, 504].includes(error.status)
-
-            async function retry(request, attempts = 3) {
+            async function retry(request, {
+              attempts = 3,
+              shouldRetry,
+              wait,
+            }) {
+              if (!Number.isInteger(attempts) || attempts < 1) {
+                throw new RangeError("attempts must be a positive integer")
+              }
               for (let attempt = 1; ; attempt++) {
                 try {
                   return await request()
                 } catch (error) {
-                  if (attempt === attempts || !isTransient(error)) throw error
+                  if (attempt >= attempts || !shouldRetry(error)) throw error
                   const delay = Math.min(200 * 2 ** (attempt - 1), 5000)
-                  await wait(delay / 2 + Math.random() * (delay / 2))
+                  await wait(delay)
                 }
               }
             }
+
+            let calls = 0
+            const request = async () => {
+              if (++calls === 1) throw Object.assign(new Error("Unavailable"), { status: 503 })
+              return "ready"
+            }
+            retry(request, {
+              shouldRetry: error => error?.status === 503,
+              wait: async ms => console.log("wait", ms),
+            }).then(value => console.log(value))
+        output: |-
+          wait 200
+          ready
         walkthrough: >-
-          Permanent errors are rethrown immediately. Transient ones wait a growing, jittered delay, and the
-          last failure is rethrown once the attempts run out.
+          The first attempt fails with 503. The injected policy permits another attempt, and the
+          injected wait function records the delay without using a real timer. The second attempt succeeds.
+          A production wait must support cancellation, and the policy must account for safe repetition,
+          jitter and Retry-After when applicable.
 
 reinforcement:
   - req-retry-which-013

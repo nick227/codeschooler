@@ -1,5 +1,5 @@
 id: js-promise-race-and-any
-revision: 1
+revision: 2
 status: published
 title: "Promise.race() and Promise.any()"
 summary: "Taking the first outcome or the first success: time limits and fallback sources."
@@ -16,16 +16,19 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Both combinators settle as soon as one input gives them an answer, but they treat failures differently. `Promise.race` takes the outcome of whichever input settles first, whether it succeeded or failed. That makes it the tool for time limits: race a request against a timer that rejects after five seconds, and whichever finishes first wins. `Promise.any` ignores rejections and fulfils with the first success, which suits redundant sources such as several CDN mirrors: a server that fails fast is simply skipped.
+          `Promise.race` settles with the first input outcome it observes, whether fulfillment or rejection. It is useful when waiting for either a result or a deadline. `Promise.any` fulfills with the first successful input and ignores individual rejections while another input could still succeed. It is useful when multiple interchangeable sources can provide the same result.
 
-          If every input to `Promise.any` rejects, it rejects with an `AggregateError` whose `errors` array holds every reason. Neither combinator cancels the losers. The slow request in a timed-out race keeps running and its result is ignored, so a real timeout should also abort the request.
+          If every input to Promise.any rejects, the returned promise rejects with an AggregateError. Its errors array contains the rejection reasons in input order. With no inputs, Promise.any rejects with an empty AggregateError, while Promise.race remains pending.
+
+          Neither method starts or cancels the input operations. Racing a request against a rejecting timer limits how long the caller waits, but does not necessarily stop the request. Use an abort signal with a request that supports cancellation, and clear a separate deadline timer when it is no longer needed.
       - kind: table
         columns: ["Situation", "Promise.race", "Promise.any"]
         rows:
           - ["First input fulfils", "Fulfils with it", "Fulfils with it"]
-          - ["First input rejects", "Rejects with it", "Ignores it and waits"]
+          - ["First input rejects", "Rejects with it", "Waits for success or all failures"]
           - ["Every input rejects", "Rejects with the first", "Rejects with all errors"]
-          - ["Typical use", "Time limits", "Fallback sources"]
+          - ["Empty input", "Remains pending", "Rejects with AggregateError"]
+          - ["Typical use", "Time limits", "Redundant sources"]
       - kind: example
         title: "A time limit with race"
         code:
@@ -41,7 +44,7 @@ sections:
               .catch((error) => console.log(error.message))
         output: "Timed out"
         walkthrough: >-
-          The timer rejects at 20 ms, before the search resolves at 50 ms, so the race rejects.
+          The deadline timer is scheduled with a shorter delay than the search timer, so in this example the race rejects. The search is not cancelled.
 
 reinforcement:
   - asy-race-timeout-021

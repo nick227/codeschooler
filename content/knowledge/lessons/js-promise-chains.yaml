@@ -1,5 +1,5 @@
 id: js-promise-chains
-revision: 2
+revision: 3
 status: published
 title: "Promise return values and chaining"
 summary: "What then, catch and async functions return, and how values flow down a chain."
@@ -16,9 +16,11 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          `then` never changes the promise it is called on. It returns a new promise, which resolves to whatever its callback returns. Return a plain value and the next step receives it; return a promise and the chain waits for it and passes on its value, never the promise itself. Return nothing, the common mistake of writing braces without `return`, and the next step receives `undefined` while the work you started runs on its own, outside the chain.
+          `then` registers a callback and returns a new promise. It does not change the original promise. The new promise adopts the result of the callback: if the callback returns an ordinary value, the new promise fulfills with that value. If it returns another promise, the new promise adopts that promise's eventual outcome.
 
-          Rejections travel down the chain, skipping every `then` until they reach a `catch`. A `catch` that returns a value turns the chain back into a success, which is how you substitute a cached price for a failed request; one that rethrows passes the failure on. An `async` function follows the same rules: it always returns a promise, so `return 42` fulfils it with 42 and `throw` rejects it.
+          If a callback starts an operation but forgets to return its promise, the chain does not wait for that operation. The next step receives undefined, and a rejection from the detached operation may go unhandled.
+
+          If a promise rejects, subsequent fulfillment callbacks are skipped until a rejection handler is reached. A `catch` is a rejection handler. Returning a value from catch recovers the chain; throwing or returning a rejected promise keeps the chain rejected. An async function follows the same rules: returning 42 fulfills its promise with 42, while throwing rejects it.
       - kind: example
         title: "Values flowing down a chain"
         code:
@@ -39,7 +41,7 @@ sections:
               .then((message) => console.log(message))
         output: "2 orders, quota is 1"
         walkthrough: >-
-          The returned promise from `getOrders` is unwrapped, the throw skips the next `then`, and the value
+          The chain waits for `getOrders`, the throw skips the next fulfillment callback, and the value
           returned by `catch` reaches the final step.
 
 reinforcement:
