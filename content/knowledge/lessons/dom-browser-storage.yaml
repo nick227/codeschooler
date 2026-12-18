@@ -1,5 +1,5 @@
 id: dom-browser-storage
-revision: 1
+revision: 2
 status: published
 title: "Saving state in the browser"
 summary: "localStorage and sessionStorage, storing JSON, and what not to store there."
@@ -16,9 +16,43 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          `localStorage` keeps small amounts of data for a site across visits, such as a theme choice, a dismissed banner or a form draft; `sessionStorage` keeps it only until the tab closes. Both store strings only: `setItem("count", 5)` stores `"5"`. Store objects as JSON with `JSON.stringify`, and parse them back inside `try...catch`, since stored data can be missing, old or corrupted.
+          Browser storage can preserve small pieces of client-side state, such as a theme preference. Local storage normally persists across browser sessions. Session storage is scoped to an origin and a browsing tab or window, survives reloads, and normally ends when that page session ends. Browser settings, privacy policies and user actions can affect availability and retention.
 
-          Storage is synchronous and limited to a few megabytes, and any script running on the page can read it. Never store passwords, tokens or personal data in `localStorage`, because a cross-site scripting bug would expose them; session cookies marked HttpOnly are safer for authentication. When the shape of stored data changes between releases, include a version number so old data can be discarded or migrated.
+          Both localStorage and sessionStorage store strings. Use JSON.stringify to serialize an object and JSON.parse to reconstruct it. A missing key returns null. Valid JSON can still have an unexpected structure, so check the parsed value before using it.
+
+          Storage access is synchronous. Reads and writes can fail because storage is unavailable or its quota is exceeded. Keep storage operations small, handle errors and provide a reasonable default. For larger structured data, consider IndexedDB.
+
+          Scripts running with the same origin's privileges can generally access its local storage. Do not treat it as a secure vault. Avoid storing credentials or unnecessary sensitive data there. For cookie-based authentication, properly configured HttpOnly, Secure and SameSite cookies can reduce some risks, but do not replace server-side authorization or XSS prevention.
+
+          When persisted data changes shape, include a version or use a versioned key. Decide whether to migrate old values or discard them. Treat browser storage as optional persistence, not the sole reliable copy of important data.
+      - kind: example
+        title: "Restore a validated preference with a default"
+        code:
+          language: javascript
+          source: |-
+            function loadTheme(storage) {
+              try {
+                const raw = storage.getItem("preferences-v1")
+                if (raw === null) return "light"
+                const saved = JSON.parse(raw)
+                return saved?.theme === "dark" ? "dark" : "light"
+              } catch {
+                return "light"
+              }
+            }
+
+            const storage = {
+              getItem: () => '{"theme":"dark"}',
+            }
+            console.log(loadTheme(storage))
+            console.log(loadTheme({ getItem: () => "invalid JSON" }))
+        output: |-
+          dark
+          light
+        walkthrough: >-
+          The injected storage object makes the example independent of browser state.
+          The first value is valid and the second cannot be parsed, so the fallback is used.
+          In a browser, access to window.localStorage itself may fail; handle that access as well.
 
 reinforcement:
   - dom-store-string-007

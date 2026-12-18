@@ -1,5 +1,5 @@
 id: dom-url-state
-revision: 1
+revision: 2
 status: published
 title: "Keeping state in the URL"
 summary: "Using query parameters for filters and search so links can be shared and the Back button works."
@@ -16,9 +16,34 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Filters, search terms, sort order and the current page belong in the URL: `/products?category=mugs&sort=price&page=2`. Users can bookmark and share the exact view, a reload keeps it, and the Back button returns to the previous filter. Read the values with `new URL(location.href).searchParams.get("sort")`; every value is a string, or `null` when absent.
+          A URL can represent shareable view state, such as a product category, sort order or page number. For example, /products?category=mugs&sort=price&page=2 describes a particular view. A reload or shared link can restore that view when the application reads the parameters and renders accordingly.
 
-          To change the URL without reloading, update the parameters and call `history.pushState(null, "", url)` for a change that should create a Back step, or `history.replaceState` for one that should not, such as each keystroke in a search box. Listen for `popstate` to re-render when the user presses Back. Most frontend routers wrap this API, but the idea is the same.
+          Create a URL object from the current address and use its searchParams property. The get method returns the first matching string or null when absent; getAll returns all values for a repeated parameter. Convert and validate numbers and other values explicitly. Provide defaults for missing or invalid parameters.
+
+          Use history.pushState to add a history entry without loading a new document, or history.replaceState to change the current entry. A deliberate filter change may deserve a Back step, while each keystroke in a search field usually does not. History updates must remain on the same origin.
+
+          Neither pushState nor replaceState fires popstate immediately. Update the view explicitly after changing the URL. Listen for popstate to restore state when the user navigates through history, and also read the URL during initial page setup.
+
+          Avoid putting secrets or sensitive private information in URL parameters. URLs may be shared, recorded in history or logs, and sometimes exposed through referrer information.
+      - kind: example
+        title: "Read and update query parameters"
+        code:
+          language: javascript
+          source: |-
+            const url = new URL("https://example.com/products?page=2")
+            const raw = url.searchParams.get("page")
+            const parsed = Number(raw)
+            const page = Number.isSafeInteger(parsed) && parsed >= 1
+              ? parsed : 1
+
+            url.searchParams.set("page", String(page + 1))
+            url.searchParams.set("sort", "price")
+            console.log(url.pathname + url.search)
+        output: "/products?page=3&sort=price"
+        walkthrough: >-
+          The example validates the page number and updates the URL object without navigating.
+          In a browser, pass a same-origin URL to history.pushState or history.replaceState,
+          then render from the updated parameters.
 
 reinforcement:
   - dom-url-read-010
