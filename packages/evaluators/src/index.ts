@@ -4,12 +4,15 @@ export {
   describeCheckTitle,
   evaluateChecks,
   isComplete,
+  typeCheckKey,
 } from './evaluate'
+export { prepareSource, type CompileTypeScript, type PreparedSource } from './typescript'
 export type {
   CheckFailureReason,
   CheckOutcome,
   CheckOutcomeError,
   CheckStatus,
+  JudgmentContext,
 } from './evaluate'
 export { checkChallenge, checkProject, runChallenge, runProgram } from './run'
 export type { ChallengeCheckResult, ChallengeRunResult, CheckContext } from './run'

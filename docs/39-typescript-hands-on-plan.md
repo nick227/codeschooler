@@ -89,9 +89,11 @@ compile(source, { environment, typeTests }) → { js, diagnostics }
 
 ### Browser
 
-- The compiler is about 1.6 MB gzipped (TypeScript 5.9; 9.1 MB raw). It loads
-  in its own Worker, only when a TypeScript challenge opens, and the browser
-  caches it. JavaScript challenges never download it.
+- The compiler loads in its own Worker, only when a TypeScript challenge
+  opens, and the browser caches it. JavaScript challenges never download it.
+  Measured in the production build (TypeScript 5.9.3, gzip): the compiler
+  Worker is about 1.0 MB, and the lib files add about 140 KB for Worker
+  challenges or about 310 KB for DOM challenges.
 - The editor uses CodeMirror's TypeScript mode
   (`javascript({ typescript: true })`) and shows type errors under the code,
   checked about 400 ms after the learner stops typing.
@@ -105,8 +107,11 @@ compile(source, { environment, typeTests }) → { js, diagnostics }
 - The authoritative check compiles the submitted source with the same pinned
   compiler in Node, then runs the emitted JavaScript in QuickJS as today.
 - Compiling reads the source but never executes it. It is still capped: a
-  source size limit (64 KB), a time limit, and no access to the file system
-  beyond the bundled `lib` files.
+  source size limit (64 KB), a 2-second type-checking limit, and no access to
+  the file system beyond the bundled `lib` files. The time limit uses the
+  compiler's cancellation token, which the checker polls as it works;
+  TypeScript's own limits on type instantiation depth and count bound the work
+  inside a single declaration.
 - Clients never send emitted JavaScript or diagnostics. The server derives
   both from the source, as it already does for pass/fail.
 
@@ -126,7 +131,10 @@ compiler version, so diagnostics must match exactly.
 - The fixture suites compile and type-check every reference, accepted and
   rejected solution in both hosts. A TypeScript rejected fixture may fail on
   `typeCheck` alone; that is often the mistake being taught.
-- `content:gate` reports a TypeScript challenge with no `typeCheck` check.
+- `content:gate` reports a TypeScript challenge with no `typeCheck` check,
+  and a JavaScript challenge that uses one (`language_checks`).
+- Challenges run as one script, so `import` and `export` produce a plain
+  error instead of a runtime failure. Projects (MR T4) add modules.
 
 ## Curriculum
 
@@ -165,7 +173,7 @@ Each MR is its own branch and PR and passes full CI.
 
 | MR | Contents |
 |---|---|
-| **T1. Runtime** | `language-typescript` package; the `typeCheck` check type; browser compiler Worker and editor diagnostics; server compile step; parity corpus; docs/12 update. No curriculum. Needs approval, as a runtime change. |
+| **T1. Runtime** | `language-typescript` package; the `typeCheck` check type; browser compiler Worker and editor diagnostics; server compile step; parity corpus; docs/12 update. No curriculum. **Delivered.** |
 | **T2. Section A** | `typescript-foundations`, its evidence sequence and concept check |
 | **T3. Section B** | `typescript-modelling`, its evidence sequence and concept check; Interview references |
 | **T4. Project** | multi-file TypeScript in Projects (the linker compiles `.ts` files) and one TypeScript application |

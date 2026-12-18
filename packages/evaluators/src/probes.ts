@@ -27,7 +27,8 @@ export function probesForChecks(checks: ChallengeCheck[]): string[] {
         break
       case 'outputEquals':
       case 'outputContains':
-        // Judged from captured console output — no probe expression needed.
+      case 'typeCheck':
+        // Judged from captured console output or from compiler errors — no probe expression needed.
         break
     }
   }

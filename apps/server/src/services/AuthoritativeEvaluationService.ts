@@ -1,6 +1,6 @@
 import { getQuickJS } from 'quickjs-emscripten'
 import type { Challenge } from '@code-trainer/content-schema'
-import { evaluateChecks, isComplete, probesForChecks } from '@code-trainer/evaluators'
+import { evaluateChecks, isComplete, prepareSource, probesForChecks, type ChallengeCheckResult, type CompileTypeScript } from '@code-trainer/evaluators'
 import { abortControllerPrelude, buildSyncProgram, deterministicTimersPrelude, minimalDomPrelude, structuredClonePrelude, type ExecutionResult } from '@code-trainer/language-javascript'
 import { parse } from 'acorn'
 import { randomBytes } from 'node:crypto'
@@ -10,22 +10,35 @@ const MEMORY_BYTES = 16 * 1024 * 1024
 const STACK_BYTES = 512 * 1024
 const OUTPUT_BYTES = 32 * 1024
 
+/** Loads the TypeScript compiler on the first TypeScript check, so JavaScript checks never pay for it. */
+const compileTypeScript: CompileTypeScript = async (source, options) => {
+  const { nodeTypeScriptCompiler } = await import('@code-trainer/language-typescript/node')
+  return nodeTypeScriptCompiler()(source, options)
+}
+
 /**
  * Server Execution + Submission authority. A fresh QuickJS WASM isolate runs
  * learner source (plus optional DOM prelude). Judgment is delegated to
  * packages/evaluators — the same module the browser Check path uses.
+ * TypeScript is type-checked and compiled in Node first; the compiler reads
+ * the source but never runs it, and QuickJS runs only the emitted JavaScript.
  */
 export class AuthoritativeEvaluationService {
-  async check(source: string, challenge: Challenge, lastSuccessfulRunSource?: string) {
+  async check(source: string, challenge: Challenge, lastSuccessfulRunSource?: string): Promise<ChallengeCheckResult> {
     if (Buffer.byteLength(source, 'utf8') > 100_000) {
       throw { statusCode: 413, message: 'Source exceeds the 100 KB evaluation limit' }
     }
+    const prepared = await prepareSource(source, challenge, compileTypeScript)
+    const runnable = prepared.source
     try {
       // Parse as a Script before wrapping. This rejects top-level return and
       // other constructs that would be legal only because of our function.
-      parse(source, { ecmaVersion: 'latest', sourceType: 'script' })
+      parse(runnable, { ecmaVersion: 'latest', sourceType: 'script' })
     } catch (error) {
-      return this.resultForFailure(error instanceof Error ? error.message : 'Invalid JavaScript', false, 0)
+      // For TypeScript, the compiler's first error explains the problem better than the parser's.
+      const firstTypeError = prepared.typeDiagnostics?.[0]
+      const message = firstTypeError ? firstTypeError.learnerMessage : error instanceof Error ? error.message : 'Invalid JavaScript'
+      return { ...this.resultForFailure(message, false, 0), ...(prepared.typeDiagnostics ? { typeDiagnostics: prepared.typeDiagnostics } : {}) }
     }
 
     const QuickJS = await getQuickJS()
@@ -44,7 +57,7 @@ export class AuthoritativeEvaluationService {
       const platform = challenge.runtime?.environment === 'dom'
         ? `${structuredClonePrelude()}${minimalDomPrelude()}${abortControllerPrelude()}`
         : `${structuredClonePrelude()}${abortControllerPrelude()}`
-      const domSource = `${platform}${source}`
+      const domSource = `${platform}${runnable}`
       const learnerSource = challenge.runtime?.capabilities?.timers ? `${deterministicTimersPrelude()}${domSource}` : domSource
       const program = buildSyncProgram(learnerSource, probesForChecks(challenge.checks), {
         maxOutputBytes: outputBytes,
@@ -93,17 +106,24 @@ export class AuthoritativeEvaluationService {
         outputTruncated: dumped.outputTruncated ?? false,
         ...(dumped.runtimeError ? { error: { message: dumped.runtimeError, raw: dumped.runtimeError } } : {}),
       }
-      const outcomes = execution.success ? evaluateChecks(challenge.checks, execution) : []
+      const outcomes = execution.success ? evaluateChecks(challenge.checks, execution, { typeChecks: prepared.typeChecks }) : []
       const checksPassed = isComplete(outcomes)
       const runRequired = challenge.requiresRun && lastSuccessfulRunSource !== source
-      return { execution, outcomes, checksPassed, complete: checksPassed && !runRequired, runRequired }
+      return {
+        execution,
+        outcomes,
+        checksPassed,
+        complete: checksPassed && !runRequired,
+        runRequired,
+        ...(prepared.typeDiagnostics ? { typeDiagnostics: prepared.typeDiagnostics } : {}),
+      }
     } finally {
       context.dispose()
       runtime.dispose()
     }
   }
 
-  private resultForFailure(message: string, timedOut: boolean, timeoutMs: number) {
+  private resultForFailure(message: string, timedOut: boolean, timeoutMs: number): ChallengeCheckResult {
     return {
       execution: {
         success: false,

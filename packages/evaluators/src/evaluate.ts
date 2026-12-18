@@ -7,6 +7,7 @@ import {
   type ProbeResult,
   type ValueSnapshot,
 } from '@code-trainer/language-javascript'
+import type { TypeDiagnostic } from '@code-trainer/language-typescript'
 import { checkCallExpression } from './probes'
 
 export type CheckStatus = 'passed' | 'failed' | 'error'
@@ -17,6 +18,7 @@ export type CheckFailureReason =
   | 'wrong-value'
   | 'wrong-output'
   | 'runtime-error'
+  | 'type-error'
 
 export interface CheckOutcomeError {
   name?: string
@@ -63,6 +65,8 @@ export function describeCheckOperation(check: ChallengeCheck): string {
     case 'outputEquals':
     case 'outputContains':
       return 'console.log output'
+    case 'typeCheck':
+      return check.typeTests ? 'TypeScript compiler, with type tests' : 'TypeScript compiler'
   }
 }
 
@@ -86,6 +90,8 @@ export function describeCheckTitle(check: ChallengeCheck): string {
       return 'Console output'
     case 'outputContains':
       return `Console output includes ${formatSnapshot(snapshotValue(check.value), { compact: true, maxLength: 48 })}`
+    case 'typeCheck':
+      return check.typeTests ? 'The code type-checks and the type tests pass' : 'The code type-checks'
   }
 }
 
@@ -233,9 +239,50 @@ function actualSnapshotOf(probe: ProbeResult): ValueSnapshot {
   return probe.snapshot ?? snapshotValue(probe.value)
 }
 
-type CheckEvaluator = (check: ChallengeCheck, result: ExecutionResult) => CheckOutcome
+/**
+ * Facts Judgment needs that Execution does not produce. For TypeScript, the
+ * compiler's errors, keyed by each typeCheck's typeTests ('' for none).
+ */
+export interface JudgmentContext {
+  typeChecks?: Record<string, TypeDiagnostic[]>
+}
+
+type CheckEvaluator = (check: ChallengeCheck, result: ExecutionResult, context: JudgmentContext) => CheckOutcome
+
+/** The key typeCheck results are stored under. */
+export function typeCheckKey(check: { typeTests?: string }): string {
+  return check.typeTests ?? ''
+}
+
+function describeTypeErrors(diagnostics: TypeDiagnostic[]): string {
+  const [first] = diagnostics
+  if (!first) return ''
+  const where = first.inTypeTests ? 'Type tests' : `Line ${first.line}`
+  const more = diagnostics.length > 1 ? ` (${diagnostics.length - 1} more type error${diagnostics.length > 2 ? 's' : ''})` : ''
+  return `${where}: ${first.learnerMessage}${more}`
+}
 
 const evaluatorRegistry = {
+  typeCheck: ((check, _result, context) => {
+    if (check.type !== 'typeCheck') return incompatibleCheck(check)
+    const label = describeCheckTitle(check)
+    const operation = describeCheckOperation(check)
+    const diagnostics = context.typeChecks?.[typeCheckKey(check)]
+    if (!diagnostics) {
+      return {
+        check,
+        status: 'error',
+        passed: false,
+        label,
+        operation,
+        failureReason: 'type-error',
+        error: { message: 'This code was not type-checked.', raw: 'missing TypeScript compile result' },
+      }
+    }
+    if (diagnostics.length === 0) return { check, status: 'passed', passed: true, label, operation }
+    return { check, status: 'failed', passed: false, label, operation, failureReason: 'type-error', detail: describeTypeErrors(diagnostics) }
+  }) satisfies CheckEvaluator,
+
   variableExists: ((check, result) => {
     if (check.type !== 'variableExists') return incompatibleCheck(check)
     const probe = result.probes[`typeof ${check.name}`]
@@ -567,8 +614,8 @@ const evaluatorRegistry = {
 } satisfies Record<ChallengeCheck['type'], CheckEvaluator>
 
 /** The declared-check registry is the sole correctness authority. */
-export function evaluateChecks(checks: ChallengeCheck[], result: ExecutionResult): CheckOutcome[] {
-  return checks.map((check) => evaluatorRegistry[check.type](check, result))
+export function evaluateChecks(checks: ChallengeCheck[], result: ExecutionResult, context: JudgmentContext = {}): CheckOutcome[] {
+  return checks.map((check) => evaluatorRegistry[check.type](check, result, context))
 }
 
 export function isComplete(outcomes: CheckOutcome[]): boolean {

@@ -5,6 +5,7 @@ import type { ContentCatalog } from './validate'
 import type { GateFinding } from './gateFindings'
 
 export type PedagogicalCode =
+  | 'language_checks'
   | 'duplicate_similarity'
   | 'hint_quality'
   | 'fixture_strength'
@@ -541,6 +542,25 @@ export function findingsForCatalog(catalog: ContentCatalog): PedagogicalFinding[
       requirement: 'Activity titles must be unique within a pillar after normalization',
       action: 'Rename duplicate titles so catalog entries stay distinguishable',
       detail: `duplicate title "${title}"`,
+    })
+  }
+
+  for (const challenge of challenges) {
+    const typeChecks = challenge.checks.filter((check) => check.type === 'typeCheck').length
+    const isTypeScript = challenge.language === 'typescript'
+    if (isTypeScript === (typeChecks > 0)) continue
+    findings.push({
+      concern: 'pedagogical',
+      severity: 'error',
+      code: 'language_checks',
+      file: challengeFileHint(challenge.id),
+      itemId: challenge.id,
+      requirement: isTypeScript
+        ? 'A TypeScript challenge must include a typeCheck check, so the compiler takes part in Judgment (docs/39)'
+        : 'Only TypeScript challenges can use typeCheck; JavaScript is never type-checked',
+      action: isTypeScript
+        ? 'Add `- type: typeCheck` to checks, with typeTests if the types must reject misuse'
+        : 'Remove the typeCheck check, or set language: typescript',
     })
   }
 

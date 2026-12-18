@@ -150,6 +150,35 @@ describe('MR06 shared pedagogical findings', () => {
     assert.ok(findings.some((finding) => finding.code === 'thin_project' && finding.itemId === 'js-project-thin-test'))
   })
 
+  it('requires typeCheck on TypeScript challenges and only there', () => {
+    const { catalog } = loadedCatalog
+    const firstSection = catalog.sections[0]!
+    const firstLesson = firstSection.lessons[0]!
+    const firstChallenge = firstLesson.challenges[0]!
+    const typeCheck = { type: 'typeCheck' as const }
+    const mixed = {
+      ...catalog,
+      sections: [
+        {
+          ...firstSection,
+          lessons: [
+            {
+              ...firstLesson,
+              challenges: [
+                { ...firstChallenge, id: 'ts-without-typecheck', language: 'typescript' as const },
+                { ...firstChallenge, id: 'js-with-typecheck', checks: [...firstChallenge.checks, typeCheck] },
+                { ...firstChallenge, id: 'ts-with-typecheck', language: 'typescript' as const, checks: [...firstChallenge.checks, typeCheck] },
+              ],
+            },
+          ],
+        },
+        ...catalog.sections.slice(1),
+      ],
+    }
+    const flagged = findingsForCatalog(mixed).filter((finding) => finding.code === 'language_checks').map((finding) => finding.itemId)
+    assert.deepEqual(flagged.sort(), ['js-with-typecheck', 'ts-without-typecheck'])
+  })
+
   it('flags Learn challenges without references or relevance as missing_references errors', () => {
     const { catalog, errors } = loadedCatalog
     assert.deepEqual(errors, [])
