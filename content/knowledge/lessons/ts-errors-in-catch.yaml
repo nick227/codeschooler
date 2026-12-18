@@ -1,5 +1,5 @@
 id: ts-errors-in-catch
-revision: 1
+revision: 2
 status: published
 title: "Typing errors in catch blocks"
 summary: "Why caught errors are unknown, and narrowing them safely."
@@ -16,9 +16,27 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          JavaScript can throw anything, not just `Error` objects: a string, a number, or a rejected promise's arbitrary value. So in strict TypeScript, the variable in `catch (error)` has type `unknown`, and `error.message` is a compile error until you check what it is. The usual narrowing is `if (error instanceof Error) { log(error.message) }`, with a fallback such as `String(error)` for anything else.
+          JavaScript permits throw with any value, including a string, number or object. A rejected promise can also carry an arbitrary reason. With useUnknownInCatchVariables enabled (included in strict), a catch variable therefore has type unknown. Reading error.message requires a check first.
 
-          For errors your code expects to handle, define your own classes: `class NotFoundError extends Error {}`, then `if (error instanceof NotFoundError) return reply.code(404)`. `instanceof` narrows to that class and makes the handling explicit. Avoid `catch (error: any)`, which switches the check off and lets a typo such as `error.mesage` compile.
+          The instanceof Error check confirms that the value is an Error instance in the relevant runtime. TypeScript then permits reading message. For other thrown values, you can display a fallback message or convert the value to a string when appropriate.
+      - kind: example
+        title: "Handle an expected error separately"
+        code:
+          language: typescript
+          source: |-
+            class NotFoundError extends Error {}
+            function statusFor(error: unknown): number {
+              if (error instanceof NotFoundError) return 404
+              if (error instanceof Error) console.error(error.message)
+              return 500
+            }
+            const missing = statusFor(new NotFoundError("Order missing"))
+            const unexpected = statusFor("unexpected")
+        walkthrough: |-
+          The expected NotFoundError maps to 404. The string does not match the class and maps to 500. An ordinary Error also maps to 500 after logging its message. A real route handler can use the returned status while avoiding disclosure of internal error details.
+      - kind: prose
+        text: |-
+          Checking a custom error class is more reliable than matching arbitrary text for an expected failure. It also narrows the catch variable to that class. Do not handle unrelated errors as if they were expected. Using catch (error: any) disables type checking on that value, so a misspelling such as error.mesage is not reported. Prefer unknown and a check suited to the value you expect.
 
 reinforcement:
   - ts-catch-unknown-013

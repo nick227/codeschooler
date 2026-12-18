@@ -1,5 +1,5 @@
 id: ts-config-and-declarations
-revision: 1
+revision: 2
 status: published
 title: "tsconfig, strictness and third-party types"
 summary: "The compiler options that matter, and where types for libraries come from."
@@ -16,9 +16,29 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          `tsconfig.json` controls how TypeScript checks your code. Turn on `"strict": true`, which enables strict null checks and disallows implicit `any`, among others; without it, many of TypeScript's benefits are switched off. `noUncheckedIndexedAccess` adds `undefined` to array and record lookups, which matches reality. Run `tsc --noEmit` in CI so type errors fail the build, even when a bundler strips types without checking them.
+          The tsconfig.json file defines the files and compiler options for a TypeScript project. Enable strict for new projects so related type checks are enabled together. These include strictNullChecks, which distinguishes missing values, and noImplicitAny, which reports cases where a parameter or other declaration would otherwise silently become any.
 
-          Libraries written in TypeScript ship their own types. Many JavaScript libraries have community types in the `@types` packages, installed as dev dependencies, such as `@types/node`. For a module with no types, write a small declaration file (`declare module "legacy-lib" { export function track(event: string): void }`) describing only what you use, rather than importing it as `any`.
+          Some useful checks are separate from strict. For example, noUncheckedIndexedAccess adds undefined to the type of array and index-signature lookups that may not exist. This catches assumptions about an arbitrary array index or dictionary key.
+      - kind: example
+        title: "Account for possibly missing indexed values"
+        code:
+          language: typescript
+          source: |-
+            const prices: Record<string, number> = { cable: 9 }
+            function priceOf(id: string): number {
+              return prices[id] ?? 0
+            }
+            const existing = priceOf("cable")
+            const missing = priceOf("unknown")
+        walkthrough: |-
+          With noUncheckedIndexedAccess enabled, prices[id] has type number | undefined. The fallback handles a missing key, so the function returns 9 and 0 respectively. A zero fallback is appropriate only if the application's pricing rules allow it.
+      - kind: prose
+        text: |-
+          Bundlers such as Vite can remove TypeScript annotations without checking types. Run tsc --noEmit in CI as a separate check, so type errors fail that step even when the bundler could produce JavaScript.
+
+          Type declarations describe library functions and objects to the compiler. Many packages ship their own declarations. When a JavaScript package lacks them, look for a compatible @types package, typically installed as a development dependency. For example, @types/express provides declarations for Express.
+
+          If no declarations exist, write a small .d.ts file that describes the library operations you use. For example, declare module "legacy-lib" { export function track(event: string): void } describes one exported function. The declaration must agree with the real library; it does not add runtime validation or implementation.
 
 reinforcement:
   - ts-cfg-ci-016

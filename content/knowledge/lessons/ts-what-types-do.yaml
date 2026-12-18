@@ -1,5 +1,5 @@
 id: ts-what-types-do
-revision: 1
+revision: 2
 status: published
 title: "What TypeScript checks"
 summary: "Types are checked while you write code and erased before it runs."
@@ -16,9 +16,27 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          TypeScript is JavaScript with type annotations. Given `function total(price: number, qty: number): number`, the compiler reports a call such as `total("9.99", 2)` as a mistake in your editor, before the code runs. Most of the time you do not write types at all: `const count = 3` is inferred as a number, and the return type of a function is inferred from what it returns. Annotate function parameters and public boundaries; let inference handle the rest.
+          TypeScript adds a static type system to JavaScript. A static type describes the values an expression may hold. The compiler checks whether operations and function calls agree with those descriptions before the program runs. This gives you feedback while editing code, rather than waiting for a failing request or user interaction.
 
-          The types are then erased. The browser or Node runs plain JavaScript with every annotation removed, so types cannot check anything at run time: data arriving from an API, a form or `JSON.parse` is whatever it is, regardless of the type you gave it. TypeScript makes your own code consistent; validating outside data is still your job.
+          You do not need an annotation on every variable. Type inference means the compiler determines a type from initial values or surrounding code. Annotate function parameters and public data boundaries when the type communicates what callers must supply. An explicit return type can also prevent an accidental change to a function's contract.
+      - kind: example
+        title: "Annotations and inference"
+        code:
+          language: typescript
+          source: |-
+            function total(price: number, quantity: number): number {
+              return price * quantity
+            }
+            const count = 2
+            const amount = total(9.99, count)
+            // total("9.99", count) // Type error: price must be a number
+        walkthrough: |-
+          The compiler infers count as the literal type 2, which is compatible with number. amount has type number. Passing a string for price is reported as a type error.
+      - kind: prose
+        text: |-
+          Type annotations are erased when TypeScript is converted to JavaScript. The emitted program does not gain checks for function arguments or API responses. Whether a build emits code after finding type errors depends on its configuration.
+
+          For example, annotating parsed JSON with a price of type number does not convert a string price into a number. Data from an API, a file or a form must be validated or converted by runtime code. TypeScript helps keep the operations in your program consistent with its declared types; it cannot guarantee that outside data matches those declarations.
 
 reinforcement:
   - ts-basics-erased-001

@@ -1,5 +1,5 @@
 id: ts-utility-types
-revision: 1
+revision: 2
 status: published
 title: "Utility types: Partial, Pick, Omit and Record"
 summary: "Deriving new object types from existing ones instead of repeating them."
@@ -16,9 +16,31 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Applications need several variations of the same shape: a `User`, the fields a signup form sends, the fields a profile update may change. Rather than writing each by hand, derive them. `Pick<User, "name" | "email">` keeps only those fields, `Omit<User, "passwordHash">` drops one, `Partial<User>` makes every field optional (useful for updates), and `Required<T>` does the opposite. When `User` gains a field, the derived types follow automatically.
+          Utility types are built into TypeScript. They transform a type into another type without changing a runtime value. They are useful when several parts of an application use related object shapes.
 
-          `Record<K, V>` describes an object with keys of type `K` and values of type `V`, such as `Record<Status, string>` for a label per status. `ReturnType<typeof fn>` and `Awaited<T>` extract types from existing functions and promises. Use utility types to express real relationships between types, not to build puzzles; a plain named type is often clearer.
+          Pick<T, K> keeps a specified set of keys. Omit<T, K> removes selected keys from the type. Partial<T> makes each property optional, and Required<T> makes each property required. These transformations are shallow: Partial does not recursively make nested properties optional. Derive types when they represent a real relationship rather than forcing unrelated data models to share one definition.
+      - kind: example
+        title: "Separate stored, editable and public user data"
+        code:
+          language: typescript
+          source: |-
+            type User = {
+              id: string
+              name: string
+              email: string
+              passwordHash: string
+            }
+            type UpdateUser = Partial<Pick<User, "name" | "email">>
+            type PublicUser = Omit<User, "passwordHash">
+            function toPublic(user: User): PublicUser {
+              return { id: user.id, name: user.name, email: user.email }
+            }
+            const patch: UpdateUser = { name: "Ada" }
+        walkthrough: |-
+          UpdateUser permits a name or email change without requiring both. PublicUser omits the hash from its declared shape. The toPublic implementation actually returns only the permitted fields. Omit alone would not remove a passwordHash from a runtime object, and structural typing may allow an existing User value where PublicUser is expected.
+      - kind: prose
+        text: |-
+          Record<K, V> describes an object with keys of type K and values of type V. For example, Record<"pending" | "paid", string> requires a string value for each status. ReturnType<typeof fn> obtains the return type of a function, and Awaited<T> obtains the resolved value type of a promise-like type. Use a runtime allowlist or schema where an API must guarantee that secret or non-editable fields are not exposed or accepted. A Pick of explicitly public fields is also safer than Omit when new private fields might be added later.
 
 reinforcement:
   - ts-util-update-007

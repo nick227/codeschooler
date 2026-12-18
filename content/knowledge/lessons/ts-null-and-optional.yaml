@@ -1,5 +1,5 @@
 id: ts-null-and-optional
-revision: 1
+revision: 2
 status: published
 title: "Null, undefined and optional values"
 summary: "How strict null checks catch missing values, and the shortcuts that defeat them."
@@ -16,9 +16,26 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          With `strict` mode on, which every new project should use, `null` and `undefined` are not valid for other types. A value that can be missing says so: `find` returns `Product | undefined`, and `document.querySelector` returns `Element | null`. The compiler then refuses `product.price` until you handle the missing case with an `if`, an early return, optional chaining (`product?.price`) or a fallback (`product?.price ?? 0`).
+          With strictNullChecks enabled, null and undefined are distinct types rather than values that can be assigned to any other type. This makes absence visible in the type of a value. Array.find can return undefined if no element matches. document.querySelector can return null if no element matches.
 
-          The non-null assertion `product!.price` tells the compiler "trust me, it is there" and removes the check. Use it only when you have proof the compiler cannot see; otherwise it simply moves the crash from compile time back to run time, which is exactly what strict mode was preventing. If a value truly must exist, check it and throw a clear error when it does not.
+          Handle that possibility before reading a property. Use a check and an early return when the missing case needs separate behavior. Optional chaining returns undefined when the value before ?. is null or undefined. The nullish coalescing operator ?? supplies a fallback for those two missing values without replacing valid values such as zero.
+      - kind: example
+        title: "Handle a missing product"
+        code:
+          language: typescript
+          source: |-
+            type Product = { id: string; price: number }
+            function getPrice(products: Product[], id: string): number | undefined {
+              const product = products.find(item => item.id === id)
+              return product?.price
+            }
+            const price = getPrice([{ id: "a", price: 0 }], "a") ?? 10
+            const missing = getPrice([], "a") ?? 10
+        walkthrough: |-
+          The first result is 0, because a free product has a price. The second is 10, because no product matches. Choose a fallback only if that value has the intended meaning in the application.
+      - kind: prose
+        text: |-
+          The non-null assertion ! removes null and undefined from the expression's static type. It does not test whether the value exists. If document.querySelector("#total") returns null, reading a property after ! still throws at runtime. If the element must exist, check the result and throw an error with a useful message. Reserve assertions for cases where you have evidence that TypeScript cannot infer.
 
 reinforcement:
   - ts-null-find-013

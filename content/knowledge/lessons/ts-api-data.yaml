@@ -1,5 +1,5 @@
 id: ts-api-data
-revision: 1
+revision: 2
 status: published
 title: "Typing API data and async code"
 summary: "unknown versus any, validating responses, and typing async functions."
@@ -16,9 +16,32 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          An `async` function's return type is a promise: `async function getUser(id: string): Promise<User>`. Callers who `await` it get a `User`. The weak point is where the data enters: `response.json()` returns `any`, and assigning it to `User` is an unchecked promise. If the server sends something else, the error surfaces far from its cause.
+          An async function returns a Promise. Its declared return type describes the eventual successful value, such as Promise<User>. When a caller awaits the promise, the resulting value has type User. The function can still reject if a request or validation fails.
 
-          Treat outside data as `unknown`, which forces you to check it before use, unlike `any`, which allows everything. Then validate it at run time: write a small type guard, or use a schema library such as Zod, where `UserSchema.parse(data)` both checks the data and gives you the `User` type from one definition. Avoid `as User` on outside data; a cast is a claim, not a check.
+          The standard Response.json method returns any. Assigning that value to a typed variable does not check the response. Use unknown for untrusted data: every value is assignable to unknown, but TypeScript requires you to narrow it before accessing its properties. any instead permits unchecked operations.
+      - kind: example
+        title: "Validate a response before returning it"
+        code:
+          language: typescript
+          source: |-
+            type User = { id: string; name: string }
+            function isUser(value: unknown): value is User {
+              return typeof value === "object" && value !== null
+                && "id" in value && typeof value.id === "string"
+                && "name" in value && typeof value.name === "string"
+            }
+            async function getUser(id: string): Promise<User> {
+              const response = await fetch("/users/" + encodeURIComponent(id))
+              if (!response.ok) throw new Error("Request failed")
+              const data: unknown = await response.json()
+              if (!isUser(data)) throw new Error("Invalid user data")
+              return data
+            }
+        walkthrough: |-
+          The HTTP status check rejects unsuccessful responses. The type guard checks that data is a non-null object with string id and name properties. Its type predicate tells TypeScript that data is a User after a successful check. A response with a numeric id is rejected rather than returned.
+      - kind: prose
+        text: |-
+          A schema library can express the same checks and derive the TypeScript type from its schema. This is useful when there are many nested fields, but you must still choose the validation rules and handle failures. An assertion such as (await response.json()) as User does not perform these checks. The compiler trusts the assertion, even when the server returns an unexpected value.
 
 reinforcement:
   - ts-api-unknown-019
