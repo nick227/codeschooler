@@ -1,5 +1,5 @@
 id: interview-graph-list-tree-dp-review
-revision: 2
+revision: 3
 category: algorithms.patterns
 title: "Regions, Random Lists, Trees & LCS Review"
 description: >-
@@ -29,19 +29,17 @@ questions:
         diag: "Counting neighbours does not tell you whether a region reaches the edge."
 
   - id: glt-copy-002
-    revision: 1
+    revision: 2
     type: true-false
-    prompt: "Copying a linked list whose nodes also have random pointers needs a `Map` from original nodes to their copies."
+    prompt: "A `Map` from original nodes to their copies can help deep-copy a linked list with random pointers."
     skills: [javascript.linked_lists, javascript.maps]
     answer:
       value: true
       explanation: >-
-        A random pointer can point forward to a node that has not been copied yet, or back to one that
-        has. Mapping each original node to its clone lets you wire clone.random = map.get(node.random)
-        once every node exists, so random edges never point back into the original list.
+        A Map supports a straightforward two-pass copy. First allocate one clone per original, then use the Map to connect each clone's next and random links to other clones or null. An interleaving approach can also solve this without a Map.
       feedback:
         "true": "A random pointer may point to a node not yet copied. The map lets you wire each copy to the right target."
-        "false": "This one is true. Without the map, copied random pointers would point back into the original list."
+        "false": "A map is one valid way to connect copied nodes without linking back to originals."
 
   - id: glt-sub-003
     revision: 2
@@ -58,7 +56,7 @@ questions:
         "false": "Right. Compare the whole tree at each candidate, and keep searching if it fails."
 
   - id: glt-path-004
-    revision: 1
+    revision: 2
     type: multiple-choice
     prompt: "In Binary Tree Maximum Path Sum, what should each node return to its parent?"
     skills: [javascript.binary_trees, javascript.algorithms_dfs]
@@ -69,31 +67,27 @@ questions:
     answer:
       correctOptionIds: [one]
       explanation: >-
-        A path passing up through a node can use only one of its children, or it would fork. So return
-        node.val + max(0, left, right) to the parent. Separately, update a global best with node.val +
-        left + right, the path that bends at this node and is never passed upward.
+        Compute left and right gains as max(0, childGain), so a negative branch is excluded. Return node.val + max(left, right) to the parent; a path extended by the parent cannot use both children. Separately update the overall best with node.val + left + right, even for an all-negative tree.
       feedback:
         one: "A path passing up through a node can use only one child, or it would fork."
         both: "Using both children makes a path that bends here. Record it as a candidate, but do not pass it up."
         leaf: "The parent needs a path it can extend, not the best path anywhere below."
 
   - id: glt-lcs-005
-    revision: 1
+    revision: 2
     type: true-false
     prompt: "In the longest-common-subsequence table, equal characters add one to the diagonal value, and otherwise you take the larger of dropping a character from either string."
     skills: [javascript.algorithms_dp]
     answer:
       value: true
       explanation: >-
-        If a[i] === b[j], the common subsequence extends: dp[i][j] = dp[i−1][j−1] + 1. If not, one of
-        the two characters is not used: dp[i][j] = max(dp[i−1][j], dp[i][j−1]). The table is O(m × n),
-        and keeping only the previous row reduces memory to O(n).
+        Define dp[i][j] as the LCS length of prefixes of lengths i and j. If a[i − 1] === b[j − 1], use dp[i−1][j−1] + 1. Otherwise use max(dp[i−1][j], dp[i][j−1]). The table takes O(m × n) time and space; two rows suffice for O(n) space.
       feedback:
         "true": "Matching characters extend the diagonal; otherwise one character is left out."
         "false": "This one is true. That is the standard recurrence for the longest common subsequence."
 
   - id: glt-mat-006
-    revision: 1
+    revision: 2
     type: multiple-choice
     prompt: "Search a 2D Matrix binary-searches a single flat index. Why does that work?"
     skills: [javascript.algorithms_binary_search]
@@ -104,10 +98,7 @@ questions:
     answer:
       correctOptionIds: [order]
       explanation: >-
-        This problem guarantees that each row's first value is greater than the previous row's last, so
-        the matrix flattened in row order is sorted. Binary search index mid over 0..m·n − 1 and read
-        matrix[Math.floor(mid / n)][mid % n]. Without that guarantee, use the staircase search from a
-        corner.
+        Each row is sorted and starts above the last value of the preceding row, so the row-major sequence is sorted. For n columns, convert mid to row floor(mid / n) and column mid % n. Staircase search needs a different guarantee: rows and columns must each be sorted.
       feedback:
         order: "Each row starts after the previous one ends, so the rows read in order form one sorted list. Convert `mid` to `[row][col]`."
         rand: "Searching one row at a time is slower, and it is not why a single flat search works."

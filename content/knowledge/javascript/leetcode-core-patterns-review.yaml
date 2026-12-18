@@ -1,5 +1,5 @@
 id: leetcode-core-patterns-review
-revision: 1
+revision: 2
 category: algorithms.patterns
 title: "LeetCode Core Patterns Review"
 description: >-
@@ -119,22 +119,20 @@ questions:
         n3: "The sort is O(n log n), but the n two-pointer sweeps cost O(n²), which dominates."
 
   - id: lc-rotated-007
-    revision: 1
+    revision: 2
     type: true-false
-    prompt: "In a rotated sorted array, at least one side of the midpoint is always sorted, which is what lets a modified binary search discard half the range."
+    prompt: "In a rotated sorted array of distinct values, at least one side of the midpoint is always sorted, which is what lets a modified binary search discard half the range."
     skills: [javascript.algorithms_binary_search]
     answer:
       value: true
       explanation: >-
-        Compare nums[lo] with nums[mid]: if nums[lo] ≤ nums[mid], the left half is sorted. Check whether
-        the target falls within that sorted half's range; if so search there, otherwise search the other
-        half. Each step halves the range, so the search is O(log n).
+        With distinct values, at least one half is sorted. If nums[lo] <= nums[mid], test whether the target belongs to the left half; otherwise the right half is sorted. Narrow the range each step for O(log n) time. Duplicates can make the sorted-half decision ambiguous.
       feedback:
         "true": "Compare `nums[lo]` with `nums[mid]` to find the sorted half, then check whether the target falls inside it."
         "false": "This one is true. One half is always in order, and that half tells you whether the target can be there."
 
   - id: lc-consec-008
-    revision: 1
+    revision: 2
     type: multiple-choice
     prompt: "How does Longest Consecutive Sequence reach O(n) expected time with a `Set`?"
     skills: [javascript.sets, javascript.algorithms_hash_maps]
@@ -145,9 +143,7 @@ questions:
     answer:
       correctOptionIds: [start]
       explanation: >-
-        Counting up from every number re-walks the same streaks and can be O(n²). Starting only where n
-        − 1 is missing means each streak is walked once from its first number, so the total work is
-        O(n). Sorting also works, but costs O(n log n).
+        Build a Set, iterate its distinct values, and start counting from x only when x − 1 is absent. Each distinct value belongs to one consecutive run and is counted once. Iterating the original array instead can repeat runs when duplicates occur. Expected time is O(n) under the usual Set lookup assumption.
       feedback:
         start: "A number starts a streak only if the one before it is missing. Counting from starts only walks each streak once."
         sort: "Sorting works, but it costs O(n log n). The `Set` approach is O(n)."

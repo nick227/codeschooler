@@ -1,5 +1,5 @@
 id: union-find-swim-review
-revision: 1
+revision: 2
 category: algorithms.patterns
 title: "Swim in Rising Water Review"
 description: >-
@@ -9,7 +9,7 @@ mode: practice
 purpose: knowledge
 questions:
   - id: uf-swim-001
-    revision: 1
+    revision: 2
     type: multiple-choice
     prompt: "In Swim in Rising Water, cells are opened from lowest to highest. What question does that answer?"
     skills: [javascript.algorithms_union_find, javascript.graphs]
@@ -20,11 +20,9 @@ questions:
     answer:
       correctOptionIds: [when]
       explanation: >-
-        Open cells from lowest to highest, unioning each with already-open neighbours. The moment
-        find(start) equals find(end), the current elevation is the lowest water level that allows the
-        swim, so it is the answer.
+        Open cells by elevation and union each with already-open neighbors. Once both endpoints are open and find(start) equals find(end), the current elevation is the smallest usable water level.
       feedback:
-        when: "Opening cells in height order, the moment start and end share a root, the current height is the answer."
+        when: "Once both endpoints are open and share a root, the current height is the answer."
         sum: "Counting cells below the water does not tell you whether a route exists."
         dfs: "The highest cell overall may not be on any route that matters."
 
@@ -63,16 +61,14 @@ questions:
         uf: "Grid size is not the issue. A tall cell on every route is."
 
   - id: uf-swim-004
-    revision: 1
+    revision: 2
     type: true-false
     prompt: "When you open a cell, you union it only with neighbours that are already open."
     skills: [javascript.algorithms_union_find, javascript.graphs]
     answer:
       value: true
       explanation: >-
-        At height t, only cells with elevation ≤ t are open. Unioning with a closed neighbour would let
-        the search pass through a cell that is still underwater, which is too high to enter yet, and
-        produce an answer that is too small.
+        At time t, only cells with elevation at most t can be entered. Unioning with a cell that has not opened could create a route through a cell whose elevation is too high, returning a threshold that is too low.
       feedback:
-        "true": "A closed neighbour is still underwater. Joining it would let the route pass through a cell that is too high."
-        "false": "This one is true. Unioning with closed cells produces an answer that is too low."
+        "true": "A closed neighbor has elevation above the current threshold (or has not yet been processed). Do not join it until it opens."
+        "false": "Union only open cells so connectivity represents routes that are available now."

@@ -1,5 +1,5 @@
 id: interview-hard-patterns-review
-revision: 1
+revision: 2
 category: algorithms.patterns
 title: "Interview Hard Patterns Review"
 description: >-
@@ -9,23 +9,20 @@ mode: practice
 purpose: knowledge
 questions:
   - id: hard-trap-001
-    revision: 1
+    revision: 2
     type: multiple-choice
-    prompt: "In the two-pointer solution to Trapping Rain Water, why do you advance the side with the smaller height?"
+    prompt: "In the two-pointer solution to Trapping Rain Water, why do you settle the side with the smaller running maximum?"
     skills: [javascript.algorithms_two_pointers]
     options:
       - {id: tall, label: "The taller side traps more water, so move toward it"}
-      - {id: limit, label: "Water above the shorter side is capped by that side's own maximum, which is already known"}
+      - {id: limit, label: "The opposite side already has a wall at least as high as that running maximum"}
       - {id: sort, label: "Moving the shorter side always shortens the remaining range the fastest"}
     answer:
       correctOptionIds: [limit]
       explanation: >-
-        Water at a position is min(maxLeft, maxRight) − height. If leftMax < rightMax, the right side is
-        known to have a taller wall, so the water at left depends only on leftMax and can be added now.
-        Then move left inward. The two-pointer version computes the same answer as prefix-max arrays
-        with O(1) extra space.
+        Track the maximum heights seen from each side. If leftMax <= rightMax, the water at the left position is leftMax − height[left], because a wall at least as high exists on the right. Otherwise settle the right side symmetrically. This uses O(1) extra space.
       feedback:
-        limit: "The water at the shorter side depends only on its own maximum, because the other side is known to be taller. So it can be settled now."
+        limit: "Water on the side with the smaller maximum is limited by that maximum. So it can be settled now."
         tall: "Moving toward the taller side does not settle anything. The shorter side is the one whose water level is already known."
         sort: "Speed is not the reason. The shorter side can be resolved with the information you already have."
 
@@ -65,22 +62,19 @@ questions:
         fib: "Always robbing every other house misses better choices."
 
   - id: hard-clone-004
-    revision: 1
+    revision: 2
     type: true-false
     prompt: >-
-      Cloning a cyclic undirected graph requires a Map from original nodes to clones so each node is
+      When cloning a cyclic undirected graph, you can use a Map from original nodes to clones so each node is
       created once and neighbor links can reuse that clone.
     skills: [javascript.graphs, javascript.algorithms_dfs]
     answer:
       value: true
       explanation: >-
-        Without the map, a cycle would make the search clone the same nodes forever, and shared
-        neighbours would get duplicate copies. Store each clone in the map the moment it is created,
-        before visiting its neighbours. The map then marks visited nodes and gives each neighbour its
-        single clone.
+        Record each new clone before visiting its neighbors. The original-to-clone mapping acts as both a visited record and a way to reuse the same clone for each original node. Another equivalent identity mapping can also be used.
       feedback:
         "true": "The map gives each original node exactly one copy and stops the search from looping around a cycle."
-        "false": "This one is true. Without it, cycles loop forever and shared neighbours get copied twice."
+        "false": "Tracking each original and its clone prevents repeated visits and duplicate copies."
 
   - id: hard-lru-005
     revision: 1

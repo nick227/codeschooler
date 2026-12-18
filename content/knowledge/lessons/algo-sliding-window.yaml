@@ -1,5 +1,5 @@
 id: algo-sliding-window
-revision: 2
+revision: 3
 status: published
 title: "Sliding windows"
 summary: "Updating a running answer as a range of consecutive elements moves along the array."
@@ -55,12 +55,16 @@ sections:
         text: |-
           With n elements and a window size k, recomputing every sum takes O((n - k + 1) × k) time. Updating the running sum takes constant work per step. The full scan takes O(n) time and O(1) extra space, including when values are negative.
           
-          A variable-size window is useful when the required length is not known and moving a boundary lets you maintain a useful validity condition. For Minimum Window Substring, the goal is to find the shortest substring containing every required character, including repeated characters. Extend the right boundary until the required counts are present. Record the length, then move the left boundary forward while the counts remain sufficient. Record each shorter valid range.
+          For Longest Substring Without Repeating Characters, expand right and move left past a repeated character until the window has no duplicates. Keep the largest valid length. A Set or Map tracks the characters in the current range.
+
+          A variable-size window is useful when the required length is not known and moving a boundary lets you maintain a useful validity condition. For Minimum Window Substring, the goal is to find the shortest substring containing every required character, including repeated characters. Extend the right boundary until the required counts are present. Record the length, then move the left boundary forward while the counts remain sufficient. Record each shorter valid range. The linked exercise returns the leftmost window if several have equal minimum length, so update the best only when the new valid window is strictly shorter.
       - kind: prose
         text: |-
           For Longest Repeating Character Replacement, the goal is the longest range that can contain one repeated character after at most k replacements. Keep the most frequent character in the range. Every other character needs replacing. For example, AAABC has length 5 and three occurrences of A, so it needs two replacements. The validity condition is `windowLength - maxFrequency <= k`, where maxFrequency is the largest actual character count in the current window.
           
-          Expand the right boundary to consider new characters and shrink the window while the condition fails. Each index enters and leaves at most once. If updating and checking counts takes constant time, the scan is O(n). With a fixed alphabet, finding the largest count by scanning that alphabet is constant work. For an unbounded alphabet, account for that additional cost.\n\n          Not every consecutive-range problem supports a variable-size sliding window. For example, shrinking a sum window to meet a limit is not generally valid with negative values. Removing a negative value increases the sum. Choose a technique whose boundary movement preserves correctness.
+          Expand the right boundary to consider new characters and shrink the window while the condition fails. Each index enters and leaves at most once. If updating and checking counts takes constant time, the scan is O(n). With a fixed alphabet, finding the largest count by scanning that alphabet is constant work. For an unbounded alphabet, account for that additional cost.
+
+          Not every consecutive-range problem supports a variable-size sliding window. For example, shrinking a sum window to meet a limit is not generally valid with negative values. Removing a negative value increases the sum. Choose a technique whose boundary movement preserves correctness.
 
 reinforcement:
   - algo-window-002
