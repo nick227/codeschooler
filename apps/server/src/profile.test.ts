@@ -33,6 +33,20 @@ describe('profiles', () => {
     for (const bad of ['a', 'a'.repeat(21), 'has space', 'bad!', 'learn', 'admin', 42]) expect(() => validateUsername(bad)).toThrow()
   })
 
+  it('provisions a username for a signed-in legacy account through /auth/me', async () => {
+    const user = await db.user.create({
+      data: { email: `legacy-${randomUUID()}@test.local`, passwordHash: 'x', displayName: `Legacy ${tag}`, username: null },
+    })
+    ids.push(user.id)
+    const token = randomBytes(24).toString('hex')
+    await db.session.create({ data: { token, userId: user.id, expiresAt: new Date(Date.now() + 3600_000) } })
+
+    const response = await app.inject({ method: 'GET', url: '/auth/me', headers: { authorization: `Bearer ${token}` } })
+    expect(response.statusCode).toBe(200)
+    expect(response.json().data.username).toMatch(/^legacy/)
+    expect((await db.user.findUniqueOrThrow({ where: { id: user.id } })).username).toBe(response.json().data.username)
+  })
+
   it('serves a public profile anonymously without leaking private fields', async () => {
     const name = `pub-${tag}`
     await account(name)
