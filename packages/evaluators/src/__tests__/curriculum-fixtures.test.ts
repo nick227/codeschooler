@@ -2,7 +2,7 @@ import { format } from 'node:util'
 import { createContext, runInContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import { getChallenge, listInterviewProblems, listProjectCumulativeFixtures, loadAllKnowledgeLessons, listProjects, listQuizSets, listSectionsForTrack } from '@code-trainer/learning-engine'
-import { buildProgram, deterministicTimersPrelude, installMinimalDom, type ExecutionResult } from '@code-trainer/language-javascript'
+import { buildProgram, deterministicTimersPrelude, installMinimalDom, MINIMAL_DOM_FACTORY, type ExecutionResult } from '@code-trainer/language-javascript'
 import { evaluateChecks, isComplete } from '../evaluate'
 import { probesForChecks } from '../probes'
 import type { Challenge } from '@code-trainer/content-schema'
@@ -97,6 +97,8 @@ async function programOutput(source: string): Promise<string[]> {
     setTimeout, clearTimeout, setInterval, clearInterval, Promise, URL, URLSearchParams,
     AbortController, AbortSignal, DOMException, Response,
   })
+  // A fresh document per program supports the same DOM subset as challenge fixtures.
+  runInContext(`globalThis.document = ${MINIMAL_DOM_FACTORY}()`, context, { timeout: 1000 })
   runInContext(source, context, { timeout: 1000 })
   // Timer-based examples (up to ~50 ms) need longer to finish than promise-only ones.
   await new Promise((resolve) => setTimeout(resolve, /setTimeout/.test(source) ? 150 : 20))
