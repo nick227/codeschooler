@@ -1,5 +1,5 @@
 id: algo-components-and-cycles
-revision: 1
+revision: 2
 status: published
 title: "Counting components and finding cycles"
 summary: "Using Union-Find to count groups, detect redundant edges and recognise trees."
@@ -16,9 +16,15 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          After every union, each connected group has exactly one root, so the number of distinct roots is the number of components. Equivalently, start with n and subtract one for every union that actually merges two different groups. Counting edges does not work: three cities linked in a triangle have three connections but form one province.
+          A connected component is a maximal group of vertices that can reach one another in an undirected graph. Begin with n isolated vertices and a component count of n. Whenever an edge merges two previously separate groups, decrease the count by one.
 
-          A union that finds both ends already sharing a root has found a cycle, since a path between them existed before this edge. That is the cycle check inside Kruskal's minimum spanning tree algorithm, and it recognises trees: an undirected graph on n nodes is a tree when it is connected and has exactly n − 1 edges, which means no union was ever redundant.
+          If both endpoints already have the same root, the edge does not merge groups. A path already connects them. In a simple undirected graph, adding a new distinct edge between those endpoints creates a cycle. Reprocessing the same edge is not evidence of a new cycle in that graph.
+
+          A nonempty simple undirected graph is a tree exactly when it is connected and has no cycles. Equivalently, it is connected and has n - 1 edges. Union-Find can check this by requiring every edge to merge two groups and checking that one component remains.
+
+          Kruskal's minimum spanning tree algorithm uses the same cycle test. It considers edges by increasing weight and accepts an edge only if its endpoints belong to different groups. This builds a minimum spanning tree when the graph is connected.
+
+          Union-Find is not a general directed-cycle detector. For directed dependency graphs, use a directed traversal or topological sorting instead.
       - kind: comparison
         items:
           - title: "Union merges two groups"
@@ -28,7 +34,41 @@ sections:
           - title: "Roots already equal"
             tone: client-error
             summary: "find(a) = find(b)"
-            points: ["A path already connects a and b", "This edge closes a cycle"]
+            points: ["A path already connects a and b", "A new distinct edge closes a cycle"]
+
+      - kind: example
+        title: "Count components as edges are added"
+        code:
+          language: javascript
+          source: |-
+            function countComponents(n, edges) {
+              const parent = Array.from({ length: n }, (_, i) => i)
+              const size = Array(n).fill(1)
+              let count = n
+              function find(x) {
+                while (parent[x] !== x) {
+                  parent[x] = parent[parent[x]]
+                  x = parent[x]
+                }
+                return x
+              }
+              for (const [a, b] of edges) {
+                let x = find(a)
+                let y = find(b)
+                if (x === y) continue
+                if (size[x] < size[y]) [x, y] = [y, x]
+                parent[y] = x
+                size[x] += size[y]
+                count--
+              }
+              return count
+            }
+            console.log(countComponents(5, [[0, 1], [1, 2], [2, 0], [3, 4]]))
+        output: "2"
+        walkthrough: >-
+          The first two edges merge vertices 0, 1 and 2. The third adds no new connection,
+          so the component count stays unchanged. The final edge joins 3 and 4.
+          Two components remain.
 
 reinforcement:
   - uf-prov-001

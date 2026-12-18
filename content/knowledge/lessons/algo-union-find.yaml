@@ -1,5 +1,5 @@
 id: algo-union-find
-revision: 1
+revision: 2
 status: published
 title: "Union-Find"
 summary: "Tracking which items are connected, with near-constant-time merges and checks."
@@ -16,17 +16,39 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Union-Find, also called a disjoint-set union, tracks groups of connected items. Each item points to a parent, and following parents leads to a root that represents the whole group. `find(x)` returns that root; two items are connected exactly when their roots match. `union(a, b)` links one root to the other, merging both groups at once. Linking `a` to `b` directly would be wrong, because `a` could leave the rest of its group behind.
+          Union-Find, also called disjoint-set union (DSU), maintains groups of items that do not overlap. Initially, each item belongs to its own group and points to itself as its parent.
 
-          Two refinements make both operations nearly O(1): path compression points every visited node straight at the root, and union by size hangs the smaller tree under the larger. After unioning every edge of a graph, one `find` comparison answers whether two nodes are connected, however many edges apart they are.
+          The find operation follows parent links until it reaches a root. Two items belong to the same group exactly when find returns the same root for both. The union operation merges groups by linking one root to another. Linking arbitrary members instead could separate part of a group.
+
+          Path compression shortens parent chains during find. Union by size attaches the smaller group under the larger group's root. Update the size at the surviving root only when two distinct groups merge.
+
+          Together, these optimizations give O(alpha(n)) amortized time per operation, where alpha is the inverse Ackermann function. It grows extremely slowly, so operations are nearly constant time in practice. Initialization and storage require O(n).
+
+          For an undirected graph, union the endpoints of each edge. Afterward, compare roots to answer connectivity queries without traversing paths again. Standard Union-Find supports merging groups, not splitting them when edges are removed.
       - kind: example
-        title: "Find with path compression"
+        title: "Union by size and path compression"
         code:
           language: javascript
           source: |-
             const parent = [0, 1, 2, 3, 4]
-            const find = (x) => (parent[x] === x ? x : (parent[x] = find(parent[x])))
-            const union = (a, b) => { parent[find(a)] = find(b) }
+            const size = Array(parent.length).fill(1)
+
+            function find(x) {
+              if (parent[x] !== x) parent[x] = find(parent[x])
+              return parent[x]
+            }
+
+            function union(a, b) {
+              let rootA = find(a)
+              let rootB = find(b)
+              if (rootA === rootB) return false
+              if (size[rootA] < size[rootB]) {
+                [rootA, rootB] = [rootB, rootA]
+              }
+              parent[rootB] = rootA
+              size[rootA] += size[rootB]
+              return true
+            }
 
             union(0, 1)
             union(1, 2)
@@ -34,8 +56,9 @@ sections:
             console.log(find(0) === find(2), find(0) === find(3))
         output: "true false"
         walkthrough: >-
-          0 and 2 were never joined directly, but they share a root through 1. A real implementation
-          would also union by size.
+          The first two unions put 0, 1 and 2 into one group. The third puts 3 and 4 into another.
+          The first comparison is true and the second is false. A repeated union within one
+          group returns false without changing its size.
 
 reinforcement:
   - uf-intro-001
