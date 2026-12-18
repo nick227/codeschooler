@@ -1,5 +1,5 @@
 id: dom-rendering-lists
-revision: 1
+revision: 2
 status: published
 title: "Rendering a list from data"
 summary: "Building the page from an array, and updating it without losing track of items."
@@ -16,9 +16,39 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Most interfaces are lists: products, messages, notifications. Render them from the data rather than editing the page piece by piece. Map each item to an element, set user-provided text with `textContent` (never `innerHTML`), store the item's id in a `data-id` attribute so event handlers can find the record, and insert the results in one operation with `list.replaceChildren(...elements)`. One insertion is faster and avoids the page flashing through intermediate states.
+          Rendering a list means turning records in an array into elements on the page. For example, each task record can become a list item with a label and a button. Use textContent for ordinary text from the records.
 
-          Keep the data as the source of truth. When an item changes, update the array and render again, rather than also editing the element and hoping the two stay in step. For long lists that re-render often, re-creating every element can lose the user's focus and scroll position. Frameworks such as React solve this with keys; without a framework, update only the elements whose data changed.
+          Give each record a stable identifier, such as a database ID. Store it in a data attribute when an event handler needs to find the corresponding record. Array indexes are not stable identifiers when items can be added, removed or reordered. Values read from dataset are strings, so use consistent identifier types.
+
+          For a small list, creating the elements and passing them to replaceChildren is a straightforward rendering strategy. This replaces the existing children in one DOM operation. It does not guarantee a particular performance improvement.
+
+          Keep application data as the source of truth. When a task changes, update the record and render the new state. Replacing every child can remove focused elements and their listeners. For frequently updated or large lists, consider reusing existing nodes by their stable identifiers. Frameworks use keys to help identify corresponding items across renders.
+      - kind: example
+        title: "Render task records into a list"
+        code:
+          language: javascript
+          source: |-
+            const tasks = [
+              { id: "a", title: "Write notes" },
+              { id: "b", title: "Review changes" },
+            ]
+            const list = document.createElement("ul")
+
+            function renderTasks(items) {
+              const elements = items.map(task => {
+                const item = document.createElement("li")
+                item.dataset.id = task.id
+                item.textContent = task.title
+                return item
+              })
+              list.replaceChildren(...elements)
+            }
+
+            renderTasks(tasks)
+        walkthrough: >-
+          Each record produces one list item. The data-id attribute identifies the record,
+          and textContent displays its title without interpreting markup. Append the list to
+          a suitable container to display it. Calling renderTasks again replaces its children.
 
 reinforcement:
   - dom-render-bulk-010

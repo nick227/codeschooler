@@ -1,8 +1,8 @@
 id: dom-ui-state
-revision: 1
+revision: 2
 status: published
 title: "Keeping UI state in one place"
-summary: "Storing interface state in an object and rendering from it, instead of reading it back from the page."
+summary: "Giving application state a clear owner and deriving the interface from it."
 objectives:
   - "Keep interface state in one object and derive the page from it."
 difficulty: intermediate
@@ -16,9 +16,45 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          As a page grows, state ends up scattered: a class on one element means "selected", a hidden attribute means "closed", a counter lives in a span's text. Reading state back from the page leads to bugs when two parts disagree. Instead, keep the state in one plain object, `{ items, filter: "open", selectedId: null }`, change it only through a few functions, and make `render(state)` produce the page from it.
+          Application state is the information an interface needs to decide what to display. A task list might store its items, the selected filter and the selected task ID. Keeping these values in one state object makes it easier to understand why the interface looks the way it does.
 
-          Derived values should be computed, not stored. The number of open items, whether the Clear button is enabled and which items are visible all follow from the state, so compute them inside `render` rather than keeping separate variables that can fall out of date. This is the same idea behind React, Vue and state stores: the page is a function of the state.
+          Update the state in response to an event, then render from the updated state. Avoid storing the same application fact in multiple places, such as keeping a separate counter that must be updated whenever an item changes.
+
+          A derived value is a value computed from existing state. The number of open tasks and the list of tasks matching a filter are derived values. Calculate them from the items rather than maintaining separate copies that can become inconsistent.
+
+          Not every browser detail belongs in application state. Form controls, focus and scroll position can have native DOM state. Read these values when needed, and preserve them during rendering when appropriate. The goal is to give each application fact a clear owner, not to duplicate every DOM property.
+      - kind: example
+        title: "Derive the visible tasks and count from state"
+        code:
+          language: javascript
+          source: |-
+            const state = {
+              items: [
+                { id: "a", done: false },
+                { id: "b", done: true },
+              ],
+              filter: "open",
+            }
+
+            function render(state) {
+              const open = state.items.filter(item => !item.done)
+              const visible = state.filter === "open" ? open : state.items
+              console.log("open", open.length)
+              console.log("visible", visible.length)
+            }
+
+            render(state)
+            state.filter = "all"
+            render(state)
+        output: |-
+          open 1
+          visible 1
+          open 1
+          visible 2
+        walkthrough: >-
+          Changing the filter changes which items are visible, but not how many are open.
+          Both counts are calculated from the current state. This example logs the derived
+          values; a browser render function would use them to update the relevant elements.
 
 reinforcement:
   - dom-state-read-013
