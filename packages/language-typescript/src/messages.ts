@@ -45,7 +45,17 @@ const RULES: Array<{ codes: number[]; pattern: RegExp; explain: Translate }> = [
   {
     codes: [7006],
     pattern: /^Parameter '(.+?)' implicitly has an 'any' type/,
-    explain: ([, name]) => `Give the parameter ${name} a type, for example (${name}: string).`,
+    explain: ([, name]) => `The parameter ${name} needs a type. Write it after the name with a colon.`,
+  },
+  {
+    codes: [2554],
+    pattern: /^Expected (\d+) arguments?, but got (\d+)/,
+    explain: ([, expected, got]) => `This call passes ${got} argument${got === '1' ? '' : 's'}, but the function expects ${expected}.`,
+  },
+  {
+    codes: [2493],
+    pattern: /^Tuple type '(.+?)' of length '(\d+)' has no element at index '(\d+)'/,
+    explain: ([, tuple, length, index]) => `The tuple ${tuple} has ${length} elements, so there is nothing at index ${index}.`,
   },
   {
     codes: [2304],
@@ -79,9 +89,11 @@ export function learnerMessage(code: number, message: string, testLines?: string
     const because = reason ? ` (${reason})` : ''
     return `Your types accept something they should reject: \`${snippet}\` should be a type error${because}.`
   }
-  if (testLines) {
-    return `The type tests could not use your code as expected: ${message}`
-  }
+  // Errors in the type tests are shown after a "Type tests:" label, so the explanation stands alone.
+  return translate(code, message)
+}
+
+function translate(code: number, message: string): string {
   for (const rule of RULES) {
     if (!rule.codes.includes(code)) continue
     const match = message.match(rule.pattern)

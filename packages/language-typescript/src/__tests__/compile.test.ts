@@ -28,6 +28,12 @@ describe('compile', () => {
     expect(diagnostic?.learnerMessage).toBe('A value of type string is used where the type number is required.')
   })
 
+  it('translates errors in the type tests too', () => {
+    const [diagnostic] = compile('function greet(name: string, greeting: string) { return greeting + name }', { typeTests: "greet('Ada')" }).diagnostics
+    expect(diagnostic).toMatchObject({ code: 2554, inTypeTests: true })
+    expect(diagnostic?.learnerMessage).toBe('This call passes 1 argument, but the function expects 2.')
+  })
+
   it('uses strict mode', () => {
     expect(codes('function greet(name) { return name }')).toEqual([7006])
     expect(codes('function first(items: string[]): string { return items.find((item) => item.length > 0) }')).toEqual([2322])

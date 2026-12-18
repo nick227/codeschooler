@@ -174,7 +174,7 @@ Each MR is its own branch and PR and passes full CI.
 | MR | Contents |
 |---|---|
 | **T1. Runtime** | `language-typescript` package; the `typeCheck` check type; browser compiler Worker and editor diagnostics; server compile step; parity corpus; docs/12 update. No curriculum. **Delivered.** |
-| **T2. Section A** | `typescript-foundations`, its evidence sequence and concept check |
+| **T2. Section A** | `typescript-foundations`, its evidence sequence and concept check. **Delivered:** eleven challenges in six lessons (`ts-fnd-001`–`010`, transfer `ts-transfer-foundations-011`), `ts-foundations-v1`, `ts-foundations-concept-check`. Each rejected fixture fails only the check aimed at its mistake. |
 | **T3. Section B** | `typescript-modelling`, its evidence sequence and concept check; Interview references |
 | **T4. Project** | multi-file TypeScript in Projects (the linker compiles `.ts` files) and one TypeScript application |
 | **R0. React spec** | starts after T1, reusing its compiler for JSX |
