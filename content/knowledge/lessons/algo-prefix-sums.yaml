@@ -1,5 +1,5 @@
 id: algo-prefix-sums
-revision: 1
+revision: 2
 status: published
 title: "Prefix sums"
 summary: "Precomputing running totals so any range sum is one subtraction."
@@ -16,15 +16,45 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A prefix-sum array stores running totals: `prefix[i]` is the sum of the first i elements, with `prefix[0] = 0`. Any range sum is then a difference of two entries, `prefix[right + 1] - prefix[left]`, answered in O(1) after one O(n) pass. That pays off as soon as many ranges are queried.
+          A prefix sum stores the total of all elements before a given index. Start with prefix[0] = 0 and build prefix[i + 1] by adding nums[i] to prefix[i]. An array of n elements produces n + 1 prefix entries.
 
-          The same subtraction counts subarrays. A slice ending at the current position sums to k exactly when some earlier prefix equalled `currentSum - k`, so keeping a `Map` of how often each prefix sum has appeared counts every such slice in one pass, even with negative numbers, where a sliding window fails. Prefix products work the same way: Product of Array Except Self multiplies everything to the left of each index by everything to its right, without division.
+          To find the sum from index left through index right, inclusive, subtract prefix[left] from prefix[right + 1]. The subtraction removes everything before the requested range. Building the prefix array takes O(n) time and space; each valid range query then takes O(1) time. This is useful for repeated queries on unchanged data. Updating an element can invalidate later prefix entries.
+
+          Prefix sums also help count subarrays with a target sum, even when values are negative. If the current running total is s, every earlier prefix equal to s - target identifies a valid subarray ending at the current index.
+
+          Store the number of occurrences of each earlier prefix in a Map. Initialize the frequency of zero to one, so ranges starting at index zero are counted. Look up s - target before recording s, which avoids counting an empty range. With expected constant-time map operations, this approach takes O(n) expected time and O(n) extra space.
+
+          Prefix and suffix products use a related idea. Product of Array Except Self combines the products before and after each index without division. Unlike range sums, arbitrary range products cannot always be recovered by division because the divisor may be zero.
       - kind: table
-        columns: ["Index", "0", "1", "2", "3", "4"]
+        columns: ["Index", "0", "1", "2", "3", "4", "5"]
         rows:
-          - ["nums", "3", "1", "4", "1", "5"]
-          - ["prefix (sum before index)", "0", "3", "4", "8", "9"]
+          - ["nums", "3", "1", "4", "1", "5", "—"]
+          - ["prefix (sum before index)", "0", "3", "4", "8", "9", "14"]
         caption: "Sum of nums[1..3] = prefix[4] − prefix[1] = 9 − 3 = 6."
+
+      - kind: example
+        title: "Count subarrays with a target sum"
+        code:
+          language: javascript
+          source: |-
+            function countSubarrays(numbers, target) {
+              const frequencies = new Map([[0, 1]])
+              let sum = 0
+              let count = 0
+              for (const number of numbers) {
+                sum += number
+                count += frequencies.get(sum - target) ?? 0
+                frequencies.set(sum, (frequencies.get(sum) ?? 0) + 1)
+              }
+              return count
+            }
+            console.log(countSubarrays([1, -1, 1], 1))
+        output: "3"
+        walkthrough: >-
+          At the first value, the running sum is 1 and an earlier prefix of 0 exists once.
+          At the second value, the running sum is 0 and no earlier prefix of -1 exists.
+          At the third value, the running sum is 1 and the prefix 0 exists twice.
+          The three matching subarrays are the first element, the last element and the entire array.
 
 reinforcement:
   - linear-prefix-003

@@ -1,5 +1,5 @@
 id: algo-binary-search
-revision: 1
+revision: 2
 status: published
 title: "Binary search"
 summary: "Halving a sorted range at every step, and the variations interviews build on it."
@@ -16,11 +16,19 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Binary search compares the target with the middle of a sorted range and discards the half where it cannot be, so a million elements need about 20 comparisons. It depends entirely on order: in an unsorted array the middle element tells you nothing about either half.
+          Binary search finds a target in sorted data by maintaining a range of possible indexes. Compare the target with the middle element. If the target is smaller, discard the middle and everything after it. If it is larger, discard the middle and everything before it.
 
-          The variations keep one question in mind: which half is guaranteed not to contain the answer? A rotated sorted array always has one sorted half; check whether the target lies inside it. A matrix whose rows continue one another is a single sorted list, so search an index from 0 to rows × cols − 1 and read `matrix[Math.floor(mid / cols)][mid % cols]`. And binary search can find the last value at or before a point rather than an exact match, which is how a time-based store answers "what was this value at time t?".
+          In the example below, lo and hi are inclusive boundaries. If lo becomes greater than hi, the range is empty and the target is absent. Each unsuccessful comparison removes at least half of the remaining candidates. For a sorted array of n elements, the search takes O(log n) time and O(1) extra space.
+
+          Sorting is a prerequisite, not part of the search itself. If you sort an unsorted array first, include that cost and consider whether original indexes must be preserved. With duplicate values, ordinary binary search may return any matching index. Finding the first or last match requires a different boundary rule.
+
+          Other binary search problems depend on a related ordering property. In a rotated sorted array with distinct values, at least one half is sorted. Determine whether the target belongs in that half before discarding the other. Duplicates can make this decision ambiguous and may require additional steps.
+
+          A rectangular matrix can be searched as one sorted sequence when every row is sorted and each row begins after the previous row ends in sorted order. Convert an index mid into row Math.floor(mid / cols) and column mid % cols. Sorting within rows alone is not enough.
+
+          Binary search can also find a boundary rather than an exact match. For a time-based key-value store, search an ordered history for the last timestamp less than or equal to the requested time. The search rule must match the ordering and the intended result.
       - kind: example
-        title: "The standard loop"
+        title: "Search a sorted array"
         code:
           language: javascript
           source: |-
@@ -28,7 +36,7 @@ sections:
               let lo = 0
               let hi = sorted.length - 1
               while (lo <= hi) {
-                const mid = Math.floor((lo + hi) / 2)
+                const mid = lo + Math.floor((hi - lo) / 2)
                 if (sorted[mid] === target) return mid
                 if (sorted[mid] < target) lo = mid + 1
                 else hi = mid - 1
@@ -38,7 +46,9 @@ sections:
             console.log(binarySearch([2, 5, 8, 12, 16, 23], 16))
         output: "4"
         walkthrough: >-
-          16 is found at index 4 after three comparisons. Each miss moves `lo` or `hi` past `mid`, so the loop always ends.
+          The first middle index is 2, holding 8. Since 16 is larger, move lo to 3.
+          The next middle index is 4, holding 16. Return 4. Moving a boundary past mid
+          on each miss guarantees progress.
 
 reinforcement:
   - linear-binary-002
