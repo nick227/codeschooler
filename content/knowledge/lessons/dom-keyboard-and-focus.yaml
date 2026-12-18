@@ -1,5 +1,5 @@
 id: dom-keyboard-and-focus
-revision: 1
+revision: 2
 status: published
 title: "Keyboard events and focus"
 summary: "Handling keys with event.key, shortcuts, and managing focus."
@@ -16,9 +16,61 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Listen for `keydown` and check `event.key`, which gives readable values such as `"Enter"`, `"Escape"`, `"ArrowDown"` or `"a"`. The older `keyCode` numbers are deprecated. For shortcuts, check modifier keys with `event.ctrlKey` or `event.metaKey` (Command on macOS), and do not trigger single-letter shortcuts while the user is typing in an input.
+          Use keydown when an interaction needs to respond to a key press. The event.key property describes the key's meaning, such as Enter, Escape or ArrowDown. Its value can depend on keyboard layout and modifier keys. Use event.code when the physical key position matters instead. Avoid the deprecated keyCode property.
 
-          Focus decides which element receives keyboard input. Buttons, links and form fields are focusable by default; move focus with `element.focus()`, for example into a search box when it opens or back to a list after closing a dialog. Never remove the visible focus outline without providing another clear focus style, because keyboard users rely on it to see where they are. Pressing Escape should close menus and dialogs.
+          For shortcuts, check the required modifier keys, such as ctrlKey or metaKey. Avoid overriding browser and assistive technology shortcuts. Do not trigger global single-letter shortcuts while someone is entering text; editable controls and contenteditable regions need their normal keyboard behavior. Consider event.repeat and event.isComposing when handling repeated keys or text composition.
+
+          Focus identifies the element that receives keyboard input. Native buttons, links with href and enabled form controls are generally keyboard focusable. Use element.focus() when a deliberate change of focus helps the user, such as moving focus into an opened dialog.
+
+          The tabindex attribute controls focusability. A value of 0 includes an element in the normal tab order; -1 permits programmatic focus without adding a normal tab stop. Prefer native interactive elements and avoid positive tabindex values that rearrange the natural order.
+
+          Keep a visible focus indicator, for example with the CSS focus-visible pseudo-class. Support Escape to dismiss appropriate transient interfaces, such as modal dialogs and menus, and restore focus when necessary. Do not replace native button activation with custom key handlers when a click listener already handles keyboard activation.
+      - kind: example
+        title: "Move focus when opening a search panel"
+        code:
+          language: html
+          source: |-
+            <button id="open-search" type="button">Search</button>
+            <section id="search-panel" hidden>
+              <label for="search-query">Search query</label>
+              <input id="search-query" type="search">
+              <button id="close-search" type="button">Close search</button>
+            </section>
+        walkthrough: >-
+          The controls are native elements, and the panel begins hidden.
+          The script below opens and closes the panel while maintaining keyboard focus.
+      - kind: example
+        title: "Open, dismiss and restore focus"
+        code:
+          language: javascript
+          source: |-
+            const open = document.querySelector("#open-search")
+            const panel = document.querySelector("#search-panel")
+            const query = document.querySelector("#search-query")
+            const close = document.querySelector("#close-search")
+
+            if (open && panel && query && close) {
+              function dismiss() {
+                panel.hidden = true
+                open.focus()
+              }
+
+              open.addEventListener("click", () => {
+                panel.hidden = false
+                query.focus()
+              })
+              close.addEventListener("click", dismiss)
+              panel.addEventListener("keydown", event => {
+                if (event.key === "Escape" && !event.isComposing) {
+                  event.preventDefault()
+                  dismiss()
+                }
+              })
+            }
+        walkthrough: >-
+          Use this script with the preceding HTML. Opening the panel focuses the search input.
+          Closing it with its button or Escape returns focus to the opening button.
+          This is a nonmodal panel, so it does not trap focus.
 
 reinforcement:
   - dom-key-which-004

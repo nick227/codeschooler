@@ -1,5 +1,5 @@
 id: dom-forms-and-formdata
-revision: 1
+revision: 2
 status: published
 title: "Forms, FormData and validation"
 summary: "Reading form values reliably and validating them before they are sent."
@@ -16,9 +16,56 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          `new FormData(form)` collects every named field in one step, and `Object.fromEntries(new FormData(form))` turns it into a plain object ready to send. Two details often cause bugs. Every value is a string, even from `<input type="number">`, so convert with `Number(...)` before doing arithmetic. And an unchecked checkbox is missing entirely rather than `false`, so read `form.elements.subscribe.checked` when you need a boolean.
+          FormData collects the values of eligible form controls using their name attributes. Controls without names, disabled controls and unchecked checkboxes are omitted. A submit button's value is included only when the relevant submitter is supplied. Text fields produce strings, while file inputs can produce File objects.
 
-          Let the browser validate what it can. Attributes such as `required`, `type="email"`, `min` and `pattern` block submission and show accessible messages without extra code; `setCustomValidity("Passwords do not match")` adds your own rule to the same system, and `form.reportValidity()` shows the messages. Client-side checks are a convenience for the user, not security: the server must validate everything again.
+          Use get(name) to read the first value for a field, or getAll(name) to read repeated values, such as selected checkboxes with the same name. Object.fromEntries can produce a convenient object for simple forms, but it keeps only the last value for each repeated name.
+
+          Convert numeric strings before doing arithmetic. Check for missing or empty values first, because Number(null) and Number("") both produce zero. A number input also exposes valueAsNumber, which returns NaN when there is no valid number. Read a checkbox's checked property when you need its boolean state.
+
+          HTML attributes such as required, min, max and pattern define built-in validation rules for applicable controls. Use setCustomValidity(message) for a custom rule and clear it with setCustomValidity("") when the field becomes valid. Use checkValidity() to test validity or reportValidity() to also show the browser's validation messages.
+
+          Handle the form's submit event for custom submission. Cancel the default action before awaiting any network operation. Send FormData directly when the endpoint expects multipart form data, allowing the browser to set the Content-Type header with its boundary. For JSON endpoints, build the expected data structure explicitly.
+
+          Client-side validation improves feedback, but it cannot enforce server rules. The server must validate incoming data and authorization independently.
+      - kind: example
+        title: "Read typed values and repeated fields"
+        code:
+          language: html
+          source: |-
+            <form id="preferences">
+              <label>Quantity <input name="quantity" type="number" min="1" required></label>
+              <label><input name="subscribe" type="checkbox"> Subscribe</label>
+              <label><input name="topics" type="checkbox" value="js"> JavaScript</label>
+              <label><input name="topics" type="checkbox" value="css"> CSS</label>
+              <button type="submit">Save</button>
+            </form>
+        walkthrough: >-
+          The quantity has a numeric validation rule. The two topic checkboxes share a name so
+          FormData can represent multiple selected topics. Each control has an associated label.
+      - kind: example
+        title: "Prepare the submitted data"
+        code:
+          language: javascript
+          source: |-
+            const form = document.querySelector("#preferences")
+            form?.addEventListener("submit", event => {
+              event.preventDefault()
+              const data = new FormData(form)
+              const quantity = form.elements.namedItem("quantity").valueAsNumber
+              if (!Number.isFinite(quantity) || quantity < 1) return
+
+              const preferences = {
+                quantity,
+                subscribe: form.elements.namedItem("subscribe").checked,
+                topics: data.getAll("topics"),
+              }
+              console.log(preferences)
+            })
+        walkthrough: >-
+          Use this script with the form above. The handler reads quantity as a number,
+          subscribe as a boolean and topics as an array. For quantity 2 with JavaScript
+          selected and Subscribe unchecked, the values are 2, false and ["js"].
+          The example prepares data without sending a request.
 
 reinforcement:
   - dom-form-number-007

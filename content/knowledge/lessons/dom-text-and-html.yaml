@@ -1,5 +1,5 @@
 id: dom-text-and-html
-revision: 1
+revision: 2
 status: published
 title: "textContent versus innerHTML"
 summary: "Why displaying user input with innerHTML opens a security hole, and the safe default."
@@ -16,19 +16,37 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          `textContent` sets an element's text exactly as given. `innerHTML` parses the string as HTML, building whatever elements it describes. That difference decides whether user input is safe to show. A comment containing `<img src=x onerror="stealCookies()">` is harmless text with `textContent`, but with `innerHTML` the browser creates the image, the image fails to load, and the attacker's code runs in your page with your user's session. This is cross-site scripting (XSS).
+          Use `textContent` when you want to display plain text. Setting it replaces the element's existing children with text, without interpreting the string as HTML. Use `innerHTML` only when you deliberately need to replace an element's children with parsed HTML markup.
 
-          Use `textContent` for anything that came from a user, a URL or another system. Reach for `innerHTML` only with markup you wrote yourself, and when you must build markup around user input, create the elements and set each text value separately.
+          Treat strings from users, URLs, APIs and other external sources as untrusted. Inserting untrusted strings with innerHTML can introduce cross-site scripting (XSS), a vulnerability in which untrusted content can cause code to execute in the page. Displaying the same string in an ordinary text element with textContent avoids interpreting it as markup.
+
+          To build a mixture of structure and untrusted text, create the elements yourself and set their textContent separately. If an application genuinely needs to display untrusted rich HTML, use a maintained HTML sanitizer and an appropriate security policy. Do not assume that removing script tags alone makes HTML safe.
       - kind: comparison
         items:
           - title: "textContent"
             tone: success
             summary: "Treats the string as plain text."
-            points: ["Markup is displayed, never run", "The safe default for user input", "Also faster: nothing to parse"]
+            points: ["Strings are treated as text", "Use for ordinary text from external sources", "Replaces existing children"]
           - title: "innerHTML"
             tone: client-error
             summary: "Parses the string as HTML."
-            points: ["Builds elements and runs their handlers", "Only for markup you wrote", "With user input: an XSS hole"]
+            points: ["Parses markup into DOM nodes", "Use trusted or appropriately sanitized markup", "Untrusted markup can introduce XSS"]
+
+      - kind: example
+        title: "Display markup-like text safely"
+        code:
+          language: javascript
+          source: |-
+            const message = document.createElement("p")
+            message.textContent = "<strong>Hello</strong>"
+            console.log(message.textContent)
+            console.log(message.children.length)
+        output: |-
+          <strong>Hello</strong>
+          0
+        walkthrough: >-
+          The string remains text, including the angle brackets. No strong element is created.
+          The paragraph can now be appended to the page without interpreting that text as HTML.
 
 reinforcement:
   - dom-text-003

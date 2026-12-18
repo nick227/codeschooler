@@ -1,5 +1,5 @@
 id: dom-bubbling-and-delegation
-revision: 1
+revision: 2
 status: published
 title: "Event bubbling and delegation"
 summary: "How events travel up the page, and handling many elements with one listener."
@@ -16,9 +16,9 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A click on an element can also be handled by listeners attached to its ancestors. This behavior is called event bubbling. For example, a click on an icon inside a button can reach the button and then the list that contains it.
+          When the browser dispatches a DOM event, it follows an event path. During capture, eligible ancestor listeners run toward the target. Listeners on the target run next. If the event bubbles, eligible ancestor listeners run on the way back up. For example, a click on an icon inside a button can reach the button and its containing list.
           
-          The event object identifies two different elements. `event.target` identifies the element where the event originated. `event.currentTarget` identifies the element whose listener is currently running. These can be different.
+          The event object identifies two different elements. In a regular DOM tree, `event.target` identifies the node where the event originated. `event.currentTarget` identifies the event target on which the currently executing listener was registered. These can be different. Shadow DOM can retarget events across component boundaries.
       - kind: table
         columns: ["Listener attached to","target","currentTarget"]
         rows:
@@ -45,7 +45,7 @@ sections:
           language: javascript
           source: |-
             const list = document.querySelector('#tasks')
-            list.addEventListener('click', event => {
+            list?.addEventListener('click', event => {
               if (!(event.target instanceof Element)) return
               const button = event.target.closest('button[data-id]')
               if (!button || !list.contains(button)) return
@@ -55,7 +55,7 @@ sections:
           The closest method checks the element itself and then its ancestors for a matching selector. If the click is on the first span, closest finds its button and the handler prints 7. If the click is outside a matching button, the handler returns without doing anything.
       - kind: prose
         text: |-
-          A new button added to this list later can use the same listener because its clicks also bubble to the list. This is useful for dynamically rendered interfaces. Calling stopPropagation prevents further propagation of an event. Use it only when that behavior is necessary; other listeners may depend on receiving the event. Not all event types bubble.
+          A new button added to this list later can use the same listener because its clicks also bubble to the list. This is useful for dynamically rendered interfaces. Calling stopPropagation prevents the event from reaching later nodes on its path. It does not cancel the default action or prevent other listeners on the same node from running. Use it only when necessary. Not all events bubble: for example, focus does not bubble, but focusin does. Delegation depends on the event reaching the containing element.
 
 reinforcement:
   - dom-deleg-target-001

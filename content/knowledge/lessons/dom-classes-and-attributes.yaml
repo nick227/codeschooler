@@ -1,5 +1,5 @@
 id: dom-classes-and-attributes
-revision: 1
+revision: 2
 status: published
 title: "Classes, attributes and data attributes"
 summary: "Changing appearance with classList, storing data with dataset, and hiding elements."
@@ -16,9 +16,33 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Change how an element looks by toggling classes rather than setting inline styles: `card.classList.add("selected")`, `remove`, and `toggle("open", isOpen)`, whose second argument forces the class on or off. Styles stay in CSS, and the class names describe state. To hide an element, set `element.hidden = true`, which also hides it from screen readers.
+          Use classList to add, remove or test individual CSS classes without replacing the entire class attribute. For example, classList.toggle("selected", isSelected) adds the class when isSelected is true and removes it when false. CSS can then define the appearance associated with that state.
 
-          `data-*` attributes store small pieces of data on elements, such as an item's ID: `<li data-product-id="42">` is read as `li.dataset.productId`, and the value is always a string. Attributes are the initial values written in HTML, while properties are the live state: after a user types, `input.value` is the current text but `input.getAttribute("value")` is still the original.
+          Set the hidden property to true when content should normally be hidden from both visual presentation and assistive technology. Do not use it merely to visually hide content that should remain accessible. CSS can override the usual hidden presentation.
+
+          HTML attributes and DOM properties are related but not identical. Some properties reflect their corresponding attributes, while others represent current state. For example, input.value is the current text; the value attribute normally describes its initial value. Boolean attributes such as disabled are true when present, even if their string value is "false".
+
+          Use data attributes for small pieces of element-specific information, such as record IDs. The attribute data-product-id corresponds to dataset.productId. Existing dataset values are strings; an absent entry is undefined. Treat these values as untrusted when using them to look up records or make requests.
+      - kind: example
+        title: "Reflect selection state on an element"
+        code:
+          language: javascript
+          source: |-
+            const card = document.createElement("button")
+            card.type = "button"
+            card.textContent = "Select product"
+            card.dataset.productId = "42"
+
+            function updateSelection(selected) {
+              card.classList.toggle("selected", selected)
+              card.setAttribute("aria-pressed", String(selected))
+            }
+
+            updateSelection(true)
+        walkthrough: >-
+          The selected class is present and aria-pressed is true. Calling updateSelection(false)
+          removes the class and sets aria-pressed to false. CSS controls the appearance, while
+          the accessible pressed state communicates the toggle button's state.
 
 reinforcement:
   - dom-cls-toggle-001
@@ -26,4 +50,5 @@ reinforcement:
   - dom-cls-attr-003
 
 related:
+  learn: [js-dom-set-class-114, js-dom-102]
   interview: [dom]

@@ -113,7 +113,7 @@ lessons:
     summary: Find an existing element and change what it shows.
     challenges:
       - id: js-dom-update-text-045
-        revision: 1
+        revision: 2
         language: javascript
         title: Update the Title
         instruction: '`#preview-root` starts empty. Create an element with id `title` and any initial text, append it to `#preview-root`, then update its `textContent` to `Ready` and log `Ready` to the console.'
@@ -146,8 +146,8 @@ lessons:
           - level: 2
             message: >-
               Look up `#preview-root` with `document.getElementById("preview-root")`, create a
-              heading or paragraph with `document.createElement(...)`, set `title.id = "title"` and
-              `title.textContent = "Ready"`, append it to `root`, and call `console.log(title.textContent)`.
+              heading or paragraph with `document.createElement(...)`, set `title.id = "title"` and initial text, append it to `root`, then set
+              `title.textContent = "Ready"` and log `title.textContent`.
           - level: 3
             message: |
               Create `#title`, set its text to `"Ready"`, mount it under `#preview-root`, and log it:
@@ -155,20 +155,22 @@ lessons:
               const root = document.getElementById("preview-root");
               const title = document.createElement("h1");
               title.id = "___";
-              title.textContent = "___";
+              title.textContent = "Loading";
               root.appendChild(title);
+              title.textContent = "___";
               console.log(title.textContent);
               ```
           - level: 4
             message: |
-              Creating the element via `document.createElement("h1")`, setting `title.id = "title"` and `title.textContent = "Ready"`, and calling `root.appendChild(title)` mounts `#title` inside `#preview-root`. Logging `title.textContent` prints `"Ready"`, satisfying the `outputEquals` check.
+              Create the heading with initial text, append it, then change its textContent to "Ready". Logging the updated text prints "Ready".
 
               ```js
               const root = document.getElementById("preview-root");
               const title = document.createElement("h1");
               title.id = "title";
-              title.textContent = "Ready";
+              title.textContent = "Loading";
               root.appendChild(title);
+              title.textContent = "Ready";
               console.log(title.textContent);
               ```
         reward: {xp: 30}
@@ -179,8 +181,9 @@ lessons:
             const root = document.getElementById("preview-root");
             const title = document.createElement("h1");
             title.id = "title";
-            title.textContent = "Ready";
+            title.textContent = "Loading";
             root.appendChild(title);
+            title.textContent = "Ready";
             console.log(title.textContent);
           acceptedSolutions:
             - name: paragraph tag
@@ -202,7 +205,7 @@ lessons:
     summary: Run code when a button is clicked.
     challenges:
       - id: js-dom-button-click-046
-        revision: 1
+        revision: 2
         language: javascript
         title: Click to Confirm
         instruction: |
@@ -222,7 +225,7 @@ lessons:
             summary: "`element.addEventListener(\"click\", handler)` registers a callback function that runs whenever a click event fires on that element."
             relevance: Wiring a `"click"` listener on the button lets the callback update `status.textContent = "clicked"` when activated.
           - title: "Programmatic Activation with `button.click()`"
-            summary: Calling `element.click()` synchronously dispatches a click event and triggers any click listeners already attached to the element.
+            summary: Calling click() on an enabled HTML button dispatches a click event synchronously and invokes its registered listeners.
             relevance: Calling `button.click()` once after `addEventListener` runs the handler immediately so `console.log(status.textContent)` outputs `"clicked"`.
           - title: "Building and Mounting Sibling Elements"
             summary: Each `document.createElement()` call creates an independent DOM node that can be mounted to `#preview-root` with `appendChild()`.
@@ -250,6 +253,7 @@ lessons:
               ```js
               const root = document.getElementById("preview-root");
               const button = document.createElement("button");
+              button.textContent = "Confirm";
               const status = document.createElement("p");
               status.id = "___";
               button.addEventListener("click", function () {
@@ -267,6 +271,7 @@ lessons:
               ```js
               const root = document.getElementById("preview-root");
               const button = document.createElement("button");
+              button.textContent = "Confirm";
               const status = document.createElement("p");
               status.id = "status";
               button.addEventListener("click", function () {
@@ -284,6 +289,7 @@ lessons:
           referenceSolution: |
             const root = document.getElementById("preview-root");
             const button = document.createElement("button");
+            button.textContent = "Confirm";
             const status = document.createElement("p");
             status.id = "status";
             button.addEventListener("click", function () {
@@ -298,6 +304,7 @@ lessons:
               source: |
                 const root = document.getElementById("preview-root");
                 const button = document.createElement("button");
+                button.textContent = "Confirm";
                 const status = document.createElement("p");
                 status.id = "status";
                 button.onclick = function () {
@@ -312,6 +319,7 @@ lessons:
               source: |
                 const root = document.getElementById("preview-root");
                 const button = document.createElement("button");
+                button.textContent = "Confirm";
                 const status = document.createElement("p");
                 status.id = "status";
                 status.textContent = "waiting";
@@ -417,7 +425,7 @@ lessons:
                 console.log(button.textContent);
 
       - id: js-dom-set-class-114
-        revision: 1
+        revision: 2
         language: javascript
         title: Set a Class Name
         instruction: Create a `div` with id `card`, set its `className` to `panel`, append it to `#preview-root`, and then `console.log` its `className`.
@@ -430,7 +438,7 @@ lessons:
         skills: [javascript.dom_selection, javascript.strings]
         references:
           - title: "Setting CSS Classes via `element.className`"
-            summary: The `.className` property reads or assigns an element's `class` attribute as a string (avoiding JavaScript's reserved `class` keyword).
+            summary: The `.className` property reads or assigns an element's `class` attribute as a string.
             relevance: Setting `card.className = "panel"` applies the `"panel"` class to `div#card`, and logging `card.className` outputs `"panel"`.
           - title: "Creating Container `div` Nodes with `createElement(\"div\")`"
             summary: "`document.createElement(\"div\")` builds a `<div>` element that can receive `.id` and `.className` before mounting with `appendChild()`."
@@ -445,8 +453,7 @@ lessons:
           - level: 1
             message: >-
               You need a `div` with id `card` and CSS class `"panel"` appended to `#preview-root`,
-              followed by logging its `className`. Because `class` is a reserved keyword in
-              JavaScript, DOM elements expose that attribute as `.className`.
+              followed by logging its `className`. The DOM API exposes the HTML class attribute through this property.
           - level: 2
             message: >-
               Select `#preview-root` via `document.getElementById("preview-root")`, build `card` with
@@ -465,7 +472,7 @@ lessons:
               ```
           - level: 4
             message: |
-              Setting `card.className = "panel"` assigns the HTML `class` attribute on the new `div#card` without clashing with JavaScript's `class` keyword. Appending `card` to `#preview-root` and logging `card.className` prints `"panel"`.
+              Setting `card.className = "panel"` assigns the HTML `class` attribute on the new `div#card`. Appending `card` to `#preview-root` and logging `card.className` prints `"panel"`.
 
               ```js
               const root = document.getElementById("preview-root");
@@ -506,7 +513,7 @@ lessons:
                 console.log(card.className);
 
       - id: js-dom-toggle-text-115
-        revision: 1
+        revision: 2
         language: javascript
         title: Toggle Text On Click
         instruction: Inside `#preview-root`, create `#label` starting with text `off` and a button. On each click, toggle `#label` between `off` and `on`. Click the button once, then `console.log` the label text.
@@ -549,6 +556,7 @@ lessons:
               const root = document.getElementById("preview-root");
               const label = document.createElement("p");
               const button = document.createElement("button");
+              button.textContent = "Toggle";
               label.id = "label";
               label.textContent = "___";
               button.addEventListener("click", function () {
@@ -567,6 +575,7 @@ lessons:
               const root = document.getElementById("preview-root");
               const label = document.createElement("p");
               const button = document.createElement("button");
+              button.textContent = "Toggle";
               label.id = "label";
               label.textContent = "off";
               button.addEventListener("click", function () {
@@ -585,6 +594,7 @@ lessons:
             const root = document.getElementById("preview-root");
             const label = document.createElement("p");
             const button = document.createElement("button");
+            button.textContent = "Toggle";
             label.id = "label";
             label.textContent = "off";
             button.addEventListener("click", function () {
@@ -600,6 +610,7 @@ lessons:
                 const root = document.getElementById("preview-root");
                 const label = document.createElement("p");
                 const button = document.createElement("button");
+                button.textContent = "Toggle";
                 label.id = "label";
                 let on = false;
                 label.textContent = "off";
@@ -617,6 +628,7 @@ lessons:
                 const root = document.getElementById("preview-root");
                 const label = document.createElement("p");
                 const button = document.createElement("button");
+                button.textContent = "Toggle";
                 label.id = "label";
                 label.textContent = "off";
                 button.addEventListener("click", function () {
@@ -632,11 +644,11 @@ lessons:
     summary: Render a status element from a function, then update it from a click.
     challenges:
       - id: js-project-status-show-001
-        revision: 2
+        revision: 3
         language: javascript
         title: Show Status
         instruction: |
-          Implement `renderStatus()` so it creates a paragraph with id `status` inside `#preview-root`, sets its text to `idle`, and returns that text.
+          Implement `renderStatus()` so it creates an element with id `status` inside `#preview-root`, sets its text to `idle`, and returns that text.
 
           Keep `demoShowStatus()` as written — it re-reads `#status` from the DOM after you render, so returning a string without creating the element will fail.
         examples:
@@ -790,7 +802,7 @@ lessons:
                   return el ? el.textContent : null;
                 }
       - id: js-project-status-update-002
-        revision: 1
+        revision: 2
         language: javascript
         title: Mark Ready
         instruction: Create `#status` starting with text `idle` and a button with id `go` inside `#preview-root`. On click, set the status text to `ready`. Call `go.click()` once, then `console.log` the status text.
@@ -837,6 +849,7 @@ lessons:
               const root = document.getElementById("preview-root");
               const status = document.createElement("p");
               const go = document.createElement("button");
+              go.textContent = "Mark ready";
               status.id = "status";
               go.id = "go";
               status.textContent = "___";
@@ -856,6 +869,7 @@ lessons:
               const root = document.getElementById("preview-root");
               const status = document.createElement("p");
               const go = document.createElement("button");
+              go.textContent = "Mark ready";
               status.id = "status";
               go.id = "go";
               status.textContent = "idle";
@@ -884,6 +898,7 @@ lessons:
             const root = document.getElementById("preview-root");
             const status = document.createElement("p");
             const go = document.createElement("button");
+            go.textContent = "Mark ready";
             status.id = "status";
             go.id = "go";
             status.textContent = "idle";
@@ -900,6 +915,7 @@ lessons:
                 const root = document.getElementById("preview-root");
                 const status = document.createElement("p");
                 const go = document.createElement("button");
+                go.textContent = "Mark ready";
                 status.id = "status";
                 go.id = "go";
                 status.textContent = "idle";
@@ -916,6 +932,7 @@ lessons:
                 const root = document.getElementById("preview-root");
                 const status = document.createElement("p");
                 const go = document.createElement("button");
+                go.textContent = "Mark ready";
                 status.id = "status";
                 go.id = "go";
                 status.textContent = "idle";
@@ -932,7 +949,7 @@ lessons:
     summary: Build lists dynamically and toggle CSS classes on interaction.
     challenges:
       - id: js-dom-101
-        revision: 1
+        revision: 2
         language: javascript
         title: Render List Items
         instruction: Create a `ul` element with id `items` inside `#preview-root`, append three `li` elements with text `One`, `Two`, and `Three`, and `console.log` the number of `li` children inside `#items` (`ul.children.length`).
@@ -950,7 +967,7 @@ lessons:
             relevance: Creating one `li` per label and appending each to `ul#items` builds the three-item list before mounting `ul` into `#preview-root`.
           - title: "Counting Child Elements with `.children.length`"
             summary: "`element.children` returns a live `HTMLCollection` of child elements, whose `.length` reports how many element nodes were appended."
-            relevance: Logging `ul.children.length` confirms all three `<li>` nodes are inside `#items`.
+            relevance: Logging `ul.children.length` checks the number of child elements, not their tag names or text.
         level: 7
         difficultyScore: 35
         tags: [dom, createelement, lists]
@@ -1049,7 +1066,7 @@ lessons:
                 console.log(ul.children.length);
 
       - id: js-dom-102
-        revision: 1
+        revision: 2
         language: javascript
         title: Toggle Class on Click
         instruction: Create a `div` with id `card` and a `button` with id `toggle-btn` inside `#preview-root`. Clicking `#toggle-btn` should toggle the `"active"` class on `#card`. Call `btn.click()` once and `console.log` `card.classList.contains("active")`.
@@ -1093,6 +1110,7 @@ lessons:
               const card = document.createElement("div");
               card.id = "card";
               const btn = document.createElement("button");
+              btn.textContent = "Toggle";
               btn.id = "toggle-btn";
               btn.addEventListener("click", function () {
                 card.classList.___("active");
@@ -1113,6 +1131,7 @@ lessons:
               const card = document.createElement("div");
               card.id = "card";
               const btn = document.createElement("button");
+              btn.textContent = "Toggle";
               btn.id = "toggle-btn";
               btn.addEventListener("click", function () {
                 card.classList.toggle("active");
@@ -1131,6 +1150,7 @@ lessons:
             const card = document.createElement("div");
             card.id = "card";
             const btn = document.createElement("button");
+            btn.textContent = "Toggle";
             btn.id = "toggle-btn";
             btn.addEventListener("click", function () {
               card.classList.toggle("active");
@@ -1140,12 +1160,13 @@ lessons:
             btn.click();
             console.log(card.classList.contains("active"));
           acceptedSolutions:
-            - name: classList.add on click
+            - name: onclick property
               source: |
                 const root = document.getElementById("preview-root");
                 const card = document.createElement("div");
                 card.id = "card";
                 const btn = document.createElement("button");
+                btn.textContent = "Toggle";
                 btn.id = "toggle-btn";
                 btn.onclick = function () {
                   card.classList.toggle("active");
@@ -1161,6 +1182,7 @@ lessons:
                 const card = document.createElement("div");
                 card.id = "card";
                 const btn = document.createElement("button");
+                btn.textContent = "Toggle";
                 btn.id = "toggle-btn";
                 btn.addEventListener("click", function () {
                   card.classList.toggle("active");

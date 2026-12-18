@@ -1,5 +1,5 @@
 id: dom-accessibility-basics
-revision: 1
+revision: 2
 status: published
 title: "Accessibility basics"
 summary: "Real buttons, labelled fields and announced updates: making interactive pages usable for everyone."
@@ -16,9 +16,28 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Use the element that already does the job. A `<button>` can be focused with Tab, activated with Enter or Space, and is announced as a button by screen readers; a `<div onclick>` does none of that unless you rebuild it all. Links navigate, buttons act. Every form field needs a `<label for>` (or a wrapping label), because placeholder text disappears when typing starts and is not a reliable name.
+          Accessibility means making an interface usable by people with different abilities and ways of interacting. Start with native HTML elements. A button provides keyboard activation, focus behavior and an accessible role without custom JavaScript. Use links for navigation and buttons for actions.
 
-          Dynamic pages need two more habits. When content changes without a page load, such as an error message or "Saved", put it in an element with `aria-live="polite"` so screen readers announce it. When a dialog opens, move focus into it, and when it closes, return focus to the button that opened it, so keyboard users are not stranded at the top of the page.
+          Give each interactive control an accessible name. For a text input, use a visible label whose for attribute matches the input's id, or wrap the input in a label. Placeholder text is not a substitute for a persistent label. An icon-only button also needs an accessible name.
+
+          Some updates happen without moving focus, such as a message confirming a save. A live region lets assistive technology announce these changes. Create the region before updating its content. Use a polite announcement for routine status messages and avoid announcing every minor change.
+
+          When opening a modal dialog, move focus to an appropriate element inside it and keep background content unavailable for interaction. When closing it, normally return focus to the control that opened it, if that control still exists. Native dialog elements opened with showModal provide much of this behavior.
+
+          Test the actual interaction with a keyboard, visible focus indicators and a screen reader. Correct markup is a starting point, not a guarantee that every interaction is accessible.
+      - kind: example
+        title: "A labelled field and a status announcement"
+        code:
+          language: html
+          source: |-
+            <label for="draft-title">Draft title</label>
+            <input id="draft-title" name="title">
+            <button type="button" id="save-draft">Save draft</button>
+            <p id="save-status" role="status"></p>
+        walkthrough: >-
+          The label supplies the input's accessible name. The native button supports keyboard
+          activation. After a successful save, the application can set the status element's
+          textContent to "Draft saved". Its status role provides a polite live region.
 
 reinforcement:
   - dom-a11y-button-016
