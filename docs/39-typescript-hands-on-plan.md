@@ -1,0 +1,185 @@
+# 39 — Hands-on TypeScript
+
+Status: **draft for review.** Decisions needed are listed under *Open
+questions*. React follows this plan and gets its own spec.
+
+Related: [`docs/12-evaluation-language-platform.md`](12-evaluation-language-platform.md)
+(language adapter, sandbox), [`docs/35-js-classes-curriculum-plan.md`](35-js-classes-curriculum-plan.md)
+(the delivery pattern this plan copies), [ADR 0001](adr/0001-execution-judgment-submission.md),
+[ADR 0002](adr/0002-learner-safe-challenge-projection.md).
+
+## Goal
+
+Knowledge already teaches TypeScript in 13 lessons (`ts-*`), but learners
+cannot write TypeScript anywhere. This plan adds TypeScript Challenges where
+the compiler's feedback is part of the lesson: a learner writes types, sees a
+type error explained in plain language, fixes it, and the checks confirm both
+that the code type-checks and that it behaves correctly.
+
+TypeScript comes before React because React needs a JSX compiler, and the
+TypeScript compiler already compiles JSX and TSX. The runtime work here is
+reused directly by the React plan.
+
+## What learners should be able to do
+
+1. Annotate functions, objects and arrays, and read the errors the compiler
+   reports.
+2. Model data with unions and literal types, and narrow them safely.
+3. Handle `null`, `undefined` and optional properties without `!`.
+4. Write generic functions and use utility types to derive types.
+5. Treat data from outside the program (`JSON.parse`, API responses,
+   `catch` errors) as `unknown` and validate it before use.
+6. Write types that reject incorrect calls, not only types that accept
+   correct ones.
+
+## Runtime design
+
+### Two steps: type-check, then run the emitted JavaScript
+
+A TypeScript challenge goes through two steps in each host:
+
+1. **Type-check and emit.** The TypeScript compiler checks the learner's code
+   and produces plain JavaScript. It never runs the code.
+2. **Run.** The emitted JavaScript goes through the existing path unchanged:
+   the Worker or DOM sandbox in the browser, and QuickJS on the server.
+
+All existing check types keep working on the emitted JavaScript. Nothing in
+QuickJS, the preludes or the sandboxes changes.
+
+### A new package: `packages/language-typescript`
+
+It implements the language adapter from docs/12 for TypeScript:
+
+```ts
+compile(source, { environment, typeTests }) → { js, diagnostics }
+```
+
+- It uses the official `typescript` package, pinned to one exact version, so
+  the browser and the server produce the same diagnostics.
+- Compiler options are fixed and not editable by learners: `strict: true`,
+  `target: ES2022`, `noEmitOnError: false`, and the `lib` files for ES2022,
+  plus DOM for DOM challenges.
+- It runs in a browser Worker and in Node.
+- `diagnostics` are translated for learners in the same way
+  `language-javascript/diagnose.ts` translates syntax errors. For example,
+  code 2322 becomes "This value is a string, but `total` was declared as a
+  number." The compiler's original message is kept underneath.
+
+### A new check type: `typeCheck`
+
+```yaml
+- type: typeCheck
+  label: The code type-checks, and the types reject wrong calls
+  typeTests: |
+    // @ts-expect-error a price must be a number
+    formatPrice('12')
+```
+
+- With no `typeTests`, the check passes when the learner's code has no type
+  errors.
+- `typeTests` is TypeScript appended to the learner's code for checking only.
+  It is never run. A line marked `// @ts-expect-error` must produce an error.
+  If the learner's types are too loose and the line compiles, TypeScript
+  reports error 2578 ("Unused '@ts-expect-error' directive"), and the check
+  fails. This is how a challenge checks that types reject misuse, the same
+  way libraries test their types with `tsd` or `expect-type`.
+- Behavioral checks (`functionReturns` and the rest) still run on the emitted
+  JavaScript. A challenge normally has one `typeCheck` and one or more
+  behavioral checks.
+
+### Browser
+
+- The compiler is about 1.6 MB gzipped (TypeScript 5.9; 9.1 MB raw). It loads
+  in its own Worker, only when a TypeScript challenge opens, and the browser
+  caches it. JavaScript challenges never download it.
+- The editor uses CodeMirror's TypeScript mode
+  (`javascript({ typescript: true })`) and shows type errors under the code,
+  checked about 400 ms after the learner stops typing.
+- **Run** shows type errors and still runs the emitted code, as `tsc` does
+  with `noEmitOnError: false`. A beginner can then see that a type error does
+  not stop JavaScript from running, which is a common misunderstanding.
+  **Submit** requires every check to pass, including `typeCheck`.
+
+### Server
+
+- The authoritative check compiles the submitted source with the same pinned
+  compiler in Node, then runs the emitted JavaScript in QuickJS as today.
+- Compiling reads the source but never executes it. It is still capped: a
+  source size limit (64 KB), a time limit, and no access to the file system
+  beyond the bundled `lib` files.
+- Clients never send emitted JavaScript or diagnostics. The server derives
+  both from the source, as it already does for pass/fail.
+
+### Parity
+
+A shared corpus of TypeScript programs, each with expected diagnostic codes
+and expected output, runs in Node and in Chromium and Firefox through the real
+Submit path. It follows `abortParityCorpus.ts`. Both hosts use the same
+compiler version, so diagnostics must match exactly.
+
+### Content model
+
+- `language` on a challenge becomes `'javascript' | 'typescript'`. All
+  existing content stays `javascript`.
+- `typeCheck` is added to `CHALLENGE_CHECK_TYPES`, the OpenAPI enum and
+  `packages/evaluators` together, as `check.ts` requires.
+- The fixture suites compile and type-check every reference, accepted and
+  rejected solution in both hosts. A TypeScript rejected fixture may fail on
+  `typeCheck` alone; that is often the mistake being taught.
+- `content:gate` reports a TypeScript challenge with no `typeCheck` check.
+
+## Curriculum
+
+Two new Challenges sections in the existing `javascript-fundamentals` track,
+placed after `class-design`. A separate track would need navigation work,
+because several pages assume one track (see *Open questions*).
+
+| | Section A: `typescript-foundations` | Section B: `typescript-modelling` |
+|---|---|---|
+| Teaches | goals 1–3 | goals 4–6 |
+| Lessons | annotations and inference; typing functions; object types and arrays; unions, literals and narrowing; null and optional values | generics; deriving types and utility types; discriminated unions; validating `unknown` data; types that reject misuse |
+| Evidence sequence | `ts-foundations-v1` | `ts-modelling-v1` |
+| Concept check | `ts-foundations-concept-check` | `ts-modelling-concept-check` |
+| Knowledge links | the existing `ts-*` lessons; new questions only where a challenge needs them | the same |
+
+Each section has about ten challenges and follows the Learn gate: 1–3
+examples, 2–4 references, a four-level hint ladder, a reference solution, at
+least one accepted solution and at least one authored rejected fixture.
+Existing skills `typescript.types`, `typescript.narrowing` and
+`typescript.generics` cover most of it. New skills, such as one for
+validating `unknown` data, are added only where none fits, in the MR that
+first uses them.
+
+Typical challenge shapes:
+
+| Shape | Example | What fails |
+|---|---|---|
+| Fix the type error | a function returns `string \| undefined` where `string` is promised | `typeCheck` |
+| Annotate so misuse is rejected | `formatPrice(cents: number)`, with type tests that pass a string | `typeCheck` through an unused `@ts-expect-error` |
+| Narrow, then use | handle a `Shape` union with a `switch` on `kind` and an exhaustive `never` check | `typeCheck` when a case is missing; `functionReturns` for the values |
+| Validate outside data | parse a JSON order as `unknown`, check it, then return a typed `Order` | `functionReturns` on bad input; `typeCheck` if `any` leaks through |
+
+## Delivery
+
+Each MR is its own branch and PR and passes full CI.
+
+| MR | Contents |
+|---|---|
+| **T1. Runtime** | `language-typescript` package; the `typeCheck` check type; browser compiler Worker and editor diagnostics; server compile step; parity corpus; docs/12 update. No curriculum. Needs approval, as a runtime change. |
+| **T2. Section A** | `typescript-foundations`, its evidence sequence and concept check |
+| **T3. Section B** | `typescript-modelling`, its evidence sequence and concept check; Interview references |
+| **T4. Project** | multi-file TypeScript in Projects (the linker compiles `.ts` files) and one TypeScript application |
+| **R0. React spec** | starts after T1, reusing its compiler for JSX |
+
+## Open questions
+
+1. **Runtime approval:** approve MR T1 as described (pinned `typescript`
+   compiler, lazy browser Worker, server compile step, `typeCheck` check)?
+2. **Download size:** is about 1.6 MB gzipped, loaded only for TypeScript
+   challenges and cached, acceptable? The alternative is checking types only
+   on the server, which would mean signed-out learners never see type errors.
+3. **Run with type errors:** run the emitted code anyway and show the errors
+   (recommended, as `tsc` does), or block Run until the code type-checks?
+4. **Placement:** sections inside `javascript-fundamentals` (recommended for
+   now), or a separate `typescript` track, which needs navigation changes
+   first?
