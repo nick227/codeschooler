@@ -4,13 +4,16 @@
  *
  * - Node's native implementation (browser-side Judgment tests run there),
  * - the QuickJS authority with `abortControllerPrelude()`,
- * - a real browser Worker and DOM sandbox (`apps/web/e2e/abort-parity.spec.ts`).
+ * - a real browser Worker and DOM sandbox (`apps/web/e2e/abort-parity.spec.ts`),
+ * - for `dom` cases, the shared minimal DOM in Node and QuickJS.
  *
  * Cases log names and values, never platform error messages, which differ
  * between browsers. Add a case here before relying on a new behaviour in
  * curriculum content.
  */
-export type AbortParityCase = { name: string; label: string; body: string; expected: unknown[] }
+export type AbortParityEnvironment = 'worker' | 'dom'
+/** `dom: true` cases use `document` and run only where Judgment has one (the DOM sandbox and the QuickJS minimal DOM). */
+export type AbortParityCase = { name: string; label: string; body: string; expected: unknown[]; dom?: true }
 
 export const ABORT_PARITY_CASES: AbortParityCase[] = [
   {
@@ -213,20 +216,70 @@ export const ABORT_PARITY_CASES: AbortParityCase[] = [
       await null;`,
     expected: ['sync', 'microtask', 'promise'],
   },
+  {
+    name: 'domSignalListeners',
+    label: 'DOM listeners registered with a signal are removed when it aborts',
+    dom: true,
+    body: String.raw`
+      const button = document.createElement("button");
+      const controller = new AbortController();
+      button.addEventListener("click", () => log.push("a"), { signal: controller.signal });
+      button.addEventListener("click", () => log.push("kept"));
+      document.addEventListener("parity-refresh", () => log.push("doc"), { signal: controller.signal });
+      button.click();
+      document.dispatchEvent(new Event("parity-refresh"));
+      controller.abort();
+      button.click();
+      document.dispatchEvent(new Event("parity-refresh"));
+      button.addEventListener("click", () => log.push("late"), { signal: controller.signal });
+      button.click();`,
+    expected: ['a', 'kept', 'doc', 'kept', 'kept'],
+  },
+  {
+    name: 'domComponentDispose',
+    label: 'a component removes its delegated DOM listeners with one abort',
+    dom: true,
+    body: String.raw`
+      class Panel {
+        #controller = new AbortController();
+        constructor(root) {
+          const { signal } = this.#controller;
+          root.addEventListener("click", (event) => log.push("click:" + event.target.localName), { signal });
+          root.addEventListener("input", () => log.push("input"), { signal, once: true });
+        }
+        dispose() { this.#controller.abort(); }
+      }
+      const root = document.createElement("div");
+      const button = document.createElement("button");
+      root.append(button);
+      const panel = new Panel(root);
+      button.click();
+      panel.dispose();
+      panel.dispose();
+      button.click();
+      root.dispatchEvent(new Event("input"));
+      log.push("disposed");`,
+    expected: ['click:button', 'disposed'],
+  },
 ]
 
 /** The function each case is wrapped in. */
 export const abortParityFunctionName = (item: AbortParityCase) => `parity_${item.name}`
 
+/** The cases that run in one Judgment environment. */
+export function abortParityCases(environment: AbortParityEnvironment = 'worker'): AbortParityCase[] {
+  return ABORT_PARITY_CASES.filter((item) => environment === 'dom' || !item.dom)
+}
+
 /** One program defining every case as an async function that returns its log. */
-export function abortParitySource(): string {
-  return ABORT_PARITY_CASES.map((item) =>
+export function abortParitySource(environment: AbortParityEnvironment = 'worker'): string {
+  return abortParityCases(environment).map((item) =>
     `async function ${abortParityFunctionName(item)}() {\n  const log = [];${item.body}\n  return log;\n}\n`).join('\n')
 }
 
 /** `functionReturns` checks expecting each case's log, for Judgment in any host. */
-export function abortParityChecks() {
-  return ABORT_PARITY_CASES.map((item) => ({
+export function abortParityChecks(environment: AbortParityEnvironment = 'worker') {
+  return abortParityCases(environment).map((item) => ({
     type: 'functionReturns' as const,
     label: item.label,
     name: abortParityFunctionName(item),
