@@ -1,7 +1,6 @@
 # 37 — Class design Projects application (docs/35 MR 4)
 
-Status: **draft for review.** Nothing here is approved yet. Decisions needed
-are listed under *Open questions*.
+Status: **approved 2026-12-18.** Decisions are recorded under *Decisions*.
 
 Related: [`docs/35-js-classes-curriculum-plan.md`](35-js-classes-curriculum-plan.md)
 (Sections A and B, delivered),
@@ -158,12 +157,9 @@ Per-project loop (from `AUTHORING.md`): starter, overlays, then checks;
 js-project-delivery-tracker`; both fixture suites; the e2e scenario;
 `pnpm content:gate`.
 
-## Open questions
+## Decisions (approved 2026-12-18)
 
-1. **Concept:** Delivery Tracker, or one of the alternatives?
-2. **Milestone count:** four as above, or fold the store into the search
-   milestone for three (the gate minimum)? Four keeps each rejected fixture
-   aimed at one mistake.
-3. **Server in the starter:** given (recommended, keeps the focus on class
-   design), or a fifth milestone where the learner writes the routes?
-4. **MR 4a approval:** the two runtime changes above.
+1. **Concept:** Delivery Tracker.
+2. **Milestones:** four, as above.
+3. **Server:** given in the starter.
+4. **MR 4a:** approved; it ships before the project MR.
