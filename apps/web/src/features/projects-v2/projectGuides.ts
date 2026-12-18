@@ -16,6 +16,19 @@ export const PROJECT_GUIDES: Record<string, ProjectGuideContent> = {
     ],
   },
 
+  'js-project-delivery-tracker': {
+    paragraphs: [
+      'Build a shipment tracker from small classes. `js/api-client.js` talks to the simulated API, `js/store.js` owns the search state, `js/search.js` runs searches, and `js/detail-panel.js` shows one shipment. `js/main.js` is the only file that creates them and passes each one what it needs.',
+      'Every object that starts work also stops it. A new search cancels the previous request, and a panel removes its listeners, cancels its request and stops refreshing when you pick another shipment or close it.',
+    ],
+    requirements: [
+      'Complete `ShipmentApi` in `js/api-client.js`: keep the injected `fetch` private, pass each request\'s `signal` through, and throw an `ApiError` with the status for error responses.',
+      'Complete `TrackerStore` in `js/store.js`: frozen private state, `subscribe` returning an unsubscribe function, no notification for unchanged updates, and notification over a copy of the listeners.',
+      'Complete `ShipmentSearch` in `js/search.js` so the newest search wins: abort the previous request, ignore `AbortError` and stale results, and show real failures.',
+      'Complete `ShipmentPanel` in `js/detail-panel.js` with guarded `start()` and idempotent `dispose()`, one lifetime `AbortController` and a refresh through the injected scheduler; then dispose the old panel and everything else in `js/main.js`.',
+    ],
+  },
+
   'js-project-safe-rendering': {
     paragraphs: [
       'Build a comment renderer that formats user text without `innerHTML`. `js/urls.js` checks link destinations, `js/tokens.js` identifies supported formatting, and `js/render.js` builds the page elements.',

@@ -198,6 +198,36 @@ const scenarios: Array<{ id: string; run: (app: FrameLocator, page: Page) => Pro
       await expect(app.locator('#list-status')).toHaveText('No books found.')
     },
   },
+  {
+    id: 'js-project-delivery-tracker',
+    run: async (app, page) => {
+      const search = app.getByLabel('Find a shipment')
+      await search.fill('ada')
+      await expect(app.locator('#results [data-id]')).toHaveCount(2)
+      await app.locator('[data-id="DT-1001"]').click()
+      await expect(app.locator('#detail-title')).toHaveText('DT-1001 for Ada Park')
+      await expect(app.locator('#detail-events li')).toHaveCount(3)
+      await expect(app.locator('[data-id="DT-1001"]')).toHaveAttribute('aria-pressed', 'true')
+      await search.fill('ben')
+      await app.locator('[data-id="DT-1002"]').click()
+      await expect(app.locator('#detail-title')).toHaveText('DT-1002 for Ben Ortiz')
+      // The simulated server counts detail requests. A leaked DT-1001 panel
+      // would refresh too, so one click would cost two requests.
+      const checked = app.locator('#detail-checked')
+      await expect(checked).toHaveText('Checked 2 times')
+      await app.getByRole('button', { name: 'Refresh' }).click()
+      await expect(checked).toHaveText('Checked 3 times')
+      await page.waitForTimeout(600)
+      await expect(checked).toHaveText('Checked 3 times')
+      await expect(app.locator('#detail-title')).toHaveText('DT-1002 for Ben Ortiz')
+      await app.getByRole('button', { name: 'Close shipment' }).click()
+      await expect(app.locator('#detail')).toBeHidden()
+      await search.fill('fail')
+      await expect(app.locator('#search-status')).toHaveText('Search is temporarily unavailable')
+      await search.fill('zzz')
+      await expect(app.locator('#search-status')).toHaveText('No shipments match.')
+    },
+  },
 ]
 
 test.describe('solved applications in the real preview', () => {
