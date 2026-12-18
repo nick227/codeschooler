@@ -1,5 +1,5 @@
 id: algo-backtracking
-revision: 1
+revision: 2
 status: published
 title: "Backtracking"
 summary: "Choose, explore, undo: building every valid answer one decision at a time."
@@ -16,20 +16,35 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Backtracking builds answers one decision at a time and explores every option at each step. The loop body is always the same: choose an option, recurse to make the remaining decisions, then undo the choice so the next option starts from the same state. For phone-keypad combinations, "23" has 3 × 3 = 9 answers; record a path only when it has a letter for every digit. Watch the empty input: the first call is already at the base case and records an empty path, which may not be what the problem wants.
+          Backtracking explores a decision tree. Each recursive call represents a partial candidate and the choices still available. A base case decides when a candidate is complete. A pruning condition rejects a branch when it cannot produce a valid answer.
 
-          Good searches prune. When generating parentheses, add `(` only while fewer than n have been placed and `)` only while it would close an unmatched `(`, so every finished string is valid. Combination Sum passes a start index so [2, 3] is built but [3, 2] never is. In Word Search, mark a cell visited before exploring from it and restore it afterwards, or one failed path blocks every other.
+          When using a shared mutable path, follow three steps for each choice: add the choice, explore its descendants, then remove the choice. Restoring the path ensures sibling branches begin with the correct state. Passing a new array instead of mutating a shared one is also valid, but creates additional copies.
+
+          Record completed answers as independent snapshots. For an array path, use a copy such as [...path] before storing it. Otherwise, later changes to the shared path can change previously recorded results. Empty input behavior depends on the problem: an empty set has one subset, but a phone-keypad exercise may expect no combinations for an empty digit string.
+
+          Pruning must preserve every valid answer. For balanced parentheses, add an opening parenthesis only while fewer than n have been used. Add a closing parenthesis only when an unmatched opening parenthesis exists. For Combination Sum with distinct positive candidates, carry a start index to avoid generating the same combination in different orders.
+
+          For Word Search, mark the current cell as used before exploring its neighbors. Restore that mark when returning, including when returning early after a match if the caller expects the original board to remain unchanged. This prevents one candidate path from blocking another.
+
+          Complexity depends on the size of the decision tree and the cost of recording each result. Generating all subsets of n items produces 2^n results; copying those subsets costs O(n × 2^n) total time. The recursion and working path use O(n) extra space, excluding the returned results. Pruning may reduce explored branches but does not guarantee polynomial running time.
       - kind: example
         title: "Choose, explore, undo"
         code:
           language: javascript
           source: |-
-            const keys = { 2: "abc", 3: "def" }
+            const keys = {
+              2: "abc", 3: "def", 4: "ghi", 5: "jkl",
+              6: "mno", 7: "pqrs", 8: "tuv", 9: "wxyz",
+            }
             function letterCombinations(digits) {
               if (!digits) return []
-              const result = [], path = []
+              const result = []
+              const path = []
               const explore = (i) => {
-                if (i === digits.length) return result.push(path.join(""))
+                if (i === digits.length) {
+                  result.push(path.join(""))
+                  return
+                }
                 for (const letter of keys[digits[i]]) {
                   path.push(letter)
                   explore(i + 1)
@@ -42,7 +57,9 @@ sections:
             console.log(letterCombinations("23").length, letterCombinations(""))
         output: "9 []"
         walkthrough: >-
-          `path.pop()` undoes each choice, so after "ad" the path is back to "a" and ready for "ae".
+          The function assumes digits are from 2 through 9. For "23", the first branch chooses a,
+          then d, e and f in turn. Each completed string is independent of the mutable path.
+          There are nine combinations; an empty input returns an empty array.
 
 reinforcement:
   - bt-intro-001

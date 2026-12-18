@@ -1,5 +1,5 @@
 id: algo-dp-basics
-revision: 1
+revision: 2
 status: published
 title: "Dynamic programming: the idea"
 summary: "Solving each smaller problem once and building the answer from those results."
@@ -16,28 +16,37 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Dynamic programming applies when a problem breaks into smaller versions of itself that overlap. Climbing n stairs one or two steps at a time: the last move was either one step or two, so `ways(n) = ways(n - 1) + ways(n - 2)`. Plain recursion recomputes the same smaller answers exponentially many times. Computing each once, from the bottom up, takes O(n), and only the last two values need to be kept.
+          Dynamic programming (DP) stores solutions to subproblems so they can be reused. It is useful when a problem has overlapping subproblems and its answer can be constructed from their answers.
 
-          The recurrence is the real work, and it encodes the problem's rule. House Robber forbids robbing neighbours, so at each house choose the larger of skipping it, `best(i - 1)`, or robbing it, `best(i - 2) + nums[i]`. It keeps two rolling values like Climbing Stairs, but takes a maximum instead of a sum, because it optimises rather than counts. On a circle, the first and last houses are neighbours: run the line version once without the first house and once without the last.
+          Start by defining the state: what does each stored value mean? Then identify base cases, write a recurrence that combines smaller answers, and choose an evaluation order. Finally, identify which stored value gives the requested result.
+
+          Consider climbing n stairs with steps of one or two. Every valid route ends with one of those two steps. Therefore ways(n) = ways(n - 1) + ways(n - 2), with ways(0) = 1 and ways(1) = 1. The empty route counts as one way to climb zero stairs.
+
+          Plain recursive evaluation repeats many subproblems. Top-down memoization stores a result the first time it is computed. Bottom-up tabulation computes results in dependency order. Both approaches take O(n) time for this recurrence. A table or memo uses O(n) space, while bottom-up computation can retain just two values and use O(1) extra space.
+
+          For House Robber, define best(i) as the maximum total obtainable from houses at indexes 0 through i without selecting adjacent houses. Either skip house i and retain best(i - 1), or select it and add its value to best(i - 2). Choose the larger result. Treat the best total for an empty prefix as zero.
+
+          The recurrence uses only the previous two states, so two variables are sufficient. For houses arranged in a circle, the first and last cannot both be selected. For two or more houses, solve the linear problem once excluding the first and once excluding the last, then take the maximum. Handle an empty array or a single house separately.
       - kind: example
         title: "House Robber with two rolling values"
         code:
           language: javascript
           source: |-
             function rob(nums) {
-              let prevPrev = 0
-              let prev = 0
+              let twoBack = 0
+              let oneBack = 0
               for (const money of nums) {
-                const best = Math.max(prev, prevPrev + money)
-                prevPrev = prev
-                prev = best
+                const best = Math.max(oneBack, twoBack + money)
+                twoBack = oneBack
+                oneBack = best
               }
-              return prev
+              return oneBack
             }
             console.log(rob([2, 7, 9, 3, 1]))
         output: "12"
         walkthrough: >-
-          Robbing houses worth 2, 9 and 1 gives 12, the best total with no two neighbours.
+          After each house, the best totals are 2, 7, 11, 11 and 12. The final result selects
+          values 2, 9 and 1. The algorithm runs in O(n) time and O(1) extra space.
 
 reinforcement:
   - algo-dp-005
