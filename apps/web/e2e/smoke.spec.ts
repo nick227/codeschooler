@@ -150,7 +150,12 @@ test('DOM runtime produces enriched snapshots, non-cloneable safety, errors, and
 
 test('creating an account merges local progress once without sending XP', async ({ page }) => {
   await page.route('**/auth/me', (route) => route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'Unauthorized' }) }))
-  await page.route('**/auth/register', (route) => route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ data: { id: 'u1', email: 'learner@example.com', displayName: 'Learner', createdAt: new Date().toISOString() } }) }))
+  await page.route('**/usernames/available?*', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { available: true } }) }))
+  let registerBody: Record<string, unknown> | undefined
+  await page.route('**/auth/register', (route) => {
+    registerBody = route.request().postDataJSON() as Record<string, unknown>
+    return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ data: { id: 'u1', email: 'learner@example.com', username: 'learner', displayName: 'Learner', createdAt: new Date().toISOString() } }) })
+  })
   let mergeBody: Record<string, unknown> | undefined
   await page.route('**/progress/merge', async (route) => {
     mergeBody = route.request().postDataJSON() as Record<string, unknown>
@@ -163,11 +168,13 @@ test('creating an account merges local progress once without sending XP', async 
   })
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await page.getByRole('button', { name: 'Create a new account' }).click()
-  await page.getByLabel('Display name').fill('Learner')
+  await page.getByLabel('Username').fill('learner')
+  await expect(page.getByText('Available', { exact: true })).toBeVisible()
   await page.getByLabel('Email').fill('learner@example.com')
   await page.getByLabel('Password').fill('a-secure-password')
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect.poll(() => mergeBody).toBeTruthy()
+  expect(registerBody).toMatchObject({ username: 'learner', email: 'learner@example.com' })
   expect(JSON.stringify(mergeBody)).not.toContain('xpAwarded')
   expect(JSON.stringify(mergeBody)).not.toContain('"xp"')
   expect(await page.evaluate(() => localStorage.getItem('code-trainer:draft:v1:transfer'))).toBeNull()
