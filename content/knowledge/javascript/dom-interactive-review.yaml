@@ -1,5 +1,5 @@
 id: dom-interactive-review
-revision: 1
+revision: 2
 category: dom.manipulation
 title: "Interactive Pages Review"
 description: "Event delegation, default actions, forms, rendering lists, UI state and accessibility."
@@ -7,7 +7,7 @@ mode: practice
 purpose: knowledge
 questions:
   - id: dom-deleg-target-001
-    revision: 1
+    revision: 2
     type: multiple-choice
     prompt: "A delete button contains an icon: `<button data-id=\"7\"><svg>\u2026</svg> Delete</button>`. Clicking the icon gives `event.target.dataset.id` as `undefined`. What is the fix?"
     skills: [javascript.dom_events, javascript.dom_selection]
@@ -17,13 +17,13 @@ questions:
       - {id: "stop", label: "Call `event.stopPropagation()` on the icon"}
     answer:
       correctOptionIds: ["closest"]
-      explanation: "event.target is the innermost element clicked, here the svg. closest(\"button\") finds the nearest matching ancestor, or the element itself, whatever was clicked inside it."
+      explanation: "In this regular DOM example, event.target is the clicked SVG element. closest(\"button\") finds the nearest matching ancestor, or the element itself, when the target is an element inside it."
       feedback:
         "closest": "Right. closest walks up from the clicked element to the button that carries the data."
         "current": "That only works when the click lands exactly one level deep, which changes with the markup."
         "stop": "Stopping propagation hides the click from the list listener entirely."
   - id: dom-deleg-dynamic-002
-    revision: 1
+    revision: 2
     type: multiple-choice
     prompt: "A to-do list attaches a click listener to each item when the page loads. Why do items added later not respond?"
     skills: [javascript.dom_events]
@@ -33,67 +33,67 @@ questions:
       - {id: "bubble", label: "Events from new elements do not bubble"}
     answer:
       correctOptionIds: ["never"]
-      explanation: "Each per-item listener belongs to one element. One delegated listener on the container hears clicks from every current and future item through bubbling."
+      explanation: "Each per-item listener belongs to one element. One delegated listener on the container can receive clicks from current and future items when they bubble to the container."
       feedback:
         "timing": "New elements can receive clicks immediately. The problem is that the application did not attach a listener to them."
         "never": "Right. Attaching one listener to the list instead handles every item, old and new."
         "bubble": "New elements bubble like any others; that is what makes delegation work."
   - id: dom-deleg-current-003
-    revision: 1
+    revision: 2
     type: true-false
     prompt: "Inside a listener attached to a list, `event.currentTarget` is the list, even when a button inside it was clicked."
     skills: [javascript.dom_events]
     answer:
       value: true
-      explanation: "currentTarget is always the element whose listener is running, so one delegated handler can use it to reach the list while target tells it which item was clicked."
+      explanation: "During the listener call, currentTarget is the target on which the listener was registered, so one delegated handler can use it to reach the list while target tells it which item was clicked."
       feedback:
         "true": "Right. currentTarget is the listener's element; target is where the click landed."
         "false": "This one is true. currentTarget is the element the listener is attached to."
   - id: dom-default-submit-004
-    revision: 1
+    revision: 2
     type: multiple-choice
-    prompt: "A newsletter form handles `click` on its button and sends the email with `fetch`. Users who press Enter in the email field cause a full page reload. Why?"
+    prompt: "A newsletter form needs custom submission for both keyboard and button activation. Which statement explains why it should handle submit rather than click?"
     skills: [javascript.dom_events]
     options:
-      - {id: "enter", label: "Enter submits the form without a click event"}
+      - {id: "enter", label: "The form can be submitted through paths other than a button click"}
       - {id: "fetch", label: "`fetch` reloads the page after a successful request"}
       - {id: "type", label: "The input needs `type=\"email\"` to stop the reload"}
     answer:
       correctOptionIds: ["enter"]
-      explanation: "Pressing Enter in a form field submits the form directly. Handling submit on the form, with preventDefault, catches every way of submitting."
+      explanation: "Keyboard submission may activate a default submit button. Handle the form submit event to cover normal interactive submission regardless of activation method. Calling form.submit() directly bypasses that event."
       feedback:
         "enter": "Right. Listen for the form's submit event, which covers both, and call preventDefault there."
         "fetch": "fetch never reloads the page."
         "type": "The input type affects validation, not whether Enter submits."
   - id: dom-default-vs-stop-005
-    revision: 1
+    revision: 2
     type: multiple-choice
     prompt: "What is the difference between `preventDefault()` and `stopPropagation()`?"
     skills: [javascript.dom_events]
     options:
       - {id: "same", label: "Both stop the event completely"}
-      - {id: "diff", label: "One cancels the built-in action, the other stops bubbling"}
+      - {id: "diff", label: "One cancels a default action, the other stops propagation"}
       - {id: "order", label: "One works on forms, the other on links"}
     answer:
       correctOptionIds: ["diff"]
-      explanation: "preventDefault cancels what the browser would do, such as navigating or submitting. stopPropagation stops ancestors hearing the event. They are independent."
+      explanation: "preventDefault cancels a cancelable default action when used in a nonpassive listener. stopPropagation stops further propagation along the event path. They are independent."
       feedback:
         "same": "They stop different things, and each leaves the other in place."
         "diff": "Right. A link can be stopped from navigating while its click still bubbles, and vice versa."
-        "order": "Both work on any event; they control different behaviour."
+        "order": "They are not restricted to forms or links. Cancellation depends on the event and listener."
   - id: dom-default-await-006
-    revision: 1
+    revision: 2
     type: true-false
-    prompt: "Calling `event.preventDefault()` after an `await` in a submit handler still stops the page from reloading."
+    prompt: "Calling `event.preventDefault()` only after awaiting a network request is a reliable way to cancel normal form submission."
     skills: [javascript.dom_events, javascript.async_await]
     answer:
       value: false
-      explanation: "The browser decides on the default action when the handler first returns control, which happens at the first await. Call preventDefault before any await."
+      explanation: "Event dispatch does not wait for the promise returned by an async listener. Cancel the default action synchronously, before awaiting network work."
       feedback:
-        "true": "This one is false. By the time the await resumes, the form has already been submitted."
+        "true": "This one is false. The default action may already have occurred when the awaited operation finishes."
         "false": "Right. preventDefault must run before the handler first pauses."
   - id: dom-form-number-007
-    revision: 1
+    revision: 2
     type: multiple-choice
     prompt: "A quantity field is `<input name=\"qty\" type=\"number\">`. What does `Object.fromEntries(new FormData(form)).qty + 1` give when the user enters 2?"
     skills: [javascript.dom_selection, javascript.strings]
@@ -103,9 +103,9 @@ questions:
       - {id: "nan", label: "NaN"}
     answer:
       correctOptionIds: ["str"]
-      explanation: "Form values always arrive as strings, whatever the input type. \"2\" + 1 is \"21\"; Number(qty) + 1 is 3."
+      explanation: "A number input contributes a string to FormData. File inputs can instead contribute File objects. \"2\" + 1 is \"21\"; Number(qty) + 1 is 3."
       feedback:
-        "three": "FormData values are strings, so + concatenates instead of adding."
+        "three": "This number field contributes a string, so + concatenates instead of adding."
         "str": "Right. The value is the string \"2\". Convert with Number(...) first."
         "nan": "Concatenating a string and a number does not produce NaN."
   - id: dom-form-checkbox-008
@@ -136,9 +136,9 @@ questions:
         "true": "This one is false. The server must validate every request itself."
         "false": "Right. Browser validation can be bypassed, so the server checks again."
   - id: dom-render-bulk-010
-    revision: 1
+    revision: 2
     type: multiple-choice
-    prompt: "Which approach renders 500 products most efficiently?"
+    prompt: "Which approach replaces a product list's children in one DOM operation while using safely created elements?"
     skills: [javascript.dom_selection, javascript.batch_updates]
     options:
       - {id: "loop", label: "Append each new element to the list inside the loop"}
@@ -146,10 +146,10 @@ questions:
       - {id: "replace", label: "Build the elements, then call `list.replaceChildren(...items)` once"}
     answer:
       correctOptionIds: ["replace"]
-      explanation: "Creating elements off the page and inserting them in one operation avoids repeated updates, and textContent keeps user data from being parsed as HTML."
+      explanation: "Build each element using textContent for product names, then replace the list's children in one operation. Measure performance rather than assuming a universal fastest approach."
       feedback:
         "loop": "It works, but changes the live page 500 times."
-        "html": "It is fast, but inserting product names as HTML is an XSS risk."
+        "html": "Inserting untrusted product names as HTML can introduce XSS."
         "replace": "Right. One update to the page, with text set safely."
   - id: dom-render-id-011
     revision: 1
@@ -179,7 +179,7 @@ questions:
         "true": "This one is false. Update the data and render from it, so there is one source of truth."
         "false": "Right. Rendering from the data keeps one source of truth."
   - id: dom-state-read-013
-    revision: 1
+    revision: 2
     type: multiple-choice
     prompt: "A cart counter reads the current count from the badge with `Number(badge.textContent)` and adds 1. What is the risk?"
     skills: [javascript.state_management]
@@ -192,10 +192,10 @@ questions:
       explanation: "When the page holds the state, any update that forgets the badge, or formats it as \"9+\", breaks the count. Store the data and render the text from it."
       feedback:
         "slow": "It is fast enough; the problem is correctness."
-        "drift": "Right. Keep the count in state and render the badge from it."
+        "drift": "Right. Derive the count from cart data and render the badge from that value."
         "nan": "It returns the text, but treating the page as data is the real problem."
   - id: dom-state-derived-014
-    revision: 1
+    revision: 2
     type: multiple-choice
     prompt: "A task list stores `tasks` and also `openCount`. After a task is completed, the count is sometimes wrong. What is the best fix?"
     skills: [javascript.state_management, javascript.array_methods]
@@ -205,22 +205,22 @@ questions:
       - {id: "timer", label: "Recalculate `openCount` on a timer"}
     answer:
       correctOptionIds: ["derive"]
-      explanation: "A value that can be computed from state should be computed, not stored. tasks.filter((t) => !t.done).length is always correct."
+      explanation: "Compute this count from the current task records rather than storing a second copy. tasks.filter((t) => !t.done).length derives the count from those records."
       feedback:
         "update": "That is exactly the step that keeps getting missed."
         "derive": "Right. A derived value cannot fall out of date."
         "timer": "It would still be wrong between ticks, and adds needless work."
   - id: dom-state-render-015
-    revision: 1
+    revision: 2
     type: true-false
-    prompt: "With all state in one object, the page can be rebuilt from that object at any time."
+    prompt: "When application state contains the task records and active filter, the visible task list can be derived from that state."
     skills: [javascript.state_management]
     answer:
       value: true
-      explanation: "That is the point of the approach: render(state) is the only code that touches the page, so any state can be displayed and tested."
+      explanation: "The records and filter determine the visible task list. Native DOM state, such as focus or scroll position, may need separate preservation."
       feedback:
         "true": "Right. The page is a function of the state."
-        "false": "This one is true. A single state object is everything render needs."
+        "false": "This one is true. The task records and filter are enough to derive the visible list."
   - id: dom-a11y-button-016
     revision: 1
     type: multiple-choice
@@ -238,7 +238,7 @@ questions:
         "button": "Right. A button is focusable, keyboard-operable and announced correctly without extra code."
         "aria": "A label gives it a name, but keyboard users still cannot reach or activate it."
   - id: dom-a11y-live-017
-    revision: 1
+    revision: 2
     type: multiple-choice
     prompt: "After an autosave, the page shows \"Saved\" in a small status element. How do screen reader users find out?"
     skills: [javascript.dom_events]
@@ -248,7 +248,7 @@ questions:
       - {id: "live", label: "Give the status element `aria-live=\"polite\"`"}
     answer:
       correctOptionIds: ["live"]
-      explanation: "Screen readers do not notice text appearing elsewhere on the page unless it is in a live region, which announces changes when the user is idle."
+      explanation: "A live region allows assistive technology to announce updates without a focus change. Create the region before updating its content. A polite announcement generally waits for an appropriate moment."
       feedback:
         "alert": "An alert interrupts everyone and blocks the page for a routine message."
         "nothing": "Screen readers can announce changes elsewhere on the page when the region is marked as live."

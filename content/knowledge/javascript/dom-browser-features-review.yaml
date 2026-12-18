@@ -1,5 +1,5 @@
 id: dom-browser-features-review
-revision: 1
+revision: 2
 category: dom.manipulation
 title: "DOM and Browser Review"
 description: "Classes and attributes, keyboard and focus, browser storage and URL state."
@@ -7,9 +7,9 @@ mode: practice
 purpose: knowledge
 questions:
   - id: dom-cls-toggle-001
-    revision: 1
+    revision: 2
     type: multiple-choice
-    prompt: "Which line correctly shows or hides a dropdown menu based on `isOpen`?"
+    prompt: "CSS defines an open class for a dropdown. Which line adds or removes just that class based on `isOpen`?"
     skills: [javascript.dom_selection]
     options:
       - {id: "style", label: "`menu.style = isOpen ? \"display:block\" : \"display:none\"`"}
@@ -39,7 +39,7 @@ questions:
         "str": "Right. Convert with Number() if you need a number."
         "und": "Hyphenated names become camelCase in dataset."
   - id: dom-cls-attr-003
-    revision: 1
+    revision: 2
     type: true-false
     prompt: "After a user types into an input, `input.value` reflects the new text while `getAttribute(\"value\")` still returns the original value."
     skills: [javascript.dom_selection]
@@ -47,12 +47,12 @@ questions:
       value: true
       explanation: "The value attribute is the initial value from the HTML; the value property is the live state that changes as the user types."
       feedback:
-        "true": "Right. Properties are live; attributes are initial."
-        "false": "This one is true. Attributes keep the original value."
+        "true": "Right. For this input, the value property reflects current text while the value attribute retains its initial value."
+        "false": "This one is true. Typing changes this input's value property, not its value attribute."
   - id: dom-key-which-004
-    revision: 1
+    revision: 2
     type: multiple-choice
-    prompt: "A search box should submit when the user presses Enter. Which check is correct?"
+    prompt: "Which modern KeyboardEvent check identifies the Enter key?"
     skills: [javascript.dom_events]
     options:
       - {id: "code", label: "`event.keyCode === 13`"}
@@ -66,12 +66,12 @@ questions:
         "key": "Right. event.key gives a readable key name."
         "char": "Enter is reported as \"Enter\", not a newline character."
   - id: dom-key-shortcut-005
-    revision: 1
+    revision: 2
     type: multiple-choice
     prompt: "Pressing \"/\" focuses the search box. Users complain that typing \"/\" in a comment field jumps to search. What is the fix?"
     skills: [javascript.dom_events]
     options:
-      - {id: "typing", label: "Ignore the shortcut when focus is in an input or textarea"}
+      - {id: "typing", label: "Ignore the shortcut when the user is editing text"}
       - {id: "change", label: "Change the shortcut to \"s\""}
       - {id: "remove", label: "Disable keyboard shortcuts entirely"}
     answer:
@@ -109,9 +109,9 @@ questions:
         "limit": "A size problem would throw an error, not change the text."
         "session": "Both kinds of storage hold only strings."
   - id: dom-store-token-008
-    revision: 1
+    revision: 2
     type: multiple-choice
-    prompt: "Where should a web app keep a user's authentication session?"
+    prompt: "Which option keeps a cookie-based session credential inaccessible to ordinary page JavaScript?"
     skills: [javascript.web_security]
     options:
       - {id: "local", label: "In localStorage, so it survives restarts"}
@@ -119,21 +119,21 @@ questions:
       - {id: "global", label: "In a global JavaScript variable"}
     answer:
       correctOptionIds: ["cookie"]
-      explanation: "HttpOnly cookies are sent automatically with requests but are invisible to JavaScript, so a cross-site scripting bug cannot steal the session."
+      explanation: "HttpOnly prevents page scripts from reading the cookie directly. Proper cookie settings, XSS prevention and server authorization still matter because injected scripts may make authenticated requests."
       feedback:
         "local": "Any script on the page, including injected ones, can read it."
         "cookie": "Right. Page scripts cannot read HttpOnly cookies."
         "global": "It would be lost on reload and still exposed to scripts."
   - id: dom-store-parse-009
-    revision: 1
+    revision: 2
     type: true-false
-    prompt: "Parsing stored JSON inside `try...catch` protects the page from missing or corrupted saved data."
+    prompt: "A try/catch around JSON.parse can catch malformed stored JSON so the application can fall back to defaults."
     skills: [javascript.error_handling]
     answer:
       value: true
-      explanation: "Stored values can be absent, from an older version, or edited by hand. A failed parse should fall back to defaults instead of breaking the page."
+      explanation: "Malformed JSON can throw during parsing. Missing keys and valid JSON with unexpected structure require separate checks."
       feedback:
-        "true": "Right. Treat stored data as untrusted input."
+        "true": "Right. Handle parse errors and validate the parsed structure separately."
         "false": "This one is true. Stored data can be invalid."
   - id: dom-url-read-010
     revision: 1
@@ -160,7 +160,7 @@ questions:
         "num": "get returns null for a missing parameter, not undefined."
         "empty": "A parameter that is absent returns null, not an empty string."
   - id: dom-url-why-011
-    revision: 1
+    revision: 2
     type: multiple-choice
     prompt: "A product list stores its filters only in a JavaScript variable. What do users lose?"
     skills: [javascript.state_management]
@@ -170,19 +170,19 @@ questions:
       - {id: "speed", label: "Page load speed"}
     answer:
       correctOptionIds: ["share"]
-      explanation: "State kept in the URL survives reloads, can be bookmarked or sent to someone, and fits naturally with browser history."
+      explanation: "The URL can preserve shareable filters if the application restores them on load and responds to history navigation."
       feedback:
         "nothing": "They vanish on reload and cannot be shared."
         "share": "Right. The URL holds shareable view state."
         "speed": "Where state lives does not affect load speed."
   - id: dom-url-replace-012
-    revision: 1
+    revision: 2
     type: true-false
     prompt: "Updating the search query on every keystroke with `history.replaceState` avoids filling the history with one Back step per letter."
     skills: [javascript.dom_events]
     answer:
       value: true
-      explanation: "replaceState updates the current entry instead of adding a new one, so Back goes to the previous page rather than the previous keystroke."
+      explanation: "replaceState updates the current entry instead of adding a new one, so each replacement does not create another Back step."
       feedback:
         "true": "Right. replaceState does not add history entries."
         "false": "This one is true. Use replaceState for keystrokes."
