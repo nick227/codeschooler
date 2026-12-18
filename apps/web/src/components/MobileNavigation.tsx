@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useCurrentUser, useLogout } from '@code-trainer/sdk'
 import { AuthDialog } from '../features/auth/AuthDialog'
+import { AvatarPill } from '../features/profile/AvatarPill'
 
 const NAV_ITEMS = [
   { to: '/learn', label: 'Challenges', icon: 'M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z' },
@@ -134,9 +135,7 @@ export function MobileNavigation({ studio }: { studio: boolean }) {
                 className={({ isActive }) => isActive ? 'mobile-nav-profile active' : 'mobile-nav-profile'}
                 onClick={close}
               >
-                <span className="profile-avatar-pill" aria-hidden="true">
-                  {user ? user.displayName.charAt(0).toUpperCase() : '?'}
-                </span>
+                <AvatarPill avatarKey={user?.avatarKey} name={user ? user.displayName : '?'} />
                 <span className="mobile-nav-identity">
                   <span className="mobile-nav-name">{user ? user.displayName : 'Profile'}</span>
                   {user?.email ? <span className="mobile-nav-email">{user.email}</span> : null}

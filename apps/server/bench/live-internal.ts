@@ -89,7 +89,7 @@ async function register() {
   for (const role of ['internal', 'outsider']) {
     const client = new Client()
     const email = `ai-${role}-${stamp}@test.local`
-    await client.call('POST', '/auth/register', { email, password: PASSWORD, displayName: role === 'internal' ? 'Internal Tester' : 'Outside Tester' })
+    await client.call('POST', '/auth/register', { email, password: PASSWORD, displayName: role === 'internal' ? 'Internal Tester' : 'Outside Tester', username: `ai-${role}-${stamp}`.slice(0, 20) })
     const me = await client.call('GET', '/auth/me')
     console.log(`${role.toUpperCase()} ${email} ${me.id}`)
   }

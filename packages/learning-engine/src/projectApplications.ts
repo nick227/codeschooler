@@ -241,11 +241,26 @@ export function validateApplicationProject(project: Project): string[] {
   if (!project.references || project.references.length < 2) {
     errors.push(`${where}: add at least 2 project references`)
   }
-  if (!project.solutionGuide || project.solutionGuide.length < 2) {
-    errors.push(`${where}: add at least 2 solution-guide paragraphs`)
+  if (!project.solutionFileGuides?.length) {
+    errors.push(`${where}: add solutionFileGuides for every final solution file`)
+  }
+  if (!project.solutionGuide || project.solutionGuide.length !== 1) {
+    errors.push(`${where}: solutionGuide must contain exactly one overview paragraph`)
   }
   const definition = projectRuntimeDefinition(project)!
   const starter = application.files ?? []
+  const finalSolutionPaths = new Set(
+    cumulativeSolutionFiles(project, project.milestones.length - 1).map((file) => file.path),
+  )
+  const guidedPaths = new Set<string>()
+  for (const guide of project.solutionFileGuides ?? []) {
+    if (guidedPaths.has(guide.path)) errors.push(`${where}: solutionFileGuides repeats ${guide.path}`)
+    guidedPaths.add(guide.path)
+    if (!finalSolutionPaths.has(guide.path)) errors.push(`${where}: solutionFileGuides path ${guide.path} is not in the final solution`)
+  }
+  for (const path of finalSolutionPaths) {
+    if (!guidedPaths.has(path)) errors.push(`${where}: final solution file ${path} has no solutionFileGuide`)
+  }
   if (starter.length === 0) errors.push(`${where}: tree "${application.tree}" has no starter files`)
   try {
     assertLearnerFiles(starter)

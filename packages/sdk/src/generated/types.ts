@@ -356,6 +356,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getUserProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateMyProfile"];
+        trace?: never;
+    };
+    "/usernames/available": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["checkUsernameAvailable"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tracks": {
         parameters: {
             query?: never;
@@ -971,8 +1019,53 @@ export interface components {
             id: string;
             email: string;
             displayName: string;
+            username: string | null;
+            avatarKey: string | null;
+            isPublic: boolean;
             /** Format: date-time */
             createdAt: string;
+        };
+        /** @description Allowlist projection of a user. Never includes email, role, drafts, attempts or telemetry. */
+        PublicProfile: {
+            username: string;
+            avatarKey: string | null;
+            isPublic: boolean;
+            isOwner: boolean;
+            stats: components["schemas"]["ProgressSummary"];
+            awards: components["schemas"]["Award"][];
+            activity: components["schemas"]["ProfileActivity"];
+        };
+        ProfileActivity: {
+            currentStreak: number;
+            longestStreak: number;
+            activeDays: number;
+            xpLast7Days: number;
+            /** Format: date-time */
+            lastActiveAt: string | null;
+            interviewsCompleted: number;
+            questionsAnswered: number;
+            questionsCorrect: number;
+            lessonsRead: number;
+        };
+        Award: {
+            id: string;
+            title: string;
+            description: string;
+            icon: string;
+            xpBonus: number;
+            requirement: string;
+            unlocked: boolean;
+        };
+        ProfileSettings: {
+            username: string;
+            avatarKey: string | null;
+            isPublic: boolean;
+        };
+        ProfileUpdateInput: {
+            username?: string;
+            /** @enum {string|null} */
+            avatarKey?: "spark" | "rocket" | "owl" | "fox" | "cat" | "robot" | "wave" | "leaf" | "bolt" | "star" | "moon" | "gem" | null;
+            isPublic?: boolean;
         };
         CurrentUser: components["schemas"]["User"] & {
             /** @description Administrative areas this user may use, derived from their role. The server still authorizes every request. */
@@ -1001,7 +1094,9 @@ export interface components {
             /** Format: email */
             email: string;
             password: string;
-            displayName: string;
+            /** @description Deprecated and ignored. The username is the display name. */
+            displayName?: string;
+            username: string;
         };
         LoginInput: {
             /** Format: email */
@@ -1215,6 +1310,10 @@ export interface components {
                 relevance?: string;
             }[];
             solutionGuide: string[];
+            solutionFileGuides: {
+                path: string;
+                summary: string;
+            }[];
             /** @enum {string} */
             kind: "application" | "legacy";
             application?: {
@@ -3178,6 +3277,97 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["CurrentUser"];
+                    };
+                };
+            };
+        };
+    };
+    getUserProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Public profile (or the owner's own view). Private profiles are 404 to everyone but the owner. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PublicProfile"];
+                    };
+                };
+            };
+            /** @description Not found or private */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateMyProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileUpdateInput"];
+            };
+        };
+        responses: {
+            /** @description Updated profile settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProfileSettings"];
+                    };
+                };
+            };
+            /** @description Username taken */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    checkUsernameAvailable: {
+        parameters: {
+            query: {
+                username: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Availability of a candidate username */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            username: string;
+                            available: boolean;
+                        };
                     };
                 };
             };

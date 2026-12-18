@@ -10,6 +10,7 @@ const ChallengeWorkspacePage = lazy(() => import('../features/workspace/Challeng
 const LearnModuleCompletePage = lazy(() => import('../features/completion/LearnModuleCompletePage').then((module) => ({ default: module.LearnModuleCompletePage })))
 const ModeModuleCompletePage = lazy(() => import('../features/completion/ModeModuleCompletePage').then((module) => ({ default: module.ModeModuleCompletePage })))
 const ProfilePage = lazy(() => import('../features/profile/ProfilePage').then((module) => ({ default: module.ProfilePage })))
+const ProfileView = lazy(() => import('../features/profile/ProfileView').then((module) => ({ default: module.ProfileView })))
 const ModeCatalogPage = lazy(() => import('../features/modes/ModeCatalogPage').then((module) => ({ default: module.ModeCatalogPage })))
 const ProjectsCatalogPage = lazy(() => import('../features/projects/ProjectsCatalogPage').then((module) => ({ default: module.ProjectsCatalogPage })))
 const ProjectIntroPage = lazy(() => import('../features/projects-v2/ProjectIntroPage').then((module) => ({ default: module.ProjectIntroPage })))
@@ -66,6 +67,7 @@ export function App() {
         <Route path="/knowledge/:itemId/complete" element={<ModeModuleCompletePage mode="knowledge" />} />
         <Route path="/knowledge/quiz/:quizId" element={<KnowledgeQuizPage />} />
         <Route path="/knowledge/lessons/:lessonId" element={<KnowledgeLessonPage />} />
+        <Route path="/:username" element={<ProfileView />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>

@@ -192,7 +192,7 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
             className="secondary-button project-preview-button"
             onClick={handlePreviewButton}
           >
-            {previewMode === 'detached' ? 'Reopen preview' : inlinePreviewOpen ? 'Hide preview' : 'Open preview'}
+            {previewMode === 'detached' ? 'Reload Browser' : inlinePreviewOpen ? 'Hide Browser' : 'Open Browser'}
           </button>
         </div>
       </header>

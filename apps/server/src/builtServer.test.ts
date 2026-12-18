@@ -89,6 +89,7 @@ describe('built production server authoritative submissions', () => {
         email: `built-server-${randomUUID()}@example.test`,
         password: 'BuiltServerPassword1!',
         displayName: 'Built Server Test',
+        username: `built-${randomUUID().slice(0, 8)}`,
       }),
     })
     expect(registered.status, logs()).toBe(201)

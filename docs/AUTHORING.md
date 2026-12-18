@@ -106,9 +106,13 @@ worked-solution hint built from the overlay and `solutionNotes`.
 ### YAML essentials
 
 - Project-level `references` (at least two tailored concept cards) and
-  `solutionGuide` (at least two walkthrough paragraphs) explain concepts and
-  how the finished application fits together. These appear in their own guide
-  tabs; milestone hints remain grouped across the project.
+  `solutionGuide` explain concepts and how the finished application fits
+  together. These appear in their own guide tabs; milestone hints remain
+  grouped across the project. Every application project must include a
+  `solutionFileGuides` entry for each final solution file. Each entry gives a
+  clear instruction; the UI pairs it with copyable code from the final
+  cumulative solution. Start `solutionGuide` with one concise paragraph that
+  summarizes the solution approach. Do not duplicate source code in the guide.
 - `application`: `kind: application`, `difficulty`, `technologies`,
   `buildSummary`, `outcomes`, `tree`, `entry` (`html`, `js`, `css`, and
   `server` for simulated backends), `runtime` (`dom`, `storage`,

@@ -5,6 +5,7 @@ import { SkillsReference } from '../workspace/SkillsReference'
 import { WorkspaceTabs } from '../workspace/WorkspaceTabs'
 import { PROJECT_GUIDES } from './projectGuides'
 import { findSymbolLocation } from './projectSymbols'
+import { ProjectSolutionGuide } from './ProjectSolutionGuide'
 import type { ProjectWorkspaceController } from './useProjectWorkspaceController'
 
 type ProjectGuideTab = 'problem' | 'reference' | 'hints' | 'solution'
@@ -73,7 +74,6 @@ export function ProjectGuidePanel({ controller, onOpen, onLoadSolution }: {
 
   return (
     <aside className="project-guide" aria-label="Project guide">
-      <h2 className="project-guide__title">{project.title}</h2>
       <WorkspaceTabs id="project-guide" label="Project guide sections" tabs={PROJECT_GUIDE_TABS} selected={tab} onSelect={openTab} />
       <div
         className={`project-guide__panel project-guide__panel--${tab}`}
@@ -130,33 +130,19 @@ export function ProjectGuidePanel({ controller, onOpen, onLoadSolution }: {
         )}
 
         {tab === 'solution' && (
-          <div className="project-solution-guide">
-            {project.solutionGuide.map((paragraph, index) => (
-              <p key={index}>
-                {renderProjectText(paragraph)}
-              </p>
-            ))}
-            <p className="project-solution-note">Loading the worked solution replaces the project files. Use Restore previous to return to your saved work.</p>
-            {solutionFiles.length > 0 && (
-              <div className="project-solution-action">
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={() => {
-                    controller.loadSolutionFiles(solutionFiles)
-                    onLoadSolution?.()
-                  }}
-                >
-                  Load solution
-                </button>
-                {controller.hasRecovery ? (
-                  <button type="button" className="text-button" onClick={controller.restoreRecovery}>
-                    Restore previous
-                  </button>
-                ) : null}
-              </div>
-            )}
-          </div>
+          <ProjectSolutionGuide
+            paragraphs={project.solutionGuide}
+            files={solutionFiles}
+            fileGuides={project.solutionFileGuides}
+            renderText={renderProjectText}
+            onOpen={(path) => onOpen(path)}
+            onLoadSolution={() => {
+              controller.loadSolutionFiles(solutionFiles)
+              onLoadSolution?.()
+            }}
+            onRestorePrevious={controller.restoreRecovery}
+            hasRecovery={controller.hasRecovery}
+          />
         )}
       </div>
 

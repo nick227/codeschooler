@@ -29,6 +29,7 @@ describe('application project audit (P17)', () => {
       assert.ok(projected, project.id)
       assert.deepEqual(projected.references, project.references)
       assert.deepEqual(projected.solutionGuide, project.solutionGuide)
+      assert.deepEqual(projected.solutionFileGuides, project.solutionFileGuides ?? [])
       for (const [index, milestone] of project.milestones.entries()) {
         assert.deepEqual(
           projected.milestones[index]!.hints,
@@ -39,12 +40,37 @@ describe('application project audit (P17)', () => {
     }
   })
 
-  it('requires project-wide references and a readable solution guide', () => {
+  it('requires project references, one overview, and guides for the final solution files', () => {
     const project = tip()
     delete project.references
     delete project.solutionGuide
+    delete project.solutionFileGuides
     assert.match(validateApplicationProject(project).join('\n'), /at least 2 project references/)
-    assert.match(validateApplicationProject(project).join('\n'), /at least 2 solution-guide paragraphs/)
+    assert.match(validateApplicationProject(project).join('\n'), /solutionFileGuides for every final solution file/)
+    assert.match(validateApplicationProject(project).join('\n'), /exactly one overview paragraph/)
+  })
+
+  it('rejects multiple overview paragraphs', () => {
+    const project = tip()
+    project.solutionGuide!.push('A second paragraph does not belong in the overview.')
+    assert.match(validateApplicationProject(project).join('\n'), /exactly one overview paragraph/)
+  })
+
+  it('projects file summaries for every final solution file', () => {
+    for (const project of projects) {
+      const projected = getProjectPublic(project.id)!
+      const solutionPaths = projected.application!.previewFiles.map((file) => file.path).sort()
+      const guidePaths = projected.solutionFileGuides.map((guide) => guide.path).sort()
+
+      assert.deepEqual(guidePaths, solutionPaths, project.id)
+      assert.ok(projected.solutionFileGuides.every((guide) => guide.summary.trim().length > 0), project.id)
+    }
+  })
+
+  it('rejects solution guides that omit a final file', () => {
+    const project = tip()
+    project.solutionFileGuides = project.solutionFileGuides!.slice(1)
+    assert.match(validateApplicationProject(project).join('\n'), /final solution file .* has no solutionFileGuide/)
   })
 
   it('rejects a milestone whose worked solution never touches its focus files', () => {

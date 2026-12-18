@@ -74,12 +74,74 @@ components:
 
     User:
       type: object
-      required: [id, email, displayName, createdAt]
+      required: [id, email, displayName, username, avatarKey, isPublic, createdAt]
       properties:
         id: { type: string }
         email: { type: string }
         displayName: { type: string }
+        username: { type: string, nullable: true }
+        avatarKey: { type: string, nullable: true }
+        isPublic: { type: boolean }
         createdAt: { type: string, format: date-time }
+
+    PublicProfile:
+      type: object
+      additionalProperties: false
+      description: Allowlist projection of a user. Never includes email, role, drafts, attempts or telemetry.
+      required: [username, avatarKey, isPublic, isOwner, stats, awards, activity]
+      properties:
+        username: { type: string }
+        avatarKey: { type: string, nullable: true }
+        isPublic: { type: boolean }
+        isOwner: { type: boolean }
+        stats: { $ref: '#/components/schemas/ProgressSummary' }
+        awards:
+          type: array
+          items: { $ref: '#/components/schemas/Award' }
+        activity: { $ref: '#/components/schemas/ProfileActivity' }
+
+    ProfileActivity:
+      type: object
+      required: [currentStreak, longestStreak, activeDays, xpLast7Days, lastActiveAt, interviewsCompleted, questionsAnswered, questionsCorrect, lessonsRead]
+      properties:
+        currentStreak: { type: integer }
+        longestStreak: { type: integer }
+        activeDays: { type: integer }
+        xpLast7Days: { type: integer }
+        lastActiveAt: { type: string, format: date-time, nullable: true }
+        interviewsCompleted: { type: integer }
+        questionsAnswered: { type: integer }
+        questionsCorrect: { type: integer }
+        lessonsRead: { type: integer }
+
+    Award:
+      type: object
+      required: [id, title, description, icon, xpBonus, requirement, unlocked]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        icon: { type: string }
+        xpBonus: { type: integer }
+        requirement: { type: string }
+        unlocked: { type: boolean }
+
+    ProfileSettings:
+      type: object
+      additionalProperties: false
+      required: [username, avatarKey, isPublic]
+      properties:
+        username: { type: string }
+        avatarKey: { type: string, nullable: true }
+        isPublic: { type: boolean }
+
+    ProfileUpdateInput:
+      type: object
+      additionalProperties: false
+      properties:
+        username: { type: string, minLength: 2, maxLength: 20, pattern: '^[A-Za-z0-9_-]+$' }
+        avatarKey: { type: string, nullable: true, enum: [spark, rocket, owl, fox, cat, robot, wave, leaf, bolt, star, moon, gem, null] }
+        isPublic: { type: boolean }
 
     CurrentUser:
       allOf:
@@ -119,11 +181,12 @@ components:
     RegisterInput:
       type: object
       additionalProperties: false
-      required: [email, password, displayName]
+      required: [email, password, username]
       properties:
         email: { type: string, format: email }
         password: { type: string, minLength: 8 }
-        displayName: { type: string, minLength: 1, maxLength: 50 }
+        displayName: { type: string, minLength: 1, maxLength: 50, description: Deprecated and ignored. The username is the display name. }
+        username: { type: string, minLength: 2, maxLength: 20, pattern: '^[A-Za-z0-9_-]+$' }
 
     LoginInput:
       type: object
@@ -468,7 +531,7 @@ components:
     PublicProject:
       type: object
       additionalProperties: false
-      required: [id, revision, title, description, category, skills, references, solutionGuide, kind, milestones]
+      required: [id, revision, title, description, category, skills, references, solutionGuide, solutionFileGuides, kind, milestones]
       properties:
         id: { type: string }
         revision: { type: integer, minimum: 1 }
@@ -491,6 +554,15 @@ components:
         solutionGuide:
           type: array
           items: { type: string }
+        solutionFileGuides:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [path, summary]
+            properties:
+              path: { type: string }
+              summary: { type: string }
         kind:
           type: string
           enum: [application, legacy]
@@ -2902,6 +2974,71 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: '#/components/schemas/CurrentUser' }
+
+  /users/{username}:
+    get:
+      operationId: getUserProfile
+      security: []
+      tags: [profile]
+      parameters:
+        - { name: username, in: path, required: true, schema: { type: string, maxLength: 20 } }
+      responses:
+        '200':
+          description: Public profile (or the owner's own view). Private profiles are 404 to everyone but the owner.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/PublicProfile' }
+        '404':
+          description: Not found or private
+
+  /me/profile:
+    patch:
+      operationId: updateMyProfile
+      tags: [profile]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProfileUpdateInput' }
+      responses:
+        '200':
+          description: Updated profile settings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ProfileSettings' }
+        '409':
+          description: Username taken
+
+  /usernames/available:
+    get:
+      operationId: checkUsernameAvailable
+      security: []
+      tags: [profile]
+      parameters:
+        - { name: username, in: query, required: true, schema: { type: string, maxLength: 40 } }
+      responses:
+        '200':
+          description: Availability of a candidate username
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [username, available]
+                    properties:
+                      username: { type: string }
+                      available: { type: boolean }
 
   /tracks:
     get:

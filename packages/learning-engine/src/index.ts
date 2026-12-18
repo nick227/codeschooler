@@ -1,4 +1,6 @@
 export * from './queries'
+export * from './awards'
+export * from './activity'
 export * from './challengeProjection'
 export * from './loader'
 export * from './projectApplications'

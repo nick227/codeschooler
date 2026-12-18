@@ -198,6 +198,7 @@ export function getProjectPublic(id: string) {
     skills: project.skills,
     references: project.references ?? [],
     solutionGuide: project.solutionGuide ?? [],
+    solutionFileGuides: project.solutionFileGuides ?? [],
     kind: application ? 'application' as const : 'legacy' as const,
     application: application
       ? {

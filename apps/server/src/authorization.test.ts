@@ -33,7 +33,7 @@ const adminOperations = operations.filter((op) => op.path.startsWith('/admin'))
 const PUBLIC_OPERATIONS = [
   'getMode', 'getQuizSet', 'getKnowledgeLesson', 'getKnowledgeAsset', 'submitKnowledgeAnswer', 'register', 'login', 'listTracks', 'getTrack', 'getSection', 'getChallenge',
   'getLegacyLocation', 'getProject', 'requestHint', 'getInterviewCatalog', 'createInterviewPlan', 'evaluateInterviewResponse',
-  'getInterviewHint', 'reviewLocalInterview',
+  'getInterviewHint', 'reviewLocalInterview', 'getUserProfile', 'checkUsernameAvailable',
 ]
 
 const url = (path: string) => path.replace(/\{[^}]+\}/g, 'authz-does-not-exist')
@@ -181,7 +181,7 @@ describe('administrative operations over direct API requests', () => {
 describe('roles through ordinary account APIs', () => {
   it('cannot be chosen at registration', async () => {
     const email = `authz-${randomUUID()}@test.local`
-    const response = await app.inject({ method: 'POST', url: '/auth/register', payload: { email, password: 'long-enough-password', displayName: 'Climber', role: 'ADMIN' } })
+    const response = await app.inject({ method: 'POST', url: '/auth/register', payload: { email, password: 'long-enough-password', displayName: 'Climber', username: `climber-${randomBytes(3).toString('hex')}`, role: 'ADMIN' } })
     const created = await db.user.findUnique({ where: { email } })
     if (created) users.push(created.id)
     // Unknown fields are rejected or stripped at the boundary; either way no privilege is granted.

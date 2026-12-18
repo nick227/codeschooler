@@ -43,7 +43,7 @@ for (const width of [390, 1440]) {
     await expect(page).toHaveURL(/\/next$/)
   })
 
-  test(`Projects study and recoverable solution loading at ${width}px`, async ({ page }) => {
+  test(`Click Counter shows numbered, copyable solution steps at ${width}px`, async ({ page }) => {
     await page.addInitScript(() => { window.open = () => null })
     await page.setViewportSize({ width, height: 900 })
     await page.route('**/auth/me', route => route.fulfill({ status: 401, json: {} }))
@@ -51,19 +51,40 @@ for (const width of [390, 1440]) {
     await page.route('**/projects/js-project-click-counter', route => route.fulfill({ json: { data: fixture.project } }))
     await page.route('**/challenges/*', route => route.fulfill({ json: { data: fixture.challenges[new URL(route.request().url()).pathname.split('/').pop()!] } }))
     await page.goto('/projects/v2/js-project-click-counter/workspace')
-    await expect(page.locator('.project-guide__title').first()).toHaveText('Click Counter', { timeout: 15_000 })
+    await expect(page.locator('.project-guide')).toBeVisible()
     if (width < 700) await expect(page.locator('.cm-content')).not.toBeVisible()
     await page.getByRole('tab', { name: 'Solution', exact: true }).click()
-    await page.getByRole('button', { name: 'Load solution', exact: true }).click()
-    await expect(page.locator('.cm-content')).toBeVisible()
+    await expect(page.locator('.project-solution-overview')).toContainText('The solution splits the counter into five files')
+    await expect(page.locator('.project-solution-file')).toHaveCount(fixture.finalFiles.length)
+    await expect(page.locator('.project-solution-file__summary').first()).toHaveText('Add an output for the count, + and − buttons, a step selector with 1, 5, and 10, a Reset button, and a message area.')
+    await expect(page.locator('.project-solution-file__summary').first()).not.toContainText('defines the controls that the scripts find and update')
+    await expect(page.locator('.project-solution-instructions')).toHaveCount(0)
+    await expect(page.locator('.project-solution-file details')).toHaveCount(fixture.finalFiles.length)
+    await expect(page.getByRole('button', { name: 'Load solution', exact: true })).toHaveCount(0)
+
+    for (const [index, file] of fixture.finalFiles.entries()) {
+      if (width < 700 && index > 0) {
+        await page.getByRole('tab', { name: 'Guide', exact: true }).click()
+        await page.getByRole('tab', { name: 'Solution', exact: true }).click()
+      }
+      const step = page.locator('.project-solution-file').nth(index)
+      await step.locator('details > summary').click()
+      await expect(step.getByRole('button', { name: 'Copy code' })).toBeVisible()
+      await expect(step.locator('.code-block')).toBeVisible()
+      await step.getByRole('button', { name: `Open ${file.path} in editor` }).click()
+      await expect(page.locator('.project-editor-path')).toHaveText(file.path)
+      await page.locator('.cm-content').click()
+      await page.keyboard.press('ControlOrMeta+a')
+      await page.keyboard.insertText(file.content)
+    }
+
     if (width < 700) await page.getByRole('tab', { name: 'Preview', exact: true }).click()
-    else await page.getByRole('button', { name: 'Open preview', exact: true }).click()
+    else await page.getByRole('button', { name: 'Open Browser', exact: true }).click()
     await expect(page.frameLocator('.project-preview__frame').locator('#count')).toHaveText('0')
     await page.frameLocator('.project-preview__frame').getByRole('button', { name: 'Increase', exact: true }).click()
     await expect(page.frameLocator('.project-preview__frame').locator('#count')).toHaveText('1')
-    if (width < 700) await page.getByRole('tab', { name: 'Guide', exact: true }).click()
-    await expect(page.getByRole('button', { name: 'Restore previous', exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'Restore previous', exact: true }).click()
+    await page.getByRole('button', { name: 'Submit', exact: true }).click()
+    await expect(page.locator('.project-feedback.is-complete')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   })
 }

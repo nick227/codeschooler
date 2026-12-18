@@ -28,15 +28,22 @@ references:
       `loader.js` uses this pattern to avoid duplicate fetches for one key.
 solutionGuide:
   - >-
-    Define the expiration rule in `clock.js` so it can be tested on its own. In
-    `cache.js`, save each value with its expiry time, move a used value to the
-    newest position, and remove the oldest value when the cache reaches its size
-    limit.
-  - >-
-    In `loader.js`, cache successful fetches. If two calls request the same key
-    before its fetch finishes, have them share one pending request. Remove that
-    request when it finishes so a failed fetch can be tried again. Use the UI to
-    show cache activity; keep caching decisions in these modules.
+    The solution adds an expiring, size-limited cache and uses it to reuse
+    successful fetches. Repeated requests for the same key share one pending
+    fetch, while the page shows cache activity as values load and expire.
+solutionFileGuides:
+  - path: /index.html
+    summary: Add the cache statistics, controls, and activity area that the inspector updates.
+  - path: /js/clock.js
+    summary: Create a clock helper that returns the current time and can be replaced in tests.
+  - path: /js/cache.js
+    summary: Store values with expiry times, refresh an entry's position when used, and remove expired or oldest entries.
+  - path: /js/loader.js
+    summary: Return cached values when available and share one pending fetch when callers request the same key at once.
+  - path: /js/main.js
+    summary: Connect the inspector controls to the cache and loader, then show each request and cache result.
+  - path: /styles.css
+    summary: Style the cache statistics, controls, and activity messages so cache hits and misses are easy to distinguish.
 skills:
   - javascript.objects
   - javascript.async_await

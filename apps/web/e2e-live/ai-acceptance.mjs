@@ -14,7 +14,7 @@ const page = await context.newPage()
 const step = (label) => console.log(`ok  ${browserName}: ${label}`)
 try {
   const email = `live-${browserName}-${Date.now()}@test.local`
-  const registered = await context.request.post(`${API}/auth/register`, { data: { email, password: 'live-password-1', displayName: 'Live Candidate' } })
+  const registered = await context.request.post(`${API}/auth/register`, { data: { email, password: 'live-password-1', displayName: 'Live Candidate', username: `live-${Date.now().toString(36)}` } })
   if (!registered.ok()) throw new Error(`register ${registered.status()}`)
   await context.request.put(`${API}/resume`, { data: { filename: 'riley-cv.txt', contentType: 'text/plain', data: Buffer.from(resume).toString('base64') } })
 

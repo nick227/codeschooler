@@ -331,12 +331,6 @@ export function KnowledgeLessonPage() {
           <footer className="kl-next">
             {/* Same-size Previous and Next buttons at the edges, each with its destination's title beside it. */}
             <nav className="kl-pager" aria-label="Modules">
-              {data.previous ? (
-                <div className="kl-pager__side">
-                  <Link className="kl-pager__button" to={data.previous.path} aria-label={`Previous: ${data.previous.title}`}>← Previous</Link>
-                  <Link className="kl-pager__title" to={data.previous.path} tabIndex={-1} aria-hidden="true">{data.previous.title}</Link>
-                </div>
-              ) : <span />}
               <div className="kl-pager__side is-next">
                 <Link className="kl-pager__title" to={data.next?.path ?? subjectPath} onClick={() => sfx.emit('knowledge.next')} tabIndex={-1} aria-hidden="true">{data.next?.title ?? `Back to ${data.subject.title}`}</Link>
                 <Link className="kl-pager__button is-next" to={data.next?.path ?? subjectPath} onClick={() => sfx.emit('knowledge.next')} aria-label={data.next ? `Next: ${data.next.title}` : `Back to ${data.subject.title}`}>Next →</Link>

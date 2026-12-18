@@ -8,10 +8,12 @@ const fixture = JSON.parse(execFileSync('pnpm', ['exec', 'tsx', 'scripts/e2e-pro
     id: string
     references: Array<{ title: string; summary: string; relevance?: string }>
     solutionGuide: string[]
+    solutionFileGuides: Array<{ path: string; summary: string }>
     milestones: Array<{ challengeId: string; title: string; hints: Array<{ level: number; message: string }> }>
   }
   challenges: Record<string, unknown>
   solutionFiles: Array<{ path: string; content: string }>
+  finalFiles: Array<{ path: string; content: string }>
 }
 
 async function stubApi(page: Page) {
@@ -31,6 +33,15 @@ async function replaceEditor(page: Page, content: string) {
   await page.keyboard.insertText(content)
 }
 
+async function applyGuidedSolution(page: Page) {
+  for (const file of fixture.finalFiles) {
+    const step = page.locator('.project-solution-file').filter({ hasText: file.path })
+    await step.locator('details > summary').click()
+    await step.getByRole('button', { name: `Open ${file.path} in editor` }).click()
+    await replaceEditor(page, file.content)
+  }
+}
+
 test.describe('Projects V2 workspace', () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => { window.open = () => null })
@@ -40,7 +51,7 @@ test.describe('Projects V2 workspace', () => {
   })
 
   test('runs the multi-file app in an opaque preview and checks the whole project incrementally', async ({ page }) => {
-    await page.getByRole('button', { name: 'Open preview', exact: true }).click()
+    await page.getByRole('button', { name: 'Open Browser', exact: true }).click()
     const preview = page.frameLocator('.project-preview__frame')
     await expect(preview.locator('#tip-form')).toBeVisible()
     await expect(page.locator('.project-preview__frame')).toHaveAttribute('sandbox', 'allow-scripts allow-forms')
@@ -63,10 +74,9 @@ test.describe('Projects V2 workspace', () => {
     await expect(page.locator('.project-feedback')).toContainText('passing')
     await page.getByRole('button', { name: 'Close output' }).click()
 
-    // Load full solution and verify consolidated submission passes and is recoverable.
+    // Follow the per-file solution steps and verify the completed application.
     await page.getByRole('tab', { name: 'Solution', exact: true }).click()
-    await page.getByRole('button', { name: 'Load solution', exact: true }).click()
-    await expect(page.getByRole('button', { name: 'Restore previous', exact: true })).toBeVisible()
+    await applyGuidedSolution(page)
     await page.getByRole('button', { name: 'Submit', exact: true }).click()
     await expect(page.locator('.project-feedback.is-complete')).toBeVisible()
   })
@@ -90,7 +100,7 @@ test.describe('Projects V2 workspace', () => {
     await expect(consoleBody).toContainText('storage shim v')
   })
 
-  test('manages files inline and keeps drafts across reloads with reset and restore', async ({ page }) => {
+  test('manages files inline and keeps drafts across reloads', async ({ page }) => {
     await page.getByRole('button', { name: 'Files', exact: true }).click()
     await page.getByRole('button', { name: 'New file', exact: true }).click()
     await page.getByLabel('New path').fill('/js/helpers.js')
@@ -115,10 +125,8 @@ test.describe('Projects V2 workspace', () => {
     await expect(page.locator('.project-tree__name', { hasText: 'util.js' })).toBeVisible()
 
     await page.getByRole('tab', { name: 'Solution', exact: true }).click()
-    await page.getByRole('button', { name: 'Load solution', exact: true }).click()
-    await expect(page.locator('.project-tree__name', { hasText: 'util.js' })).toHaveCount(0)
-    await page.getByRole('button', { name: 'Restore previous', exact: true }).click()
-    await expect(page.locator('.project-tree__name', { hasText: 'util.js' })).toBeVisible()
+    await expect(page.locator('.project-solution-file')).toHaveCount(fixture.project.solutionFileGuides.length)
+    await expect(page.getByRole('button', { name: 'Load solution', exact: true })).toHaveCount(0)
   })
 
   test('shows module syntax diagnostics with file and line', async ({ page }) => {
@@ -159,8 +167,20 @@ test.describe('Projects V2 workspace', () => {
     await expect(page.locator('.project-hint')).toHaveCount(fixture.project.milestones.reduce((count, item) => count + item.hints.length, 0))
 
     await page.getByRole('tab', { name: 'Solution', exact: true }).click()
-    await expect(page.locator('.project-solution-guide')).toContainText('validate the raw values first')
-    await expect(page.getByRole('button', { name: 'Load solution', exact: true })).toBeVisible()
+    await expect(page.locator('.project-solution-overview')).toContainText('The solution validates the bill, tip rate, and group size')
+    await expect(page.locator('.project-solution-file')).toHaveCount(fixture.finalFiles.length)
+    await expect(page.locator('.project-solution-file__summary')).toHaveCount(fixture.project.solutionFileGuides.length)
+    await expect(page.getByRole('button', { name: 'Load solution', exact: true })).toHaveCount(0)
+
+    for (const file of fixture.finalFiles) {
+      const step = page.locator('.project-solution-file').filter({
+        has: page.locator('details > summary', { hasText: file.path }),
+      })
+      await step.locator('details > summary').click()
+      await step.getByRole('button', { name: `Open ${file.path} in editor` }).click()
+      await expect(page.locator('.project-editor-path')).toHaveText(file.path)
+      await replaceEditor(page, file.content)
+    }
   })
 
   test('project guide tabs follow the shared keyboard pattern', async ({ page }) => {
@@ -225,7 +245,7 @@ test('failed checks surface over a stable layout and preview auto-updates on edi
   await expect(page.locator('#project-output-results')).toBeFocused()
   await page.getByRole('button', { name: 'Close output' }).click()
   await expect(page.getByRole('button', { name: /Results · \d+ failed/ })).toBeVisible()
-  await page.getByRole('button', { name: 'Open preview', exact: true }).click()
+  await page.getByRole('button', { name: 'Open Browser', exact: true }).click()
   await replaceEditor(page, 'export function calculateTotal() { return 42; }')
   await page.getByRole('button', { name: 'Run', exact: true }).click()
   await expect(page.locator('.project-preview__status')).toHaveText('Up to date')
@@ -236,7 +256,7 @@ test('visual controls preserve editor selection, undo, draft and preview without
   await stubApi(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`/projects/v2/${fixture.project.id}/workspace`)
-  await page.getByRole('button', { name: 'Open preview', exact: true }).click()
+  await page.getByRole('button', { name: 'Open Browser', exact: true }).click()
   await expect(page.locator('.project-preview__status')).toHaveText('Up to date')
   const original = await page.locator('.cm-content').innerText()
   await page.locator('.cm-content').click()
@@ -330,8 +350,8 @@ test('account drafts retain their tabs and visual controls do not sync or submit
   await page.goto(`/projects/v2/${fixture.project.id}?milestone=4`)
   await expect(page.locator('.project-editor-tab.is-active')).toHaveText('index.html')
   await expect(page.locator('.project-editor-tab')).toHaveCount(1)
-  await page.getByRole('button', { name: 'Open preview', exact: true }).click()
-  await page.getByRole('button', { name: 'Hide preview', exact: true }).click()
+  await page.getByRole('button', { name: 'Open Browser', exact: true }).click()
+  await page.getByRole('button', { name: 'Hide Browser', exact: true }).click()
   await page.getByRole('button', { name: 'Files', exact: true }).click()
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: /^Console \(/ }).click()
