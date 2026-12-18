@@ -1,5 +1,5 @@
 id: algo-intervals
-revision: 1
+revision: 2
 status: published
 title: "Intervals"
 summary: "Sorting ranges by start or end, and the endpoint rule that changes the answer."
@@ -16,9 +16,17 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Interval problems almost always start by sorting. Once meetings are sorted by start, any conflict involves neighbours: if a meeting does not overlap the one just before it, it cannot overlap anything earlier. Without sorting, overlapping meetings can sit far apart in the input. Read the endpoint rule carefully. Meeting Rooms treats [1, 5] and [5, 10] as compatible (`next.start < prev.end` means conflict), while Merge Intervals merges them (`next.start <= current.end`).
+          An interval represents a range between a start and an end. Before choosing an algorithm, determine whether endpoints are included. Meetings are usually treated as half-open intervals: a meeting ending at time 5 does not conflict with one starting at 5. For merging closed intervals, [1, 5] and [5, 10] overlap at their shared endpoint.
 
-          Other questions sort differently. To remove the fewest intervals so the rest do not overlap, sort by end time and keep the interval that finishes first, which leaves the most room for the rest. To count meeting rooms, sort the start and end times separately and walk both: a start before the earliest unused end needs another room.
+          To detect whether any two meetings conflict, sort by start time and compare adjacent meetings. If there is any overlap, at least one adjacent pair overlaps. For identifying all overlapping pairs, however, comparing only adjacent intervals is not sufficient.
+
+          To merge closed intervals, sort by start time and maintain the last merged range. If the next start is less than or equal to that range's end, extend the end to the larger of the two ends. Otherwise, begin a new range. The last merged range must retain the maximum end seen in that group, including when one interval contains another.
+
+          To keep as many nonoverlapping meetings as possible, sort by end time instead. Select the earliest-finishing compatible meeting at each step. Replacing a later-finishing first choice with this meeting leaves at least as much room for the remaining meetings. This is why the greedy choice is safe for maximizing the number of meetings, but not necessarily their total value.
+
+          To count the minimum number of meeting rooms, track how many meetings are active. Sort the start times and end times separately, then process them in chronological order. For positive-duration, half-open meetings, process endings before starts at the same time. The maximum active count is the number of rooms needed.
+
+          These sorting-based methods generally take O(n log n) time followed by an O(n) scan. Extra space depends on the sorting implementation, whether the input is copied, and the result being constructed.
       - kind: example
         title: "Merge overlapping intervals"
         code:
@@ -37,7 +45,33 @@ sections:
             console.log(merge([[8, 10], [1, 4], [4, 5], [2, 3]]))
         output: "[ [ 1, 5 ], [ 8, 10 ] ]"
         walkthrough: >-
-          After sorting, [1, 4] absorbs [2, 3] and the touching [4, 5]. [8, 10] starts after 5, so it begins a new interval.
+          After sorting, [1, 4] contains [2, 3], so its end stays at 4. The touching interval
+          [4, 5] extends the end to 5. The next interval starts at 8, so it begins a new range.
+          The function copies the input array before sorting and builds new interval pairs.
+
+      - kind: example
+        title: "Keep the maximum number of compatible meetings"
+        code:
+          language: javascript
+          source: |-
+            function maxMeetings(meetings) {
+              const sorted = [...meetings].sort((a, b) => a[1] - b[1])
+              let count = 0
+              let lastEnd = -Infinity
+              for (const [start, end] of sorted) {
+                if (start >= lastEnd) {
+                  count++
+                  lastEnd = end
+                }
+              }
+              return count
+            }
+            console.log(maxMeetings([[1, 4], [2, 3], [3, 5], [5, 6]]))
+        output: "3"
+        walkthrough: >-
+          Select [2, 3] first because it ends earliest. The meeting [1, 4] conflicts with it.
+          The remaining meetings [3, 5] and [5, 6] are compatible, giving a count of three.
+          This example assumes positive-duration meetings and allows touching endpoints.
 
 reinforcement:
   - int-intro-001
