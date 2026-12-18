@@ -1,5 +1,5 @@
 id: algo-tree-recursion
-revision: 1
+revision: 2
 status: published
 title: "Recursion on binary trees"
 summary: "Letting each subtree report one value upward, and the traversal orders that matter."
@@ -16,16 +16,25 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Most tree problems are solved by deciding what each call should return to its parent. For the lowest common ancestor, each call returns a target it found or `null`; when both sides return a node, the targets are split across this node, so it is the answer. For Maximum Path Sum, a node returns its value plus its better child's gain, because a path continuing upward cannot fork. The path that bends through both children is recorded in a separate best variable and never passed up. Subtree checks follow the same discipline: matching root values only identify a candidate, which still needs a full comparison.
+          A recursive tree algorithm solves a problem for a node by using results from its children. Decide what each call returns, what the empty subtree returns and how the parent combines the results. This is the recursive contract.
 
-          Traversal order matters too. Inorder (left, node, right) visits a binary search tree's values in ascending order, so the kth node visited is the kth smallest. Preorder plus inorder can rebuild a tree; preorder plus postorder cannot, because they do not say which side a lone child is on. For the same reason, serializing a tree must write markers for missing children.
+          For the lowest common ancestor (LCA) of two existing nodes, a call returns a target or an ancestor found in its subtree. If both children return a node, the targets lie on different sides of the current node. The current node is their lowest common ancestor. If only one child returns a node, pass that result upward. If the current node is itself a target, return it immediately.
+
+          For maximum path sum, each call returns the best gain that can extend upward through its parent. Such a path cannot branch, so it uses at most one child. Separately record the best complete path through the current node, which may include both children. Ignore negative child gains when extending a path. Initialize the overall best to negative infinity so a tree containing only negative values is handled correctly.
+
+          For a subtree comparison, matching root values identifies a possible match, not a complete one. Compare both children recursively and require the same structure and values.
+
+          Inorder traversal visits left, node, then right. In a binary search tree with the usual ordering invariant, this visits values in nondecreasing order. Preorder visits node before its children, while postorder visits node after its children. With distinct values, preorder plus inorder uniquely determines a binary tree. Preorder plus postorder does not generally distinguish which side contains a lone child. Null markers preserve missing-child positions in a serialization.
+
+          A traversal that visits each node once takes O(n) time and O(h) recursive stack space, where h is the tree height. A skewed tree can have height n. JavaScript recursion can exceed the call stack on deep trees, so an explicit stack is sometimes preferable.
       - kind: example
         title: "Lowest common ancestor"
         code:
           language: javascript
           source: |-
             function lca(node, p, q) {
-              if (!node || node === p || node === q) return node
+              if (!node) return null
+              if (node === p || node === q) return node
               const left = lca(node.left, p, q)
               const right = lca(node.right, p, q)
               return left && right ? node : left ?? right
@@ -35,7 +44,9 @@ sections:
             console.log(lca(root, p, q).name)
         output: "a"
         walkthrough: >-
-          `p` and `q` are found in the left subtree of `a`, one on each side, so `a` returns itself. The right subtree returns `null`, and `root` passes `a` up.
+          The targets lie on opposite sides of node a, so a returns itself. The right subtree of
+          root returns null, and root passes a upward. This implementation assumes that both
+          target nodes exist in the tree. If either might be absent, verify their presence separately.
 
 reinforcement:
   - tree-lca-003

@@ -1,5 +1,5 @@
 id: algo-connectivity-over-time
-revision: 1
+revision: 2
 status: published
 title: "Connectivity as a threshold rises"
 summary: "Opening cells in order and asking when two points first connect."
@@ -16,9 +16,15 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Some problems ask for the lowest threshold at which two points become connected. In Swim in Rising Water, you can enter a cell only once the water has reached its elevation, so a route becomes usable when the water covers its highest cell. The answer is the route whose highest cell is lowest, and that may be far higher than the destination itself.
+          Some problems ask for the smallest threshold at which two vertices become connected. In Swim in Rising Water, a cell becomes available when the water reaches its elevation. The cost of a route is the maximum elevation along it, including its start and destination.
 
-          Union-Find answers this naturally. Sort the cells by elevation and open them one at a time, unioning each with neighbours that are already open, never with ones still underwater. The moment the start and end share a root, the elevation just opened is the answer. Binary search on the threshold with a BFS, or Dijkstra minimising the highest cell, solve it too.
+          To find the minimum possible route cost, sort all cells by elevation. Mark cells as open in that order. When a cell opens, merge it with each already-open neighbor using Union-Find. For a rectangular grid, an index such as row * cols + col uniquely identifies a cell.
+
+          After each opening, check whether both endpoints are open and have the same root. This condition is essential because unopened cells also have initial Union-Find entries. The first successful check gives the minimum threshold. Equal-elevation cells may be processed in any order because all become available at the same threshold.
+
+          The method works because connectivity is monotonic: raising the threshold can add routes but cannot remove existing routes. With N cells, comparison sorting takes O(N log N) time. The union operations take O(N alpha(N)) amortized time because each cell has at most four neighbors. Extra space is O(N).
+
+          Other approaches use the same property. Binary search over feasible thresholds can test connectivity with BFS. A modified Dijkstra search can minimize the largest elevation encountered instead of the sum of edge weights.
       - kind: table
         columns: ["Open cell", "Elevation", "Start and end connected?"]
         rows:

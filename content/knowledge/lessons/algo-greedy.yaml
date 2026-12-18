@@ -1,5 +1,5 @@
 id: algo-greedy
-revision: 1
+revision: 2
 status: published
 title: "Greedy choices"
 summary: "Making the locally best move, and the argument that proves it is safe."
@@ -16,9 +16,17 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A greedy algorithm makes the best-looking move at each step and never reconsiders. It is fast and simple, and it is only correct when you can argue that the local choice never rules out the best answer. In Jump Game, scan left to right keeping the farthest index reachable so far, `max(farthest, i + nums[i])`; if the scan passes that frontier, the end is unreachable. Jump Game II counts jumps by treating each reachable range as one layer, like BFS without a queue.
+          A greedy algorithm makes a local choice without later reversing it. A greedy rule is correct only when you can show that it preserves an optimal solution or that it safely eliminates alternatives. Choosing the largest or smallest available value is not automatically correct.
 
-          In Gas Station, if the tank runs dry at station i, every start between the last start and i also fails, since each arrived with fuel to spare; skip straight to i + 1. In Task Scheduler, the busiest task decides the shape: its copies must be n slots apart, and any gaps other tasks cannot fill become idle time. When no such argument exists, as in Coin Change with coins [1, 3, 4], greedy fails and dynamic programming takes over.
+          In Jump Game, each nonnegative value gives the maximum jump distance from that index. Maintain farthest, the largest reachable index discovered so far. If the scan reaches an index greater than farthest, that index and all later indexes are unreachable. Otherwise, extend farthest using the current index and its jump length.
+
+          The reachable positions form a continuous range because every shorter forward jump is allowed. This property makes it unnecessary to examine individual routes. The scan takes O(n) time and O(1) extra space. For Jump Game II, track the end of the range reachable with the current number of jumps, then extend to the next range. That counts jumps by layers rather than by committing to a particular landing position.
+
+          In Gas Station, maintain the net fuel accumulated since the current candidate start. If it becomes negative at station i, no station between that start and i can complete the same segment. Earlier partial sums from the candidate were nonnegative, so starting later cannot improve the failed segment. Restart at i + 1. A separate total-fuel check determines whether completing the full circuit is possible.
+
+          For Task Scheduler with unit-duration tasks and a uniform cooldown n, the most frequent task constrains the schedule. If its maximum frequency is f and t distinct tasks share that frequency, a lower bound is (f - 1) * (n + 1) + t slots. The minimum schedule length is the larger of that bound and the total task count.
+
+          Greedy rules can fail. With coin denominations 1, 3 and 4, choosing the largest possible coin for a total of 6 produces 4 + 1 + 1. Using 3 + 3 requires fewer coins. When a local choice cannot be justified, consider dynamic programming or another method that compares alternatives.
       - kind: example
         title: "Can you reach the last index?"
         code:
@@ -35,7 +43,9 @@ sections:
             console.log(canJump([2, 3, 1, 1, 4]), canJump([3, 2, 1, 0, 4]))
         output: "true false"
         walkthrough: >-
-          In the second array every route lands on index 3, whose 0 goes nowhere. The scan reaches index 4 with `farthest` stuck at 3.
+          In the first array, index 1 is reachable and extends the frontier to index 4.
+          In the second, the reachable frontier never advances beyond index 3.
+          When the scan reaches index 4, it returns false. The input is assumed nonempty.
 
 reinforcement:
   - greedy-jump-004

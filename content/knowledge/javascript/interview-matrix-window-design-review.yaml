@@ -1,5 +1,5 @@
 id: interview-matrix-window-design-review
-revision: 1
+revision: 2
 category: javascript.collections
 title: "Matrix, Window & Design Review"
 description: >-
@@ -29,16 +29,14 @@ questions:
         scan: "Scanning makes `getMin` O(n), which is what the design is meant to avoid."
 
   - id: mwd-rotmin-002
-    revision: 1
+    revision: 2
     type: true-false
-    prompt: "When searching for the minimum of a rotated sorted array, if `nums[mid] > nums[right]`, the minimum lies strictly to the right of `mid`."
+    prompt: "When searching for the minimum of a rotated sorted array of distinct values, if `nums[mid] > nums[right]`, the minimum lies strictly to the right of `mid`."
     skills: [javascript.algorithms_binary_search]
     answer:
       value: true
       explanation: >-
-        If nums[mid] > nums[right], the drop between the largest and smallest values lies between mid
-        and right, so the minimum is in mid + 1..right. Otherwise mid..right is sorted and the minimum
-        is at mid or to its left, so set right = mid, not mid − 1.
+        If nums[mid] > nums[right], the rotation minimum lies to the right. Otherwise, with distinct values, it is at mid or to its left; keep mid by setting right = mid. Each step halves the search range.
       feedback:
         "true": "If the middle is bigger than the right end, the drop to the minimum lies between them, so search `mid + 1` to `right`."
         "false": "This one is true. `nums[mid] > nums[right]` means the rotation point, and so the minimum, is to the right of `mid`."
@@ -100,16 +98,14 @@ questions:
         "false": "This one is true. The dummy gives the head a predecessor, so deleting it is the same as deleting any other node."
 
   - id: mwd-window-006
-    revision: 1
+    revision: 2
     type: true-false
     prompt: "Minimum Window Substring grows the window until it contains every required character, then shrinks it from the left while it stays valid."
     skills: [javascript.algorithms_sliding_window]
     answer:
       value: true
       explanation: >-
-        Expand right until every required character count is met, then shrink from the left while the
-        window stays valid, recording the shortest window. Each index enters and leaves the window at
-        most once, so the scan is O(|s| + |t|).
+        Expand until every required character count is met, then record the valid window before removing its leftmost character. Repeat while valid. With constant-time count updates the scan is O(|s| + |t|). The linked exercise requires the leftmost window on ties, so replace the best only for a strictly shorter valid window.
       feedback:
         "true": "Grow right until the window is valid, then shrink left to find the shortest valid window. Each index enters and leaves once."
         "false": "This one is true. Expanding until valid and then shrinking while valid finds the minimum window in linear time."

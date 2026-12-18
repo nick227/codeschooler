@@ -1,5 +1,5 @@
 id: algo-monotonic-stacks
-revision: 1
+revision: 2
 status: published
 title: "Monotonic stacks and deques"
 summary: "Keeping values in sorted order on a stack to answer 'next greater' and window-maximum questions."
@@ -16,9 +16,17 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A monotonic stack keeps its values in one order, here decreasing from bottom to top. To find the next warmer day for each day, push each index; when a warmer temperature arrives, it is the answer for every cooler day it pops. Each index is pushed and popped once, so the pass is O(n) instead of a scan ahead from every day.
+          A monotonic stack maintains an ordered sequence of values, usually by storing their indexes. For Daily Temperatures, keep indexes of days that have not yet found a strictly warmer day. Their temperatures are nonincreasing from the bottom of the stack to the top.
 
-          A deque, which removes from both ends, applies the same idea to a sliding window's maximum. Keep indexes whose values decrease from front to back. A new value pops smaller values from the back, since they can never be the maximum again; an index that has slid out of the window is dropped from the front. The front is always the current maximum.
+          When a new day arrives, compare its temperature with the temperature at the top index. If the new day is warmer, pop that waiting index and record the distance between the two days. Repeat until the stack is empty or its top is at least as warm as the current day. Then push the current index. Equal temperatures do not resolve a waiting day.
+
+          Every index is pushed once and popped at most once. Even though the algorithm contains a loop inside another loop, the total number of stack operations is O(n). The stack uses O(n) extra space in the worst case, in addition to the result array.
+
+          A monotonic deque applies the idea to sliding-window maximums. A deque supports insertion and removal at both ends. Store indexes whose values are nonincreasing from front to back. When a new value arrives, remove smaller values from the back because the newer, larger value will remain in the window at least as long.
+
+          Remove expired indexes from the front before reading the maximum. Equal values can be retained, or older equal values can be removed when the newer index replaces them. The front holds a maximum for the current window.
+
+          For a window of size k, a deque requires O(k) extra space and gives O(n) total time if its end operations take constant amortized time. JavaScript array.shift() does not guarantee constant-time removal. Use an appropriate deque implementation rather than assuming that repeated shifts preserve linear complexity.
       - kind: example
         title: "Days until a warmer temperature"
         code:
@@ -27,19 +35,21 @@ sections:
             function dailyTemperatures(temps) {
               const answer = Array(temps.length).fill(0)
               const waiting = []
-              temps.forEach((t, i) => {
-                while (waiting.length && temps[waiting.at(-1)] < t) {
-                  const day = waiting.pop()
-                  answer[day] = i - day
+              for (let day = 0; day < temps.length; day++) {
+                while (waiting.length && temps[waiting.at(-1)] < temps[day]) {
+                  const earlier = waiting.pop()
+                  answer[earlier] = day - earlier
                 }
-                waiting.push(i)
-              })
+                waiting.push(day)
+              }
               return answer
             }
             console.log(dailyTemperatures([73, 74, 75, 71, 69, 72, 76]).join(" "))
         output: "1 1 4 2 1 1 0"
         walkthrough: >-
-          Day 2 (75°) waits on the stack while the cooler days 3, 4 and 5 resolve. Day 6 (76°) is the first warmer day, 4 days later.
+          Using zero-based indexes, day 2 has temperature 75. Days 3, 4 and 5 are cooler.
+          When day 6 reaches 76, index 2 is popped and its result becomes 6 - 2 = 4.
+          Any index still waiting after the loop keeps the initial result of zero.
 
 reinforcement:
   - mono-stack-001

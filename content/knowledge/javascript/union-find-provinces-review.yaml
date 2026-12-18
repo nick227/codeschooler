@@ -1,5 +1,5 @@
 id: union-find-provinces-review
-revision: 1
+revision: 2
 category: algorithms.patterns
 title: "Number of Provinces Review"
 description: >-
@@ -44,7 +44,7 @@ questions:
         "false": "This one is true. The matrix is symmetric, so the lower half repeats the upper half."
 
   - id: uf-prov-003
-    revision: 1
+    revision: 2
     type: multiple-choice
     prompt: "Why is returning n, the number of cities, wrong in general?"
     skills: [javascript.algorithms_union_find]
@@ -55,24 +55,21 @@ questions:
     answer:
       correctOptionIds: [merge]
       explanation: >-
-        n is only correct when no two cities are connected. A direct or indirect link merges cities into
-        one province, so [[1,1,0],[1,1,0],[0,0,1]] has two provinces, not three.
+        The count equals n only when no two different cities are connected. For example, [[1,1,0],[1,1,0],[0,0,1]] represents two provinces. Every successful merge reduces the component count by one.
       feedback:
-        merge: "Connected cities share a province, so there are usually fewer than n."
+        merge: "Connected cities share a province, so there can be fewer than n."
         zero: "Isolated cities are each their own province. Connections are what reduce the count."
         dfs: "The diagonal only says each city is connected to itself."
 
   - id: uf-prov-004
-    revision: 1
+    revision: 2
     type: true-false
     prompt: "After all unions, a city whose `find(i)` equals i is the representative of its component."
     skills: [javascript.algorithms_union_find]
     answer:
       value: true
       explanation: >-
-        A root is a node whose parent is itself. After every union, counting the i with find(i) === i
-        counts the components. Call find rather than reading parent[i] directly, so the result does not
-        depend on path compression.
+        A root is a node whose parent is itself. Count indexes i with find(i) === i, or equivalently count parent[i] === i directly in this parent-array implementation. Path compression changes non-root links but not which nodes are roots.
       feedback:
         "true": "A root is its own parent, so counting such cities counts the components."
-        "false": "This one is true. Call find(i) rather than reading parent[i] directly."
+        "false": "A representative is its own parent; counting roots counts the components."

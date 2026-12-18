@@ -1,5 +1,5 @@
 id: algo-dp-tables
-revision: 1
+revision: 3
 status: published
 title: "Two-dimensional DP tables"
 summary: "Grids of subproblems for paths, common subsequences and edit distance."
@@ -16,18 +16,55 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          When a problem has two changing positions, such as a cell in a grid or a position in each of two strings, the subproblems form a table. In Unique Paths, every path into a cell comes from above or from the left, and those groups do not overlap, so their counts add: `dp[r][c] = dp[r - 1][c] + dp[r][c - 1]`.
+          A two-dimensional DP table stores answers indexed by two independent positions or parameters. Define what dp[row][col] means before allocating the table. The meaning determines the base cases, recurrence and evaluation order.
 
-          For two strings, `dp[i][j]` describes the first i characters of one and the first j of the other. The longest common subsequence adds one to the diagonal when the characters match and otherwise takes the larger of dropping a character from either string. Edit distance mirrors it: a match costs nothing, and a mismatch costs one plus the cheapest of the three neighbours, which stand for deleting, inserting and replacing.
+          For Unique Paths on a grid without obstacles, dp[r][c] counts routes from the top-left cell to cell (r, c), moving only right or down. The first row and first column contain one route per cell. Every other cell can be reached from above or from the left. Those two sets of routes are disjoint, so add their counts.
+
+          For Longest Common Subsequence (LCS), dp[i][j] is the length of the longest common subsequence of the first i characters of one string and the first j of the other. A subsequence preserves order but may skip characters. Allocate an extra row and column for empty prefixes, both initialized to zero.
+
+          If the last characters match, extend the diagonal result by one. Otherwise, take the larger result from the cell above and the cell to the left. Filling the table from top to bottom and left to right ensures all dependencies are ready. The bottom-right cell contains the LCS length.
+
+          Edit distance uses the same prefix coordinates but stores a minimum operation count. Its first row and column contain the number of insertions or deletions required to reach an empty string. For a mismatch, add one to the minimum of the left, upper and diagonal entries, representing insertion, deletion and replacement. For a match, use the diagonal result unchanged.
+
+          A table with (m + 1) rows and (n + 1) columns takes O(m × n) time and space for nonempty strings when each cell requires constant work. If only the final score is needed, these recurrences can retain two rows, using O(n) extra space. Reconstructing an actual subsequence or edit sequence requires additional information or a reconstruction algorithm.
       - kind: table
-        columns: ["Prefix of abce", "\"\"", "a", "c", "e"]
+        columns: ["Prefix of abce / ace", "\"\"", "a", "ac", "ace"]
         rows:
           - ["\"\"", "0", "0", "0", "0"]
           - ["a", "0", "1", "1", "1"]
-          - ["b", "0", "1", "1", "1"]
-          - ["c", "0", "1", "2", "2"]
-          - ["e", "0", "1", "2", "3"]
+          - ["ab", "0", "1", "1", "1"]
+          - ["abc", "0", "1", "2", "2"]
+          - ["abce", "0", "1", "2", "3"]
         caption: "Longest common subsequence of \"abce\" and \"ace\": the bottom-right cell, 3."
+
+      - kind: example
+        title: "Compute the longest common subsequence length"
+        code:
+          language: javascript
+          source: |-
+            function lcs(a, b) {
+              const dp = Array.from(
+                { length: a.length + 1 },
+                () => Array(b.length + 1).fill(0)
+              )
+              for (let i = 1; i <= a.length; i++) {
+                for (let j = 1; j <= b.length; j++) {
+                  if (a[i - 1] === b[j - 1]) {
+                    dp[i][j] = dp[i - 1][j - 1] + 1
+                  } else {
+                    dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1])
+                  }
+                }
+              }
+              return dp[a.length][b.length]
+            }
+            console.log(lcs("abce", "ace"), lcs("", "abc"))
+        output: "3 0"
+        walkthrough: >-
+          The table includes empty prefixes, so string indexes are one less than table indexes.
+          The matching characters a, c and e form a subsequence of length three.
+          The empty string has no common nonempty subsequence.
+          Array.from creates independent rows rather than sharing one mutable array.
 
 reinforcement:
   - dp-paths-002

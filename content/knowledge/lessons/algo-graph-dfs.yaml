@@ -1,5 +1,5 @@
 id: algo-graph-dfs
-revision: 1
+revision: 2
 status: published
 title: "Depth-first search on graphs and grids"
 summary: "Flood fills, searching from the edges inward, and copying graphs with a map."
@@ -16,15 +16,22 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Depth-first search follows one path as far as it goes before backing up, usually through recursion. On a grid it is a flood fill: start at a cell and visit every connected cell of the same kind. Choosing where to start often matters more than the search itself. In Surrounded Regions, an 'O' region survives only if it touches the border, so fill from every border 'O' first and flip everything left unmarked. In Pacific Atlantic Water Flow, searching uphill from each ocean's coast takes two searches instead of one from every cell.
+          Depth-first search (DFS) explores one branch before returning to explore another. Use recursion or an explicit stack to remember where to continue. Unlike breadth-first search, DFS does not generally find shortest paths.
 
-          Copying a graph needs a `Map` from each original node to its copy. Store the copy the moment you create it, before visiting its neighbours: when a cycle leads back to that node, the map returns the existing copy instead of recursing forever.
+          In a graph, mark each vertex when it is discovered. Without this step, a cycle can cause repeated visits or infinite recursion. For adjacency lists, traversing the reachable graph takes O(V + E) time and O(V) extra space, including the visited set and traversal stack. A long chain can exceed JavaScript's call stack, so use an iterative traversal when the depth may be large.
+
+          A grid can be treated as a graph whose cells are vertices and whose allowed moves define edges. A flood fill visits cells connected to a starting cell under a chosen rule. In Surrounded Regions, start from every border O and mark the connected O cells. Unmarked O cells cannot reach the border and may be flipped.
+
+          Pacific Atlantic Water Flow uses reverse traversal. Instead of following water downhill from every cell, start at each ocean's boundary and move uphill or across equal heights. Cells reached by both traversals can reach both oceans in the original direction.
+
+          Graph cloning needs a map from each original node object to its copy. Create and store the copy before traversing its neighbors. If a cycle leads back to an earlier node, reuse its existing copy. This preserves both cycles and shared neighbors. Use object identity as the key unless node identifiers are guaranteed unique.
       - kind: example
         title: "Cloning a graph with cycles"
         code:
           language: javascript
           source: |-
             function cloneGraph(node, copies = new Map()) {
+              if (!node) return null
               if (copies.has(node)) return copies.get(node)
               const copy = { val: node.val, neighbors: [] }
               copies.set(node, copy)
@@ -38,7 +45,9 @@ sections:
             console.log(c.neighbors[0].neighbors[0] === c, c === a)
         output: "true false"
         walkthrough: >-
-          The cycle a → b → a is reproduced among the copies, and no copy is the original.
+          The map stores the copy of a before visiting b. When b links back to a, the function
+          returns that existing copy. The first logged value confirms the cycle is preserved;
+          the second confirms that the new root is not the original.
 
 reinforcement:
   - glt-surr-001

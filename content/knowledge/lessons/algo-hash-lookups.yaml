@@ -1,8 +1,8 @@
 id: algo-hash-lookups
-revision: 1
+revision: 2
 status: published
 title: "Hash-map lookups"
-summary: "Trading memory for speed: remembering what you have seen so each check is O(1)."
+summary: "Using Map and Set to avoid repeated searches through an array."
 objectives:
   - "Replace an inner search loop with a Map or Set lookup."
 difficulty: intermediate
@@ -16,9 +16,15 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Many slow solutions have the same shape: for each element, search the array again for something related to it. A `Map` or `Set` removes that inner search. In Two Sum, the partner of each value `x` is `target - x`; if every value seen so far is stored in a `Map` from value to index, finding the partner is one lookup, and the whole problem takes one O(n) pass instead of O(n²). The price is O(n) memory.
+          A repeated search can make an algorithm slow. Suppose you need two numbers whose sum equals a target. For every number, you could scan the remaining array for its partner. That approach takes O(n²) time in the worst case.
 
-          The same idea works whenever you can describe what you are looking for as a key. Anagrams share a key once their letters are sorted ("eat", "tea" and "ate" all become "aet"), so grouping them is one pass over the words. For the longest run of consecutive numbers, put everything in a `Set` and count upward only from numbers whose predecessor is missing; each run is then walked once.
+          A Map lets you remember values and their indexes as you scan. For a current value x, the required partner is target - x. Look for that partner among earlier values before storing x. Checking first prevents an element from pairing with itself.
+
+          For n numbers, this algorithm performs at most n iterations and stores at most n entries. Under the usual assumption of constant average-time hash lookups and insertions, it takes O(n) expected time and O(n) extra space. JavaScript does not guarantee constant-time Map operations in every implementation or case.
+
+          A Set is useful when you only need membership, rather than a value associated with a key. To find consecutive integer runs, first build a Set. Iterate over its distinct values and start counting only when the predecessor is absent. This avoids scanning the same run repeatedly.
+
+          Sometimes you must construct a key first. Anagram grouping can use sorted letters as a key. For m words of length at most k, comparison sorting each word generally costs O(m × k log k) time, not just O(m). Include key construction in the complexity analysis.
       - kind: example
         title: "Two Sum in one pass"
         code:
@@ -36,8 +42,9 @@ sections:
             console.log(twoSum([3, 3], 6), twoSum([2, 7, 11, 15], 9))
         output: "[ 0, 1 ] [ 0, 1 ]"
         walkthrough: >-
-          The lookup happens before the current value is stored, so an element can never pair with
-          itself, yet two equal values can still pair with each other.
+          For [3, 3] with target 6, the first lookup misses and the map stores 3 at index 0.
+          The second lookup finds that index and returns [0, 1]. If no pair exists, the function
+          returns an empty array. The input array is not modified.
 
 reinforcement:
   - algo-hash-001

@@ -1,5 +1,5 @@
 id: algorithms-patterns-review
-revision: 2
+revision: 3
 category: algorithms.patterns
 title: "Algorithm Patterns Review"
 description: "Recognize common interview patterns and when to reach for them."
@@ -7,9 +7,9 @@ mode: practice
 purpose: knowledge
 questions:
   - id: algo-hash-001
-    revision: 1
+    revision: 2
     type: multiple-choice
-    prompt: "Which approach finds two numbers that add up to a target in O(n) time on an unsorted array?"
+    prompt: "Which approach finds two numbers that add up to a target in expected O(n) time on an unsorted array?"
     skills: [javascript.algorithms_hash_maps]
     options:
       - {id: sort-only, label: "Sort the array, then check each adjacent pair"}
@@ -18,10 +18,7 @@ questions:
     answer:
       correctOptionIds: [hash]
       explanation: >-
-        For each value x, the partner you need is target − x. Keeping seen values in a Map makes that
-        check O(1), so one pass is O(n). Nested loops are O(n²), and adjacent pairs after sorting miss
-        most pairs (sorting plus two pointers works, but costs O(n log n) and loses the original
-        indices).
+        For each value x, look up target − x in a Map of earlier values. Under the usual average O(1) lookup assumption, this takes expected O(n) time and O(n) extra space. Check before inserting to avoid pairing an element with itself. Sorting with two pointers takes O(n log n); you must preserve original indexes separately.
       feedback:
         hash: "For each value you need `target - value`. A `Map` of values seen so far answers that in O(1), so one pass is enough."
         sort-only: "Neighbours after sorting are only a few of the possible pairs. Sorting plus two pointers from both ends works, but costs O(n log n)."
@@ -64,7 +61,7 @@ questions:
         "true": "A queue would compare each closer with the oldest opener. Nesting needs the newest one, so use a stack."
 
   - id: algo-big-o-004
-    revision: 1
+    revision: 2
     type: multiple-choice
     prompt: "Compared with a nested loop over the same array, what does a single-pass hash-map solution usually give you?"
     skills: [javascript.algorithms_hash_maps, javascript.loops]
@@ -75,12 +72,10 @@ questions:
     answer:
       correctOptionIds: [linear]
       explanation: >-
-        The nested loop does an inner scan for every element, which is O(n²). A Map replaces that inner
-        scan with an average O(1) lookup, so the total becomes O(n). The price is memory for the Map,
-        and for very small inputs the simple loop can still be faster in practice.
+        A full nested scan takes O(n²) time. Under the usual average O(1) Map lookup assumption, replacing the inner scan with a lookup gives expected O(n) time and O(n) extra space. JavaScript does not guarantee constant-time worst-case Map operations.
       feedback:
         linear: "The inner scan becomes an O(1) lookup, so O(n²) drops to O(n). The cost is O(n) memory for the map."
-        slower: "A JavaScript `Map` is a hash table, with O(1) average operations, not O(log n)."
+        slower: "A hash-based Map is typically modeled as O(1) average lookup, not O(log n). The language does not guarantee constant-time worst-case lookup."
         same: "Looking at each element once is O(n). The nested loop looks at each element n times: O(n²)."
 
   - id: algo-dp-005

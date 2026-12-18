@@ -1,5 +1,5 @@
 id: algo-topological-sort
-revision: 1
+revision: 3
 status: published
 title: "Topological sort"
 summary: "Ordering tasks so every prerequisite comes first, and detecting when no order exists."
@@ -16,9 +16,17 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A topological order lists tasks so that each comes after everything it depends on: build steps, course prerequisites, package installs. One exists exactly when the dependency graph has no cycle. If A needs B and B needs A, neither can go first.
+          A topological order arranges vertices in a directed graph so that every edge goes from an earlier vertex to a later one. For a dependency graph, draw an edge from a prerequisite to the task that needs it. A topological order exists exactly when the graph has no directed cycle.
 
-          Kahn's algorithm counts each node's unmet prerequisites, its indegree. Nodes at 0 go into a queue. Each time one is placed, its dependents lose a prerequisite, and any that reach 0 join the queue. If the result has fewer nodes than the graph, the missing ones are stuck in a cycle. Getting edge direction right matters: for "`from` before `to`", `to` is the one that waits. In Alien Dictionary the edges come from the first differing letter of each pair of neighbouring words.
+          Kahn's algorithm starts by counting incoming edges for each vertex. This count is called indegree. A vertex with indegree zero has no remaining prerequisites, so add it to a queue of ready vertices.
+
+          Remove the next ready vertex, append it to the result, and reduce the indegree of each dependent vertex by one. When a dependent reaches zero, add it to the queue. This simulates removing the completed vertex and its outgoing edges.
+
+          If fewer than V vertices are processed, the remaining graph contains a directed cycle. Some unprocessed vertices may be downstream of a cycle rather than members of it. Independent tasks can appear in different valid orders. The linked Topological Sort and Course Schedule II exercises require the lexicographically smallest order, so choose the smallest ready node ID at each step rather than the next FIFO entry. A min-heap supports this in O(E + V log V) time. The example below returns any valid order.
+
+          With adjacency lists and a queue that supports constant-time operations, the algorithm takes O(V + E) time and O(V) extra space beyond the graph representation. Building the adjacency lists also requires O(V + E) space.
+
+          In Alien Dictionary, compare adjacent words and add an edge from the first differing letter in the earlier word to the corresponding letter in the later word. Include all distinct letters, avoid counting duplicate edges inconsistently, and reject a longer word placed before its own prefix.
       - kind: example
         title: "Kahn's algorithm"
         code:
@@ -27,20 +35,28 @@ sections:
             function order(n, edges) {
               const next = Array.from({ length: n }, () => [])
               const indegree = Array(n).fill(0)
-              for (const [from, to] of edges) { next[from].push(to); indegree[to]++ }
+              for (const [from, to] of edges) {
+                next[from].push(to)
+                indegree[to]++
+              }
               const ready = indegree.flatMap((d, node) => (d === 0 ? [node] : []))
               const result = []
-              while (ready.length) {
-                const node = ready.shift()
+              for (let head = 0; head < ready.length; head++) {
+                const node = ready[head]
                 result.push(node)
-                for (const to of next[node]) if (--indegree[to] === 0) ready.push(to)
+                for (const to of next[node]) {
+                  indegree[to]--
+                  if (indegree[to] === 0) ready.push(to)
+                }
               }
               return result.length === n ? result : []
             }
             console.log(order(3, [[2, 0], [0, 1]]), order(2, [[0, 1], [1, 0]]))
         output: "[ 2, 0, 1 ] []"
         walkthrough: >-
-          2 has no prerequisites, so it goes first and frees 0, which frees 1. In the second graph each node waits on the other, so nothing is placed and the result is empty.
+          Vertex 2 starts with indegree zero. Processing it makes vertex 0 ready, and processing 0
+          makes vertex 1 ready. In the second graph, neither vertex starts ready. The result
+          is empty because a cycle prevents a valid order. The moving head avoids array.shift().
 
 reinforcement:
   - topo-002

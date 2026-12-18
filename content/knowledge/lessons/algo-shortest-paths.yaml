@@ -1,5 +1,5 @@
 id: algo-shortest-paths
-revision: 1
+revision: 2
 status: published
 title: "Shortest paths"
 summary: "BFS when every step costs the same, Dijkstra and Bellman-Ford when edges have weights."
@@ -16,15 +16,51 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          When every edge costs the same, the shortest path is the one with the fewest edges, and BFS finds it: the first time BFS reaches a node is along a shortest route, so its distance can be recorded immediately. Depth-first search gives no such guarantee; it may reach the target through a long detour first. Word Ladder is this problem in disguise, with words as nodes and one-letter changes as edges.
+          A shortest path minimizes the sum of edge weights along a route. In an unweighted graph, treat every edge as having cost one. BFS then finds a route with the fewest edges in O(V + E) time using adjacency lists. DFS may find a route but does not guarantee it is shortest.
 
-          Weighted edges need more. Dijkstra's algorithm always settles the closest unsettled node next, which is correct only when no edge weight is negative. Bellman-Ford relaxes every edge in rounds and tolerates negative weights; after round r it knows the cheapest cost using at most r edges, which is exactly what "within k stops" asks for, provided each round reads from a copy of the previous round's distances.
+          For nonnegative edge weights, Dijkstra's algorithm processes the unsettled vertex with the smallest known distance. Start with distance zero at the source and infinity elsewhere. When exploring an edge from u to v, compare distance[u] + weight with distance[v]. Replace distance[v] if the new route is cheaper. This operation is called relaxation.
+
+          With nonnegative weights, a vertex removed from a minimum-priority queue at its current best distance cannot later receive a shorter distance. Negative edges invalidate that guarantee. A binary heap with decrease-key supports O((V + E) log V) time; a lazy heap that inserts updated distances may have O(E) entries and uses O(log E) heap operations.
+
+          Bellman-Ford supports negative edge weights. Relax all edges repeatedly, up to V - 1 rounds for ordinary shortest paths. If a reachable negative cycle can lead to a destination, no finite minimum cost exists for that destination. An additional relaxation round can detect a reachable negative cycle.
+
+          For a limit of L edges, use L rounds that read only the previous round's distances. Copy the previous distances so paths using fewer edges remain eligible. Reading newly updated values in the same round could allow too many edges. A flight route with at most k intermediate stops allows at most k + 1 edges.
       - kind: table
         columns: ["Graph", "Algorithm", "Time"]
         rows:
-          - ["Every edge costs the same", "BFS", "O(V + E)"]
-          - ["Weights, none negative", "Dijkstra with a min-heap", "O((V + E) log V)"]
-          - ["Negative weights, or a limit on edges", "Bellman-Ford", "O(V × E)"]
+          - ["Unweighted graph", "BFS", "O(V + E)"]
+          - ["Nonnegative weights", "Dijkstra with decrease-key heap", "O((V + E) log V)"]
+          - ["Negative weights", "Bellman-Ford", "O(V × E)"]
+          - ["At most L edges", "Bounded relaxation", "O(L × (V + E))"]
+
+      - kind: example
+        title: "Find the cheapest route with an edge limit"
+        code:
+          language: javascript
+          source: |-
+            function cheapestRoute(size, edges, start, end, limit) {
+              let distances = Array(size).fill(Infinity)
+              distances[start] = 0
+              for (let step = 0; step < limit; step++) {
+                const next = distances.slice()
+                for (const [from, to, cost] of edges) {
+                  next[to] = Math.min(next[to], distances[from] + cost)
+                }
+                distances = next
+              }
+              return distances[end]
+            }
+            const edges = [[0, 1, 2], [1, 2, 3], [0, 2, 9]]
+            console.log(cheapestRoute(3, edges, 0, 2, 1))
+            console.log(cheapestRoute(3, edges, 0, 2, 2))
+        output: |-
+          9
+          5
+        walkthrough: >-
+          With one edge, only the direct route costing 9 reaches vertex 2.
+          With two edges, the route through vertex 1 costs 2 + 3 = 5.
+          Each round reads the old distances and writes a separate array, preserving
+          the edge limit. An unreachable destination retains Infinity.
 
 reinforcement:
   - sp-intro-001
