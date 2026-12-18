@@ -1,5 +1,5 @@
 id: algo-two-pointers
-revision: 1
+revision: 2
 status: published
 title: "Two pointers"
 summary: "Walking an array from both ends, or with separate read and write positions."
@@ -16,11 +16,36 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Two pointers are two indexes that move through an array under a rule, so each element is visited a bounded number of times. Pointers starting at both ends and moving inward check a palindrome by comparing `a[left]` with `a[right]`. On a sorted array they find pairs: if the sum is too small, only moving `left` can raise it. 3Sum fixes one number and runs that pair search on the rest, turning O(n³) into O(n²).
+          Two pointers are two indexes that mark positions in a sequence. They are useful when moving one index lets you rule out candidates without examining them individually. The movement rule depends on the problem.
 
-          The skill is proving which pointer is safe to move. In Container With Most Water, the shorter line caps the area, so moving the taller line can only lose width; move the shorter one. In Trapping Rain Water, the water over the shorter side depends only on that side's maximum, so it can be settled immediately.
+          Consider finding two values that sum to a target in an array sorted in ascending order. Start at the first and last indexes. If the sum is too small, pairing the left value with any smaller right value cannot help. Discard the left value by moving left forward. If the sum is too large, pairing the right value with any larger left value cannot help. Move right backward.
 
-          A read pointer and a write pointer modify an array in place with O(1) extra space. To move zeros to the end, copy each non-zero value to the write index and fill the rest with zeros. Set Matrix Zeroes uses the same thrift: the first row and column store which rows and columns to clear.
+          Each step reduces the distance between the pointers. The search therefore takes O(n) time and O(1) extra space. If the input is unsorted, this rule is not valid. Sorting first adds sorting cost and may change original indexes. In 3Sum, sorting and fixing one value before a two-pointer scan of the remaining range gives O(n²) time.
+
+          Two pointers can also move in the same direction. A read position visits each element while a write position tracks where to place the next retained value. In Move Zeroes, write never moves ahead of read. This means writing a retained value cannot overwrite an element that has not been examined.
+
+          Other problems need different proofs. In Container With Most Water, moving the taller boundary inward cannot improve an area limited by the shorter boundary. In Trapping Rain Water, compare the running boundary maxima to decide which side can be settled. Do not assume all two-pointer problems share one movement rule.
+      - kind: example
+        title: "Find a pair in a sorted array"
+        code:
+          language: javascript
+          source: |-
+            function findPair(numbers, target) {
+              let left = 0
+              let right = numbers.length - 1
+              while (left < right) {
+                const sum = numbers[left] + numbers[right]
+                if (sum === target) return [left, right]
+                if (sum < target) left++
+                else right--
+              }
+              return []
+            }
+            console.log(findPair([1, 2, 4, 7, 11], 9))
+        output: "[ 1, 3 ]"
+        walkthrough: >-
+          The first sum is 12, so move right inward. The next sum is 8, so advance left.
+          The sum is now 9, and the function returns the zero-based indexes 1 and 3.
       - kind: example
         title: "Move zeros with a write index"
         code:
@@ -37,7 +62,9 @@ sections:
             console.log(moveZeros([0, 1, 0, 3, 12]))
         output: "[ 1, 3, 12, 0, 0 ]"
         walkthrough: >-
-          `write` only advances past kept values, so 1, 3 and 12 keep their order and the zeros fill the tail.
+          The write index advances only for nonzero values, preserving their order. The fill call
+          replaces the remaining positions with zeros. This modifies the original array in O(n)
+          time and uses O(1) extra space.
 
 reinforcement:
   - algo-two-003
