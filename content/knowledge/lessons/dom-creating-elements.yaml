@@ -1,5 +1,5 @@
 id: dom-creating-elements
-revision: 1
+revision: 2
 status: published
 title: "Creating and inserting elements"
 summary: "Finding existing elements, building new ones, and adding them to the page."
@@ -15,24 +15,27 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          The DOM is the browser's live model of the page, and JavaScript changes the page by changing it. `document.querySelector(".cart")` and `document.getElementById("cart")` find elements that already exist; when nothing matches, they return `null`, the usual source of "Cannot read properties of null" errors.
+          The Document Object Model (DOM) represents a web page as a tree of nodes. JavaScript can find, create, change and remove elements in that tree. The browser uses the DOM, together with CSS, to display the page.
 
-          `document.createElement("li")` builds a new element, but only in memory. It is detached: invisible until you insert it with a method such as `list.append(item)`. The usual pattern is to create the element, set its text and attributes, and insert it once, which also keeps the browser from redrawing the page at every step.
+          Use `document.querySelector(selector)` to find the first element matching a CSS selector. Use `document.getElementById(id)` to look up an element by its ID without the # prefix. Both return null when no element matches. Before accessing a property or calling a method on the result, check that the element exists.
+
+          Use `document.createElement(tagName)` to create an element. The new element is detached: it is not yet part of the document tree. You can set its text, classes and attributes before inserting it with `append` or another insertion method. Appending an existing element moves that element rather than creating a copy. An inserted element is not necessarily visible; CSS and its ancestors affect visibility.
       - kind: example
-        title: "Build first, insert once"
+        title: "Create and append a list item"
         code:
           language: javascript
           source: |-
             const list = document.querySelector("#tasks")
-
-            const item = document.createElement("li")
-            item.textContent = "Write the release notes"
-            item.className = "task"
-
-            list.append(item)
+            if (list) {
+              const item = document.createElement("li")
+              item.textContent = "Write the release notes"
+              item.className = "task"
+              list.append(item)
+            }
         walkthrough: >-
-          Until the last line, the new `li` exists only in memory. `append` puts it at the end of the
-          list, fully prepared.
+          The example assumes the page may contain a list with id tasks. If it exists, the code creates
+          and configures a detached li, then appends it as the last child. If the list is absent,
+          the guard prevents an attempt to call append on null.
 
 reinforcement:
   - dom-create-001
