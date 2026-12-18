@@ -76,7 +76,8 @@ Architecture consolidation (MR01–10) — shared Judgment, learner-safe Challen
 - [x] Interview V2 (I01–I13): interview content model and banks (`content/interview/`), seeded planner, `@code-trainer/interview-engine` orchestrator (Interviewer and Coach roles), sessions API, meeting room, mixed formats, live coding, browser speech, review and history, fifteen collections (docs/25, docs/26)
 - [x] Classes foundations (docs/35 MR 1): `classes` Learn section (eleven challenges, `classes-v1` evidence sequence), five Knowledge modules in the `classes` topic, `classes-concept-check`
 - [x] Evaluator `AbortController`/`EventTarget` compatibility in the QuickJS authority with browser/server parity tests (docs/35 MR 2)
-- [x] Class design and lifecycle (docs/35 MR 3): `class-design` Learn section (ten challenges, `class-lifecycle-v1` evidence sequence), five Knowledge additions, `class-design-review`, `class-lifecycle-concept-check`, interview references. Next: a Projects application built from these patterns (MR 4)
+- [x] Class design and lifecycle (docs/35 MR 3): `class-design` Learn section (ten challenges, `class-lifecycle-v1` evidence sequence), five Knowledge additions, `class-design-review`, `class-lifecycle-concept-check`, interview references
+- [x] Delivery Tracker project (docs/35 MR 4, docs/37): four milestones built from injected, disposable classes; minimal DOM and `virtual:server` fetch honour `AbortSignal`; the QuickJS fixture suite covers timer challenges
 
 ## Last Session Summary
 
