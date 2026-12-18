@@ -1,7 +1,7 @@
 # 39 — Hands-on TypeScript
 
-Status: **draft for review.** Decisions needed are listed under *Open
-questions*. React follows this plan and gets its own spec.
+Status: **approved 2026-12-18.** Decisions are recorded under *Decisions*.
+React follows this plan and gets its own spec.
 
 Related: [`docs/12-evaluation-language-platform.md`](12-evaluation-language-platform.md)
 (language adapter, sandbox), [`docs/35-js-classes-curriculum-plan.md`](35-js-classes-curriculum-plan.md)
@@ -171,15 +171,13 @@ Each MR is its own branch and PR and passes full CI.
 | **T4. Project** | multi-file TypeScript in Projects (the linker compiles `.ts` files) and one TypeScript application |
 | **R0. React spec** | starts after T1, reusing its compiler for JSX |
 
-## Open questions
+## Decisions (approved 2026-12-18)
 
-1. **Runtime approval:** approve MR T1 as described (pinned `typescript`
-   compiler, lazy browser Worker, server compile step, `typeCheck` check)?
-2. **Download size:** is about 1.6 MB gzipped, loaded only for TypeScript
-   challenges and cached, acceptable? The alternative is checking types only
-   on the server, which would mean signed-out learners never see type errors.
-3. **Run with type errors:** run the emitted code anyway and show the errors
-   (recommended, as `tsc` does), or block Run until the code type-checks?
-4. **Placement:** sections inside `javascript-fundamentals` (recommended for
-   now), or a separate `typescript` track, which needs navigation changes
-   first?
+1. **Runtime:** MR T1 is approved as described, with type checking in both
+   the browser and the server.
+2. **Download size:** accepted. The compiler loads only for TypeScript
+   challenges and is cached.
+3. **Run with type errors:** Run shows the errors and still runs the emitted
+   code. Submit requires `typeCheck` to pass.
+4. **Placement:** two sections in `javascript-fundamentals`, after
+   `class-design`.
