@@ -18,6 +18,7 @@ dropped, renamed or narrowed. Applying them loses no data.
 | (security hardening) | `AdminAuditEvent` | Append-only administrative audit trail; no foreign key, no request content |
 | (interview MR1) | `InterviewSession.activeDurationMs` | Additive `Int @default(0)` column tracking active interview duration excluding time away |
 | (Knowledge MR3) | `ReadingProgress` | Knowledge reading activity (visits, position, marked read), separate from evidence and mastery |
+| (Profiles) | `User.username`, `User.avatarKey`, `User.isPublic` | Optional public username and avatar plus profile visibility; username is nullable and unique |
 
 The authorization release added no schema change. The hardening release
 adds `AdminAuditEvent`, which is additive: one new table with two indexes.
@@ -82,3 +83,13 @@ automatically from GitHub `main`.
 - **Read-only schema check:**
   `railway ssh --service server -- sh -c 'cd /app/packages/db && npx --no-install prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --script'`
   should print an empty migration.
+
+### Profile schema rollout (2026-12-18)
+
+The profile server deploy was blocked because Prisma warned that adding the
+unique `User.username` index could lose data. The production `User` table was
+verified to have none of the three profile columns, so the change was additive:
+nullable `avatarKey`, `isPublic BOOLEAN NOT NULL DEFAULT true`, nullable
+`username`, and its unique index. These were applied without disabling the
+`db:push` safety guard, then the server was redeployed. The pre-deploy
+`pnpm db:push` now reports the database is in sync.

@@ -18,12 +18,20 @@ vi.mock('@code-trainer/sdk', async (importOriginal) => {
   return { ...actual, useCurrentUser: () => currentUserState }
 })
 
-vi.mock('../auth/AuthDialog', () => ({ AuthDialog: () => null }))
+vi.mock('../auth/AuthDialog', () => ({
+  AuthDialog: ({ open, initialMode, onClose }: { open: boolean; initialMode: 'login' | 'register'; onClose: () => void }) =>
+    open ? (
+      <div role="dialog" aria-label="Account access" data-mode={initialMode}>
+        <button type="button" onClick={onClose}>Close</button>
+      </div>
+    ) : null,
+}))
 
 function renderProfilePage() {
   return render(
     <MemoryRouter initialEntries={['/profile']}>
       <Routes>
+        <Route path="/" element={<p>Home page</p>} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/:username" element={<p>Existing profile route</p>} />
       </Routes>
@@ -66,14 +74,16 @@ describe('ProfilePage', () => {
     expect(currentUserState.refetch).toHaveBeenCalledOnce()
   })
 
-  it('keeps the signup prompt for an explicitly unauthorized guest', () => {
+  it('shows the existing login/register dialog for an explicitly unauthorized guest', () => {
     currentUserState.isError = true
     currentUserState.error = new ApiError(401, 'Unauthorized')
 
     renderProfilePage()
 
-    expect(screen.getByRole('heading', { name: 'Create your profile' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Account access' })).toHaveAttribute('data-mode', 'login')
+    expect(screen.queryByRole('heading', { name: 'Create your profile' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.getByText('Home page')).toBeInTheDocument()
   })
 
   it('redirects signed-in users with a username to their existing profile', () => {
