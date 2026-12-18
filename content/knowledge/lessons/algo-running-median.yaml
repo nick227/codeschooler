@@ -1,5 +1,5 @@
 id: algo-running-median
-revision: 1
+revision: 2
 status: published
 title: "The running median"
 summary: "Two heaps meeting in the middle of a growing stream."
@@ -16,15 +16,25 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          The median of a stream depends on every value seen so far, not just the newest: after 1, 100 and 2 it is 2. Keeping a sorted array works, but each insert shifts elements, which costs O(n).
+          The median is the middle value after ordering all values seen so far. If the count is even, it is the average of the two middle values. For the sequence 1, 100, 2, the running medians are 1, 50.5 and 2.
 
-          Instead, split the values into two halves. A max-heap holds the lower half and a min-heap the upper half, so the two tops sit right at the middle. After each insert, move one top across if needed so that the lower half has the same number of values as the upper half or one more. With an odd count the median is the lower top; with an even count it is the average of the two tops, so [1, 2, 3, 4] gives 2.5. Inserting is O(log n) and reading the median O(1).
+          Maintaining a sorted array makes the median easy to read, but inserting into its middle may require O(n) element shifts. Two heaps support faster insertions. Use a max-heap for the lower half and a min-heap for the upper half.
+
+          Maintain two invariants. Every value in the lower heap must be less than or equal to every value in the upper heap. The lower heap must have either the same size as the upper heap or exactly one more element.
+
+          Insert into the lower heap when it is empty or the new value is less than or equal to its root. Otherwise insert into the upper heap. If the lower heap becomes more than one element larger, move its root to the upper heap. If the upper heap becomes larger, move its root to the lower heap. Moving these boundary values preserves the ordering invariant.
+
+          For an odd count, read the lower root. For an even count, average the two roots. Define what happens for an empty stream before implementing the API, since there is no median yet.
+
+          With binary heaps, insertion and rebalancing take O(log n) time per value and reading the median takes O(1). Exact running median with these heaps stores all n values and requires O(n) space. A sliding-window median is a different problem because old values must also be removed.
       - kind: table
-        columns: ["Added", "Lower | upper", "Median"]
+        columns: ["Added", "Lower half (sorted)", "Upper half (sorted)", "Median"]
         rows:
-          - ["1", "1 | (empty)", "1"]
-          - ["100", "1 | 100", "50.5"]
-          - ["2", "1, 2 | 100", "2"]
+          - ["1", "1", "(empty)", "1"]
+          - ["100", "1", "100", "50.5"]
+          - ["2", "1, 2", "100", "2"]
+          - ["3", "1, 2", "3, 100", "2.5"]
+        caption: "The halves are displayed in sorted order for clarity; heaps need not be fully sorted."
 
 reinforcement:
   - heap-med-001

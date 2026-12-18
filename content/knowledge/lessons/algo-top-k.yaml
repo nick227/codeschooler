@@ -1,5 +1,5 @@
 id: algo-top-k
-revision: 1
+revision: 2
 status: published
 title: "Top k with a bounded heap"
 summary: "Keeping only the best k candidates instead of sorting everything."
@@ -16,9 +16,25 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          To find the 100 slowest of 10 million response times, you do not need all of them in order. Keep a min-heap of at most 100. Its root is the weakest of the current top 100, so each new time is compared with the root and replaces it only if it is larger. That costs O(n log k) time and O(k) memory, against O(n log n) for sorting everything.
+          Top-k selection keeps the k best candidates according to some ranking. To find the k largest values, maintain a min-heap containing at most k values. The root is the smallest retained value, which is the first candidate to remove when a better one arrives.
 
-          The direction feels backwards at first: the k largest use a min-heap, and the k closest use a max-heap keyed by distance, because the root must be the candidate you would evict. For distances, compare `x² + y²` rather than taking a square root; squaring keeps non-negative numbers in the same order. Sorting by distance and taking the first k is also correct, and the simplest choice when the input is small.
+          Fill the heap until it contains k values. For each remaining value, compare it with the root. If it is larger, remove the root and insert the new value. Otherwise, leave the heap unchanged. After every step, the heap contains k largest values among the items processed so far, or all processed values if fewer than k exist.
+
+          For 1 <= k <= n, the scan takes O(n log(k + 1)) worst-case time with a binary heap, conventionally written O(n log k) for k >= 2. It uses O(k) extra space. A heap does not return the selected values in sorted order. Sorting those values afterward adds O(k log k) time.
+
+          For the k closest points to the origin, keep a max-heap keyed by squared distance. The root is now the farthest retained point. Comparing x * x + y * y avoids square roots because squared distance preserves the order of nonnegative distances. Handle ties according to the problem's requirements.
+
+          Sorting the entire input and taking k values is often easier for small inputs. Quickselect is another option for an unsorted array when only the selected values or a kth boundary are needed. A bounded heap is especially useful for streams where retaining the full input is undesirable.
+
+      - kind: table
+        columns: ["Incoming value", "Retained values (shown sorted)", "Smallest retained"]
+        rows:
+          - ["4", "4", "4"]
+          - ["1", "1, 4", "1"]
+          - ["7", "4, 7", "4"]
+          - ["3", "4, 7", "4"]
+          - ["9", "7, 9", "7"]
+        caption: "For k = 2, replace the smallest retained value only when a larger candidate arrives."
 
 reinforcement:
   - heaps-topk-001

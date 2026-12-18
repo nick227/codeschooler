@@ -1,5 +1,5 @@
 id: algo-heaps
-revision: 1
+revision: 2
 status: published
 title: "Heaps and priority queues"
 summary: "A structure that always hands you the largest or smallest item next."
@@ -16,15 +16,46 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A heap keeps one guarantee: every parent is at least as large as its children (a max-heap) or at most as large (a min-heap). The top is therefore always the largest or smallest item. Inserting lets the new item climb toward the root, and removing the top lets a replacement sink down; either way only one path of about log n levels changes. The rest of the array is only partly ordered: `[1, 5, 2]` is a valid min-heap, so reading it from start to end does not give sorted output.
+          A priority queue removes items according to priority rather than insertion order. A binary heap is one way to implement it. In a min-heap every parent is less than or equal to its children; a max-heap reverses that rule. The root is therefore a minimum or maximum, but the remaining elements are not necessarily sorted.
 
-          Heaps fit problems that repeatedly take the current extreme while new items keep arriving. In Last Stone Weight, each turn smashes the two heaviest stones and may put back a stone of weight y − x, which could belong anywhere in the order. Sorting once goes stale after the first turn; a max-heap stays correct. JavaScript has no built-in heap, so interview solutions write a small one or explain which library they would use.
+          A binary heap has the shape of a complete binary tree: every level is full except possibly the last, which fills from left to right. This allows storage in an array without explicit child links. For a zero-based index i, the children are at 2 * i + 1 and 2 * i + 2, if present. For i greater than zero, the parent is at Math.floor((i - 1) / 2).
+
+          To insert, append the new value and swap it with its parent while it violates the heap rule. To remove the root, move the last value to the root and sift it down, swapping with the higher-priority child. A heap containing n values has O(log n) height, so both operations take O(log n) time. Reading the root takes O(1).
+
+          Building a heap by inserting every value separately takes O(n log n) time in the worst case. Bottom-up heap construction takes O(n) time because most nodes are near the leaves and require little work.
+
+          Use a heap when priorities change through repeated insertions and removals. For example, a problem may repeatedly remove the two largest values and insert their difference. A single initial sort does not maintain order after those insertions. JavaScript has no standard built-in priority queue; use an implementation that supports the operations required by your problem.
       - kind: table
-        columns: ["Operation", "Sorted array", "Heap"]
+        columns: ["Operation", "Ascending sorted array", "Max-heap"]
         rows:
           - ["Read the largest", "O(1)", "O(1)"]
           - ["Remove the largest", "O(1) from the end", "O(log n)"]
-          - ["Insert a new value", "O(n) to shift elements", "O(log n)"]
+          - ["Insert a new value", "O(n) worst case", "O(log n)"]
+
+      - kind: example
+        title: "Insert a value into a min-heap"
+        code:
+          language: javascript
+          source: |-
+            function pushMin(heap, value) {
+              heap.push(value)
+              let index = heap.length - 1
+              while (index > 0) {
+                const parent = Math.floor((index - 1) / 2)
+                if (heap[parent] <= heap[index]) break
+                const previous = heap[parent]
+                heap[parent] = heap[index]
+                heap[index] = previous
+                index = parent
+              }
+            }
+            const heap = [2, 5, 7]
+            pushMin(heap, 1)
+            console.log(heap.join(" "))
+        output: "1 2 7 5"
+        walkthrough: >-
+          The value 1 starts at index 3. It swaps with 5 at index 1, then with 2 at index 0.
+          The resulting array obeys the min-heap rule without being fully sorted.
 
 reinforcement:
   - heap-intro-001
