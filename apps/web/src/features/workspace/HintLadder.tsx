@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react'
+import { memo, useMemo, type ReactNode } from 'react'
 import { CodeBlock, RichText } from '../../components/code'
 import {
   SOLUTION_HINT_LEVEL,
@@ -7,7 +7,11 @@ import {
 } from '../../utils/hintFormatting'
 import type { RevealedHint, WorkspaceViewState } from './workspace.types'
 
-const HintCard = memo(function HintCard({ hint }: { hint: RevealedHint }) {
+export const HintCard = memo(function HintCard({ hint, className, renderText }: {
+  hint: RevealedHint
+  className?: string
+  renderText?: (text: string) => ReactNode
+}) {
   const segments = useMemo(
     () => parseHintSegments(hint.level, hint.message),
     [hint.level, hint.message],
@@ -15,7 +19,7 @@ const HintCard = memo(function HintCard({ hint }: { hint: RevealedHint }) {
   const isSolution = hint.level === SOLUTION_HINT_LEVEL
 
   return (
-    <li className={`hint-output-box ui-stack ${isSolution ? 'is-solution' : ''}`}>
+    <li className={`hint-output-box ui-stack ${isSolution ? 'is-solution' : ''} ${className ?? ''}`}>
       <p className="hint-card__label">{stageLabel(hint.level)}</p>
       <div className="hint-card__body ui-stack">
         {segments.map((segment, index) =>
@@ -23,7 +27,7 @@ const HintCard = memo(function HintCard({ hint }: { hint: RevealedHint }) {
             <CodeBlock key={index} className="hint-code-block" source={segment.code} language={segment.language ?? 'javascript'} />
           ) : (
             <div key={index} className="hint-card__text">
-              <RichText text={segment.text} />
+              {renderText ? renderText(segment.text) : <RichText text={segment.text} />}
             </div>
           ),
         )}

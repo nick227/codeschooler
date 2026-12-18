@@ -6,6 +6,38 @@ description: >-
   Build a small shop: products load from JSON, cart rules work in whole cents and never mutate
   state, the checkout receives its pricing strategy instead of hard-coding discounts, and the page
   keeps lines, totals and promo codes in sync.
+references:
+  - title: "Integer cents"
+    summary: >-
+      Store money as whole cents rather than binary floating-point dollars.
+      Convert to a display string only when rendering.
+    relevance: >-
+      `js/cart.js` and `js/pricing.js` can calculate exact cart totals and apply
+      discounts consistently.
+  - title: "Immutable updates"
+    summary: >-
+      Returning new arrays and objects makes state changes visible and avoids
+      surprising callers that still hold the previous cart.
+    relevance: >-
+      Cart helpers such as `addItem` and `setQuantity` should not mutate their
+      input.
+  - title: "Change pricing rules without changing checkout"
+    summary: >-
+      A strategy object keeps a pricing rule behind one shared `apply` method.
+      Checkout can use a different rule without changing its workflow.
+    relevance: >-
+      `createCartCheckout(pricing)` applies different discount policies through
+      the same checkout path.
+solutionGuide:
+  - >-
+    Keep cart updates and subtotal calculations in `js/cart.js`. Store prices as
+    integer cents (for example, `$12.34` is `1234`) and return updated cart
+    values. Put discount rules in `js/pricing.js` so checkout can apply a code
+    without containing those rules.
+  - >-
+    In `js/main.js`, connect the product, quantity, and promo-code controls to
+    those helpers. After each action, render the cart from its current state.
+    Format cents as money only when displaying them.
 skills:
   - javascript.service_layers
   - javascript.dependency_direction

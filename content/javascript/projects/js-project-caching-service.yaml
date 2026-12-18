@@ -5,6 +5,38 @@ title: Caching Service
 description: >-
   Build an in-memory caching service with an injectable clock, TTL expiration, LRU eviction,
   prefix invalidation, and cache-aside request deduplication.
+references:
+  - title: "Remove the least recently used entry"
+    summary: >-
+      A `Map` keeps entries in order. Move an entry when it is used, so the
+      first entry is the one that has gone unused the longest.
+    relevance: >-
+      This lets `createCache` enforce `maxEntries` without a separate ordering
+      structure.
+  - title: "Time to live"
+    summary: >-
+      A TTL gives each value an expiry time. Comparing that time with an
+      injectable clock makes expiration predictable in tests.
+    relevance: >-
+      Keep expiration decisions in `clock.js` so the cache and loader share the
+      same time rules.
+  - title: "Fetch only after a cache miss"
+    summary: >-
+      Check the cache first. If a value is missing, fetch it and save the result.
+      If several calls miss on the same key at once, share one fetch.
+    relevance: >-
+      `loader.js` uses this pattern to avoid duplicate fetches for one key.
+solutionGuide:
+  - >-
+    Define the expiration rule in `clock.js` so it can be tested on its own. In
+    `cache.js`, save each value with its expiry time, move a used value to the
+    newest position, and remove the oldest value when the cache reaches its size
+    limit.
+  - >-
+    In `loader.js`, cache successful fetches. If two calls request the same key
+    before its fetch finishes, have them share one pending request. Remove that
+    request when it finishes so a failed fetch can be tried again. Use the UI to
+    show cache activity; keep caching decisions in these modules.
 skills:
   - javascript.objects
   - javascript.async_await

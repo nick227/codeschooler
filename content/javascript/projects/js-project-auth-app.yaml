@@ -7,6 +7,37 @@ description: >-
   credential rules, hashed passwords, session tokens, a middleware that protects routes, and a
   client that handles expired sessions. Everything is an educational simulation with fictional
   accounts — it runs in your browser, not on a real server.
+references:
+  - title: "Passwords are not session tokens"
+    summary: >-
+      A password is used to sign in. A session token lets the user make later
+      requests without sending the password again.
+    relevance: >-
+      Keep the simulated registration and sign-in flow in `server/app.js`
+      separate from the client's session state.
+  - title: "Validate on the server"
+    summary: >-
+      Client-side checks help people correct forms, but the server must also
+      check credentials and every protected request.
+    relevance: >-
+      Shared validation improves feedback while server routes remain the
+      authoritative gate.
+  - title: "Use generic sign-in failures"
+    summary: >-
+      A generic login error avoids revealing whether a particular account
+      exists, while still telling the user that authentication failed.
+    relevance: >-
+      Keep failure messages consistent in the simulated sign-in flow.
+solutionGuide:
+  - >-
+    Put password and session helpers in a module that both the client and
+    simulated server can use. During registration, save a hash of the password,
+    not the password itself. During sign-in, return a session token for later
+    requests, not the password.
+  - >-
+    Check the token before allowing access to protected routes, and remove it on
+    sign-out. In the client, show signed-out, submitting, signed-in, and error
+    states. This is a teaching example, not production authentication.
 skills:
   - javascript.http_methods
   - javascript.http_status

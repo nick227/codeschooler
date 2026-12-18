@@ -6,6 +6,37 @@ description: >-
   Build a three-column task board around a small store: one module owns the state and notifies
   subscribers, pure rules add and move tasks, a view module renders the columns, and a persistence
   module remembers the board.
+references:
+  - title: "Publish and subscribe"
+    summary: >-
+      A store can notify subscribers whenever its state changes. Returning an
+      unsubscribe function gives each listener a clear lifecycle.
+    relevance: >-
+      `js/store.js` lets rendering and persistence react to the same task
+      updates without coupling them to the click handlers.
+  - title: "Derived views"
+    summary: >-
+      Build each column from the current task list instead of storing a second
+      copy that could become outdated.
+    relevance: >-
+      Build each board column from tasks and the ordered `STATUSES` in
+      `js/tasks.js`.
+  - title: "Untrusted saved data"
+    summary: >-
+      Browser storage can be missing, malformed, or out of date. Parse and
+      validate it before using it as application state.
+    relevance: >-
+      `js/persist.js` should hydrate the store only with valid tasks.
+solutionGuide:
+  - >-
+    Keep the task list in `js/tasks.js` and use it to add, move, and update tasks.
+    Use `js/cards.js` to group tasks into columns and create their labels from
+    the current list.
+  - >-
+    In `js/main.js`, connect the form and move buttons to task updates. Re-render
+    the board and save the updated list after each change. Before loading tasks
+    from `localStorage`, check that the JSON is valid and each task has the
+    expected fields.
 skills:
   - javascript.state_management
   - javascript.array_methods
@@ -114,8 +145,9 @@ milestones:
       hints:
         - level: 1
           message: >-
-            Understand: a store is one variable plus a list of people to tell when it changes. The
-            returned object is the only way in.
+            The store holds the current task list and notifies listeners when it
+            changes. Keep the list private so code reads and updates it through
+            `get`, `set`, and `subscribe`.
         - level: 2
           message: >-
             Approach:

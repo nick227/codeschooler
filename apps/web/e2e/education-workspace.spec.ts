@@ -53,6 +53,7 @@ for (const width of [390, 1440]) {
     await page.goto('/projects/v2/js-project-click-counter/workspace')
     await expect(page.locator('.project-guide__title').first()).toHaveText('Click Counter', { timeout: 15_000 })
     if (width < 700) await expect(page.locator('.cm-content')).not.toBeVisible()
+    await page.getByRole('tab', { name: 'Solution', exact: true }).click()
     await page.getByRole('button', { name: 'Load solution', exact: true }).click()
     await expect(page.locator('.cm-content')).toBeVisible()
     if (width < 700) await page.getByRole('tab', { name: 'Preview', exact: true }).click()

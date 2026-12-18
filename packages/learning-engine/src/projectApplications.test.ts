@@ -4,6 +4,7 @@ import type { Project } from '@code-trainer/content-schema'
 import { loadAllProjects } from './loader'
 import { findingsForCatalog } from './pedagogicalFindings'
 import { validateApplicationProject } from './projectApplications'
+import { getProjectPublic } from './queries'
 import type { ContentCatalog } from './validate'
 
 const projects = loadAllProjects()
@@ -20,6 +21,30 @@ describe('application project audit (P17)', () => {
       assert.ok(project.application, project.id)
       assert.deepEqual(validateApplicationProject(project), [], project.id)
     }
+  })
+
+  it('projects references, solution guides, and every guided hint without level-four answers', () => {
+    for (const project of projects) {
+      const projected = getProjectPublic(project.id)
+      assert.ok(projected, project.id)
+      assert.deepEqual(projected.references, project.references)
+      assert.deepEqual(projected.solutionGuide, project.solutionGuide)
+      for (const [index, milestone] of project.milestones.entries()) {
+        assert.deepEqual(
+          projected.milestones[index]!.hints,
+          milestone.challenge.hints.filter((hint) => hint.level < 4),
+          `${project.id}/${milestone.id}`,
+        )
+      }
+    }
+  })
+
+  it('requires project-wide references and a readable solution guide', () => {
+    const project = tip()
+    delete project.references
+    delete project.solutionGuide
+    assert.match(validateApplicationProject(project).join('\n'), /at least 2 project references/)
+    assert.match(validateApplicationProject(project).join('\n'), /at least 2 solution-guide paragraphs/)
   })
 
   it('rejects a milestone whose worked solution never touches its focus files', () => {

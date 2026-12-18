@@ -5,6 +5,37 @@ title: Safe Content Rendering
 description: >-
   Build a safe comment renderer that prevents script injection by allowlisting link protocols,
   tokenizing inline formatting without HTML parsing, and constructing DOM nodes with textContent.
+references:
+  - title: "Text is not HTML"
+    summary: >-
+      Assigning untrusted content with `textContent` creates text, not parsed
+      markup. Avoid treating user input as HTML.
+    relevance: >-
+      `js/render.js` should build comment content with DOM nodes and text.
+  - title: "Allowlist URL schemes"
+    summary: >-
+      A link is safe only when its destination uses an allowed scheme or a
+      carefully checked relative path. Remove control characters before
+      validation.
+    relevance: >-
+      `sanitizeUrl` in `js/urls.js` keeps unsafe destinations out of rendered
+      links.
+  - title: "Parse formats into data"
+    summary: >-
+      Turning a small supported syntax into tokens keeps parsing separate from
+      rendering and avoids using the browser's HTML parser for user text.
+    relevance: >-
+      `js/tokens.js` should recognize only code spans and links that your renderer
+      can safely construct.
+solutionGuide:
+  - >-
+    Use `sanitizeUrl` to check every link against the allowed URL formats. In
+    `js/tokens.js`, recognize only the supported inline syntax and return plain
+    token objects. Leave unsupported characters as text.
+  - >-
+    In `js/render.js`, create DOM elements directly and set labels with
+    `textContent`. Add a link only after its URL passes the check. Show invalid
+    links as plain text; never insert them as HTML.
 skills:
   - javascript.defensive_coding
   - javascript.dom_selection

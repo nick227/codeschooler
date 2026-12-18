@@ -4,7 +4,12 @@ import { expect, test, type Page } from '@playwright/test'
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url))
 const fixture = JSON.parse(execFileSync('pnpm', ['exec', 'tsx', 'scripts/e2e-project-fixture.ts', 'js-project-tip-calculator'], { cwd: repoRoot, encoding: 'utf8' })) as {
-  project: { id: string; milestones: Array<{ challengeId: string }> }
+  project: {
+    id: string
+    references: Array<{ title: string; summary: string; relevance?: string }>
+    solutionGuide: string[]
+    milestones: Array<{ challengeId: string; title: string; hints: Array<{ level: number; message: string }> }>
+  }
   challenges: Record<string, unknown>
   solutionFiles: Array<{ path: string; content: string }>
 }
@@ -59,6 +64,7 @@ test.describe('Projects V2 workspace', () => {
     await page.getByRole('button', { name: 'Close output' }).click()
 
     // Load full solution and verify consolidated submission passes and is recoverable.
+    await page.getByRole('tab', { name: 'Solution', exact: true }).click()
     await page.getByRole('button', { name: 'Load solution', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Restore previous', exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Submit', exact: true }).click()
@@ -108,6 +114,7 @@ test.describe('Projects V2 workspace', () => {
     await expect(page.getByRole('button', { name: 'Close files', exact: true })).toBeVisible()
     await expect(page.locator('.project-tree__name', { hasText: 'util.js' })).toBeVisible()
 
+    await page.getByRole('tab', { name: 'Solution', exact: true }).click()
     await page.getByRole('button', { name: 'Load solution', exact: true }).click()
     await expect(page.locator('.project-tree__name', { hasText: 'util.js' })).toHaveCount(0)
     await page.getByRole('button', { name: 'Restore previous', exact: true }).click()
@@ -136,23 +143,31 @@ test.describe('Projects V2 workspace', () => {
     await expect(page.locator('.cm-content')).toBeVisible()
   })
 
-  test('symbol links jump to editor and expandable hints target failing checks', async ({ page }) => {
-    await page.route('**/assistant/hint', async (route) => {
-      await route.fulfill({
-        json: {
-          data: {
-            level: 1,
-            message: 'Check `js/calc.js` for `calculateTotal`.',
-          },
-        },
-      })
-    })
+  test('guide tabs show project references, all milestone hints, and the worked walkthrough', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.locator('.project-inline-file', { hasText: /calculateTotal/ }).first().click()
     await expect(page.locator('.cm-content')).toBeFocused()
-    await page.locator('.project-hints-disclosure summary').click()
-    await page.getByRole('button', { name: 'Show hint', exact: true }).click()
-    await expect(page.locator('.project-hint')).toHaveCount(1)
+
+    await page.getByRole('tab', { name: 'Reference', exact: true }).click()
+    await expect(page.locator('.project-reference-list .reference-item')).toHaveCount(fixture.project.references.length)
+    await expect(page.locator('.project-reference-list')).toContainText(fixture.project.references[0]!.title)
+    await page.locator('.project-reference-list .project-inline-file').first().click()
+    await expect(page.locator('.cm-content')).toBeFocused()
+
+    await page.getByRole('tab', { name: 'Hints', exact: true }).click()
+    await expect(page.locator('.project-hint-group')).toHaveCount(fixture.project.milestones.length)
+    await expect(page.locator('.project-hint')).toHaveCount(fixture.project.milestones.reduce((count, item) => count + item.hints.length, 0))
+
+    await page.getByRole('tab', { name: 'Solution', exact: true }).click()
+    await expect(page.locator('.project-solution-guide')).toContainText('validate the raw values first')
+    await expect(page.getByRole('button', { name: 'Load solution', exact: true })).toBeVisible()
+  })
+
+  test('project guide tabs follow the shared keyboard pattern', async ({ page }) => {
+    const problemTab = page.getByRole('tab', { name: 'Problem', exact: true })
+    await problemTab.focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(page.getByRole('tab', { name: 'Reference', exact: true })).toHaveAttribute('aria-selected', 'true')
   })
 })
 
@@ -182,15 +197,8 @@ test('fresh deep links open milestone files, while returning drafts keep learner
   await expect(page.locator('.project-editor-tab')).toHaveCount(3)
 })
 
-test('instruction links open files on phone and hints require explicit requests', async ({ page }) => {
+test('instruction links and all project hints remain usable on phone', async ({ page }) => {
   await stubApi(page)
-  let requests = 0
-  await page.route('**/assistant/hint', async (route) => {
-    requests++
-    const body = route.request().postDataJSON() as { previousHintLevel: number }
-    const level = body.previousHintLevel + 1
-    await route.fulfill({ json: { data: { level, message: `Hint ${level}: inspect \`js/calc.js\`.` } } })
-  })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`/projects/v2/${fixture.project.id}/workspace`)
   await page.getByRole('tab', { name: 'Guide', exact: true }).click()
@@ -198,14 +206,9 @@ test('instruction links open files on phone and hints require explicit requests'
   await expect(page.locator('.cm-content')).toBeVisible()
   await expect(page.locator('.cm-content')).toBeFocused()
   await page.getByRole('tab', { name: 'Guide', exact: true }).click()
-  await page.locator('.project-hints-disclosure summary').click()
-  expect(requests).toBe(0)
-  await page.getByRole('button', { name: 'Show hint', exact: true }).click()
-  await expect(page.locator('.project-hint')).toHaveCount(1)
-  for (let count = 2; count <= 3; count++) {
-    await page.getByRole('button', { name: 'Next hint', exact: true }).click()
-    await expect(page.locator('.project-hint')).toHaveCount(count)
-  }
+  await page.getByRole('tab', { name: 'Hints', exact: true }).click()
+  await expect(page.locator('.project-hint-group')).toHaveCount(fixture.project.milestones.length)
+  await expect(page.locator('.project-hint')).toHaveCount(fixture.project.milestones.reduce((count, item) => count + item.hints.length, 0))
 })
 
 test('failed checks surface over a stable layout and preview auto-updates on edits', async ({ page }) => {

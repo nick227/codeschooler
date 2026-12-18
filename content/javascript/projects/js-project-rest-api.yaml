@@ -5,6 +5,39 @@ title: REST API
 description: >-
   Build a simulated REST API for an issue tracker with input validation, pagination, request
   tracing and API-key middleware, and full CRUD routes tested through a prebuilt request console.
+references:
+  - title: "Check requests before handling them"
+    summary: >-
+      Request bodies and query strings are untrusted input. Validate them before
+      route handlers read or store their values.
+    relevance: >-
+      `server/validate.js` gives every issue route consistent rules for input
+      and pagination.
+  - title: "Run shared checks before each route"
+    summary: >-
+      Middleware runs shared request checks before a route, so authentication
+      and request tracing do not need to be repeated in every handler.
+    relevance: >-
+      `server/middleware.js` attaches request IDs and checks API keys in one
+      place.
+  - title: "Choose status codes deliberately"
+    summary: >-
+      HTTP status codes describe the result of a request: authentication
+      failures, invalid input, missing records, and successful creation are
+      distinct outcomes.
+    relevance: >-
+      Keep `401`, `422`, `404`, and `201` behavior consistent across
+      `server/app.js`.
+solutionGuide:
+  - >-
+    Put request validation in `server/validate.js` and shared request checks in
+    `server/middleware.js`. Keep the route handlers in `server/app.js` focused on
+    finding issues and applying valid changes.
+  - >-
+    Add routes to read the issue list and one issue before adding create, update,
+    or delete routes. For every write, validate the input and return the correct
+    status. Test missing IDs and invalid fields, and make sure those requests do
+    not succeed.
 skills:
   - javascript.http_methods
   - javascript.http_status

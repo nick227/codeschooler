@@ -48,6 +48,21 @@ describe('SkillsReference', () => {
     expect(screen.getByText('No references listed for this activity.')).toBeInTheDocument()
   })
 
+  it('supports a custom project renderer and heading level', () => {
+    render(
+      <SkillsReference
+        references={[{ title: 'Project concept', summary: 'A project-specific explanation.' }]}
+        skills={[]}
+        headingLevel={3}
+        renderText={(text) => <span data-testid="project-text">{text}</span>}
+      />,
+    )
+
+    expect(screen.getByRole('heading', { level: 3, name: 'Project concept' })).toBeInTheDocument()
+    expect(screen.getAllByTestId('project-text')).toHaveLength(2)
+    expect(screen.getByText('A project-specific explanation.')).toBeInTheDocument()
+  })
+
   it('renders double-backtick template literal code spans without corrupting trailing spans', () => {
     render(
       <SkillsReference

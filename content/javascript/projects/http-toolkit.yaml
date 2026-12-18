@@ -7,6 +7,35 @@ description: >-
   calls fetch('/api/…') and handles loading, errors and empty data, and server routes with
   validation, status codes and an in-memory database. The backend runs in a simulated server inside
   your browser — not Node.js.
+references:
+  - title: "Explicit request states"
+    summary: >-
+      Async interfaces should distinguish loading, error, empty, and ready
+      states so a failed request is not confused with an empty result.
+    relevance: >-
+      `client/dashboard.js` turns API results into a state the view can render.
+  - title: "Keep the simulated API separate from the dashboard"
+    summary: >-
+      The simulated server responds like an API without making a network
+      request. Keep dashboard display code separate from server routes.
+    relevance: >-
+      Keep the dashboard client and `server/app.js` separate, while remembering
+      that `virtual:server` is an educational runtime.
+  - title: "Validate before persisting"
+    summary: >-
+      Check a submitted report before adding it to server-side in-memory state;
+      return an error response when the payload is invalid.
+    relevance: >-
+      This keeps incident data consistent with the dashboard's expected shape.
+solutionGuide:
+  - >-
+    Define shared HTTP status helpers in `shared/http.js`. Build requests and
+    parse JSON in `client/api.js`. In the simulated server, validate incident
+    data before saving it and return an error status when it is invalid.
+  - >-
+    In `client/dashboard.js`, show whether a request is loading, has failed,
+    returned no incidents, or returned incidents. Use `client/main.js` to refresh
+    the data and render the dashboard.
 skills:
   - javascript.http_methods
   - javascript.state_management
@@ -743,8 +772,9 @@ milestones:
       hints:
         - level: 1
           message: >-
-            Understand: the server is the authority. The client sends what the person typed; the
-            server decides whether it is acceptable and explains why not.
+            The client can give quick feedback, but the server must check every
+            incident report before saving it. Do not rely on values sent by the
+            browser.
         - level: 2
           message: >-
             Approach: collect errors in an object and return them all at once. In the POST route,

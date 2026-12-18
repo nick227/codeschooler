@@ -238,6 +238,12 @@ export function validateApplicationProject(project: Project): string[] {
   if (!application) return []
   const errors: string[] = []
   const where = `project ${project.id}`
+  if (!project.references || project.references.length < 2) {
+    errors.push(`${where}: add at least 2 project references`)
+  }
+  if (!project.solutionGuide || project.solutionGuide.length < 2) {
+    errors.push(`${where}: add at least 2 solution-guide paragraphs`)
+  }
   const definition = projectRuntimeDefinition(project)!
   const starter = application.files ?? []
   if (starter.length === 0) errors.push(`${where}: tree "${application.tree}" has no starter files`)

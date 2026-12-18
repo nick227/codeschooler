@@ -6,6 +6,37 @@ description: >-
   Build a signup form generated from a JSON schema: pure validation rules, field-level error
   messages, an accessible summary, and a schema you extend with a new field without touching the
   rendering code.
+references:
+  - title: "Schema-driven forms"
+    summary: >-
+      A schema describes fields and their rules as data. A renderer and
+      validator can then handle new fields without adding field-specific code
+      everywhere.
+    relevance: >-
+      The form's JSON definition should determine which fields are validated
+      and displayed.
+  - title: "Collect errors in one pass"
+    summary: >-
+      Returning an error for each invalid field lets a person fix several
+      problems before submitting again.
+    relevance: >-
+      Keep field validation separate from rendering the summary and inline
+      messages.
+  - title: "Validate before showing a payload"
+    summary: >-
+      Only present submitted data as accepted after every required rule passes.
+      Invalid input should lead to specific feedback, not a success state.
+    relevance: >-
+      The valid payload belongs in the form's success path.
+solutionGuide:
+  - >-
+    Read the field definitions from the schema and apply each field's validation
+    rule. Store errors with their field names so the page can show a summary and
+    mark the fields that need attention.
+  - >-
+    Build every control from the schema, including the password field. On submit,
+    show the payload only when there are no errors. Otherwise, keep the entered
+    values and explain what to fix.
 skills:
   - javascript.defensive_coding
   - javascript.error_handling
@@ -361,8 +392,9 @@ milestones:
       hints:
         - level: 1
           message: >-
-            Understand: the submit handler is the conductor — it reads, validates, and then asks
-            feedback.js to show the result. feedback.js never decides what is valid.
+            The submit handler reads and validates the form, then asks
+            feedback.js to display the result. Keep validation rules out of the
+            rendering code.
         - level: 2
           message: >-
             Approach: in showFieldErrors, loop over `schema.fields` and look up

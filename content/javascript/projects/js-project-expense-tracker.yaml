@@ -6,6 +6,34 @@ description: >-
   Build a personal expense tracker: raw form input is parsed and validated into whole-cent entries,
   reports total spending by category, the page shows a live list and summary, and the ledger
   survives a reload.
+references:
+  - title: "Represent money in cents"
+    summary: >-
+      Decimal fractions are not always exact in binary floating-point. Integer
+      cents avoid many rounding surprises during addition and aggregation.
+    relevance: >-
+      Convert a validated amount once, then keep ledger calculations in cents.
+  - title: "Calculate totals without changing the list"
+    summary: >-
+      Use `reduce` to calculate totals while leaving the expense list unchanged.
+    relevance: >-
+      Use it to calculate category and overall totals from the expense ledger.
+  - title: "Check saved data before using it"
+    summary: >-
+      Saved JSON may be invalid or contain unexpected values. Parse it, then
+      check each value before using it.
+    relevance: >-
+      The tracker should recover to a usable state when stored data is invalid.
+solutionGuide:
+  - >-
+    Check the form values before creating an expense. Convert valid amounts to
+    cents (for example, `$12.34` becomes `1234`), then add the expense by
+    creating a new list instead of changing the existing one. Calculate category
+    and overall totals from the new list.
+  - >-
+    Show the expense list and totals together after each change. When reading
+    saved data from `localStorage`, handle invalid JSON and check that each
+    record has the expected fields before using it.
 skills:
   - javascript.arrays
   - javascript.objects
@@ -185,8 +213,9 @@ milestones:
       hints:
         - level: 1
           message: >-
-            Understand: form values are always strings and may be blank or nonsense. parseExpense is
-            the gatekeeper — it either returns a clean entry or explains what is wrong.
+            Form values arrive as strings and may be blank or invalid.
+            `parseExpense` checks them and returns either a valid entry or an
+            error that explains what needs fixing.
         - level: 2
           message: >-
             Approach: check the fields in order and return early. Treat a blank amount string as

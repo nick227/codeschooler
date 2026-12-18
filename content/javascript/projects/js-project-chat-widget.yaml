@@ -5,6 +5,38 @@ title: Chat Widget
 description: >-
   Build a full-stack support chat widget with shared message validation, simulated server routes,
   optimistic message sending, a timed typing indicator, and unread badge tracking.
+references:
+  - title: "Optimistic interface updates"
+    summary: >-
+      An optimistic update shows a likely result before an asynchronous request
+      finishes. The interface still needs a way to show failure and recover.
+    relevance: >-
+      The chat can append a pending message immediately, then mark it failed if
+      the simulated `POST` does not succeed.
+  - title: "Validate messages on both sides"
+    summary: >-
+      A client can give fast feedback, but the server must validate messages
+      before accepting or storing them.
+    relevance: >-
+      `shared/messages.js` keeps message rules consistent across the widget and
+      `server/app.js`.
+  - title: "Render user text safely"
+    summary: >-
+      User-written messages should be inserted as text, not interpreted as
+      markup.
+    relevance: >-
+      `client/view.js` should use `textContent` when it builds chat messages.
+solutionGuide:
+  - >-
+    Put message checks and reply creation in `shared/messages.js`. Use
+    `server/app.js` to store the conversation and handle the simulated message
+    routes. The server is simulated in the browser, but the client should still
+    wait for each API response.
+  - >-
+    Keep page updates in `client/view.js` and event handling in `client/main.js`.
+    Track pending sends, typing timers, panel visibility, and unread counts in
+    the widget state. Clear timers when the widget is removed so they cannot
+    update content that is no longer on the page.
 skills:
   - javascript.async_await
   - javascript.dom_events

@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { HintLadder } from './HintLadder'
+import { HintCard, HintLadder } from './HintLadder'
 import type { WorkspaceViewState } from './workspace.types'
 
 afterEach(() => {
@@ -48,5 +48,20 @@ describe('HintLadder', () => {
     const { container } = render(<HintLadder state={makeState({ hints: [{ level: 3, message: 'Implement:\n\n```sql\nSELECT id FROM orders\n```' }] })} onHint={vi.fn()} />)
     expect(screen.getByRole('region', { name: 'SQL, 1 line' })).toBeInTheDocument()
     await waitFor(() => expect(container.querySelector('.tok-keyword')).toHaveTextContent('SELECT'))
+  })
+
+  it('allows project hints to reuse the shared card with clickable text rendering', () => {
+    render(
+      <ol>
+        <HintCard
+          hint={{ level: 1, message: 'Open the project file.' }}
+          className="project-hint"
+          renderText={(text) => <button type="button">{text}</button>}
+        />
+      </ol>,
+    )
+
+    expect(screen.getByRole('button', { name: 'Open the project file.' })).toBeInTheDocument()
+    expect(screen.getByText(/Hint 1 · Understand/)).toBeInTheDocument()
   })
 })

@@ -105,6 +105,10 @@ worked-solution hint built from the overlay and `solutionNotes`.
 
 ### YAML essentials
 
+- Project-level `references` (at least two tailored concept cards) and
+  `solutionGuide` (at least two walkthrough paragraphs) explain concepts and
+  how the finished application fits together. These appear in their own guide
+  tabs; milestone hints remain grouped across the project.
 - `application`: `kind: application`, `difficulty`, `technologies`,
   `buildSummary`, `outcomes`, `tree`, `entry` (`html`, `js`, `css`, and
   `server` for simulated backends), `runtime` (`dom`, `storage`,

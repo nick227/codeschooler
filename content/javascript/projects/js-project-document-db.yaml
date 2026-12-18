@@ -5,6 +5,35 @@ title: Document Database
 description: >-
   Build a NoSQL document database engine with dot-path query operators, field projections,
   unique _id constraints, sorting, and cross-collection $lookup joins.
+references:
+  - title: "Dot-path lookup"
+    summary: >-
+      A dot path such as `profile.name` describes nested property access. A
+      reusable path helper keeps query operators from duplicating traversal.
+    relevance: >-
+      `js/matcher.js` uses paths to compare nested document values.
+  - title: "Query operators and projections"
+    summary: >-
+      Operators describe how a value should be matched, while projections
+      describe which fields should be returned. Keep those jobs distinct.
+    relevance: >-
+      `matchesQuery` filters documents and `projectDoc` shapes the result.
+  - title: "Defensive copies"
+    summary: >-
+      Copying documents on the way into and out of storage prevents callers
+      from changing stored data through a shared object reference.
+    relevance: >-
+      Collection reads and writes should preserve isolation from caller mutation.
+solutionGuide:
+  - >-
+    In `js/matcher.js`, find values by field path and match the supported query
+    operators. Apply projections (choose which fields to return) only after
+    finding matching records. Reject unsupported query shapes instead of
+    treating them as matches.
+  - >-
+    In `js/collection.js`, copy documents when they enter or leave storage, and
+    reject duplicate IDs. Use `js/database.js` to manage named collections and
+    read records without changing the stored data.
 skills:
   - javascript.objects
   - javascript.arrays

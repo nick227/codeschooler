@@ -5,6 +5,37 @@ title: Autocomplete Search
 description: >-
   Build a Google-style autocomplete search interface with debounced API requests, stale-response
   protection, safe match highlighting, and accessible keyboard navigation.
+references:
+  - title: "Debouncing input"
+    summary: >-
+      Debouncing waits for a pause in rapid events before running work. A cancel
+      method lets the caller discard a pending run when it is no longer useful.
+    relevance: >-
+      `js/debounce.js` reduces requests while the learner types and cancels work
+      when the query is cleared.
+  - title: "Stale asynchronous results"
+    summary: >-
+      Requests can finish in a different order from the order they started. A
+      request ID lets the UI ignore a response that no longer matches the input.
+    relevance: >-
+      `js/main.js` should update suggestions only for the latest search.
+  - title: "Accessible suggestions"
+    summary: >-
+      A combobox tells assistive tools whether its list is open and which option
+      is active. Keyboard controls let people move through the suggestions.
+    relevance: >-
+      Keep the list, `aria-expanded`, and `aria-activedescendant` in sync in
+      `js/view.js`.
+solutionGuide:
+  - >-
+    Keep the input delay in `js/debounce.js` and matching and keyboard
+    navigation in `js/search.js`. In the main module, handle input, cancel older
+    requests, and give each request an ID so a late response cannot replace
+    newer results.
+  - >-
+    Use `js/view.js` to build suggestions with DOM elements and text. Update the
+    combobox's accessibility attributes whenever results or the active
+    suggestion changes. Show a no-results message when nothing matches.
 skills:
   - javascript.async_await
   - javascript.dom_events
@@ -100,7 +131,9 @@ milestones:
           label: Debounce .cancel() clears pending timers before execution
       hints:
         - level: 1
-          message: Store `timerId` in a closure inside `debounce` and call `clearTimeout(timerId)` before scheduling a new `setTimeout`.
+          message: >-
+            Keep the timeout ID so a later call can cancel the earlier timeout
+            before scheduling a new one.
         - level: 2
           message: Reset `timerId = null` inside the timeout callback and inside `wrapped.cancel()`.
         - level: 3
@@ -164,7 +197,10 @@ milestones:
           label: fetchSuggestions queries /api/search and short-circuits blank input
       hints:
         - level: 1
-          message: Store `timerId` in a closure inside `debounce` and call `clearTimeout(timerId)` before scheduling a new `setTimeout`.
+          message: >-
+            A blank query should return no suggestions without making a request.
+            When highlighting a match, compare without regard to case but keep
+            the original spelling in the result.
         - level: 2
           message: In `splitMatch`, find the match with `text.toLowerCase().indexOf(needle.toLowerCase())` and slice the original `text` to preserve casing.
         - level: 3

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { PROJECT_GUIDES } from './projectGuides'
 
-const TEN_PROJECTS = [
+const PROJECTS = [
   'js-project-click-counter',
   'js-project-filtered-list',
   'js-project-http-toolkit',
@@ -23,8 +23,8 @@ const TEN_PROJECTS = [
 ]
 
 describe('PROJECT_GUIDES', () => {
-  it('provides concise natural-prose guides for all ten projects', () => {
-    for (const id of TEN_PROJECTS) {
+  it('provides concise natural-prose guides for all eighteen projects', () => {
+    for (const id of PROJECTS) {
       const guide = PROJECT_GUIDES[id]
       expect(guide).toBeDefined()
       expect(guide!.paragraphs.length).toBeGreaterThanOrEqual(2)

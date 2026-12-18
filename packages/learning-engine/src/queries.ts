@@ -184,7 +184,7 @@ export function getProject(id: string): Project | undefined {
   return getCache().projects.find((project) => project.id === id)
 }
 
-/** Learner-safe project projection for the Projects V2 workspace: no solutions or fixtures. */
+/** Learner-facing project projection; guided hints exclude level-four answers and private fixtures. */
 export function getProjectPublic(id: string) {
   const project = getProject(id)
   if (!project) return undefined
@@ -196,6 +196,8 @@ export function getProjectPublic(id: string) {
     description: project.description,
     category: project.category,
     skills: project.skills,
+    references: project.references ?? [],
+    solutionGuide: project.solutionGuide ?? [],
     kind: application ? 'application' as const : 'legacy' as const,
     application: application
       ? {
@@ -223,6 +225,7 @@ export function getProjectPublic(id: string) {
       requirements: milestone.requirements ?? [],
       evaluate: milestone.evaluate ?? application?.entry.js ?? '/js/main.js',
       challengeId: milestone.challenge.id,
+      hints: milestone.challenge.hints.filter((hint) => hint.level < 4),
     })),
   }
 }

@@ -5,6 +5,36 @@ title: Image Carousel
 description: >-
   Build an accessible media carousel with wrapping index math, button and dot indicator controls,
   keyboard navigation, swipe gestures, and hover-pausing autoplay.
+references:
+  - title: "Wrap indices safely"
+    summary: >-
+      Modulo can produce a negative result for a negative input in JavaScript.
+      Normalize the result when wrapping around a collection.
+    relevance: >-
+      `wrapIndex` in `js/state.js` handles previous/next navigation at either
+      end of the carousel.
+  - title: "Keep DOM state in sync"
+    summary: >-
+      A carousel has more than a visual position: slide visibility, selected
+      dots, and status text should all describe the same active slide.
+    relevance: >-
+      `js/view.js` renders those signals from the current index.
+  - title: "Give timers a lifecycle"
+    summary: >-
+      Autoplay should stop when disabled or when the component is destroyed,
+      and pause while someone is interacting with the carousel.
+    relevance: >-
+      `js/main.js` owns the timer and the pause/resume events.
+solutionGuide:
+  - >-
+    Keep the current slide and swipe calculations in `js/state.js`. Send button,
+    dot, keyboard, and swipe actions through one navigation function so the page
+    always uses the same current slide.
+  - >-
+    In `js/view.js`, update the slide track, accessibility attributes, dots, and
+    the message announced to screen readers together. Add autoplay in
+    `js/main.js` after manual navigation works. Stop or reset its timer when the
+    user navigates or changes the autoplay setting.
 skills:
   - javascript.dom_selection
   - javascript.dom_events

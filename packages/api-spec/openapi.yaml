@@ -468,7 +468,7 @@ components:
     PublicProject:
       type: object
       additionalProperties: false
-      required: [id, revision, title, description, category, skills, kind, milestones]
+      required: [id, revision, title, description, category, skills, references, solutionGuide, kind, milestones]
       properties:
         id: { type: string }
         revision: { type: integer, minimum: 1 }
@@ -476,6 +476,19 @@ components:
         description: { type: string }
         category: { type: string }
         skills:
+          type: array
+          items: { type: string }
+        references:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [title, summary]
+            properties:
+              title: { type: string }
+              summary: { type: string }
+              relevance: { type: string }
+        solutionGuide:
           type: array
           items: { type: string }
         kind:
@@ -500,11 +513,11 @@ components:
               type: array
               items: { type: string }
             files:
-              description: Starter file tree. Worked solutions are never projected.
+              description: Starter file tree learners edit.
               type: array
               items: { $ref: '#/components/schemas/PublicProjectFile' }
             previewFiles:
-              description: Finished application files for the introduction preview (omits private checks).
+              description: Finished application files for the introduction preview and Load solution action (omits private checks).
               type: array
               items: { $ref: '#/components/schemas/PublicProjectFile' }
             checkFiles:
@@ -549,7 +562,7 @@ components:
           items:
             type: object
             additionalProperties: false
-            required: [id, revision, title, summary, focusPaths, requirements, evaluate, challengeId]
+            required: [id, revision, title, summary, focusPaths, requirements, evaluate, challengeId, hints]
             properties:
               id: { type: string }
               revision: { type: integer }
@@ -563,6 +576,16 @@ components:
                 items: { type: string }
               evaluate: { type: string, description: Module whose exports the milestone checks call. }
               challengeId: { type: string }
+              hints:
+                description: All learner-facing guided hints for this project milestone. Level 4 solutions are excluded.
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [level, message]
+                  properties:
+                    level: { type: integer, enum: [1, 2, 3] }
+                    message: { type: string }
 
     PublicQuestion:
       description: >-

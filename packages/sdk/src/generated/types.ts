@@ -1209,6 +1209,12 @@ export interface components {
             description: string;
             category: string;
             skills: string[];
+            references: {
+                title: string;
+                summary: string;
+                relevance?: string;
+            }[];
+            solutionGuide: string[];
             /** @enum {string} */
             kind: "application" | "legacy";
             application?: {
@@ -1219,9 +1225,9 @@ export interface components {
                 technologies: string[];
                 buildSummary: string;
                 outcomes: string[];
-                /** @description Starter file tree. Worked solutions are never projected. */
+                /** @description Starter file tree learners edit. */
                 files: components["schemas"]["PublicProjectFile"][];
-                /** @description Finished application files for the introduction preview (omits private checks). */
+                /** @description Finished application files for the introduction preview and Load solution action (omits private checks). */
                 previewFiles?: components["schemas"]["PublicProjectFile"][];
                 /** @description Authored, read-only check harness modules mounted at /__checks__/. */
                 checkFiles: components["schemas"]["PublicProjectFile"][];
@@ -1250,6 +1256,12 @@ export interface components {
                 /** @description Module whose exports the milestone checks call. */
                 evaluate: string;
                 challengeId: string;
+                /** @description All learner-facing guided hints for this project milestone. Level 4 solutions are excluded. */
+                hints: {
+                    /** @enum {integer} */
+                    level: 1 | 2 | 3;
+                    message: string;
+                }[];
             }[];
         };
         /** @description Learner-safe question projection. Answers and explanations stay server-side; declaring this schema also lets noAdditional strip them if a handler ever forgets to omit them. */

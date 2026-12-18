@@ -13,9 +13,8 @@ import {
   type ProjectRuntimeDefinition,
   type ProjectSnapshot,
 } from '@code-trainer/project-runtime'
-import { projectDraftApi, useAssistantHint, useCurrentUser, useSubmitAttempt } from '@code-trainer/sdk'
+import { projectDraftApi, useCurrentUser, useSubmitAttempt } from '@code-trainer/sdk'
 import { localRewardDecision, resolveSubmissionOutcome } from '../workspace/attemptLifecycle'
-import { hintErrorMessage, upsertRevealedHint } from '../workspace/hintState'
 import { localDraftRepository } from '../workspace/persistence/LocalDraftRepository'
 import type { PublicChallenge, TeachingResponse } from '../workspace/workspace.types'
 import { ProjectDraftSync, type SyncStatus } from './projectDraftSync'
@@ -39,9 +38,7 @@ export interface MilestoneState {
   blockedError?: { title: string; message: string; raw?: string }
   isStale: boolean
   teaching?: TeachingResponse
-  hintLevel: number
   hintsUsed: number
-  hints: Array<{ level: number; message: string }>
   completion?: { newlyCompleted: boolean; xpAwarded: number }
 }
 
@@ -51,9 +48,7 @@ const freshMilestoneState = (): MilestoneState => ({
   evaluationSeq: 0,
   evaluationStatus: 'idle',
   isStale: false,
-  hintLevel: 0,
   hintsUsed: 0,
-  hints: [],
 })
 
 export function toRuntimeDefinition(project: PublicProject): ProjectRuntimeDefinition {
@@ -114,18 +109,9 @@ export function useProjectWorkspaceController(
   const [milestoneStates, setMilestoneStates] = useState<Record<string, MilestoneState>>({})
   const initialMilestoneState = (challengeId: string): MilestoneState => {
     const hints = localDraftRepository.loadStudyHints(challengeId, challengesById[challengeId]?.revision ?? 1)
-    return { ...freshMilestoneState(), hints, hintsUsed: hints.length, hintLevel: Math.max(0, ...hints.map((hint) => hint.level)) }
+    return { ...freshMilestoneState(), hintsUsed: hints.length }
   }
   const milestoneState = milestoneStates[milestone.challengeId] ?? initialMilestoneState(milestone.challengeId)
-  const [firstFailingId, setFirstFailingId] = useState<string | null>(null)
-  const hintMilestone = useMemo(() => {
-    if (firstFailingId) {
-      const failing = project.milestones.find((item) => item.challengeId === firstFailingId)
-      if (failing) return failing
-    }
-    return project.milestones.find((item) => !(isMilestoneComplete(item.challengeId) || milestoneStates[item.challengeId]?.phase === 'complete')) ?? milestone
-  }, [firstFailingId, isMilestoneComplete, milestone, milestoneStates, project.milestones])
-  const hintMilestoneState = milestoneStates[hintMilestone.challengeId] ?? initialMilestoneState(hintMilestone.challengeId)
   const updateMilestone = useCallback((challengeId: string, update: (current: MilestoneState) => MilestoneState) => {
     setMilestoneStates((all) => ({ ...all, [challengeId]: update(all[challengeId] ?? initialMilestoneState(challengeId)) }))
   }, [])
@@ -149,7 +135,6 @@ export function useProjectWorkspaceController(
     })
   }, [])
   const evalSeqRef = useRef(0)
-  const hintPendingIdsRef = useRef(new Set<string>())
 
   const [consoleEntries, setConsoleEntries] = useState<ConsoleEntry[]>([])
   const consoleId = useRef(0)
@@ -161,7 +146,6 @@ export function useProjectWorkspaceController(
   const runCounter = useRef(0)
   const startedAt = useRef(Date.now())
 
-  const assistantHint = useAssistantHint()
   const submitAttempt = useSubmitAttempt()
 
   // ---- persistence ------------------------------------------------------
@@ -451,7 +435,6 @@ export function useProjectWorkspaceController(
 
     const aggregatedOutcomes: CheckOutcome[] = []
     let allPassed = true
-    let nextFirstFailing: string | null = null
     let blockedResult: MilestoneState['blockedError'] | undefined
     let blockedTeaching: TeachingResponse | undefined
     let latestCompletion: MilestoneState['completion'] | undefined
@@ -497,7 +480,6 @@ export function useProjectWorkspaceController(
 
       if (!checked.complete) {
         allPassed = false
-        if (!nextFirstFailing) nextFirstFailing = item.challengeId
         updateMilestone(item.challengeId, (current) => ({
           ...current,
           phase: 'feedback',
@@ -556,7 +538,6 @@ export function useProjectWorkspaceController(
     }
 
     const seq = ++evalSeqRef.current
-    setFirstFailingId(nextFirstFailing)
     if (blockedResult) {
       sfx.emit('system.error')
       updateMilestone(activeId, (current) => ({
@@ -605,52 +586,15 @@ export function useProjectWorkspaceController(
     }))
   }, [challenge, challengesById, currentUser.data, definition, log, milestoneStates, project.id, project.milestones, project.title, submitAttempt, sync, updateMilestone])
 
-  const requestHint = useCallback(async (reveal = false) => {
-    const targetChallenge = challengesById[hintMilestone.challengeId]
-    if (!targetChallenge) return
-    const challengeId = targetChallenge.id
-    if (hintPendingIdsRef.current.has(challengeId)) return
-    const currentLevel = Math.max(0, ...hintMilestoneState.hints.filter((hint) => hint.level < 4).map((hint) => hint.level))
-    if ((!reveal && currentLevel >= 3) || (reveal && hintMilestoneState.hints.some((hint) => hint.level === 4))) return
-
-    sfx.emit('project.hint')
-    hintPendingIdsRef.current.add(challengeId)
-    let source = ''
-    try {
-      source = resolveProjectEvaluationSource(definition, hintMilestone.evaluate, learnerFiles()).source
-    } catch {
-      // Hints still work when the project does not link yet.
+  const markHintsViewed = useCallback(() => {
+    for (const item of project.milestones) {
+      if (item.hints.length === 0) continue
+      updateMilestone(item.challengeId, (current) => ({
+        ...current,
+        hintsUsed: Math.max(current.hintsUsed, item.hints.length),
+      }))
     }
-    try {
-      const result = await assistantHint.mutateAsync({
-        challengeId,
-        source: source.slice(0, 100_000),
-        previousHintLevel: currentLevel,
-        userRequestedReveal: reveal,
-        checkOutcomes: hintMilestoneState.outcomes.map(({ label, passed }) => ({ label, passed })),
-      })
-      if (!result) throw new Error('No hint')
-      updateMilestone(challengeId, (current) => {
-        const nextHints = upsertRevealedHint(current.hints, { level: result.level, message: result.message })
-        localDraftRepository.saveStudyHints(challengeId, targetChallenge.revision, nextHints)
-        return {
-          ...current,
-          hintLevel: Math.max(current.hintLevel, result.level),
-          hintsUsed: nextHints.length,
-          hints: nextHints,
-        }
-      })
-    } catch {
-      updateMilestone(challengeId, (current) => {
-        return {
-          ...current,
-          teaching: { key: 'hint.offline', kind: 'hint', message: hintErrorMessage(reveal) },
-        }
-      })
-    } finally {
-      hintPendingIdsRef.current.delete(challengeId)
-    }
-  }, [assistantHint, challengesById, definition, hintMilestone.challengeId, hintMilestone.evaluate, hintMilestoneState.hints, hintMilestoneState.outcomes, updateMilestone])
+  }, [project.milestones, updateMilestone])
 
   const filePaths = useMemo(() => snapshot.files.map((file) => file.path), [snapshot])
   const modifiedPaths = useMemo(() => new Set(snapshot.files.filter((file) => starterFiles.get(file.path) !== file.content).map((file) => file.path)), [snapshot, starterFiles])
@@ -667,7 +611,6 @@ export function useProjectWorkspaceController(
     milestone,
     milestoneIndex,
     milestoneState,
-    hintMilestoneState,
     challenge,
     isMilestoneComplete: (challengeId: string) => isMilestoneComplete(challengeId) || milestoneStates[challengeId]?.phase === 'complete',
     selectMilestone,
@@ -697,7 +640,7 @@ export function useProjectWorkspaceController(
     onPreviewLoaded,
     run,
     check,
-    requestHint,
+    markHintsViewed,
     openPath,
     closePath,
     changeActiveFile,

@@ -5,6 +5,36 @@ title: Tip Calculator
 description: >-
   Build a tip calculator people can trust: pure calculation logic in one module, rendering in
   another, and an entry module that wires a live form to a receipt that updates as you type.
+references:
+  - title: "Validate values before calculating"
+    summary: >-
+      Convert and validate form values before using them in calculations. Reject
+      non-finite numbers and values outside the supported range early.
+    relevance: >-
+      `js/calc.js` keeps invalid bill and tip inputs from flowing into the
+      receipt as `NaN`.
+  - title: "Keep calculations pure"
+    summary: >-
+      A pure calculation takes inputs and returns a result without changing the
+      page. That makes arithmetic and edge cases easier to test.
+    relevance: >-
+      Separate `tipBreakdown` and `splitTotal` from the form and receipt code.
+  - title: "Render from one result"
+    summary: >-
+      A view stays consistent when all displayed values are derived from the
+      same validated calculation result.
+    relevance: >-
+      `js/receipt.js` should render the tip, total, and optional per-person
+      amount together.
+solutionGuide:
+  - >-
+    In `js/calc.js`, validate the form values before calculating the tip, total,
+    and split. Return the results without changing the page, and show a per-person
+    amount only when the bill is split between multiple people.
+  - >-
+    In `js/main.js`, read the form and call `update()` when an input changes.
+    Use `js/receipt.js` to show either a validation message or the full result.
+    Use the shared formatter whenever you display an amount.
 skills:
   - javascript.variables
   - javascript.numbers

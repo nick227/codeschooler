@@ -6,8 +6,8 @@ export interface ProjectGuideContent {
 export const PROJECT_GUIDES: Record<string, ProjectGuideContent> = {
   'js-project-chat-widget': {
     paragraphs: [
-      'Build a full-stack support chat widget with shared message rules in `shared/messages.js`, simulated API routes in `server/app.js`, safe DOM rendering in `client/view.js`, and async UI coordination in `client/main.js`.',
-      'Appending an optimistic message before the `POST` completes keeps the interface responsive, while a timed typing indicator and unread counter keep conversation state clear whether the panel is open or minimized.',
+      'Build a support chat with a simulated API. Put message rules in `shared/messages.js`, API routes in `server/app.js`, page rendering in `client/view.js`, and event handling in `client/main.js`.',
+      'Show each message as soon as it is sent, then mark it failed if the request does not succeed. Show the typing indicator and unread count when the panel is minimized.',
     ],
     requirements: [
       'Implement `validateMessageText(text)` and `createAssistantReply(userText)` in `shared/messages.js` (trimming text and rejecting empty or > 300 character messages).',
@@ -18,8 +18,8 @@ export const PROJECT_GUIDES: Record<string, ProjectGuideContent> = {
 
   'js-project-safe-rendering': {
     paragraphs: [
-      'Build a comment renderer that displays formatted user text safely without `innerHTML`. URL allowlisting lives in `js/urls.js`, inline formatting tokenization lives in `js/tokens.js`, and DOM node creation lives in `js/render.js`.',
-      'By parsing only explicit backtick code spans and `[label](href)` links into plain data tokens and building elements with `textContent`, raw HTML tags and `javascript:` URLs are rendered harmlessly as plain text.',
+      'Build a comment renderer that formats user text without `innerHTML`. `js/urls.js` checks link destinations, `js/tokens.js` identifies supported formatting, and `js/render.js` builds the page elements.',
+      'Treat unsupported input as text. Use `textContent` for comments and create links only after `sanitizeUrl` approves their destinations.',
     ],
     requirements: [
       'Implement `sanitizeUrl(rawUrl)` in `js/urls.js` to strip control characters and allow only `http:`, `https:`, `mailto:`, and single-slash relative paths.',
@@ -30,8 +30,8 @@ export const PROJECT_GUIDES: Record<string, ProjectGuideContent> = {
 
   'js-project-document-db': {
     paragraphs: [
-      'Build an in-memory NoSQL document database and explore it with the prebuilt inspector in `index.html`. Query operators and projections live in `js/matcher.js`, collection storage and constraints live in `js/collection.js`, and cross-collection lookups live in `js/database.js`.',
-      'Cloning documents on insert and read prevents caller mutations from corrupting stored records, while keeping `lookup()` non-mutating lets you join normalized collections on read.',
+      'Build a small in-memory document database and inspect it with the UI in `index.html`. Put query matching and field selection in `js/matcher.js`, collection storage and ID checks in `js/collection.js`, and joins in `js/database.js`.',
+      'Copy documents when saving and returning them so callers cannot change stored records. Make `lookup()` join records without changing either collection.',
     ],
     requirements: [
       'Implement `getByPath(obj, path)`, `matchesQuery(doc, query)`, and `projectDoc(doc, projection)` in `js/matcher.js` (supporting dot paths, `$eq`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$contains`, and inclusion/exclusion projections).',
@@ -42,8 +42,8 @@ export const PROJECT_GUIDES: Record<string, ProjectGuideContent> = {
 
   'js-project-caching-service': {
     paragraphs: [
-      'Build an in-memory caching service and inspect it through the prebuilt UI in `index.html`. Deterministic time checks live in `js/clock.js`, bounded LRU and TTL storage lives in `js/cache.js`, and cache-aside loading lives in `js/loader.js`.',
-      'Using an injectable clock lets TTL expiration be tested without waiting in real time, and coalescing concurrent misses in `loader.js` prevents duplicate backend fetches for the same key.',
+      'Build an in-memory cache and inspect it with the UI in `index.html`. Put time checks in `js/clock.js`, expiration and size limits in `js/cache.js`, and data fetching in `js/loader.js`.',
+      'Use a controllable clock to test expiration without waiting. When several requests need the same missing value at once, reuse one fetch instead of starting duplicates.',
     ],
     requirements: [
       'Implement `createClock(nowFn)` in `js/clock.js` returning `{ now(), isExpired(expiresAt) }` (`now() >= expiresAt`, with `null` never expiring).',
@@ -54,8 +54,8 @@ export const PROJECT_GUIDES: Record<string, ProjectGuideContent> = {
 
   'js-project-rest-api': {
     paragraphs: [
-      'Build a simulated REST API for an issue tracker and test it with the prebuilt request console in `index.html`. Validation and pagination live in `server/validate.js`, request tracing and API-key checks live in `server/middleware.js`, and route handlers live in `server/app.js`.',
-      'Keeping validation and middleware separate from route handlers lets you enforce consistent `401` and `422` responses across every endpoint without duplicating checks.',
+      'Build a simulated issue-tracker API and test it with the request console in `index.html`. Put validation and pagination in `server/validate.js`, request IDs and API-key checks in `server/middleware.js`, and routes in `server/app.js`.',
+      'Use middleware to add a request ID and check the API key before protected routes run. Return `401` for a missing or invalid key and `422` for invalid issue data.',
     ],
     requirements: [
       'Implement `validateIssueInput(body, { partial })` and `parsePagination(query)` in `server/validate.js` (clamping `page >= 1` and `limit` between `1` and `50`).',
@@ -66,8 +66,8 @@ export const PROJECT_GUIDES: Record<string, ProjectGuideContent> = {
 
   'js-project-parallax-website': {
     paragraphs: [
-      'Style a multi-layer parallax showcase in `styles.css`. The page markup (`index.html`) and scroll tracking (`js/scroll.js`, `js/reveal.js`, `js/main.js`) are complete and already connected.',
-      'As the user scrolls, JavaScript updates `--scroll-y` and `--scroll-progress` on `#parallax-app`. Using `:root` custom properties lets you drive each layer at a different speed, keep spacing and colors consistent, and disable motion cleanly when `prefers-reduced-motion` is enabled.',
+      'Style the existing multi-layer page in `styles.css`. The HTML and scroll tracking in `js/scroll.js`, `js/reveal.js`, and `js/main.js` are already complete.',
+      'JavaScript writes scroll values to CSS custom properties on `#parallax-app`. Use those values to move layers at different speeds, share colors and spacing, and turn off movement for people who prefer reduced motion.',
     ],
     requirements: [
       'Define `:root` custom properties for colors, spacing, `z-index` layers, and parallax speeds, and reference them with `var(--...)` in `styles.css`.',
@@ -79,8 +79,8 @@ export const PROJECT_GUIDES: Record<string, ProjectGuideContent> = {
 
   'js-project-autocomplete-search': {
     paragraphs: [
-      'Build an autocomplete search bar backed by a simulated `/api/search` endpoint in `server/app.js`. Debounce timing lives in `js/debounce.js`, API and match helpers live in `js/search.js`, DOM rendering lives in `js/view.js`, and event coordination lives in `js/main.js`.',
-      'Building suggestion items with DOM nodes and `textContent` instead of `innerHTML` keeps user-typed queries safe from script injection, and tracking the latest request ID prevents slow responses from overwriting newer search results.',
+      'Build search suggestions from the simulated `/api/search` endpoint. `js/debounce.js` controls when searches run, `js/search.js` fetches and matches results, `js/view.js` renders suggestions, and `js/main.js` handles events.',
+      'Build suggestions with DOM elements and `textContent`, not `innerHTML`, so typed text stays text. Track requests so a late response from an older search cannot replace newer results.',
     ],
     requirements: [
       'Implement `debounce(fn, delayMs = 250)` in `js/debounce.js` with a `.cancel()` method so pending timers can be cleared on `Escape`, `Clear`, or teardown.',
@@ -92,8 +92,8 @@ export const PROJECT_GUIDES: Record<string, ProjectGuideContent> = {
 
   'js-project-image-carousel': {
     paragraphs: [
-      'Build an accessible image carousel where pure index math lives in `js/state.js`, DOM updates live in `js/view.js`, and user interactions are wired in `js/main.js`. Keeping the wrapping and swipe math separate from DOM calls makes edge cases like negative indices easy to verify.',
-      'Route button clicks, dot indicators, keyboard shortcuts, swipe gestures, and autoplay through a single `goTo(index)` helper so the track transform, `aria-hidden` slides, and live status text stay in sync.',
+      'Build an image carousel that works with mouse, keyboard, touch, and screen readers. Put slide calculations in `js/state.js`, page updates in `js/view.js`, and event handling in `js/main.js`.',
+      'Send every navigation action through `goTo(index)`. This keeps the visible slide, selected dot, and screen-reader message in sync. Start, pause, and stop autoplay in `js/main.js`.',
     ],
     requirements: [
       'Implement `wrapIndex(index, total)`, `nextIndex(current, total)`, `prevIndex(current, total)`, and `swipeDirection(deltaX, threshold = 40)` in `js/state.js` (for example, `wrapIndex(-1, 4)` returns `3` and `swipeDirection(-60)` returns `\'next\'`).',
@@ -105,8 +105,8 @@ export const PROJECT_GUIDES: Record<string, ProjectGuideContent> = {
 
   'js-project-click-counter': {
     paragraphs: [
-      'Build an interactive counter where pure counting rules live in `js/counter.js`, DOM updates live in `js/view.js`, and user events are wired together in `js/main.js`. Keeping the math separate from the page lets you test bounds and step changes without touching the DOM.',
-      'Start by rendering the count into `<output id="count">`, then connect the increment, decrement, and reset controls so the UI always reflects the current state.',
+      'Build an interactive counter. Put the minimum, maximum, and step rules in `js/counter.js`, page updates in `js/view.js`, and event handling in `js/main.js`. Keeping the calculations out of the page makes them easier to test.',
+      'Show the starting count, then connect the increment, decrement, reset, and step controls. Update the count, limit message, and Reset button after each action.',
     ],
     requirements: [
       'Implement `renderCount(output, count)` in `js/view.js` so `#count` displays the current number instead of `–`.',
@@ -118,8 +118,8 @@ export const PROJECT_GUIDES: Record<string, ProjectGuideContent> = {
 
   'js-project-filtered-list': {
     paragraphs: [
-      'Build a live-searchable directory backed by `data/people.json`. Your filtering functions in `js/filters.js` will return new arrays without mutating the loaded data, while `js/format.js` and `js/view.js` handle formatting and rendering.',
-      'Combining small single-purpose filters makes it easy to toggle active-only filtering and text search independently.',
+      'Build a searchable directory from `data/people.json`. Put filtering in `js/filters.js`, row formatting in `js/format.js`, and page updates in `js/view.js`.',
+      'Let people search by name or role and optionally show only active entries. Apply both filters without changing the original list.',
     ],
     requirements: [
       'Implement `activeItems(items)` and `itemsMatchingQuery(items, query)` in `js/filters.js` (matching `name` or `role`, case-insensitive and trimmed; a blank query keeps all items).',
@@ -131,8 +131,8 @@ export const PROJECT_GUIDES: Record<string, ProjectGuideContent> = {
 
   'js-project-http-toolkit': {
     paragraphs: [
-      'Build a service health dashboard backed by a simulated client/server boundary. Shared HTTP helpers live in `shared/http.js`, the client request layer and view states live in `client/api.js` and `client/dashboard.js`, and API routes live in `server/app.js`.',
-      'Modeling explicit loading, error, empty, and ready states prevents blank screens during async requests, and validating incident reports on the server keeps bad payloads out of storage.',
+      'Build a service health dashboard that uses a simulated API. Put shared HTTP helpers in `shared/http.js`, requests in `client/api.js`, display states in `client/dashboard.js`, and routes in `server/app.js`.',
+      'Show loading, error, empty, and ready states while requests run. Check incident data on the server before saving it.',
     ],
     requirements: [
       'Complete `methodIntent(method)` and `statusClass(status)` in `shared/http.js` (`statusClass(204)` → `\'success\'`, `statusClass(404)` → `\'client-error\'`, `statusClass(99)` → `\'invalid\'`).',
@@ -144,8 +144,8 @@ export const PROJECT_GUIDES: Record<string, ProjectGuideContent> = {
 
   'js-project-auth-app': {
     paragraphs: [
-      'Build a complete sign-up, sign-in, and protected-resource flow using a simulated server. Validation rules are shared so the client can give immediate feedback while the server remains the authoritative gatekeeper.',
-      'Credentials are never stored in plaintext, failed logins return generic errors, and authenticated routes verify opaque session tokens before returning user data.',
+      'Build account registration, sign-in, protected notes, and sign-out with a simulated server. Share validation rules so the client can give early feedback and the server can check every request.',
+      'Store password hashes, never passwords. Use the same error for every failed sign-in, and require a valid session token before returning notes.',
     ],
     requirements: [
       'Implement shared credential validation rules for email and password strength.',
@@ -157,8 +157,8 @@ export const PROJECT_GUIDES: Record<string, ProjectGuideContent> = {
 
   'js-project-crud-app': {
     paragraphs: [
-      'Build a reading list application with full create, read, update, and delete endpoints on the simulated server and an interactive client UI. Records are validated at the server boundary before storage.',
-      'Returning authoritative records from `POST` and `PATCH` and re-rendering from current state keeps the list, search filter, and form aligned.',
+      'Build a reading list with create, read, update, and delete routes on the simulated server and an interactive client. Check and standardize book fields on the server before saving them.',
+      'After creating or editing a book, use the record returned by the API to update the list. This keeps the search and selection in sync with saved data.',
     ],
     requirements: [
       'Validate and normalize incoming book records (`title`, `author`, `status`) before saving.',
@@ -170,8 +170,8 @@ export const PROJECT_GUIDES: Record<string, ProjectGuideContent> = {
 
   'js-project-expense-tracker': {
     paragraphs: [
-      'Build an expense ledger that avoids floating-point rounding bugs by storing all amounts as integer cents. Form validation, category aggregation, and `localStorage` persistence work together around one update cycle.',
-      'Treating saved `localStorage` data as untrusted input ensures the tracker recovers cleanly if stored JSON is missing or malformed.',
+      'Build an expense ledger that stores amounts as integer cents to avoid rounding errors. Validate entries, calculate category totals, and save the ledger in `localStorage`.',
+      'Check saved data before loading it. Handle missing or invalid JSON so the tracker can still open.',
     ],
     requirements: [
       'Validate raw form values (description, category, amount) and record valid expenses in whole cents.',
@@ -183,8 +183,8 @@ export const PROJECT_GUIDES: Record<string, ProjectGuideContent> = {
 
   'js-project-form-builder': {
     paragraphs: [
-      'Build a schema-driven form validator and feedback renderer. Field rules are small pure functions that run across any JSON form definition in one pass, surfacing all field errors together.',
-      'Driving fields and error messages from a schema lets you add new fields—such as a password input—in JSON without rewriting validation or rendering logic.',
+      'Build a form from a JSON schema and show validation feedback. Keep field rules reusable so one pass can check every field and show all errors.',
+      'Add fields to the schema instead of rewriting the renderer. The password field shows how one schema change adds a control and its validation rule.',
     ],
     requirements: [
       'Implement `validateEmail` and schema-wide validation so every field is checked in one pass.',
@@ -195,8 +195,8 @@ export const PROJECT_GUIDES: Record<string, ProjectGuideContent> = {
 
   'js-project-shopping-cart': {
     paragraphs: [
-      'Build Corner Shop: products load from `data/products.json`, money is stored as whole cents (`450` = `$4.50`), and cart helpers in `js/cart.js` always return new arrays instead of mutating existing state.',
-      'In `js/pricing.js`, checkout pricing is passed as a strategy object so discount rules can be swapped without changing the checkout logic itself. Finally, `index.html` and `js/main.js` connect product buttons, quantity controls, and promo codes.',
+      'Build Corner Shop with products from `data/products.json`. Store prices as cents (`450` means `$4.50`), and have cart helpers in `js/cart.js` return new arrays instead of changing the existing cart.',
+      'Use the pricing strategy in `js/pricing.js` to apply different discounts without changing checkout. Connect product buttons, quantity controls, and promo codes in `index.html` and `js/main.js`.',
     ],
     requirements: [
       'Complete `addItem(cart, product)`, `subtotalCents(cart)`, and `setQuantity(cart, id, qty)` in `js/cart.js` without mutating `cart` (for example, `subtotalCents([{ priceCents: 450, qty: 2 }])` returns `900`, and `qty <= 0` removes the line).',
@@ -208,8 +208,8 @@ export const PROJECT_GUIDES: Record<string, ProjectGuideContent> = {
 
   'js-project-task-board': {
     paragraphs: [
-      'Build a Kanban-style task board backed by a lightweight pub/sub store in `js/store.js`. Keeping tasks in one store with `subscribe` listeners lets the board and `localStorage` persistence react automatically whenever tasks change.',
-      'Column lists are derived from the ordered `STATUSES` array (`todo` → `doing` → `done`), and saved `localStorage` data is validated before hydrating the store.',
+      'Build a task board with a shared store in `js/store.js`. When tasks change, notify listeners so the board and `localStorage` can update.',
+      'Build columns from the ordered statuses (`todo` → `doing` → `done`). Check saved data before loading it, and use the starter tasks if the saved data is invalid.',
     ],
     requirements: [
       'Implement `createTaskStore(initial)` in `js/store.js` with `get()`, `set(next)`, and `subscribe(listener)` (returning an unsubscribe function).',
@@ -221,8 +221,8 @@ export const PROJECT_GUIDES: Record<string, ProjectGuideContent> = {
 
   'js-project-tip-calculator': {
     paragraphs: [
-      'Build a tip and bill-splitting calculator with pure calculation and validation helpers in `js/calc.js`, DOM rendering in `js/receipt.js`, and live form wiring in `js/main.js`.',
-      'Validating inputs at the boundary—rejecting non-finite numbers, negative bills, or out-of-range tip rates—keeps `NaN` values from ever reaching the receipt.',
+      'Build a tip and bill-splitting calculator. Put validation and calculations in `js/calc.js`, receipt rendering in `js/receipt.js`, and form handling in `js/main.js`.',
+      'Check form values before calculating. Reject values that are not finite numbers, negative bills, and tip rates outside 0 to 1 so invalid totals do not appear.',
     ],
     requirements: [
       'Complete `calculateTotal(bill, tipRate)`, `validateTipInputs(bill, tipRate)`, `tipBreakdown(bill, tipRate)`, `validatePeople(people)`, and `splitTotal(total, people)` in `js/calc.js` (for example, `tipBreakdown(20, 0.2)` returns `{ tip: 4, total: 24 }`).',
