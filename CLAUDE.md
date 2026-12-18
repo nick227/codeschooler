@@ -74,7 +74,9 @@ Architecture consolidation (MR01–10) — shared Judgment, learner-safe Challen
 - [x] Pedagogical findings (gate + batch), Attempt lifecycle, sandbox wrap, `test:architecture`
 - [x] Projects V2: multi-file workspace, project drafts, application catalog, `virtual:server`, ten applications, thin projects retired into Learn, audit rules, browser/security acceptance (docs/24)
 - [x] Interview V2 (I01–I13): interview content model and banks (`content/interview/`), seeded planner, `@code-trainer/interview-engine` orchestrator (Interviewer and Coach roles), sessions API, meeting room, mixed formats, live coding, browser speech, review and history, fifteen collections (docs/25, docs/26)
-- [x] Classes foundations (docs/35 MR 1): `classes` Learn section (eleven challenges, `classes-v1` evidence sequence), five Knowledge modules in the `classes` topic, `classes-concept-check`. Next: evaluator `AbortController` parity (MR 2), then `class-design` (MR 3)
+- [x] Classes foundations (docs/35 MR 1): `classes` Learn section (eleven challenges, `classes-v1` evidence sequence), five Knowledge modules in the `classes` topic, `classes-concept-check`
+- [x] Evaluator `AbortController`/`EventTarget` compatibility in the QuickJS authority with browser/server parity tests (docs/35 MR 2)
+- [x] Class design and lifecycle (docs/35 MR 3): `class-design` Learn section (ten challenges, `class-lifecycle-v1` evidence sequence), five Knowledge additions, `class-design-review`, `class-lifecycle-concept-check`, interview references. Next: a Projects application built from these patterns (MR 4)
 
 ## Last Session Summary
 

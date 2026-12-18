@@ -1,6 +1,6 @@
 # 35 — JavaScript classes curriculum plan
 
-Status: **approved; MR 1 (Section A) delivered.**
+Status: **approved; MR 1 (Section A), MR 2 (evaluator compatibility) and MR 3 (Section B) delivered.**
 
 Decisions (approved 2026-12-15):
 
@@ -154,7 +154,7 @@ runs in browser Judgment (`curriculum-fixtures.test.ts`) and server QuickJS
 (`authoritative-fixtures.test.ts`). Each rejected fixture was also checked
 to fail on the check that targets its mistake, not by crashing.
 
-## Section B: `class-design`
+## Section B: `class-design` (delivered in MR 3)
 
 | # | Id | Lesson (topic) | Title | Archetype | Guidance | Core behaviour checked | Authored rejected fixture |
 |---|---|---|---|---|---|---|---|
@@ -230,12 +230,15 @@ suite, and merges independently.
 | MR | Contents | Status |
 |---|---|---|
 | **1. Foundations** | skills `javascript.classes` and `javascript.encapsulation`; `classes` section after `errors-and-debugging`; five Knowledge modules (four new, `js-classes` narrowed); `classes-review`; `classes-concept-check`; `subjects.yaml` topic | delivered |
-| **2. Evaluator `AbortController` compatibility** | `abortControllerPrelude()` and an `EventTarget` shim in `language-javascript`, injected by the server QuickJS evaluator; parity tests that run the same programs in the browser Worker and in QuickJS and compare results | next; no curriculum content |
-| **3. Advanced class design** | skills `dependency_injection`, `resource_lifecycle`, `cancellation`; `class-design` section after `software-design`; five Knowledge additions; `class-design-review`; `class-lifecycle-concept-check` | after MR 2 merges |
+| **2. Evaluator `AbortController` compatibility** | `abortControllerPrelude()` and an `EventTarget` shim in `language-javascript`, injected by the server QuickJS evaluator; parity tests that run the same programs in the browser Worker and in QuickJS and compare results | delivered (#32) |
+| **3. Advanced class design** | skills `dependency_injection`, `resource_lifecycle`, `cancellation`; `class-design` section after `software-design`; five Knowledge additions; `class-design-review`; `class-lifecycle-concept-check` | delivered (#39) |
 | **4. Projects** | an application built from the `class-design` patterns | later |
 
-Interview `ref: knowledge:` items and `coverage-targets.yaml` entries for the
-new skills ride along with MR 3. Do not inflate `coverage-baseline.yaml`.
+Interview references ride along with MR 3: `bank-javascript-references`
+includes both classes quiz sets and concept checks, plus `js-cls-003`, `-005`,
+`-008`, `-103`, `-107` and `-109` as live-coding items. `coverage-targets.yaml`
+tracks algorithm patterns, not skills, so it needs no entries. Do not inflate
+`coverage-baseline.yaml`.
 
 Per-item loop: `pnpm content:new learn --archetype <a> --id <id> --module <section>`,
 then `pnpm content:validate:target --id <id>`, then the fixture suites
