@@ -50,13 +50,11 @@ questions:
       - {id: shared, label: "90 true"}
     answer:
       correctOptionIds: [shared]
-      explanation: >-
-        map returns a new array, but its elements are whatever the callback returns: here the same objects,
-        changed in place. Return a copy instead: `({ ...item, price: item.price * 0.9 })`.
+      explanation: "map creates a new array, but the callback mutates the original item and returns that same object. Both arrays therefore reference the discounted item. Return a new object such as ({ ...item, price: item.price * 0.9 }) if the original price must stay unchanged. For real monetary calculations, use appropriate minor units and rounding rules."
       feedback:
-        shared: "Right. The new array holds the same objects, and the callback changed them."
-        orig: "map makes a new array, not new objects. The callback changed the original object."
-        copy: "The price did change, but `discounted[0]` is the very same object as `items[0]`."
+        "shared": "The callback sets price to 90 on the existing object and returns it, so the references are equal."
+        "orig": "The array is new, but the callback changes the original object."
+        "copy": "Both arrays still reference the same object; map does not clone its elements."
   - id: arr-map-choose-003
     revision: 1
     type: multiple-choice
@@ -160,13 +158,11 @@ questions:
       - {id: equals, label: "Compare the whole name with `p.name === query`"}
     answer:
       correctOptionIds: [case]
-      explanation: >-
-        includes is case-sensitive, so "pro" does not occur in "Pro Mouse". Normalizing both sides makes
-        the search ignore case.
+      explanation: "String includes matches characters case-sensitively, so lowercase pro does not match uppercase Pro. Converting both strings to lowercase works for these English labels. For multilingual search, choose an appropriate normalization and locale strategy; lowercasing alone does not address every linguistic equivalence."
       feedback:
-        case: "Right. Lower-casing both the name and the query makes the comparison case-insensitive."
-        find: "find uses the same test and would also find nothing; it only stops at the first match."
-        equals: "An exact comparison is stricter still: \"pro\" never equals \"Pro Mouse\"."
+        "case": "Both strings now have a matching lowercase substring."
+        "find": "Changing the array method would not change the case-sensitive predicate."
+        "equals": "Exact equality requires the whole product name to match rather than a substring."
   - id: arr-filter-empty-008
     revision: 1
     type: true-false
@@ -225,13 +221,11 @@ questions:
       - {id: nan, label: "NaN"}
     answer:
       correctOptionIds: [obj]
-      explanation: >-
-        Without a starting value, reduce uses the first element as the accumulator and starts from the
-        second. The first object plus 30 converts the object to a string. Always pass 0 for a sum.
+      explanation: "Without an initial value, reduce starts with the first present element rather than calling the reducer on it. Here that accumulator is the object { price: 12 }. Adding 30 to this ordinary object produces the string shown. Supply 0 as the initial value for a numeric total, so each price is added to a number."
       feedback:
-        obj: "Right. The accumulator started as the first object, and object + number concatenates strings."
-        right: "That needs a starting value of 0. Without it, `sum` begins as `{ price: 12 }`."
-        nan: "The object is converted to the string \"[object Object]\", so + joins strings instead of adding."
+        "obj": "The first accumulator is an object; adding 30 produces string concatenation here."
+        "right": "An initial accumulator of 0 would produce 12 + 30."
+        "nan": "This particular object converts to text, so + concatenates instead of doing numeric addition."
   - id: arr-reduce-empty-011
     revision: 1
     type: multiple-choice
@@ -272,13 +266,11 @@ questions:
       - {id: monitor, label: "Monitor"}
     answer:
       correctOptionIds: [monitor]
-      explanation: >-
-        The accumulator holds the most expensive item seen so far. With no starting value it begins as the
-        first item, which is fine here because the result is one of the elements.
+      explanation: "The accumulator starts with Cable, the first item. Monitor replaces Cable because 189 is greater than 9. Keyboard does not replace Monitor because 49 is less than 189. This works for nonempty input; if the array can be empty, handle that case before reducing without an initial value."
       feedback:
-        monitor: "Right. Each step keeps whichever item costs more, so the monitor wins."
-        keyboard: "Keyboard is the last item, but reduce keeps the best so far, not the latest."
-        cable: "Cable is only the starting accumulator. It loses the first comparison."
+        "monitor": "The second item replaces the initial candidate and stays the most expensive."
+        "keyboard": "The accumulator retains the maximum found, not simply the newest item."
+        "cable": "The first item initializes the accumulator but loses the first price comparison."
   - id: arr-reduce-count-013
     revision: 1
     type: predict-output
@@ -303,13 +295,11 @@ questions:
       - {id: three, label: "3"}
     answer:
       correctOptionIds: [counts]
-      explanation: >-
-        The accumulator is an object. `?? 0` supplies 0 the first time a status appears, then each order
-        adds one to its status.
+      explanation: "The accumulator associates each status with a number. For these known keys, the first appearance has no value, so ?? supplies zero. The next shipped order increments its existing count. If keys come from arbitrary input, use a Map or a null-prototype object to avoid inherited-property collisions."
       feedback:
-        counts: "Right. The object gains a key per status, and each order increments its key."
-        last: "Each step adds 1 to the existing count rather than resetting it."
-        three: "The starting value `{}` makes the result an object of counts, not a single number."
+        "counts": "Shipped increments twice and pending increments once."
+        "last": "The existing shipped count is read and incremented rather than replaced with one."
+        "three": "The initializer is an object, and the callback returns that object with counts by key."
   - id: arr-reduce-noreturn-014
     revision: 1
     type: multiple-choice
@@ -358,13 +348,11 @@ questions:
       - {id: groups, label: "{ Sales: [ 'Ada', 'Sam' ], IT: [ 'Lin' ] }"}
     answer:
       correctOptionIds: [groups]
-      explanation: >-
-        `??=` creates an empty array the first time a department appears; push then adds the name. Each
-        department ends up with an array of everyone in it.
+      explanation: "For each person, nullish assignment initializes an empty array when that department has no group. The name is then appended. The two Sales names remain in input order. With arbitrary externally supplied group keys, use a Map or a null-prototype object instead of assuming that every missing key is undefined on {}."
       feedback:
-        groups: "Right. Each department key holds an array, created on first use and pushed to after."
-        last: "push adds to an array; nothing overwrites earlier names."
-        counts: "That would add 1 per person. This reducer pushes names into arrays."
+        "groups": "Sales receives Ada and Sam, while IT receives Lin; each property holds an array."
+        "last": "push appends to an existing array, so the earlier Sales name is retained."
+        "counts": "The callback stores names, not numbers representing group sizes."
   - id: arr-reduce-nullish-016
     revision: 1
     type: multiple-choice
@@ -406,13 +394,11 @@ questions:
       - {id: throws, label: "Lin Ada"}
     answer:
       correctOptionIds: [lin]
-      explanation: >-
-        The result is keyed by user ID, not by position, so byId[12] is Lin and there is no user with ID 1.
-        Each lookup is now direct instead of a find over the whole list.
+      explanation: "The object maps IDs to records rather than array positions. Key 12 refers to Lin and key 1 is absent. Building an index avoids a separate array search per lookup. Decide whether duplicate IDs should replace earlier entries, and use a Map or appropriate key validation for arbitrary external IDs."
       feedback:
-        lin: "Right. Keys are IDs, so 12 finds Lin and 1 finds nothing."
-        pos: "The object is keyed by `id`, not array position. There is no key 1."
-        throws: "Ada's key is 7. Reading a missing key gives `undefined`."
+        "lin": "Lin has ID 12 and no record has ID 1."
+        "pos": "The keys come from user.id, not the position in users."
+        "throws": "Ada is stored at key 7; reading the missing key 1 gives undefined in this object."
   - id: arr-reduce-entries-018
     revision: 1
     type: multiple-choice
@@ -442,13 +428,11 @@ questions:
       - {id: keys, label: "Objects cannot hold more than a few thousand keys efficiently"}
     answer:
       correctOptionIds: [copy]
-      explanation: >-
-        Spreading creates a new object with all existing keys on every iteration: 1 + 2 + … + n copies.
-        Mutating the accumulator, which reduce created for this call, keeps it O(n).
+      explanation: "For n distinct IDs, each spread copies the properties accumulated by previous steps: the total number of copies grows quadratically. Assign to a fresh local accumulator, use Map, or build pairs for Object.fromEntries rather than repeatedly rebuilding the object. Reusing the accumulator is safe here because it is created for this operation, not shared with a caller."
       feedback:
-        copy: "Right. The spread rebuilds the whole object each time. Assign to `acc[r.id]` and return `acc`."
-        reduce: "reduce adds little overhead. The cost is the spread inside the callback."
-        keys: "Objects handle many thousands of keys well. Copying them all every step is the problem."
+        "copy": "Each successive spread copies a larger object; the repeated copying dominates the work."
+        "reduce": "The bottleneck is rebuilding the accumulator, not the choice of reduce versus a loop."
+        "keys": "The problem is repeatedly copying all keys; there is no universal threshold at a few thousand keys."
   - id: arr-reduce-or-map-020
     revision: 1
     type: true-false
@@ -628,13 +612,11 @@ questions:
       - {id: both, label: "false [ 'email', 'password' ]"}
     answer:
       correctOptionIds: [missing]
-      explanation: >-
-        The password is only spaces, which trim to an empty string. every answers "is the form complete?";
-        filter answers "which fields need attention?".
+      explanation: "Trimming the password value leaves an empty string, so every returns false and filter identifies the password as missing. These checks detect blank fields only; they do not validate email syntax, password strength or other form rules. Keep completeness and field validation separate."
       feedback:
-        missing: "Right. every gives the yes/no answer, filter lists the fields to highlight."
-        ok: "\"   \" is blank once trimmed, so the password fails."
-        both: "The email has a real value and passes."
+        "missing": "The password fails the nonblank check and is the only name collected by filter and map."
+        "ok": "The spaces become an empty string after trim, so the completeness check fails."
+        "both": "The supplied email is nonblank; this code does not otherwise validate it."
   - id: arr-some-choose-028
     revision: 1
     type: multiple-choice
@@ -646,13 +628,11 @@ questions:
       - {id: every, label: "`totals.every((t) => t > 1000)`"}
     answer:
       correctOptionIds: [some]
-      explanation: >-
-        some takes a condition and returns true as soon as one element meets it. includes compares
-        with a value using ===, so passing a function looks for that function in the array.
+      explanation: "some evaluates the predicate until an order exceeds the threshold or no elements remain. includes instead checks membership using SameValueZero equality, which does not execute a function passed as the search value. every asks whether all orders pass, and is true even for an empty array."
       feedback:
-        some: "Right. One large order is enough, and some stops there."
-        includes: "includes looks for an equal value. A function is never equal to a number, so this is always false."
-        every: "That warns only when every order is over $1,000."
+        "some": "The warning requires at least one passing total; some returns true as soon as one is found."
+        "includes": "The function is treated as a value to search for, not as a test to run on each numeric total."
+        "every": "That tests all totals rather than whether at least one qualifies; an empty array also passes every."
   - id: arr-sort-default-029
     revision: 1
     type: predict-output
@@ -711,13 +691,11 @@ questions:
       - {id: desc, label: "`(a, b) => b.salary - a.salary`"}
     answer:
       correctOptionIds: [desc]
-      explanation: >-
-        A negative result puts a first. b.salary - a.salary is negative when a earns more, so higher salaries
-        come first. A comparator must return a number; true and false only become 1 and 0.
+      explanation: "A comparator is interpreted as negative, zero or positive. When a.salary is larger, b.salary - a.salary is negative, placing a before b. A Boolean result converts to 0 or 1 and cannot express both directions consistently. Assume the salaries are valid finite numbers."
       feedback:
-        desc: "Right. When `a` earns more the result is negative, so `a` goes first."
-        asc: "That sorts lowest salary first."
-        bool: "A comparator must return negative, zero or positive. A boolean never says \"a goes first\"."
+        "desc": "Subtracting a from b puts the larger numeric salary first."
+        "asc": "Subtracting b from a puts the smaller numeric salary first."
+        "bool": "A Boolean never produces a negative result, so it cannot describe both comparison directions."
   - id: arr-sort-strings-032
     revision: 1
     type: predict-output
@@ -736,13 +714,11 @@ questions:
       - {id: orig, label: "[ 'banana', 'apple', 'Cherry' ] [ 'apple', 'banana', 'Cherry' ]"}
     answer:
       correctOptionIds: [diff]
-      explanation: >-
-        The default compares UTF-16 code units, and every capital letter comes before every lower-case one.
-        localeCompare orders text the way people expect.
+      explanation: "Default sorting compares the UTF-16 code units of the strings. In this example uppercase C precedes lowercase a and b. localeCompare uses language-dependent collation; in typical English locale data the names appear apple, banana, Cherry. Specify a locale if consistent language-specific ordering matters."
       feedback:
-        diff: "Right. By code unit, \"C\" sorts before \"a\". `localeCompare` gives alphabetical order."
-        same: "The default sort is not alphabetical: capital letters all come first."
-        orig: "toSorted does sort; it just leaves `names` itself unchanged."
+        "diff": "The first sort uses code-unit ordering, while the second uses the environment’s collation rules."
+        "same": "The default ordering places uppercase C before the lowercase ASCII letters in this example."
+        "orig": "toSorted sorts a new array while preserving the source array, not its original order in the result."
   - id: arr-flatmap-orders-033
     revision: 1
     type: predict-output
@@ -831,10 +807,8 @@ questions:
       - {id: clean, label: "[ 3, 7 ]"}
     answer:
       correctOptionIds: [clean]
-      explanation: >-
-        Returning [] drops an element and returning [value] keeps a transformed one, so flatMap filters and
-        maps in one pass.
+      explanation: "The callback returns an empty array for abc because its conversion produces NaN. Returning one number in an array for the other strings inserts 3 and 7 into the result. This shows filtering and transformation together, but a real quantity field also needs checks for blank text, finite values and an allowed integer range."
       feedback:
-        clean: "Right. The empty array removed \"abc\" and the others became numbers."
-        nan: "\"abc\" returned `[]`, which flattens away to nothing."
-        strings: "Each kept value is `Number(s)`, a number, not the original string."
+        "clean": "The empty array supplies no output element, while the other two callbacks supply numbers."
+        "nan": "The invalid conversion causes the callback to return [] rather than [NaN]."
+        "strings": "The retained values come from Number(s), not the original strings."

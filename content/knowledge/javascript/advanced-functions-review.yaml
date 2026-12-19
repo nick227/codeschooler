@@ -28,13 +28,11 @@ questions:
       - {id: none, label: "[]"}
     answer:
       correctOptionIds: [zip]
-      explanation: >-
-        validators[field] reads a function out of the object, and the parentheses after it call that
-        function with the field's value. "9021" has four digits, so only zip fails.
+      explanation: "The field name selects a validator function, then the function is called with that field value. The email contains @ and passes this simplified test; the four-digit ZIP fails the pattern. A real form must use adequate validation rules and handle unknown field names instead of calling arbitrary properties from user-supplied keys."
       feedback:
-        zip: "Right. Each field's function is looked up by name and called; the four-digit zip fails the five-digit pattern."
-        email: "\"ada@example.com\" contains @, so the email validator returns true and the field is kept out of the list."
-        none: "The zip validator expects exactly five digits, and \"9021\" has four."
+        "zip": "Only the ZIP fails the two tests shown; 9021 has four digits."
+        "email": "The simplified email test only looks for @, which the supplied value contains."
+        "none": "The ZIP test requires exactly five digits, so the four-digit value fails."
   - id: adv-fn-reference-002
     revision: 1
     type: predict-output
@@ -73,13 +71,11 @@ questions:
       - {id: flags, label: "One boolean parameter per format, checked with if statements"}
     answer:
       correctOptionIds: [table]
-      explanation: >-
-        Because functions are values, they can live in an object: exporters[format](rows). Supporting YAML
-        then means adding one entry; the export function stays unchanged.
+      explanation: "A lookup maps supported format names to functions. The export operation selects and calls the registered handler. Adding a supported format requires another registration instead of another branch in the dispatcher. Check the requested format and that the selected handler is callable; use a Map or an own-property check for arbitrary keys."
       feedback:
-        table: "Right. A new format is one new entry, and the code that looks it up never changes."
-        switch: "That works, but every new format means editing the switch inside the export function."
-        flags: "Each format adds a parameter and another branch, and nothing stops two flags being true at once."
+        "table": "A checked lookup keeps the dispatch operation independent of the number of registered formats."
+        "switch": "A switch works, but expanding it requires editing the dispatcher."
+        "flags": "Several Boolean flags can conflict and require changing the interface for each added format."
   - id: adv-cb-parseint-004
     revision: 1
     type: predict-output
@@ -96,13 +92,11 @@ questions:
       - {id: strings, label: "[ '10', '10', '10' ]"}
     answer:
       correctOptionIds: [nan]
-      explanation: >-
-        map calls its callback with (element, index, array). parseInt accepts a second argument, the radix,
-        so it receives 0, 1 and 2: base 10 by default, an invalid base 1, and binary, where "10" is 2.
+      explanation: "map supplies the index as the second argument to parseInt, where it is interpreted as the radix. For these strings the indexes yield decimal 10, NaN from the invalid radix 1, and binary 2. Use map(s => parseInt(s, 10)) when integer-prefix parsing is intended. Real quantity inputs need complete text and range checks."
       feedback:
-        nan: "Right. map passed the index as parseInt's radix. Write `map((s) => parseInt(s, 10))` or `map(Number)`."
-        tens: "That is what was intended, but `map` also passes each index, and `parseInt` treats it as the base."
-        strings: "`parseInt` does run on each element; the surprise is the extra index argument it receives."
+        "nan": "The callback receives three arguments; parseInt interprets the second as the radix."
+        "tens": "Explicitly passing radix 10 would yield three tens, but this invocation uses the changing index."
+        "strings": "parseInt returns a number or NaN, not the original text."
   - id: adv-cb-foreach-005
     revision: 1
     type: predict-output
@@ -165,13 +159,11 @@ questions:
       - {id: none, label: "Nothing; loadOrders should always log the error itself"}
     answer:
       correctOptionIds: [decide]
-      explanation: >-
-        A callback hands a decision to the caller. loadOrders knows that something failed; only the page
-        using it knows whether to show a banner, retry or stay silent.
+      explanation: "A callback lets the caller supply operation-specific error handling. loadOrders should communicate the failure clearly and define whether it also rejects or returns a result. A page can display a message, while a background task might apply a bounded retry policy. Do not silently swallow unexpected errors."
       feedback:
-        decide: "Right. The function reports what happened, and the caller supplies the reaction."
-        speed: "Callbacks change what happens at a point, not how fast the work runs."
-        none: "Hard-coding a reaction makes the function less reusable; a checkout page and a background sync want different handling."
+        "decide": "The callback lets different callers respond according to their needs while preserving an explicit failure contract."
+        "speed": "An error callback controls the response to a failure, not request speed."
+        "none": "Hard-coded logging alone does not give a caller a way to recover or display meaningful feedback."
   - id: adv-hof-predicate-008
     revision: 1
     type: predict-output
@@ -233,7 +225,7 @@ questions:
   - id: adv-hof-once-010
     revision: 1
     type: predict-output
-    prompt: "A payment button must charge only once, however often it is clicked. What is printed?"
+    prompt: "A local demonstration wraps a simulated payment callback with once. What is printed after three calls to the same wrapper?"
     code:
       language: javascript
       source: |-
@@ -256,13 +248,11 @@ questions:
       - {id: one, label: "1"}
     answer:
       correctOptionIds: [one]
-      explanation: >-
-        once returns a wrapper that remembers, through a closure, whether it has run. The first call runs
-        the original; later calls return early.
+      explanation: "The wrapper records whether it has been called through a closure. The first invocation sets called to true before invoking the callback, and later invocations return immediately. This only limits one wrapper instance in memory; it also prevents retries after a thrown error. A real payment system requires server-side idempotency and reconciliation, not this client-side counter."
       feedback:
-        one: "Right. The wrapper's `called` flag survives between calls, so only the first click charges."
-        three: "`pay` is the wrapper, not the original function, and it ignores every call after the first."
-        zero: "The first call does run the original function, setting `charges` to 1."
+        "one": "The first invocation increments the simulated counter; the wrapper suppresses subsequent calls."
+        "three": "pay is the wrapped callback, so the second and third calls return before invoking it."
+        "zero": "The initial call sees called as false and invokes the callback once."
   - id: adv-hof-sortby-011
     revision: 1
     type: predict-output
@@ -286,13 +276,11 @@ questions:
       - {id: orig, label: "Lin, Ada, Sam"}
     answer:
       correctOptionIds: [salary]
-      explanation: >-
-        sortBy("salary") returns a comparator that orders by salary, lowest first. The same factory gives
-        sortBy("name") for alphabetical order, so one function serves every column.
+      explanation: "Calling sortBy(\"salary\") creates a comparator that compares each pair of salary values in ascending order. The factory can also compare other known fields when their values have a suitable common type. For human-language names use locale-aware sorting; define how missing or invalid values should be handled."
       feedback:
-        salary: "Right. The comparator compares salaries: 61000, 72000, 95000."
-        name: "That is alphabetical order, which `sortBy(\"name\")` would give."
-        orig: "`toSorted` returns a new, sorted array. The input order is the one left unchanged."
+        "salary": "The salaries are ordered 61000, 72000 and 95000, corresponding to Sam, Lin and Ada."
+        "name": "The comparator uses salary, not name; sorting by name would use a different comparison key."
+        "orig": "toSorted returns a sorted copy and leaves the original array in its input order."
   - id: adv-hof-which-012
     revision: 1
     type: multiple-choice
