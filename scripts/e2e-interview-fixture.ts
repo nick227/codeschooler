@@ -51,10 +51,12 @@ function findSeededFixture(
 
 async function main() {
   if (command === 'fixture') {
-    const [blueprintId, seniority, length, mode] = args as [string, 'mid', 'short', 'mock']
+    const [blueprintId, seniority, length, mode, needs = 'full'] = args as [string, 'mid', 'short', 'mock', 'full' | 'coding']
     if (!blueprintId) return void process.stdout.write(JSON.stringify({ catalog: service.catalog() }))
-    // First seed whose plan has a coding item, a written answer and a follow-up that fires on a correct answer.
+    // First seed whose plan has a coding item, a written answer and a follow-up that fires on a correct answer;
+    // with "coding", any plan that has a coding item.
     const payload = findSeededFixture(blueprintId, seniority, length, mode, (plan, items) => {
+      if (needs === 'coding') return items.some((item) => item.format === 'coding')
       const followUp = plan.steps.find((step) => step.followUps.some((entry) => entry.when === 'correct' || entry.when === 'answered'))
       return Boolean(followUp && items.some((item) => item.format === 'coding') && items.some((item) => item.format === 'short-response'))
     })

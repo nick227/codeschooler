@@ -1,8 +1,8 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import type { CheckOutcome } from '@code-trainer/evaluators'
-import { observeSource, parse } from '@code-trainer/language-javascript'
 import type { InterviewItemData } from '@code-trainer/sdk'
 import { EditorSurface } from '../../workspace/EditorSurface'
+import { challengeLanguage, observeLanguageSource, parseSource, typeScriptSyntaxError } from '../../workspace/languageTools'
 import { TestResultsList, type BlockedErrorInfo } from '../../workspace/TestResultsList'
 import { loadInterviewDraft, saveInterviewDraft } from '../interviewStore'
 import { runBrowserChecks } from './codingChecks'
@@ -48,7 +48,8 @@ export const CodingActivity = forwardRef<CodingActivityHandle, {
   useEffect(() => { onRunningChange?.(run.status === 'running') }, [onRunningChange, run.status])
   useEffect(() => () => window.clearTimeout(saveTimer.current), [])
 
-  const observation = observeSource(source)
+  const language = challengeLanguage(challenge)
+  const observation = observeLanguageSource(source, language)
   const invalidDiagnostic = observation.state === 'invalid' ? observation.diagnostic : undefined
 
   const change = (next: string) => {
@@ -63,7 +64,7 @@ export const CodingActivity = forwardRef<CodingActivityHandle, {
   async function runCode() {
     if (disabled || run.status === 'running') return
     saveInterviewDraft(sessionId, item.id, source)
-    const currentParsed = parse(source)
+    const currentParsed = parseSource(source, language)
     if (!currentParsed.valid) {
       const seq = ++seqRef.current
       const diag = currentParsed.diagnostic ?? { message: 'Syntax error', raw: 'SyntaxError', line: 1, column: 1, severity: 'error' as const }
@@ -85,6 +86,23 @@ export const CodingActivity = forwardRef<CodingActivityHandle, {
     setRun((prev) => ({ ...prev, status: 'running', isStale: false }))
     const { result, outcomes } = await runBrowserChecks(challenge, source)
     const seq = ++seqRef.current
+    // TypeScript syntax errors come from the compiler, after the checks run.
+    const typeSyntaxError = typeScriptSyntaxError(result.typeDiagnostics)
+    if (typeSyntaxError) {
+      setRun((prev) => ({
+        ...prev,
+        status: 'blocked-syntax',
+        seq,
+        isStale: false,
+        blockedError: {
+          title: `Syntax error on line ${typeSyntaxError.line}, column ${typeSyntaxError.column}`,
+          message: typeSyntaxError.message,
+          raw: typeSyntaxError.raw,
+        },
+      }))
+      setResultsOpen(true)
+      return
+    }
     if (!result.execution.success) {
       const errMsg = result.execution.error?.message ?? 'Runtime error'
       setRun({
@@ -154,7 +172,7 @@ export const CodingActivity = forwardRef<CodingActivityHandle, {
         ) : null}
       </div>
       <div className="interview-coding__editor" aria-label="Code editor">
-        <EditorSurface source={source} diagnostic={invalidDiagnostic} onChange={change} onRun={() => void runCode()} onCheck={onSubmit} />
+        <EditorSurface source={source} diagnostic={invalidDiagnostic} language={language} onChange={change} onRun={() => void runCode()} onCheck={onSubmit} />
       </div>
       {run.status !== 'idle' ? (
         <section className={`interview-coding__results ${summaryTone}`} aria-label="Output" aria-live="polite">

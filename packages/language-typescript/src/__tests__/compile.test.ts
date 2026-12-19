@@ -34,6 +34,13 @@ describe('compile', () => {
     expect(diagnostic?.learnerMessage).toBe('This call passes 1 argument, but the function expects 2.')
   })
 
+  it('explains unknown values, loose keys and names the browser already declares', () => {
+    const message = (source: string) => compile(source).diagnostics[0]?.learnerMessage
+    expect(message('function f(error: unknown) { return error.message }')).toBe('The type of error is unknown. Check what it is first, for example with typeof or instanceof, before you use it.')
+    expect(message('function f<T>(item: T, key: string) { return item[key] }')).toContain('Give the key a type such as keyof')
+    expect(message("const name = 'Ada'")).toBe('name is already declared, as a global the browser provides. Choose a different name.')
+  })
+
   it('uses strict mode', () => {
     expect(codes('function greet(name) { return name }')).toEqual([7006])
     expect(codes('function first(items: string[]): string { return items.find((item) => item.length > 0) }')).toEqual([2322])

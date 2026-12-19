@@ -48,6 +48,21 @@ const RULES: Array<{ codes: number[]; pattern: RegExp; explain: Translate }> = [
     explain: ([, name]) => `The parameter ${name} needs a type. Write it after the name with a colon.`,
   },
   {
+    codes: [18046],
+    pattern: /^'(.+?)' is of type 'unknown'/,
+    explain: ([, name]) => `The type of ${name} is unknown. Check what it is first, for example with typeof or instanceof, before you use it.`,
+  },
+  {
+    codes: [7053],
+    pattern: /expression of type '(.+?)' can't be used to index type '(.+?)'/,
+    explain: ([, key, type]) => `A key of type ${key} might not be a property of ${type}. Give the key a type such as keyof, so only real property names are allowed.`,
+  },
+  {
+    codes: [2451],
+    pattern: /^Cannot redeclare block-scoped variable '(.+?)'/,
+    explain: ([, name]) => `${name} is already declared${['name', 'status', 'length', 'origin', 'self', 'close', 'event'].includes(name ?? '') ? ', as a global the browser provides' : ''}. Choose a different name.`,
+  },
+  {
     codes: [2554],
     pattern: /^Expected (\d+) arguments?, but got (\d+)/,
     explain: ([, expected, got]) => `This call passes ${got} argument${got === '1' ? '' : 's'}, but the function expects ${expected}.`,

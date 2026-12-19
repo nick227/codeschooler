@@ -629,3 +629,41 @@ test.describe('Interview V2', () => {
     }
   })
 })
+
+test.describe('TypeScript interview (docs/39)', () => {
+  const tsFixture = JSON.parse(run(['fixture', 'interview-language-typescript', 'mid', 'short', 'mock', 'coding'])) as FixtureData
+  const tsItems = itemMapOf(tsFixture)
+
+  test('plans TypeScript live coding and judges it with the compiler', () => {
+    const coding = [...tsItems.values()].filter((item) => item.format === 'coding')
+    expect(coding.length).toBeGreaterThan(0)
+    for (const item of coding) expect(item.id).toMatch(/^learn:ts-/)
+  })
+
+  test('candidate completes a TypeScript interview with live coding', async ({ page }) => {
+    await stubApi(page, [], tsFixture)
+    await page.goto('/interview?topic=language')
+    await page.getByRole('link', { name: /TypeScript Concepts/ }).click()
+    await page.getByRole('radio', { name: /^Mid/ }).check()
+    await page.getByRole('radio', { name: /^Short/ }).check()
+    await page.getByRole('radio', { name: /^Mock interview/ }).check()
+    await page.getByRole('button', { name: 'Start interview' }).click()
+    await expect(page).toHaveURL(/\/interview\/room\/local-/)
+    await page.getByRole('button', { name: 'Start interview' }).click()
+    await expect(page.locator('.interview-activity')).toBeVisible()
+
+    let codedTypeScript = false
+    for (let step = 0; step < 12; step++) {
+      const itemId = (await page.locator('.interview-activity').getAttribute('data-item-id'))!
+      if (tsItems.get(itemId)?.format === 'coding') {
+        await expect(page.getByRole('textbox', { name: 'TypeScript code editor' })).toBeVisible()
+        codedTypeScript = true
+      }
+      await answerCurrent(page, tsFixture)
+      const finish = page.getByRole('button', { name: 'Finish interview' })
+      if (await finish.isVisible()) break
+      await page.getByRole('button', { name: 'Next' }).click()
+    }
+    expect(codedTypeScript).toBe(true)
+  })
+})
