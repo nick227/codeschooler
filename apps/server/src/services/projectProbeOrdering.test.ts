@@ -4,7 +4,7 @@ import { buildProgram, type ExecutionResult } from '@code-trainer/language-javas
 import { probesForChecks } from '@code-trainer/evaluators'
 import type { Challenge } from '@code-trainer/content-schema'
 import { AuthoritativeEvaluationService } from './AuthoritativeEvaluationService'
-import { resolveEvaluationInput } from './ProgressService'
+import { prepareEvaluationInput, resolveEvaluationInput } from './ProgressService'
 
 const probe = (execution: ExecutionResult, name: string) => execution.probes[name]
 const service = new AuthoritativeEvaluationService()
@@ -24,7 +24,13 @@ const applications = listProjects().filter((project) => project.application)
 describe('complete submitted-file milestone authority', () => {
   for (const project of applications) for (const [index, milestone] of project.milestones.entries()) {
     it(`${project.id}: ${milestone.challenge.id} passes its complete check set`, async () => {
-      const result = await service.check(linked(project, index), milestone.challenge)
+      // The path ProgressService takes: TypeScript projects are compiled before they are linked.
+      const input = await prepareEvaluationInput({
+        clientAttemptId: 'probe-ordering', challengeId: milestone.challenge.id,
+        source: 'throw new Error("do not trust client source")', projectId: project.id,
+        projectFiles: cumulativeSolutionFiles(project, index), hintsUsed: 0, durationMs: 1,
+      })
+      const result = await service.check(input.source, milestone.challenge, input.lastSuccessfulRunSource, input.prepared)
       expect(result.execution.success).toBe(true)
       expect(result.outcomes, JSON.stringify(result.outcomes.filter((item) => !item.passed))).toHaveLength(milestone.challenge.checks.length)
       expect(result.outcomes.every((item) => item.passed)).toBe(true)

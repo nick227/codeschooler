@@ -298,7 +298,7 @@ export function validateApplicationProject(project: Project): string[] {
     }
   }
   const linkEntries = (files: ProjectFile[], label: string): string[] => {
-    const vfs = new VirtualFileSystem(files, { unbounded: true })
+    const vfs = new VirtualFileSystem(compiledForLinking(files), { unbounded: true })
     try {
       return linkProjectModules(vfs, application.entry.js, {
         virtualApi: application.runtime.virtualApi,
