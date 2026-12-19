@@ -76,11 +76,11 @@ questions:
       - {id: "remove", label: "Disable keyboard shortcuts entirely"}
     answer:
       correctOptionIds: ["typing"]
-      explanation: "Single-key shortcuts must check whether the user is editing text, usually by testing event.target for input, textarea or contenteditable elements."
+      explanation: "Do not activate a single-character shortcut while a user is typing. Guard input, textarea and editable content, including descendants of contenteditable elements. For accessibility, allow the shortcut to be disabled or remapped, or scope it to a focused component."
       feedback:
-        "typing": "Right. Shortcuts must not hijack typing."
+        "typing": "Guard editable targets so the shortcut does not interrupt normal typing."
         "change": "Any single character has the same problem."
-        "remove": "Shortcuts are useful; they only need a guard."
+        "remove": "A shortcut can remain useful if it is scoped or can be disabled or remapped."
   - id: dom-key-outline-006
     revision: 1
     type: true-false
@@ -103,7 +103,7 @@ questions:
       - {id: "session", label: "It should have used sessionStorage"}
     answer:
       correctOptionIds: ["string"]
-      explanation: "Web storage converts values to strings. Objects need JSON.stringify when saving and JSON.parse when loading to survive the round trip."
+      explanation: "Web storage stores strings. Use JSON.stringify to save the array and JSON.parse to load it. When loading, handle a missing key or damaged JSON and validate the parsed structure before treating it as a cart."
       feedback:
         "string": "Right. Use JSON.stringify and JSON.parse."
         "limit": "A size problem would throw an error, not change the text."
@@ -154,7 +154,7 @@ questions:
       - {id: "empty", label: "2 \"\""}
     answer:
       correctOptionIds: ["right"]
-      explanation: "searchParams.get returns the value as a string, or null when the parameter is not present, so convert numbers and handle the null case."
+      explanation: "URLSearchParams.get returns a string for a present parameter and null for an absent one. Convert numeric parameters only after checking that the value is present and not blank, then validate its range and integer requirement before using it as a page number."
       feedback:
         "right": "Right. Values are strings, and a missing parameter is null."
         "num": "get returns null for a missing parameter, not undefined."

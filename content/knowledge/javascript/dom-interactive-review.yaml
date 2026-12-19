@@ -17,7 +17,7 @@ questions:
       - {id: "stop", label: "Call `event.stopPropagation()` on the icon"}
     answer:
       correctOptionIds: ["closest"]
-      explanation: "In this regular DOM example, event.target is the clicked SVG element. closest(\"button\") finds the nearest matching ancestor, or the element itself, when the target is an element inside it."
+      explanation: "The clicked SVG can be event.target, while the data-id belongs to the button. Guard that event.target is an Element, then use closest(\"button[data-id]\") to find the button. Check that the match belongs to the delegated container before handling the click."
       feedback:
         "closest": "Right. closest walks up from the clicked element to the button that carries the data."
         "current": "That only works when the click lands exactly one level deep, which changes with the markup."
@@ -103,10 +103,10 @@ questions:
       - {id: "nan", label: "NaN"}
     answer:
       correctOptionIds: ["str"]
-      explanation: "A number input contributes a string to FormData. File inputs can instead contribute File objects. \"2\" + 1 is \"21\"; Number(qty) + 1 is 3."
+      explanation: "A number input contributes a string to FormData, so \"2\" + 1 produces \"21\". Convert with Number(qty) after checking that the value is not blank, and validate the range and integer requirement. If a field can appear more than once, use FormData.getAll instead of Object.fromEntries, which keeps only the last value."
       feedback:
         "three": "This number field contributes a string, so + concatenates instead of adding."
-        "str": "Right. The value is the string \"2\". Convert with Number(...) first."
+        "str": "The form value is a string. Validate and convert it before arithmetic."
         "nan": "Concatenating a string and a number does not produce NaN."
   - id: dom-form-checkbox-008
     revision: 1
@@ -119,7 +119,7 @@ questions:
       - {id: "missing", label: "`undefined`, because the field is left out"}
     answer:
       correctOptionIds: ["missing"]
-      explanation: "Unchecked checkboxes are not submitted, so the key is absent. The checked property gives a reliable boolean."
+      explanation: "Unchecked checkboxes are omitted from FormData, so the key is absent and the property is undefined. For this single named checkbox, read its checked property for a boolean. A server receiving FormData must interpret an absent field according to the form's intended meaning."
       feedback:
         "false": "FormData only includes checked checkboxes; an unchecked one is left out entirely."
         "off": "Browsers send \"on\" for a checked box, but nothing at all for an unchecked one."
@@ -162,7 +162,7 @@ questions:
       - {id: "order", label: "So the browser keeps the items in order"}
     answer:
       correctOptionIds: ["lookup"]
-      explanation: "A delegated click handler only knows which element was clicked. The data-id attribute connects that element to the record in your array."
+      explanation: "A data-id links a rendered element to its record so a delegated handler can find the right item even after reordering. Read the ID and look up the record rather than relying on the display position. A DOM attribute is client-controlled; the server must authorize any requested update or deletion."
       feedback:
         "style": "Styling is possible, but that is not the reason here."
         "lookup": "Right. `closest(\"[data-id]\").dataset.id` links a click back to the data."
@@ -232,7 +232,7 @@ questions:
       - {id: "aria", label: "Add `aria-label=\"Delete\"` to the div"}
     answer:
       correctOptionIds: ["button"]
-      explanation: "Native buttons provide focus, keyboard activation and the correct role. Recreating that on a div takes several attributes and handlers."
+      explanation: "Native buttons supply focus, keyboard activation and the correct accessible role. Use a button with type=\"button\" for an action that should not submit a surrounding form. A div would require manual focus, keyboard behavior and semantics."
       feedback:
         "tabindex": "It becomes focusable, but still needs Enter and Space handling and a role."
         "button": "Right. A button is focusable, keyboard-operable and announced correctly without extra code."
@@ -248,11 +248,11 @@ questions:
       - {id: "live", label: "Give the status element `aria-live=\"polite\"`"}
     answer:
       correctOptionIds: ["live"]
-      explanation: "A live region allows assistive technology to announce updates without a focus change. Create the region before updating its content. A polite announcement generally waits for an appropriate moment."
+      explanation: "Use an existing live region, such as a status element with role=\"status\", then update its text after saving. Assistive technology can announce the change without moving focus. Polite announcements generally wait for a suitable pause; exact timing depends on the assistive technology."
       feedback:
         "alert": "An alert interrupts everyone and blocks the page for a routine message."
         "nothing": "Screen readers can announce changes elsewhere on the page when the region is marked as live."
-        "live": "Right. Changes to a live region are announced without moving focus."
+        "live": "A polite live region lets assistive technology announce status changes without moving focus."
   - id: dom-a11y-placeholder-018
     revision: 1
     type: true-false
@@ -260,7 +260,7 @@ questions:
     skills: [javascript.dom_selection]
     answer:
       value: false
-      explanation: "Placeholders disappear when typing starts, often have low contrast, and are not reliably announced as the field's name. Use a label."
+      explanation: "A placeholder disappears when users type and is not a reliable substitute for a persistent label. Give each field a programmatically associated label, usually a visible label element with a matching for and id. Use placeholders only for optional examples or hints."
       feedback:
-        "true": "This one is false. Every field needs a real label."
-        "false": "Right. Placeholders are hints, not labels."
+        "true": "Use an associated label; placeholder text alone is insufficient."
+        "false": "A label identifies the field throughout entry; a placeholder can provide a hint."
