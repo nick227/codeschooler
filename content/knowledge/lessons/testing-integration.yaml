@@ -1,5 +1,5 @@
 id: testing-integration
-revision: 1
+revision: 2
 status: published
 title: "Unit, integration and end-to-end tests"
 summary: "What each level of test catches, and where to mock."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Unit tests check one function or module in isolation; they are fast and precise but cannot see how pieces fit. Integration tests run several real parts together, such as an API route with its validation, service and a test database, and catch the mismatches unit tests miss. End-to-end tests drive the real application in a browser like a user would; they give the most confidence per test but are slow and more prone to flakiness.
+          Different test levels answer different questions. A unit test checks a small unit of behavior, such as whether a coupon reduces a subtotal correctly. It can supply a stub for external services. It gives fast, precise feedback but may not reveal a mismatch when two real components interact.
 
-          A practical mix is many unit tests for logic, a solid layer of integration tests for each feature, and a few end-to-end tests for the critical journeys, such as sign-up and checkout. Mock at the edges of your system, the payment provider, the email service, the clock, and keep your own code real; a test that mocks every module tests the mocks, not your code.
+          An integration test exercises a meaningful connection, such as an order API, validation, service and a representative test database. It can detect a wrong field name, invalid query or forgotten constraint. An end-to-end test exercises an application journey across its components, such as signing in, adding an item and completing checkout in a browser.
+
+          Choose the test level according to the risk. A calculation boundary can be checked quickly in unit tests. Check persistence, permissions and API contracts through integration tests. Use browser tests for critical user journeys and behavior that depends on a real browser. There is no universal ideal ratio; a data-heavy application may need many integration tests.
+
+          Keep the parts whose interaction matters real. Substitute a third-party payment provider or email service if a real call would be costly or unsafe. Test the assumptions at those boundaries separately with provider-approved test environments or contract checks. A mocked dependency cannot prove the real dependency behaves the same way.
 
 reinforcement:
   - testing-level-mismatch-007

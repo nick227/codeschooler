@@ -1,5 +1,5 @@
 id: testing-e2e-practices
-revision: 1
+revision: 2
 status: published
 title: "Reliable end-to-end tests"
 summary: "Stable selectors, waiting for state instead of time, and independent test data."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          End-to-end tests drive a real browser through real flows with tools such as Playwright or Cypress. They are the most realistic tests and also the most likely to be flaky, so write them carefully. Select elements by role and visible text, as users do, rather than by CSS paths that change with every redesign. Never use fixed sleeps; wait for a visible condition, such as the order confirmation heading, which modern tools do automatically.
+          An end-to-end test uses a tool such as Playwright or Cypress to exercise a complete user journey. For checkout, open the cart, place the order and verify confirmation. Use an isolated test environment and controlled payment provider. The goal is to detect problems in the combined browser, API and storage behavior, not only one component.
 
-          Give each test its own data: create a fresh user through the API at the start instead of relying on records an earlier test made. Keep the suite focused on a few critical journeys, such as sign-up, checkout and password reset, and leave detailed cases to faster unit and integration tests. When a test fails, a recorded trace or video shows exactly what the browser saw.
+          Locate elements using an accessible role and name when possible, or an explicit stable test ID when necessary. Avoid selectors tied to a fragile chain of CSS classes. In Playwright, locator actions perform actionability checks, and web assertions such as await expect(page.getByRole("heading", { name: "Order confirmed" })).toBeVisible() retry until the condition succeeds or times out.
+
+          A fixed three-second sleep wastes time on fast runs and can still fail under heavier load. Wait for a meaningful condition instead, such as the confirmation or the expected request completing. Where the flow persists data, verify durable state when necessary rather than only asserting that a success message appeared.
+
+          Set up the required data independently for each test, for example create a unique user through a test API. Avoid relying on another test's state. Keep the browser suite focused on critical journeys, with detailed logic and API cases at lower levels. Inspect traces and network details when a failure occurs; retries can help collect evidence but are not a repair.
 
 reinforcement:
   - testing-e2e-wait-016
