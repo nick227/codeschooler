@@ -20,12 +20,9 @@ questions:
       - {id: hide-errors, label: "It lets the function skip writing a return value"}
     answer:
       correctOptionIds: [flatten]
-      explanation: >-
-        Handling the bad cases first and returning keeps the main code at one indentation level, and the
-        reader knows the input is valid from that point on. The alternative wraps everything in if
-        (order) { ... }, which grows into deeply nested branches as conditions are added.
+      explanation: "A guard returns early for a missing order, so the main operation does not need an extra nested branch. It checks only the stated condition; validate the fields used by the rest of the function separately."
       feedback:
-        flatten: "Bad input is dealt with in one line, so the rest of the function can assume valid data without extra nesting."
+        "flatten": "The early return handles the missing-order case and reduces nesting."
         faster-cpu: "Speed is not the point. Guards make the main logic easier to read by removing nesting."
         hide-errors: "The guard still returns a value, `null`. It simply handles the bad case first."
 
@@ -38,13 +35,10 @@ questions:
     skills: [javascript.error_handling]
     answer:
       value: true
-      explanation: >-
-        A low-level error such as "ENOENT: no such file" means little to the caller. Catching it and
-        throwing a clearer error, ideally keeping the original with new Error("Config file missing", {
-        cause: err }), helps diagnosis. Avoid catching errors only to ignore them.
+      explanation: "Wrapping an error can add the context that the caller needs. For an ENOENT file read, report that the configuration file is missing and preserve the original error as cause. Other failure codes need appropriate handling."
       feedback:
-        "true": "\"ENOENT\" means little to a caller. Catch it and throw `new Error(\"Config file missing\", { cause: err })` to keep both."
-        "false": "This one is true. Translating a low-level error into one that names the real problem helps whoever has to fix it."
+        "true": "Translate the specific failure and keep the original cause for diagnosis."
+        "false": "A catch can add context without losing the original error."
 
   - id: practices-validate-003
     revision: 1
@@ -52,16 +46,13 @@ questions:
     prompt: "Which approach better validates a tip rate before calculating a total?"
     skills: [javascript.defensive_coding, javascript.error_handling]
     options:
-      - {id: check-first, label: "Return an ok/error result when the rate is outside 0–1, else compute"}
+      - {id: check-first, label: "Check for a finite numeric rate from 0–1, then compute or report an error"}
       - {id: compute-anyway, label: "Always compute bill * tipRate and hope the UI never sends bad numbers"}
     answer:
       correctOptionIds: [check-first]
-      explanation: >-
-        Computing with an invalid rate such as 15 (meant as 15%) produces a nonsense total that looks
-        valid. A check at the boundary that returns { ok: false, error } makes the problem visible and
-        testable, and the caller decides how to show it.
+      explanation: "A fraction-based tip contract accepts finite values from 0 through 1. Checking the type and range prevents 15 or NaN from silently producing an invalid total. The result tells the caller what needs correction."
       feedback:
-        check-first: "A rate of 15 (meant as 15%) would produce a total that looks valid but is wildly wrong. Checking first makes the problem visible."
+        "check-first": "Check finite numeric type and the allowed range before calculating."
         compute-anyway: "Bad input then flows through silently and produces a plausible wrong number. Validate at the boundary instead."
 
   - id: practices-scenario-004
@@ -77,11 +68,8 @@ questions:
       - {id: crash, label: "Throw on the first problem and stop checking the rest"}
     answer:
       correctOptionIds: [name-required]
-      explanation: >-
-        " " is present but empty once trimmed, so it should fail a required check. Collecting every
-        field error before returning lets the form show all the problems at once, rather than making the
-        user fix and resubmit one at a time.
+      explanation: "The name is a string containing only whitespace, so trimming it produces an empty required field. Check the email separately and return the field errors together for the user to correct."
       feedback:
-        name-required: "A name of spaces is empty once trimmed. Reporting it while still checking the email lets the form show every problem at once."
+        "name-required": "The name fails its required check; continue checking the other field."
         success: "The key exists, but its value is blank once trimmed. A required check should look at the value, not the key."
         crash: "Stopping at the first problem makes users fix and resubmit errors one at a time. Collect all field errors first."

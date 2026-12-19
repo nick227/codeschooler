@@ -1,5 +1,5 @@
 id: practices-small-functions
-revision: 1
+revision: 2
 status: published
 title: "Functions that do one thing"
 summary: "Splitting long functions at natural boundaries so each part can be read, named and tested."
@@ -16,9 +16,34 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A 150-line `handleCheckout` that validates the cart, calculates tax, charges the card and sends email is hard to read and harder to test: to check the tax rule you have to set up a payment. Split it into functions that each do one thing, `validateCart`, `calculateTotals`, `chargeCard`, `sendReceipt`, and the top-level function becomes a short list of steps that reads like a summary.
+          A function is easier to understand when it has a clear purpose and its caller does not need to know every implementation detail. A long checkout handler might validate the cart, calculate the total, reserve inventory, authorize payment and send a receipt. Testing a tax rule inside that handler can require unrelated database and payment setup.
 
-          A useful test is whether you can name the function without "and". Keep each function at one level of detail: the checkout function calls steps, and the steps contain the details. Do not split for its own sake, though; five-line functions that are each called once from one place, and only make sense together, can be harder to follow than one clear function.
+          Separate the independent rules from the workflow. A function such as calculateTotals can take order lines and tax rules and return the amounts without accessing the network. A checkout coordinator can call validation, reservation and payment operations in the necessary order, handling failures and recording the final state. Separate functions do not automatically make a distributed operation atomic; the workflow still needs appropriate transaction and recovery logic.
+
+          A good boundary often appears where an operation has its own meaningful input, output or side effect. Name the operations to match their responsibilities. Keep the coordinator at a consistent level of detail so the reader can follow the business process, then open an individual function when more detail is needed.
+
+          Do not impose an arbitrary line limit. A five-line wrapper called once can add an unnecessary jump if it has no independent purpose. Keep closely related logic together when extracting it would make the behavior harder to follow. Test observable behavior before and after restructuring.
+
+      - kind: example
+        title: "Separate a calculation from the workflow"
+        code:
+          language: javascript
+          source: |-
+            function calculateSubtotalCents(items) {
+              return items.reduce((sum, item) => sum + item.priceCents * item.quantity, 0)
+            }
+            function prepareOrder(cart) {
+              if (cart.items.length === 0) return { ok: false }
+              return { ok: true, subtotalCents: calculateSubtotalCents(cart.items) }
+            }
+            const cart = { items: [{ priceCents: 800, quantity: 2 }] }
+            console.log(calculateSubtotalCents(cart.items))
+            console.log(prepareOrder(cart).subtotalCents)
+        output: |-
+          1600
+          1600
+        walkthrough: >-
+          The subtotal can be tested without invoking the workflow. The coordinator decides whether the cart can proceed and calls the calculation. This deliberately small example assumes validated line items and safe integer amounts; real checkout also handles persistence and payment.
 
 reinforcement:
   - pr-small-why-004

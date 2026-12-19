@@ -1,5 +1,5 @@
 id: practices-readable-conditions
-revision: 1
+revision: 2
 status: published
 title: "Readable conditions"
 summary: "Naming complex conditions, avoiding double negatives and keeping boolean logic clear."
@@ -16,9 +16,36 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A condition like `if (!(user.plan !== "free" || user.trialEndsAt < now) && !user.isBlocked)` takes real effort to decode. Give parts of it names: `const isOnPaidPlan = user.plan !== "free"`, `const trialExpired = user.trialEndsAt < now`, then `if (!isOnPaidPlan && !trialExpired && !user.isBlocked)`. Each name states a business rule, and a mistake in one is easy to spot.
+          A conditional expression should be readable as a rule. Consider an order that may be shipped only if it is paid, contains items and has not been refunded. A single expression with several negations may be correct, but the reader must decode it before checking the policy.
 
-          Prefer positive names, `isActive` rather than `isNotInactive`, so conditions avoid double negatives. When a condition is reused or needs explaining, move it into a function such as `canAccessCourse(user)`. And return conditions directly: `return age >= 18` instead of `if (age >= 18) { return true } else { return false }`.
+          Give substantial parts of the condition names such as isPaid, hasItems and isRefunded. Then combine them with a direct expression. Prefer positive names when they read naturally, such as isEnabled rather than isNotDisabled. A named function such as canShipOrder can express the policy when multiple callers need it.
+
+          Preserve evaluation behavior when restructuring a condition. An expression like order && order.items.length > 0 only reads items if order is truthy. Moving the property access into an unconditional variable can introduce an error when order is missing. Keep guard clauses or short-circuit checks in the required order, and avoid evaluating functions with side effects more often than intended.
+
+          A comparison already evaluates to a boolean, so return age >= 18 is sufficient when the input contract is numeric. When an expression is not necessarily boolean, use an explicit comparison or Boolean conversion if the contract requires true or false. Test the original and refactored conditions for both successful and rejected cases, especially boundaries and missing inputs.
+
+      - kind: example
+        title: "Preserve the guard when naming conditions"
+        code:
+          language: javascript
+          source: |-
+            function canShipOrder(order) {
+              if (!order) return false
+              const isPaid = order.paidAt !== null
+              const hasItems = order.items.length > 0
+              const isRefunded = order.refunded
+              return isPaid && hasItems && !isRefunded
+            }
+            const paidOrder = { paidAt: "2026-03-14", items: [1], refunded: false }
+            console.log(canShipOrder(paidOrder))
+            console.log(canShipOrder({ ...paidOrder, refunded: true }))
+            console.log(canShipOrder(null))
+        output: |-
+          true
+          false
+          false
+        walkthrough: >-
+          The guard comes before property reads. The named conditions express the business rule for validated order objects whose fields follow the expected schema. The refunded and missing-order cases both return false.
 
 reinforcement:
   - pr-cond-name-013
