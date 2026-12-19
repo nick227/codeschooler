@@ -46,6 +46,13 @@ describe('React parity set in Node', () => {
     })
   }
 
+  it('names the component and its props in each result', async () => {
+    const counter = REACT_PARITY_CASES.find((parityCase) => parityCase.id === 'counter')!
+    const { outcomes } = await judge(counter.source, reactParityChallenge(counter) as unknown as Challenge)
+    expect(outcomes[1]!.operation).toBe('<Counter label="Clicks" step={2} />')
+    expect(outcomes[2]!.operation).toBe('<Counter label="Clicks" />')
+  })
+
   it('refuses a React challenge when the host has no React runtime', async () => {
     const challenge = reactParityChallenge(REACT_PARITY_CASES[0]!) as unknown as Challenge
     await expect(evaluationPrelude(challenge)).rejects.toThrow('A React challenge needs the React runtime.')

@@ -157,6 +157,14 @@ the same placement docs/39 chose.
 | Evidence sequence | `react-foundations-v1` | `react-effects-v1` |
 | Concept check | `react-foundations-concept-check` | `react-effects-concept-check` |
 
+**Section A (R3, delivered):** `react-foundations` has ten challenges in six
+lessons: components and JSX, state and events, lists and keys, conditional
+rendering, controlled forms, and the independent "Ticket Selector". Each
+wrong solution targets one mistake, such as a local variable instead of
+state, three updates from one snapshot, changing state in place, `count &&`
+rendering a stray 0, or an input without `value`. The concept check is
+`react-foundations-concept-check`.
+
 Section B ties back to the classes work: an effect that starts a request
 returns a cleanup that aborts it, the same rule the Delivery Tracker taught
 with `dispose()`.

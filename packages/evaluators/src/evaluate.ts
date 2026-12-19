@@ -68,8 +68,19 @@ export function describeCheckOperation(check: ChallengeCheck): string {
     case 'typeCheck':
       return check.typeTests ? 'TypeScript compiler, with type tests' : 'TypeScript compiler'
     case 'renders':
-      return `<${check.component} />`
+      return jsxCall(check.component, check.props ?? {})
   }
+}
+
+/** The component as JSX with its props, such as <StockBadge count={0} />. Long values are shortened. */
+function jsxCall(component: string, props: Record<string, unknown>): string {
+  const attributes = Object.entries(props).map(([name, value]) => {
+    if (typeof value === 'string') return `${name}=${JSON.stringify(value)}`
+    if (value && typeof value === 'object' && '$spy' in value) return `${name}={${String((value as { $spy: unknown }).$spy)}}`
+    const json = JSON.stringify(value) ?? 'undefined'
+    return `${name}={${json.length > 60 ? `${json.slice(0, 57)}…` : json}}`
+  })
+  return `<${[component, ...attributes].join(' ')} />`
 }
 
 /** Neutral, outcome-free title describing what a check verifies. */
