@@ -1,5 +1,5 @@
 id: practices-code-review
-revision: 1
+revision: 2
 status: published
 title: "Code review"
 summary: "Making pull requests easy to review, and reviewing others' code usefully."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Reviews work best on small pull requests: a 200-line change gets careful attention, a 2,000-line one gets skimmed. Describe what changed, why, and how you tested it, and point reviewers to the risky parts. Review your own diff first; you will catch debugging leftovers and unrelated edits.
+          A code review examines a proposed change before it becomes part of the shared codebase. Prepare a focused pull request with its purpose, behavior changes, test evidence and any deployment or compatibility considerations. A small coherent change is often easier to review than a large diff, but do not split it into incomplete changes that leave the application broken.
 
-          As a reviewer, focus on what matters most: correctness, security, missing cases, and whether the design will be easy to change. Leave formatting to automated tools. Be specific and kind, explain the reason behind a request, and mark which comments are blocking and which are suggestions. Ask questions when something is unclear; the author may know something you do not.
+          For example, a feature requiring a new database field, API and screen may be introduced through a backward-compatible schema change, an API implementation with tests, and then the screen. Each integrated step should remain usable and safe. If the feature cannot be safely separated, keep the related change together and guide reviewers through it.
+
+          Review your own diff first. Remove unrelated edits and temporary diagnostics, confirm tests cover the intended behavior and make risks visible. As a reviewer, focus on correctness, security, accessibility, data integrity, compatibility and maintainability. Let automated tools deal with routine formatting when possible.
+
+          Write a comment that identifies the problem, explains its consequence and proposes a direction. For example, "This retry loop includes invalid-input responses, so it repeats requests that cannot succeed unchanged. Can we restrict retries to transient failures and check idempotency?" Mark blocking issues and optional suggestions separately. Ask for context where uncertain, and evaluate the change against requirements rather than personal preferences.
 
 reinforcement:
   - pr-cr-size-028

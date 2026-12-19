@@ -66,16 +66,13 @@ questions:
     prompt: "When is returning `{ ok: false, error }` better than throwing?"
     skills: [javascript.production_readiness]
     options:
-      - {id: degrade, label: "Callers must handle the failure, so it can't go uncaught"}
+      - {id: degrade, label: "An expected failure can be represented in the return value"}
       - {id: xp, label: "Because returning a value is faster than throwing"}
       - {id: sort, label: "Because it hides the error from the caller entirely"}
     answer:
       correctOptionIds: [degrade]
-      explanation: >-
-        With a result object, the caller checks result.ok and decides what to show, and the failure
-        appears in the function's return type. Use it for expected failures such as validation errors or
-        not found; keep throwing for real bugs, which should not be silently handled.
+      explanation: "For expected invalid input, a result object represents either a value or an error as part of the function contract. The caller can branch on ok without catching an exception. Callers must still inspect the result; a typed union helps make that explicit."
       feedback:
-        degrade: "For expected failures such as invalid input, a result object makes the caller handle the failure, and it shows up in the return type."
-        xp: "Performance is rarely the reason. A result object makes an expected failure part of the function's contract."
-        sort: "The error is still there, in `result.error`. The caller simply checks `result.ok` instead of catching an exception."
+        "degrade": "An expected failure is represented alongside the success case, but callers must still check it."
+        "xp": "Choose a representation appropriate to the contract, not an assumed performance difference."
+        "sort": "The error is explicit in the result object."
