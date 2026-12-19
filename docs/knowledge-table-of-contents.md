@@ -24,58 +24,58 @@ This is a navigable index of the live Knowledge library. The source of truth is 
 
 ### 1. Introduction to JavaScript
 
-**javascript.introduction** - The programming foundations and JavaScript skills every beginner needs before tackling code.
+**javascript.introduction** - Programming basics and practical JavaScript for new web developers.
 
 3 topics, 17 lessons
 
-#### What Programming Actually Is
+#### Programming Basics
 
-Core mental models for instructions, data, input, output and reading code.
+Learn what code does, how programs handle information, and how to trace results.
 
-- [**What a program is**](../content/knowledge/lessons/intro-what-a-program-is.yaml) (`intro-what-a-program-is`) - beginner
-  - A program gives a computer instructions to follow in a defined order.
-- [**Input, process, and output**](../content/knowledge/lessons/intro-input-process-output.yaml) (`intro-input-process-output`) - beginner
-  - Programs receive information, work with it, and produce a result.
-- [**How programs hold onto things**](../content/knowledge/lessons/intro-data-and-memory.yaml) (`intro-data-and-memory`) - beginner
-  - Names help a program refer to values it needs while it runs.
-- [**Trace a program before you run it**](../content/knowledge/lessons/intro-reading-before-writing.yaml) (`intro-reading-before-writing`) - beginner
-  - Follow each instruction and record the values before running or changing code.
+- [**Introduction to coding**](../content/knowledge/lessons/intro-what-a-program-is.yaml) (`intro-what-a-program-is`) - beginner
+  - Learn how programs follow defined steps and rules.
+- [**Capturing user input in forms**](../content/knowledge/lessons/intro-input-process-output.yaml) (`intro-input-process-output`) - beginner
+  - See how form information becomes a calculated result or a message.
+- [**Introducing variables and data types**](../content/knowledge/lessons/intro-data-and-memory.yaml) (`intro-data-and-memory`) - beginner
+  - Understand what values and names represent, and where an app keeps information.
+- [**Reading code and predicting output**](../content/knowledge/lessons/intro-reading-before-writing.yaml) (`intro-reading-before-writing`) - beginner
+  - Follow instructions and record changing values to predict what the program displays.
 
-#### JavaScript and the Browser
+#### JavaScript and Browser Basics
 
-Where JavaScript runs, how a browser page is organized, and how people interact with it.
+Understand where JavaScript runs and how web pages respond to people.
 
 - [**Where JavaScript runs**](../content/knowledge/lessons/js-intro-where-it-runs.yaml) (`js-intro-where-it-runs`) - beginner
-  - Browsers and Node.js run JavaScript and provide different features.
+  - Browsers and Node.js run JavaScript with different features.
 - [**Statements and expressions**](../content/knowledge/lessons/js-intro-statements-and-expressions.yaml) (`js-intro-statements-and-expressions`) - beginner
-  - JavaScript statements perform actions, while expressions produce values.
+  - Learn the difference between instructions and values in JavaScript.
 - [**Reading JavaScript punctuation**](../content/knowledge/lessons/js-intro-syntax-as-grammar.yaml) (`js-intro-syntax-as-grammar`) - beginner
-  - Common punctuation shows how JavaScript code is grouped and what it does.
-- [**Your first feedback loop**](../content/knowledge/lessons/js-intro-feedback-loop.yaml) (`js-intro-feedback-loop`) - beginner
-  - Run a program, compare its result with your prediction, and use errors as clues.
-- [**How a browser page is put together**](../content/knowledge/lessons/js-intro-browser-page.yaml) (`js-intro-browser-page`) - beginner
-  - HTML describes page content, CSS styles it, and browser JavaScript adds behavior.
-- [**How people interact with a page**](../content/knowledge/lessons/js-intro-browser-events.yaml) (`js-intro-browser-events`) - beginner
-  - The browser reports actions such as clicks, typing and form submission as events.
-- [**Forms and fields**](../content/knowledge/lessons/js-intro-form-fields.yaml) (`js-intro-form-fields`) - beginner
-  - Forms collect information through labeled controls such as text fields, checkboxes and selects.
-- [**Making small, safe changes**](../content/knowledge/lessons/js-intro-how-code-changes.yaml) (`js-intro-how-code-changes`) - beginner
-  - Make one small change, run the code, and check whether it fixed the problem.
+  - Common punctuation shows how parts of JavaScript code fit together.
+- [**Using output and errors to debug**](../content/knowledge/lessons/js-intro-feedback-loop.yaml) (`js-intro-feedback-loop`) - beginner
+  - Use logged values and error messages to locate incorrect behavior.
+- [**How HTML, CSS, and JavaScript work together**](../content/knowledge/lessons/js-intro-browser-page.yaml) (`js-intro-browser-page`) - beginner
+  - HTML describes page content, CSS controls its appearance, and JavaScript adds behavior.
+- [**Responding to browser events**](../content/knowledge/lessons/js-intro-browser-events.yaml) (`js-intro-browser-events`) - beginner
+  - JavaScript can respond to clicks, typing, and form submissions reported by the browser.
+- [**Forms, labels, and validation**](../content/knowledge/lessons/js-intro-form-fields.yaml) (`js-intro-form-fields`) - beginner
+  - Choose form controls, label them clearly, and check data in the browser and server.
+- [**Making small, safe code changes**](../content/knowledge/lessons/js-intro-how-code-changes.yaml) (`js-intro-how-code-changes`) - beginner
+  - Use the same test case and make one change at a time.
 
-#### Real-World Software
+#### How Web Apps Work
 
-How browser clients communicate with servers and how developers build, diagnose, and learn real applications.
+Follow information through the browser, server, and database, then learn to build and troubleshoot.
 
-- [**Client and server**](../content/knowledge/lessons/intro-client-and-server.yaml) (`intro-client-and-server`) - beginner
-  - A browser client sends a request; a server processes it and sends back a response.
-- [**How a web app works end to end**](../content/knowledge/lessons/intro-how-a-web-app-works.yaml) (`intro-how-a-web-app-works`) - beginner
-  - Follow a form value through a browser, a server and a database, then back to the page.
-- [**Find the cause of a problem**](../content/knowledge/lessons/intro-errors-are-normal.yaml) (`intro-errors-are-normal`) - beginner
-  - Reproduce a problem, read the error, and check where the result first differs.
-- [**Tools professionals use**](../content/knowledge/lessons/intro-how-developers-work.yaml) (`intro-how-developers-work`) - beginner
-  - Editors, browser tools, Git and tests help developers understand and check their work.
-- [**Your roadmap through CodeSchooler**](../content/knowledge/lessons/intro-using-codeschooler.yaml) (`intro-using-codeschooler`) - beginner
-  - Use Knowledge to understand, Learn to code, Projects to build and Interview to explain your reasoning.
+- [**Client and server roles**](../content/knowledge/lessons/intro-client-and-server.yaml) (`intro-client-and-server`) - beginner
+  - Learn which work belongs in the browser and which work belongs on the server.
+- [**A signup request from start to finish**](../content/knowledge/lessons/intro-how-a-web-app-works.yaml) (`intro-how-a-web-app-works`) - beginner
+  - Trace form data through server checks and storage, then follow the response back to the page.
+- [**Debugging common web problems**](../content/knowledge/lessons/intro-errors-are-normal.yaml) (`intro-errors-are-normal`) - beginner
+  - Repeat the same case, compare expected and actual behavior, and find the first incorrect result.
+- [**Browser tools, Git, and tests**](../content/knowledge/lessons/intro-how-developers-work.yaml) (`intro-how-developers-work`) - beginner
+  - Use the right tool to inspect behavior, review changes, and check results.
+- [**How to keep learning with CodeSchooler**](../content/knowledge/lessons/intro-using-codeschooler.yaml) (`intro-using-codeschooler`) - beginner
+  - Use Knowledge, Challenges, Projects, and Interview at the right stage.
 
 ### 2. Web & HTTP
 
