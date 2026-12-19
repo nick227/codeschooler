@@ -85,9 +85,7 @@ questions:
       - {id: undef, label: "data undefined"}
     answer:
       correctOptionIds: [http]
-      explanation: >-
-        The status check turns the 401 into a rejection, so callers handle it in catch alongside network
-        errors instead of treating an error body as data.
+      explanation: "fetch can fulfill with an HTTP error response. This helper explicitly checks response.ok and throws for the 401 before parsing the body. Its caller can handle that rejection alongside network and parsing failures."
       feedback:
         http: "Right. The helper throws for any status outside 200 to 299."
         data: "Without the `ok` check this is what you would get: an error body treated as data."
@@ -103,9 +101,7 @@ questions:
       - {id: nullish, label: "It returns `null` because the body is not JSON"}
     answer:
       correctOptionIds: [syntax]
-      explanation: >-
-        json() parses the body and rejects when it is not valid JSON. Treat parsing as another way a
-        request can fail, inside the same try...catch.
+      explanation: "response.json() rejects if the body is not valid JSON, even when the status is 200. Handle this failure with the other request errors. A successful parse only proves the JSON syntax is valid; validate the returned data against the expected shape before using it."
       feedback:
         syntax: "Right. An unparseable body makes `json()` reject, even with status 200."
         html: "That is what `response.text()` returns. `json()` must parse the body."
@@ -149,11 +145,9 @@ questions:
       - {id: right, label: "Ignore the AbortError; report the TimeoutError"}
     answer:
       correctOptionIds: [right]
-      explanation: >-
-        The AbortError means your own code cancelled a request nobody needs; it is not a failure. A timeout
-        means the user is still waiting and the service did not answer, so tell them and let them try again.
+      explanation: "When your search code deliberately cancels a request for an obsolete query, suppress the error for that request. A timeout on the current query is a failure the user may need to retry. Distinguish these cases using the request's cancellation context rather than treating every AbortError as harmless."
       feedback:
-        right: "Right. Cancellation is expected; a timeout is a real failure."
+        "right": "Ignore an intentional cancellation of an obsolete request; report a timeout for the current request."
         both: "Showing an error for a cancellation the code itself requested only confuses the user."
         retry: "Retrying a cancelled request brings back the result the user no longer wants."
   - id: req-race-cancel-007
@@ -163,9 +157,7 @@ questions:
     skills: [javascript.promises, javascript.fetch_api]
     answer:
       value: false
-      explanation: >-
-        race only stops waiting. The request keeps running and downloading. To stop it, pass a signal:
-        `fetch(url, { signal: AbortSignal.timeout(5000) })`.
+      explanation: "Promise.race changes when the caller stops waiting, not whether fetch stops. Pass an abort signal to fetch, such as AbortSignal.timeout(5000) in a supported runtime, to abort the client-side operation. Aborting does not guarantee that a server has stopped processing a request it already received."
       feedback:
         "false": "Right. Use a supported cancellation mechanism, such as an abort signal for fetch."
         "true": "race settles early, but the fetch carries on in the background. Use an abort signal."
@@ -180,12 +172,10 @@ questions:
       - {id: race, label: "`Promise.race([fetch(url, { signal: controller.signal }), wait(5000)])`"}
     answer:
       correctOptionIds: [any]
-      explanation: >-
-        AbortSignal.any combines signals: the request aborts when the user cancels or the timer fires,
-        whichever happens first. fetch has no timeout option, and race does not stop the request.
+      explanation: "AbortSignal.any combines the user's cancellation signal with AbortSignal.timeout(5000). The first signal to abort stops the client-side fetch. The timeout uses active time, which may pause when a page is suspended. Check support for both methods in your target runtime; fetch has no built-in timeout option."
       feedback:
         any: "Right. One combined signal covers both reasons to stop."
-        option: "fetch ignores unknown options such as `timeout`; nothing would ever time out."
+        "option": "fetch has no standard timeout option; use an abort signal."
         race: "The user can cancel, but the five seconds only stop the waiting, not the request."
   - id: req-state-finally-009
     revision: 1
@@ -214,9 +204,7 @@ questions:
       - {id: lost, label: "{ loading: false, error: null }"}
     answer:
       correctOptionIds: [right]
-      explanation: >-
-        catch records the error, and finally runs whether the request succeeded or failed, so the
-        spinner always stops.
+      explanation: "catch stores the error message. finally clears the loading flag after this request resolves or rejects. A request that never settles also needs a timeout or cancellation mechanism. For overlapping requests, make sure only the current request can clear its loading state."
       feedback:
         right: "Right. `finally` clears the loading flag on both paths."
         stuck: "That is what happens without `finally`; here it runs after the catch."
@@ -245,9 +233,7 @@ questions:
       - {id: hidden, label: "It is hidden automatically by `showError`"}
     answer:
       correctOptionIds: [forever]
-      explanation: >-
-        The rejection jumps from the await straight to catch, skipping the next line. Move
-        `setLoading(false)` into a finally block.
+      explanation: "A rejected await jumps to catch and skips the remaining statements in try, including setLoading(false). Move that cleanup into finally so this request clears its loading state on both success and failure."
       feedback:
         forever: "Right. Everything after the failed await is skipped, including the line that stops the spinner."
         stops: "The try block did not finish: it stopped at the await that threw."
@@ -263,12 +249,9 @@ questions:
       - {id: disable, label: "Disable the button until the request settles"}
     answer:
       correctOptionIds: [disable]
-      explanation: >-
-        While the order is in flight, a second click should do nothing. Re-enable the button when the
-        request settles. The server should also deduplicate orders, because the interface cannot catch
-        every case.
+      explanation: "Disable the button while the order is in flight and guard the handler with the same in-flight state. Re-enable the control when the request settles. The server must also enforce idempotency because other tabs, retries and network failures can still create duplicates."
       feedback:
-        disable: "Right. One request at a time, enforced by the request's own state."
+        "disable": "Disable the control and guard its handler while the request is in flight. Server-side protection is still required."
         debounce: "A 300 ms debounce does not help when the request itself takes three seconds."
         retry: "Retrying makes duplicate charges more likely, not less."
   - id: req-state-status-012
@@ -383,12 +366,10 @@ questions:
       - {id: safe, label: "It is not risky: a timeout means the server never received the request"}
     answer:
       correctOptionIds: [key]
-      explanation: >-
-        A timeout only says no answer arrived in time. The charge may have gone through. Sending the same
-        unique key with each attempt lets the server recognise the repeat and return the original result.
+      explanation: "A timeout does not prove that a payment failed; the charge may have succeeded. Use a supported server-enforced idempotency mechanism, with the same key and payment details for every attempt at one logical payment. The server must deduplicate atomically and reject conflicting reuse. If the outcome remains unknown, reconcile the payment status before starting a new charge."
       feedback:
-        key: "Right. The server must enforce deduplication using the same key for each attempt."
-        never: "They can be retried safely once the server can recognise repeats."
+        "key": "Reuse the same key for the same logical payment, with server-enforced deduplication."
+        "never": "Retry only under the payment API's supported idempotency rules; otherwise reconcile the outcome first."
         safe: "The request may have arrived and succeeded; only the reply was lost or late."
   - id: req-stale-order-017
     revision: 1
@@ -574,9 +555,7 @@ questions:
     skills: [javascript.dom_events]
     answer:
       value: false
-      explanation: >-
-        Every keystroke restarts the wait, so the search runs once, 300 ms after typing stops. Running at
-        regular intervals during activity is what throttling does.
+      explanation: "Each keystroke resets the timer. While the gaps remain shorter than 300 ms, no trailing-edge call runs. Once typing pauses long enough, one search becomes eligible to run; browser scheduling can delay it. Throttling instead allows periodic calls during ongoing activity."
       feedback:
         "false": "Right. A debounce runs once, after the activity stops."
         "true": "That describes throttling. A debounce keeps resetting while typing continues."
@@ -675,11 +654,9 @@ questions:
       - {id: serial, label: "The uploads run one at a time and take too long"}
     answer:
       correctOptionIds: [flood]
-      explanation: >-
-        map starts every upload immediately. Browsers queue connections, but the server sees a burst that
-        can hit its rate limit, and memory use spikes. Run a few at a time instead.
+      explanation: "map invokes upload for every file without waiting for earlier files. The browser may queue network requests, but the outstanding work can increase memory use and create bursts that hit server limits. Use a bounded worker pool and choose its size based on the service's limits."
       feedback:
-        flood: "Right. Starting everything at once is fine for 3 requests, not 500."
+        "flood": "Limit outstanding uploads to avoid excessive memory use and request bursts."
         max: "Promise.all has no such limit. The problem is starting 500 operations together."
         serial: "map starts them all together; nothing here runs them one at a time."
   - id: req-limit-peak-030
@@ -720,9 +697,7 @@ questions:
       - {id: shuffled, label: "[ 'A', 'C', 'E', 'B', 'D' ] 2"}
     answer:
       correctOptionIds: [two]
-      explanation: >-
-        Two workers each take the next unclaimed item until none are left, so at most two uploads run at
-        once. Results are stored by index, so they keep the input order.
+      explanation: "Two workers each claim the next item and await its upload, so at most two uploads overlap. Results are stored by input index. In production, also decide how to handle a failed upload: rejecting one worker does not automatically stop another worker."
       feedback:
         two: "Right. Never more than two in flight, and results in input order."
         five: "Only two workers exist, so no more than two uploads overlap."
@@ -769,9 +744,7 @@ questions:
       - {id: error, label: "It stops silently after the first failed request"}
     answer:
       correctOptionIds: [overlap]
-      explanation: >-
-        setInterval does not wait for promises, so slow responses pile up and can arrive out of order.
-        Schedule the next check with setTimeout after the current one finishes.
+      explanation: "setInterval invokes checkStatus without waiting for its promise. Slow requests can overlap and return out of order. Schedule the next check after the current one settles, handle failures with a suitable delay, and stop polling when the status is final or the view is closed."
       feedback:
         overlap: "Right. Polling should wait for each response before scheduling the next."
         async: "It can call them; it just does not wait for their promises."
@@ -836,9 +809,7 @@ questions:
       - {id: never, label: "Never: polling is always the wrong design"}
     answer:
       correctOptionIds: [report]
-      explanation: >-
-        Polling is simple and works with any HTTP endpoint, which suits occasional checks where a few
-        seconds of delay is fine. Push connections suit frequent, latency-sensitive updates.
+      explanation: "Polling is suitable for infrequent status checks when a delay is acceptable. Repeated HTTP requests have a cost even if nothing changes, so choose a reasonable interval and back off on failures. Push connections are useful when frequent or low-latency updates justify maintaining a connection."
       feedback:
         report: "Right. Occasional status checks are where polling's simplicity wins."
         chat: "Instant, frequent updates are what push connections are built for."
