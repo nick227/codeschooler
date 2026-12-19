@@ -33,7 +33,7 @@ questions:
       - {id: "memory", label: "Node ran out of memory"}
     answer:
       correctOptionIds: ["leak"]
-      explanation: "If checked-out connections are never returned, available pool slots disappear. Other requests then wait or hit an acquisition timeout. Check pool usage to distinguish leaks from slow queries."
+      explanation: "A checked-out connection occupies a pool slot until the code releases it. If an error path forgets to release connections, new requests eventually wait or hit a timeout. In transaction code, roll back on failure and release the connection in finally. Inspect active connections, wait times and slow queries before declaring the cause."
       feedback:
         "leak": "Release the connection in finally, after any necessary rollback."
         "slowdb": "Slow queries can also cause waits. Check whether borrowed connections are released."
@@ -76,10 +76,10 @@ questions:
       - {id: "drop", label: "Recreate the table with the new column"}
     answer:
       correctOptionIds: ["steps"]
-      explanation: "Add the nullable column, deploy writers that supply currency, backfill existing rows, verify no nulls remain, then enforce the constraint. Review locking and rollback before each step."
+      explanation: "Add the nullable column first so existing code can still run. Deploy all writers with currency support, backfill old rows in controlled batches using the correct historical values, then verify that no nulls remain before adding NOT NULL. Test database-specific locking, rollback and compatibility during a rolling deployment."
       feedback:
         "one": "Existing rows have no value and the database may reject the constraint."
-        "steps": "This sequence lets existing rows and writers transition before the constraint is enforced."
+        "steps": "Introduce the column, update writers, backfill and validate before enforcing the constraint."
         "drop": "Rebuilding a large table introduces unnecessary migration risk."
   - id: be-mig-commit-006
     revision: 1
@@ -88,7 +88,7 @@ questions:
     skills: [javascript.node_backend, javascript.git_workflow]
     answer:
       value: true
-      explanation: "Keeping migrations with the code means a checkout of any commit contains both the code and the schema changes it expects."
+      explanation: "Commit new migrations alongside the application changes that depend on them. This gives reviewers and deployment tools a versioned history. A checkout alone does not guarantee the database matches that history: apply pending migrations through a controlled deployment process and verify compatibility."
       feedback:
         "true": "Schema changes travel with the code."
         "false": "Commit migrations with the code."
@@ -103,10 +103,10 @@ questions:
       - {id: "format", label: "Users may upload the wrong image format"}
     answer:
       correctOptionIds: ["dos"]
-      explanation: "Without a limit, a single huge upload, accidental or malicious, can fill memory or storage and take the server down for everyone."
+      explanation: "Unbounded uploads can consume memory, disk, processing capacity or bandwidth. Enforce request and file-size limits before buffering or storing data, and also limit file count and processing time. Reject excessive requests and clean up incomplete uploads."
       feedback:
         "slow": "Display speed is minor compared with what one request can do to the server."
-        "dos": "Always cap upload sizes."
+        "dos": "Limit upload size before buffering or storing and reject oversized requests."
         "format": "Formats should be checked too, but unbounded size is the bigger danger."
   - id: be-upload-name-008
     revision: 1
@@ -119,9 +119,9 @@ questions:
       - {id: "case", label: "File systems cannot store uppercase letters"}
     answer:
       correctOptionIds: ["path"]
-      explanation: "A crafted file name can traverse directories or overwrite existing files. Generating names, for example from a UUID, removes that control from the user."
+      explanation: "A user-supplied filename is untrusted and may select an unsafe path or collide with an existing file. Generate an unpredictable storage key on the server; retain the original name only as display metadata when needed. Also validate permitted file types and content and enforce access controls."
       feedback:
-        "path": "User-controlled paths are a classic vulnerability."
+        "path": "A server-generated key avoids letting the user choose the storage path or overwrite another file."
         "length": "Length is a minor concern; path manipulation is the real risk."
         "case": "They can; the issue is untrusted paths and collisions."
   - id: be-upload-storage-009
@@ -131,10 +131,10 @@ questions:
     skills: [javascript.node_backend, javascript.scalability]
     answer:
       value: false
-      explanation: "Each server has its own disk, so a file saved on one is missing on the others. Object storage gives every instance the same files."
+      explanation: "If each replica has its own local disk, an upload saved by one replica may be unavailable to the next. Use shared persistent storage, such as private object storage, and authorize reads and writes. Local temporary files can still be useful during processing."
       feedback:
         "true": "Use shared object storage."
-        "false": "Local disks are not shared."
+        "false": "Use shared storage for persistent files that every replica must access."
   - id: be-stream-export-010
     revision: 1
     type: multiple-choice
@@ -217,7 +217,7 @@ questions:
       - {id: "none", label: "Every request is rejected"}
     answer:
       correctOptionIds: ["forty"]
-      explanation: "If traffic reaches all four instances, each allows ten requests independently, for up to forty during the interval. Shared atomic counters enforce a common limit."
+      explanation: "Each replica enforces its own counter. If traffic reaches all four during the same interval, the client can make up to forty requests rather than ten. To impose one service-wide limit, use a shared atomic counter with expiry and a well-defined client identity and window."
       feedback:
         "ten": "Each server counts only the requests it receives."
         "forty": "Use a shared atomic counter with expiry."
@@ -244,11 +244,11 @@ questions:
       - {id: "fake", label: "Anyone can post fake events to the public URL"}
     answer:
       correctOptionIds: ["fake"]
-      explanation: "Verification establishes that the request matches the provider's signing scheme. Validate its signature against the required raw body and check signed timestamps where required."
+      explanation: "Verify the provider's signature before trusting or processing the event. Follow the provider's SDK or documented verification scheme, including the original request bytes and signed timestamp when required. Keep signing secrets private, and handle replay and duplicate delivery separately."
       feedback:
         "fast": "They add a small cost; the benefit is trust."
         "format": "Parsing validates syntax, not authenticity."
-        "fake": "A valid signature helps establish authenticity; duplicates and replay need separate handling."
+        "fake": "Verification authenticates the delivery; it does not replace event validation or deduplication."
   - id: be-hook-dup-017
     revision: 1
     type: predict-output
@@ -274,7 +274,7 @@ questions:
       - {id: "one", label: "1"}
     answer:
       correctOptionIds: ["one"]
-      explanation: "This single-process example remembers the event ID in a Set. The second event does not increment shipments. A real production handler needs durable deduplication and coordination with business effects."
+      explanation: "The first event adds its ID to the Set and increments shipments. The second delivery is skipped. This works only within one running process. In production, enforce a unique event ID durably and coordinate that record with the business update; use idempotency for external effects."
       feedback:
         "two": "The second delivery has the same ID and is skipped."
         "zero": "The first delivery is processed and ships the order."
@@ -286,7 +286,7 @@ questions:
     skills: [javascript.node_backend]
     answer:
       value: false
-      explanation: "Verify the event and durably record or enqueue it before acknowledging. Process slow work in a worker. Acknowledging before persistence risks losing events if the process exits."
+      explanation: "Verify the event, validate its basic fields and durably store or enqueue it before acknowledging. A worker can handle slower work with retries and monitoring. If durable acceptance fails, do not acknowledge success; otherwise the provider may stop retrying an event you have lost."
       feedback:
         "true": "Only verify and durably accept the event before responding; move slow work to a worker."
         "false": "Acknowledge after durable acceptance, then process slow work."
@@ -301,9 +301,9 @@ questions:
       - {id: "drain", label: "Stop accepting new requests, finish current ones, then exit"}
     answer:
       correctOptionIds: ["drain"]
-      explanation: "Mark the instance unready, drain requests within a deadline, close resources, then exit. This reduces interruptions, but a forced termination can still interrupt work."
+      explanation: "On SIGTERM, mark the instance unready, coordinate traffic removal, stop taking new requests or jobs, and allow accepted work to finish within a deadline. Close the database pool and other resources when no longer needed. Forced termination can still interrupt work; test shutdown and make retryable operations safe."
       feedback:
-        "ignore": "The platform kills the process after its grace period anyway, mid-request."
+        "ignore": "The platform may force termination after its grace period, interrupting active requests."
         "exit": "Exiting at once drops every request in progress."
         "drain": "Drain within the shutdown deadline before releasing resources."
   - id: be-shut-health-020
@@ -317,7 +317,7 @@ questions:
       - {id: "metrics", label: "It stores detailed performance metrics"}
     answer:
       correctOptionIds: ["ready"]
-      explanation: "A readiness endpoint tells the platform whether the instance should receive traffic. Liveness is a separate check for whether the process needs restarting."
+      explanation: "Readiness tells the platform whether an instance is prepared to serve new traffic. Liveness answers whether restarting the process would help. A service can be alive but temporarily unready because a required dependency is unavailable. Use bounded checks and avoid unnecessary restart loops."
       feedback:
         "ready": "Readiness controls traffic eligibility; liveness serves a different purpose."
         "docs": "Documentation is a separate concern."

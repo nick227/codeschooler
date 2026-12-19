@@ -21,13 +21,11 @@ questions:
       - {id: outage, label: "Tell the user the server is down and to try again later"}
     answer:
       correctOptionIds: [reload]
-      explanation: >-
-        409 means the request clashed with the current state of the resource: someone else saved first,
-        so your edit was based on an old version. For this edit conflict, retrieve the current version and let the user reconcile their changes.
+      explanation: "409 indicates conflict with the current resource state. In this concurrent editing scenario, retrieve the latest article while preserving the user's unsaved draft, then let them reconcile the changes. Use a version check when saving again to avoid overwriting another update."
       feedback:
         reload: "Your edit was based on an old copy. Showing the latest version lets the user merge their change instead of silently overwriting the other person's work."
-        retry: "409 is a 4xx code: the submitted edit conflicts with the current state. Repeating it does not resolve the conflict."
-        outage: "The server is fine; it answered precisely. A 5xx would mean the server failed, but 409 says your edit conflicts with a newer version."
+        retry: "Repeating a stale edit without resolving the conflict risks losing someone else's work."
+        outage: "409 describes a conflict, not a service outage."
 
   - id: http-fetch-reject-006
     revision: 1
@@ -36,10 +34,7 @@ questions:
     skills: [javascript.http_status, javascript.error_handling]
     answer:
       value: false
-      explanation: >-
-        `fetch` can reject for transport errors, blocked requests or cancellation, but HTTP error statuses do not by themselves reject the promise. A 500 is still a response, so the promise resolves with
-        `response.ok === false` and `response.status === 500`. Code that relies on `catch` alone treats
-        every server error as success; check `response.ok` before reading the body.
+      explanation: "Ordinary HTTP error responses, including 500, fulfill the fetch promise with a Response. Check response.ok or the relevant status explicitly. Transport failures, browser policy blocks and cancellation can reject fetch; reading or parsing the response body may also fail separately."
       feedback:
         "false": "A 500 is still a response, so the promise resolves and `response.ok` is `false`. Network or policy errors and cancellation can reject it."
         "true": "HTTP status 500 normally resolves with a Response. Check response.ok and handle rejected fetch and body-reading operations separately."
@@ -57,14 +52,10 @@ questions:
       - {id: ok-empty, label: "200 OK with an empty body"}
     answer:
       correctOptionIds: [created]
-      explanation: >-
-        201 says a new resource exists, and the Location header says where it lives, so the client can
-        link to it or fetch it without guessing the id. 200 with an empty body leaves the client
-        unable to find the article. 204 means "there is no body", so sending the article with it
-        contradicts the status.
+      explanation: "201 Created identifies the successful creation. Location points to the newly created article so the client can navigate to it. A 200 response may be successful but the empty body alone does not identify the new resource. A 204 response cannot include a body."
       feedback:
-        created: "201 says something new now exists, and `Location` says where. The client can open article 17 straight away."
-        no-content: "204 promises there is no body, so many clients will not even read one. Use it when the work is done and there is nothing to send back."
+        created: "201 describes the creation and Location identifies article 17."
+        no-content: "204 cannot carry response content; use it when no body is needed."
         ok-empty: "200 says it worked, but the client cannot tell what was created or where to find it."
 
   - id: http-url-parts-008
@@ -111,11 +102,7 @@ questions:
       - {id: trimmed, label: "`q` is `rock&roll`, with the spaces removed"}
     answer:
       correctOptionIds: [split]
-      explanation: >-
-        In a query string `&` separates parameters, so `?q=rock & roll` reaches the server as
-        `q="rock "` plus a stray parameter. `URLSearchParams` encodes the value as `rock+%26+roll`, and
-        the server decodes it back to the original text. The same goes for `=`, `#`, `?` and non-ASCII
-        characters.
+      explanation: "A raw ampersand separates query parameters, so the value rock & roll is no longer one search term. Construct the query with URLSearchParams, for example new URLSearchParams({ q: text }), so the ampersand is encoded as %26. The same method correctly encodes spaces, fragments and other special characters."
       feedback:
         split: "`&` is the separator between parameters, so it ends the value early. Building the query with `URLSearchParams` encodes it as `%26` and the text arrives intact."
         intact: "The browser does encode spaces, but it leaves `&` alone, because `&` is meaningful in a query string. Encoding the value is your code's job."
@@ -192,11 +179,8 @@ questions:
       - {id: nan, label: "Page `NaN`"}
     answer:
       correctOptionIds: [twenty-one]
-      explanation: >-
-        Every value in a query string is text, so `page` is the string `"2"`, and `"2" + 1` joins the
-        two into `"21"`. Convert with `Number(...)` first, and check the result, since `?page=abc`
-        would give `NaN`.
+      explanation: "The value is the string \"2\", so + concatenates it with 1 to produce \"21\". Before converting a page parameter with Number, check for absence or blank text, then validate that the result is a positive safe integer. Apply a sensible default or report invalid input."
       feedback:
-        twenty-one: "`page` is the string `\"2\"`, and `+` with a string joins text: `\"21\"`. Convert with `Number(params.get('page'))` before doing arithmetic."
+        twenty-one: "The string concatenates with 1. Validate the query value and convert it before adding."
         three: "That is the intended result, but query values are strings. `\"2\" + 1` joins them into `\"21\"` unless you convert with `Number` first."
         nan: "`NaN` comes from arithmetic that cannot produce a number, such as `\"abc\" * 1`. Here `+` with a string joins text instead, giving `\"21\"`."
