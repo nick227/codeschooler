@@ -17,10 +17,10 @@ questions:
       - {id: "cache", label: "Add caching to every function on the page"}
     answer:
       correctOptionIds: ["profile"]
-      explanation: "Profiles show where time is spent. Often the delay is a slow request or a rendering problem, not the code someone suspected."
+      explanation: "Record a performance trace and inspect network requests, main-thread work and rendering during the four-second load. Identify which work lies on the critical path before optimizing. Compare the same scenario after the change."
       feedback:
-        "guess": "Sorting a few hundred rows takes milliseconds; the guess is likely wrong."
-        "profile": "Right. Fix the largest measured cost first."
+        "guess": "The prompt gives no evidence that sorting dominates the delay."
+        "profile": "Measure where the delay occurs before choosing a fix."
         "cache": "Caching blindly adds complexity without knowing the cause."
   - id: perf-measure-device-002
     revision: 1
@@ -33,11 +33,11 @@ questions:
       - {id: "throttle", label: "Test with CPU and network throttling, or on a mid-range phone"}
     answer:
       correctOptionIds: ["throttle"]
-      explanation: "Development machines are much faster than typical phones. Throttling in DevTools, or testing on real mid-range devices, exposes problems users face."
+      explanation: "Test on representative devices and networks, including a realistic data set and interactions. CPU and network throttling help reproduce some constraints, but are not a complete substitute for device testing or real-user measurements."
       feedback:
         "nothing": "Users' devices and networks are often far slower."
         "bigger": "You cannot control users' hardware; you can control the page."
-        "throttle": "Right. That shows what many users actually experience."
+        "throttle": "That shows what many users actually experience."
   - id: perf-measure-after-003
     revision: 1
     type: true-false
@@ -45,10 +45,10 @@ questions:
     skills: [javascript.complexity_basics]
     answer:
       value: true
-      explanation: "Changes that seem faster sometimes make no measurable difference, or even make things slower. A second measurement shows whether the added complexity was worth it."
+      explanation: "Repeat the baseline measurement under comparable conditions, ideally across several runs. Check the metric you intended to improve and watch for regressions in memory, latency or correctness. Retain changes that provide a useful measured benefit."
       feedback:
-        "true": "Right. Confirm every optimisation with data."
-        "false": "This one is true. Measure before and after."
+        "true": "Confirm every optimisation with data."
+        "false": "Measure before and after."
   - id: perf-vitals-cls-004
     revision: 1
     type: multiple-choice
@@ -60,10 +60,10 @@ questions:
       - {id: "inp", label: "Interaction to Next Paint"}
     answer:
       correctOptionIds: ["cls"]
-      explanation: "CLS scores unexpected movement of visible content. Giving images width and height reserves their space so text does not jump."
+      explanation: "Cumulative Layout Shift measures unexpected visible layout movement during a visit. Reserve image space using intrinsic dimensions or an appropriate aspect ratio, and preserve that ratio in responsive layouts. This prevents image loading from moving surrounding content."
       feedback:
         "lcp": "LCP measures when the main content appears, not movement."
-        "cls": "Right. Content moving after it appears is layout shift."
+        "cls": "Content moving after it appears is layout shift."
         "inp": "INP measures response to user input."
   - id: perf-vitals-inp-005
     revision: 1
@@ -88,10 +88,10 @@ questions:
     skills: [javascript.web_performance]
     answer:
       value: false
-      explanation: "Real users have slower devices, networks and different behaviour. Field data from real visits shows what they actually experience."
+      explanation: "Lab tests provide repeatable conditions for debugging, but real visits vary by device, network, location, cache state and interaction. Use field measurements to understand actual user experience, then use lab tests to reproduce and diagnose the problems."
       feedback:
-        "true": "This one is false. Measure real users too."
-        "false": "Right. Field data and lab data differ."
+        "true": "Measure real users too."
+        "false": "Field data and lab data differ."
   - id: perf-lookup-set-007
     revision: 1
     type: multiple-choice
@@ -132,9 +132,9 @@ questions:
       - {id: "und", label: "[ undefined, undefined ]"}
     answer:
       correctOptionIds: ["order"]
-      explanation: "The Map is built once, keyed by ID, and each order retrieves its customer in a single lookup instead of searching the array."
+      explanation: "The index maps ID 7 to Ada and ID 9 to Lin. The orders array requests ID 9 first and ID 7 second, so the printed names are Lin and Ada in that order. A production join should define what happens for missing or duplicate customer IDs."
       feedback:
-        "order": "Right. Each order looks up its own customer directly."
+        "order": "Each order looks up its own customer directly."
         "list": "The result follows the orders, not the customers array."
         "und": "The Map keys are the numeric IDs, which match the orders' customerId values."
   - id: perf-lookup-small-009
@@ -159,10 +159,10 @@ questions:
       - {id: "spinner", label: "Show a spinner during the parsing"}
     answer:
       correctOptionIds: ["worker"]
-      explanation: "Web Workers run on separate threads, so heavy computation no longer blocks input and rendering on the main thread."
+      explanation: "Move the CPU-intensive parsing to a Web Worker so it does not occupy the main thread. Send data and results using messages, and consider transfer costs, incremental results and cancellation for large files. Rendering a large result on the main thread can still cause delays."
       feedback:
         "async": "`async` does not move work off the main thread; the parsing still blocks."
-        "worker": "Right. The page stays responsive while the worker runs."
+        "worker": "The worker handles parsing independently; the interface must still manage result processing and rendering."
         "spinner": "A frozen main thread cannot even animate the spinner."
   - id: perf-main-yield-011
     revision: 1
@@ -193,10 +193,10 @@ questions:
     skills: [javascript.web_performance, javascript.async_await]
     answer:
       value: false
-      explanation: "async only changes how the result is returned. The computation itself still runs on the main thread and blocks everything until it finishes."
+      explanation: "An async function returns a promise, but CPU-intensive synchronous work still runs on the calling thread. Await can pause execution at a suitable asynchronous boundary; it does not relocate computation. Use a worker or divide work into tasks that yield to the browser."
       feedback:
-        "true": "This one is false. async does not create a new thread."
-        "false": "Right. Heavy work needs chunking or a worker."
+        "true": "Async does not create a new thread."
+        "false": "A worker or bounded chunks can keep long computations from monopolizing the main thread."
   - id: perf-leak-listeners-013
     revision: 1
     type: predict-output
@@ -237,9 +237,9 @@ questions:
       - {id: "timer", label: "`setInterval` speeds up over time"}
     answer:
       correctOptionIds: ["clear"]
-      explanation: "Intervals run until clearInterval is called. Each forgotten interval keeps its widget in memory and keeps sending requests."
+      explanation: "Each widget mount creates a timer. If cleanup does not cancel it, callbacks keep running and may retain state or start unnecessary requests. Clear the interval on unmount and cancel or ignore obsolete in-flight requests. Avoid overlapping refreshes when the request takes longer than the interval."
       feedback:
-        "clear": "Right. Clear the interval when the widget is removed."
+        "clear": "Clear the interval when the widget is removed."
         "server": "The growing number of requests comes from the client."
         "timer": "Intervals keep their delay; there are simply more of them."
   - id: perf-leak-cache-015
@@ -249,10 +249,10 @@ questions:
     skills: [javascript.web_performance, javascript.maps]
     answer:
       value: true
-      explanation: "Nothing removes entries from an unbounded cache, so memory grows with every new key for as long as the page or server runs."
+      explanation: "An unbounded Map retains its entries until they are deleted or the Map becomes unreachable. New keys can increase memory throughout a long-lived process. Set a suitable capacity or expiration policy, and ensure expired entries are actually evicted."
       feedback:
-        "true": "Right. Caches need limits."
-        "false": "This one is true. Unbounded caches only grow."
+        "true": "Caches need limits."
+        "false": "Unbounded caches only grow."
   - id: perf-bundle-split-016
     revision: 1
     type: multiple-choice
@@ -264,9 +264,9 @@ questions:
       - {id: "minify", label: "Minify the bundle a second time"}
     answer:
       correctOptionIds: ["split"]
-      explanation: "Code splitting moves rarely used code into a separate chunk that is fetched on demand, so the main bundle shrinks for everyone."
+      explanation: "Load the reports route and its charting dependency through a dynamic import when needed. Verify that the production bundle actually separates the library and that initial users do not fetch it unnecessarily. Handle chunk-load errors and measure the cost when users first open reports."
       feedback:
-        "split": "Right. Only visitors to that page download the library."
+        "split": "Move the reports code off the initial loading path; check the built chunks to confirm."
         "cdn": "A CDN speeds delivery but users still download code they never use."
         "minify": "Minifying twice saves almost nothing."
   - id: perf-bundle-import-017
@@ -292,10 +292,10 @@ questions:
     skills: [javascript.web_performance]
     answer:
       value: false
-      explanation: "Browsers must also parse, compile and run the code, which takes significant CPU time on slower phones, delaying interactivity."
+      explanation: "A larger JavaScript payload can cost download time, memory, parsing and compilation time, and execution time. The actual cost depends on the code and browser. Measure main-thread work and initial interaction latency in addition to transferred bytes."
       feedback:
-        "true": "This one is false. Parsing and executing also cost time."
-        "false": "Right. Size costs CPU time as well as bandwidth."
+        "true": "Parsing and executing also cost time."
+        "false": "Size costs CPU time as well as bandwidth."
   - id: perf-img-size-019
     revision: 1
     type: multiple-choice
@@ -307,11 +307,11 @@ questions:
       - {id: "resize", label: "Serve resized thumbnails, with `srcset` for high-density screens"}
     answer:
       correctOptionIds: ["resize"]
-      explanation: "Downloading ten times more pixels than are shown wastes bandwidth and slows the page. Generate sized variants and let srcset choose between them."
+      explanation: "Generate smaller image variants and use srcset with accurate sizes so the browser can select a suitable resource for the rendered width and screen density. A 3000-pixel source has ten times the width of a 300-pixel thumbnail, but compressed file size does not scale by a fixed ratio."
       feedback:
         "css": "CSS changes the display size, not the downloaded bytes."
         "lazy": "Lazy loading delays the download but still fetches oversized files."
-        "resize": "Right. Each device downloads an appropriately sized file."
+        "resize": "Serve appropriate variants while retaining enough resolution for high-density screens."
   - id: perf-img-lazy-020
     revision: 1
     type: multiple-choice
@@ -323,9 +323,9 @@ questions:
       - {id: "gallery", label: "The 40th photo in a long gallery"}
     answer:
       correctOptionIds: ["hero"]
-      explanation: "Lazy loading postpones images until they are near the viewport. Applying it to the first visible image delays the most important content."
+      explanation: "A prominent image visible immediately, especially a likely Largest Contentful Paint element, should generally load eagerly. Lazy loading is useful for off-screen images. Verify priorities and actual LCP in a performance trace."
       feedback:
-        "hero": "Right. It is visible immediately and usually drives LCP."
+        "hero": "Lazy loading the main visible image can delay the initial presentation."
         "footer": "Footer images are off-screen at first; lazy loading suits them."
         "gallery": "Far-down images are exactly what lazy loading is for."
   - id: perf-img-dims-021
@@ -335,10 +335,10 @@ questions:
     skills: [javascript.web_performance]
     answer:
       value: true
-      explanation: "With dimensions, the browser can reserve the correct space before the image downloads, so text below it does not jump when it appears."
+      explanation: "Provide intrinsic width and height attributes so the browser can infer the image aspect ratio before the bytes arrive. Responsive CSS can still resize the image; reserve the corresponding space at the chosen width."
       feedback:
-        "true": "Right. Reserved space prevents jumps."
-        "false": "This one is true. Dimensions let the browser reserve space."
+        "true": "Reserved space prevents jumps."
+        "false": "Dimensions let the browser reserve space."
   - id: perf-wf-spot-022
     revision: 1
     type: multiple-choice
@@ -350,11 +350,11 @@ questions:
       - {id: "cache", label: "The browser cache is disabled"}
     answer:
       correctOptionIds: ["wf"]
-      explanation: "A staircase pattern means requests run one after another. Reducing the number of dependent steps, or starting requests together, removes the waiting."
+      explanation: "The staircase is evidence of sequential request initiation. Inspect initiators and the code to learn whether each response is actually required to start the next request. Start independent requests together or redesign the API to eliminate unnecessary dependent round trips."
       feedback:
         "slow": "Each request may be fast; they simply cannot start until the previous one finishes."
-        "wf": "Right. Each request waits for the one before it."
-        "cache": "Caching affects repeat visits, not this staircase pattern."
+        "wf": "Look for sequential initiation, then verify which dependencies are necessary."
+        "cache": "A cache can reduce request delay, but does not explain why these requests started sequentially."
   - id: perf-wf-fix-023
     revision: 1
     type: multiple-choice
@@ -378,10 +378,10 @@ questions:
     skills: [javascript.web_performance]
     answer:
       value: true
-      explanation: "Fonts referenced from CSS are only found after the CSS downloads and is parsed. Preloading starts the download straight from the HTML."
+      explanation: "Preload prompts the browser to fetch a resource before its usual discovery point. Specify the correct resource type and matching fetch attributes, such as crossorigin for a font, so the eventual consumer can reuse the request. Reserve preload for resources that are truly critical."
       feedback:
-        "true": "Right. Preload removes a step from the chain."
-        "false": "This one is true. Preload starts critical downloads early."
+        "true": "Preload removes a step from the chain."
+        "false": "Preload starts critical downloads early."
   - id: perf-dom-thrash-025
     revision: 1
     type: multiple-choice
@@ -460,10 +460,10 @@ questions:
       - {id: "hide", label: "Render all 5,000 and hide most with CSS"}
     answer:
       correctOptionIds: ["page"]
-      explanation: "Pagination limits both the response size and the number of elements on screen, and users rarely look past the first pages."
+      explanation: "Use server-side filtering, sorting and bounded pages so the client fetches and renders only the results requested. Use a stable order and pagination controls or cursors, and preserve search criteria across requests. This reduces response size and DOM work without assuming which results users need."
       feedback:
-        "all": "Most results will never be seen, but all must be transferred and rendered."
-        "page": "Right. Less data to send and less to render."
+        "all": "Sending every result increases the initial payload and DOM work even if a user needs only a subset."
+        "page": "Less data to send and less to render."
         "hide": "Hidden elements still cost memory and rendering work."
   - id: perf-list-find-030
     revision: 1
@@ -472,10 +472,10 @@ questions:
     skills: [javascript.web_performance]
     answer:
       value: false
-      explanation: "Rows outside the viewport are not in the DOM, so find-in-page cannot see them. Provide your own search or filter."
+      explanation: "A virtualized list only mounts a window of its data. Browser find-in-page cannot be relied on to locate rows that are not present in the DOM. Provide an accessible search or filter over the underlying data, and manage focus as rows mount and unmount."
       feedback:
-        "true": "This one is false. Unrendered rows are invisible to find-in-page."
-        "false": "Right. Virtualised lists need their own search."
+        "true": "Unrendered rows are invisible to find-in-page."
+        "false": "Virtualised lists need their own search."
   - id: perf-anim-prop-031
     revision: 1
     type: multiple-choice
@@ -487,10 +487,10 @@ questions:
       - {id: "interval", label: "Move it with `setInterval` every 10 ms"}
     answer:
       correctOptionIds: ["transform"]
-      explanation: "transform and opacity can usually be animated without recalculating layout, so the motion stays smooth even on slower devices."
+      explanation: "Animating translateX instead of left often avoids repeated layout work and may allow compositor-only updates. Confirm this in a performance trace; effects, layer costs and other page work can still cause dropped frames. Respect reduced-motion preferences."
       feedback:
         "width": "Width also changes layout on every frame."
-        "transform": "Right. Transforms avoid layout and can run on the compositor."
+        "transform": "Transform changes visual position without changing normal layout geometry."
         "interval": "Timers are not synced to frames and still change layout."
   - id: perf-anim-raf-032
     revision: 1
@@ -515,7 +515,7 @@ questions:
     skills: [javascript.web_performance]
     answer:
       value: true
-      explanation: "Some users experience discomfort from motion. Respecting this operating-system setting is an accessibility requirement as well as a courtesy."
+      explanation: "Use prefers-reduced-motion to reduce or replace nonessential motion, such as a sliding transition. Preserve essential information and functionality with an immediate or less animated state change. Test that the alternative remains understandable."
       feedback:
-        "true": "Right. Respect the user's motion preference."
-        "false": "This one is true. Reduce motion when users ask."
+        "true": "Respect the user's motion preference."
+        "false": "Reduce motion when users ask."
