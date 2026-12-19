@@ -1,5 +1,6 @@
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import net from 'node:net'
 import { resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -96,6 +97,8 @@ describe('built production server authoritative submissions', () => {
 
   beforeAll(async () => {
     execFileSync('pnpm', ['run', 'bundle'], { cwd: serverDir, stdio: 'pipe' })
+    // The standalone validation CLI must never be pulled into the server entry point.
+    expect(readFileSync(resolve(serverDir, 'dist/index.js'), 'utf8')).not.toContain('Content valid')
     const port = await getFreePort()
     baseUrl = `http://127.0.0.1:${port}`
 
