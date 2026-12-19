@@ -16,9 +16,9 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          `array.includes(x)` and `array.find(...)` check items one by one. Inside a loop over another list, that becomes a hidden nested loop: checking 10,000 orders against 10,000 blocked customer IDs with `includes` performs up to 100 million comparisons. Converting the IDs to a `Set` once makes each check a single step: `const blocked = new Set(blockedIds)`, then `blocked.has(order.customerId)`.
+          `array.includes(x)` and `array.find(...)` check items one by one. Inside a loop over another list, that becomes a hidden nested loop: checking 10,000 orders against 10,000 blocked customer IDs with `includes` performs up to 100 million comparisons. Converting the IDs to a `Set` once avoids repeated scans. Typical implementations use fast average-case lookups; JavaScript does not guarantee constant time. For example: `const blocked = new Set(blockedIds)`, then `blocked.has(order.customerId)`.
 
-          Use a `Map` when you need the matching record, not just yes or no: build `new Map(users.map((u) => [u.id, u]))` once, then `usersById.get(order.userId)`. Building the Set or Map costs one pass, so it only pays off when you look up more than a handful of times. For a few items, the array is fine.
+          Use a `Map` when you need the matching record, not just yes or no: build `new Map(users.map((u) => [u.id, u]))` once, then `usersById.get(order.userId)`. Building the Set or Map costs one pass, and additional memory. Whether that cost pays off depends on the number of records, the number of lookups and the workload. For a few items or a single lookup, an array is often simpler.
 
 reinforcement:
   - perf-lookup-set-007
