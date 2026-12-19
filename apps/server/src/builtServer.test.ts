@@ -27,20 +27,46 @@ async function getFreePort(): Promise<number> {
 }
 
 async function waitForHealth(baseUrl: string, child: ChildProcess, logs: () => string) {
-  const deadline = Date.now() + 15_000
-  while (Date.now() < deadline) {
-    if (child.exitCode !== null) {
-      throw new Error(`Built server exited early (${child.exitCode}):\n${logs()}`)
-    }
-    try {
-      const res = await fetch(`${baseUrl}/health`)
-      if (res.ok) return
-    } catch {
-      // Server not listening yet.
-    }
-    await new Promise((r) => setTimeout(r, 150))
+  const started = Date.now()
+  const deadline = started + 15_000
+  let attempts = 0
+  let lastProbe = 'not attempted'
+  let spawnError: Error | undefined
+  const onError = (error: Error) => { spawnError = error }
+  child.on('error', onError)
+  const diagnostic = () => {
+    const output = logs().trim()
+    return `elapsed=${Date.now() - started}ms, pid=${child.pid ?? 'unavailable'}, attempts=${attempts}, last probe=${lastProbe}\n` +
+      (output || '(no child process output)')
   }
-  throw new Error(`Built server did not become healthy within 15s:\n${logs()}`)
+  try {
+    while (Date.now() < deadline) {
+      if (spawnError) {
+        throw new Error(`Built server failed to spawn: ${spawnError.message}\n${diagnostic()}`)
+      }
+      if (child.exitCode !== null || child.signalCode !== null) {
+        throw new Error(`Built server exited early (code=${child.exitCode}, signal=${child.signalCode}):\n${diagnostic()}`)
+      }
+      attempts++
+      try {
+        const res = await fetch(`${baseUrl}/health`, {
+          signal: AbortSignal.timeout(Math.max(1, Math.min(1000, deadline - Date.now()))),
+        })
+        lastProbe = `HTTP ${res.status}`
+        await res.body?.cancel()
+        if (res.ok && Date.now() <= deadline) return
+      } catch (error) {
+        lastProbe = error instanceof Error
+          ? `${error.name}: ${error.message}${error.cause ? ` (${String(error.cause)})` : ''}`
+          : String(error)
+      }
+      const remaining = deadline - Date.now()
+      if (remaining > 0) await new Promise((r) => setTimeout(r, Math.min(150, remaining)))
+    }
+    throw new Error(`Built server did not become healthy within 15s:\n${diagnostic()}`)
+  } finally {
+    child.off('error', onError)
+  }
 }
 
 describe('built production server authoritative submissions', () => {
