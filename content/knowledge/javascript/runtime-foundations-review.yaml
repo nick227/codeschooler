@@ -115,11 +115,8 @@ questions:
       - {id: this-button, label: "The method is called without counter in front, so this is the button, not counter"}
     answer:
       correctOptionIds: [this-button]
-      explanation: >-
-        this is decided by how a function is called, not where it was written. Passing counter.increment
-        hands over the bare function; the browser calls it with this set to the button. Pass
-        () => counter.increment() or counter.increment.bind(counter) instead.
+      explanation: "Passing counter.increment provides the function without its original receiver. A browser invokes an ordinary event listener with this set to the current event target, here the button. The method therefore accesses the button’s count, not counter.count. A wrapper such as () => counter.increment() or a bound method preserves the intended receiver."
       feedback:
-        this-button: "`this` comes from the call. The browser calls the bare function with `this` set to the button. Use `() => counter.increment()`."
-        copy: "Nothing is copied. The method runs, but `this` points at the button, so it updates `button.count` instead."
-        async: "The handler does run on each click. It just updates the wrong object, because `this` is the button."
+        "this-button": "The receiver supplied by the event system is the button; the counter is not the receiver."
+        "copy": "No copy is made. The original function runs with the button as this."
+        "async": "The handler runs when the event is delivered, but the receiver is still the button."
