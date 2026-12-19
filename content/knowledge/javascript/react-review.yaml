@@ -1,5 +1,5 @@
 id: react-review
-revision: 1
+revision: 2
 category: react.fundamentals
 title: "React Review"
 description: "Components and props, state and re-rendering, and effects with cleanup."
@@ -54,9 +54,9 @@ questions:
         "true": "Changing props does not trigger a render, and React expects components to leave their props unchanged."
         "false": "Right. Props are inputs. A value that changes belongs in state, usually in the component that owns it."
   - id: react-state-local-004
-    revision: 1
+    revision: 2
     type: multiple-choice
-    prompt: "Clicking this button logs 1, 1, 1, and the text always says 0. Why?"
+    prompt: "With no intervening re-render, three clicks log 1, 2, 3, but the button still says Clicks: 0. Why?"
     code:
       language: tsx
       source: |-
@@ -79,7 +79,7 @@ questions:
       - {id: "state", label: "count is a local variable: changing it does not re-render, and each render starts it at 0"}
     answer:
       correctOptionIds: ["state"]
-      explanation: "A component function runs again on every render, so its local variables start from their initial values each time. Changing a local variable also does not tell React to render. Storing count with useState keeps the value between renders, and calling its setter triggers the render that updates the text."
+      explanation: "The same click handler captures the local count variable, so repeated calls can increment it. Assigning to that variable does not schedule a React render; the button still shows the earlier render's value. A later render creates a new local count. Store it in useState and use its setter to schedule an update."
       feedback:
         "handler": "Passing add is correct: React calls it on each click, which is why the log shows output. `add()` would run it during rendering instead."
         "const": "A const could not be reassigned at all. React tracks values stored with useState, not variables declared a certain way."
@@ -151,7 +151,7 @@ questions:
       - {id: "deps", label: "The empty dependency array runs the effect only after the first render"}
     answer:
       correctOptionIds: ["deps"]
-      explanation: "React re-runs an effect only when a value in its dependency array changes. The effect reads orderId but does not list it, so a new orderId never starts a new request. Listing it, as `[orderId]`, loads the new order; a cleanup that aborts the old request then prevents a slow old response from overwriting it."
+      explanation: "The empty dependency array does not cause a new setup when orderId changes. Include orderId in the array to request the new order. Cancel obsolete requests where possible and guard against late results, so an older response cannot overwrite the current order."
       feedback:
         "then": "Passing setOrder works: then calls it with the loaded order."
         "null": "The type only describes which values are allowed. It does not limit how often state can change."
@@ -185,7 +185,7 @@ questions:
     skills: [react.effects]
     answer:
       value: true
-      explanation: "A component runs again whenever its props or state change, so `const total = items.length` is always current. Copying the total into state through an effect adds an extra render in which the total is out of date, and a second copy that can drift out of sync. Effects are for work outside React, such as timers and requests."
+      explanation: "Each render can calculate `const total = items.length` directly from the props it received. Copying the total into state through an effect adds an extra render in which the total is out of date, and a second copy that can drift out of sync. Effects are for work outside React, such as timers and requests."
       feedback:
         "true": "Right. Derive values from props and state while rendering. Use effects to connect to things outside React."
         "false": "No effect is needed. The value is recalculated on every render, and an effect would add an extra render with a stale total."

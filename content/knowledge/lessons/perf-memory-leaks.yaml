@@ -1,5 +1,5 @@
 id: perf-memory-leaks
-revision: 1
+revision: 2
 status: published
 title: "Memory leaks in long-lived pages"
 summary: "Listeners, timers and caches that keep growing, and how to clean them up."
@@ -16,9 +16,9 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          JavaScript frees memory automatically once nothing references it. A leak happens when something keeps a reference you no longer need. In single-page apps, which run for hours, the usual causes are event listeners added to `window` or `document` and never removed, `setInterval` timers that keep running after a view closes, and caches or arrays that only ever grow.
+          JavaScript's garbage collector can reclaim objects that are no longer reachable from active code or other roots, even when those objects reference one another. A leak happens when unused objects remain reachable. In single-page apps, which run for hours, the usual causes are event listeners added to `window` or `document` and never removed, `setInterval` timers that keep running after a view closes, and caches or arrays that only ever grow.
 
-          Clean up what you set up. When a view or component is removed, remove its listeners, clear its timers and abort its requests; in React, return a cleanup function from the effect. Give caches a size limit or expiry. To find a leak, take heap snapshots in DevTools before and after repeating an action several times, and look for object counts that keep rising.
+          Clean up what you set up. When a view or component is removed, remove its listeners, clear its timers and abort its requests; in React, return a cleanup function from the effect. Set a size limit or eviction policy for caches; expired entries must actually be removed. Compare heap snapshots after repeating an action and allowing garbage collection. Inspect retained objects and what keeps them reachable, rather than treating temporary allocation growth as proof of a leak.
 
 reinforcement:
   - perf-leak-listeners-013

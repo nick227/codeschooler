@@ -1,5 +1,5 @@
 id: react-effects-and-cleanup
-revision: 1
+revision: 2
 status: published
 title: "Effects and cleanup"
 summary: "An effect connects a component to something outside React, and its cleanup disconnects it."
@@ -18,7 +18,7 @@ sections:
         text: |-
           Rendering should only calculate what the page shows from props and state. Some work has to reach outside React: starting a timer, loading data from a server, or listening for a browser event. That work is a side effect. Putting it directly in the component body would repeat it on every render.
 
-          The `useEffect` hook runs a function after React has updated the page. Its second argument, the dependency array, lists the props and state the effect reads. React runs the effect after the first render, then again after any render in which a dependency changed. An empty array means the effect runs once, after the component first appears.
+          The `useEffect` hook runs a function after React has updated the page. Its dependency array lists reactive values the effect reads, including props, state and functions declared inside the component. React runs the effect after the component mounts, then after a committed render when a dependency changes. An empty array means no reactive dependency changes can trigger it; remounting and development Strict Mode can still cause more setups.
       - kind: prose
         text: |-
           An effect can return a cleanup function. React calls the cleanup before it runs the effect again with new dependencies, and when the component is removed from the page. The cleanup undoes what the effect started: it clears a timer, removes an event listener or aborts a request. Without it, work started for an old value keeps running after the component has moved on.
@@ -30,28 +30,48 @@ sections:
             import { useEffect, useState } from 'react'
 
             function ShipmentStatus({ id }: { id: string }) {
-              const [status, setStatus] = useState('Loading…')
+              const [result, setResult] = useState<{
+                id: string
+                status: string
+              } | null>(null)
 
               useEffect(() => {
                 const controller = new AbortController()
-                fetch(`/api/shipments/${id}`, { signal: controller.signal })
-                  .then((response) => response.json())
-                  .then((shipment) => setStatus(shipment.status))
-                  .catch((error) => {
-                    if (error.name !== 'AbortError') setStatus('Could not load')
-                  })
+
+                async function loadShipment() {
+                  try {
+                    const response = await fetch(
+                      `/api/shipments/${encodeURIComponent(id)}`,
+                      { signal: controller.signal },
+                    )
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+                    const shipment = await response.json()
+                    if (typeof shipment?.status !== 'string') {
+                      throw new Error('Invalid shipment')
+                    }
+                    if (!controller.signal.aborted) {
+                      setResult({ id, status: shipment.status })
+                    }
+                  } catch {
+                    if (!controller.signal.aborted) {
+                      setResult({ id, status: 'Could not load' })
+                    }
+                  }
+                }
+
+                void loadShipment()
                 return () => controller.abort()
               }, [id])
 
-              return <p>{status}</p>
+              return <p>{result?.id === id ? result.status : 'Loading…'}</p>
             }
         walkthrough: |-
-          The effect reads id, so id is its dependency. When the parent passes a different id, React first calls the cleanup, which aborts the request for the old shipment. Then it runs the effect again for the new id. Without the abort, a slow response for the old shipment could arrive last and overwrite the new status. The same cleanup runs if the component is removed, so no request outlives it. This is the rule the Delivery Tracker project applies with dispose().
+          The effect depends on id. A different id displays Loading until there is a result for that shipment. The request checks HTTP status and the expected response field. Cleanup aborts obsolete work, and the signal check prevents its result or error from updating state after cleanup. A server may already have received an aborted request. For shared data or caching, a framework loader or query library may be a better fit.
       - kind: prose
         text: |-
-          Two mistakes are common. Leaving a value out of the dependency array makes the effect keep using the value from an earlier render. Setting state in an effect that has no dependency array causes a render, which runs the effect again, in a loop. A value calculated from props or state does not need an effect at all: calculate it while rendering.
+          Two mistakes are common. Leaving a value out of the dependency array makes the effect keep using the value from an earlier render. An effect that changes state on every render can cause a loop if that update schedules another render. A value calculated from props or state does not need an effect at all: calculate it while rendering.
 
-          In development, React's Strict Mode runs each effect, its cleanup and the effect again when a component first appears. A correct cleanup makes this invisible. If the extra run causes a duplicate request or a second timer, the cleanup is missing or incomplete.
+          In development with Strict Mode enabled at the root, React can run an extra setup and cleanup cycle before the normal setup. This helps reveal missing cleanup. Seeing two requests in the network log does not by itself show a bug; the first may have been aborted. Verify that obsolete work cannot affect the interface and repeated setups do not leave active timers or subscriptions.
 
 reinforcement:
   - react-effect-deps-007

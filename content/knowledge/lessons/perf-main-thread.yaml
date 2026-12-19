@@ -1,5 +1,5 @@
 id: perf-main-thread
-revision: 1
+revision: 2
 status: published
 title: "Keeping the main thread free"
 summary: "Why long JavaScript tasks freeze the page, and how to split or move heavy work."
@@ -16,9 +16,9 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          In the browser, JavaScript, layout and painting share one main thread. While your code runs, the page cannot respond to clicks, typing or scrolling. A task that runs longer than about 50 ms is a long task, and users notice the lag. Typical culprits are processing a large JSON response, filtering thousands of rows on every keystroke, or heavy formatting during render.
+          In the browser, most page JavaScript and layout work use the main thread. Long synchronous work can delay event handling and visual updates. Some scrolling and animations can continue through the compositor, but main-thread input handlers still wait. A task lasting 50 ms or more is classified as a long task and can contribute to noticeable latency. Typical culprits are processing a large JSON response, filtering thousands of rows on every keystroke, or heavy formatting during render.
 
-          First, do less work: filter on the server, debounce input, or cache results. If the work is unavoidable, split it into chunks and yield to the browser between them, with `setTimeout` or `scheduler.yield()` where supported, so the browser has opportunities to handle input and render between these tasks. This does not guarantee that every gap includes a paint. For heavy computation such as parsing a large file or image processing, move it to a Web Worker, which runs on a separate thread and sends results back with messages.
+          First, do less work: filter on the server, debounce input, or cache results. If the work is unavoidable, split it into chunks and yield to the browser between them, with `setTimeout` or `scheduler.yield()` where supported, so the browser has opportunities to handle input and render between these tasks. This does not guarantee that every gap includes a paint. For heavy computation such as parsing a large file or image processing, move it to a Web Worker, which executes independently and communicates through messages. Account for transferring large inputs and rendering large results, since those costs can still affect the main thread.
 
 reinforcement:
   - perf-main-worker-010
