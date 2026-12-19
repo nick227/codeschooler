@@ -98,9 +98,9 @@ questions:
     prompt: "A loop over 50,000 events checks `ignoredIds.includes(event.id)` against 5,000 ignored IDs. How should it be changed?"
     skills: [javascript.work_reduction, javascript.sets]
     options:
-      - {id: "sort", label: "Sort `ignoredIds` before the loop"}
-      - {id: "reverse", label: "Loop over the events backwards"}
-      - {id: "set", label: "Build a Set from ignoredIds once, then call set.has(event.id) inside the loop"}
+      - {id: "sort", label: "Sort ignoredIds once and keep using includes"}
+      - {id: "reverse", label: "Reverse the events and keep using includes"}
+      - {id: "set", label: "Build a Set once and use has inside the loop"}
     answer:
       correctOptionIds: ["set"]
       explanation: "A membership scan could perform up to 250 million comparisons. Build a Set with the 5,000 IDs once, then check each event against it. Typical hash-based implementations make each lookup fast on average; the Set also uses additional memory."
@@ -396,9 +396,9 @@ questions:
         }
     skills: [javascript.batch_updates]
     options:
-      - {id: "read", label: "Reading offsetHeight after a layout-changing write can force a fresh layout"}
-      - {id: "style", label: "Setting `style.height` is slow in itself"}
-      - {id: "count", label: "500 elements are too many for any page"}
+      - {id: "read", label: "Repeated reads of changed layout force recalculation"}
+      - {id: "style", label: "Assigning height itself always forces immediate layout"}
+      - {id: "count", label: "Any page containing 500 elements recalculates per read"}
     answer:
       correctOptionIds: ["read"]
       explanation: "Changing height can invalidate layout. Reading offsetHeight immediately afterward may force the browser to recalculate geometry before answering. Doing this repeatedly inside the loop creates layout thrashing. Reset all heights first, measure them together, then apply the final heights."
@@ -439,9 +439,9 @@ questions:
     prompt: "An audit-log page must support continuous scrolling through 25,000 rows. Rendering all of them takes 8 seconds. Which change reduces the rendered DOM size while keeping continuous scrolling?"
     skills: [javascript.web_performance]
     options:
-      - {id: "virtual", label: "Virtualize the list so only rows near the viewport exist in the DOM"}
-      - {id: "css", label: "Use simpler CSS for each row"}
-      - {id: "faster", label: "Render all rows after a short delay"}
+      - {id: "virtual", label: "Render only rows near the viewport (virtualization)"}
+      - {id: "css", label: "Keep all rows but simplify their CSS rules"}
+      - {id: "faster", label: "Render all rows after a short loading delay"}
     answer:
       correctOptionIds: ["virtual"]
       explanation: "Windowing or virtualization limits rendered rows to those near the viewport. This reduces DOM and layout costs while retaining a scrolling interface. The underlying data can still take memory, and server pagination or filtering may also be needed."
