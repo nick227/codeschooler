@@ -60,7 +60,7 @@ questions:
       - {id: "error", label: "The server crashes with an ordering error"}
     answer:
       correctOptionIds: ["served"]
-      explanation: "Express runs matching middleware and routes in registration order. If the route responds without calling next(), the later login check does not run."
+      explanation: "Express evaluates matching middleware and routes in registration order. Here showStats responds before requireLogin can run. Apply authentication before the route and enforce the required admin permission. Test that both signed-out users and signed-in users without the permission are denied."
       feedback:
         "blocked": "Middleware runs in registration order; the route answered first."
         "served": "Apply authentication before the route and check access to the resource."
@@ -76,7 +76,7 @@ questions:
       - {id: "async", label: "The handler must be async to read the body"}
     answer:
       correctOptionIds: ["parse"]
-      explanation: "Request bodies arrive as a stream of bytes. Body-parsing middleware reads and parses them into req.body, so it must run first."
+      explanation: "Register express.json with an appropriate size limit before routes that expect JSON. Check that the client sends the expected Content-Type and that the body is present and valid. Parsing makes data available as req.body; it does not establish that the data matches the application schema."
       feedback:
         "parse": "Register the JSON parser before the routes that read req.body."
         "method": "POST bodies are standard; they just need parsing."
@@ -103,10 +103,10 @@ questions:
       - {id: "slow", label: "Large bodies make the update slow"}
     answer:
       correctOptionIds: ["mass"]
-      explanation: "Clients can send any JSON they like. Updating with the raw body lets them change fields the interface never exposes, so allow-list the editable fields."
+      explanation: "Passing the raw request body to a database update can allow callers to change fields they should not control. This is called mass assignment. Validate the body with an explicit schema and pass only permitted fields to the update. Independently check that the caller may modify the target record."
       feedback:
         "none": "Signed-in users can still send fields the form does not show."
-        "mass": "Copy only the fields users are allowed to change."
+        "mass": "Allowlist editable fields and check permission on the target profile."
         "slow": "Size is a minor concern compared with what users can change."
   - id: backend-val-status-008
     revision: 1
@@ -131,10 +131,10 @@ questions:
     skills: [javascript.node_backend, javascript.web_security]
     answer:
       value: false
-      explanation: "Requests can be sent directly with curl or a script, bypassing the front end entirely. Server validation is the only validation an attacker cannot skip."
+      explanation: "Client-side validation gives fast feedback to legitimate users, but requests can reach the API without the form. Validate types, limits and allowed values on the server before processing. Authorization and database constraints remain separate checks."
       feedback:
         "true": "The server must validate every request."
-        "false": "Front-end checks are for convenience, not protection."
+        "false": "Front-end validation improves usability; server validation enforces the input contract."
   - id: backend-cfg-secret-010
     revision: 1
     type: multiple-choice
@@ -184,9 +184,9 @@ questions:
     skills: [javascript.node_backend]
     answer:
       value: true
-      explanation: "Failing at startup points straight at the missing variable during deployment. Failing later surfaces as a confusing error in the middle of serving users."
+      explanation: "Validate required settings before marking the instance ready. Check not only presence but also allowed formats and ranges. Report the setting's name and the problem without printing secret values. This makes deployment misconfiguration visible before it affects user requests."
       feedback:
-        "true": "Fail fast, with a message naming the missing setting."
+        "true": "Stop startup with a useful diagnostic that names the invalid setting without exposing secrets."
         "false": "Missing configuration should stop startup."
   - id: backend-auth-idor-013
     revision: 1
@@ -199,7 +199,7 @@ questions:
       - {id: "https", label: "HTTPS on the API"}
     answer:
       correctOptionIds: ["authz"]
-      explanation: "Knowing who the user is does not mean they may see every record. The handler must check ownership or permission for the specific resource requested."
+      explanation: "Authentication establishes identity, not access to every order. Authorize the particular order on every protected request, for example by querying within the authenticated user's allowed account or tenant. Return an appropriate denial when the order is not accessible, and test cross-account requests."
       feedback:
         "authn": "They are signed in; the server knows who they are."
         "authz": "Every request must check the user may access that record."
@@ -215,7 +215,7 @@ questions:
       - {id: "hash", label: "As a slow, salted hash such as bcrypt or Argon2"}
     answer:
       correctOptionIds: ["hash"]
-      explanation: "Use a password-hashing library with a unique salt and appropriate cost. Prefer Argon2id for new systems; scrypt is an alternative. Verify with the library, rather than attempting to decrypt a stored password."
+      explanation: "Use a dedicated password-hashing library with a unique salt and appropriate cost parameters. Prefer Argon2id for new systems, with scrypt as an alternative; bcrypt is common in existing systems. Use the library's verification function when signing in. Never store plaintext or reversible passwords."
       feedback:
         "plain": "Database leaks happen; plain text exposes every password at once."
         "encrypt": "Anyone who obtains the key can decrypt every password."
@@ -231,9 +231,9 @@ questions:
       - {id: "secure", label: "Sessions cannot be stolen"}
     answer:
       correctOptionIds: ["revoke"]
-      explanation: "A session lookup can reject a revoked session on subsequent requests. A self-contained JWT may remain usable until expiry unless revocation checks are implemented."
+      explanation: "A server-side session can be revoked by invalidating its record, which prevents subsequent successful lookups. A self-contained JWT can remain valid until expiry unless the application performs revocation checks. Both require protections against theft, sensible expiration and secure handling."
       feedback:
-        "revoke": "Server-side session deletion prevents subsequent successful lookups."
+        "revoke": "A shared session store lets all instances reject a revoked session on subsequent requests."
         "stateless": "Sessions do need server-side storage; that is how they are revoked."
         "secure": "A stolen session cookie is as dangerous as a stolen token; HttpOnly and Secure cookies reduce the risk."
   - id: backend-err-leak-016
@@ -247,10 +247,10 @@ questions:
       - {id: "ok", label: "A 200, so the user is not alarmed"}
     answer:
       correctOptionIds: ["generic"]
-      explanation: "Return a safe error message and request ID. Log useful internal context under that ID, with secrets and sensitive data redacted. Do not expose stack traces to the client."
+      explanation: "For an unexpected database failure, return a suitable 5xx status, a safe message and a request ID. Record redacted, useful internal context under that ID. Known business constraint violations may instead map to appropriate 4xx responses. Do not send SQL details, stack traces, secrets or sensitive values to clients."
       feedback:
         "trace": "Stack traces and SQL errors reveal internals to attackers."
-        "generic": "Use the request ID to locate redacted internal logs."
+        "generic": "Return a safe error status and request ID; diagnose the failure using redacted internal logs."
         "ok": "A success response would misrepresent the failed operation."
   - id: backend-err-status-017
     revision: 1
@@ -275,7 +275,7 @@ questions:
     skills: [javascript.node_backend, javascript.debugging]
     answer:
       value: true
-      explanation: "Propagating a request ID through services associates relevant logs with a specific user report. Keep sensitive data out of the logs."
+      explanation: "Generate or validate a request ID at a trusted boundary and propagate it through service calls and logs. Return the ID to the client so a support report can be correlated with the relevant records. Do not use a request ID as proof of identity or log sensitive data with it."
       feedback:
         "true": "Use the ID to find corresponding log entries."
         "false": "A shared request identifier connects the response and logs."

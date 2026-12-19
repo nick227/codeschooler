@@ -19,14 +19,11 @@ questions:
       - {id: post-payment, label: "POST /payments, which charges the card"}
     answer:
       correctOptionIds: [put]
-      explanation: >-
-        PUT is idempotent: sending the same full record twice leaves user 42 in the same state as
-        sending it once. Each POST here creates something new, so a blind retry can duplicate an order
-        or a charge. That is why payment APIs ask for an idempotency key.
+      explanation: "PUT is idempotent under standard HTTP semantics: repeating this identical replacement requests the same intended resource state, although the response may differ. A POST that creates an order or charge can duplicate work. Retry only under a suitable policy; for POST use a server-supported idempotency mechanism or verify the original outcome."
       feedback:
         put: "PUT replaces user 42 with the record you send. Sending the same record twice leaves the same result as sending it once, so the intended effect is the same. Retry policy still depends on context."
-        post-order: "If the first request did reach the server, the retry creates a second order. POST is not idempotent, so blind retries can duplicate work."
-        post-payment: "A blind retry risks a duplicate charge: if the first charge went through, the customer could be charged twice. Payment APIs ask for an idempotency key to prevent exactly this."
+        post-order: "If the original POST succeeded, another unprotected creation request can duplicate the order."
+        post-payment: "If the outcome is unknown, follow the payment API's idempotency or reconciliation rules before retrying."
 
   - id: http-status-002
     revision: 2
@@ -55,10 +52,7 @@ questions:
     skills: [javascript.rest_routing]
     answer:
       value: true
-      explanation: >-
-        GET /users lists users and POST /users creates one: same path, different handlers. A router
-        matches on the method and the path together, and a request with a known path but the wrong
-        method should get 405 Method Not Allowed.
+      explanation: "The same path can have separate handlers for GET and POST. When the resource is known but the method is not supported, HTTP defines 405 Method Not Allowed with an Allow header listing supported methods. Some router frameworks require explicitly implementing that distinction."
       feedback:
         "true": "A route is a method plus a path. The same path can list users for GET and create a user for POST, which is the usual REST pattern."
         "false": "Routers match the method and the path together, so `GET /users` (list) and `POST /users` (create) are separate routes."
