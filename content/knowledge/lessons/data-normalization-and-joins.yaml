@@ -1,5 +1,5 @@
 id: data-normalization-and-joins
-revision: 1
+revision: 2
 status: published
 title: "Normalization and joins"
 summary: "One fact per row, and which rows each kind of join keeps."
@@ -15,15 +15,30 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A column holding `"keyboard, mouse"` looks convenient until someone asks which orders include a mouse. Lists packed into one value cannot be indexed, filtered or updated cleanly. Normalization stores one fact per row: an `order_items` table with one row per item, linked back to its order by `order_id`. Denormalization deliberately goes the other way, duplicating data to save joins on hot reads.
+          Suppose an online store records "keyboard, mouse" in an orders.items column. Searching for all orders containing a mouse now requires interpreting a string. Changing just the quantity of one item also becomes difficult. Create an order_items table instead, with an order_id, product_id and quantity for each order line. The foreign key links the line to its order.
 
-          A join puts the pieces back together, and the kind of join decides which rows survive. An inner join keeps only rows with a match on both sides, so customers who never ordered silently disappear. A left join keeps every row from the left table and fills the missing right side with NULL. Picking the wrong one is a common way for reports to undercount.
+          Normalization organizes data so facts depend on the appropriate keys and unnecessary duplication is reduced. Store the product's current description in products, not repeatedly on every order. A historical unit price belongs on an order line when it records what the customer actually paid, rather than duplicating the current product price. Denormalization deliberately duplicates or precomputes data when a measured read requirement justifies the extra work of keeping it consistent.
+
+          Joins combine related rows. If Ada has two orders and Lin has none, an inner join produces two Ada rows and no Lin row. A left join produces those two Ada rows plus a Lin row with NULL order columns. A full outer join preserves unmatched rows from either side as well as matches; availability depends on the database engine. Choose the join that preserves the entities the result needs to represent.
+
       - kind: table
         columns: ["Join", "Keeps", "Customers with no orders"]
         rows:
           - ["INNER JOIN", "Rows that match on both sides", "Dropped"]
           - ["LEFT JOIN", "Every left row, with NULL where nothing matches", "Kept, with NULL order columns"]
-          - ["FULL OUTER JOIN", "Unmatched rows from both sides", "Kept"]
+          - ["FULL OUTER JOIN", "Matching rows plus unmatched rows from both sides", "Kept"]
+
+      - kind: example
+        title: "Keep customers without orders"
+        code:
+          language: sql
+          source: |-
+            SELECT c.id, c.name, o.id AS order_id
+            FROM customers c
+            LEFT JOIN orders o ON o.customer_id = c.id
+            ORDER BY c.id, o.id;
+        walkthrough: >-
+          With Ada's two orders and Lin's missing order, the query returns two Ada rows and one Lin row with a NULL order_id. The result is one row per matched order plus unmatched customers.
 
 reinforcement:
   - data-norm-001

@@ -1,5 +1,5 @@
 id: sql-injection
-revision: 1
+revision: 2
 status: published
 title: "SQL injection and parameterised queries"
 summary: "Why building SQL from strings is dangerous, and the simple fix."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Building a query by joining strings, `"SELECT * FROM users WHERE email = '" + email + "'"`, lets user input become part of the SQL itself. An attacker who submits `' OR '1'='1` changes the query's meaning and can read, change or delete data. This is SQL injection, one of the oldest and most damaging security bugs, and it is entirely preventable.
+          SQL injection occurs when untrusted input is interpreted as part of a SQL statement instead of as data. For example, concatenating an email into a users query can allow quotes and SQL operators in the input to change the conditions. The result may expose records or modify data the requester should not access.
 
-          Use parameterised queries: `db.query("SELECT * FROM users WHERE email = ?", [email])`. The SQL and the values are sent separately, so input is always treated as data, never as code, whatever characters it contains. Query builders and ORMs do this for you, but be careful with their raw-SQL escape hatches. Escaping quotes by hand is error-prone; do not rely on it.
+          Keep SQL structure separate from data. A parameterized query supplies a statement like SELECT id FROM users WHERE email = ? and the actual email as a bound parameter through the database driver. PostgreSQL drivers often use $1 rather than ?. Use the placeholder convention and binding API provided by the actual driver. Do not concatenate the value before passing the query to the driver.
+
+          Placeholders represent values, not identifiers or SQL keywords. If a list page allows sorting by name or date, map the allowed choices to fixed column names and sort directions controlled by the application. Reject unknown choices rather than inserting arbitrary input. Query builders and ORMs generally bind normal values, but raw SQL and unsafe string interpolation still need care.
+
+          Parameterization addresses injection, not access control. Check which records the caller may read or change, use least-privileged database credentials, and avoid returning raw database errors. Do not rely on hand-written quote escaping.
 
 reinforcement:
   - sql-inject-fix-016

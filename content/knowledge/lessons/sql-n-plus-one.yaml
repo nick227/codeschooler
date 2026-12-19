@@ -1,5 +1,5 @@
 id: sql-n-plus-one
-revision: 1
+revision: 2
 status: published
 title: "The N+1 query problem"
 summary: "How a loop of small queries slows a page down, and how to fetch in one go."
@@ -16,9 +16,26 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A page lists 50 orders with each customer's name. The code fetches the orders with one query, then loops over them and fetches each customer separately: 1 + 50 queries. Each query is fast, but every round trip to the database adds latency, and the page slows down in proportion to the data. This N+1 pattern is one of the most common database performance bugs, and ORMs make it easy to write by accident when you access a related record inside a loop.
+          An order history page shows 50 orders, each with the customer's name. The application fetches the orders with one query and then queries customers inside a loop. Without caching or batching, this issues 51 queries: one initial query plus one for each order. That is the N+1 query problem.
 
-          Fetch related data in bulk instead. Either join it, `SELECT orders.id, customers.name FROM orders JOIN customers ON customers.id = orders.customer_id`, or collect the IDs and run one more query, `WHERE id IN (...)`, then match the results in code with a map. ORMs offer the same through eager loading (`include` or `with` options). Query logs and counts per request make N+1 easy to spot.
+          Each additional query consumes a round trip, database work and connection-pool capacity. Running the queries in parallel can reduce waiting time but does not remove the work; it may overwhelm the pool under concurrent requests. Examine query logs or tracing and count statements per HTTP request.
+
+          If each order belongs to one customer, a join can fetch the necessary order and customer columns in one query. If loading collections such as order items, a second batched query using the page's distinct order IDs may be more convenient. Group the returned items by order_id in application code. Limit batch size to driver and engine constraints.
+
+          ORM relation-loading options may issue joins or multiple batched queries depending on configuration. Inspect the generated SQL instead of assuming eager loading always uses one query. Fetch only the needed fields, and paginate parent records before expanding large child collections.
+
+      - kind: example
+        title: "Fetch orders and customer names together"
+        code:
+          language: sql
+          source: |-
+            SELECT o.id, o.total, c.name AS customer_name
+            FROM orders o
+            JOIN customers c ON c.id = o.customer_id
+            ORDER BY o.created_at DESC, o.id DESC
+            LIMIT 50;
+        walkthrough: >-
+          This joins each order to its customer in a single statement. It assumes every order has a valid customer reference. If missing customers must remain visible, use a left join instead.
 
 reinforcement:
   - sql-n1-spot-013
