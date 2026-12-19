@@ -1,5 +1,5 @@
 id: backend-errors-and-logs
-revision: 1
+revision: 2
 status: published
 title: "Handling errors in a server"
 summary: "Async errors in handlers, safe error responses, and logs you can trace."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A thrown error in a handler must end as an HTTP response, not a crash or a hanging request. Modern frameworks catch errors from `async` handlers; older Express versions need the error passed to `next(error)`, or a rejected promise becomes an unhandled rejection. Decide on one error shape for the API, such as `{ "error": { "code": "ORDER_NOT_FOUND", "message": "…" } }`, with the right status code: 4xx when the client can fix it, 5xx when the server failed.
+          An API should return a consistent error format. For example, a missing order might return 404 with code ORDER_NOT_FOUND and a short message. A database outage might return 503 with a generic service-unavailable message. A 4xx response describes a problem with the request or access to a resource; a 5xx response indicates a server-side failure. The caller cannot necessarily fix every 4xx response.
 
-          Never send stack traces or database messages to clients; they reveal internals and help attackers. Log them instead, with a request ID that is also returned in a response header, so a user's bug report ("request id 7f3a…") leads straight to the log entry. Expected outcomes, such as a wrong password, are not errors to alert on; unexpected 5xx responses are.
+          Central error handling avoids duplicating response formatting across route handlers. In Express 5, rejected promises returned by handlers reach error middleware; in Express 4, forward them explicitly. Detached background tasks need their own error handling. If a response has already started, a new JSON error response may no longer be possible.
+
+          Generate or validate a request ID at the boundary, propagate it through downstream calls, and return it in a response header. Log the ID alongside the operation, status, duration and relevant internal error details. A support report containing that ID can be matched to the corresponding server logs.
+
+          Never include stack traces, SQL details, passwords, tokens or other secrets in public error messages. Redact sensitive log data too. Monitor unexpected 5xx rates and latency, and track patterns of authentication failures or other abuse separately. A single incorrect password is normally an expected outcome, not a reason to page an operator.
 
 reinforcement:
   - backend-err-leak-016

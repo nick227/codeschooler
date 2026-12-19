@@ -1,5 +1,5 @@
 id: backend-authentication
-revision: 1
+revision: 2
 status: published
 title: "Authentication and authorization"
 summary: "Proving who a user is, deciding what they may do, and storing passwords safely."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Authentication answers "who are you?"; authorization answers "are you allowed to do this?". Signing in proves identity once; every request afterwards must still check permission: user 42 may view order 1001 only if it is theirs. Forgetting that check, so that changing an ID in the URL shows someone else's data, is one of the most common security bugs.
+          Authentication establishes identity; authorization decides whether that identity may perform an action. After a user signs in, an order endpoint must still confirm that they can access the requested order. Changing /api/orders/1001 to /api/orders/1002 must not expose another customer's order. Check ownership, tenant membership or another applicable access policy on every protected request.
 
-          Never store passwords, even encrypted. Store a slow, salted hash made with bcrypt, scrypt or Argon2, and compare hashes at sign-in. After sign-in, the server needs to recognise the user on later requests. A session stores the state on the server and gives the browser a random ID in an HttpOnly cookie; it is simple and easy to revoke. A signed token such as a JWT carries the claims itself, which suits APIs used by many services but makes revoking it before expiry harder. For a typical web app, sessions are the simpler default.
+          Store passwords using a dedicated password-hashing library with a unique salt and appropriate cost parameters. Argon2id is a preferred choice for new systems; scrypt is an alternative, and bcrypt is common in older systems. Use the library's verification function at sign-in. Do not store plaintext or reversible encrypted passwords. Slow hashing makes offline guessing more expensive if password records are stolen.
+
+          With server-side sessions, the browser receives an opaque session ID, typically in a Secure, HttpOnly cookie with an appropriate SameSite setting and CSRF protection. The server looks up the session on each request. Rotate session IDs at sign-in and revoke sessions at logout or when access is removed. A shared session store allows multiple server instances to recognize the same session.
+
+          A signed JWT can carry claims that several services verify without a session lookup. Signing does not encrypt the claims. Verify the signature using allowed algorithms and validate expiry, issuer and audience. A self-contained token can remain valid until expiry unless the application implements revocation. Choose sessions or tokens based on your deployment and revocation needs, not an assumption that one is always more secure.
 
 reinforcement:
   - backend-auth-idor-013

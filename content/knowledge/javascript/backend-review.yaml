@@ -9,7 +9,7 @@ questions:
   - id: node-block-001
     revision: 1
     type: multiple-choice
-    prompt: "One endpoint of a Node API generates a large PDF synchronously, taking 4 seconds. What happens to other users' requests meanwhile?"
+    prompt: "One endpoint of a single-process Node API generates a large PDF synchronously, taking 4 seconds. What happens to other users' requests on that event loop meanwhile?"
     skills: [javascript.node_backend, javascript.async_await]
     options:
       - {id: "wait", label: "They wait, because the single thread is busy"}
@@ -17,11 +17,11 @@ questions:
       - {id: "fail", label: "They fail immediately with a 503"}
     answer:
       correctOptionIds: ["wait"]
-      explanation: "Node runs request handlers on one thread. Waiting on I/O frees it, but synchronous CPU work holds it, so every other request waits."
+      explanation: "A typical Node process runs handlers on one JavaScript event-loop thread. Synchronous CPU work blocks other handlers on that thread until it completes; requests may time out."
       feedback:
-        "wait": "Right. Move heavy work to a worker thread or a background job."
-        "parallel": "Your JavaScript runs on one thread; synchronous work blocks it."
-        "fail": "They are not rejected; they queue until the thread is free."
+        "wait": "Move substantial CPU work to a worker or separate job processor."
+        "parallel": "Other JavaScript handlers on the same event loop cannot run during synchronous work."
+        "fail": "A 503 is not automatic; callers may wait or time out."
   - id: node-sync-002
     revision: 1
     type: multiple-choice
@@ -33,10 +33,10 @@ questions:
       - {id: "error", label: "readFileSync cannot throw errors"}
     answer:
       correctOptionIds: ["block"]
-      explanation: "Synchronous file calls are fine in startup scripts, but in a handler they stop the server from serving anyone else until the read finishes."
+      explanation: "A synchronous read blocks the event loop until the read completes. An asynchronous read allows other handlers to make progress, but still loads the whole file into memory."
       feedback:
         "result": "Both read the same data."
-        "block": "Right. The async version lets other requests run while the disk works."
+        "block": "Asynchronous I/O frees the event loop while waiting; use streams for large files."
         "error": "It throws; the difference is that it blocks."
   - id: node-dom-003
     revision: 1
@@ -47,12 +47,12 @@ questions:
       value: false
       explanation: "Node has no page, so there is no DOM. It provides its own APIs instead, such as fs, http and process."
       feedback:
-        "true": "This one is false. Node has no DOM."
-        "false": "Right. There is no document or window in Node."
+        "true": "Node has no DOM."
+        "false": "There is no document or window in Node."
   - id: backend-mw-order-004
     revision: 1
     type: multiple-choice
-    prompt: "A `requireLogin` middleware is registered after `app.get(\"/admin/stats\", showStats)`. What happens when a signed-out user requests `/admin/stats`?"
+    prompt: "In Express, requireLogin is registered after app.get('/admin/stats', showStats). The route sends its response without calling next(). What happens when a signed-out user requests /admin/stats?"
     skills: [javascript.node_backend]
     options:
       - {id: "blocked", label: "They are blocked, because middleware always runs first"}
@@ -60,10 +60,10 @@ questions:
       - {id: "error", label: "The server crashes with an ordering error"}
     answer:
       correctOptionIds: ["served"]
-      explanation: "Requests flow through handlers in the order they were registered. Once the route sends a response, later middleware never runs for that request."
+      explanation: "Express runs matching middleware and routes in registration order. If the route responds without calling next(), the later login check does not run."
       feedback:
         "blocked": "Middleware runs in registration order; the route answered first."
-        "served": "Right. Register authentication before the routes it protects."
+        "served": "Apply authentication before the route and check access to the resource."
         "error": "No error occurs; the check simply never runs for that route."
   - id: backend-mw-body-005
     revision: 1
@@ -78,7 +78,7 @@ questions:
       correctOptionIds: ["parse"]
       explanation: "Request bodies arrive as a stream of bytes. Body-parsing middleware reads and parses them into req.body, so it must run first."
       feedback:
-        "parse": "Right. Register the JSON parser before the routes that read req.body."
+        "parse": "Register the JSON parser before the routes that read req.body."
         "method": "POST bodies are standard; they just need parsing."
         "async": "async does not parse anything."
   - id: backend-mw-error-006
@@ -88,10 +88,10 @@ questions:
     skills: [javascript.node_backend, javascript.error_handling]
     answer:
       value: true
-      explanation: "One handler logs every failure with its request context and sends a consistent, safe response, while handlers stay focused on their own logic."
+      explanation: "Central middleware formats errors forwarded to it. Express 5 forwards rejected returned promises; Express 4 requires explicit forwarding. Detached work still needs its own error handling."
       feedback:
-        "true": "Right. Errors are handled consistently in one place."
-        "false": "This one is true. Central handling keeps responses consistent."
+        "true": "Forward errors to the central handler for consistent responses."
+        "false": "Central middleware can format errors that reach it."
   - id: backend-val-mass-007
     revision: 1
     type: multiple-choice
@@ -106,7 +106,7 @@ questions:
       explanation: "Clients can send any JSON they like. Updating with the raw body lets them change fields the interface never exposes, so allow-list the editable fields."
       feedback:
         "none": "Signed-in users can still send fields the form does not show."
-        "mass": "Right. Copy only the fields users are allowed to change."
+        "mass": "Copy only the fields users are allowed to change."
         "slow": "Size is a minor concern compared with what users can change."
   - id: backend-val-status-008
     revision: 1
@@ -123,7 +123,7 @@ questions:
       feedback:
         "500": "The server did nothing wrong, and stack traces should never reach clients."
         "200": "A success status for a failed request misleads clients and monitoring."
-        "400": "Right. The client sent bad input, and the message tells it how to fix it."
+        "400": "The client sent bad input, and the message tells it how to fix it."
   - id: backend-val-client-009
     revision: 1
     type: true-false
@@ -133,8 +133,8 @@ questions:
       value: false
       explanation: "Requests can be sent directly with curl or a script, bypassing the front end entirely. Server validation is the only validation an attacker cannot skip."
       feedback:
-        "true": "This one is false. The server must validate every request."
-        "false": "Right. Front-end checks are for convenience, not protection."
+        "true": "The server must validate every request."
+        "false": "Front-end checks are for convenience, not protection."
   - id: backend-cfg-secret-010
     revision: 1
     type: multiple-choice
@@ -146,10 +146,10 @@ questions:
       - {id: "client", label: "In the front-end bundle, so the browser can charge cards"}
     answer:
       correctOptionIds: ["env"]
-      explanation: "Secrets in the repository leak through forks, logs and history. Environment variables keep them out of the code and let each environment use its own."
+      explanation: "Supply production secrets through a controlled deployment secret store or environment injection. Keep them out of version control, browser bundles and logs."
       feedback:
         "code": "Anything in the repository is visible to everyone with access and stays in its history."
-        "env": "Right. The code reads it from process.env; the value never enters the repository."
+        "env": "Inject the secret on the server and avoid logging its value."
         "client": "Secret keys must never reach browsers; only publishable keys belong there."
   - id: backend-cfg-string-011
     revision: 1
@@ -172,10 +172,10 @@ questions:
       - {id: "err", label: "TypeError"}
     answer:
       correctOptionIds: ["on"]
-      explanation: "Every environment variable is a string. Only the empty string is falsy, so \"false\" enables the feature unless the code compares or converts it."
+      explanation: "Present environment values are strings. The string 'false' is nonempty and truthy; missing variables are undefined. Parse accepted values explicitly and reject invalid ones."
       feedback:
         "off": "Environment variables are strings, and \"false\" is a non-empty, truthy string."
-        "on": "Right. Compare explicitly: env.ENABLE_BETA === \"true\"."
+        "on": "Compare explicitly and reject values outside the accepted set."
         "err": "Testing a string in an if statement is valid."
   - id: backend-cfg-failfast-012
     revision: 1
@@ -186,8 +186,8 @@ questions:
       value: true
       explanation: "Failing at startup points straight at the missing variable during deployment. Failing later surfaces as a confusing error in the middle of serving users."
       feedback:
-        "true": "Right. Fail fast, with a message naming the missing setting."
-        "false": "This one is true. Missing configuration should stop startup."
+        "true": "Fail fast, with a message naming the missing setting."
+        "false": "Missing configuration should stop startup."
   - id: backend-auth-idor-013
     revision: 1
     type: multiple-choice
@@ -202,7 +202,7 @@ questions:
       explanation: "Knowing who the user is does not mean they may see every record. The handler must check ownership or permission for the specific resource requested."
       feedback:
         "authn": "They are signed in; the server knows who they are."
-        "authz": "Right. Every request must check the user may access that record."
+        "authz": "Every request must check the user may access that record."
         "https": "Encryption protects data in transit, not access between users."
   - id: backend-auth-hash-014
     revision: 1
@@ -215,11 +215,11 @@ questions:
       - {id: "hash", label: "As a slow, salted hash such as bcrypt or Argon2"}
     answer:
       correctOptionIds: ["hash"]
-      explanation: "Password hashing is one-way: sign-in hashes the attempt and compares. Slow algorithms with a unique salt make stolen hashes expensive to crack."
+      explanation: "Use a password-hashing library with a unique salt and appropriate cost. Prefer Argon2id for new systems; scrypt is an alternative. Verify with the library, rather than attempting to decrypt a stored password."
       feedback:
         "plain": "Database leaks happen; plain text exposes every password at once."
         "encrypt": "Anyone who obtains the key can decrypt every password."
-        "hash": "Right. Hashes cannot be reversed, and slow ones resist guessing."
+        "hash": "A salted, slow password hash makes offline guessing more expensive."
   - id: backend-auth-session-015
     revision: 1
     type: multiple-choice
@@ -231,9 +231,9 @@ questions:
       - {id: "secure", label: "Sessions cannot be stolen"}
     answer:
       correctOptionIds: ["revoke"]
-      explanation: "Because the session lives on the server, signing out or banning a user takes effect immediately. A self-contained token remains usable until its expiry time."
+      explanation: "A session lookup can reject a revoked session on subsequent requests. A self-contained JWT may remain usable until expiry unless revocation checks are implemented."
       feedback:
-        "revoke": "Right. A JWT stays valid until it expires unless you add a block list."
+        "revoke": "Server-side session deletion prevents subsequent successful lookups."
         "stateless": "Sessions do need server-side storage; that is how they are revoked."
         "secure": "A stolen session cookie is as dangerous as a stolen token; HttpOnly and Secure cookies reduce the risk."
   - id: backend-err-leak-016
@@ -247,11 +247,11 @@ questions:
       - {id: "ok", label: "A 200, so the user is not alarmed"}
     answer:
       correctOptionIds: ["generic"]
-      explanation: "Clients need to know the request failed and how to reference it. Operators need the details, which belong in logs keyed by the request ID."
+      explanation: "Return a safe error message and request ID. Log useful internal context under that ID, with secrets and sensitive data redacted. Do not expose stack traces to the client."
       feedback:
         "trace": "Stack traces and SQL errors reveal internals to attackers."
-        "generic": "Right. The details go to the logs, findable by the same ID."
-        "ok": "Reporting success for a failure loses the order silently."
+        "generic": "Use the request ID to locate redacted internal logs."
+        "ok": "A success response would misrepresent the failed operation."
   - id: backend-err-status-017
     revision: 1
     type: multiple-choice
@@ -263,11 +263,11 @@ questions:
       - {id: "missing", label: "The requested order ID does not exist"}
     answer:
       correctOptionIds: ["missing"]
-      explanation: "4xx statuses mean the client can change its request to fix the problem; 5xx means the server failed. Monitoring usually alerts on 5xx, so the split matters."
+      explanation: "A missing resource normally returns 404. A 4xx indicates a problem with the request or access; a 5xx indicates a server-side failure. Not every 4xx can be fixed by the caller."
       feedback:
         "db": "That is the server's failure: 503 or 500."
         "bug": "A bug in the server is a 500."
-        "missing": "Right. A 404 tells the client the resource is not there."
+        "missing": "A 404 describes the missing resource."
   - id: backend-err-requestid-018
     revision: 1
     type: true-false
@@ -275,7 +275,7 @@ questions:
     skills: [javascript.node_backend, javascript.debugging]
     answer:
       value: true
-      explanation: "The ID ties one request's logs together across services, and a user or support agent can quote it from the response or the error page."
+      explanation: "Propagating a request ID through services associates relevant logs with a specific user report. Keep sensitive data out of the logs."
       feedback:
-        "true": "Right. Request IDs connect reports to logs."
-        "false": "This one is true. It is a cheap, effective tracing tool."
+        "true": "Use the ID to find corresponding log entries."
+        "false": "A shared request identifier connects the response and logs."

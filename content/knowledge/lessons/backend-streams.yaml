@@ -1,10 +1,10 @@
 id: backend-streams
-revision: 1
+revision: 2
 status: published
 title: "Streams for large data"
 summary: "Processing files and responses piece by piece instead of loading them into memory."
 objectives:
-  - "Use streams to handle large files and responses with constant memory."
+  - "Use streams to handle large files and responses with bounded buffering."
 difficulty: intermediate
 technologies: ["Node.js"]
 skills: [javascript.node_backend, javascript.error_handling]
@@ -16,9 +16,39 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Reading a 2 GB log file with `readFile` loads all of it into memory before you can use any of it, and a few such requests at once crash the server. A stream delivers data in chunks as it arrives, so you can process, compress or forward each chunk and discard it. Memory use stays small and constant however large the data is, and the first bytes reach the user sooner.
+          Reading a two-gigabyte file with readFile loads the entire file into memory, even if you use the asynchronous version. Several concurrent downloads may exhaust the server's memory. A readable stream provides chunks so the server can forward or transform data without retaining the whole file.
 
-          Node provides streams for files (`fs.createReadStream`), HTTP requests and responses, and compression. Connect them with `pipeline` from `node:stream/promises`, which passes data along, slows the source when the destination is busy (backpressure), and cleans up every stream if any of them fails. Use streams for file downloads, CSV exports and proxying; for small JSON payloads, reading everything at once is simpler and fine.
+          A CSV export is a practical example. Read orders from the database in bounded batches or through a cursor, convert them to CSV rows, and send those rows as they become available. Limit how much data waits in intermediate buffers. If the client receives bytes slowly, the source must slow down too; this is called backpressure.
+
+          Node's pipeline function from node:stream/promises connects readable, transform and writable streams. It manages backpressure and propagates failures. Await it to know whether the transfer completed. If an HTTP download fails after the response starts, the client may receive a partial file; do not report it as a successful complete export.
+
+          Streaming can keep memory use bounded for each transfer if all stages respect buffering limits. Total memory still grows with concurrency, and some transforms accumulate data. For small size-limited JSON payloads, reading the entire body is often simpler.
+
+      - kind: example
+        title: "Process data through a stream pipeline"
+        code:
+          language: javascript
+          source: |-
+            const { Readable, Writable } = require("node:stream")
+            const { pipeline } = require("node:stream/promises")
+            async function demo() {
+              const input = Readable.from(["order-101\n", "order-102\n"])
+              const output = new Writable({
+                write(chunk, encoding, done) {
+                  console.log(chunk.toString().trim())
+                  done()
+                }
+              })
+              await pipeline(input, output)
+              console.log("complete")
+            }
+            demo()
+        output: |-
+          order-101
+          order-102
+          complete
+        walkthrough: >-
+          The small in-memory source demonstrates how pipeline sends chunks and resolves after output finishes. In production use a bounded file or database source, and handle pipeline rejection.
 
 reinforcement:
   - be-stream-export-010

@@ -1,5 +1,5 @@
 id: backend-configuration
-revision: 1
+revision: 2
 status: published
 title: "Configuration and environment variables"
 summary: "Keeping settings and secrets out of the code, and failing fast when they are missing."
@@ -16,9 +16,35 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Settings that differ between environments, such as database URLs, API keys and feature switches, belong in environment variables, read through `process.env`, not in the code. The same build then runs in development, staging and production with different configuration. Locally, a `.env` file loaded at startup holds your values; it must be listed in `.gitignore`, with a committed `.env.example` documenting the variables without real secrets.
+          Configuration separates an application's code from the settings that change between environments. The same build can connect to a test database in staging and a production database in production. Node exposes environment variables through process.env. Present values are strings; absent ones are undefined.
 
-          Read and validate all configuration once at startup, in one module. If `DATABASE_URL` is missing, crash immediately with a clear message, rather than starting and failing on the first request an hour later. Remember that every environment variable is a string: `PORT` is `"3000"` and `FEATURE_X=false` is the truthy string `"false"`, so convert values explicitly.
+          Use a local .env file loaded at startup when convenient, and exclude it from version control. Commit a .env.example with variable names and nonsecret placeholders. In production, supply secrets through the deployment platform's secret manager or another controlled secret store. Never expose server secrets in a browser bundle or log them. Rotate any credential that has been exposed.
+
+          Read and validate required settings in one module before accepting traffic. If DATABASE_URL is missing, stop startup with a message naming the missing setting, not its value. Parse numbers and booleans explicitly. The string "false" is truthy in JavaScript; Boolean("false") returns true. Reject invalid values rather than silently accepting an unintended configuration.
+
+      - kind: example
+        title: "Parse a feature switch explicitly"
+        code:
+          language: javascript
+          source: |-
+            function parseSwitch(value) {
+              if (value === "true") return true
+              if (value === "false") return false
+              throw new Error("Invalid ENABLE_BETA")
+            }
+            console.log(parseSwitch("true"))
+            console.log(parseSwitch("false"))
+            try {
+              parseSwitch("yes")
+            } catch (error) {
+              console.log(error.message)
+            }
+        output: |-
+          true
+          false
+          Invalid ENABLE_BETA
+        walkthrough: >-
+          The parser accepts exactly two strings and rejects a typo. It does not treat every nonempty value as enabled.
 
 reinforcement:
   - backend-cfg-secret-010
