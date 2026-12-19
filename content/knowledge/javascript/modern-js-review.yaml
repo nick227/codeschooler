@@ -50,11 +50,11 @@ questions:
       - {id: "all", label: "{ id: 7, email: 'ada@example.com', password: 'hunter2' }"}
     answer:
       correctOptionIds: ["safe"]
-      explanation: "Rest in object destructuring gathers the remaining properties into a new object, leaving the original user unchanged."
+      explanation: "The destructuring statement excludes the password property from the newly created object and copies the remaining own enumerable properties. The original still contains the password. In a production API, never rely on excluding one known secret: explicitly select allowed response fields so newly added sensitive fields cannot leak."
       feedback:
-        "safe": "Right. The rest pattern collects every property not named before it."
-        "pw": "password is pulled into its own variable; the rest goes to safeUser."
-        "all": "Naming password in the pattern excludes it from the rest."
+        "safe": "The output contains the two remaining properties. A real public response should select its permitted fields explicitly."
+        "pw": "The password is extracted into a separate variable; it is not placed in the rest object."
+        "all": "Naming password in the pattern excludes it from the new rest object, without deleting it from user."
   - id: js-spread-rest-003
     revision: 1
     type: predict-output
@@ -89,11 +89,11 @@ questions:
       - {id: "star", label: "`import { format } from \"./money.js\"`"}
     answer:
       correctOptionIds: ["named"]
-      explanation: "A named export must be imported with braces and the same name, or renamed with `import { formatPrice as fp }`. Braceless imports refer to the default export."
+      explanation: "The named export formatPrice is imported with its exported name inside braces, or aliased using as. A module can also expose named exports through a namespace import. A default import requires a default export, which is not present in the module described."
       feedback:
-        "default": "Without braces you import the default export, and this module has none."
-        "named": "Right. Named exports are imported in braces, by their exact name."
-        "star": "Named imports must match the exported name; use `as` to rename."
+        "default": "This syntax requests a default export, which the described module does not provide."
+        "named": "The named import matches formatPrice exactly."
+        "star": "There is no named export called format; import formatPrice as format instead."
   - id: js-mod-once-005
     revision: 1
     type: multiple-choice
@@ -105,11 +105,11 @@ questions:
       - {id: "zero", label: "Never, because top-level code does not run on import"}
     answer:
       correctOptionIds: ["once"]
-      explanation: "A module is evaluated a single time; later imports receive the same exports. That makes it suitable for shared instances such as one API client."
+      explanation: "Assuming the three files import the same resolved module instance in one execution environment, its top-level body evaluates once. Later imports use its existing bindings. A separate process, worker, page or distinct module identity may evaluate another instance."
       feedback:
-        "three": "Modules are evaluated once and cached for every later importer."
-        "once": "Right. Every importer shares the same module instance."
-        "zero": "Top-level code runs when the module is first imported."
+        "three": "Separate imports of the same module instance do not each rerun its top-level body."
+        "once": "One module instance is evaluated once and its bindings are shared."
+        "zero": "Top-level statements run during module evaluation, even if no exported function is called."
   - id: js-mod-readonly-006
     revision: 1
     type: true-false
@@ -176,7 +176,7 @@ questions:
   - id: js-entries-count-009
     revision: 1
     type: multiple-choice
-    prompt: "How do you count the properties of a plain object `cart`?"
+    prompt: "How do you count the own enumerable string-keyed properties of a plain object cart?"
     skills: [javascript.objects]
     options:
       - {id: "length", label: "`cart.length`"}
@@ -184,11 +184,11 @@ questions:
       - {id: "keys", label: "`Object.keys(cart).length`"}
     answer:
       correctOptionIds: ["keys"]
-      explanation: "Objects have no built-in count. Object.keys gives an array of own property names, so its length is the number of properties."
+      explanation: "Object.keys returns an array of an object’s own enumerable string-keyed property names. The length of that result counts those properties, excluding inherited, non-enumerable and symbol-keyed properties. If all own property keys are required, Reflect.ownKeys includes the omitted own keys."
       feedback:
-        "length": "Plain objects have no length property, so this gives undefined."
-        "size": "size belongs to Map and Set, not plain objects."
-        "keys": "Right. keys returns an array of property names, which has a length."
+        "length": "Ordinary objects have no automatic length count; a property by that name would just be normal data."
+        "size": "Map and Set provide size; ordinary objects do not have a built-in size count."
+        "keys": "The array returned by Object.keys contains each own enumerable string key once."
   - id: js-intl-currency-010
     revision: 1
     type: predict-output
@@ -224,22 +224,22 @@ questions:
       - {id: "rounding", label: "toFixed cannot round numbers"}
     answer:
       correctOptionIds: ["rules"]
-      explanation: "Currency formatting varies: symbol position, separators and decimal marks differ by locale. Intl knows these rules, so one call works for every customer."
+      explanation: "Intl.NumberFormat applies locale-specific separator, symbol and decimal conventions for the selected currency. It makes display formatting deliberate rather than assuming US dollar notation. It does not convert exchange rates or replace accurate monetary calculations; choose currency and locale explicitly."
       feedback:
-        "speed": "Formatting is not about speed; a formatter is actually costlier to create."
-        "rules": "Right. toFixed gives \"$1234.50\" and assumes dollars and English conventions."
-        "rounding": "toFixed does round; it just knows nothing about locales."
+        "speed": "Formatting features, not guaranteed speed, are the reason to use Intl."
+        "rules": "Locale and currency options specify display conventions without manually assembling the text."
+        "rounding": "toFixed rounds a number for display but does not implement locale-specific formatting."
   - id: js-intl-timezone-012
     revision: 1
     type: true-false
-    prompt: "A timestamp formatted without a `timeZone` option is shown in the viewer's own time zone."
+    prompt: "Intl.DateTimeFormat uses the executing environment’s default time zone when no timeZone option is supplied."
     skills: [javascript.strings]
     answer:
       value: true
-      explanation: "Without a time zone, formatting uses the environment's zone, so the same instant can show as different dates. Specify timeZone when the business day matters."
+      explanation: "Intl.DateTimeFormat uses the runtime’s default time zone when no timeZone option is given. In a browser that usually reflects the user’s system settings; server-side rendering may use a different zone. Specify the required zone for consistent business-day or reporting behavior."
       feedback:
-        "true": "Right. That is why late-night orders can appear under the next day."
-        "false": "This one is true. The default is the viewer's local zone."
+        "true": "The formatter uses the executing environment’s default zone, which need not match the business zone."
+        "false": "A default zone is used unless an explicit timeZone is supplied."
   - id: js-str-replace-013
     revision: 1
     type: predict-output
