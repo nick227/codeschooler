@@ -45,6 +45,12 @@ describe('React challenges', () => {
     expect(handler[0]!.message).toContain("Property 'valueAsNumberr' does not exist")
   })
 
+  it('points class to className, and misspelled properties to the right name', () => {
+    const message = (source: string) => compile(source, { environment: 'dom', react: true }).diagnostics[0]?.learnerMessage
+    expect(message('function Tag() { return <span class="price">1</span> }')).toBe('There is no property named class here. Did you mean className?')
+    expect(message('function Box() { return <input onChange={(event) => event.target.valuee} /> }')).toBe('There is no property named valuee here. Did you mean value?')
+  })
+
   it('allows only React imports and no exports', () => {
     const result = compile(`import { useState } from 'react'\nimport { sortBy } from 'lodash'\nexport function App() { return <p>{String(useState)}</p> }`, { environment: 'dom', react: true })
     const ours = result.diagnostics.filter((diagnostic) => diagnostic.code === 90001)

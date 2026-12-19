@@ -1,0 +1,1832 @@
+id: react-foundations
+revision: 1
+title: React Foundations
+description: Build components in TSX, pass typed props, keep values in state, render lists and conditions, and control form fields.
+lessons:
+  - id: react-components-jsx
+    revision: 1
+    title: Components and JSX
+    summary: A component is a function that returns what part of the page should show.
+    challenges:
+      - id: react-fnd-001
+        revision: 1
+        language: typescript
+        title: "Greet a Customer"
+        instruction: "Write a Greeting component that takes a name prop, typed as a string. It renders an h1 that reads \"Hello, \" followed by the name and \"!\", and below it a paragraph that reads \"Welcome back.\" Wrap both in a div, because a component returns a single element."
+        examples:
+          - input: "<Greeting name=\"Ada\" />"
+            output: "Hello, Ada! / Welcome back."
+            explanation: "The heading shows the name from the prop. The paragraph text is fixed."
+        starterCode: |
+          function Greeting() {
+            // Return a div with an h1 that greets the name prop,
+            // and a paragraph that reads "Welcome back."
+          }
+        skills: [react.components]
+        references:
+          - title: "Props"
+            summary: "A component receives one object of props. Destructuring it in the parameter list, with a type, names each prop and what it holds."
+            relevance: "Greeting reads name from its props, and the type makes name required."
+          - title: "Expressions in JSX"
+            summary: "Curly braces inside JSX insert the value of a JavaScript expression, such as a prop."
+            relevance: "The heading combines fixed text with the name in braces."
+        level: 12
+        difficultyScore: 28
+        tags: [react, components]
+        guidance: guided
+        checks:
+          - type: typeCheck
+            label: "The code type-checks, and Greeting requires a string name"
+            typeTests: |
+              // @ts-expect-error name is required
+              const missing = <Greeting />
+              // @ts-expect-error name is a string
+              const wrongType = <Greeting name={42} />
+              const ok = <Greeting name="Ada" />
+          - type: renders
+            label: "Greeting shows the name and the welcome line"
+            component: Greeting
+            props: {name: "Ada"}
+            expect:
+              - hasText: {role: heading, equals: "Hello, Ada!"}
+              - hasText: {role: paragraph, equals: "Welcome back."}
+          - type: renders
+            label: "Greeting uses whatever name it is given"
+            component: Greeting
+            props: {name: "Grace"}
+            expect:
+              - hasText: {role: heading, equals: "Hello, Grace!"}
+        hints:
+          - level: 1
+            message: "The compiler reports that Greeting is used with a name prop it does not declare. A component lists its props in its parameter."
+          - level: 2
+            message: "Destructure name from the props object and give it a type. Then return JSX: a div containing the heading and the paragraph, with the name inserted in curly braces."
+          - level: 3
+            message: |
+              Fill in the prop type and the heading text:
+              ```tsx
+              function Greeting({ name }: { name: ___ }) {
+                return (
+                  <div>
+                    <h1>Hello, ___!</h1>
+                    <p>Welcome back.</p>
+                  </div>
+                )
+              }
+              ```
+          - level: 4
+            message: |
+              Type the destructured prop as a string, then insert it with braces. Any other name, such as Grace, now appears in the heading too.
+
+              ```tsx
+              function Greeting({ name }: { name: string }) {
+                return (
+                  <div>
+                    <h1>Hello, {name}!</h1>
+                    <p>Welcome back.</p>
+                  </div>
+                )
+              }
+              ```
+        reward: {xp: 30}
+        requiresRun: false
+        runtime:
+          environment: dom
+          timeoutMs: 4000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: true, dom: true}
+          libraries: [react]
+        authoring:
+          referenceSolution: |
+            function Greeting({ name }: { name: string }) {
+              return (
+                <div>
+                  <h1>Hello, {name}!</h1>
+                  <p>Welcome back.</p>
+                </div>
+              )
+            }
+          acceptedSolutions:
+            - name: named props interface and a fragment
+              source: |
+                interface GreetingProps {
+                  name: string
+                }
+
+                function Greeting({ name }: GreetingProps) {
+                  return (
+                    <>
+                      <h1>{`Hello, ${name}!`}</h1>
+                      <p>Welcome back.</p>
+                    </>
+                  )
+                }
+          rejectedSolutions:
+            - name: "the name is written into the heading"
+              source: |
+                function Greeting({ name }: { name: string }) {
+                  return (
+                    <div>
+                      <h1>Hello, Ada!</h1>
+                      <p>Welcome back.</p>
+                    </div>
+                  )
+                }
+            - name: "props typed as any accept a missing name"
+              source: |
+                function Greeting({ name }: any) {
+                  return (
+                    <div>
+                      <h1>Hello, {name}!</h1>
+                      <p>Welcome back.</p>
+                    </div>
+                  )
+                }
+
+      - id: react-fnd-002
+        revision: 1
+        language: typescript
+        title: "Compose a Product Card"
+        instruction: "Write two components. PriceTag takes cents, a number, and renders a span with the class name price that shows the amount in dollars with two decimals, such as \"$4.50\". ProductCard takes a name and cents, and renders an article containing an h2 with the name and a PriceTag for the price. Use className, not class, for the span."
+        examples:
+          - input: "<PriceTag cents={450} />"
+            output: "$4.50"
+          - input: "<ProductCard name=\"Coffee\" cents={1999} />"
+            output: "Coffee / $19.99"
+            explanation: "ProductCard renders the name itself and passes cents on to PriceTag."
+        starterCode: |
+          function PriceTag({ cents }: { cents: number }) {
+            // Show the price in dollars with two decimals, inside a span.
+          }
+
+          function ProductCard() {
+            // Render the product name in an h2, then a PriceTag.
+          }
+        skills: [react.components]
+        references:
+          - title: "Composing components"
+            summary: "A capitalized tag such as PriceTag uses another component. Its attributes become that component's props."
+            relevance: "ProductCard passes its cents prop on to PriceTag instead of formatting the price again."
+          - title: "className in JSX"
+            summary: "JSX attributes use DOM property names, so the class attribute is written className."
+            relevance: "The checks find the price by its class, and the compiler rejects class in TSX."
+        level: 12
+        difficultyScore: 32
+        tags: [react, components]
+        guidance: guided
+        checks:
+          - type: typeCheck
+            label: "The code type-checks, and prices must be numbers"
+            typeTests: |
+              // @ts-expect-error cents is a number
+              const wrong = <PriceTag cents="450" />
+              // @ts-expect-error a product needs a name
+              const unnamed = <ProductCard cents={100} />
+              const ok = <ProductCard name="Tea" cents={300} />
+          - type: renders
+            label: "PriceTag shows dollars with two decimals"
+            component: PriceTag
+            props: {cents: 450}
+            expect:
+              - hasText: {selector: ".price", equals: "$4.50"}
+          - type: renders
+            label: "ProductCard shows the name and uses PriceTag for the price"
+            component: ProductCard
+            props: {name: "Coffee", cents: 1999}
+            expect:
+              - hasText: {role: heading, equals: "Coffee"}
+              - hasText: {selector: ".price", equals: "$19.99"}
+        hints:
+          - level: 1
+            message: "Start with PriceTag. Dividing cents by 100 gives dollars, and the number method toFixed(2) gives exactly two decimals as text."
+          - level: 2
+            message: "PriceTag returns a span with className=\"price\". ProductCard destructures name and cents, renders the name in an h2, and writes <PriceTag cents={cents} /> for the price."
+          - level: 3
+            message: |
+              Fill in the formatting and the composed component:
+              ```tsx
+              <span className="price">${(___ / 100).toFixed(___)}</span>
+
+              function ProductCard({ name, cents }: { name: string; cents: number }) {
+                return (
+                  <article>
+                    <h2>{___}</h2>
+                    <PriceTag cents={___} />
+                  </article>
+                )
+              }
+              ```
+          - level: 4
+            message: |
+              The first $ is plain text; the braces hold the calculation. ProductCard reuses PriceTag, so the price format lives in one place.
+
+              ```tsx
+              function PriceTag({ cents }: { cents: number }) {
+                return <span className="price">${(cents / 100).toFixed(2)}</span>
+              }
+
+              function ProductCard({ name, cents }: { name: string; cents: number }) {
+                return (
+                  <article>
+                    <h2>{name}</h2>
+                    <PriceTag cents={cents} />
+                  </article>
+                )
+              }
+              ```
+        reward: {xp: 30}
+        requiresRun: false
+        runtime:
+          environment: dom
+          timeoutMs: 4000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: true, dom: true}
+          libraries: [react]
+        authoring:
+          referenceSolution: |
+            function PriceTag({ cents }: { cents: number }) {
+              return <span className="price">${(cents / 100).toFixed(2)}</span>
+            }
+
+            function ProductCard({ name, cents }: { name: string; cents: number }) {
+              return (
+                <article>
+                  <h2>{name}</h2>
+                  <PriceTag cents={cents} />
+                </article>
+              )
+            }
+          acceptedSolutions:
+            - name: shared props type and a formatting helper
+              source: |
+                type Product = { name: string; cents: number }
+
+                function dollars(cents: number): string {
+                  return `$${(cents / 100).toFixed(2)}`
+                }
+
+                function PriceTag({ cents }: Pick<Product, 'cents'>) {
+                  return <span className="price">{dollars(cents)}</span>
+                }
+
+                function ProductCard({ name, cents }: Product) {
+                  return (
+                    <article>
+                      <h2>{name}</h2>
+                      <PriceTag cents={cents} />
+                    </article>
+                  )
+                }
+          rejectedSolutions:
+            - name: "class instead of className"
+              source: |
+                function PriceTag({ cents }: { cents: number }) {
+                  return <span class="price">${(cents / 100).toFixed(2)}</span>
+                }
+
+                function ProductCard({ name, cents }: { name: string; cents: number }) {
+                  return (
+                    <article>
+                      <h2>{name}</h2>
+                      <PriceTag cents={cents} />
+                    </article>
+                  )
+                }
+            - name: "the price drops trailing zeros"
+              source: |
+                function PriceTag({ cents }: { cents: number }) {
+                  return <span className="price">${cents / 100}</span>
+                }
+
+                function ProductCard({ name, cents }: { name: string; cents: number }) {
+                  return (
+                    <article>
+                      <h2>{name}</h2>
+                      <PriceTag cents={cents} />
+                    </article>
+                  )
+                }
+
+  - id: react-state-events
+    revision: 1
+    title: State and Events
+    summary: Keep a value between renders and change it when the user acts.
+    challenges:
+      - id: react-fnd-003
+        revision: 1
+        language: typescript
+        title: "Count the Clicks"
+        instruction: "This counter logs the right number but the page always shows \"Clicks: 0\". Store the count in state with useState, so each click on the Add button updates the paragraph. Keep the paragraph text and the button label as they are."
+        examples:
+          - input: "Click Add three times"
+            output: "Clicks: 3"
+        starterCode: |
+          import { useState } from 'react'
+
+          function ClickCounter() {
+            let clicks = 0
+            function add() {
+              clicks = clicks + 1
+              console.log(clicks)
+            }
+            return (
+              <div>
+                <p>Clicks: {clicks}</p>
+                <button onClick={add}>Add</button>
+              </div>
+            )
+          }
+        skills: [react.state]
+        references:
+          - title: "useState"
+            summary: "useState returns the current value and a setter. Calling the setter stores a new value and makes React render the component again."
+            relevance: "A local variable starts at 0 on every render and never causes a render, so the page cannot change."
+          - title: "Event handlers"
+            summary: "onClick takes a function for React to call when the element is clicked."
+            relevance: "The handler calls the setter instead of reassigning a local variable."
+        level: 12
+        difficultyScore: 30
+        tags: [react, state]
+        guidance: guided
+        checks:
+          - type: typeCheck
+            label: "The code type-checks"
+          - type: renders
+            label: "The counter starts at zero"
+            component: ClickCounter
+            expect:
+              - hasText: {role: paragraph, equals: "Clicks: 0"}
+          - type: renders
+            label: "Each click on Add updates the paragraph"
+            component: ClickCounter
+            steps:
+              - click: {role: button, name: "Add"}
+              - click: {role: button, name: "Add"}
+              - click: {role: button, name: "Add"}
+            expect:
+              - hasText: {role: paragraph, equals: "Clicks: 3"}
+        hints:
+          - level: 1
+            message: "The log shows the variable changing, but the paragraph does not. React only updates the page when it renders again, and a local variable never makes it render."
+          - level: 2
+            message: "Replace the let variable with a state value from useState(0). In the handler, call the setter with the next count."
+          - level: 3
+            message: |
+              Fill in the state and the handler:
+              ```tsx
+              const [clicks, setClicks] = useState(___)
+              function add() {
+                setClicks(___)
+              }
+              ```
+          - level: 4
+            message: |
+              useState keeps the count between renders, and the setter starts the render that shows the new value.
+
+              ```tsx
+              function ClickCounter() {
+                const [clicks, setClicks] = useState(0)
+                function add() {
+                  setClicks(clicks + 1)
+                }
+                return (
+                  <div>
+                    <p>Clicks: {clicks}</p>
+                    <button onClick={add}>Add</button>
+                  </div>
+                )
+              }
+              ```
+        reward: {xp: 30}
+        requiresRun: false
+        runtime:
+          environment: dom
+          timeoutMs: 4000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: true, dom: true}
+          libraries: [react]
+        authoring:
+          referenceSolution: |
+            import { useState } from 'react'
+
+            function ClickCounter() {
+              const [clicks, setClicks] = useState(0)
+              function add() {
+                setClicks(clicks + 1)
+              }
+              return (
+                <div>
+                  <p>Clicks: {clicks}</p>
+                  <button onClick={add}>Add</button>
+                </div>
+              )
+            }
+          acceptedSolutions:
+            - name: updater function inline
+              source: |
+                import { useState } from 'react'
+
+                function ClickCounter() {
+                  const [clicks, setClicks] = useState(0)
+                  return (
+                    <div>
+                      <p>Clicks: {clicks}</p>
+                      <button onClick={() => setClicks((current) => current + 1)}>Add</button>
+                    </div>
+                  )
+                }
+          rejectedSolutions:
+            - name: "a local variable never re-renders"
+              source: |
+                import { useState } from 'react'
+
+                function ClickCounter() {
+                  let clicks = 0
+                  function add() {
+                    clicks = clicks + 1
+                    console.log(clicks)
+                  }
+                  return (
+                    <div>
+                      <p>Clicks: {clicks}</p>
+                      <button onClick={add}>Add</button>
+                    </div>
+                  )
+                }
+
+      - id: react-fnd-004
+        revision: 1
+        language: typescript
+        title: "Add Three at Once"
+        instruction: "In this quantity picker, Add 3 adds only one, because each setQuantity call reads the same quantity from the current render. Fix Add 3 with an updater function so it adds three. Then make Remove 1 subtract one, and disable it when the quantity is 0."
+        examples:
+          - input: "Click Add 3 twice"
+            output: "Quantity: 6"
+          - input: "Click Add 3, then Remove 1"
+            output: "Quantity: 2"
+        starterCode: |
+          import { useState } from 'react'
+
+          function QuantityPicker() {
+            const [quantity, setQuantity] = useState(0)
+
+            function addThree() {
+              for (let i = 0; i < 3; i++) {
+                setQuantity(quantity + 1)
+              }
+            }
+
+            return (
+              <div>
+                <p>Quantity: {quantity}</p>
+                <button onClick={addThree}>Add 3</button>
+                <button>Remove 1</button>
+              </div>
+            )
+          }
+        skills: [react.state]
+        references:
+          - title: "State in a render is a snapshot"
+            summary: "During one render, a state variable keeps one value. Every call in the same handler reads that value."
+            relevance: "Three calls of setQuantity(quantity + 1) all ask for the same next value."
+          - title: "Updater functions"
+            summary: "Passing a function to the setter, such as (current) => current + 1, makes React compute each update from the latest value."
+            relevance: "Three updater calls build on each other and add three."
+        level: 12
+        difficultyScore: 36
+        tags: [react, state]
+        guidance: guided
+        checks:
+          - type: typeCheck
+            label: "The code type-checks"
+          - type: renders
+            label: "Add 3 adds three each time"
+            component: QuantityPicker
+            steps:
+              - click: {role: button, name: "Add 3"}
+              - click: {role: button, name: "Add 3"}
+            expect:
+              - hasText: {role: paragraph, equals: "Quantity: 6"}
+          - type: renders
+            label: "Remove 1 subtracts one and is disabled at zero"
+            component: QuantityPicker
+            steps:
+              - expect:
+                  - isDisabled: {role: button, name: "Remove 1", equals: true}
+              - click: {role: button, name: "Add 3"}
+              - click: {role: button, name: "Remove 1"}
+            expect:
+              - hasText: {role: paragraph, equals: "Quantity: 2"}
+              - isDisabled: {role: button, name: "Remove 1", equals: false}
+        hints:
+          - level: 1
+            message: "Add 3 calls setQuantity three times, but every call computes quantity + 1 from the same render, so they all request the same number."
+          - level: 2
+            message: "Pass a function to setQuantity. React calls it with the latest quantity, so each call builds on the one before. Give Remove 1 an onClick handler and a disabled attribute that is true when the quantity is 0."
+          - level: 3
+            message: |
+              Fill in the updater and the Remove 1 button:
+              ```tsx
+              setQuantity((current) => ___)
+
+              <button onClick={() => setQuantity(___)} disabled={___}>Remove 1</button>
+              ```
+          - level: 4
+            message: |
+              Each updater receives the result of the previous one, so three calls add three. The disabled attribute stops the quantity going below zero.
+
+              ```tsx
+              function addThree() {
+                for (let i = 0; i < 3; i++) {
+                  setQuantity((current) => current + 1)
+                }
+              }
+
+              <button onClick={() => setQuantity((current) => current - 1)} disabled={quantity === 0}>
+                Remove 1
+              </button>
+              ```
+        reward: {xp: 35}
+        requiresRun: false
+        runtime:
+          environment: dom
+          timeoutMs: 4000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: true, dom: true}
+          libraries: [react]
+        authoring:
+          referenceSolution: |
+            import { useState } from 'react'
+
+            function QuantityPicker() {
+              const [quantity, setQuantity] = useState(0)
+
+              function addThree() {
+                for (let i = 0; i < 3; i++) {
+                  setQuantity((current) => current + 1)
+                }
+              }
+
+              return (
+                <div>
+                  <p>Quantity: {quantity}</p>
+                  <button onClick={addThree}>Add 3</button>
+                  <button onClick={() => setQuantity((current) => current - 1)} disabled={quantity === 0}>
+                    Remove 1
+                  </button>
+                </div>
+              )
+            }
+          acceptedSolutions:
+            - name: one updater that adds three
+              source: |
+                import { useState } from 'react'
+
+                function QuantityPicker() {
+                  const [quantity, setQuantity] = useState(0)
+                  return (
+                    <div>
+                      <p>Quantity: {quantity}</p>
+                      <button onClick={() => setQuantity((current) => current + 3)}>Add 3</button>
+                      <button onClick={() => setQuantity((current) => Math.max(0, current - 1))} disabled={quantity === 0}>
+                        Remove 1
+                      </button>
+                    </div>
+                  )
+                }
+          rejectedSolutions:
+            - name: "three calls read the same snapshot"
+              source: |
+                import { useState } from 'react'
+
+                function QuantityPicker() {
+                  const [quantity, setQuantity] = useState(0)
+
+                  function addThree() {
+                    for (let i = 0; i < 3; i++) {
+                      setQuantity(quantity + 1)
+                    }
+                  }
+
+                  return (
+                    <div>
+                      <p>Quantity: {quantity}</p>
+                      <button onClick={addThree}>Add 3</button>
+                      <button onClick={() => setQuantity(quantity - 1)} disabled={quantity === 0}>Remove 1</button>
+                    </div>
+                  )
+                }
+            - name: "Remove 1 is never disabled"
+              source: |
+                import { useState } from 'react'
+
+                function QuantityPicker() {
+                  const [quantity, setQuantity] = useState(0)
+                  return (
+                    <div>
+                      <p>Quantity: {quantity}</p>
+                      <button onClick={() => setQuantity((current) => current + 3)}>Add 3</button>
+                      <button onClick={() => setQuantity((current) => Math.max(0, current - 1))}>Remove 1</button>
+                    </div>
+                  )
+                }
+
+  - id: react-lists-keys
+    revision: 1
+    title: Lists and Keys
+    summary: Render one element per item, and update arrays in state without changing them in place.
+    challenges:
+      - id: react-fnd-005
+        revision: 1
+        language: typescript
+        title: "List the Tasks"
+        instruction: "Define a Task type with a string id and a string title. Write TaskList, which takes tasks, an array of Task. It renders a ul with one li per task showing its title, and gives each li the task's id as its key. When the array is empty, render a paragraph that reads \"No tasks yet.\" instead of the list."
+        examples:
+          - input: "<TaskList tasks={[{ id: 't1', title: 'Write tests' }, { id: 't2', title: 'Ship it' }]} />"
+            output: "A list with two items: Write tests, Ship it"
+          - input: "<TaskList tasks={[]} />"
+            output: "No tasks yet."
+        starterCode: |
+          type Task = {}
+
+          function TaskList({ tasks }: { tasks: Task[] }) {
+            // Show "No tasks yet." for an empty array.
+            // Otherwise render a ul with one li per task, keyed by id.
+          }
+        skills: [react.components]
+        references:
+          - title: "Rendering lists with map"
+            summary: "Mapping an array to JSX elements renders one element per item. Each element needs a key that identifies its item."
+            relevance: "Each task becomes an li, and its id is a stable key."
+          - title: "Returning early"
+            summary: "A component can return different JSX depending on its props, using an ordinary if statement."
+            relevance: "An empty array returns the paragraph instead of an empty list."
+        level: 12
+        difficultyScore: 34
+        tags: [react, lists]
+        guidance: guided
+        checks:
+          - type: typeCheck
+            label: "The code type-checks, and every task needs an id and a title"
+            typeTests: |
+              // @ts-expect-error each task needs an id
+              const noId = <TaskList tasks={[{ title: 'Write tests' }]} />
+              // @ts-expect-error titles are strings
+              const badTitle = <TaskList tasks={[{ id: 't1', title: 3 }]} />
+              const ok = <TaskList tasks={[{ id: 't1', title: 'Write tests' }]} />
+          - type: renders
+            label: "TaskList renders one list item per task"
+            component: TaskList
+            props: {tasks: [{id: "t1", title: "Write tests"}, {id: "t2", title: "Ship it"}, {id: "t3", title: "Celebrate"}]}
+            expect:
+              - count: {role: listitem, equals: 3}
+              - hasText: {text: "Ship it", equals: "Ship it"}
+              - absent: {role: paragraph}
+          - type: renders
+            label: "An empty list shows a message instead"
+            component: TaskList
+            props: {tasks: []}
+            expect:
+              - hasText: {role: paragraph, equals: "No tasks yet."}
+              - absent: {role: list}
+        hints:
+          - level: 1
+            message: "Fill in the Task type first, so the compiler knows each task has an id and a title. Then handle the empty array before building the list."
+          - level: 2
+            message: "If tasks.length is 0, return the paragraph. Otherwise return a ul and map each task to an li with key={task.id}."
+          - level: 3
+            message: |
+              Fill in the type and the mapping:
+              ```tsx
+              type Task = { id: ___; title: ___ }
+
+              return (
+                <ul>
+                  {tasks.map((task) => <li key={___}>{___}</li>)}
+                </ul>
+              )
+              ```
+          - level: 4
+            message: |
+              The key tells React which item each li belongs to, so it can update the right element when the list changes. An id is stable; an array index changes when items move.
+
+              ```tsx
+              type Task = { id: string; title: string }
+
+              function TaskList({ tasks }: { tasks: Task[] }) {
+                if (tasks.length === 0) return <p>No tasks yet.</p>
+                return (
+                  <ul>
+                    {tasks.map((task) => <li key={task.id}>{task.title}</li>)}
+                  </ul>
+                )
+              }
+              ```
+        reward: {xp: 30}
+        requiresRun: false
+        runtime:
+          environment: dom
+          timeoutMs: 4000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: true, dom: true}
+          libraries: [react]
+        authoring:
+          referenceSolution: |
+            type Task = { id: string; title: string }
+
+            function TaskList({ tasks }: { tasks: Task[] }) {
+              if (tasks.length === 0) return <p>No tasks yet.</p>
+              return (
+                <ul>
+                  {tasks.map((task) => <li key={task.id}>{task.title}</li>)}
+                </ul>
+              )
+            }
+          acceptedSolutions:
+            - name: interface and a conditional expression
+              source: |
+                interface Task {
+                  id: string
+                  title: string
+                }
+
+                function TaskList({ tasks }: { tasks: readonly Task[] }) {
+                  return tasks.length === 0 ? (
+                    <p>No tasks yet.</p>
+                  ) : (
+                    <ul>
+                      {tasks.map(({ id, title }) => (
+                        <li key={id}>{title}</li>
+                      ))}
+                    </ul>
+                  )
+                }
+          rejectedSolutions:
+            - name: "an empty list is rendered with no message"
+              source: |
+                type Task = { id: string; title: string }
+
+                function TaskList({ tasks }: { tasks: Task[] }) {
+                  return (
+                    <ul>
+                      {tasks.map((task) => <li key={task.id}>{task.title}</li>)}
+                    </ul>
+                  )
+                }
+            - name: "the Task type does not describe the data"
+              source: |
+                type Task = { id: string; title: any } | any
+
+                function TaskList({ tasks }: { tasks: Task[] }) {
+                  if (tasks.length === 0) return <p>No tasks yet.</p>
+                  return (
+                    <ul>
+                      {tasks.map((task) => <li key={task.id}>{task.title}</li>)}
+                    </ul>
+                  )
+                }
+
+      - id: react-fnd-006
+        revision: 1
+        language: typescript
+        title: "Mark Tasks Done"
+        instruction: "TaskBoard takes initialTasks, an array of tasks with an id, a title and a done flag, and keeps them in state. It renders a paragraph that reads \"N of M done\", and one button per task, labelled with the task's title, whose aria-pressed attribute is the task's done flag. Clicking a task's button toggles its done flag. Update state with a new array; the starter changes the task in place, so the page never updates."
+        examples:
+          - input: "Click \"Ship it\" with two tasks, none done"
+            output: "1 of 2 done, and the Ship it button is pressed"
+        starterCode: |
+          import { useState } from 'react'
+
+          type Task = { id: string; title: string; done: boolean }
+
+          function TaskBoard({ initialTasks }: { initialTasks: Task[] }) {
+            const [tasks, setTasks] = useState(initialTasks)
+
+            function toggle(id: string) {
+              const task = tasks.find((item) => item.id === id)
+              if (task) task.done = !task.done
+              setTasks(tasks)
+            }
+
+            const done = tasks.filter((task) => task.done).length
+            return (
+              <div>
+                <p>{done} of {tasks.length} done</p>
+                {tasks.map((task) => (
+                  <button key={task.id} aria-pressed={task.done} onClick={() => toggle(task.id)}>
+                    {task.title}
+                  </button>
+                ))}
+              </div>
+            )
+          }
+        skills: [react.components, react.state]
+        references:
+          - title: "How React compares state"
+            summary: "React compares the new state with the old one by reference. Passing the same array, even after changing it, can skip the render."
+            relevance: "Changing task.done in place and passing the same tasks array leaves the page unchanged."
+          - title: "Copying with map and spread"
+            summary: "map returns a new array, and { ...task, done: !task.done } returns a new object with one property changed."
+            relevance: "Building the next array this way leaves the old one untouched and gives React a new reference."
+        level: 12
+        difficultyScore: 40
+        tags: [react, state, lists]
+        guidance: guided
+        evidence:
+          sequenceId: react-foundations-v1
+          role: guided-practice
+        checks:
+          - type: typeCheck
+            label: "The code type-checks"
+          - type: renders
+            label: "Clicking a task marks it done and updates the count"
+            component: TaskBoard
+            props: {initialTasks: [{id: "t1", title: "Write tests", done: false}, {id: "t2", title: "Ship it", done: false}]}
+            steps:
+              - click: {role: button, name: "Ship it"}
+            expect:
+              - hasText: {role: paragraph, equals: "1 of 2 done"}
+              - hasAttribute: {role: button, name: "Ship it", attribute: "aria-pressed", equals: "true"}
+              - hasAttribute: {role: button, name: "Write tests", attribute: "aria-pressed", equals: "false"}
+          - type: renders
+            label: "Clicking again marks the task not done"
+            component: TaskBoard
+            props: {initialTasks: [{id: "t1", title: "Write tests", done: true}]}
+            steps:
+              - click: {role: button, name: "Write tests"}
+            expect:
+              - hasText: {role: paragraph, equals: "0 of 1 done"}
+        hints:
+          - level: 1
+            message: "toggle changes a task object that is already in state, then passes the same array to setTasks. React sees the same reference and does not render again."
+          - level: 2
+            message: "Build a new array with map. For the task with the matching id, return a copy with done flipped; return every other task unchanged."
+          - level: 3
+            message: |
+              Fill in the copy of the matching task:
+              ```tsx
+              setTasks((current) =>
+                current.map((task) => (task.id === id ? { ...task, done: ___ } : ___)),
+              )
+              ```
+          - level: 4
+            message: |
+              map creates a new array and the spread creates a new task object, so React sees a change and the old state stays as it was.
+
+              ```tsx
+              function toggle(id: string) {
+                setTasks((current) =>
+                  current.map((task) => (task.id === id ? { ...task, done: !task.done } : task)),
+                )
+              }
+              ```
+        reward: {xp: 40}
+        requiresRun: false
+        runtime:
+          environment: dom
+          timeoutMs: 4000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: true, dom: true}
+          libraries: [react]
+        authoring:
+          referenceSolution: |
+            import { useState } from 'react'
+
+            type Task = { id: string; title: string; done: boolean }
+
+            function TaskBoard({ initialTasks }: { initialTasks: Task[] }) {
+              const [tasks, setTasks] = useState(initialTasks)
+
+              function toggle(id: string) {
+                setTasks((current) =>
+                  current.map((task) => (task.id === id ? { ...task, done: !task.done } : task)),
+                )
+              }
+
+              const done = tasks.filter((task) => task.done).length
+              return (
+                <div>
+                  <p>{done} of {tasks.length} done</p>
+                  {tasks.map((task) => (
+                    <button key={task.id} aria-pressed={task.done} onClick={() => toggle(task.id)}>
+                      {task.title}
+                    </button>
+                  ))}
+                </div>
+              )
+            }
+          acceptedSolutions:
+            - name: a TaskButton component and a copied array
+              source: |
+                import { useState } from 'react'
+
+                type Task = { id: string; title: string; done: boolean }
+
+                function TaskButton({ task, onToggle }: { task: Task; onToggle: (id: string) => void }) {
+                  return (
+                    <button aria-pressed={task.done} onClick={() => onToggle(task.id)}>
+                      {task.title}
+                    </button>
+                  )
+                }
+
+                function TaskBoard({ initialTasks }: { initialTasks: Task[] }) {
+                  const [tasks, setTasks] = useState(initialTasks)
+                  const toggle = (id: string) =>
+                    setTasks(tasks.map((task) => (task.id === id ? { ...task, done: !task.done } : task)))
+                  return (
+                    <div>
+                      <p>{tasks.filter((task) => task.done).length} of {tasks.length} done</p>
+                      {tasks.map((task) => <TaskButton key={task.id} task={task} onToggle={toggle} />)}
+                    </div>
+                  )
+                }
+          rejectedSolutions:
+            - name: "the task is changed in place"
+              source: |
+                import { useState } from 'react'
+
+                type Task = { id: string; title: string; done: boolean }
+
+                function TaskBoard({ initialTasks }: { initialTasks: Task[] }) {
+                  const [tasks, setTasks] = useState(initialTasks)
+
+                  function toggle(id: string) {
+                    const task = tasks.find((item) => item.id === id)
+                    if (task) task.done = !task.done
+                    setTasks(tasks)
+                  }
+
+                  const done = tasks.filter((task) => task.done).length
+                  return (
+                    <div>
+                      <p>{done} of {tasks.length} done</p>
+                      {tasks.map((task) => (
+                        <button key={task.id} aria-pressed={task.done} onClick={() => toggle(task.id)}>
+                          {task.title}
+                        </button>
+                      ))}
+                    </div>
+                  )
+                }
+            - name: "every task is toggled"
+              source: |
+                import { useState } from 'react'
+
+                type Task = { id: string; title: string; done: boolean }
+
+                function TaskBoard({ initialTasks }: { initialTasks: Task[] }) {
+                  const [tasks, setTasks] = useState(initialTasks)
+                  const toggle = () => setTasks(tasks.map((task) => ({ ...task, done: !task.done })))
+                  return (
+                    <div>
+                      <p>{tasks.filter((task) => task.done).length} of {tasks.length} done</p>
+                      {tasks.map((task) => (
+                        <button key={task.id} aria-pressed={task.done} onClick={toggle}>
+                          {task.title}
+                        </button>
+                      ))}
+                    </div>
+                  )
+                }
+
+  - id: react-conditional-rendering
+    revision: 1
+    title: Conditional Rendering
+    summary: Show different output for different props, without stray values on the page.
+    challenges:
+      - id: react-fnd-007
+        revision: 1
+        language: typescript
+        title: "Show the Stock Level"
+        instruction: "StockBadge takes count, the number of items left. It always renders a div with the class name stock. Inside it, show a paragraph that reads \"Sold out\" when count is 0, or \"Only N left\" when count is between 1 and 4. From 5 upward, the div stays empty. The starter uses count && …, which puts a stray 0 on the page when count is 0."
+        examples:
+          - input: "<StockBadge count={0} />"
+            output: "Sold out"
+          - input: "<StockBadge count={3} />"
+            output: "Only 3 left"
+          - input: "<StockBadge count={12} />"
+            output: "(an empty div)"
+        starterCode: |
+          function StockBadge({ count }: { count: number }) {
+            return (
+              <div className="stock">
+                {count && count < 5 && <p>Only {count} left</p>}
+              </div>
+            )
+          }
+        skills: [react.components]
+        references:
+          - title: "&& in JSX"
+            summary: "a && b evaluates to a when a is falsy. React renders the number 0 as text, but renders nothing for false, null or undefined."
+            relevance: "count && … evaluates to 0 when count is 0, so a 0 appears on the page."
+          - title: "Choosing between outputs"
+            summary: "A conditional expression or a variable set in an if statement picks one of several pieces of JSX."
+            relevance: "The badge has three cases: sold out, a few left, and nothing to show."
+        level: 12
+        difficultyScore: 34
+        tags: [react, conditional-rendering]
+        guidance: guided
+        checks:
+          - type: typeCheck
+            label: "The code type-checks"
+          - type: renders
+            label: "Zero shows Sold out, with no stray 0"
+            component: StockBadge
+            props: {count: 0}
+            expect:
+              - hasText: {selector: ".stock", equals: "Sold out"}
+          - type: renders
+            label: "A low count shows how many are left"
+            component: StockBadge
+            props: {count: 3}
+            expect:
+              - hasText: {selector: ".stock", equals: "Only 3 left"}
+          - type: renders
+            label: "Five or more shows nothing"
+            component: StockBadge
+            props: {count: 12}
+            expect:
+              - hasText: {selector: ".stock", equals: ""}
+              - absent: {role: paragraph}
+        hints:
+          - level: 1
+            message: "With count 0, the expression count && … stops at count and evaluates to 0. React renders the number 0 as text."
+          - level: 2
+            message: "Handle each case with a condition that is true or false, never a number: count === 0 for Sold out, and count > 0 && count < 5 for the low-stock message."
+          - level: 3
+            message: |
+              Fill in the two conditions:
+              ```tsx
+              <div className="stock">
+                {___ && <p>Sold out</p>}
+                {___ && <p>Only {count} left</p>}
+              </div>
+              ```
+          - level: 4
+            message: |
+              Both conditions are booleans, so a false result renders nothing. Five or more matches neither, and the div stays empty.
+
+              ```tsx
+              function StockBadge({ count }: { count: number }) {
+                return (
+                  <div className="stock">
+                    {count === 0 && <p>Sold out</p>}
+                    {count > 0 && count < 5 && <p>Only {count} left</p>}
+                  </div>
+                )
+              }
+              ```
+        reward: {xp: 30}
+        requiresRun: false
+        runtime:
+          environment: dom
+          timeoutMs: 4000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: true, dom: true}
+          libraries: [react]
+        authoring:
+          referenceSolution: |
+            function StockBadge({ count }: { count: number }) {
+              return (
+                <div className="stock">
+                  {count === 0 && <p>Sold out</p>}
+                  {count > 0 && count < 5 && <p>Only {count} left</p>}
+                </div>
+              )
+            }
+          acceptedSolutions:
+            - name: a message chosen before rendering
+              source: |
+                function stockMessage(count: number): string | null {
+                  if (count === 0) return 'Sold out'
+                  if (count < 5) return `Only ${count} left`
+                  return null
+                }
+
+                function StockBadge({ count }: { count: number }) {
+                  const message = stockMessage(count)
+                  return <div className="stock">{message !== null ? <p>{message}</p> : null}</div>
+                }
+          rejectedSolutions:
+            - name: "count && renders a stray 0"
+              source: |
+                function StockBadge({ count }: { count: number }) {
+                  return (
+                    <div className="stock">
+                      {count === 0 && <p>Sold out</p>}
+                      {count && count < 5 && <p>Only {count} left</p>}
+                    </div>
+                  )
+                }
+            - name: "sold out is missing"
+              source: |
+                function StockBadge({ count }: { count: number }) {
+                  return (
+                    <div className="stock">
+                      {count > 0 && count < 5 && <p>Only {count} left</p>}
+                    </div>
+                  )
+                }
+
+  - id: react-controlled-forms
+    revision: 1
+    title: Controlled Forms
+    summary: Keep form fields in state, so the component always knows and controls their values.
+    challenges:
+      - id: react-fnd-008
+        revision: 1
+        language: typescript
+        title: "Control a Name Field"
+        instruction: "NameBadge renders an input labelled \"Name\", a paragraph and a Clear button. The paragraph reads \"Hello, \" followed by the name and \"!\", or \"Hello, stranger!\" when the field is empty. Keep the field's text in state, set the input's value from that state, and update it in onChange. Clear empties the field. The starter does not set value, so Clear empties the greeting but leaves the old text in the input."
+        examples:
+          - input: "Type Ada"
+            output: "Hello, Ada!"
+          - input: "Type Ada, then click Clear"
+            output: "Hello, stranger! and an empty field"
+        starterCode: |
+          import { useState } from 'react'
+
+          function NameBadge() {
+            const [name, setName] = useState('')
+            return (
+              <div>
+                <label htmlFor="name">Name</label>
+                <input id="name" onChange={(event) => setName(event.target.value)} />
+                <p>Hello, {name}!</p>
+                <button onClick={() => setName('')}>Clear</button>
+              </div>
+            )
+          }
+        skills: [react.state]
+        references:
+          - title: "Controlled inputs"
+            summary: "An input whose value comes from state, and whose onChange updates that state, always shows what the state holds."
+            relevance: "Without value, the input keeps its own text, so clearing the state does not clear the field."
+          - title: "Deriving text from state"
+            summary: "Values shown on the page can be calculated from state while rendering."
+            relevance: "The greeting chooses between the name and \"stranger\" on each render; it needs no state of its own."
+        level: 12
+        difficultyScore: 36
+        tags: [react, forms]
+        guidance: guided
+        checks:
+          - type: typeCheck
+            label: "The code type-checks"
+          - type: renders
+            label: "Typing a name updates the greeting"
+            component: NameBadge
+            steps:
+              - expect:
+                  - hasText: {role: paragraph, equals: "Hello, stranger!"}
+              - type: {label: "Name", value: "Ada"}
+            expect:
+              - hasText: {role: paragraph, equals: "Hello, Ada!"}
+              - hasValue: {label: "Name", equals: "Ada"}
+          - type: renders
+            label: "Clear empties the field and the greeting"
+            component: NameBadge
+            steps:
+              - type: {label: "Name", value: "Ada"}
+              - click: {role: button, name: "Clear"}
+            expect:
+              - hasValue: {label: "Name", equals: ""}
+              - hasText: {role: paragraph, equals: "Hello, stranger!"}
+        hints:
+          - level: 1
+            message: "Clear sets name to an empty string, and the greeting follows, but the input never reads name. It still shows whatever was typed."
+          - level: 2
+            message: "Give the input value={name}, so it always shows the state. For the greeting, use \"stranger\" when name is an empty string."
+          - level: 3
+            message: |
+              Fill in the input's value and the greeting:
+              ```tsx
+              <input id="name" value={___} onChange={(event) => setName(event.target.value)} />
+              <p>Hello, {name === '' ? ___ : name}!</p>
+              ```
+          - level: 4
+            message: |
+              With value set from state, the input is controlled: Clear changes the state, and the input shows the new, empty value.
+
+              ```tsx
+              <input id="name" value={name} onChange={(event) => setName(event.target.value)} />
+              <p>Hello, {name === '' ? 'stranger' : name}!</p>
+              ```
+        reward: {xp: 35}
+        requiresRun: false
+        runtime:
+          environment: dom
+          timeoutMs: 4000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: true, dom: true}
+          libraries: [react]
+        authoring:
+          referenceSolution: |
+            import { useState } from 'react'
+
+            function NameBadge() {
+              const [name, setName] = useState('')
+              return (
+                <div>
+                  <label htmlFor="name">Name</label>
+                  <input id="name" value={name} onChange={(event) => setName(event.target.value)} />
+                  <p>Hello, {name === '' ? 'stranger' : name}!</p>
+                  <button onClick={() => setName('')}>Clear</button>
+                </div>
+              )
+            }
+          acceptedSolutions:
+            - name: label wrapping the input and a derived greeting
+              source: |
+                import { useState, type ChangeEvent } from 'react'
+
+                function NameBadge() {
+                  const [name, setName] = useState('')
+                  const greeting = name || 'stranger'
+                  const update = (event: ChangeEvent<HTMLInputElement>) => setName(event.target.value)
+                  return (
+                    <div>
+                      <label>
+                        Name
+                        <input value={name} onChange={update} />
+                      </label>
+                      <p>Hello, {greeting}!</p>
+                      <button onClick={() => setName('')}>Clear</button>
+                    </div>
+                  )
+                }
+          rejectedSolutions:
+            - name: "the input is not controlled"
+              source: |
+                import { useState } from 'react'
+
+                function NameBadge() {
+                  const [name, setName] = useState('')
+                  return (
+                    <div>
+                      <label htmlFor="name">Name</label>
+                      <input id="name" onChange={(event) => setName(event.target.value)} />
+                      <p>Hello, {name === '' ? 'stranger' : name}!</p>
+                      <button onClick={() => setName('')}>Clear</button>
+                    </div>
+                  )
+                }
+            - name: "an empty name shows a blank greeting"
+              source: |
+                import { useState } from 'react'
+
+                function NameBadge() {
+                  const [name, setName] = useState('')
+                  return (
+                    <div>
+                      <label htmlFor="name">Name</label>
+                      <input id="name" value={name} onChange={(event) => setName(event.target.value)} />
+                      <p>Hello, {name}!</p>
+                      <button onClick={() => setName('')}>Clear</button>
+                    </div>
+                  )
+                }
+
+      - id: react-fnd-009
+        revision: 1
+        language: typescript
+        title: "Add Items with a Form"
+        instruction: "ShoppingList renders a form with an input labelled \"Item\" and an Add button, and a ul of the items added so far. Submitting the form adds the trimmed text as a new list item and empties the field. A blank or space-only entry adds nothing. Call event.preventDefault() in the submit handler, so a real browser does not reload the page."
+        examples:
+          - input: "Type \"  Milk \" and submit"
+            output: "A list item reading Milk, and an empty field"
+          - input: "Submit an empty field"
+            output: "No new list item"
+        starterCode: |
+          import { useState, type FormEvent } from 'react'
+
+          function ShoppingList() {
+            const [items, setItems] = useState<string[]>([])
+            const [draft, setDraft] = useState('')
+
+            function submit(event: FormEvent) {
+              // Stop the page reload, ignore blank entries,
+              // add the trimmed text and empty the field.
+            }
+
+            return (
+              <div>
+                <form onSubmit={submit}>
+                  <label htmlFor="item">Item</label>
+                  <input id="item" value={draft} onChange={(event) => setDraft(event.target.value)} />
+                  <button type="submit">Add</button>
+                </form>
+                <ul>
+                  {items.map((item, index) => <li key={index}>{item}</li>)}
+                </ul>
+              </div>
+            )
+          }
+        skills: [react.state]
+        references:
+          - title: "Form submission"
+            summary: "A form's onSubmit runs when the user presses Enter or clicks a submit button. Browsers reload the page unless the handler calls event.preventDefault()."
+            relevance: "Handling submit covers both the button and the Enter key."
+          - title: "Adding to an array in state"
+            summary: "[...items, newItem] creates a new array with the old items followed by the new one."
+            relevance: "The list gets a new array, and the field's state is set back to an empty string."
+        level: 12
+        difficultyScore: 40
+        tags: [react, forms]
+        guidance: guided
+        checks:
+          - type: typeCheck
+            label: "The code type-checks"
+          - type: renders
+            label: "Submitting adds the trimmed item and empties the field"
+            component: ShoppingList
+            steps:
+              - type: {label: "Item", value: "  Milk "}
+              - submit: {role: form}
+              - type: {label: "Item", value: "Eggs"}
+              - submit: {role: form}
+            expect:
+              - count: {role: listitem, equals: 2}
+              - hasText: {text: "Milk", equals: "Milk"}
+              - hasValue: {label: "Item", equals: ""}
+          - type: renders
+            label: "A blank entry adds nothing"
+            component: ShoppingList
+            steps:
+              - submit: {role: form}
+              - type: {label: "Item", value: "   "}
+              - submit: {role: form}
+            expect:
+              - count: {role: listitem, equals: 0}
+        hints:
+          - level: 1
+            message: "The submit handler is empty. It needs to stop the reload, check the trimmed draft, then update two pieces of state: the items and the draft."
+          - level: 2
+            message: "Trim the draft once. If the result is an empty string, return early. Otherwise set items to a new array with the trimmed text at the end, and set the draft back to an empty string."
+          - level: 3
+            message: |
+              Fill in the handler:
+              ```tsx
+              function submit(event: FormEvent) {
+                event.___()
+                const text = draft.___()
+                if (text === '') return
+                setItems([...___, text])
+                setDraft(___)
+              }
+              ```
+          - level: 4
+            message: |
+              preventDefault keeps the page in place, the early return ignores blank entries, and the new array plus the empty draft update the list and the field together.
+
+              ```tsx
+              function submit(event: FormEvent) {
+                event.preventDefault()
+                const text = draft.trim()
+                if (text === '') return
+                setItems([...items, text])
+                setDraft('')
+              }
+              ```
+        reward: {xp: 40}
+        requiresRun: false
+        runtime:
+          environment: dom
+          timeoutMs: 4000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: true, dom: true}
+          libraries: [react]
+        authoring:
+          referenceSolution: |
+            import { useState, type FormEvent } from 'react'
+
+            function ShoppingList() {
+              const [items, setItems] = useState<string[]>([])
+              const [draft, setDraft] = useState('')
+
+              function submit(event: FormEvent) {
+                event.preventDefault()
+                const text = draft.trim()
+                if (text === '') return
+                setItems([...items, text])
+                setDraft('')
+              }
+
+              return (
+                <div>
+                  <form onSubmit={submit}>
+                    <label htmlFor="item">Item</label>
+                    <input id="item" value={draft} onChange={(event) => setDraft(event.target.value)} />
+                    <button type="submit">Add</button>
+                  </form>
+                  <ul>
+                    {items.map((item, index) => <li key={index}>{item}</li>)}
+                  </ul>
+                </div>
+              )
+            }
+          acceptedSolutions:
+            - name: items with ids and an updater
+              source: |
+                import { useState, type FormEvent } from 'react'
+
+                type Item = { id: number; text: string }
+
+                function ShoppingList() {
+                  const [items, setItems] = useState<Item[]>([])
+                  const [draft, setDraft] = useState('')
+
+                  function submit(event: FormEvent<HTMLFormElement>) {
+                    event.preventDefault()
+                    const text = draft.trim()
+                    if (!text) return
+                    setItems((current) => [...current, { id: current.length + 1, text }])
+                    setDraft('')
+                  }
+
+                  return (
+                    <div>
+                      <form onSubmit={submit}>
+                        <label>
+                          Item
+                          <input value={draft} onChange={(event) => setDraft(event.target.value)} />
+                        </label>
+                        <button type="submit">Add</button>
+                      </form>
+                      <ul>
+                        {items.map((item) => <li key={item.id}>{item.text}</li>)}
+                      </ul>
+                    </div>
+                  )
+                }
+          rejectedSolutions:
+            - name: "the field is not emptied"
+              source: |
+                import { useState, type FormEvent } from 'react'
+
+                function ShoppingList() {
+                  const [items, setItems] = useState<string[]>([])
+                  const [draft, setDraft] = useState('')
+
+                  function submit(event: FormEvent) {
+                    event.preventDefault()
+                    const text = draft.trim()
+                    if (text === '') return
+                    setItems([...items, text])
+                  }
+
+                  return (
+                    <div>
+                      <form onSubmit={submit}>
+                        <label htmlFor="item">Item</label>
+                        <input id="item" value={draft} onChange={(event) => setDraft(event.target.value)} />
+                        <button type="submit">Add</button>
+                      </form>
+                      <ul>
+                        {items.map((item, index) => <li key={index}>{item}</li>)}
+                      </ul>
+                    </div>
+                  )
+                }
+            - name: "blank entries are added"
+              source: |
+                import { useState, type FormEvent } from 'react'
+
+                function ShoppingList() {
+                  const [items, setItems] = useState<string[]>([])
+                  const [draft, setDraft] = useState('')
+
+                  function submit(event: FormEvent) {
+                    event.preventDefault()
+                    setItems([...items, draft.trim()])
+                    setDraft('')
+                  }
+
+                  return (
+                    <div>
+                      <form onSubmit={submit}>
+                        <label htmlFor="item">Item</label>
+                        <input id="item" value={draft} onChange={(event) => setDraft(event.target.value)} />
+                        <button type="submit">Add</button>
+                      </form>
+                      <ul>
+                        {items.map((item, index) => <li key={index}>{item}</li>)}
+                      </ul>
+                    </div>
+                  )
+                }
+
+  - id: react-foundations-transfer
+    revision: 1
+    title: Independent Practice
+    summary: Combine typed props, state, lists, conditions and disabled buttons in one component.
+    challenges:
+      - id: react-transfer-foundations-010
+        revision: 1
+        language: typescript
+        title: "Ticket Selector"
+        instruction: "Define a Tier type with a string id, a string name, a number cents and a number remaining. Write TicketSelector, which takes tiers, an array of Tier. For each tier, render a list item with an \"Add \" button followed by the tier's name, such as \"Add Standard\". Disable a tier's button once its selected quantity reaches its remaining count. Below the list, render a paragraph with the class name summary. It reads \"No tickets selected\" until a ticket is added, then the ticket count and the total in dollars, joined by \" · \", such as \"3 tickets · $70.00\" or \"1 ticket · $15.00\". Render a Checkout button that is disabled while no tickets are selected."
+        examples:
+          - input: "Standard costs $15.00, VIP costs $40.00. Click Add Standard twice and Add VIP once."
+            output: "3 tickets · $70.00"
+          - input: "Click Add Standard once"
+            output: "1 ticket · $15.00"
+        starterCode: |
+          import { useState } from 'react'
+
+          type Tier = {}
+
+          function TicketSelector({ tiers }: { tiers: Tier[] }) {
+            // Keep how many of each tier are selected.
+            // Render the tiers, the summary and the Checkout button.
+          }
+        skills: [react.components, react.state]
+        references:
+          - title: "State shaped by id"
+            summary: "An object that maps each id to a number can hold a quantity per item. Updating one entry means copying the object with one key changed."
+            relevance: "Each tier's selected quantity can live in one state object keyed by tier id."
+          - title: "Values derived while rendering"
+            summary: "Totals and labels calculated from state on each render are always current and need no state of their own."
+            relevance: "The ticket count, the total and the disabled states can all be calculated from the quantities."
+        level: 12
+        difficultyScore: 48
+        tags: [react, state, lists]
+        guidance: independent
+        evidence:
+          sequenceId: react-foundations-v1
+          role: transfer
+        checks:
+          - type: typeCheck
+            label: "The code type-checks, and tiers must be complete"
+            typeTests: |
+              // @ts-expect-error tiers are required
+              const missing = <TicketSelector />
+              // @ts-expect-error a tier needs a remaining count
+              const partial = <TicketSelector tiers={[{ id: 's', name: 'Standard', cents: 1500 }]} />
+              const ok = <TicketSelector tiers={[{ id: 's', name: 'Standard', cents: 1500, remaining: 10 }]} />
+          - type: renders
+            label: "Nothing is selected at first, and Checkout is disabled"
+            component: TicketSelector
+            props: {tiers: [{id: "std", name: "Standard", cents: 1500, remaining: 10}, {id: "vip", name: "VIP", cents: 4000, remaining: 1}]}
+            expect:
+              - count: {role: listitem, equals: 2}
+              - hasText: {selector: ".summary", equals: "No tickets selected"}
+              - isDisabled: {role: button, name: "Checkout", equals: true}
+          - type: renders
+            label: "Adding tickets updates the count and the total"
+            component: TicketSelector
+            props: {tiers: [{id: "std", name: "Standard", cents: 1500, remaining: 10}, {id: "vip", name: "VIP", cents: 4000, remaining: 1}]}
+            steps:
+              - click: {role: button, name: "Add Standard"}
+              - expect:
+                  - hasText: {selector: ".summary", equals: "1 ticket · $15.00"}
+              - click: {role: button, name: "Add Standard"}
+              - click: {role: button, name: "Add VIP"}
+            expect:
+              - hasText: {selector: ".summary", equals: "3 tickets · $70.00"}
+              - isDisabled: {role: button, name: "Checkout", equals: false}
+          - type: renders
+            label: "A tier's button is disabled when none are left to add"
+            component: TicketSelector
+            props: {tiers: [{id: "std", name: "Standard", cents: 1500, remaining: 10}, {id: "vip", name: "VIP", cents: 4000, remaining: 1}]}
+            steps:
+              - click: {role: button, name: "Add VIP"}
+            expect:
+              - isDisabled: {role: button, name: "Add VIP", equals: true}
+              - isDisabled: {role: button, name: "Add Standard", equals: false}
+        hints:
+          - level: 1
+            message: "Decide what must be stored. Only the number selected per tier changes when the user clicks; the count, the total and every disabled state can be calculated from that."
+          - level: 2
+            message: "Keep an object such as { std: 2, vip: 1 } in state, starting empty. Adding copies it with one quantity increased. Read a missing tier as 0."
+          - level: 3
+            message: |
+              Fill in the state update and the totals:
+              ```tsx
+              const [selected, setSelected] = useState<Record<string, number>>({})
+              const add = (id: string) =>
+                setSelected((current) => ({ ...current, [id]: (current[id] ?? 0) + ___ }))
+
+              const count = tiers.reduce((sum, tier) => sum + (selected[tier.id] ?? 0), 0)
+              const cents = tiers.reduce((sum, tier) => sum + ___, 0)
+              ```
+          - level: 4
+            message: |
+              Only the quantities are state. Everything else is calculated on each render, so it can never disagree with them.
+
+              ```tsx
+              type Tier = { id: string; name: string; cents: number; remaining: number }
+
+              function TicketSelector({ tiers }: { tiers: Tier[] }) {
+                const [selected, setSelected] = useState<Record<string, number>>({})
+                const add = (id: string) =>
+                  setSelected((current) => ({ ...current, [id]: (current[id] ?? 0) + 1 }))
+
+                const count = tiers.reduce((sum, tier) => sum + (selected[tier.id] ?? 0), 0)
+                const cents = tiers.reduce((sum, tier) => sum + (selected[tier.id] ?? 0) * tier.cents, 0)
+                const summary = count === 0
+                  ? 'No tickets selected'
+                  : `${count} ${count === 1 ? 'ticket' : 'tickets'} · $${(cents / 100).toFixed(2)}`
+
+                return (
+                  <div>
+                    <ul>
+                      {tiers.map((tier) => (
+                        <li key={tier.id}>
+                          <button onClick={() => add(tier.id)} disabled={(selected[tier.id] ?? 0) >= tier.remaining}>
+                            Add {tier.name}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="summary">{summary}</p>
+                    <button disabled={count === 0}>Checkout</button>
+                  </div>
+                )
+              }
+              ```
+        reward: {xp: 60}
+        requiresRun: false
+        runtime:
+          environment: dom
+          timeoutMs: 4000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: true, dom: true}
+          libraries: [react]
+        authoring:
+          referenceSolution: |
+            import { useState } from 'react'
+
+            type Tier = { id: string; name: string; cents: number; remaining: number }
+
+            function TicketSelector({ tiers }: { tiers: Tier[] }) {
+              const [selected, setSelected] = useState<Record<string, number>>({})
+              const add = (id: string) =>
+                setSelected((current) => ({ ...current, [id]: (current[id] ?? 0) + 1 }))
+
+              const count = tiers.reduce((sum, tier) => sum + (selected[tier.id] ?? 0), 0)
+              const cents = tiers.reduce((sum, tier) => sum + (selected[tier.id] ?? 0) * tier.cents, 0)
+              const summary = count === 0
+                ? 'No tickets selected'
+                : `${count} ${count === 1 ? 'ticket' : 'tickets'} · $${(cents / 100).toFixed(2)}`
+
+              return (
+                <div>
+                  <ul>
+                    {tiers.map((tier) => (
+                      <li key={tier.id}>
+                        <button onClick={() => add(tier.id)} disabled={(selected[tier.id] ?? 0) >= tier.remaining}>
+                          Add {tier.name}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="summary">{summary}</p>
+                  <button disabled={count === 0}>Checkout</button>
+                </div>
+              )
+            }
+          acceptedSolutions:
+            - name: a TierRow component and a Map of quantities
+              source: |
+                import { useState } from 'react'
+
+                interface Tier {
+                  id: string
+                  name: string
+                  cents: number
+                  remaining: number
+                }
+
+                function TierRow({ tier, quantity, onAdd }: { tier: Tier; quantity: number; onAdd: () => void }) {
+                  return (
+                    <li>
+                      <button onClick={onAdd} disabled={quantity >= tier.remaining}>Add {tier.name}</button>
+                    </li>
+                  )
+                }
+
+                function TicketSelector({ tiers }: { tiers: readonly Tier[] }) {
+                  const [quantities, setQuantities] = useState(() => new Map<string, number>())
+                  const quantityOf = (id: string) => quantities.get(id) ?? 0
+                  const add = (id: string) =>
+                    setQuantities((current) => new Map(current).set(id, (current.get(id) ?? 0) + 1))
+
+                  let count = 0
+                  let cents = 0
+                  for (const tier of tiers) {
+                    count += quantityOf(tier.id)
+                    cents += quantityOf(tier.id) * tier.cents
+                  }
+                  const label = count === 1 ? '1 ticket' : `${count} tickets`
+
+                  return (
+                    <div>
+                      <ul>
+                        {tiers.map((tier) => (
+                          <TierRow key={tier.id} tier={tier} quantity={quantityOf(tier.id)} onAdd={() => add(tier.id)} />
+                        ))}
+                      </ul>
+                      <p className="summary">{count === 0 ? 'No tickets selected' : `${label} · $${(cents / 100).toFixed(2)}`}</p>
+                      <button disabled={count === 0}>Checkout</button>
+                    </div>
+                  )
+                }
+          rejectedSolutions:
+            - name: "the remaining count is ignored"
+              source: |
+                import { useState } from 'react'
+
+                type Tier = { id: string; name: string; cents: number; remaining: number }
+
+                function TicketSelector({ tiers }: { tiers: Tier[] }) {
+                  const [selected, setSelected] = useState<Record<string, number>>({})
+                  const add = (id: string) =>
+                    setSelected((current) => ({ ...current, [id]: (current[id] ?? 0) + 1 }))
+
+                  const count = tiers.reduce((sum, tier) => sum + (selected[tier.id] ?? 0), 0)
+                  const cents = tiers.reduce((sum, tier) => sum + (selected[tier.id] ?? 0) * tier.cents, 0)
+                  const summary = count === 0
+                    ? 'No tickets selected'
+                    : `${count} ${count === 1 ? 'ticket' : 'tickets'} · $${(cents / 100).toFixed(2)}`
+
+                  return (
+                    <div>
+                      <ul>
+                        {tiers.map((tier) => (
+                          <li key={tier.id}>
+                            <button onClick={() => add(tier.id)}>Add {tier.name}</button>
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="summary">{summary}</p>
+                      <button disabled={count === 0}>Checkout</button>
+                    </div>
+                  )
+                }
+            - name: "the selection is changed in place"
+              source: |
+                import { useState } from 'react'
+
+                type Tier = { id: string; name: string; cents: number; remaining: number }
+
+                function TicketSelector({ tiers }: { tiers: Tier[] }) {
+                  const [selected, setSelected] = useState<Record<string, number>>({})
+                  const add = (id: string) => {
+                    selected[id] = (selected[id] ?? 0) + 1
+                    setSelected(selected)
+                  }
+
+                  const count = tiers.reduce((sum, tier) => sum + (selected[tier.id] ?? 0), 0)
+                  const cents = tiers.reduce((sum, tier) => sum + (selected[tier.id] ?? 0) * tier.cents, 0)
+                  const summary = count === 0
+                    ? 'No tickets selected'
+                    : `${count} ${count === 1 ? 'ticket' : 'tickets'} · $${(cents / 100).toFixed(2)}`
+
+                  return (
+                    <div>
+                      <ul>
+                        {tiers.map((tier) => (
+                          <li key={tier.id}>
+                            <button onClick={() => add(tier.id)} disabled={(selected[tier.id] ?? 0) >= tier.remaining}>
+                              Add {tier.name}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="summary">{summary}</p>
+                      <button disabled={count === 0}>Checkout</button>
+                    </div>
+                  )
+                }
+            - name: "the summary always uses tickets"
+              source: |
+                import { useState } from 'react'
+
+                type Tier = { id: string; name: string; cents: number; remaining: number }
+
+                function TicketSelector({ tiers }: { tiers: Tier[] }) {
+                  const [selected, setSelected] = useState<Record<string, number>>({})
+                  const add = (id: string) =>
+                    setSelected((current) => ({ ...current, [id]: (current[id] ?? 0) + 1 }))
+
+                  const count = tiers.reduce((sum, tier) => sum + (selected[tier.id] ?? 0), 0)
+                  const cents = tiers.reduce((sum, tier) => sum + (selected[tier.id] ?? 0) * tier.cents, 0)
+                  const summary = count === 0 ? 'No tickets selected' : `${count} tickets · $${(cents / 100).toFixed(2)}`
+
+                  return (
+                    <div>
+                      <ul>
+                        {tiers.map((tier) => (
+                          <li key={tier.id}>
+                            <button onClick={() => add(tier.id)} disabled={(selected[tier.id] ?? 0) >= tier.remaining}>
+                              Add {tier.name}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="summary">{summary}</p>
+                      <button disabled={count === 0}>Checkout</button>
+                    </div>
+                  )
+                }
