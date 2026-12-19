@@ -1147,7 +1147,7 @@ export interface components {
         /** @description Declarative evaluator reference (docs/12). The client's evaluator registry interprets `type` to build probe expressions and judge the learner's code — checks are data, never learner-visible source code. Keep this enum aligned with packages/content-schema ChallengeCheckSchema. */
         ChallengeCheck: {
             /** @enum {string} */
-            type: "variableExists" | "variableEquals" | "outputEquals" | "outputContains" | "functionExists" | "functionReturns" | "arrayEquals" | "objectEquals" | "typeCheck";
+            type: "variableExists" | "variableEquals" | "outputEquals" | "outputContains" | "functionExists" | "functionReturns" | "arrayEquals" | "objectEquals" | "typeCheck" | "renders";
             /** @description Optional authored checklist label. */
             label?: string;
             name?: string;
@@ -1155,6 +1155,20 @@ export interface components {
             args?: unknown[];
             /** @description TypeScript appended to the learner's code for type checking only, never run (typeCheck checks, docs/39). */
             typeTests?: string;
+            /** @description The component a renders check mounts (React, docs/40). */
+            component?: string;
+            /** @description Props for a renders check. A value of { $spy name } records calls. */
+            props?: {
+                [key: string]: unknown;
+            };
+            /** @description User actions for a renders check (click, type, select, submit, wait, rerender, unmount, expect). */
+            steps?: {
+                [key: string]: unknown;
+            }[];
+            /** @description Assertions a renders check makes about the page. */
+            expect?: {
+                [key: string]: unknown;
+            }[];
         };
         RuntimeCapabilities: {
             network: false | string[];
@@ -1169,6 +1183,8 @@ export interface components {
             timeoutMs: number;
             maxOutputBytes: number;
             capabilities: components["schemas"]["RuntimeCapabilities"];
+            /** @description Libraries the runtime loads before the learner's code (docs/40). */
+            libraries?: "react"[];
         };
         LearningEvidence: {
             sequenceId: string;
@@ -1345,6 +1361,7 @@ export interface components {
                     timers?: boolean;
                     dom?: boolean;
                     virtualApi?: boolean;
+                    libraries?: "react"[];
                 };
             };
             milestones: {

@@ -16,6 +16,7 @@ import {
 import { projectDraftApi, useCurrentUser, useSubmitAttempt } from '@code-trainer/sdk'
 import { localRewardDecision, resolveSubmissionOutcome } from '../workspace/attemptLifecycle'
 import { localDraftRepository } from '../workspace/persistence/LocalDraftRepository'
+import { loadReactInBrowser } from '../workspace/languageTools'
 import type { PublicChallenge, TeachingResponse } from '../workspace/workspace.types'
 import { ProjectDraftSync, type SyncStatus } from './projectDraftSync'
 import type { PublicProject, PublicProjectMilestone } from './projectTypes'
@@ -61,6 +62,7 @@ export function toRuntimeDefinition(project: PublicProject): ProjectRuntimeDefin
       storage: application.runtime.storage === 'local' ? 'local' : false,
       timers: application.runtime.timers === true,
       network: false,
+      ...(application.runtime.libraries?.includes('react') ? { libraries: ['react' as const] } : {}),
     },
     checkFiles: application.checkFiles,
   }
@@ -250,7 +252,11 @@ export function useProjectWorkspaceController(
       setTypeDiagnostics(prepared.typeDiagnostics ?? [])
       vfs = new VirtualFileSystem(prepared.files, { unbounded: true })
     }
+    // React (docs/40) is downloaded the first time a React project runs.
+    const reactPrelude = definition.capabilities.libraries?.includes('react') ? await loadReactInBrowser() : undefined
+    if (runId !== runCounter.current) return
     const built = buildPreview(vfs, {
+      ...(reactPrelude ? { reactPrelude } : {}),
       htmlPath: definition.entry.html,
       cssPaths: definition.entry.css,
       jsEntryPath: definition.entry.js,
@@ -478,6 +484,7 @@ export function useProjectWorkspaceController(
 
       const checked = await checkChallenge(prepared.source, itemChallenge as never, {
         prepared,
+        loadReactPrelude: loadReactInBrowser,
         executionOptions: {
           timeoutMs: itemChallenge.runtime.timeoutMs,
           maxOutputBytes: itemChallenge.runtime.maxOutputBytes,

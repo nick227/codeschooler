@@ -290,6 +290,7 @@ components:
             - arrayEquals
             - objectEquals
             - typeCheck
+            - renders
         label: { type: string, description: Optional authored checklist label. }
         name: { type: string }
         value: {}
@@ -299,6 +300,21 @@ components:
         typeTests:
           type: string
           description: TypeScript appended to the learner's code for type checking only, never run (typeCheck checks, docs/39).
+        component:
+          type: string
+          description: The component a renders check mounts (React, docs/40).
+        props:
+          type: object
+          additionalProperties: true
+          description: Props for a renders check. A value of { $spy name } records calls.
+        steps:
+          type: array
+          items: { type: object, additionalProperties: true }
+          description: User actions for a renders check (click, type, select, submit, wait, rerender, unmount, expect).
+        expect:
+          type: array
+          items: { type: object, additionalProperties: true }
+          description: Assertions a renders check makes about the page.
 
     RuntimeCapabilities:
       type: object
@@ -337,6 +353,12 @@ components:
         timeoutMs: { type: integer, minimum: 100, maximum: 10000 }
         maxOutputBytes: { type: integer, minimum: 256, maximum: 1048576 }
         capabilities: { $ref: '#/components/schemas/RuntimeCapabilities' }
+        libraries:
+          type: array
+          description: Libraries the runtime loads before the learner's code (docs/40).
+          items:
+            type: string
+            enum: [react]
 
     LearningEvidence:
       type: object
@@ -633,6 +655,9 @@ components:
                 timers: { type: boolean }
                 dom: { type: boolean }
                 virtualApi: { type: boolean }
+                libraries:
+                  type: array
+                  items: { type: string, enum: [react] }
         milestones:
           type: array
           items:

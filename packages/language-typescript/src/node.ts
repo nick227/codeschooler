@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import ts from 'typescript'
 import { createTypeScriptCompilers, type TypeScriptCompile, type TypeScriptCompilers, type TypeScriptProjectCompile } from './compile'
+import { nodeReactTypeFiles } from '@code-trainer/language-react/node'
 
 // The installed package's lib folder. This works from ES modules, from the
 // server's CommonJS bundle (where typescript stays external) and under tsx.
@@ -21,7 +22,8 @@ let shared: TypeScriptCompilers | undefined
 
 /** One set of compilers per process, so parsed lib files are reused between checks. */
 function nodeCompilers(): TypeScriptCompilers {
-  shared ??= createTypeScriptCompilers(readNodeLib)
+  // React's types are read the first time React code is compiled.
+  shared ??= createTypeScriptCompilers(readNodeLib, {}, (path) => nodeReactTypeFiles()[path])
   return shared
 }
 

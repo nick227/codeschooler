@@ -60,6 +60,9 @@ export const RuntimeManifestSchema = z.object({
   timeoutMs: z.number().int().min(100).max(10_000),
   maxOutputBytes: z.number().int().min(256).max(1_048_576),
   capabilities: RuntimeCapabilitiesSchema,
+  // Libraries the runtime loads before the learner's code (docs/40). React
+  // needs the DOM and the deterministic clock, which validation checks.
+  libraries: z.array(z.enum(['react'])).min(1).max(1).optional(),
 })
 export type RuntimeManifest = z.infer<typeof RuntimeManifestSchema>
 

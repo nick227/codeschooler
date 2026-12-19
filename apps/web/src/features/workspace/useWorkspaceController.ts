@@ -14,7 +14,7 @@ import {
   transferSuccessEvidence,
 } from './attemptLifecycle'
 import { hintErrorMessage, upsertRevealedHint } from './hintState'
-import { challengeLanguage, checkContextFor, compileInBrowser, observeLanguageSource, parseSource, typeScriptSyntaxError } from './languageTools'
+import { challengeLanguage, checkContextFor, compileInBrowser, observeLanguageSource, parseSource, typeScriptSyntaxError, usesReact } from './languageTools'
 import { localDraftRepository } from './persistence/LocalDraftRepository'
 import { localTelemetryRepository } from './persistence/LocalTelemetryRepository'
 import { requiresRun, responseForDiagnostic, responseForOutcomes } from './teachingPolicy'
@@ -117,7 +117,7 @@ export function useWorkspaceController(challenge: PublicChallenge) {
     const version = state.sourceVersion
     const source = state.source
     const timer = setTimeout(() => {
-      void compileInBrowser(source, { environment: runtime.environment === 'dom' ? 'dom' : 'worker' })
+      void compileInBrowser(source, { environment: runtime.environment === 'dom' ? 'dom' : 'worker', react: usesReact(challenge) })
         .then((result) => {
           if (versionRef.current !== version) return
           setState((current) => ({ ...current, typeDiagnostics: result.diagnostics }))
@@ -125,7 +125,7 @@ export function useWorkspaceController(challenge: PublicChallenge) {
         .catch(() => { /* the next Run or Submit reports compiler failures */ })
     }, 400)
     return () => clearTimeout(timer)
-  }, [language, runtime.environment, state.source, state.sourceVersion])
+  }, [challenge, language, runtime.environment, state.source, state.sourceVersion])
 
   const recordMisconception = useCallback((response: TeachingResponse | undefined) => {
     if (!response || (response.kind !== 'diagnostic' && response.kind !== 'hint')) return
@@ -228,7 +228,7 @@ export function useWorkspaceController(challenge: PublicChallenge) {
     const checked = await checkChallenge(source, challenge as never, {
       lastSuccessfulRunSource: source,
       executionOptions,
-      ...checkContextFor(language),
+      ...checkContextFor(language, challenge),
     })
     const typeSyntaxError = typeScriptSyntaxError(checked.typeDiagnostics)
     localTelemetryRepository.record(telemetryContext.current, { name: 'run', data: { runCount: runCount.current, succeeded: checked.execution.success && !typeSyntaxError } })
@@ -331,7 +331,7 @@ export function useWorkspaceController(challenge: PublicChallenge) {
     const checked = await checkChallenge(checkedSource, challenge as never, {
       lastSuccessfulRunSource: hadFreshRun ? checkedSource : undefined,
       executionOptions: { timeoutMs: runtime.timeoutMs, maxOutputBytes: runtime.maxOutputBytes, capabilities: runtime.capabilities },
-      ...checkContextFor(language),
+      ...checkContextFor(language, challenge),
     })
     const typeSyntaxError = typeScriptSyntaxError(checked.typeDiagnostics)
     if (typeSyntaxError) {

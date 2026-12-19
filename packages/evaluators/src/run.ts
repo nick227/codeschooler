@@ -3,7 +3,7 @@ import type { Challenge } from '@code-trainer/content-schema'
 import type { ProjectFileEntry, ProjectRuntimeDefinition } from '@code-trainer/project-runtime'
 import { probesForChecks } from './probes'
 import { evaluateChecks, isComplete, type CheckOutcome } from './evaluate'
-import { prepareProjectSource, prepareSource, type CompileTypeScript, type CompileTypeScriptProject, type PreparedSource } from './typescript'
+import { prepareProjectSource, prepareSource, usesReact, type CompileTypeScript, type CompileTypeScriptProject, type PreparedSource } from './typescript'
 import type { TypeDiagnostic } from '@code-trainer/language-typescript'
 
 export interface CheckContext {
@@ -16,6 +16,20 @@ export interface CheckContext {
   compileTypeScriptProject?: CompileTypeScriptProject
   /** Source already prepared, for example a linked project: skips prepareSource. */
   prepared?: PreparedSource
+  /** Required for React challenges: the script that loads React (docs/40). */
+  loadReactPrelude?: () => string | Promise<string>
+}
+
+/**
+ * What runs before the learner's code in evaluation: the deterministic clock
+ * when timers are granted, then React when the challenge uses it. React must
+ * load after the clock, because its scheduler keeps the setTimeout it finds.
+ */
+export async function evaluationPrelude(challenge: Partial<Pick<Challenge, 'runtime'>>, loadReactPrelude?: () => string | Promise<string>): Promise<string> {
+  const timers = challenge.runtime?.capabilities?.timers ? deterministicTimersPrelude() : ''
+  if (!usesReact(challenge)) return timers
+  if (!loadReactPrelude) throw new Error('A React challenge needs the React runtime.')
+  return `${timers}${await loadReactPrelude()}\n`
 }
 
 export interface ChallengeCheckResult {
@@ -45,9 +59,7 @@ export async function checkChallenge(
   const probes = probesForChecks(challenge.checks)
   const executionOptions = context.executionOptions
   const prepared = context.prepared ?? (await prepareSource(source, challenge, context.compileTypeScript))
-  const runnableSource = challenge.runtime?.capabilities?.timers
-    ? `${deterministicTimersPrelude()}${prepared.source}`
-    : prepared.source
+  const runnableSource = `${await evaluationPrelude(challenge, context.loadReactPrelude)}${prepared.source}`
   const execution =
     challenge.runtime?.environment === 'dom'
       ? await executeDom(runnableSource, { ...executionOptions, probes })

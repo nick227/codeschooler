@@ -57,6 +57,8 @@ export const MINIMAL_DOM_FACTORY = String.raw`(() => {
     get parentElement() { return this.parentNode && this.parentNode.nodeType === 1 ? this.parentNode : null; },
     get nextSibling() { return siblingAt(this, 1, false); },
     get previousSibling() { return siblingAt(this, -1, false); },
+    // React (docs/40) reads ownerDocument to find where to listen for events.
+    get ownerDocument() { return documentNode; },
     get nextElementSibling() { return siblingAt(this, 1, true); },
     get previousElementSibling() { return siblingAt(this, -1, true); },
     remove() { if (this.parentNode) this.parentNode.removeChild(this); },
@@ -231,6 +233,7 @@ export const MINIMAL_DOM_FACTORY = String.raw`(() => {
   });
 
   const defineAccessor = (name, get, set) => Object.defineProperty(elementProto, name, { get: get, set: set, enumerable: true, configurable: true });
+  defineAccessor("namespaceURI", function () { return "http://www.w3.org/1999/xhtml"; });
   defineAccessor("id", function () { return this.getAttribute("id") || ""; }, function (value) { this.setAttribute("id", value); });
   defineAccessor("className", function () { return this.getAttribute("class") || ""; }, function (value) { this.setAttribute("class", value); });
   defineAccessor("children", function () { return this.childNodes.filter((node) => node.nodeType === 1); });
@@ -553,6 +556,12 @@ export const MINIMAL_DOM_FACTORY = String.raw`(() => {
   const documentListeners = Object.create(null);
   const documentNode = {
     nodeType: 9,
+    nodeName: "#document",
+    ownerDocument: null,
+    // React checks "oninput" in document to choose its input events. Without
+    // it, React falls back to old events and typing never reaches onChange.
+    oninput: null,
+    onchange: null,
     body: body,
     documentElement: html,
     activeElement: null,
@@ -596,11 +605,18 @@ export const MINIMAL_DOM_FACTORY = String.raw`(() => {
   return documentNode;
 })`
 
+/**
+ * Browser globals that libraries test for. A page's global object is its
+ * window, and React checks iframes with instanceof HTMLIFrameElement; the
+ * minimal document has no iframes, so nothing is ever an instance.
+ */
+const MINIMAL_WINDOW_GLOBALS = `if (typeof globalThis.window === "undefined") globalThis.window = globalThis;\nif (typeof globalThis.HTMLIFrameElement !== "function") globalThis.HTMLIFrameElement = function HTMLIFrameElement() {};\n`
+
 /** Prelude prepended inside the QuickJS sandbox before learner source. */
 export function minimalDomPrelude(): string {
   // Assign globalThis.document so linked multi-file factories (and probes) share
   // the same minimal document as classic single-buffer DOM challenges.
-  return `"use strict";\nconst document = ${MINIMAL_DOM_FACTORY}();\nglobalThis.document = document;\nif (typeof globalThis.Event !== "function") globalThis.Event = document.__Event;\n`
+  return `"use strict";\nconst document = ${MINIMAL_DOM_FACTORY}();\nglobalThis.document = document;\nif (typeof globalThis.Event !== "function") globalThis.Event = document.__Event;\n${MINIMAL_WINDOW_GLOBALS}`
 }
 
 /** Install the same minimal document on the current host (Vitest/Node). */
@@ -613,7 +629,10 @@ export function installMinimalDom(): () => void {
     writable: true,
     enumerable: true,
   })
+  const added = (['window', 'HTMLIFrameElement'] as const).filter((name) => !(name in globalThis))
+  new Function(MINIMAL_WINDOW_GLOBALS)()
   return () => {
+    for (const name of added) Reflect.deleteProperty(globalThis, name)
     if (previous) Object.defineProperty(globalThis, 'document', previous)
     else Reflect.deleteProperty(globalThis, 'document')
   }

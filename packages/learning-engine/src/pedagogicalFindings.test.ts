@@ -179,6 +179,39 @@ describe('MR06 shared pedagogical findings', () => {
     assert.deepEqual(flagged.sort(), ['js-with-typecheck', 'ts-without-typecheck'])
   })
 
+  it('flags React challenges set up incorrectly as react_runtime errors', () => {
+    const { catalog, errors } = loadedCatalog
+    assert.deepEqual(errors, [])
+    const firstSection = catalog.sections[0]!
+    const firstLesson = firstSection.lessons[0]!
+    const firstChallenge = firstLesson.challenges[0]!
+    const typeCheck = { type: 'typeCheck' as const }
+    const renders = { type: 'renders' as const, component: 'App', expect: [{ hasText: { text: 'Hi', equals: 'Hi' } }] }
+    const reactRuntime = { ...firstChallenge.runtime, environment: 'dom' as const, capabilities: { ...firstChallenge.runtime.capabilities, timers: true, dom: true }, libraries: ['react' as const] }
+    const mixed = {
+      ...catalog,
+      sections: [
+        {
+          ...firstSection,
+          lessons: [
+            {
+              ...firstLesson,
+              challenges: [
+                { ...firstChallenge, id: 'react-ok', language: 'typescript' as const, runtime: reactRuntime, checks: [typeCheck, renders] },
+                { ...firstChallenge, id: 'react-in-javascript', runtime: reactRuntime, checks: [renders] },
+                { ...firstChallenge, id: 'react-without-timers', language: 'typescript' as const, runtime: { ...reactRuntime, capabilities: { ...reactRuntime.capabilities, timers: false } }, checks: [typeCheck, renders] },
+                { ...firstChallenge, id: 'renders-without-react', checks: [...firstChallenge.checks, renders] },
+              ],
+            },
+          ],
+        },
+        ...catalog.sections.slice(1),
+      ],
+    }
+    const flagged = findingsForCatalog(mixed as never).filter((finding) => finding.code === 'react_runtime').map((finding) => finding.itemId)
+    assert.deepEqual(flagged.sort(), ['react-in-javascript', 'react-without-timers', 'renders-without-react'])
+  })
+
   it('flags Learn challenges without references or relevance as missing_references errors', () => {
     const { catalog, errors } = loadedCatalog
     assert.deepEqual(errors, [])

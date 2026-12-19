@@ -1,7 +1,8 @@
 import { getQuickJS } from 'quickjs-emscripten'
 import type { Challenge } from '@code-trainer/content-schema'
-import { evaluateChecks, isComplete, prepareSource, probesForChecks, type ChallengeCheckResult, type CompileTypeScript, type CompileTypeScriptProject, type PreparedSource } from '@code-trainer/evaluators'
+import { evaluateChecks, isComplete, prepareSource, probesForChecks, usesReact, type ChallengeCheckResult, type CompileTypeScript, type CompileTypeScriptProject, type PreparedSource } from '@code-trainer/evaluators'
 import { abortControllerPrelude, buildSyncProgram, deterministicTimersPrelude, minimalDomPrelude, structuredClonePrelude, type ExecutionResult } from '@code-trainer/language-javascript'
+import { nodeReactPrelude } from '@code-trainer/language-react/node'
 import { parse } from 'acorn'
 import { randomBytes } from 'node:crypto'
 
@@ -64,7 +65,11 @@ export class AuthoritativeEvaluationService {
       const platform = challenge.runtime?.environment === 'dom'
         ? `${structuredClonePrelude()}${minimalDomPrelude()}${abortControllerPrelude()}`
         : `${structuredClonePrelude()}${abortControllerPrelude()}`
-      const domSource = `${platform}${runnable}`
+      // React (docs/40) loads after the document and, below, after the
+      // deterministic clock. It comes from the runtime, so it does not count
+      // toward the source limit.
+      const react = usesReact(challenge) ? `${nodeReactPrelude()}\n` : ''
+      const domSource = `${platform}${react}${runnable}`
       const learnerSource = challenge.runtime?.capabilities?.timers ? `${deterministicTimersPrelude()}${domSource}` : domSource
       const program = buildSyncProgram(learnerSource, probesForChecks(challenge.checks), {
         maxOutputBytes: outputBytes,
