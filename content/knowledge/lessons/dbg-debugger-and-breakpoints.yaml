@@ -1,5 +1,5 @@
 id: dbg-debugger-and-breakpoints
-revision: 1
+revision: 2
 status: published
 title: "The debugger and breakpoints"
 summary: "Pausing code to inspect real values instead of guessing."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A breakpoint pauses the program on a line so you can inspect every variable at that moment. Set one in the browser's Sources panel or your editor, or write `debugger` in the code while dev tools are open. While paused, step over runs the current line, step into enters the function it calls, and step out finishes the current function. The scope panel and watch expressions show the actual values, so you see what the code is doing instead of guessing.
+          A breakpoint pauses execution at a chosen location so you can inspect the program's state. In a browser, open the Sources or Debugger panel and find the relevant JavaScript file. Select a line before the operation you want to inspect, then reproduce the problem. An attached editor debugger can provide the same capability for a Node process.
 
-          Two variations save time. A conditional breakpoint pauses only when an expression is true, such as `order.id === 1042`, so you can stop on the one bad item in a loop of thousands. A logpoint prints a message without pausing and without editing the code. Remove any `debugger` statements before committing; a linter rule can enforce this.
+          Suppose a cart total is incorrect. Pause before calculateTotal(cart). Inspect cart.items and the input types in the scope panel. Step into enters the called function; step over runs the call without stepping through each of its instructions; step out continues until the current function returns, subject to other breakpoints. Watch expressions can track a relevant value as you step.
+
+          For a loop processing thousands of orders, set a conditional breakpoint such as order.id === 1042 so execution pauses only for the affected record. A logpoint records a selected value without stopping execution or modifying the source file. Avoid expressions with side effects in debugger conditions or watches, because evaluating them can change the program.
+
+          The debugger statement requests a pause when debugging facilities are available, including an attached debugger outside the browser. Remove temporary debugger statements and diagnostic logs before committing. Pausing can change timing, so use traces or controlled tests when investigating a race that disappears under the debugger.
 
 reinforcement:
   - dbg-break-conditional-007

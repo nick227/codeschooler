@@ -1,5 +1,5 @@
 id: dbg-stack-traces
-revision: 1
+revision: 2
 status: published
 title: "Reading stack traces"
 summary: "What an error message and its stack trace tell you, and where to look first."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          An error report has two parts. The first line names the error type and message: `TypeError: Cannot read properties of undefined (reading 'total')` says something was `undefined` when the code read its `total` property. Below it, the stack trace lists the chain of calls that led there, most recent first, each with a file, line and column. The top frame is where the error was thrown; the frames below show who called it.
+          A JavaScript error usually includes a type, message and stack trace. In TypeError: Cannot read properties of undefined (reading 'total'), the value before .total is undefined. The message identifies the operation that failed, not necessarily the reason the value was missing.
 
-          Start with the first frame that points to your own code, not to a library or the framework: that is usually where the wrong value was used, even if the mistake that produced it happened earlier. If the trace shows minified names like `a.js:1:4821`, the browser needs source maps to translate it back to your files; dev builds and most error-reporting services handle this for you.
+          The stack trace lists active calls at the time the error was created, typically with the most recent call first. Suppose the top frame is calculateTotal at cart.js:18:12, followed by checkout at checkout.js:42:5. Start at line 18 to inspect the value being read, then examine line 42 to see how the caller supplied it. A frame in a library may identify the immediate failure; the first application frame is often a useful place to examine your input to that library.
+
+          A stack trace is evidence of where execution failed, not proof of where the bug began. An incorrect value may have been created much earlier or returned by a remote service. Inspect the value, its type and the caller's assumptions. Async stack traces may show additional scheduling context, but they do not guarantee a complete history.
+
+          Production code may be bundled and minified. Use source maps from the exact deployed build to translate generated positions such as app.min.js:1:48213 into original source locations. Keep source maps accessible to authorized debugging tools without inadvertently exposing private source. Compare the deployed version with the code you are investigating.
 
 reinforcement:
   - dbg-trace-first-001

@@ -1,5 +1,5 @@
 id: dbg-layout-and-css
-revision: 1
+revision: 2
 status: published
 title: "Debugging layout and CSS"
 summary: "Using the Elements panel to find why something is hidden, misplaced or the wrong size."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          When an element is missing or in the wrong place, inspect it instead of guessing. Right-click it, or find it in the Elements panel, and check the Computed tab: it shows the final value of every property and which rule set it. Common causes of invisible elements are `display: none`, zero height because its children are floated or absolutely positioned, `overflow: hidden` on a parent cutting it off, and another element covering it with a higher `z-index`.
+          When an element is hidden or positioned incorrectly, first establish whether it exists in the DOM. Search for the expected element in the Elements or Inspector panel. If an ordinary banner element is absent, inspect the render condition, template or JavaScript that should create it. A CSS change alone cannot insert that missing DOM element.
 
-          If the element is not in the Elements panel at all, the problem is in your JavaScript or rendering logic, not CSS. A struck-through rule in the Styles pane means a more specific rule overrode it. You can toggle and edit rules live to test a fix, then copy the working change into your code.
+          If the element exists, inspect the computed styles, box dimensions, and surrounding elements. Check display, visibility and opacity, then the parent's layout and overflow. A zero-size box may result from positioning or other layout rules. A visible-size box may be clipped by an ancestor, off screen or covered by another element. Stacking contexts determine whether z-index values can be compared directly.
+
+          The Styles pane displays matching declarations and the rules that influence them. A struck-through valid declaration often lost in the cascade to a declaration with higher priority. Priority can depend on origin, importance, cascade layers, specificity and order. Invalid declarations may also be marked inactive, so inspect the warnings and computed property to see which value applies.
+
+          Toggle or edit styles temporarily to test one hypothesis, such as removing an accidental overflow restriction. Reproduce the issue at the target viewport size and check keyboard focus if the element is interactive. Then apply the confirmed fix to source code and test it again. Ordinary live edits are lost on reload unless a persistence feature is configured.
 
 reinforcement:
   - dbg-css-struck-013

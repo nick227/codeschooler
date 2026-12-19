@@ -1,5 +1,5 @@
 id: dbg-narrowing-down
-revision: 1
+revision: 2
 status: published
 title: "Narrowing down a bug"
 summary: "A repeatable method for finding the cause of a bug instead of guessing."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Debugging goes fastest with a method. First, reproduce the bug reliably: find the exact steps, inputs and environment that trigger it, ideally as a failing test. Then shrink the case until only what matters remains: a shorter input, fewer steps, one component. Each removal that keeps the bug tells you something; each that makes it vanish points at the cause.
+          Begin with a precise description of the failing behavior. If an export sometimes returns an empty file, record the selected filters, user role, number of results, environment and actual response. Establish which conditions reproduce it without collecting unnecessary personal data. For an intermittent issue, preserve timestamps, request identifiers and traces even before you can reproduce it reliably.
 
-          Next, check assumptions instead of trusting them. Write down what you believe is true (the API returns an array, the date is in UTC) and verify each with a log line or a breakpoint. The bug is often in the assumption nobody checked. Change one thing at a time so you know which change mattered. If the bug is new, find the change that introduced it: compare with the last working version, or bisect the commits between them.
+          Reduce the reproduction while retaining the failure. Try a smaller dataset, one filter, or one relevant component. Change one condition at a time and compare the result with the original case. If removing a filter makes the bug disappear, that suggests a relationship worth investigating; it does not prove that the filter itself contains the defect.
+
+          Use evidence to test assumptions across the system. If the API returns five rows but the downloaded CSV has no data, inspect the array at the export function, then the filter and serialization steps. Check whether a value assumed to be a number is actually a string. A breakpoint or targeted log can show where actual data first differs from the expected contract.
+
+          Once a likely cause is found, reproduce it in a focused test when possible. Make a targeted fix, rerun the failing case and check related behavior. For a recent regression, compare the last known working version or use Git bisect when a repeatable good-or-bad check exists.
 
 reinforcement:
   - dbg-narrow-first-010

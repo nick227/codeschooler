@@ -1,5 +1,5 @@
 id: dbg-regression-tests
-revision: 1
+revision: 2
 status: published
 title: "Fixing a bug with a failing test"
 summary: "Capturing a bug in a test before fixing it, so it cannot quietly return."
@@ -16,9 +16,40 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Once you can reproduce a bug, write a test that fails because of it, such as `"applies the coupon only once when submitted twice"`. Run it and watch it fail for the reason you expect; that proves you have understood and captured the bug. Then fix the code until the test passes.
+          A regression test captures behavior that broke and must remain correct. Begin with a reproduction, for example submitting the same refund operation twice and observing two requested refunds. Use a controlled payment dependency and isolated test data, not a live refund operation.
 
-          The test stays in the suite as a regression test. If a later change brings the bug back, the test fails before users see it. A failing test is also the clearest way to share a bug with teammates, and it often turns a vague report into a precise one. If the bug cannot be captured in a unit test, an integration or end-to-end test can do the same job.
+          Write an assertion for the required behavior: the same operation must result in only one refund effect. Run the new test against the broken version and confirm that it fails for the intended reason. A failure caused by bad setup or an unavailable dependency does not demonstrate that the test detects the original defect.
+
+          Correct the mechanism responsible for the bug, then run the same test and nearby cases. For example, a duplicate request might expose missing durable idempotency rather than a button-click problem. Choose the test level that exercises that behavior: a unit test can verify a calculation, while an integration test may be needed for database uniqueness or concurrent requests.
+
+          Keep the test in the suite and name it after the required behavior. It guards the scenario it models when future changes are made. No single test can guarantee that a related bug never returns; consider adjacent edge cases and continue monitoring the real application.
+
+      - kind: example
+        title: "Make a boundary regression observable"
+        code:
+          language: javascript
+          source: |-
+            function oldShipping(cents) {
+              return cents > 5000 ? 0 : 499
+            }
+            function fixedShipping(cents) {
+              return cents >= 5000 ? 0 : 499
+            }
+            function checkShipping(shipping) {
+              if (shipping(5000) !== 0) throw new Error("Threshold failed")
+            }
+            try {
+              checkShipping(oldShipping)
+            } catch (error) {
+              console.log(error.message)
+            }
+            checkShipping(fixedShipping)
+            console.log("Regression check passed")
+        output: |-
+          Threshold failed
+          Regression check passed
+        walkthrough: >-
+          The same check catches the old comparison at the exact threshold and passes after the correction. In a real test suite, retain the assertion and add relevant neighboring cases; catching the failure here is only for demonstrating both outcomes.
 
 reinforcement:
   - dbg-reg-order-019
