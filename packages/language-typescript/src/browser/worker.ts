@@ -1,14 +1,12 @@
 /// <reference lib="webworker" />
-import { createTypeScriptCompiler, type CompileOptions, type CompileResult } from '../compile'
+import { createTypeScriptCompilers, type CompileOptions, type CompileResult, type ProjectCompileOptions, type ProjectCompileResult, type ProjectSourceFile } from '../compile'
 import type { TypeScriptEnvironment } from '../libFiles'
 
-export interface CompileRequest {
-  id: number
-  source: string
-  options: CompileOptions
-}
+export type CompileRequest =
+  | { id: number; kind?: 'file'; source: string; options: CompileOptions }
+  | { id: number; kind: 'project'; files: ProjectSourceFile[]; options: ProjectCompileOptions }
 
-export type CompileResponse = { id: number; result: CompileResult } | { id: number; error: string }
+export type CompileResponse = { id: number; result: CompileResult | ProjectCompileResult } | { id: number; error: string }
 
 const libs: Record<string, string> = {}
 const loaded = new Map<TypeScriptEnvironment, Promise<void>>()
@@ -26,13 +24,19 @@ function loadLibs(environment: TypeScriptEnvironment): Promise<void> {
   return pending
 }
 
-const compile = createTypeScriptCompiler((fileName) => libs[fileName])
+const { compile, compileProject } = createTypeScriptCompilers((fileName) => libs[fileName])
 
 self.onmessage = async (event: MessageEvent<CompileRequest>) => {
-  const { id, source, options } = event.data
+  const request = event.data
+  const { id } = request
   try {
-    await loadLibs(options.environment ?? 'worker')
-    self.postMessage({ id, result: compile(source, options) } satisfies CompileResponse)
+    if (request.kind === 'project') {
+      await loadLibs(request.options.environment ?? 'dom')
+      self.postMessage({ id, result: compileProject(request.files, request.options) } satisfies CompileResponse)
+      return
+    }
+    await loadLibs(request.options.environment ?? 'worker')
+    self.postMessage({ id, result: compile(request.source, request.options) } satisfies CompileResponse)
   } catch (error) {
     self.postMessage({ id, error: error instanceof Error ? error.message : String(error) } satisfies CompileResponse)
   }

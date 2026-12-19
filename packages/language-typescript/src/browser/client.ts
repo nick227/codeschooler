@@ -1,9 +1,10 @@
-import type { CompileOptions, CompileResult } from '../compile'
+import type { CompileOptions, CompileResult, ProjectCompileOptions, ProjectCompileResult, ProjectSourceFile } from '../compile'
 import type { CompileRequest, CompileResponse } from './worker'
 
 let worker: Worker | undefined
 let nextId = 1
-const pending = new Map<number, { resolve: (result: CompileResult) => void; reject: (error: Error) => void }>()
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const pending = new Map<number, { resolve: (result: any) => void; reject: (error: Error) => void }>()
 
 function compilerWorker(): Worker {
   if (worker) return worker
@@ -32,5 +33,14 @@ export function compileTypeScript(source: string, options: CompileOptions = {}):
     const id = nextId++
     pending.set(id, { resolve, reject })
     compilerWorker().postMessage({ id, source, options } satisfies CompileRequest)
+  })
+}
+
+/** Type-checks a project's files together and emits each TypeScript file, in the same background Worker. */
+export function compileTypeScriptProject(files: ProjectSourceFile[], options: ProjectCompileOptions = {}): Promise<ProjectCompileResult> {
+  return new Promise((resolve, reject) => {
+    const id = nextId++
+    pending.set(id, { resolve, reject })
+    compilerWorker().postMessage({ id, kind: 'project', files, options } satisfies CompileRequest)
   })
 }

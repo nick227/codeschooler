@@ -15,6 +15,8 @@ interface Props {
   /** Bumps when files change outside the editor (reset, restore, rename, sync). */
   externalVersion: number
   diagnostic: ModuleSyntaxDiagnostic | null
+  /** Every error in this file, when there can be several (TypeScript). Defaults to `diagnostic`. */
+  diagnostics?: ModuleSyntaxDiagnostic[]
   revealTarget?: { path: string; line: number; seq: number } | null
   onChange: (source: string) => void
   onRun: () => void
@@ -25,7 +27,7 @@ interface Props {
  * One CodeMirror view with an EditorState per file, so each tab keeps its own
  * cursor, scroll position and undo history.
  */
-export function ProjectEditorSurface({ path, source, externalVersion, diagnostic, revealTarget, onChange, onRun, onCheck }: Props) {
+export function ProjectEditorSurface({ path, source, externalVersion, diagnostic, diagnostics, revealTarget, onChange, onRun, onCheck }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const viewRef = useRef<EditorView>()
   const states = useRef(new Map<string, EditorState>())
@@ -93,14 +95,14 @@ export function ProjectEditorSurface({ path, source, externalVersion, diagnostic
     const view = viewRef.current
     if (!view) return
     const length = view.state.doc.length
-    const items: CmDiagnostic[] = diagnostic ? [{
-      from: Math.min(diagnostic.offset, length),
-      to: Math.min(diagnostic.offset + 1, length),
+    const items: CmDiagnostic[] = (diagnostics ?? (diagnostic ? [diagnostic] : [])).map((item) => ({
+      from: Math.min(item.offset, length),
+      to: Math.min(item.offset + 1, length),
       severity: 'error',
-      message: diagnostic.message,
-    }] : []
+      message: item.message,
+    }))
     view.dispatch(setDiagnostics(view.state, items))
-  }, [diagnostic, path])
+  }, [diagnostic, diagnostics, path])
 
   useEffect(() => {
     const view = viewRef.current
@@ -121,5 +123,6 @@ function languageSupport(path: string) {
   if (path.endsWith('.css')) return css()
   if (path.endsWith('.html') || path.endsWith('.htm')) return html()
   if (path.endsWith('.json')) return json()
+  if (/\.m?ts$/.test(path)) return javascript({ typescript: true })
   return javascript()
 }

@@ -141,6 +141,39 @@ compiler version, so diagnostics must match exactly.
   avoid those names in starters and type tests; learners get a message that
   names the clash.
 
+### TypeScript projects (MR T4a)
+
+A project is TypeScript when its milestone challenges are
+`language: typescript`. Its `.ts` files go through one extra step before the
+existing linker, in the browser (compiler Worker) and on the server (Node),
+through the same `prepareProjectFiles` in `packages/evaluators`:
+
+1. **Type check, across files.** The compiler sees the learner's files and the
+   check files together. Imports are written the way tsc expects for ES
+   modules: `./store.js` finds `store.ts`. JavaScript files, such as a
+   provided server or the check harness, are read for their types but never
+   reported. `isolatedModules` is on, because each file is compiled on its
+   own; re-exporting a type needs `export type`. `virtual:server` has types,
+   so a server written in TypeScript is checked too.
+2. **Compile each file, keeping lines.** `transpilePreservingLines` emits each
+   statement on the line it had in the `.ts` file (type-only lines become
+   blank), so runtime errors and the linker's line map point at the learner's
+   code. Single-file challenges use it too.
+3. **Link.** The linker resolves `./store.js` to the compiled `store.ts` when
+   no real `store.js` exists. Nothing else in the linker changed.
+
+Type tests for a project milestone are checked as one more file,
+`/__checks__/types.test.ts`, and may import the learner's modules by absolute
+path (`import { loadTickets } from '/js/client.js'`). Like single-file
+challenges, type errors are shown but do not stop the preview or the checks.
+Limits: 256 KB of TypeScript per project, 4 seconds of type checking.
+
+For content tooling, the loader links TypeScript project fixtures from
+compiled files and keeps the original files on each fixture
+(`projectFiles`, never authored), so the fixture suites in Node and QuickJS
+type-check them the same way a submission is checked.
+`TYPESCRIPT_PROJECT_PARITY` is a small project that both suites judge.
+
 ## Curriculum
 
 Two new Challenges sections in the existing `javascript-fundamentals` track,
@@ -181,7 +214,8 @@ Each MR is its own branch and PR and passes full CI.
 | **T1. Runtime** | `language-typescript` package; the `typeCheck` check type; browser compiler Worker and editor diagnostics; server compile step; parity corpus; docs/12 update. No curriculum. **Delivered.** |
 | **T2. Section A** | `typescript-foundations`, its evidence sequence and concept check. **Delivered:** eleven challenges in six lessons (`ts-fnd-001`–`010`, transfer `ts-transfer-foundations-011`), `ts-foundations-v1`, `ts-foundations-concept-check`. Each rejected fixture fails only the check aimed at its mistake. |
 | **T3. Section B** | `typescript-modelling`, its evidence sequence and concept check; Interview references. **Delivered:** eleven challenges in five lessons (`ts-mod-001`–`010`, transfer `ts-transfer-modelling-011`), `ts-modelling-v1`, `ts-modelling-concept-check`. TypeScript is now executable in Interview: `banks/typescript-references.yaml` adds both concept checks and six live-coding challenges, the TypeScript blueprint gained a live-coding section, and validation requires a live-coding item to carry its challenge's language. |
-| **T4. Project** | multi-file TypeScript in Projects (the linker compiles `.ts` files) and one TypeScript application |
+| **T4a. Project runtime** | multi-file TypeScript in Projects (see *TypeScript projects* above). **Delivered** in this MR. |
+| **T4b. Project** | the Support Ticket Inbox application (decided 2026-12-18) |
 | **R0. React spec** | starts after T1, reusing its compiler for JSX |
 
 ## Decisions (approved 2026-12-18)

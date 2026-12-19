@@ -1,13 +1,9 @@
 import { deterministicTimersPrelude, execute, executeDom, type ExecutionOptions, type ExecutionResult } from '@code-trainer/language-javascript'
 import type { Challenge } from '@code-trainer/content-schema'
-import {
-  resolveProjectEvaluationSource,
-  type ProjectFileEntry,
-  type ProjectRuntimeDefinition,
-} from '@code-trainer/project-runtime'
+import type { ProjectFileEntry, ProjectRuntimeDefinition } from '@code-trainer/project-runtime'
 import { probesForChecks } from './probes'
 import { evaluateChecks, isComplete, type CheckOutcome } from './evaluate'
-import { prepareSource, type CompileTypeScript } from './typescript'
+import { prepareProjectSource, prepareSource, type CompileTypeScript, type CompileTypeScriptProject, type PreparedSource } from './typescript'
 import type { TypeDiagnostic } from '@code-trainer/language-typescript'
 
 export interface CheckContext {
@@ -16,6 +12,10 @@ export interface CheckContext {
   executionOptions?: ExecutionOptions
   /** Required for TypeScript challenges. */
   compileTypeScript?: CompileTypeScript
+  /** Required for TypeScript projects. */
+  compileTypeScriptProject?: CompileTypeScriptProject
+  /** Source already prepared, for example a linked project: skips prepareSource. */
+  prepared?: PreparedSource
 }
 
 export interface ChallengeCheckResult {
@@ -44,7 +44,7 @@ export async function checkChallenge(
 ): Promise<ChallengeCheckResult> {
   const probes = probesForChecks(challenge.checks)
   const executionOptions = context.executionOptions
-  const prepared = await prepareSource(source, challenge, context.compileTypeScript)
+  const prepared = context.prepared ?? (await prepareSource(source, challenge, context.compileTypeScript))
   const runnableSource = challenge.runtime?.capabilities?.timers
     ? `${deterministicTimersPrelude()}${prepared.source}`
     : prepared.source
@@ -75,8 +75,8 @@ export async function checkProject(
   challenge: Challenge,
   context: CheckContext = {},
 ): Promise<ChallengeCheckResult> {
-  const linked = resolveProjectEvaluationSource(definition, evaluatePath, files)
-  return checkChallenge(linked.source, challenge, context)
+  const prepared = await prepareProjectSource(definition, evaluatePath, files, challenge, context.compileTypeScriptProject)
+  return checkChallenge(prepared.source, challenge, { ...context, prepared })
 }
 
 /** @deprecated Use checkChallenge for grading or runProgram for experimentation. */

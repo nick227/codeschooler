@@ -1,6 +1,8 @@
 import ts from 'typescript'
 import { LIB_FILES, ROOT_LIBS, type TypeScriptEnvironment } from './libFiles'
 import { learnerMessage } from './messages'
+import { transpilePreservingLines } from './transpile'
+import { VIRTUAL_MODULE_DECLARATIONS } from './virtualModules'
 
 /** One compiler error, with its position in the learner's code or in the authored type tests. */
 export interface TypeDiagnostic {
@@ -33,6 +35,43 @@ export interface CompileResult {
 export type LibraryReader = (fileName: string) => string | undefined
 
 export type TypeScriptCompile = (source: string, options?: CompileOptions) => CompileResult
+
+/** One file of a project, as the learner and the checks see it. */
+export interface ProjectSourceFile {
+  path: string
+  content: string
+}
+
+export interface ProjectCompileOptions {
+  /** Projects run in the DOM preview by default. */
+  environment?: TypeScriptEnvironment
+  /**
+   * TypeScript type-checked as an extra project file, `TYPE_TESTS_PATH`, and
+   * never run. It may import the learner's modules by absolute path.
+   */
+  typeTests?: string
+}
+
+/** A compiler error in one project file. */
+export interface ProjectTypeDiagnostic extends TypeDiagnostic {
+  /** The file, for example /js/store.ts, or TYPE_TESTS_PATH for type tests. */
+  path: string
+}
+
+export interface ProjectCompileResult {
+  /** Every learner `.ts` file as JavaScript, with each statement on its original line. */
+  files: Array<{ path: string; js: string }>
+  diagnostics: ProjectTypeDiagnostic[]
+}
+
+export type TypeScriptProjectCompile = (files: ProjectSourceFile[], options?: ProjectCompileOptions) => ProjectCompileResult
+
+/** Where a project's type tests live while they are checked. */
+export const TYPE_TESTS_PATH = '/__checks__/types.test.ts'
+/** Total size of a project's TypeScript files beyond which it is not checked. */
+export const MAX_TYPESCRIPT_PROJECT_LENGTH = 256 * 1024
+const VIRTUAL_DECLARATIONS_PATH = '/__runtime__/virtual-modules.d.ts'
+const CHECKS_PREFIX = '/__checks__/'
 
 /** Source larger than this is not compiled, in the browser or on the server. */
 export const MAX_TYPESCRIPT_SOURCE_LENGTH = 64 * 1024
@@ -68,14 +107,50 @@ function compilerOptions(environment: TypeScriptEnvironment): ts.CompilerOptions
 }
 
 /**
- * Creates a compiler that reads lib files through `readLib`. Parsed lib files
- * are cached, so only the first compile in each environment pays for parsing
- * them. The compiler reads the learner's code but never executes it.
+ * Projects add modules. Imports are written the way tsc expects for ES
+ * modules (`./store.js` finds store.ts), JavaScript files such as the
+ * provided server are read for their types but not checked, and each file
+ * must compile on its own, because the linker compiles files one at a time.
  */
-export function createTypeScriptCompiler(readLib: LibraryReader, { timeLimitMs = 2000, now = Date.now }: CompilerLimits = {}): TypeScriptCompile {
-  const libCache = new Map<string, ts.SourceFile>()
+function projectCompilerOptions(environment: TypeScriptEnvironment): ts.CompilerOptions {
+  return {
+    ...compilerOptions(environment),
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    allowJs: true,
+    checkJs: false,
+    resolveJsonModule: true,
+    isolatedModules: true,
+    noImplicitOverride: true,
+  }
+}
 
-  const libSourceFile = (fileName: string): ts.SourceFile | undefined => {
+/** Runs the checker with a deadline. Returns undefined when the deadline passes. */
+function diagnoseWithin(program: ts.Program, timeLimitMs: number, now: () => number): readonly ts.Diagnostic[] | undefined {
+  // The checker polls this token as it works, so slow type checking stops
+  // at the time limit instead of blocking the thread.
+  const deadline = now() + timeLimitMs
+  const token: ts.CancellationToken = {
+    isCancellationRequested: () => now() > deadline,
+    throwIfCancellationRequested: () => {
+      if (now() > deadline) throw new ts.OperationCanceledException()
+    },
+  }
+  try {
+    return ts.getPreEmitDiagnostics(program, undefined, token)
+  } catch (error) {
+    if (!(error instanceof ts.OperationCanceledException)) throw error
+    return undefined
+  }
+}
+
+function timeLimitMessage(timeLimitMs: number): string {
+  return `Type checking took longer than ${timeLimitMs / 1000} seconds, so it stopped. Simplify the types and try again.`
+}
+
+function libraryHost(readLib: LibraryReader) {
+  const libCache = new Map<string, ts.SourceFile>()
+  return (fileName: string): ts.SourceFile | undefined => {
     const name = fileName.slice(LIB_DIR.length)
     const cached = libCache.get(name)
     if (cached) return cached
@@ -85,6 +160,116 @@ export function createTypeScriptCompiler(readLib: LibraryReader, { timeLimitMs =
     libCache.set(name, file)
     return file
   }
+}
+
+export interface TypeScriptCompilers {
+  compile: TypeScriptCompile
+  compileProject: TypeScriptProjectCompile
+}
+
+/**
+ * Creates the single-file and project compilers. They share parsed lib
+ * files, so only the first compile in each environment pays for parsing
+ * them. Neither compiler runs the code it reads.
+ */
+export function createTypeScriptCompilers(readLib: LibraryReader, limits: CompilerLimits & { projectTimeLimitMs?: number } = {}): TypeScriptCompilers {
+  const libSourceFile = libraryHost(readLib)
+  return {
+    compile: createTypeScriptCompiler(readLib, limits, libSourceFile),
+    compileProject: createProjectCompiler(readLib, limits, libSourceFile),
+  }
+}
+
+function createProjectCompiler(
+  readLib: LibraryReader,
+  { projectTimeLimitMs = 4000, now = Date.now }: CompilerLimits & { projectTimeLimitMs?: number },
+  libSourceFile: (fileName: string) => ts.SourceFile | undefined,
+): TypeScriptProjectCompile {
+  return function compileProject(files, { environment = 'dom', typeTests } = {}) {
+    const isLearnerTs = (path: string) => /\.(ts|mts)$/.test(path) && !path.endsWith('.d.ts') && !path.startsWith(CHECKS_PREFIX)
+    const learnerTs = files.filter((file) => isLearnerTs(file.path))
+    const size = learnerTs.reduce((total, file) => total + file.content.length, 0)
+    if (size > MAX_TYPESCRIPT_PROJECT_LENGTH) {
+      const message = `The TypeScript files are longer than ${MAX_TYPESCRIPT_PROJECT_LENGTH} characters in total, so they were not checked.`
+      const path = learnerTs[0]?.path ?? '/'
+      return { files: [], diagnostics: [{ path, code: SOURCE_TOO_LONG_CODE, line: 1, column: 1, message, learnerMessage: message, inTypeTests: false }] }
+    }
+
+    const texts = new Map(files.map((file) => [file.path, file.content]))
+    const tests = typeTests?.trim() ? typeTests : ''
+    if (tests) texts.set(TYPE_TESTS_PATH, tests)
+    texts.set(VIRTUAL_DECLARATIONS_PATH, VIRTUAL_MODULE_DECLARATIONS)
+    const allowedLibs = new Set(LIB_FILES[environment])
+    const isLib = (fileName: string) => fileName.startsWith(LIB_DIR) && allowedLibs.has(fileName.slice(LIB_DIR.length))
+    const directories = new Set<string>()
+    for (const path of texts.keys()) {
+      const parts = path.split('/')
+      for (let end = 1; end < parts.length; end++) directories.add(parts.slice(0, end).join('/') || '/')
+    }
+
+    const host: ts.CompilerHost = {
+      getSourceFile: (fileName, languageVersion) => {
+        const text = texts.get(fileName)
+        if (text !== undefined) return ts.createSourceFile(fileName, text, languageVersion, true)
+        return isLib(fileName) ? libSourceFile(fileName) : undefined
+      },
+      getDefaultLibFileName: () => `${LIB_DIR}lib.d.ts`,
+      getDefaultLibLocation: () => LIB_DIR,
+      writeFile: () => {},
+      getCurrentDirectory: () => '/',
+      getCanonicalFileName: (fileName) => fileName,
+      useCaseSensitiveFileNames: () => true,
+      getNewLine: () => '\n',
+      fileExists: (fileName) => texts.has(fileName) || isLib(fileName),
+      readFile: (fileName) => texts.get(fileName) ?? (isLib(fileName) ? readLib(fileName.slice(LIB_DIR.length)) : undefined),
+      directoryExists: (directory) => directories.has(directory.replace(/\/$/, '') || '/'),
+      getDirectories: () => [],
+    }
+
+    const roots = [VIRTUAL_DECLARATIONS_PATH, ...learnerTs.map((file) => file.path), ...(tests ? [TYPE_TESTS_PATH] : [])]
+    const program = ts.createProgram(roots, projectCompilerOptions(environment), host)
+    const found = diagnoseWithin(program, projectTimeLimitMs, now)
+    if (!found) {
+      const message = timeLimitMessage(projectTimeLimitMs)
+      return { files: [], diagnostics: [{ path: learnerTs[0]?.path ?? '/', code: TIME_LIMIT_CODE, line: 1, column: 1, message, learnerMessage: message, inTypeTests: false }] }
+    }
+    const testLines = tests.split('\n')
+    const diagnostics = found
+      .filter((diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error)
+      .flatMap((diagnostic): ProjectTypeDiagnostic[] => {
+        const path = diagnostic.file?.fileName ?? learnerTs[0]?.path ?? '/'
+        const inTypeTests = path === TYPE_TESTS_PATH
+        // Only the learner's TypeScript and the type tests are reported; the
+        // provided JavaScript and the check files are read, never judged.
+        if (diagnostic.file && !inTypeTests && !isLearnerTs(path)) return []
+        const message = ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')
+        let line = 1
+        let column = 1
+        if (diagnostic.file && diagnostic.start !== undefined) {
+          const position = diagnostic.file.getLineAndCharacterOfPosition(diagnostic.start)
+          line = position.line + 1
+          column = position.character + 1
+        }
+        return [{ path, code: diagnostic.code, line, column, message, learnerMessage: learnerMessage(diagnostic.code, message, inTypeTests ? testLines : undefined, line), inTypeTests }]
+      })
+
+    return {
+      files: learnerTs.map((file) => ({ path: file.path, js: transpilePreservingLines(file.content, file.path) })),
+      diagnostics,
+    }
+  }
+}
+
+/**
+ * Creates a compiler that reads lib files through `readLib`. Parsed lib files
+ * are cached, so only the first compile in each environment pays for parsing
+ * them. The compiler reads the learner's code but never executes it.
+ */
+export function createTypeScriptCompiler(
+  readLib: LibraryReader,
+  { timeLimitMs = 2000, now = Date.now }: CompilerLimits = {},
+  libSourceFile: (fileName: string) => ts.SourceFile | undefined = libraryHost(readLib),
+): TypeScriptCompile {
 
   return function compile(source, { environment = 'worker', typeTests } = {}) {
     if (source.length > MAX_TYPESCRIPT_SOURCE_LENGTH) {
@@ -118,21 +303,9 @@ export function createTypeScriptCompiler(readLib: LibraryReader, { timeLimitMs =
 
     const program = ts.createProgram([LEARNER_FILE], options, host)
     const testLines = tests.split('\n')
-    // The checker polls this token as it works, so slow type checking stops
-    // at the time limit instead of blocking the thread.
-    const deadline = now() + timeLimitMs
-    const token: ts.CancellationToken = {
-      isCancellationRequested: () => now() > deadline,
-      throwIfCancellationRequested: () => {
-        if (now() > deadline) throw new ts.OperationCanceledException()
-      },
-    }
-    let found: readonly ts.Diagnostic[]
-    try {
-      found = ts.getPreEmitDiagnostics(program, undefined, token)
-    } catch (error) {
-      if (!(error instanceof ts.OperationCanceledException)) throw error
-      const message = `Type checking took longer than ${timeLimitMs / 1000} seconds, so it stopped. Simplify the types and try again.`
+    const found = diagnoseWithin(program, timeLimitMs, now)
+    if (!found) {
+      const message = timeLimitMessage(timeLimitMs)
       return { js: '', diagnostics: [{ code: TIME_LIMIT_CODE, line: 1, column: 1, message, learnerMessage: message, inTypeTests: false }] }
     }
     const diagnostics = found
@@ -164,10 +337,7 @@ export function createTypeScriptCompiler(readLib: LibraryReader, { timeLimitMs =
       diagnostics.unshift({ code: MODULE_SYNTAX_CODE, line: 1, column: 1, message, learnerMessage: message, inTypeTests: false })
     }
 
-    const js = ts.transpileModule(source, {
-      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-      reportDiagnostics: false,
-    }).outputText
+    const js = transpilePreservingLines(source)
 
     return { js, diagnostics }
   }
