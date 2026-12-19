@@ -1,6 +1,8 @@
 import ts from 'typescript'
 import { LIB_FILES, ROOT_LIBS, type TypeScriptEnvironment } from './libFiles'
+import { isReactModuleSpecifier, REACT_MODULE_SPECIFIERS } from '@code-trainer/language-react/modules'
 import { learnerMessage } from './messages'
+import { rewriteReactImports } from './reactImports'
 import { transpilePreservingLines } from './transpile'
 import { VIRTUAL_MODULE_DECLARATIONS } from './virtualModules'
 
@@ -21,6 +23,11 @@ export interface TypeDiagnostic {
 
 export interface CompileOptions {
   environment?: TypeScriptEnvironment
+  /**
+   * React (docs/40): the code is TSX, may import from React, and is checked
+   * against React's types. The emitted script reads React from the runtime.
+   */
+  react?: boolean
   /** TypeScript appended to the learner's code for type checking only. It is never run. */
   typeTests?: string
 }
@@ -34,6 +41,14 @@ export interface CompileResult {
 /** Returns the text of a TypeScript lib file such as `lib.es5.d.ts`, or undefined. */
 export type LibraryReader = (fileName: string) => string | undefined
 
+/**
+ * Returns a package file the compiler may read, by its /node_modules path,
+ * or undefined. React's type declarations come through here.
+ */
+export type ModuleFileReader = (path: string) => string | undefined
+
+const MODULES_DIR = '/node_modules/'
+
 export type TypeScriptCompile = (source: string, options?: CompileOptions) => CompileResult
 
 /** One file of a project, as the learner and the checks see it. */
@@ -45,6 +60,8 @@ export interface ProjectSourceFile {
 export interface ProjectCompileOptions {
   /** Projects run in the DOM preview by default. */
   environment?: TypeScriptEnvironment
+  /** React (docs/40): .tsx files are checked against React's types. */
+  react?: boolean
   /**
    * TypeScript type-checked as an extra project file, `TYPE_TESTS_PATH`, and
    * never run. It may import the learner's modules by absolute path.
@@ -90,6 +107,7 @@ export interface CompilerLimits {
 export const TYPESCRIPT_VERSION = ts.version
 
 const LEARNER_FILE = '/learner.ts'
+const REACT_LEARNER_FILE = '/learner.tsx'
 /** Not a compiler code: reported when learner code uses import or export. */
 export const MODULE_SYNTAX_CODE = 90001
 const LIB_DIR = '/'
@@ -103,6 +121,16 @@ function compilerOptions(environment: TypeScriptEnvironment): ts.CompilerOptions
     types: [],
     noEmit: true,
     skipLibCheck: true,
+  }
+}
+
+/** React challenges are modules that may import React, compiled as TSX. */
+function reactCompilerOptions(environment: TypeScriptEnvironment): ts.CompilerOptions {
+  return {
+    ...compilerOptions(environment),
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    jsx: ts.JsxEmit.ReactJSX,
   }
 }
 
@@ -122,8 +150,29 @@ function projectCompilerOptions(environment: TypeScriptEnvironment): ts.Compiler
     resolveJsonModule: true,
     isolatedModules: true,
     noImplicitOverride: true,
+    jsx: ts.JsxEmit.ReactJSX,
   }
 }
+
+/** Parses package files once per compiler set, like lib files. */
+function moduleHost(readModuleFile: ModuleFileReader) {
+  const cache = new Map<string, ts.SourceFile>()
+  return {
+    exists: (fileName: string) => fileName.startsWith(MODULES_DIR) && readModuleFile(fileName) !== undefined,
+    read: (fileName: string) => (fileName.startsWith(MODULES_DIR) ? readModuleFile(fileName) : undefined),
+    sourceFile(fileName: string): ts.SourceFile | undefined {
+      const cached = cache.get(fileName)
+      if (cached) return cached
+      const text = fileName.startsWith(MODULES_DIR) ? readModuleFile(fileName) : undefined
+      if (text === undefined) return undefined
+      const file = ts.createSourceFile(fileName, text, ts.ScriptTarget.ES2022)
+      cache.set(fileName, file)
+      return file
+    },
+  }
+}
+type ModuleHost = ReturnType<typeof moduleHost>
+const NO_MODULES: ModuleHost = moduleHost(() => undefined)
 
 /** Runs the checker with a deadline. Returns undefined when the deadline passes. */
 function diagnoseWithin(program: ts.Program, timeLimitMs: number, now: () => number): readonly ts.Diagnostic[] | undefined {
@@ -172,11 +221,16 @@ export interface TypeScriptCompilers {
  * files, so only the first compile in each environment pays for parsing
  * them. Neither compiler runs the code it reads.
  */
-export function createTypeScriptCompilers(readLib: LibraryReader, limits: CompilerLimits & { projectTimeLimitMs?: number } = {}): TypeScriptCompilers {
+export function createTypeScriptCompilers(
+  readLib: LibraryReader,
+  limits: CompilerLimits & { projectTimeLimitMs?: number } = {},
+  readModuleFile: ModuleFileReader = () => undefined,
+): TypeScriptCompilers {
   const libSourceFile = libraryHost(readLib)
+  const modules = moduleHost(readModuleFile)
   return {
-    compile: createTypeScriptCompiler(readLib, limits, libSourceFile),
-    compileProject: createProjectCompiler(readLib, limits, libSourceFile),
+    compile: createTypeScriptCompiler(readLib, limits, libSourceFile, modules),
+    compileProject: createProjectCompiler(readLib, limits, libSourceFile, modules),
   }
 }
 
@@ -184,9 +238,11 @@ function createProjectCompiler(
   readLib: LibraryReader,
   { projectTimeLimitMs = 4000, now = Date.now }: CompilerLimits & { projectTimeLimitMs?: number },
   libSourceFile: (fileName: string) => ts.SourceFile | undefined,
+  modules: ModuleHost,
 ): TypeScriptProjectCompile {
-  return function compileProject(files, { environment = 'dom', typeTests } = {}) {
-    const isLearnerTs = (path: string) => /\.(ts|mts)$/.test(path) && !path.endsWith('.d.ts') && !path.startsWith(CHECKS_PREFIX)
+  return function compileProject(files, { environment = 'dom', typeTests, react = false } = {}) {
+    const packages = react ? modules : NO_MODULES
+    const isLearnerTs = (path: string) => /\.(ts|mts|tsx)$/.test(path) && !path.endsWith('.d.ts') && !path.startsWith(CHECKS_PREFIX)
     const learnerTs = files.filter((file) => isLearnerTs(file.path))
     const size = learnerTs.reduce((total, file) => total + file.content.length, 0)
     if (size > MAX_TYPESCRIPT_PROJECT_LENGTH) {
@@ -197,7 +253,9 @@ function createProjectCompiler(
 
     const texts = new Map(files.map((file) => [file.path, file.content]))
     const tests = typeTests?.trim() ? typeTests : ''
-    if (tests) texts.set(TYPE_TESTS_PATH, tests)
+    // React type tests may render components, so they are checked as TSX.
+    const testsPath = react ? `${TYPE_TESTS_PATH}x` : TYPE_TESTS_PATH
+    if (tests) texts.set(testsPath, tests)
     texts.set(VIRTUAL_DECLARATIONS_PATH, VIRTUAL_MODULE_DECLARATIONS)
     const allowedLibs = new Set(LIB_FILES[environment])
     const isLib = (fileName: string) => fileName.startsWith(LIB_DIR) && allowedLibs.has(fileName.slice(LIB_DIR.length))
@@ -211,7 +269,7 @@ function createProjectCompiler(
       getSourceFile: (fileName, languageVersion) => {
         const text = texts.get(fileName)
         if (text !== undefined) return ts.createSourceFile(fileName, text, languageVersion, true)
-        return isLib(fileName) ? libSourceFile(fileName) : undefined
+        return isLib(fileName) ? libSourceFile(fileName) : packages.sourceFile(fileName)
       },
       getDefaultLibFileName: () => `${LIB_DIR}lib.d.ts`,
       getDefaultLibLocation: () => LIB_DIR,
@@ -220,13 +278,13 @@ function createProjectCompiler(
       getCanonicalFileName: (fileName) => fileName,
       useCaseSensitiveFileNames: () => true,
       getNewLine: () => '\n',
-      fileExists: (fileName) => texts.has(fileName) || isLib(fileName),
-      readFile: (fileName) => texts.get(fileName) ?? (isLib(fileName) ? readLib(fileName.slice(LIB_DIR.length)) : undefined),
-      directoryExists: (directory) => directories.has(directory.replace(/\/$/, '') || '/'),
+      fileExists: (fileName) => texts.has(fileName) || isLib(fileName) || packages.exists(fileName),
+      readFile: (fileName) => texts.get(fileName) ?? (isLib(fileName) ? readLib(fileName.slice(LIB_DIR.length)) : packages.read(fileName)),
+      directoryExists: (directory) => directories.has(directory.replace(/\/$/, '') || '/') || (react && directory.startsWith(MODULES_DIR.slice(0, -1))),
       getDirectories: () => [],
     }
 
-    const roots = [VIRTUAL_DECLARATIONS_PATH, ...learnerTs.map((file) => file.path), ...(tests ? [TYPE_TESTS_PATH] : [])]
+    const roots = [VIRTUAL_DECLARATIONS_PATH, ...learnerTs.map((file) => file.path), ...(tests ? [testsPath] : [])]
     const program = ts.createProgram(roots, projectCompilerOptions(environment), host)
     const found = diagnoseWithin(program, projectTimeLimitMs, now)
     if (!found) {
@@ -237,8 +295,9 @@ function createProjectCompiler(
     const diagnostics = found
       .filter((diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error)
       .flatMap((diagnostic): ProjectTypeDiagnostic[] => {
-        const path = diagnostic.file?.fileName ?? learnerTs[0]?.path ?? '/'
-        const inTypeTests = path === TYPE_TESTS_PATH
+        const fileName = diagnostic.file?.fileName ?? learnerTs[0]?.path ?? '/'
+        const inTypeTests = fileName === testsPath
+        const path = inTypeTests ? TYPE_TESTS_PATH : fileName
         // Only the learner's TypeScript and the type tests are reported; the
         // provided JavaScript and the check files are read, never judged.
         if (diagnostic.file && !inTypeTests && !isLearnerTs(path)) return []
@@ -269,9 +328,12 @@ export function createTypeScriptCompiler(
   readLib: LibraryReader,
   { timeLimitMs = 2000, now = Date.now }: CompilerLimits = {},
   libSourceFile: (fileName: string) => ts.SourceFile | undefined = libraryHost(readLib),
+  modules: ModuleHost = NO_MODULES,
 ): TypeScriptCompile {
 
-  return function compile(source, { environment = 'worker', typeTests } = {}) {
+  return function compile(source, { environment = 'worker', typeTests, react = false } = {}) {
+    const learnerPath = react ? REACT_LEARNER_FILE : LEARNER_FILE
+    const packages = react ? modules : NO_MODULES
     if (source.length > MAX_TYPESCRIPT_SOURCE_LENGTH) {
       const message = `The code is longer than ${MAX_TYPESCRIPT_SOURCE_LENGTH} characters, so it was not checked.`
       return { js: '', diagnostics: [{ code: SOURCE_TOO_LONG_CODE, line: 1, column: 1, message, learnerMessage: message, inTypeTests: false }] }
@@ -279,14 +341,15 @@ export function createTypeScriptCompiler(
     const tests = typeTests?.trim() ? typeTests : ''
     const text = tests ? `${source}\n${tests}` : source
     const learnerLineCount = source.split('\n').length
-    const options = compilerOptions(environment)
+    const options = react ? reactCompilerOptions(environment) : compilerOptions(environment)
     const allowedLibs = new Set(LIB_FILES[environment])
+    const isLib = (fileName: string) => fileName.startsWith(LIB_DIR) && allowedLibs.has(fileName.slice(LIB_DIR.length))
 
     const host: ts.CompilerHost = {
       getSourceFile: (fileName, languageVersion) => {
-        if (fileName === LEARNER_FILE) return ts.createSourceFile(fileName, text, languageVersion, true)
-        if (fileName.startsWith(LIB_DIR) && allowedLibs.has(fileName.slice(LIB_DIR.length))) return libSourceFile(fileName)
-        return undefined
+        if (fileName === learnerPath) return ts.createSourceFile(fileName, text, languageVersion, true)
+        if (isLib(fileName)) return libSourceFile(fileName)
+        return packages.sourceFile(fileName)
       },
       getDefaultLibFileName: () => `${LIB_DIR}lib.d.ts`,
       getDefaultLibLocation: () => LIB_DIR,
@@ -295,13 +358,13 @@ export function createTypeScriptCompiler(
       getCanonicalFileName: (fileName) => fileName,
       useCaseSensitiveFileNames: () => true,
       getNewLine: () => '\n',
-      fileExists: (fileName) => fileName === LEARNER_FILE || (fileName.startsWith(LIB_DIR) && allowedLibs.has(fileName.slice(LIB_DIR.length))),
-      readFile: (fileName) => (fileName === LEARNER_FILE ? text : readLib(fileName.slice(LIB_DIR.length))),
+      fileExists: (fileName) => fileName === learnerPath || isLib(fileName) || packages.exists(fileName),
+      readFile: (fileName) => (fileName === learnerPath ? text : isLib(fileName) ? readLib(fileName.slice(LIB_DIR.length)) : packages.read(fileName)),
       directoryExists: () => true,
       getDirectories: () => [],
     }
 
-    const program = ts.createProgram([LEARNER_FILE], options, host)
+    const program = ts.createProgram([learnerPath], options, host)
     const testLines = tests.split('\n')
     const found = diagnoseWithin(program, timeLimitMs, now)
     if (!found) {
@@ -331,14 +394,39 @@ export function createTypeScriptCompiler(
         }
       })
 
-    const learnerFile = program.getSourceFile(LEARNER_FILE)
-    if (learnerFile && ts.isExternalModule(learnerFile)) {
+    const learnerFile = program.getSourceFile(learnerPath)
+    if (learnerFile && react) diagnostics.unshift(...reactModuleProblems(learnerFile, learnerLineCount))
+    else if (learnerFile && ts.isExternalModule(learnerFile)) {
       const message = 'A challenge runs as one script, so it cannot use import or export. Remove them and keep the code in this file.'
       diagnostics.unshift({ code: MODULE_SYNTAX_CODE, line: 1, column: 1, message, learnerMessage: message, inTypeTests: false })
     }
 
-    const js = transpilePreservingLines(source)
+    const js = react ? rewriteReactImports(transpilePreservingLines(source, 'learner.tsx')) : transpilePreservingLines(source)
 
     return { js, diagnostics }
   }
+}
+
+/**
+ * A React challenge is still one script: it may import from React, which the
+ * runtime provides, but nothing else, and it cannot export.
+ */
+function reactModuleProblems(file: ts.SourceFile, learnerLineCount: number): TypeDiagnostic[] {
+  const problems: TypeDiagnostic[] = []
+  const report = (node: ts.Node, message: string) => {
+    const position = file.getLineAndCharacterOfPosition(node.getStart(file))
+    if (position.line + 1 > learnerLineCount) return
+    problems.push({ code: MODULE_SYNTAX_CODE, line: position.line + 1, column: position.character + 1, message, learnerMessage: message, inTypeTests: false })
+  }
+  const allowed = REACT_MODULE_SPECIFIERS.filter((specifier) => specifier !== 'react/jsx-runtime').join(', ')
+  for (const statement of file.statements) {
+    if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier) && !isReactModuleSpecifier(statement.moduleSpecifier.text)) {
+      report(statement, `A React challenge can import only from ${allowed}. Remove the import of "${statement.moduleSpecifier.text}".`)
+    }
+    const exported = ts.canHaveModifiers(statement) && ts.getModifiers(statement)?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)
+    if (exported || ts.isExportAssignment(statement) || ts.isExportDeclaration(statement)) {
+      report(statement, 'A challenge runs as one script, so it cannot use export. Remove export and keep the code in this file.')
+    }
+  }
+  return problems
 }

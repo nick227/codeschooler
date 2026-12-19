@@ -124,5 +124,7 @@ function languageSupport(path: string) {
   if (path.endsWith('.html') || path.endsWith('.htm')) return html()
   if (path.endsWith('.json')) return json()
   if (/\.m?ts$/.test(path)) return javascript({ typescript: true })
+  if (path.endsWith('.tsx')) return javascript({ typescript: true, jsx: true })
+  if (path.endsWith('.jsx')) return javascript({ jsx: true })
   return javascript()
 }

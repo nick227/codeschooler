@@ -99,6 +99,7 @@ export function prepareApplicationProjectRaw(raw: unknown, contentRoot = CONTENT
       storage: runtime.storage === 'local' ? 'local' : false,
       timers: runtime.timers === true,
       network: false,
+      ...(Array.isArray(runtime.libraries) && runtime.libraries.includes('react') ? { libraries: ['react' as const] } : {}),
     },
     checkFiles: tree.checks,
   }
@@ -169,7 +170,7 @@ function workedSolutionMessage(notes: string, overlay: ProjectFile[]): string {
 
 /** TypeScript files compiled for linking, statement for statement on their original lines. */
 function compiledForLinking(files: ProjectFile[]): ProjectFile[] {
-  return files.map((file) => (/\.m?ts$/.test(file.path) && !file.path.endsWith('.d.ts') ? { ...file, content: transpilePreservingLines(file.content, file.path) } : file))
+  return files.map((file) => (/\.(m?ts|tsx)$/.test(file.path) && !file.path.endsWith('.d.ts') ? { ...file, content: transpilePreservingLines(file.content, file.path) } : file))
 }
 
 function linkOrThrowScript(definition: ProjectRuntimeDefinition, evaluate: string, files: ProjectFile[]): string {
@@ -192,6 +193,7 @@ export function projectRuntimeDefinition(project: Project): ProjectRuntimeDefini
       storage: application.runtime.storage,
       timers: application.runtime.timers,
       network: false,
+      ...(application.runtime.libraries ? { libraries: application.runtime.libraries } : {}),
     },
     checkFiles: application.checkFiles ?? [],
   }

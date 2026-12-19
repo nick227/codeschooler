@@ -23,6 +23,8 @@ export const ProjectRuntimeCapabilitiesSchema = z.object({
   dom: z.boolean().default(true),
   /** Educational in-browser HTTP API (`virtual:server`), clearly not real Node. */
   virtualApi: z.boolean().default(false),
+  /** Libraries the runtime provides as modules, such as React (docs/40). */
+  libraries: z.array(z.enum(['react'])).min(1).max(1).optional(),
 })
 export type ProjectRuntimeCapabilities = z.infer<typeof ProjectRuntimeCapabilitiesSchema>
 

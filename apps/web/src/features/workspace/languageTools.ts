@@ -28,8 +28,24 @@ export const compileInBrowser = async (...[source, options]: Parameters<CompileT
   return compileTypeScript(source, options)
 }
 
-export function checkContextFor(language: ChallengeLanguage): { compileTypeScript?: CompileTypeScript } {
-  return language === 'typescript' ? { compileTypeScript: compileInBrowser } : {}
+/** Loads React the first time a React challenge runs, so other challenges never download it. */
+export const loadReactInBrowser = async (): Promise<string> => {
+  const { loadReactPrelude } = await import('@code-trainer/language-react/browser')
+  return loadReactPrelude()
+}
+
+export function usesReact(challenge: { runtime?: { libraries?: readonly string[] } }): boolean {
+  return challenge.runtime?.libraries?.includes('react') === true
+}
+
+export function checkContextFor(
+  language: ChallengeLanguage,
+  challenge: { runtime?: { libraries?: readonly string[] } } = {},
+): { compileTypeScript?: CompileTypeScript; loadReactPrelude?: () => Promise<string> } {
+  return {
+    ...(language === 'typescript' ? { compileTypeScript: compileInBrowser } : {}),
+    ...(usesReact(challenge) ? { loadReactPrelude: loadReactInBrowser } : {}),
+  }
 }
 
 /** TypeScript reports syntax errors with codes 1000–1999. */

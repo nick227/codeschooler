@@ -2,10 +2,12 @@ import { format } from 'node:util'
 import { createContext, runInContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import { getChallenge, listInterviewProblems, listProjectCumulativeFixtures, loadAllKnowledgeLessons, listProjects, listQuizSets, listSectionsForTrack } from '@code-trainer/learning-engine'
-import { buildProgram, deterministicTimersPrelude, installMinimalDom, MINIMAL_DOM_FACTORY, type ExecutionResult } from '@code-trainer/language-javascript'
+import { buildProgram, installMinimalDom, MINIMAL_DOM_FACTORY, type ExecutionResult } from '@code-trainer/language-javascript'
 import { nodeTypeScriptCompiler, nodeTypeScriptProjectCompiler } from '@code-trainer/language-typescript/node'
 import { evaluateChecks, isComplete } from '../evaluate'
 import { prepareFixture } from '../typescript'
+import { evaluationPrelude } from '../run'
+import { nodeReactPrelude } from '@code-trainer/language-react/node'
 import { probesForChecks } from '../probes'
 import type { Challenge, ProjectFile } from '@code-trainer/content-schema'
 
@@ -24,7 +26,7 @@ async function evaluate(source: string, challenge: Challenge, projectFiles?: Pro
   try {
     // TypeScript is compiled and type-checked first, as in the browser and on the server.
     const prepared = await prepareFixture(source, challenge, projectFiles, { compile: nodeTypeScriptCompiler(), compileProject: nodeTypeScriptProjectCompiler() })
-    const runnable = challenge.runtime?.capabilities?.timers ? `${deterministicTimersPrelude()}${prepared.source}` : prepared.source
+    const runnable = `${await evaluationPrelude(challenge, nodeReactPrelude)}${prepared.source}`
     const program = buildProgram(runnable, probesForChecks(challenge.checks))
     const run = new Function(program) as () => Promise<{
       logs: string[]

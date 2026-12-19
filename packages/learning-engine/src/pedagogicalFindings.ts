@@ -6,6 +6,7 @@ import type { GateFinding } from './gateFindings'
 
 export type PedagogicalCode =
   | 'language_checks'
+  | 'react_runtime'
   | 'duplicate_similarity'
   | 'hint_quality'
   | 'fixture_strength'
@@ -561,6 +562,26 @@ export function findingsForCatalog(catalog: ContentCatalog): PedagogicalFinding[
       action: isTypeScript
         ? 'Add `- type: typeCheck` to checks, with typeTests if the types must reject misuse'
         : 'Remove the typeCheck check, or set language: typescript',
+    })
+  }
+
+  for (const challenge of challenges) {
+    const react = challenge.runtime.libraries?.includes('react') === true
+    const renders = challenge.checks.some((check) => check.type === 'renders')
+    const problems: string[] = []
+    if (react && challenge.language !== 'typescript') problems.push('set language: typescript (React work is written in TSX)')
+    if (react && challenge.runtime.environment !== 'dom') problems.push('set runtime.environment: dom')
+    if (react && challenge.runtime.capabilities.timers !== true) problems.push('set runtime.capabilities.timers: true (React schedules updates with timers)')
+    if (renders && !react) problems.push("add runtime.libraries: [react], or remove the renders check")
+    if (problems.length === 0) continue
+    findings.push({
+      concern: 'pedagogical',
+      severity: 'error',
+      code: 'react_runtime',
+      file: challengeFileHint(challenge.id),
+      itemId: challenge.id,
+      requirement: 'A React challenge must be TypeScript, run in the DOM with timers on, and only React challenges can use renders checks (docs/40)',
+      action: problems.join('; '),
     })
   }
 

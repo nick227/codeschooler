@@ -351,8 +351,8 @@ function resolveSpecifier(fromFile: string, specifier: string, builtins: Record<
     // TypeScript modules are imported the way tsc expects: `./store.js` finds
     // store.ts once it is compiled. A real .js file of that name wins.
     if (resolved.endsWith('.js') && !exists(resolved)) {
-      const typescript = `${resolved.slice(0, -3)}.ts`
-      if (exists(typescript)) return typescript
+      const stem = resolved.slice(0, -3)
+      for (const typescript of [`${stem}.ts`, `${stem}.tsx`]) if (exists(typescript)) return typescript
     }
     return resolved
   } catch (error) {
