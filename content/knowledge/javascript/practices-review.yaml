@@ -60,7 +60,7 @@ questions:
       - {id: "test", label: "Each step can be read, named and tested on its own"}
     answer:
       correctOptionIds: ["test"]
-      explanation: "Extracting calculation and validation rules lets them be exercised without performing payment or sending email. The checkout coordinator can focus on sequencing the operations and handling their failures."
+      explanation: "Separate pure pricing and validation rules from payment, persistence and notification effects when their contracts allow it. This makes calculations testable without external side effects and lets checkout coordinate the actual sequence, including failure recovery. Avoid splitting functions merely to reduce line count."
       feedback:
         "fast": "Function calls are cheap; the gain is in understanding, not speed."
         "lines": "Splitting usually adds a few lines; that is fine."
@@ -103,7 +103,7 @@ questions:
       - {id: "comment", label: "Add a comment next to each `50`"}
     answer:
       correctOptionIds: ["const"]
-      explanation: "A single named threshold expresses the shipping policy and prevents independently maintained values from drifting. The comparison and currency units still need to reflect the actual business rule."
+      explanation: "Define the shipping threshold once with a meaningful name and explicit unit, then centralize the eligibility rule. For example, a cents-based policy can use FREE_SHIPPING_THRESHOLD_CENTS. Verify whether the boundary is inclusive and whether it uses subtotal or final total; one constant alone does not settle the business rule."
       feedback:
         "env": "Some policy values may be configurable, but moving every literal into environment variables is unnecessary."
         "const": "Use one definition for callers that share this shipping policy."
@@ -239,7 +239,7 @@ questions:
       - {id: "extract", label: "Move the rule into one function used by all three"}
     answer:
       correctOptionIds: ["extract"]
-      explanation: "When all callers must follow the same current discount policy, one implementation prevents updates to only one copy. The receipt or invoice for a historical order should instead use the recorded amounts."
+      explanation: "If cart, checkout and current order preview must follow the same discount policy, extract one implementation and test its boundaries. Preserve historical completed order totals rather than recalculating them using today's discount rules. Do not trust a client-side preview as authoritative pricing."
       feedback:
         "fix3": "That fixes today's bug, but the next change will have the same problem."
         "test": "Comments do not keep the copies in step."
@@ -309,7 +309,7 @@ questions:
       - {id: "float", label: "27.499999999999996"}
     answer:
       correctOptionIds: ["right"]
-      explanation: "The safe integer cent values add to 2750. Dividing by 100 and formatting to two decimals produces 27.50 in this example. Avoid treating display formatting as a general solution for monetary rounding."
+      explanation: "1999 + 501 + 250 gives 2750 cents using safe integer arithmetic in this example. Convert to a display value and format it only at the presentation boundary. Define rounding for discounts, taxes and converted currencies before storing monetary results; toFixed alone does not implement those business rules."
       feedback:
         "right": "2750 cents represents 27.50 dollars in this two-decimal currency."
         "raw": "The total is divided by 100 before printing."
@@ -325,11 +325,11 @@ questions:
       - {id: "float", label: "As floating-point numbers such as 19.99"}
     answer:
       correctOptionIds: ["int"]
-      explanation: "Integer minor units and correctly scaled fixed-point decimal columns can represent prices without binary floating-point approximation. Retain currency information, verify integer ranges and use compatible arithmetic in the application."
+      explanation: "Store exact amounts using integer minor units or a fixed-point decimal column with appropriate precision and scale. Keep the currency code and account for currencies with different minor-unit conventions. Use compatible exact arithmetic in application code and define rounding for calculations."
       feedback:
         "string": "Strings must be parsed for every calculation and mix in display formatting."
         "int": "Both can store exact amounts when the scale and range are appropriate."
-        "float": "Floating-point values are approximate and errors build up."
+        "float": "Binary floating-point amounts can introduce rounding errors; use exact storage and appropriate arithmetic."
   - id: pr-date-month-022
     revision: 1
     type: predict-output
@@ -347,7 +347,7 @@ questions:
       - {id: "one", label: "2 31"}
     answer:
       correctOptionIds: ["mar"]
-      explanation: "The constructor creates January 31, with month index zero. setMonth keeps the day number, so February 31 rolls forward three days after February 28. March has index two."
+      explanation: "January 31, 2026 becomes February 31 in the attempted month update. JavaScript normalizes the overflow to March 3, and March has zero-based month index 2. For monthly billing, choose an explicit rule for shorter months, such as clamping to the last day, and test leap years."
       feedback:
         "mar": "The target day exceeds February's length, producing March 3."
         "feb": "`setMonth` does not clamp to the end of February; it overflows."
@@ -363,7 +363,7 @@ questions:
       - {id: "utc", label: "As a UTC timestamp, formatted in the viewer's zone when shown"}
     answer:
       correctOptionIds: ["utc"]
-      explanation: "A UTC timestamp identifies the same instant for all viewers. Formatting or grouping it in the relevant time zone preserves the intended local meaning without depending on the server's local clock."
+      explanation: "Store an unambiguous instant, such as a UTC timestamp, for when the order was placed. Convert to the appropriate time zone for display or grouping into local business days. A future recurring local appointment may need its own time-zone and calendar rules, rather than only an instant."
       feedback:
         "local": "The meaning changes if the server moves or observes daylight saving."
         "text": "Text cannot be sorted or converted reliably."
@@ -375,7 +375,7 @@ questions:
     skills: [javascript.defensive_coding]
     answer:
       value: true
-      explanation: "JavaScript interprets that date-only string as UTC midnight. In zones with negative UTC offsets, the corresponding local time is on the previous calendar day. Preserve date-only values when they do not represent instants."
+      explanation: "JavaScript interprets the ISO date-only string as midnight UTC. Displaying that instant in a negative UTC offset can show March 13 instead of March 14. For birthdays or date-only business values, keep a calendar date (such as an ISO date string or SQL DATE) without converting it to an instant."
       feedback:
         "true": "Keep calendar dates distinct from timestamps when a day shift would be wrong."
         "false": "UTC midnight can be the previous evening in a western time zone."
@@ -390,7 +390,7 @@ questions:
       - {id: "rewrite", label: "Rewrite it from scratch in a cleaner style"}
     answer:
       correctOptionIds: ["tests"]
-      explanation: "Characterization tests document representative existing outputs and failures. They establish a baseline before restructuring so accidental changes to covered behavior can be detected."
+      explanation: "Write representative characterization tests for the current pricing behavior before restructuring. Include important inputs, boundaries and failures, but distinguish existing behavior from explicitly known bugs. Use requirements to decide which results should change in a separate corrective change."
       feedback:
         "split": "Without tests you cannot tell whether the split broke anything."
         "tests": "Capture the current contract and boundary cases before changing structure."
@@ -433,7 +433,7 @@ questions:
       - {id: "split", label: "As a few smaller pull requests that each make sense alone"}
     answer:
       correctOptionIds: ["split"]
-      explanation: "A compatible schema addition, an independently tested API and a screen can be reviewed as coherent steps when each preserves a working system. This reduces review scope without deploying an incomplete or incompatible feature."
+      explanation: "When compatibility allows, split the work into an additive schema change, a tested API change and a screen change. Each PR should be understandable, testable and safe to merge against existing consumers. If the feature cannot be safely released in pieces, use a controlled flag or keep the changes together."
       feedback:
         "one": "A single PR can be justified when safe separation is not possible, but smaller coherent steps are usually easier to review."
         "none": "Skipping review gives up a second pair of eyes on risky changes."
@@ -492,7 +492,7 @@ questions:
       - {id: "ignore", label: "Ignore it; old code is usually wrong"}
     answer:
       correctOptionIds: ["blame"]
-      explanation: "History identifies the last commit touching the line, which may link to a requirement or pull request. A formatting change might obscure the original rationale, so inspect earlier changes or ask a teammate when needed."
+      explanation: "Use git blame to locate the last commit affecting the line, then inspect its diff, associated PR, tests and requirement. Renames and formatting can obscure the original change, so inspect earlier history if necessary. Ask for business context when history does not explain the rounding rule."
       feedback:
         "blame": "Use the commit and related history to investigate the reason before changing the rule."
         "delete": "It may encode a legal or payment-provider rule."

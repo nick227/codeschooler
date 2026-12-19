@@ -17,10 +17,7 @@ questions:
       - {id: direction, label: "That checkout depends on an interface, not a concrete class"}
     answer:
       correctOptionIds: [direction]
-      explanation: >-
-        checkout(cart, pricing) accepts any object with the expected method, so tests can pass a fake
-        and production can pass the real service. The dependency points from domain code toward an
-        interface, and infrastructure supplies the implementation.
+      explanation: "Passing pricing into checkout makes the dependency explicit. Checkout can rely on a documented method contract instead of constructing or importing one implementation. A test supplies a controlled implementation and production supplies the real one. A parameter alone does not guarantee a good boundary unless the contract is kept independent of implementation details."
       feedback:
         direction: "Checkout depends only on something with the right method. Tests pass a fake; production passes the real service."
         css: "Injection is about what checkout depends on, not speed. Nothing is preloaded."
@@ -33,9 +30,7 @@ questions:
     skills: [javascript.declarative_architecture]
     answer:
       value: true
-      explanation: >-
-        A runner that looks handlers up in a registry, { resize: handleResize, crop: handleCrop }, lets
-        you add an operation by registering a new entry. The registry keeps selection logic separate from each handler. Test the new entry and run regression tests for the existing behavior.
+      explanation: "A registry separates operation selection from handler implementation, allowing new operations without editing a central switch when the contract stays stable. Validate untrusted operation names against registered entries and handle unknown names explicitly. Test the new handler and any selection or compatibility rules."
       feedback:
         "true": "A new operation is one new registry entry. The runner need not change if the operation contract remains the same. Existing behavior still needs regression testing."
         "false": "With a registry, adding an operation means adding an entry, not editing the selection logic. Regression tests still apply."
@@ -51,10 +46,7 @@ questions:
       - {id: decomp, label: "Decomposition: each function has one job and can be tested on its own"}
     answer:
       correctOptionIds: [decomp]
-      explanation: >-
-        parse turns text into data, validate checks it and total computes the result. Each can be tested
-        with small inputs, and a bug points straight to one step. A single function doing all three is
-        harder to test and to change safely.
+      explanation: "The parse, validate and total functions separate distinct responsibilities with meaningful input and output contracts. Test each function directly, and test their combined workflow so correct individual steps cannot hide a mismatch at a boundary."
       feedback:
         decomp: "Each function has one job, so each can be tested with small inputs, and a failing test points straight to one step."
         memo: "Nothing here is about speed. Splitting the steps makes them easier to test and change."
@@ -71,7 +63,7 @@ questions:
       - {id: sort, label: "Because it hides the error from the caller entirely"}
     answer:
       correctOptionIds: [degrade]
-      explanation: "For expected invalid input, a result object represents either a value or an error as part of the function contract. The caller can branch on ok without catching an exception. Callers must still inspect the result; a typed union helps make that explicit."
+      explanation: "Expected invalid input can be represented as a success-or-error result rather than as an exception. Callers must inspect ok before reading the result; a discriminated union can make that obligation explicit in TypeScript. Unexpected failures still need an appropriate error-handling path."
       feedback:
         "degrade": "An expected failure is represented alongside the success case, but callers must still check it."
         "xp": "Choose a representation appropriate to the contract, not an assumed performance difference."
