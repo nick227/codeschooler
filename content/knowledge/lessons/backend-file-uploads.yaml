@@ -1,5 +1,5 @@
 id: backend-file-uploads
-revision: 1
+revision: 2
 status: published
 title: "Handling file uploads"
 summary: "Accepting uploads safely: size limits, type checks and storing files outside the server."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          File uploads arrive as `multipart/form-data`, which needs a parser such as multer or the framework's built-in support. Set a maximum file size and number of files, or a single request can fill your disk or memory. Do not trust the file name or the declared content type: check the actual type from the file's contents, generate your own file name, and never let user input decide the path on disk.
+          File-upload forms commonly use multipart/form-data. Use a maintained parser with explicit limits on file size, number of files and overall request size. For a profile photo, limit the upload to an appropriate size before buffering or storing it. Streaming an upload can reduce memory use, but still requires byte limits and timeouts.
 
-          Store uploaded files in object storage such as S3 or Cloudflare R2 rather than on the server's disk, so every server instance can reach them and they survive redeployments. For large files, let the browser upload directly to storage with a short-lived signed URL, which keeps the data off your server entirely. Serve user uploads from a separate domain or with a download header, so an uploaded HTML file cannot run scripts on your site.
+          Do not trust the original name, extension or declared MIME type. Allow only supported formats, inspect the contents and decode images with a maintained library when appropriate. File signatures alone cannot prove that content is safe. Generate a storage key on the server so a user cannot choose filesystem paths or overwrite other users' files.
+
+          Object storage provides a shared place for persistent uploads across application instances. Keep objects private by default, record their owner in the database, and check access before returning a download or issuing a signed URL. A large upload can go directly from the browser to storage using a short-lived, narrowly scoped authorization. Enforce upload constraints and verify the resulting object before making it available.
+
+          Quarantine or scan untrusted files according to their risk. Serve uploaded content from an isolated origin, or force downloads where inline rendering is not needed, with appropriate content-type and download headers. This reduces the risk of active content running in the application's origin.
 
 reinforcement:
   - be-upload-limit-007

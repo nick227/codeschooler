@@ -17,10 +17,10 @@ questions:
       - {id: "close", label: "Close the database after every request"}
     answer:
       correctOptionIds: ["once"]
-      explanation: "A pool is meant to be long-lived. Creating it per request defeats reuse and multiplies connections with traffic."
+      explanation: "A pool reuses connections across requests in a process. Set its maximum size with the database connection budget and number of replicas in mind."
       feedback:
         "bigger": "That postpones the failure; each request still opens new connections."
-        "once": "Right. Connections are reused instead of created per request."
+        "once": "Reuse one long-lived pool per database and process."
         "close": "Opening and closing per request is the slow, wasteful pattern."
   - id: be-pool-leak-002
     revision: 1
@@ -33,11 +33,11 @@ questions:
       - {id: "memory", label: "Node ran out of memory"}
     answer:
       correctOptionIds: ["leak"]
-      explanation: "Each unreleased connection is lost to the pool. When an error path skips the release, the pool slowly empties until no query can get a connection."
+      explanation: "If checked-out connections are never returned, available pool slots disappear. Other requests then wait or hit an acquisition timeout. Check pool usage to distinguish leaks from slow queries."
       feedback:
-        "leak": "Right. Release connections in a finally block."
-        "slowdb": "Hanging that grows with uptime points to leaked connections."
-        "memory": "Memory exhaustion usually crashes the process rather than hanging queries."
+        "leak": "Release the connection in finally, after any necessary rollback."
+        "slowdb": "Slow queries can also cause waits. Check whether borrowed connections are released."
+        "memory": "Inspect pool wait time and checked-out connections before assuming memory exhaustion."
   - id: be-pool-orm-003
     revision: 1
     type: true-false
@@ -45,10 +45,10 @@ questions:
     skills: [javascript.node_backend]
     answer:
       value: true
-      explanation: "Tools such as Prisma and Knex create and reuse pooled connections internally, so you usually only configure the pool size rather than manage connections yourself."
+      explanation: "Many ORM and query-builder configurations manage pooling, but details depend on the driver and deployment. Check how limits and timeouts are configured."
       feedback:
-        "true": "Right. They pool connections internally."
-        "false": "This one is true. ORMs handle pooling."
+        "true": "Check the tool's pool configuration and connection budget."
+        "false": "Many tools manage pooling for you, although configuration varies."
   - id: be-mig-edit-004
     revision: 1
     type: multiple-choice
@@ -60,10 +60,10 @@ questions:
       - {id: "manual", label: "Change the column by hand in the production database"}
     answer:
       correctOptionIds: ["new"]
-      explanation: "Migration tools track which files have run. Editing an applied file means some databases have the old version and some the new; a new migration keeps them in step."
+      explanation: "Applied migration files are historical records. Create a new migration so environments with the original change can apply the same next step."
       feedback:
         "edit": "Environments that already ran it will not run it again, so they diverge."
-        "new": "Right. History stays consistent everywhere."
+        "new": "A new migration preserves the applied history."
         "manual": "Manual changes are not recorded and other environments miss them."
   - id: be-mig-order-005
     revision: 1
@@ -76,11 +76,11 @@ questions:
       - {id: "drop", label: "Recreate the table with the new column"}
     answer:
       correctOptionIds: ["steps"]
-      explanation: "Splitting the change lets existing rows be filled before the constraint is enforced, and keeps the table usable during deployment."
+      explanation: "Add the nullable column, deploy writers that supply currency, backfill existing rows, verify no nulls remain, then enforce the constraint. Review locking and rollback before each step."
       feedback:
-        "one": "Existing rows have no value, so the migration fails or locks the table."
-        "steps": "Right. Each step is safe while old and new code run."
-        "drop": "Copying millions of rows causes long downtime."
+        "one": "Existing rows have no value and the database may reject the constraint."
+        "steps": "This sequence lets existing rows and writers transition before the constraint is enforced."
+        "drop": "Rebuilding a large table introduces unnecessary migration risk."
   - id: be-mig-commit-006
     revision: 1
     type: true-false
@@ -90,8 +90,8 @@ questions:
       value: true
       explanation: "Keeping migrations with the code means a checkout of any commit contains both the code and the schema changes it expects."
       feedback:
-        "true": "Right. Schema changes travel with the code."
-        "false": "This one is true. Commit migrations with the code."
+        "true": "Schema changes travel with the code."
+        "false": "Commit migrations with the code."
   - id: be-upload-limit-007
     revision: 1
     type: multiple-choice
@@ -106,7 +106,7 @@ questions:
       explanation: "Without a limit, a single huge upload, accidental or malicious, can fill memory or storage and take the server down for everyone."
       feedback:
         "slow": "Display speed is minor compared with what one request can do to the server."
-        "dos": "Right. Always cap upload sizes."
+        "dos": "Always cap upload sizes."
         "format": "Formats should be checked too, but unbounded size is the bigger danger."
   - id: be-upload-name-008
     revision: 1
@@ -121,7 +121,7 @@ questions:
       correctOptionIds: ["path"]
       explanation: "A crafted file name can traverse directories or overwrite existing files. Generating names, for example from a UUID, removes that control from the user."
       feedback:
-        "path": "Right. User-controlled paths are a classic vulnerability."
+        "path": "User-controlled paths are a classic vulnerability."
         "length": "Length is a minor concern; path manipulation is the real risk."
         "case": "They can; the issue is untrusted paths and collisions."
   - id: be-upload-storage-009
@@ -133,8 +133,8 @@ questions:
       value: false
       explanation: "Each server has its own disk, so a file saved on one is missing on the others. Object storage gives every instance the same files."
       feedback:
-        "true": "This one is false. Use shared object storage."
-        "false": "Right. Local disks are not shared."
+        "true": "Use shared object storage."
+        "false": "Local disks are not shared."
   - id: be-stream-export-010
     revision: 1
     type: multiple-choice
@@ -146,10 +146,10 @@ questions:
       - {id: "cache", label: "Cache the finished CSV string for every user"}
     answer:
       correctOptionIds: ["stream"]
-      explanation: "Streaming sends each row as soon as it is ready and discards it, so memory use no longer grows with the size of the export or the number of users."
+      explanation: "Read bounded batches or use a database cursor and stream each row through the response. With backpressure and bounded buffers, each export avoids retaining the complete CSV. Concurrent exports still consume resources."
       feedback:
-        "stream": "Right. Memory stays constant regardless of size."
-        "bigger": "More memory only raises the number of exports it takes to crash."
+        "stream": "Streaming avoids storing the entire CSV; limit buffering and concurrent exports."
+        "bigger": "More memory does not remove the need to bound export memory."
         "cache": "That keeps even more large strings in memory."
   - id: be-stream-pipeline-011
     revision: 1
@@ -162,10 +162,10 @@ questions:
       - {id: "sync", label: "It makes the streams synchronous"}
     answer:
       correctOptionIds: ["errors"]
-      explanation: "pipeline propagates errors and destroys all the connected streams on failure, which hand-chained pipes do not do, leaving open files and sockets behind."
+      explanation: "Node's pipeline propagates failures and cleans up connected streams as appropriate. Await the promise-based version to detect completion or rejection."
       feedback:
         "faster": "Compression speed is the same; error handling differs."
-        "errors": "Right. Manual pipes can leak streams on error."
+        "errors": "Pipeline coordinates error propagation and stream cleanup."
         "sync": "Streams remain asynchronous."
   - id: be-stream-small-012
     revision: 1
@@ -174,14 +174,14 @@ questions:
     skills: [javascript.node_backend]
     answer:
       value: false
-      explanation: "For small payloads, reading the whole body at once is simpler and costs negligible memory. Streams pay off for large or unbounded data."
+      explanation: "For small bodies with an enforced size limit, parsing the entire JSON payload is often simpler. Streaming helps when data is too large to buffer comfortably."
       feedback:
-        "true": "This one is false. Streams are for large data."
-        "false": "Right. Small payloads are fine in memory."
+        "true": "Small size-limited bodies can be parsed in memory."
+        "false": "A size-limited JSON payload can be read as a whole."
   - id: be-rate-window-013
     revision: 1
     type: predict-output
-    prompt: "A login endpoint allows 3 attempts per minute per IP. What is printed?"
+    prompt: "Within a single minute, a simplified login limiter allows 3 attempts per IP. What is printed?"
     code:
       language: javascript
       source: |-
@@ -201,10 +201,10 @@ questions:
       - {id: "two", label: "[ true, true, false, false, false ]"}
     answer:
       correctOptionIds: ["three"]
-      explanation: "The counter for the IP grows with each attempt, and requests beyond the limit return false, which the server turns into a 429 response."
+      explanation: "This example models attempts within one interval only. The first three are allowed; the fourth and fifth exceed the count. A production limiter also needs expiry and shared atomic counting."
       feedback:
         "all": "The fourth and fifth attempts exceed the limit of 3."
-        "three": "Right. The first three are allowed, then the rest are rejected."
+        "three": "The first three pass. The example does not implement the window reset."
         "two": "The check is `<= 3`, so the third attempt is still allowed."
   - id: be-rate-shared-014
     revision: 1
@@ -217,10 +217,10 @@ questions:
       - {id: "none", label: "Every request is rejected"}
     answer:
       correctOptionIds: ["forty"]
-      explanation: "Separate counters on each instance multiply the effective limit. A shared counter store applies one limit across every server."
+      explanation: "If traffic reaches all four instances, each allows ten requests independently, for up to forty during the interval. Shared atomic counters enforce a common limit."
       feedback:
         "ten": "Each server counts only the requests it receives."
-        "forty": "Right. Use a shared store such as Redis."
+        "forty": "Use a shared atomic counter with expiry."
         "none": "Each server still allows its own 10."
   - id: be-rate-login-015
     revision: 1
@@ -229,10 +229,10 @@ questions:
     skills: [javascript.node_backend, javascript.authentication]
     answer:
       value: true
-      explanation: "These endpoints are targets for password guessing and account abuse, so tight limits there slow attackers with little cost to real users."
+      explanation: "Sensitive endpoints are common targets for account abuse. Use limits appropriate to their risk and cost, balancing account and IP-based controls against legitimate shared-IP traffic."
       feedback:
-        "true": "Right. Protect sensitive endpoints most."
-        "false": "This one is true. Sensitive endpoints need strict limits."
+        "true": "Apply risk-based limits and avoid blocking legitimate users unnecessarily."
+        "false": "Authentication and recovery endpoints need abuse-specific controls."
   - id: be-hook-verify-016
     revision: 1
     type: multiple-choice
@@ -244,15 +244,15 @@ questions:
       - {id: "fake", label: "Anyone can post fake events to the public URL"}
     answer:
       correctOptionIds: ["fake"]
-      explanation: "Without verification, an attacker could post a fake \"payment succeeded\" event and receive goods without paying. The signature proves the provider sent it."
+      explanation: "Verification establishes that the request matches the provider's signing scheme. Validate its signature against the required raw body and check signed timestamps where required."
       feedback:
         "fast": "They add a small cost; the benefit is trust."
-        "format": "Parsing checks format; signatures prove the sender."
-        "fake": "Right. Only the provider knows the secret."
+        "format": "Parsing validates syntax, not authenticity."
+        "fake": "A valid signature helps establish authenticity; duplicates and replay need separate handling."
   - id: be-hook-dup-017
     revision: 1
     type: predict-output
-    prompt: "A provider retries an event after a timeout. What is printed?"
+    prompt: "A simplified in-memory handler receives the same event twice. What is printed?"
     code:
       language: javascript
       source: |-
@@ -274,11 +274,11 @@ questions:
       - {id: "one", label: "1"}
     answer:
       correctOptionIds: ["one"]
-      explanation: "Recording event IDs makes the handler idempotent, so retried deliveries, which every provider sends, cannot repeat side effects such as shipping."
+      explanation: "This single-process example remembers the event ID in a Set. The second event does not increment shipments. A real production handler needs durable deduplication and coordination with business effects."
       feedback:
         "two": "The second delivery has the same ID and is skipped."
         "zero": "The first delivery is processed and ships the order."
-        "one": "Right. The repeated event is recognised and ignored."
+        "one": "The second delivery is skipped in this demonstration; memory alone is not durable."
   - id: be-hook-slow-018
     revision: 1
     type: true-false
@@ -286,10 +286,10 @@ questions:
     skills: [javascript.node_backend]
     answer:
       value: false
-      explanation: "Slow responses cause the provider to time out and retry, creating duplicates. Acknowledge quickly and process the event in a background job."
+      explanation: "Verify the event and durably record or enqueue it before acknowledging. Process slow work in a worker. Acknowledging before persistence risks losing events if the process exits."
       feedback:
-        "true": "This one is false. Respond fast, process later."
-        "false": "Right. Acknowledge first, then do the work."
+        "true": "Only verify and durably accept the event before responding; move slow work to a worker."
+        "false": "Acknowledge after durable acceptance, then process slow work."
   - id: be-shut-sigterm-019
     revision: 1
     type: multiple-choice
@@ -301,15 +301,15 @@ questions:
       - {id: "drain", label: "Stop accepting new requests, finish current ones, then exit"}
     answer:
       correctOptionIds: ["drain"]
-      explanation: "Graceful shutdown lets requests in progress complete while the load balancer sends new traffic to other instances, so deployments cause no errors."
+      explanation: "Mark the instance unready, drain requests within a deadline, close resources, then exit. This reduces interruptions, but a forced termination can still interrupt work."
       feedback:
         "ignore": "The platform kills the process after its grace period anyway, mid-request."
         "exit": "Exiting at once drops every request in progress."
-        "drain": "Right. In-flight requests complete before shutdown."
+        "drain": "Drain within the shutdown deadline before releasing resources."
   - id: be-shut-health-020
     revision: 1
     type: multiple-choice
-    prompt: "What is the purpose of a `/health` endpoint?"
+    prompt: "What is the purpose of a readiness health endpoint?"
     skills: [javascript.node_backend, javascript.production_readiness]
     options:
       - {id: "ready", label: "It tells the platform whether the instance can receive traffic"}
@@ -317,9 +317,9 @@ questions:
       - {id: "metrics", label: "It stores detailed performance metrics"}
     answer:
       correctOptionIds: ["ready"]
-      explanation: "Load balancers and orchestrators poll health checks to decide where to send traffic and whether a new deployment is ready to serve."
+      explanation: "A readiness endpoint tells the platform whether the instance should receive traffic. Liveness is a separate check for whether the process needs restarting."
       feedback:
-        "ready": "Right. Unhealthy instances are removed from rotation."
+        "ready": "Readiness controls traffic eligibility; liveness serves a different purpose."
         "docs": "Documentation is a separate concern."
         "metrics": "Metrics are collected elsewhere; health checks answer yes or no."
   - id: be-shut-pool-021
@@ -329,7 +329,7 @@ questions:
     skills: [javascript.node_backend]
     answer:
       value: true
-      explanation: "Closing the pool releases connections cleanly, so the database does not hold dead connections, but only once no request still needs one."
+      explanation: "Close the pool when in-flight requests and jobs no longer need it, within the shutdown deadline. Closing it earlier may interrupt database operations."
       feedback:
-        "true": "Right. Close resources after requests finish."
-        "false": "This one is true. Release resources on shutdown."
+        "true": "Drain work before releasing shared connections."
+        "false": "Closing the pool before requests finish can interrupt them."

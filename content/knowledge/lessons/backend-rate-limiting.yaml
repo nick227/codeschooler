@@ -1,5 +1,5 @@
 id: backend-rate-limiting
-revision: 1
+revision: 2
 status: published
 title: "Rate limiting"
 summary: "Capping how often a client can call an endpoint, to stop abuse and protect capacity."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Without limits, one client can send thousands of requests a second: guessing passwords on a login endpoint, scraping data, or simply looping by accident. Rate limiting counts requests per client, by user ID or IP address, within a time window and rejects the excess with `429 Too Many Requests` and a `Retry-After` header.
+          Rate limiting restricts the number of requests allowed within a period. For example, a report generation endpoint might allow ten requests per authenticated account per minute. Once the limit is reached, return 429 Too Many Requests. A Retry-After header can tell clients when to try again.
 
-          Set limits per endpoint according to risk and cost. Login, password reset and signup deserve strict limits; expensive operations such as report generation need their own. Store counters in a shared store such as Redis when you run several servers, or each server will count separately and allow several times the limit. Keep limits generous enough for real users behind shared IP addresses, such as an office network.
+          Choose the limit and identity according to the operation. Login and password-reset endpoints need abuse protection, while an expensive export endpoint needs capacity protection. Combine appropriate account and IP limits where needed. Many legitimate users can share an IP, and a client can change IPs. Behind a proxy, trust forwarded IP information only from configured trusted proxies.
+
+          A fixed-window counter counts attempts in a defined interval, then resets. It is simple but may allow bursts around a window boundary. Sliding-window and token-bucket designs can offer smoother limits. Whichever algorithm is used, several server instances need shared counters with atomic updates and appropriate expiry, for example in Redis. Otherwise four instances may permit four times the intended limit.
+
+          Rate limiting reduces abuse and protects capacity, but it does not replace authentication, authorization or resource limits. Monitor rejected requests and tune policy based on real usage; consider how each sensitive endpoint behaves when the shared counter store is unavailable.
 
 reinforcement:
   - be-rate-window-013

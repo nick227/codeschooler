@@ -1,5 +1,5 @@
 id: backend-migrations
-revision: 1
+revision: 2
 status: published
 title: "Schema migrations"
 summary: "Changing the database structure through versioned, reviewed migration files."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A migration is a file that changes the database schema: create a table, add a column, add an index. Migrations are numbered or timestamped, committed with the code that needs them, and applied in order by a tool such as Prisma Migrate, Knex or Flyway, which records which have run. Every environment, from a teammate's laptop to production, then reaches the same schema the same way.
+          A migration is a versioned database change, such as creating a table, adding a column or adding an index. Store migration files in the repository with the code that uses them. A tool such as Prisma Migrate records which migrations have been applied and applies pending ones in order.
 
-          Never change a migration that has already run in a shared environment; write a new one instead. Plan changes so that old and new code can both run during a deployment: add a nullable column before code uses it, and remove columns only after no code reads them. Test migrations against a copy of realistic data, since adding an index or a NOT NULL column to a large table can lock it for minutes.
+          Apply reviewed migrations as a controlled deployment step, rather than letting every replica independently attempt schema changes. Never edit a migration that ran in a shared environment; create a new migration so the history stays consistent. Review the generated SQL before running it.
+
+          Suppose a large orders table needs a required currency column. First add a nullable column so the existing application still works. Deploy code that writes currency on new orders, then backfill existing rows in controlled batches using the correct historical currency. Confirm all writers supply values and no rows remain null before enforcing NOT NULL.
+
+          This staged approach allows old and new application versions to coexist during a rollout, but it does not eliminate locking. Test with realistic, appropriately sanitized data. Consider database-specific locking behavior, backup and recovery procedures, and whether the previous application version can still run after the change. Remove obsolete columns only after all readers and writers have stopped using them.
 
 reinforcement:
   - be-mig-edit-004

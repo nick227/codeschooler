@@ -1,5 +1,5 @@
 id: backend-database-connections
-revision: 1
+revision: 2
 status: published
 title: "Database connections and pools"
 summary: "Reusing connections with a pool, and the bugs caused by opening one per request."
@@ -16,9 +16,47 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Opening a database connection takes time, a network round trip plus authentication, and databases allow only a limited number at once. A server that opens a new connection for every request is slow and, under load, exhausts the database's limit with "too many connections" errors. A connection pool keeps a set of open connections and lends one to each query, returning it afterwards.
+          Opening a database connection takes network and authentication work. A connection pool reuses established connections, lending them to queries and returning them for later use. Creating a new pool inside every route handler wastes connections and can exceed the database's limit.
 
-          Create the pool once when the server starts and share it, rather than creating it inside a handler. If you check out a connection manually, for a transaction for example, always release it in a `finally` block; a connection that is never released is a leak, and after enough requests the pool runs dry and every query waits forever. ORMs and query builders such as Prisma or Knex manage a pool for you.
+          Create a long-lived pool for each database and process. Budget connections across all running instances: six instances with a maximum of 15 connections each can use up to 90 database connections, before counting migrations or other services. Choose a pool size within the database's available capacity, and set an acquisition timeout so requests do not wait indefinitely.
+
+          For a transaction, all statements must use the same checked-out connection. Commit on success, roll back on failure, then release the connection in a finally block. Follow the driver's instructions for discarding an invalid connection. If an error path fails to release connections, available pool slots gradually disappear and later requests wait or time out.
+
+          Many ORM and query-builder configurations manage pooling for you, including Knex and common Prisma configurations. Check the actual driver and deployment configuration instead of assuming the defaults suit your traffic. Monitor checked-out connections and wait times to distinguish connection leaks from slow queries or excessive concurrency.
+
+      - kind: example
+        title: "Release a connection even after failure"
+        code:
+          language: javascript
+          source: |-
+            async function withConnection(pool, work) {
+              const connection = await pool.connect()
+              try {
+                return await work(connection)
+              } finally {
+                connection.release()
+              }
+            }
+            const mockPool = {
+              async connect() {
+                return { release: () => console.log("released") }
+              }
+            }
+            async function demo() {
+              try {
+                await withConnection(mockPool, async () => {
+                  throw new Error("query failed")
+                })
+              } catch (error) {
+                console.log(error.message)
+              }
+            }
+            demo()
+        output: |-
+          released
+          query failed
+        walkthrough: >-
+          This mock demonstrates cleanup for a checked-out connection. A real transaction also requires commit or rollback before release, and driver-specific handling for broken connections.
 
 reinforcement:
   - be-pool-create-001

@@ -1,10 +1,10 @@
 id: backend-graceful-shutdown
-revision: 1
+revision: 2
 status: published
 title: "Health checks and graceful shutdown"
 summary: "Letting the platform know when a server is ready, and finishing requests before it stops."
 objectives:
-  - "Implement health checks and shut down without dropping in-flight requests."
+  - "Implement health checks and shut down while reducing interruption of in-flight requests."
 difficulty: intermediate
 technologies: ["Node.js"]
 skills: [javascript.node_backend, javascript.production_readiness]
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Hosting platforms and load balancers need to know whether an instance can take traffic. A health check endpoint such as `GET /health` returns 200 when the server is ready; a readiness check can also confirm that the database is reachable. Instances that fail are taken out of rotation, and during deployments new instances receive traffic only once they report healthy.
+          A platform uses health checks to decide whether an instance can serve traffic or needs a restart. A liveness check indicates that the process is functioning; a readiness check indicates that it can accept new requests. For example, an order service may be alive while it is temporarily unable to reach its database. Use time-bounded checks and avoid restarting every instance merely because a shared dependency is unavailable.
 
-          When a platform stops an instance, during a deploy or scale-down, it sends `SIGTERM` and waits a short time before forcing it to quit. Handle the signal: stop accepting new connections, let in-flight requests finish, close the database pool, then exit. Without this, every deployment cuts off users mid-request, which shows up as a burst of errors at each release.
+          During deployment, wait for a new instance to become ready before routing traffic to it. When an old instance receives SIGTERM, mark it unready and coordinate traffic removal with the load balancer. Stop accepting new requests and stop taking new background jobs. Allow already accepted work to finish within the platform's shutdown deadline.
+
+          Close resources in dependency order. If an active order request still needs the database, closing the pool first will make that request fail. Once requests and jobs are drained, close the pool and other clients, then exit.
+
+          A platform can force termination when the grace period ends, so graceful shutdown reduces interrupted work but cannot guarantee that every request finishes. Set a bounded deadline, account for long-lived connections, and test shutdown during real requests. Retryable and idempotent operations help clients recover when a request is interrupted.
 
 reinforcement:
   - be-shut-sigterm-019
