@@ -3,7 +3,9 @@ import { createContext, runInContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import { getChallenge, listInterviewProblems, listProjectCumulativeFixtures, loadAllKnowledgeLessons, listProjects, listQuizSets, listSectionsForTrack } from '@code-trainer/learning-engine'
 import { buildProgram, deterministicTimersPrelude, installMinimalDom, MINIMAL_DOM_FACTORY, type ExecutionResult } from '@code-trainer/language-javascript'
+import { nodeTypeScriptCompiler } from '@code-trainer/language-typescript/node'
 import { evaluateChecks, isComplete } from '../evaluate'
+import { prepareSource } from '../typescript'
 import { probesForChecks } from '../probes'
 import type { Challenge } from '@code-trainer/content-schema'
 
@@ -20,7 +22,9 @@ async function evaluate(source: string, challenge: Challenge) {
       }
     : undefined
   try {
-    const runnable = challenge.runtime?.capabilities?.timers ? `${deterministicTimersPrelude()}${source}` : source
+    // TypeScript is compiled and type-checked first, as in the browser and on the server.
+    const prepared = await prepareSource(source, challenge, nodeTypeScriptCompiler())
+    const runnable = challenge.runtime?.capabilities?.timers ? `${deterministicTimersPrelude()}${prepared.source}` : prepared.source
     const program = buildProgram(runnable, probesForChecks(challenge.checks))
     const run = new Function(program) as () => Promise<{
       logs: string[]
@@ -37,7 +41,7 @@ async function evaluate(source: string, challenge: Challenge) {
       outputTruncated: raw.outputTruncated,
       ...(raw.runtimeError ? { error: { message: raw.runtimeError, raw: raw.runtimeError } } : {}),
     }
-    return execution.success && isComplete(evaluateChecks(challenge.checks, execution))
+    return execution.success && isComplete(evaluateChecks(challenge.checks, execution, { typeChecks: prepared.typeChecks }))
   } finally {
     if (prevTimers) {
       globalThis.setTimeout = prevTimers.setTimeout

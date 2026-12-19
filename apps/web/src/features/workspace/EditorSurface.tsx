@@ -7,18 +7,33 @@ import { EditorView, keymap } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, undo } from '@codemirror/commands'
 import type { Diagnostic } from '@code-trainer/language-javascript'
 
+function languageName(language: 'javascript' | 'typescript'): string {
+  return language === 'typescript' ? 'TypeScript' : 'JavaScript'
+}
+
+function toCmDiagnostic(view: EditorView, diagnostic: Diagnostic): CmDiagnostic {
+  const lineNum = Math.max(1, Math.min(diagnostic.line, view.state.doc.lines))
+  const lineInfo = view.state.doc.line(lineNum)
+  const from = Math.max(lineInfo.from, Math.min(lineInfo.from + Math.max(0, diagnostic.column - 1), lineInfo.to))
+  const to = Math.min(view.state.doc.length, from < lineInfo.to ? from + 1 : lineInfo.to)
+  return { from, to, severity: 'error', message: diagnostic.message }
+}
+
 export interface EditorHandle { undo: () => void; focus: () => void; insert: (text: string) => void }
 
 interface Props {
   source: string
   diagnostic?: Diagnostic
+  /** Further errors to underline, such as TypeScript type errors. */
+  diagnostics?: Diagnostic[]
+  language?: 'javascript' | 'typescript'
   onChange: (source: string) => void
   onRun: () => void
   onCheck: () => void
 }
 
 export const EditorSurface = forwardRef<EditorHandle, Props>(function EditorSurface(
-  { source, diagnostic, onChange, onRun, onCheck },
+  { source, diagnostic, diagnostics, language = 'javascript', onChange, onRun, onCheck },
   ref,
 ) {
   const host = useRef<HTMLDivElement>(null)
@@ -40,7 +55,7 @@ export const EditorSurface = forwardRef<EditorHandle, Props>(function EditorSurf
         extensions: [
           basicSetup,
           history(),
-          javascript(),
+          javascript({ typescript: language === 'typescript' }),
           lintGutter(),
           keymap.of([
             { key: 'Mod-Enter', run: () => { runRef.current(); return true } },
@@ -52,7 +67,7 @@ export const EditorSurface = forwardRef<EditorHandle, Props>(function EditorSurf
             if (update.docChanged) changeRef.current(update.state.doc.toString())
           }),
           EditorView.contentAttributes.of({
-            'aria-label': 'JavaScript code editor',
+            'aria-label': `${languageName(language)} code editor`,
             'aria-description': 'Press Control or Command Enter to run. Add Shift to submit your work.',
           }),
           EditorView.theme({
@@ -77,21 +92,10 @@ export const EditorSurface = forwardRef<EditorHandle, Props>(function EditorSurf
     diagnosticRef.current = diagnostic
     const view = viewRef.current
     if (!view) return
-    let items: CmDiagnostic[] = []
-    if (diagnostic && view.state.doc.length > 0) {
-      const lineNum = Math.max(1, Math.min(diagnostic.line, view.state.doc.lines))
-      const lineInfo = view.state.doc.line(lineNum)
-      const from = Math.max(lineInfo.from, Math.min(lineInfo.from + Math.max(0, diagnostic.column - 1), lineInfo.to))
-      const to = Math.min(view.state.doc.length, from < lineInfo.to ? from + 1 : lineInfo.to)
-      items = [{
-        from,
-        to,
-        severity: 'error',
-        message: diagnostic.message,
-      }]
-    }
+    const all = [...(diagnostic ? [diagnostic] : []), ...(diagnostics ?? [])]
+    const items = view.state.doc.length > 0 ? all.map((entry) => toCmDiagnostic(view, entry)) : []
     view.dispatch(setDiagnostics(view.state, items))
-  }, [diagnostic])
+  }, [diagnostic, diagnostics])
 
   useEffect(() => {
     const view = viewRef.current
@@ -110,5 +114,5 @@ export const EditorSurface = forwardRef<EditorHandle, Props>(function EditorSurf
     },
   }))
 
-  return <div ref={host} className="editor-host" aria-label="JavaScript code editor" />
+  return <div ref={host} className="editor-host" aria-label={`${languageName(language)} code editor`} />
 })

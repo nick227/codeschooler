@@ -31,6 +31,7 @@ export const CHALLENGE_CHECK_TYPES = [
   'functionReturns',
   'arrayEquals',
   'objectEquals',
+  'typeCheck',
 ] as const
 
 export type ChallengeCheckType = (typeof CHALLENGE_CHECK_TYPES)[number]
@@ -48,6 +49,10 @@ export const ChallengeCheckSchema = z.discriminatedUnion('type', [
   // structural comparators
   z.object({ type: z.literal('arrayEquals'), label: LabelSchema, name: JavaScriptIdentifierSchema, value: z.array(ValueSchema) }).strict(),
   z.object({ type: z.literal('objectEquals'), label: LabelSchema, name: JavaScriptIdentifierSchema, value: z.record(ValueSchema) }).strict(),
+  // typeCheck (TypeScript only): the code has no type errors. typeTests is
+  // TypeScript appended for checking only and never run; a line marked
+  // `// @ts-expect-error` must fail to type-check (docs/39).
+  z.object({ type: z.literal('typeCheck'), label: LabelSchema, typeTests: z.string().min(1).max(4000).optional() }).strict(),
 ])
 
 export type ChallengeCheck = z.infer<typeof ChallengeCheckSchema>

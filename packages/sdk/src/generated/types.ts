@@ -1147,12 +1147,14 @@ export interface components {
         /** @description Declarative evaluator reference (docs/12). The client's evaluator registry interprets `type` to build probe expressions and judge the learner's code — checks are data, never learner-visible source code. Keep this enum aligned with packages/content-schema ChallengeCheckSchema. */
         ChallengeCheck: {
             /** @enum {string} */
-            type: "variableExists" | "variableEquals" | "outputEquals" | "outputContains" | "functionExists" | "functionReturns" | "arrayEquals" | "objectEquals";
+            type: "variableExists" | "variableEquals" | "outputEquals" | "outputContains" | "functionExists" | "functionReturns" | "arrayEquals" | "objectEquals" | "typeCheck";
             /** @description Optional authored checklist label. */
             label?: string;
             name?: string;
             value?: unknown;
             args?: unknown[];
+            /** @description TypeScript appended to the learner's code for type checking only, never run (typeCheck checks, docs/39). */
+            typeTests?: string;
         };
         RuntimeCapabilities: {
             network: false | string[];
@@ -1188,7 +1190,7 @@ export interface components {
             id: string;
             revision: number;
             /** @enum {string} */
-            language: "javascript";
+            language: "javascript" | "typescript";
             title: string;
             instruction: string;
             examples?: components["schemas"]["ChallengeExample"][];
@@ -1215,7 +1217,7 @@ export interface components {
             id: string;
             revision: number;
             /** @enum {string} */
-            language: "javascript";
+            language: "javascript" | "typescript";
             title: string;
             instruction: string;
             examples?: components["schemas"]["ChallengeExample"][];

@@ -75,10 +75,14 @@ export const ChallengeExampleSchema = z.object({
 }).strict()
 export type ChallengeExample = z.infer<typeof ChallengeExampleSchema>
 
+/** Languages a Challenge can be written in. TypeScript is compiled to JavaScript before it runs (docs/39). */
+export const ChallengeLanguageSchema = z.enum(['javascript', 'typescript'])
+export type ChallengeLanguage = z.infer<typeof ChallengeLanguageSchema>
+
 export const ChallengeSchema = z.object({
   id: z.string().min(1),
   revision: z.number().int().positive(),
-  language: z.literal('javascript'),
+  language: ChallengeLanguageSchema,
   title: z.string().min(1),
   instruction: z.string().min(1),
   examples: z.array(ChallengeExampleSchema).min(1).optional(),

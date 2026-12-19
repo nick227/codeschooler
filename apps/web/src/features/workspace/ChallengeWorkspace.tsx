@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { MAX_GUIDED_HINT_LEVEL, SOLUTION_HINT_LEVEL } from '../../utils/hintFormatting'
 import { WorkspaceTabs } from './WorkspaceTabs'
 import { sfx } from '../../audio'
@@ -12,6 +12,7 @@ import { usePaneResize } from './usePaneResize'
 import { useWorkspaceController } from './useWorkspaceController'
 import { WorkspaceActionDock } from './WorkspaceActionDock'
 import { WorkspaceHeader } from './WorkspaceHeader'
+import { challengeLanguage, toEditorDiagnostic } from './languageTools'
 import type { PublicChallenge } from './workspace.types'
 
 export function ChallengeWorkspace({
@@ -67,6 +68,11 @@ export function ChallengeWorkspace({
   }, [state.submission, state.phase, state.evaluation.status])
 
   const invalidDiagnostic = state.observation.state === 'invalid' ? state.observation.diagnostic : undefined
+  const language = challengeLanguage(challenge)
+  const typeErrors = useMemo(
+    () => state.typeDiagnostics?.filter((diagnostic) => !diagnostic.inTypeTests).map(toEditorDiagnostic),
+    [state.typeDiagnostics],
+  )
 
   return (
     <div className="workspace-page learn-workspace">
@@ -102,7 +108,7 @@ export function ChallengeWorkspace({
         />
         <section className="code-column" id="learn-panel-code" aria-label="Coding workspace">
           <div className="file-tabbar">
-            <span className="file-tab"><i aria-hidden="true">JS</i> main.js</span>
+            <span className="file-tab">{language === 'typescript' ? <><i aria-hidden="true">TS</i> main.ts</> : <><i aria-hidden="true">JS</i> main.js</>}</span>
           </div>
           {invalidDiagnostic && (
             <div className="editor-diagnostic-strip" role="status" aria-live="polite">
@@ -114,6 +120,8 @@ export function ChallengeWorkspace({
               ref={editor}
               source={state.source}
               diagnostic={invalidDiagnostic}
+              diagnostics={typeErrors}
+              language={language}
               onChange={controller.changeSource}
               onRun={() => {
                 if (state.phase === 'running' || state.phase === 'checking') return
