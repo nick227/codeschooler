@@ -50,10 +50,10 @@ questions:
     skills: [typescript.types]
     answer:
       value: false
-      explanation: "Inference already knows count is a number. Annotate parameters, exported functions and data boundaries, where the type documents intent and inference cannot help."
+      explanation: "TypeScript can infer the type of obvious local values. In this example, const count = 3 can infer the literal type 3, while an explicit number annotation widens it. Use annotations where they communicate a useful contract, such as function parameters or public return types, rather than repeating information without a purpose."
       feedback:
-        "true": "This one is false. Annotations on obvious values add noise without catching anything."
-        "false": "Right. Let inference type local values; annotate the boundaries."
+        "true": "Repeated annotations are not required and can sometimes discard useful literal-type information."
+        "false": "Inference is appropriate for obvious locals; annotate boundaries and intent when useful."
   - id: ts-fn-optional-004
     revision: 1
     type: multiple-choice
@@ -105,11 +105,11 @@ questions:
       - {id: "required", label: "TypeScript requires return types on exported functions"}
     answer:
       correctOptionIds: ["catch"]
-      explanation: "With an inferred return type, a mistaken return in one branch changes the type to string | number and the error appears far away, at a caller. An explicit type reports the incorrect return inside the function."
+      explanation: "An explicit number return type states the function’s contract. Returning input, which is a string, then produces a diagnostic at that branch. Without the annotation, TypeScript may infer string | number; callers must handle both types and may see the error farther from the mistaken return. Type checking does not validate the numeric range at runtime."
       feedback:
-        "speed": "Types are erased, so they have no effect on speed."
-        "catch": "Right. Without it, a stray `return input` silently widens the inferred return type."
-        "required": "It does not require them; it infers them. The explicit type is a deliberate check."
+        "speed": "A return type annotation does not change the emitted computation."
+        "catch": "The declared contract makes the incorrect string return a type error at its source."
+        "required": "TypeScript ordinarily infers return types, so an annotation is a design choice rather than a universal requirement."
   - id: ts-obj-optional-007
     revision: 1
     type: multiple-choice
@@ -234,11 +234,11 @@ questions:
       - {id: "create", label: "It creates the element if it is missing"}
     answer:
       correctOptionIds: ["silence"]
-      explanation: "The non-null assertion only tells the compiler to stop worrying. If the element is missing, the code throws exactly as plain JavaScript would."
+      explanation: "The non-null assertion removes null and undefined from the static type of the expression. It does not check for the element or change querySelector at runtime. If the element is missing, assigning textContent throws. Test the result or throw a useful error if the element is required."
       feedback:
-        "check": "The ! is erased; nothing is checked when the code runs."
-        "silence": "Right. It removes the compile-time safety without adding any run-time safety."
-        "create": "TypeScript syntax never creates elements."
+        "check": "The assertion is erased during compilation, so it does not perform a runtime existence check."
+        "silence": "The compiler accepts the property access, but a null result still causes an error."
+        "create": "Selecting an element and creating one are different runtime operations."
   - id: ts-null-strict-015
     revision: 1
     type: true-false
@@ -277,11 +277,11 @@ questions:
       - {id: "faster", label: "The generic version is faster"}
     answer:
       correctOptionIds: ["keeps"]
-      explanation: "any switches off checking for everything it touches. A generic carries the element type through, so mistakes with the result are still caught."
+      explanation: "The generic type parameter preserves the relationship between the array element type and the result. The result is T | undefined, so under strict null checks the caller must also account for empty arrays. A return type of any discards that information and permits unchecked operations. Neither form adds runtime validation."
       feedback:
-        "runtime": "Generics are erased too; the benefit is at compile time."
-        "keeps": "Right. With any, every use of the result goes unchecked."
-        "faster": "Types have no effect on speed."
+        "runtime": "A generic type parameter is a compile-time construct, not a runtime check."
+        "keeps": "The caller retains the inferred element type and can handle the possible undefined result."
+        "faster": "The type parameter is removed when compiling, so it does not change this computation’s speed."
   - id: ts-gen-keyof-018
     revision: 1
     type: multiple-choice
@@ -309,11 +309,11 @@ questions:
       - {id: "null", label: "`unknown` excludes null and undefined"}
     answer:
       correctOptionIds: ["check"]
-      explanation: "Any value can be assigned to either. But reading a property of unknown is an error until you narrow it, while any switches checking off entirely."
+      explanation: "Both any and unknown can hold values of arbitrary type. Unlike any, unknown prevents most unchecked operations, such as reading a property, until the value is narrowed. It does not perform runtime validation by itself; write checks for the data shape before using it."
       feedback:
-        "same": "Both accept any value, but they differ in what you may do with it."
-        "check": "Right. unknown keeps the compiler on your side until you validate."
-        "null": "unknown includes every value, null and undefined too."
+        "same": "Both accept arbitrary values, but only unknown requires narrowing before ordinary property access."
+        "check": "Unknown keeps the compiler from accepting unverified property access. Validate the shape with runtime checks."
+        "null": "Unknown includes null and undefined; handle them as part of narrowing."
   - id: ts-api-cast-020
     revision: 1
     type: multiple-choice

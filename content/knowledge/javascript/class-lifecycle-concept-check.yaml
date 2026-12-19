@@ -18,14 +18,11 @@ questions:
       - {id: "dispose", label: "Dispose the service automatically"}
     answer:
       correctOptionIds: ["no-op"]
-      explanation: >-
-        A start guard checks the current state and returns when the service is already running, so resources are
-        created only once. Registering again would make every event fire its handler twice, and a repeated start
-        is not a reason to end the service's lifecycle.
+      explanation: "A lifecycle contract can define start as idempotent: calling it while running leaves the service running without allocating resources again. Registering new callback objects or starting additional timers can duplicate work, even though registering the exact same DOM listener may be deduplicated."
       feedback:
-        register: "Two registrations mean every event runs the handler twice, and both need cleaning up later."
-        no-op: "Right. Checking the state first makes repeated start() calls safe."
-        dispose: "Calling start() again does not mean the caller is finished with the service."
+        "register": "Registering new listeners can duplicate notifications and creates more resources to dispose."
+        "no-op": "A running-state guard makes another start call leave the established resources unchanged."
+        "dispose": "Starting an already-running service is not a request to end its lifecycle."
 
   - id: lifecycle-abort-002
     revision: 1
@@ -78,14 +75,11 @@ questions:
       - {id: "dispose", label: "Dispose the service and its subscribers"}
     answer:
       correctOptionIds: ["report"]
-      explanation: >-
-        An AbortError is expected, because the service caused it by cancelling, so it can be ignored. A network
-        error is a real failure that callers need to see. Ignoring every rejection hides those failures, and one
-        failed request does not mean the service's lifecycle is over.
+      explanation: "Treat cancellation initiated by the service as an expected outcome when its operation and signal confirm that it was cancelled. A genuine network error should be reported, propagated or handled with a defined recovery policy. An AbortError name alone does not establish that a cancellation was intentional."
       feedback:
-        report: "Right. Only the cancellation the service caused itself is safe to ignore."
-        ignore: "This hides genuine failures. Check the error's name and ignore only AbortError."
-        dispose: "One failed request does not end the service. The next refresh may succeed."
+        "report": "A network failure needs an error or recovery path instead of being treated as intentional cancellation."
+        "ignore": "Ignoring all rejections hides failures. Check the operation’s actual cancellation state and reason."
+        "dispose": "A transient failure does not necessarily end the lifecycle; the service may recover or retry deliberately."
 
   - id: lifecycle-dispose-005
     revision: 1
