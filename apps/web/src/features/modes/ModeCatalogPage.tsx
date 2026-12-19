@@ -64,10 +64,17 @@ export function ModeCatalogPage({ mode }: { mode: Mode }) {
   }, [catalog.data, mode])
 
   const topicIds = useMemo(() => {
-    return Array.from(new Set(itemsWithTopics.map((item) => item.topic))).sort((a, b) =>
+    const sorted = Array.from(new Set(itemsWithTopics.map((item) => item.topic))).sort((a, b) =>
       topicDisplayName(a).localeCompare(topicDisplayName(b)),
     )
-  }, [itemsWithTopics])
+    if (mode === 'knowledge') {
+      return [
+        ...sorted.filter((topicId) => topicId === 'javascript.introduction'),
+        ...sorted.filter((topicId) => topicId !== 'javascript.introduction'),
+      ]
+    }
+    return sorted
+  }, [itemsWithTopics, mode])
 
   const rawTopic = searchParams.get('topic') ?? ''
   const activeTopic = topicIds.includes(rawTopic) ? rawTopic : (topicIds[0] ?? '')
