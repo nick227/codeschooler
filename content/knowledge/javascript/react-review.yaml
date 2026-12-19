@@ -1,0 +1,191 @@
+id: react-review
+revision: 1
+category: react.fundamentals
+title: "React Review"
+description: "Components and props, state and re-rendering, and effects with cleanup."
+mode: practice
+purpose: knowledge
+questions:
+  - id: react-comp-jsx-001
+    revision: 1
+    type: multiple-choice
+    prompt: "What does the browser receive from this JSX after it is compiled?"
+    code:
+      language: tsx
+      source: |-
+        const heading = <h1 className="title">Orders</h1>
+    skills: [react.components]
+    options:
+      - {id: "html", label: "The HTML string `<h1 class=\"title\">Orders</h1>`, inserted as markup"}
+      - {id: "call", label: "A function call that creates an object describing an h1 element"}
+      - {id: "dom", label: "A real h1 DOM element, created when this line runs"}
+    answer:
+      correctOptionIds: ["call"]
+      explanation: "Browsers do not understand JSX, so the compiler replaces each tag with a function call. The call returns a plain object that describes the element, and React later creates or updates the real DOM element to match it. That is why attributes use property names such as className."
+      feedback:
+        "html": "JSX is not a string of HTML. It compiles to JavaScript calls, which is also why it uses className instead of class."
+        "call": "Right. The tag becomes a call that returns a description, and React turns descriptions into DOM elements."
+        "dom": "Creating the object does not touch the page. React creates DOM elements when it renders the description."
+  - id: react-comp-capital-002
+    revision: 1
+    type: multiple-choice
+    prompt: "A component is defined as `function priceTag(props: { cents: number })` and used as `<priceTag cents={450} />`. What happens?"
+    skills: [react.components]
+    options:
+      - {id: "element", label: "React treats priceTag as an unknown HTML tag and never calls the function"}
+      - {id: "works", label: "React calls priceTag, because the name matches a function in scope"}
+      - {id: "lowercase", label: "React lowercases every tag, so the name makes no difference"}
+    answer:
+      correctOptionIds: ["element"]
+      explanation: "JSX uses the first letter to decide what a tag means. A lowercase tag becomes a DOM element with that name, and a capitalized tag refers to a component in scope. Renaming the function to PriceTag makes React call it with cents as a prop."
+      feedback:
+        "element": "Right. A lowercase tag is passed through as an element name, so the component never runs."
+        "works": "Matching names is not enough. JSX only looks up a variable when the tag starts with a capital letter."
+        "lowercase": "Case matters in JSX: it is how the compiler tells DOM elements from components."
+  - id: react-comp-props-003
+    revision: 1
+    type: true-false
+    prompt: "A child component can change one of its props, for example `props.count = props.count + 1`, to update what its parent shows."
+    skills: [react.components]
+    answer:
+      value: false
+      explanation: "Props flow one way, from parent to child, and a component should treat them as read-only. Changing the props object does not tell React to render again, so the parent and the page are not updated. To change a value, the parent owns it as state and passes down a function the child calls."
+      feedback:
+        "true": "Changing props does not trigger a render, and React expects components to leave their props unchanged."
+        "false": "Right. Props are inputs. A value that changes belongs in state, usually in the component that owns it."
+  - id: react-state-local-004
+    revision: 1
+    type: multiple-choice
+    prompt: "Clicking this button logs 1, 1, 1, and the text always says 0. Why?"
+    code:
+      language: tsx
+      source: |-
+        function Counter() {
+          let count = 0
+          function add() {
+            count = count + 1
+            console.log(count)
+          }
+          return (
+            <button onClick={add}>
+              Clicks: {count}
+            </button>
+          )
+        }
+    skills: [react.state]
+    options:
+      - {id: "handler", label: "onClick needs `add()` with parentheses to run the handler"}
+      - {id: "const", label: "count should be declared with const so React can track it"}
+      - {id: "state", label: "count is a local variable: changing it does not re-render, and each render starts it at 0"}
+    answer:
+      correctOptionIds: ["state"]
+      explanation: "A component function runs again on every render, so its local variables start from their initial values each time. Changing a local variable also does not tell React to render. Storing count with useState keeps the value between renders, and calling its setter triggers the render that updates the text."
+      feedback:
+        "handler": "Passing add is correct: React calls it on each click, which is why the log shows output. `add()` would run it during rendering instead."
+        "const": "A const could not be reassigned at all. React tracks values stored with useState, not variables declared a certain way."
+        "state": "Right. useState keeps the value between renders, and its setter tells React to render again."
+  - id: react-state-snapshot-005
+    revision: 1
+    type: multiple-choice
+    prompt: "`count` is 0. A click runs this handler once. What is count after React renders?"
+    code:
+      language: tsx
+      source: |-
+        function addTwo() {
+          setCount(count + 1)
+          setCount(count + 1)
+        }
+    skills: [react.state]
+    options:
+      - {id: "two", label: "2, because setCount runs twice"}
+      - {id: "one", label: "1, because both calls compute 0 + 1 from the same render"}
+      - {id: "zero", label: "0, because React ignores a second update in the same handler"}
+    answer:
+      correctOptionIds: ["one"]
+      explanation: "Inside one render, count is a fixed value. Both calls read count as 0 and ask React to store 1. To build on the latest value, pass an updater function such as `setCount((current) => current + 1)`, which React calls with the value produced by the previous update."
+      feedback:
+        "two": "Both calls read the same count from the current render, so they both request 1. Updater functions would give 2."
+        "one": "Right. Each render sees a snapshot of state. Use an updater function when the next value depends on the previous one."
+        "zero": "React applies both updates. They both set the same value, 1."
+  - id: react-state-mutate-006
+    revision: 1
+    type: multiple-choice
+    prompt: "A to-do list adds items with this handler, but new items often do not appear. What is the problem?"
+    code:
+      language: tsx
+      source: |-
+        function addTodo(title: string) {
+          todos.push({ id: crypto.randomUUID(), title })
+          setTodos(todos)
+        }
+    skills: [react.state]
+    options:
+      - {id: "reference", label: "setTodos receives the same array, so React sees no change and may skip the render"}
+      - {id: "uuid", label: "crypto.randomUUID returns a promise, so the id is missing"}
+      - {id: "order", label: "setTodos must be called before push so React can watch the change"}
+    answer:
+      correctOptionIds: ["reference"]
+      explanation: "React compares the new state with the old using Object.is. For an array that compares references, and push keeps the same reference. Passing a new array, such as `setTodos([...todos, newTodo])`, gives React a different value, so it renders the new item."
+      feedback:
+        "reference": "Right. Create a new array instead of changing the existing one."
+        "uuid": "crypto.randomUUID returns a string immediately. The problem is that the state array keeps the same reference."
+        "order": "React does not watch arrays for changes. It compares the value you pass to the setter with the current one."
+  - id: react-effect-deps-007
+    revision: 1
+    type: multiple-choice
+    prompt: "This component shows the right order at first, but after the parent passes a different orderId it keeps showing the first order. Why?"
+    code:
+      language: tsx
+      source: |-
+        function OrderSummary({ orderId }: { orderId: string }) {
+          const [order, setOrder] = useState<Order | null>(null)
+          useEffect(() => {
+            fetchOrder(orderId).then(setOrder)
+          }, [])
+          return <p>{order ? order.total : 'Loading…'}</p>
+        }
+    skills: [react.effects]
+    options:
+      - {id: "then", label: "setOrder cannot be passed directly to then"}
+      - {id: "null", label: "useState<Order | null> stops later updates once order is set"}
+      - {id: "deps", label: "The empty dependency array runs the effect only after the first render"}
+    answer:
+      correctOptionIds: ["deps"]
+      explanation: "React re-runs an effect only when a value in its dependency array changes. The effect reads orderId but does not list it, so a new orderId never starts a new request. Listing it, as `[orderId]`, loads the new order; a cleanup that aborts the old request then prevents a slow old response from overwriting it."
+      feedback:
+        "then": "Passing setOrder works: then calls it with the loaded order."
+        "null": "The type only describes which values are allowed. It does not limit how often state can change."
+        "deps": "Right. Every prop or state value the effect reads belongs in its dependency array."
+  - id: react-effect-cleanup-008
+    revision: 1
+    type: multiple-choice
+    prompt: "A Clock component starts an interval in an effect. Users open and close the panel that shows it several times, and the app gets slower. What is missing?"
+    code:
+      language: tsx
+      source: |-
+        useEffect(() => {
+          setInterval(() => setNow(Date.now()), 1000)
+        }, [])
+    skills: [react.effects]
+    options:
+      - {id: "deps", label: "setNow in the dependency array, so the effect can see it"}
+      - {id: "cleanup", label: "A cleanup that clears the interval, such as returning a function that calls clearInterval"}
+      - {id: "timeout", label: "setTimeout instead of setInterval, because effects cannot repeat"}
+    answer:
+      correctOptionIds: ["cleanup"]
+      explanation: "Removing a component does not stop timers it started. Each time the panel opens, a new interval begins, and the old ones keep running and calling setNow for a component that is gone. Returning `() => clearInterval(id)` from the effect lets React stop the interval when the component is removed."
+      feedback:
+        "deps": "A state setter keeps the same identity across renders, so listing it changes nothing. The intervals keep running."
+        "cleanup": "Right. React calls the cleanup when the component is removed, which stops the interval."
+        "timeout": "Effects can start repeating work. The problem is that nothing stops it."
+  - id: react-effect-derived-009
+    revision: 1
+    type: true-false
+    prompt: "A total calculated from props, such as `items.length`, can be calculated while rendering, without storing it in state or updating it in an effect."
+    skills: [react.effects]
+    answer:
+      value: true
+      explanation: "A component runs again whenever its props or state change, so `const total = items.length` is always current. Copying the total into state through an effect adds an extra render in which the total is out of date, and a second copy that can drift out of sync. Effects are for work outside React, such as timers and requests."
+      feedback:
+        "true": "Right. Derive values from props and state while rendering. Use effects to connect to things outside React."
+        "false": "No effect is needed. The value is recalculated on every render, and an effect would add an extra render with a stale total."

@@ -129,10 +129,12 @@ Section B ties back to the classes work: an effect that starts a request
 returns a cleanup that aborts it, the same rule the Delivery Tracker taught
 with `dispose()`.
 
-**Knowledge:** there are no React lessons yet. A short React module in
-Knowledge (what a component is, why state causes a re-render, what an effect
-is for) comes before Section A. Antigravity is working on the Knowledge
-Introduction module, so this module needs coordinating with that work.
+**Knowledge (R2, delivered):** the React subject (`react.fundamentals`) has
+one topic, *React essentials*, with three modules: `react-components-and-props`,
+`react-state-and-rendering` and `react-effects-and-cleanup`. Their nine
+questions are in the `react-review` quiz set. New skills: `react.components`,
+`react.state` and `react.effects`; Sections A and B build on them. The work
+touches no part of the Knowledge Introduction module.
 
 **Project:** one React application after Section B, built across several
 `.tsx` files with the simulated server. The project is a **Team Task
