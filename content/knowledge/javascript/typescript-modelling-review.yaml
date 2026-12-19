@@ -17,10 +17,10 @@ questions:
       - {id: "any", label: "`any[]`"}
     answer:
       correctOptionIds: ["tuple"]
-      explanation: "The tuple type specifies two positions, so destructuring const [name, stock] gives a string and a number. It does not freeze the runtime array."
+      explanation: "A tuple describes the expected two positions: a string for name and a number for stock. Destructuring preserves those types. If a pair has no natural positional meaning, a named object such as `{ name: string; stock: number }` is often clearer. A tuple does not freeze the JavaScript array."
       feedback:
         "arr": "That allows any length and any order of strings and numbers."
-        "tuple": "Right. Exactly two values, each with its own type."
+        "tuple": "The type describes a two-position pair with a specific type at each position."
         "any": "`any` removes all checking of the values."
   - id: ts-arr-readonly-002
     revision: 1
@@ -39,10 +39,10 @@ questions:
       - {id: "param", label: "An error: parameters cannot be readonly"}
     answer:
       correctOptionIds: ["sort"]
-      explanation: "readonly arrays have no mutating methods in their type, so in-place changes to the caller's data are caught at compile time."
+      explanation: "The sort method mutates its input, so it is not available on the readonly array type. To keep the caller's prices unchanged, sort a copy with `[...prices].sort((a, b) => a - b)`. If prices is empty, reading the first element returns undefined. The readonly annotation itself does not freeze the array."
       feedback:
         "none": "`readonly` removes mutating methods from the type."
-        "sort": "Copy the array before sorting, or use toSorted() if your runtime supports it."
+        "sort": "Sort a copy, or use toSorted() if your TypeScript library configuration and target runtime support it."
         "param": "Readonly array parameters are allowed and common."
   - id: ts-arr-asconst-003
     revision: 1
@@ -51,10 +51,10 @@ questions:
     skills: [typescript.types]
     answer:
       value: true
-      explanation: "as const keeps the literal values and makes the array readonly, so its type is readonly [\"S\", \"M\", \"L\"] rather than string[]."
+      explanation: "`as const` preserves the literal element types and makes sizes a readonly tuple in the type system. It does not freeze the array at runtime. This is useful when the same list defines a limited set of allowed values."
       feedback:
-        "true": "Right. as const keeps exact values."
-        "false": "This one is true. It produces a readonly tuple of literals."
+        "true": "The inferred type is readonly [\"S\", \"M\", \"L\"]."
+        "false": "Without as const, the array would normally be inferred as string[]."
   - id: ts-lit-typo-004
     revision: 1
     type: multiple-choice
@@ -66,10 +66,10 @@ questions:
       - {id: "ok", label: "It compiles, because \"payed\" is a string"}
     answer:
       correctOptionIds: ["error"]
-      explanation: "Literal unions restrict a value to exact strings, turning typos in status names into compile errors with autocomplete for the valid options."
+      explanation: "If setStatus accepts Status, the literal union permits only pending, paid and shipped. The misspelled argument produces a type diagnostic. Use the same union throughout checked application code, but validate arbitrary status values from APIs at runtime."
       feedback:
         "runtime": "The literal union catches it before the code runs."
-        "error": "Right. Only the listed strings are allowed."
+        "error": "The value \"payed\" is not a member of Status."
         "ok": "A literal union is narrower than string."
   - id: ts-lit-derive-005
     revision: 1
@@ -82,10 +82,10 @@ questions:
       - {id: "cast", label: "Cast each array element with `as Status`"}
     answer:
       correctOptionIds: ["derive"]
-      explanation: "as const preserves the literal values, and indexing the array type with number turns it into the union of those values, so one list defines both."
+      explanation: "Declare `const statuses = [\"pending\", \"paid\", \"shipped\"] as const`, then derive `type Status = (typeof statuses)[number]`. The array supplies runtime values for menus or validation, while the indexed access type supplies the union for type checking."
       feedback:
         "enum": "Comments are not checked and drift out of date."
-        "derive": "Right. The type is derived from the array."
+        "derive": "The type and the runtime values share the same source list."
         "cast": "Casts claim correctness without checking it."
   - id: ts-lit-satisfies-006
     revision: 1
@@ -109,10 +109,10 @@ questions:
       - {id: "any", label: "`Record<string, any>`"}
     answer:
       correctOptionIds: ["partial"]
-      explanation: "Omit excludes id from the type, and Partial makes name and email optional. This describes the intended body shape; it does not validate a request."
+      explanation: "Omit removes id from the declared shape, and Partial makes name and email optional. For an edit contract that should stay fixed when User gains new fields, prefer `Partial<Pick<User, \"name\" | \"email\">>`. Validate the actual request body and authorize changes on the server."
       feedback:
         "user": "That would require every field on every update."
-        "partial": "Name and email become optional; id is excluded from the declared shape. Runtime validation must still reject disallowed fields."
+        "partial": "This matches the listed User fields. Explicitly allowlist editable fields in the server validation."
         "any": "That accepts any keys and values, so nothing is checked."
   - id: ts-util-public-008
     revision: 1
@@ -137,10 +137,10 @@ questions:
     skills: [typescript.types]
     answer:
       value: true
-      explanation: "Utility types are computed from the original type, so changes to User flow into every derived type without manual edits."
+      explanation: "Pick refers to property types from User. If User.email changes, the derived type reflects the change during type checking. This reduces duplicated definitions when two types intentionally share a contract; it does not migrate stored data or change runtime objects."
       feedback:
-        "true": "Right. Derived types follow their source."
-        "false": "This one is true. They stay in sync."
+        "true": "The derived property type follows User.email."
+        "false": "Pick looks up the selected properties from User rather than copying their types by hand."
   - id: ts-derive-keyof-010
     revision: 1
     type: multiple-choice
@@ -152,9 +152,9 @@ questions:
       - {id: "arr", label: "`string[]`"}
     answer:
       correctOptionIds: ["keys"]
-      explanation: "keyof produces the union of an object type's property names, which is how functions can restrict a parameter to valid keys."
+      explanation: "For this Product type, keyof produces the union of its three property names. Use that union to restrict a property-selection function to valid keys. It is a static type, not a runtime array of keys such as the result of Object.keys."
       feedback:
-        "keys": "Right. A union of the property names."
+        "keys": "The union contains the three property-name literals."
         "types": "That is the union of the value types, Product[keyof Product]."
         "arr": "keyof gives a union of literal keys, not an array."
   - id: ts-derive-typeof-011
@@ -180,10 +180,10 @@ questions:
     skills: [typescript.types]
     answer:
       value: true
-      explanation: "Indexed access types look up a property's type, so code can refer to it without repeating the union or type by hand."
+      explanation: "The indexed access type `Order[\"status\"]` refers to the declared type of the status field. For example, a status-label function can accept that type without duplicating its union. The syntax describes a type; it does not read the status of a runtime order."
       feedback:
-        "true": "Right. Indexed access reads a property type."
-        "false": "This one is true. It looks up the property type."
+        "true": "The function can reuse the declared status type without duplicating it."
+        "false": "Square brackets in this type position refer to a property's type."
   - id: ts-catch-unknown-013
     revision: 1
     type: multiple-choice
@@ -211,7 +211,7 @@ questions:
       - {id: "instance", label: "Check `error instanceof NotFoundError`"}
     answer:
       correctOptionIds: ["instance"]
-      explanation: "Custom error classes give each expected failure a type. instanceof both narrows the variable and keeps unrelated errors on the default path."
+      explanation: "If the service and route share the NotFoundError class, instanceof identifies that error and its subclasses. Return 404 for this expected case; let the application's normal error handling process unrelated failures. Avoid classifying errors by fragile message text, and do not expose internal error details to clients."
       feedback:
         "message": "Message text changes easily and can match unrelated errors."
         "any": "`any` hides mistakes in the property name."
@@ -223,10 +223,10 @@ questions:
     skills: [typescript.narrowing]
     answer:
       value: false
-      explanation: "any turns off checking, so misspelled properties and non-Error values pass silently. Narrow from unknown instead."
+      explanation: "A caught value can be anything, including a string or an object without a message. Typing it as any permits unchecked property access, which may fail at runtime. Keep it unknown and use `error instanceof Error` before reading message, with a fallback for other values."
       feedback:
-        "true": "This one is false. any hides mistakes."
-        "false": "Right. Narrow the unknown value instead."
+        "true": "any permits unchecked access even when the thrown value has no message."
+        "false": "Narrow the unknown value before accessing its properties."
   - id: ts-cfg-ci-016
     revision: 1
     type: multiple-choice
@@ -254,19 +254,19 @@ questions:
       - {id: "rewrite", label: "Rewrite the library in TypeScript"}
     answer:
       correctOptionIds: ["types"]
-      explanation: "Many JavaScript libraries have maintained type definitions in the @types namespace, which TypeScript picks up automatically once installed."
+      explanation: "For a version of Express without bundled declarations, install a compatible version of `@types/express` as a development dependency. TypeScript can then use these declarations when checking imports and calls. Check for bundled types and version compatibility for other packages before installing separate declarations."
       feedback:
         "any": "That silences the error and leaves the library untyped."
-        "types": "Right. Community types describe the library."
+        "types": "Use declarations compatible with the installed Express version."
         "rewrite": "Far more work than needed; types already exist."
   - id: ts-cfg-strict-018
     revision: 1
     type: true-false
-    prompt: "Enabling `\"strict\": true` in tsconfig turns on strict null checks and disallows implicit any."
+    prompt: "Unless individual options override it, enabling `\"strict\": true` in tsconfig turns on strict null checks and reports implicit any."
     skills: [typescript.types]
     answer:
       value: true
-      explanation: "strict is a group of options. Among the most valuable are strictNullChecks and noImplicitAny, which catch missing values and untyped parameters."
+      explanation: "Strict enables a group of compiler checks by default, including strictNullChecks and noImplicitAny. The first makes null and undefined distinct from other types; the second reports implicit any where inference cannot determine a type. Individual options can override strict. Additional checks, such as noUncheckedIndexedAccess, must be configured separately."
       feedback:
-        "true": "Right. strict enables the key checks."
-        "false": "This one is true. strict groups those checks."
+        "true": "Both checks are part of strict unless configured individually."
+        "false": "strict enables both by default; separate options can override them."
