@@ -16,9 +16,9 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Memoization stores a function's results by argument, so a repeated call returns the saved answer instead of recomputing it. It pays off when two things are true: the function is pure, always giving the same result for the same arguments, and the same arguments come up again. Recursive Fibonacci is the textbook case: without a cache it recomputes the same values exponentially many times, and with one it does each value once.
+          Memoization stores a function's results by argument, so a repeated call returns the saved answer instead of recomputing it. It pays off when two things are true: the computation is expensive compared with retrieving a cached result, and repeated arguments produce a result that is still valid. Recursive Fibonacci is the textbook case: without a cache it recomputes the same values exponentially many times, and with one it does each value once.
 
-          Do not memoize a function that reads the clock, random numbers or changing data, or one with side effects. The cache would keep returning the first answer long after it stopped being true. And a cache that grows without limit is a memory leak, so long-lived caches need a size limit or an expiry.
+          Avoid caching calls that must perform side effects, such as writing a record, because returning a saved result would skip the effect. If the result depends on changing data, define when it becomes invalid. Long-lived caches need an eviction policy or expiry so their memory use remains bounded.
       - kind: example
         title: "A memoized Fibonacci"
         code:

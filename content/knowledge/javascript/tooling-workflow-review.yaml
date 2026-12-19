@@ -119,11 +119,11 @@ questions:
       - {id: "latest", label: "Always use the latest release, so no record is needed"}
     answer:
       correctOptionIds: ["file"]
-      explanation: "Version files let version managers switch automatically, and the engines field warns when someone installs with an unsupported version."
+      explanation: "Record the supported version range in package.json engines and a selected development version in a version-manager file. Configure the version manager and explicitly set the version in CI and deployment. npm generally treats engines as a warning unless stricter enforcement is enabled."
       feedback:
-        "readme": "Messages are forgotten and not read by tools."
-        "file": "Right. Tools and people can both read it."
-        "latest": "\"Latest\" changes over time, so machines drift apart."
+        "readme": "A chat message is not versioned with the project and cannot configure tools."
+        "file": "The files document supported versions and give tools a way to select or check them."
+        "latest": "The latest release changes over time, which makes environments inconsistent."
   - id: tool-node-lts-009
     revision: 1
     type: true-false
@@ -157,16 +157,16 @@ questions:
     prompt: "`npm audit` reports a high-severity issue in a package used only by your test runner, which never handles user input. How should you treat it?"
     skills: [javascript.package_management, javascript.web_security]
     options:
-      - {id: "assess", label: "Assess it as lower risk, and update when a fix is available"}
+      - {id: "assess", label: "Read the advisory, assess exposure in CI and development, then prioritize a fix"}
       - {id: "panic", label: "Stop all deployments until it is fixed"}
       - {id: "ignore", label: "Disable npm audit permanently"}
     answer:
       correctOptionIds: ["assess"]
-      explanation: "Audit reports are a starting point. Whether a vulnerability matters depends on whether the vulnerable code runs in production and handles untrusted input."
+      explanation: "A severity rating describes the vulnerability, not the complete risk to your project. Check the advisory, affected versions, exploit prerequisites and where the code runs, including CI access to credentials or untrusted repository content. Assess exposure and apply an appropriate fix or mitigation; development-only does not establish safety."
       feedback:
-        "assess": "Right. Severity depends on how the package is used."
-        "panic": "Development-only tools that never handle user input are rarely an immediate production risk."
-        "ignore": "Turning off audits hides real issues in runtime packages too."
+        "assess": "Check both production and development or CI exposure before deciding how urgently to patch."
+        "panic": "Assess actual exploit conditions first; deployments may need to be paused if the risk warrants it."
+        "ignore": "Disabling audits conceals evidence needed for future risk decisions."
   - id: tool-upd-small-012
     revision: 1
     type: true-false
@@ -342,11 +342,11 @@ questions:
   - id: tool-term-errors-024
     revision: 1
     type: true-false
-    prompt: "When a long command fails, the most useful error is usually near the end of its output."
+    prompt: "When a long command fails, the final lines are a useful starting point, but you may need to trace back to an earlier error."
     skills: [javascript.build_tooling]
     answer:
       value: true
-      explanation: "Tools print progress as they go and report the failure last, just before exiting. Scrolling to the end, or the first error above it, finds the cause fastest."
+      explanation: "The final lines often contain an exit status or summary, which is a useful starting point. Trace back to the specific failing command and its first relevant diagnostic. A final error can be a consequence of an earlier failure, especially in parallel builds."
       feedback:
-        "true": "Right. Read the end of the output first."
-        "false": "This one is true. The error usually comes last."
+        "true": "Use the final summary to locate the failed step, then look for its underlying error."
+        "false": "Starting at the end is useful; treating the last line as the cause is not."
