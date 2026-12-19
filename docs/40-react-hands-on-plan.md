@@ -1,7 +1,6 @@
 # 40 — Hands-on React
 
-Status: **draft for review.** Nothing is built until the decisions at the end
-are made.
+Status: **approved 2026-12-19.** Decisions are recorded under *Decisions*.
 
 Related: [`docs/39-typescript-hands-on-plan.md`](39-typescript-hands-on-plan.md)
 (the compiler this plan reuses, and the delivery pattern it copies),
@@ -136,11 +135,11 @@ is for) comes before Section A. Antigravity is working on the Knowledge
 Introduction module, so this module needs coordinating with that work.
 
 **Project:** one React application after Section B, built across several
-`.tsx` files with the simulated server. A good candidate is a **Team Task
-Board**: columns of tasks loaded from the server, adding and moving tasks
+`.tsx` files with the simulated server. The project is a **Team Task
+Board** (decided 2026-12-19): columns of tasks loaded from the server, adding and moving tasks
 with optimistic updates that roll back on a server error, a filter kept in
 component state, and a detail panel whose effect cancels its request on
-close. Final choice at R5.
+close.
 
 ## Delivery
 
@@ -155,17 +154,15 @@ Each MR is its own branch and PR and passes full CI.
 | **R4. Section B** | `react-effects-and-data`, its evidence sequence and concept check; Interview references. |
 | **R5. Project** | one React application. |
 
-## Decisions needed
+## Decisions (approved 2026-12-19)
 
-1. **Approve R1** as described: React 18.3.1 provided by the runtime, the six
-   minimal-DOM additions, and React types loaded with the compiler.
-2. **Language:** I recommend TSX (TypeScript with JSX) for all React work,
-   since learners arrive from the TypeScript sections and typed props catch
-   the most common React mistakes. The alternative is plain JSX, with TSX
-   only in the project.
-3. **The `renders` check:** approve the new check type, or check components
-   only through hand-written harnesses as Projects do. The check type keeps
-   Learn challenges declarative and reviewable; harnesses are more flexible
-   but harder to author.
-4. **Knowledge first:** add the React Knowledge module (R2) before Section A,
-   or let Section A's references carry the explanations for now.
+1. **Runtime:** R1 is approved as described: React 18.3.1 provided by the
+   runtime, the six minimal-DOM additions, `.tsx` support with React types,
+   and browser/QuickJS parity.
+2. **Language:** TSX (TypeScript with JSX) for all React work.
+3. **Checks:** build the declarative `renders` check (mount, click and type
+   steps, assertions on what is on screen).
+4. **Order:** the React Knowledge module (R2) comes before
+   `react-foundations` (R3). It stays separate from the Knowledge
+   Introduction work.
+5. **Project:** the Team Task Board for R5.
