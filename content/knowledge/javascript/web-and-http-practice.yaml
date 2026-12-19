@@ -23,11 +23,10 @@ questions:
       correctOptionIds: [reload]
       explanation: >-
         409 means the request clashed with the current state of the resource: someone else saved first,
-        so your edit was based on an old version. It is a 4xx code, so the request has to change before
-        it can succeed, and the change it needs is the latest version.
+        so your edit was based on an old version. For this edit conflict, retrieve the current version and let the user reconcile their changes.
       feedback:
         reload: "Your edit was based on an old copy. Showing the latest version lets the user merge their change instead of silently overwriting the other person's work."
-        retry: "409 is a 4xx code: the request itself is the problem. Sending it unchanged gets the same conflict every time."
+        retry: "409 is a 4xx code: the submitted edit conflicts with the current state. Repeating it does not resolve the conflict."
         outage: "The server is fine; it answered precisely. A 5xx would mean the server failed, but 409 says your edit conflicts with a newer version."
 
   - id: http-fetch-reject-006
@@ -38,13 +37,12 @@ questions:
     answer:
       value: false
       explanation: >-
-        `fetch` rejects only when no response arrives at all, for example when the network is down or
-        the request is blocked. A 500 is still a response, so the promise resolves with
+        `fetch` can reject for transport errors, blocked requests or cancellation, but HTTP error statuses do not by themselves reject the promise. A 500 is still a response, so the promise resolves with
         `response.ok === false` and `response.status === 500`. Code that relies on `catch` alone treats
         every server error as success; check `response.ok` before reading the body.
       feedback:
-        "false": "A 500 is still a response, so the promise resolves and `response.ok` is `false`. Only a missing response, such as being offline, makes `fetch` reject."
-        "true": "This is the most common `fetch` surprise. The promise resolves for every response, 500 included; check `response.ok` to catch server errors, and keep `catch` for network failures."
+        "false": "A 500 is still a response, so the promise resolves and `response.ok` is `false`. Network or policy errors and cancellation can reject it."
+        "true": "HTTP status 500 normally resolves with a Response. Check response.ok and handle rejected fetch and body-reading operations separately."
 
   - id: http-created-007
     revision: 1
@@ -92,14 +90,13 @@ questions:
         - {leftId: fragment, rightId: browser}
       explanation: >-
         The host picks the server and the path picks the resource on it, which is what a router
-        matches. The query adjusts the response for the same resource (sorted, filtered, paged). The
-        fragment stays in the browser: it scrolls to `id="reviews"` and is never part of the HTTP
-        request, so the server cannot read it.
+        matches. The server interprets the query as additional request parameters. The
+        fragment stays in the browser: it can select an element with id="reviews" and is not included in the HTTP request.
       feedback:
         host: "The host decides which server the browser connects to."
         path: "The path names one resource on that server: product 42. It is what the server's router matches."
-        query: "The query changes how the same product list or page comes back (sorted by price), without naming a different resource."
-        fragment: "The fragment never leaves the browser. It scrolls to the element with `id=\"reviews\"`."
+        query: "The query conveys the requested sort option; the server defines how to interpret it."
+        fragment: "The fragment is not sent in the HTTP request. It can navigate to the reviews element."
 
   - id: http-query-encode-009
     revision: 1
@@ -142,7 +139,7 @@ questions:
         `getAll`, which returns both as an array. The bug is easy to miss because the page still works
         whenever only one tag is selected.
       feedback:
-        first: "`get` always returns a single string: the first value. Use `getAll('tag')` to receive `['js', 'css']`."
+        first: "`get` returns the first value as a string, or null if the parameter is absent. Use `getAll('tag')` to receive `['js', 'css']`."
         all: "That is what `getAll` returns. `get` returns just the first value, so the `css` filter would be silently ignored."
         joined: "`URLSearchParams` never joins repeated values. `get` returns the first one, and `getAll` returns them all as an array."
 
@@ -176,12 +173,11 @@ questions:
     answer:
       value: false
       explanation: >-
-        The request line carries the path and query only. The fragment is handled by the browser, for
-        example to scroll to an element or by a single-page app's client-side router. Anything the
-        server must know belongs in the path, the query or the body.
+        For an ordinary direct HTTP request, the request target includes the path and query, not the fragment. The fragment is handled by the browser, for
+        example to scroll to an element or by a single-page app's client-side router. Other information can be transmitted in request headers or the body.
       feedback:
-        "false": "The fragment stays in the browser, where it scrolls to an element or drives a client-side router. The server only sees the path and query."
-        "true": "This one is false. The request line carries only the path and query, so a server never sees `#reviews`. Put anything the server needs in the path, query or body."
+        "false": "The fragment stays in the browser, where it scrolls to an element or drives a client-side router. The fragment is not part of the HTTP request."
+        "true": "The request target excludes the fragment. A server cannot infer it unless client code explicitly transmits it."
 
   - id: http-query-number-013
     revision: 1
