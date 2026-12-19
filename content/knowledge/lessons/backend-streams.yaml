@@ -25,30 +25,31 @@ sections:
           Streaming can keep memory use bounded for each transfer if all stages respect buffering limits. Total memory still grows with concurrency, and some transforms accumulate data. For small size-limited JSON payloads, reading the entire body is often simpler.
 
       - kind: example
-        title: "Process data through a stream pipeline"
+        title: "Process rows one at a time"
         code:
           language: javascript
           source: |-
-            const { Readable, Writable } = require("node:stream")
-            const { pipeline } = require("node:stream/promises")
-            async function demo() {
-              const input = Readable.from(["order-101\n", "order-102\n"])
-              const output = new Writable({
-                write(chunk, encoding, done) {
-                  console.log(chunk.toString().trim())
-                  done()
-                }
-              })
-              await pipeline(input, output)
-              console.log("complete")
+            function* exportRows() {
+              for (const id of [101, 102]) {
+                console.log("read " + id)
+                yield "order-" + id
+              }
             }
-            demo()
+            for (const row of exportRows()) {
+              console.log("send " + row)
+            }
+            console.log("complete")
         output: |-
-          order-101
-          order-102
+          read 101
+          send order-101
+          read 102
+          send order-102
           complete
         walkthrough: >-
-          The small in-memory source demonstrates how pipeline sends chunks and resolves after output finishes. In production use a bounded file or database source, and handle pipeline rejection.
+          This small generator models a source that produces one row as the consumer requests it.
+          The alternating messages show that each row is consumed before the next is produced.
+          This is not a Node stream or a database cursor. In production, use a bounded source,
+          a CSV encoder and Node's pipeline to handle backpressure and transfer errors.
 
 reinforcement:
   - be-stream-export-010
