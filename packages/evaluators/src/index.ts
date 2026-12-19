@@ -6,7 +6,16 @@ export {
   isComplete,
   typeCheckKey,
 } from './evaluate'
-export { prepareSource, type CompileTypeScript, type PreparedSource } from './typescript'
+export {
+  prepareFixture,
+  prepareProjectFiles,
+  prepareProjectSource,
+  prepareSource,
+  type CompileTypeScript,
+  type CompileTypeScriptProject,
+  type PreparedProjectFiles,
+  type PreparedSource,
+} from './typescript'
 export type {
   CheckFailureReason,
   CheckOutcome,

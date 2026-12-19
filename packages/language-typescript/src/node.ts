@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import ts from 'typescript'
-import { createTypeScriptCompiler, type TypeScriptCompile } from './compile'
+import { createTypeScriptCompilers, type TypeScriptCompile, type TypeScriptCompilers, type TypeScriptProjectCompile } from './compile'
 
 // The installed package's lib folder. This works from ES modules, from the
 // server's CommonJS bundle (where typescript stays external) and under tsx.
@@ -17,10 +17,18 @@ export function readNodeLib(fileName: string): string | undefined {
   }
 }
 
-let shared: TypeScriptCompile | undefined
+let shared: TypeScriptCompilers | undefined
 
-/** One compiler per process, so parsed lib files are reused between checks. */
-export function nodeTypeScriptCompiler(): TypeScriptCompile {
-  shared ??= createTypeScriptCompiler(readNodeLib)
+/** One set of compilers per process, so parsed lib files are reused between checks. */
+function nodeCompilers(): TypeScriptCompilers {
+  shared ??= createTypeScriptCompilers(readNodeLib)
   return shared
+}
+
+export function nodeTypeScriptCompiler(): TypeScriptCompile {
+  return nodeCompilers().compile
+}
+
+export function nodeTypeScriptProjectCompiler(): TypeScriptProjectCompile {
+  return nodeCompilers().compileProject
 }

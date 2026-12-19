@@ -140,3 +140,79 @@ export function typeScriptParityChallenge(parityCase: TypeScriptParityCase) {
     },
   }
 }
+
+/**
+ * A small TypeScript project, judged the same way in Node and in the server's
+ * QuickJS isolate. The check file is JavaScript and imports `../js/client.js`,
+ * which the linker resolves to client.ts once it is compiled.
+ */
+export const TYPESCRIPT_PROJECT_PARITY = {
+  definition: {
+    projectId: 'ts-project-parity',
+    entry: { html: '/index.html', js: '/js/main.ts', css: [] as string[] },
+    capabilities: { virtualApi: false, storage: false as const, timers: false, network: false as const },
+    checkFiles: [
+      {
+        path: '/__checks__/app.js',
+        content: [
+          "import { loadTickets } from '../js/client.js';",
+          "import { openCount } from '../js/store.js';",
+          'const respond = (status, body) => async () => ({ ok: status < 400, status, json: async () => body });',
+          'export async function validTickets() {',
+          "  const result = await loadTickets(respond(200, [{ id: 'T-1', status: 'open' }, { id: 'T-2', status: 'resolved' }]));",
+          '  return result.ok ? openCount(result.value) : result.error;',
+          '}',
+          'export async function rejectsBadData() {',
+          "  const result = await loadTickets(respond(200, [{ id: 3, status: 'open' }]));",
+          "  return result.ok ? 'accepted' : result.error;",
+          '}',
+          '',
+        ].join('\n'),
+      },
+    ],
+  },
+  files: [
+    { path: '/index.html', content: '<!doctype html><html><body><p id="count"></p><script type="module" src="/js/main.ts"></script></body></html>\n' },
+    { path: '/js/types.ts', content: "export type Status = 'open' | 'resolved'\n\nexport interface Ticket {\n  id: string\n  status: Status\n}\n\nexport type Result<T> = { ok: true; value: T } | { ok: false; error: string }\n" },
+    {
+      path: '/js/client.ts',
+      content: [
+        "import type { Result, Ticket } from './types.js'",
+        '',
+        'type FetchTickets = () => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>',
+        '',
+        'function isTicket(value: unknown): value is Ticket {',
+        "  return typeof value === 'object' && value !== null",
+        "    && 'id' in value && typeof value.id === 'string'",
+        "    && 'status' in value && (value.status === 'open' || value.status === 'resolved')",
+        '}',
+        '',
+        'export async function loadTickets(fetchTickets: FetchTickets): Promise<Result<Ticket[]>> {',
+        '  const response = await fetchTickets()',
+        "  if (!response.ok) return { ok: false, error: `Request failed with status ${response.status}` }",
+        '  const data: unknown = await response.json()',
+        "  if (!Array.isArray(data) || !data.every(isTicket)) return { ok: false, error: 'Ticket data is invalid' }",
+        '  return { ok: true, value: data }',
+        '}',
+        '',
+      ].join('\n'),
+    },
+    { path: '/js/store.ts', content: "import type { Ticket } from './types.js'\n\nexport function openCount(tickets: readonly Ticket[]): number {\n  return tickets.filter((ticket) => ticket.status === 'open').length\n}\n" },
+    { path: '/js/main.ts', content: "import { openCount } from './store.js'\n\nconst count = document.querySelector('#count')\nif (count) count.textContent = String(openCount([]))\n" },
+  ],
+  challenge: {
+    language: 'typescript' as const,
+    requiresRun: false,
+    runtime: { environment: 'dom' as const, timeoutMs: 2000, maxOutputBytes: 16384, capabilities: { network: false as const, storage: false as const, timers: false, dom: true } },
+    checks: [
+      { type: 'typeCheck' as const, typeTests: "import { loadTickets } from '/js/client.js'\n// @ts-expect-error loadTickets needs a fetch function\nloadTickets('nope')\n" },
+      { type: 'functionReturns' as const, name: 'validTickets', args: [], value: 1 },
+      { type: 'functionReturns' as const, name: 'rejectsBadData', args: [], value: 'Ticket data is invalid' },
+    ],
+  },
+  /** Each wrong version replaces one file and fails exactly one check. */
+  wrong: {
+    looseTypes: { path: '/js/client.ts', failedCheck: 0, content: "export async function loadTickets(fetchTickets: any): Promise<any> {\n  const response = await fetchTickets()\n  const data = await response.json()\n  if (!Array.isArray(data) || data.some((item) => typeof item.id !== 'string')) return { ok: false, error: 'Ticket data is invalid' }\n  return { ok: true, value: data }\n}\n" },
+    trustsData: { path: '/js/client.ts', failedCheck: 2, content: "import type { Result, Ticket } from './types.js'\n\nexport async function loadTickets(fetchTickets: () => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>): Promise<Result<Ticket[]>> {\n  const response = await fetchTickets()\n  if (!response.ok) return { ok: false, error: `Request failed with status ${response.status}` }\n  return { ok: true, value: (await response.json()) as Ticket[] }\n}\n" },
+  },
+}

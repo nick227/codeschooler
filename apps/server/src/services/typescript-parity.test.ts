@@ -1,7 +1,9 @@
 import type { Challenge } from '@code-trainer/content-schema'
-import { TYPESCRIPT_PARITY_CASES, typeScriptParityChallenge } from '@code-trainer/language-typescript'
+import { TYPESCRIPT_PARITY_CASES, TYPESCRIPT_PROJECT_PARITY, typeScriptParityChallenge } from '@code-trainer/language-typescript'
+import { prepareProjectSource } from '@code-trainer/evaluators'
+import { overlayProjectFiles } from '@code-trainer/project-runtime'
 import { describe, expect, it } from 'vitest'
-import { AuthoritativeEvaluationService } from './AuthoritativeEvaluationService'
+import { AuthoritativeEvaluationService, compileTypeScriptProject } from './AuthoritativeEvaluationService'
 
 /**
  * QuickJS half of the TypeScript parity suite (docs/39). The server compiles
@@ -43,4 +45,26 @@ describe('TypeScript parity corpus in the QuickJS authority', () => {
     expect(result.typeDiagnostics).toBeUndefined()
     expect(result.complete).toBe(true)
   })
+})
+
+describe('TypeScript project in the QuickJS authority', () => {
+  const authority = new AuthoritativeEvaluationService()
+  const challenge = TYPESCRIPT_PROJECT_PARITY.challenge as unknown as Challenge
+  const check = async (files = TYPESCRIPT_PROJECT_PARITY.files) => {
+    const prepared = await prepareProjectSource(TYPESCRIPT_PROJECT_PARITY.definition, '/__checks__/app.js', files, challenge, compileTypeScriptProject)
+    return authority.check(prepared.source, challenge, undefined, prepared)
+  }
+
+  it('compiles, links and passes every check', async () => {
+    const result = await check()
+    expect(result.execution.success, result.execution.error?.message).toBe(true)
+    expect(result.outcomes.map((outcome) => outcome.passed)).toEqual([true, true, true])
+  })
+
+  for (const [name, wrong] of Object.entries(TYPESCRIPT_PROJECT_PARITY.wrong)) {
+    it(`fails only the check aimed at the mistake: ${name}`, async () => {
+      const result = await check(overlayProjectFiles(TYPESCRIPT_PROJECT_PARITY.files, [{ path: wrong.path, content: wrong.content }]))
+      expect(result.outcomes.map((outcome) => outcome.passed)).toEqual([0, 1, 2].map((index) => index !== wrong.failedCheck))
+    })
+  }
 })

@@ -269,6 +269,7 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
               source={controller.activeSource}
               externalVersion={controller.fileVersion}
               diagnostic={controller.diagnostic}
+              diagnostics={controller.diagnostics}
               revealTarget={revealTarget}
               onChange={controller.changeActiveFile}
               onRun={() => { sfx.emit('project.run'); controller.run() }}

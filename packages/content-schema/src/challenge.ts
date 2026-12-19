@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { ChallengeCheckSchema } from './check'
+import { ProjectFileSchema } from './projectApplication'
 
 // docs/11-challenge-authoring-standard.md
 export const GuidancePolicySchema = z.enum(['guided', 'supported', 'independent'])
@@ -23,6 +24,12 @@ export type RewardSpec = z.infer<typeof RewardSpecSchema>
 export const SolutionFixtureSchema = z.object({
   name: z.string().min(1),
   source: z.string().min(1),
+  /**
+   * Set by the loader, never authored: the project files (learner and check
+   * files) that `source` was linked from. TypeScript projects are type-checked
+   * from these, because `source` is already compiled JavaScript.
+   */
+  projectFiles: z.array(ProjectFileSchema).optional(),
 })
 export type SolutionFixture = z.infer<typeof SolutionFixtureSchema>
 
@@ -30,6 +37,8 @@ export type SolutionFixture = z.infer<typeof SolutionFixtureSchema>
 // These fixtures power the publishing gate; they are not learner-facing data.
 export const ChallengeAuthoringSchema = z.object({
   referenceSolution: z.string().min(1),
+  /** Set by the loader for project milestones; see SolutionFixture.projectFiles. */
+  referenceProjectFiles: z.array(ProjectFileSchema).optional(),
   acceptedSolutions: z.array(SolutionFixtureSchema).min(1),
   rejectedSolutions: z.array(SolutionFixtureSchema).min(1),
 })

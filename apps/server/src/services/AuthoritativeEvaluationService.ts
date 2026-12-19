@@ -1,6 +1,6 @@
 import { getQuickJS } from 'quickjs-emscripten'
 import type { Challenge } from '@code-trainer/content-schema'
-import { evaluateChecks, isComplete, prepareSource, probesForChecks, type ChallengeCheckResult, type CompileTypeScript } from '@code-trainer/evaluators'
+import { evaluateChecks, isComplete, prepareSource, probesForChecks, type ChallengeCheckResult, type CompileTypeScript, type CompileTypeScriptProject, type PreparedSource } from '@code-trainer/evaluators'
 import { abortControllerPrelude, buildSyncProgram, deterministicTimersPrelude, minimalDomPrelude, structuredClonePrelude, type ExecutionResult } from '@code-trainer/language-javascript'
 import { parse } from 'acorn'
 import { randomBytes } from 'node:crypto'
@@ -16,6 +16,12 @@ const compileTypeScript: CompileTypeScript = async (source, options) => {
   return nodeTypeScriptCompiler()(source, options)
 }
 
+/** The project compiler, loaded the same way: only when a TypeScript project is first checked. */
+export const compileTypeScriptProject: CompileTypeScriptProject = async (files, options) => {
+  const { nodeTypeScriptProjectCompiler } = await import('@code-trainer/language-typescript/node')
+  return nodeTypeScriptProjectCompiler()(files, options)
+}
+
 /**
  * Server Execution + Submission authority. A fresh QuickJS WASM isolate runs
  * learner source (plus optional DOM prelude). Judgment is delegated to
@@ -24,11 +30,12 @@ const compileTypeScript: CompileTypeScript = async (source, options) => {
  * the source but never runs it, and QuickJS runs only the emitted JavaScript.
  */
 export class AuthoritativeEvaluationService {
-  async check(source: string, challenge: Challenge, lastSuccessfulRunSource?: string): Promise<ChallengeCheckResult> {
+  /** `prepared` is passed for projects, which are compiled and linked before they reach here. */
+  async check(source: string, challenge: Challenge, lastSuccessfulRunSource?: string, preparedSource?: PreparedSource): Promise<ChallengeCheckResult> {
     if (Buffer.byteLength(source, 'utf8') > 100_000) {
       throw { statusCode: 413, message: 'Source exceeds the 100 KB evaluation limit' }
     }
-    const prepared = await prepareSource(source, challenge, compileTypeScript)
+    const prepared = preparedSource ?? (await prepareSource(source, challenge, compileTypeScript))
     const runnable = prepared.source
     try {
       // Parse as a Script before wrapping. This rejects top-level return and
