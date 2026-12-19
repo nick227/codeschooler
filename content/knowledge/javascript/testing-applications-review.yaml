@@ -45,9 +45,9 @@ questions:
       - {id: "fake", label: "A fake repository that stores orders in a `Map`"}
     answer:
       correctOptionIds: ["fake"]
-      explanation: "A Map-backed fake can implement saves and lookups across several tests with less setup. It should match the interface, but database constraints and concurrency still need real integration tests."
+      explanation: "A Map-backed fake can provide consistent save and lookup behavior for several tests without touching a real database. Make it honor the dependency's promise and error contract. Use an isolated real test database for constraints, transactions and other persistence behavior the fake cannot reproduce."
       feedback:
-        "stub": "Repeating canned values in every test is brittle and verbose."
+        "stub": "Stubs work for simple canned responses; a working fake is convenient for repeated save and lookup scenarios."
         "real": "Use a dedicated test database for persistence integration tests, not production."
         "fake": "The fake supports repeatable save and lookup behavior without a database."
   - id: testing-dbl-results-003
@@ -85,7 +85,7 @@ questions:
       - {id: "und", label: "admin undefined"}
     answer:
       correctOptionIds: ["admin"]
-      explanation: "The object spread copies the override after the defaults. The supplied role replaces member, but verified was not supplied and keeps its default value true."
+      explanation: "The override object is spread after the defaults, so role becomes admin while verified remains true. Factories make tests clearer by exposing relevant setup and supplying defaults for unrelated fields. Create fresh nested values too when fixtures contain mutable objects or arrays."
       feedback:
         "member": "The override comes after the defaults, so it wins."
         "admin": "Only role is replaced; verified remains true."
@@ -101,7 +101,7 @@ questions:
       - {id: "runner", label: "The test runner has a bug"}
     answer:
       correctOptionIds: ["order"]
-      explanation: "The assignment changes sharedCart itself. Later tests observe empty items instead of their original fixture. A fresh cart with a fresh nested array removes this hidden dependency."
+      explanation: "The test changes the shared cart object, so another test can observe its empty items. Build a fresh cart and fresh nested values for each test, and clean up any persistent records. Then run the tests alone, together and in a different order to verify independence."
       feedback:
         "order": "Construct independent cart objects and nested arrays for each test."
         "slow": "Parallel tests can reveal shared-state bugs, but the assignment explains the observed change."
@@ -128,7 +128,7 @@ questions:
       - {id: "refactor", label: "Refactor first, then write a test, then the code"}
     answer:
       correctOptionIds: ["rgr"]
-      explanation: "A failing test establishes that the next requirement is missing. Implement the behavior and confirm the test passes, then improve the implementation while preserving established behavior."
+      explanation: "Write a test for a specific missing requirement and see it fail for the intended reason. Implement that behavior and run the relevant tests until they pass. Then refactor without changing observable behavior, re-running the tests to confirm the contract remains intact."
       feedback:
         "wrong": "That is testing after the fact, not test-driven."
         "rgr": "Confirm failure for the intended reason before implementing, then refactor with passing tests."
@@ -144,7 +144,7 @@ questions:
       - {id: "none", label: "None; just change the test until it passes"}
     answer:
       correctOptionIds: ["simplest"]
-      explanation: "A small reasonable implementation keeps the feedback cycle short. For example, implement the below-threshold shipping price before adding a test for free shipping at the threshold."
+      explanation: "Implement the smallest reasonable solution to the current requirement while preserving existing behavior. For shipping rules, cover the current threshold case before introducing additional requirements. Avoid hardcoding a test-specific result that would violate the actual business rule."
       feedback:
         "all": "Future cases get their own failing tests first."
         "simplest": "Meet the current requirement while keeping existing tests passing."
@@ -171,7 +171,7 @@ questions:
       - {id: "role", label: "`getByRole(\"button\", { name: \"Place order\" })`"}
     answer:
       correctOptionIds: ["role"]
-      explanation: "A role and accessible-name query checks the semantic control users interact with. A CSS class can change without changing the button's purpose. A test ID can be useful when no meaningful semantic locator exists."
+      explanation: "Query the submit button by role and accessible name, such as getByRole(\"button\", { name: \"Place order\" }). This finds the semantic control rather than its styling. It encourages accessible markup but does not replace keyboard, focus or other accessibility tests."
       feedback:
         "class": "A class name can change without any visible difference."
         "testid": "Test IDs are a fallback when suitable user-facing locators are unavailable."
@@ -199,9 +199,9 @@ questions:
     skills: [javascript.assertions, javascript.async_await]
     answer:
       value: true
-      explanation: "findBy retries a query until a matching element appears or its timeout expires. It avoids an arbitrary delay but can still fail if the operation does not complete in time."
+      explanation: "An awaited findBy query retries until a matching element exists or the timeout expires. It avoids guessing how long a response takes. If the requirement is visibility, enabled state or a particular value, assert that condition too rather than stopping at element presence."
       feedback:
-        "true": "Await the query for the expected element, using a suitable timeout."
+        "true": "Await the query and verify the user-visible condition that matters."
         "false": "A fixed delay can be too short on a slow run or waste time on a fast one."
   - id: testing-net-level-013
     revision: 1
@@ -214,7 +214,7 @@ questions:
       - {id: "nocode", label: "It removes the need to test error cases"}
     answer:
       correctOptionIds: ["real"]
-      explanation: "Intercepting HTTP leaves the application's URL construction, request handling and JSON parsing under test. Replacing fetchOrders skips those operations entirely; real backend contracts still need separate verification."
+      explanation: "An HTTP-boundary mock allows the application's URL construction, headers, request handling and parsing to run against controlled responses. Replacing fetchOrders would bypass that code. Assert the important request details and separately test the real backend contract; the mock is not proof of compatibility."
       feedback:
         "real": "The application code runs against controlled HTTP responses."
         "fast": "The code still runs; only the responses are simulated."
@@ -230,7 +230,7 @@ questions:
       - {id: "many", label: "Success responses with 3, 30 and 300 orders"}
     answer:
       correctOptionIds: ["full"]
-      explanation: "A list with orders, an empty list, a server error and a network failure lead to distinct states. These cases check that the UI does not confuse failure with an empty successful response."
+      explanation: "Check normal data, a successful empty list, a server error and a transport failure. They should produce different UI states, not all appear as an empty list. Where relevant, test loading, malformed responses, retry behavior and stale responses using controlled inputs."
       feedback:
         "happy": "That covers only the path most likely to work already."
         "full": "Each outcome exercises a different part of the rendering or error handling."
@@ -242,7 +242,7 @@ questions:
     skills: [javascript.mocks]
     answer:
       value: true
-      explanation: "In a controlled network-mock suite, an unexpected endpoint may indicate a typo or missing fixture. Treat it as an error instead of silently contacting a real service, unless an intentional bypass is explicitly configured."
+      explanation: "Unexpected requests in a controlled network-mock suite may reveal a wrong URL or missing test fixture. Configure them to fail, and explicitly allow any intended exceptions. This prevents accidental service calls and keeps tests independent of external availability."
       feedback:
         "true": "Configure unexpected mocked requests to fail and declare intentional exceptions."
         "false": "Uncontrolled requests make isolated tests dependent on external state."
@@ -257,7 +257,7 @@ questions:
       - {id: "short", label: "The timeout should be 10 seconds to be safe"}
     answer:
       correctOptionIds: ["wait"]
-      explanation: "The confirmation may arrive before or after three seconds. A retrying assertion on the confirmation waits only as long as necessary, up to a defined timeout, and verifies the outcome instead of guessing its timing."
+      explanation: "A fixed three-second wait can be too short on a slow run or waste time when the result arrives early. Use a retrying assertion for the confirmation, with a suitable timeout. If the test still fails, inspect the trace and server response; increasing a sleep is not a diagnosis."
       feedback:
         "fine": "On a slow CI machine it may not be, and on a fast one it wastes time."
         "wait": "Use a retrying assertion for the expected confirmation."
@@ -273,7 +273,7 @@ questions:
       - {id: "own", label: "Have the edit test create its own user through the API first"}
     answer:
       correctOptionIds: ["own"]
-      explanation: "Create a test user through a dedicated test API, then exercise profile editing. The test can run alone or in parallel without depending on another browser journey's data."
+      explanation: "Arrange a unique test user through an isolated test API or fixture, then exercise profile editing. Reset or clean up that data and avoid production accounts. The test can then run alone, after another test or in parallel, without depending on sign-up having run first."
       feedback:
         "order": "Ordered tests cannot run alone or in parallel."
         "merge": "Long tests are harder to diagnose when they fail."
@@ -285,7 +285,7 @@ questions:
     skills: [javascript.assertions]
     answer:
       value: false
-      explanation: "A browser test can exercise a full checkout, but verifying every pricing boundary there increases setup cost and makes failures harder to locate. Unit or integration tests can check detailed rules more directly."
+      explanation: "Use end-to-end tests for critical journeys and behavior that needs a real browser. Exercise detailed pricing boundaries and API validation with focused unit or integration tests when those levels can detect the risk. Choose the test mix based on behavior and failure cost, not a universal ratio."
       feedback:
         "true": "Use the lowest test level that exercises the actual risk."
         "false": "Keep full journeys for cross-component and browser behavior."
@@ -300,7 +300,7 @@ questions:
       - {id: "break", label: "Snapshots cannot be updated after creation"}
     answer:
       correctOptionIds: ["approve"]
-      explanation: "A large diff mixes relevant changes with incidental markup. If reviewers regenerate it without checking expected behavior, a regression can become the new approved snapshot."
+      explanation: "A large snapshot diff can contain both meaningful behavior changes and incidental markup changes. A reviewer may accept a regression by regenerating the snapshot without verifying the requirement. Prefer focused assertions or smaller stable snapshots and review changes deliberately."
       feedback:
         "approve": "Review expected behavior rather than approving a large generated diff automatically."
         "slow": "Reviewability is the main risk; runtime cost depends on the test."

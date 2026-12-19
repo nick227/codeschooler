@@ -45,14 +45,14 @@ questions:
     skills: [javascript.assertions]
     answer:
       value: false
-      explanation: "When one test creates a record and another assumes it exists, running the second alone can fail even though the feature works. Independent fixtures also reduce interference during parallel execution."
+      explanation: "A test that depends on a previous test's record may fail when run alone, in a different order or in parallel. Arrange required data within each test or a suitable fixture and isolate mutable resources. Use a single explicit journey when the sequence itself is what you intend to test."
       feedback:
         "true": "A fixed order conceals the dependency and does not make tests independent."
         "false": "Arrange the required data for each test so it can run alone."
   - id: testing-async-forgot-004
     revision: 1
     type: multiple-choice
-    prompt: "In a runner that does not enforce awaiting assertions, why can this test finish before the rejection from saveDraft is checked?"
+    prompt: "In a runner that does not enforce awaiting assertions, why can this test finish before the result from saveDraft is checked?"
     code:
       language: javascript
       source: |-
@@ -66,9 +66,9 @@ questions:
       - {id: "mock", label: "saveDraft needs to be mocked first"}
     answer:
       correctOptionIds: ["await"]
-      explanation: "The expectation returns a promise, but the callback neither awaits nor returns it. A runner without unawaited-assertion enforcement can finish the test before the rejection is checked. Return it or use an async callback and await it."
+      explanation: "The resolves assertion returns a promise, but the test neither returns nor awaits it. A runner without enforcement can finish the test before the assertion is checked. Return the expectation or declare the test callback async and await it."
       feedback:
-        "await": "Return the expectation or await it in an async test callback."
+        "await": "Return or await the promise assertion so the runner observes its result."
         "async": "Promise assertions work when the test runner waits for their outcome."
         "mock": "Mocking is unrelated; the test simply stops waiting too early."
   - id: testing-async-rejects-005
@@ -82,7 +82,7 @@ questions:
       - {id: "throws", label: "`expect(() => chargeCard(expiredCard)).toThrow(\"Card expired\")`"}
     answer:
       correctOptionIds: ["rejects"]
-      explanation: "rejects checks the rejection reason after the promise settles and fails when the promise resolves instead. A synchronous toThrow check cannot observe an eventual asynchronous rejection."
+      explanation: "Awaiting expect(...).rejects.toThrow(...) checks the rejection reason and fails if the promise resolves instead. A synchronous toThrow around the function call cannot observe a later asynchronous rejection. Use a controlled payment dependency so the test never makes a real charge."
       feedback:
         "try": "Without await, the rejection is never caught there, and nothing fails if it resolves."
         "rejects": "Await the rejection assertion so a failure reaches the runner."
@@ -94,7 +94,7 @@ questions:
     skills: [javascript.test_seams]
     answer:
       value: true
-      explanation: "The fake clock replaces the scheduled timer. Advance 499 ms to verify no call, then one more millisecond to verify the callback. Async callbacks may also require awaiting timer advancement."
+      explanation: "Advance a fake clock by 499 ms and assert that the callback has not run, then advance another millisecond and assert that it runs. Use asynchronous timer advancement if the callback awaits promises. Restore real timers after the test; fake time does not make real network work deterministic."
       feedback:
         "true": "Advance the controlled clock to the scheduled instant; restore real timers afterward."
         "false": "Fake timers avoid real waiting for the timer APIs they control."
@@ -109,11 +109,11 @@ questions:
       - {id: "lint", label: "A stricter linter configuration file"}
     answer:
       correctOptionIds: ["integration"]
-      explanation: "Mocks may independently accept the wrong field name. Running the real route and service together exercises their actual contract and reveals the missing customerId."
+      explanation: "Run the real route and service together, using a request with known IDs. Assert the response and, when relevant, the resulting persisted record. This verifies that the actual argument shape crosses the component boundary. Shared static contracts can help catch such mismatches earlier, but they do not replace integration evidence."
       feedback:
         "unit": "Each unit is correct on its own; the bug is between them."
         "integration": "Exercise both components together with the real argument shape."
-        "lint": "Linters check style and simple errors, not how two modules agree."
+        "lint": "Static checks may help with typed boundaries, but a route/service integration test verifies actual behavior."
   - id: testing-level-mock-008
     revision: 1
     type: multiple-choice
@@ -125,7 +125,7 @@ questions:
       - {id: "payment", label: "The external payment provider"}
     answer:
       correctOptionIds: ["payment"]
-      explanation: "Checkout integration should exercise its real validation and order service. A controlled payment provider avoids real charges and allows failure scenarios to be tested predictably."
+      explanation: "Keep the route, validation and order service real for this integration test, and use suitable isolated persistence if it is part of the behavior. Replace the payment provider with a predictable test double to avoid charges and simulate success, failure and timeout. Verify the provider contract separately in an approved test environment."
       feedback:
         "service": "Keeping your own code real is what makes it an integration test."
         "db": "Validation is your code, and part of what the test should exercise."
@@ -152,11 +152,11 @@ questions:
       - {id: "many", label: "$10, $20, $30 and $40"}
     answer:
       correctOptionIds: ["edges"]
-      explanation: "The three prices straddle the exact rule boundary. A mistaken greater-than comparison fails at 50 dollars, while a test at 75 dollars would still pass."
+      explanation: "Test 49.99, 50.00 and 50.01 to check the boundary on both sides and exactly at the threshold. Assert the expected shipping cost for each case. Use integer cents or a suitable monetary representation for the calculation."
       feedback:
-        "one": "One comfortable value misses the boundary, where bugs live."
+        "one": "A value well above the threshold does not test the transition."
         "edges": "The threshold case distinguishes > from >=."
-        "many": "Several values on one side of the line tell you nothing about the threshold."
+        "many": "Values only below the threshold cannot distinguish > from >=."
   - id: testing-what-coverage-011
     revision: 1
     type: true-false
@@ -164,14 +164,14 @@ questions:
     skills: [javascript.assertions]
     answer:
       value: false
-      explanation: "Coverage counts executions, not whether a test checked the expected outcome. A test can call a function without asserting its return value, including code that returns an incorrect total."
+      explanation: "Coverage shows which statements, branches or functions executed; it does not prove their outcomes were checked. A test can execute every branch and still miss an incorrect result if its assertions are weak. Review meaningful input cases, expected outputs and failure paths alongside coverage."
       feedback:
         "true": "Executed lines or branches can still contain unverified defects."
         "false": "Review the expectations, not only the percentage of code executed."
   - id: testing-what-flaky-012
     revision: 1
     type: multiple-choice
-    prompt: "A test of a notification banner fails about one run in twenty with no code changes. What is the most likely cause?"
+    prompt: "A test of a notification banner fails about one run in twenty with no code changes. Which plausible cause should you investigate first?"
     skills: [javascript.test_seams]
     options:
       - {id: "timing", label: "It depends on real timers or network timing"}
@@ -179,8 +179,8 @@ questions:
       - {id: "fine", label: "Nothing; occasional failures are normal"}
     answer:
       correctOptionIds: ["timing"]
-      explanation: "A banner driven by a timer or response may not appear before an assertion on a slow run. Control timing and investigate shared state, resource contention or real application races rather than treating retries as a repair."
+      explanation: "Timing is a plausible cause, but a flaky banner test can also reveal a real application race, shared state, resource contention or an environmental failure. Collect traces and failure details, reproduce under controlled conditions, then fix the cause and verify repeated runs. Retries help collect evidence but do not repair a defect."
       feedback:
-        "timing": "Inspect the failure evidence and control dependencies or wait for the expected condition."
+        "timing": "Investigate timing and state using failure evidence; do not assume a slow test is the only cause."
         "random": "Check the timing and state assumptions before blaming the runner."
         "fine": "Intermittent failures reduce trust and may indicate a real defect."
