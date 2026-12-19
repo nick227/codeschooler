@@ -17,10 +17,10 @@ questions:
       - {id: "last", label: "The bottom frame, where the program started"}
     answer:
       correctOptionIds: ["mine"]
-      explanation: "Libraries are rarely the source of the bug. The first frame in your own code shows the call that passed the library something it could not handle."
+      explanation: "The first application frame shows the call into the library, including a place to inspect the arguments and surrounding state. A library defect is possible; the trace indicates where to begin rather than proving responsibility."
       feedback:
-        "top": "The library threw the error, but it was most likely handed a bad value by your code."
-        "mine": "Right. Your own call into the library is where the bad value most likely came from."
+        "top": "The top frame shows the throw site, which is useful, but first inspect the application call into it."
+        "mine": "Inspect the application's call and argument values; continue into the library if evidence points there."
         "last": "The bottom frames are the start of the call chain, usually far from the problem."
   - id: dbg-trace-message-002
     revision: 1
@@ -33,10 +33,10 @@ questions:
       - {id: "typo", label: "The word `total` is misspelled somewhere"}
     answer:
       correctOptionIds: ["object"]
-      explanation: "The message names the property being read, not the missing value. In `order.total`, it means `order` itself was undefined, so the question is why `order` had no value."
+      explanation: "The expression before .total evaluated to undefined, so property access could not proceed. For order.total, inspect why order was missing rather than assuming the total property itself was absent."
       feedback:
         "total": "The problem is the value before `.total`: that value was undefined, so no property could be read."
-        "object": "Right. Look at whatever comes before `.total`, such as `order` in `order.total`."
+        "object": "Inspect the receiver of the property access, then trace where it came from."
         "typo": "A misspelled property gives `undefined`, not an error. The error comes from reading a property of undefined."
   - id: dbg-trace-minified-003
     revision: 1
@@ -45,10 +45,10 @@ questions:
     skills: [javascript.debugging]
     answer:
       value: true
-      explanation: "Source maps record how minified code corresponds to the original files, so browsers and error-reporting tools can show the real file, line and function name."
+      explanation: "A source map records correspondences between generated and original code positions. A map from the exact deployed bundle allows debugging tools to locate the relevant original source line."
       feedback:
-        "true": "Right. Source maps translate minified positions back to your source."
-        "false": "This one is true. Source maps exist precisely to translate those positions back."
+        "true": "Use the matching build's source map to resolve the generated line and column."
+        "false": "The generated position can be mapped when the matching source map is available."
   - id: dbg-type-find-004
     revision: 1
     type: predict-output
@@ -70,15 +70,15 @@ questions:
       - {id: "null", label: "Cannot read properties of null (reading 'percent')"}
     answer:
       correctOptionIds: ["msg"]
-      explanation: "find returns undefined when nothing matches. Reading any property of undefined throws this TypeError, so handle the no-match case explicitly."
+      explanation: "Because no coupon has code SAVE20, find returns undefined. Reading percent on that value throws, and catch prints the error message. Handle an unknown code before accessing the coupon."
       feedback:
         "undef": "Reading `.percent` of a found coupon could give undefined, but here no coupon was found."
-        "msg": "Right. `find` returned undefined, and reading a property of undefined throws."
+        "msg": "The receiver is undefined, so accessing percent throws a TypeError."
         "null": "find returns undefined, not null, when nothing matches."
   - id: dbg-type-notfn-005
     revision: 1
     type: multiple-choice
-    prompt: "`response.json is not a function` appears after `const response = await fetch(url).json()`. What is wrong?"
+    prompt: "In const data = await fetch(url).json(), why can the method call throw a TypeError?"
     skills: [javascript.debugging, javascript.fetch_api]
     options:
       - {id: "await", label: "`.json()` is called on the promise before it is awaited"}
@@ -86,10 +86,10 @@ questions:
       - {id: "import", label: "`fetch` needs to be imported first"}
     answer:
       correctOptionIds: ["await"]
-      explanation: "Member access binds tighter than await, so .json() runs on the promise returned by fetch, which has no json method. Await the response first, then call json()."
+      explanation: "Member access and the method call happen before await applies to the expression. fetch returns a promise, which has no json method. First await fetch, then await response.json to parse the body."
       feedback:
-        "await": "Right. `await` applies to the whole expression; write `(await fetch(url)).json()` or use two lines."
-        "server": "A non-JSON body makes `json()` reject; here `json` is not even a function."
+        "await": "Use const response = await fetch(url), then const data = await response.json()."
+        "server": "A non-JSON body would fail during parsing after a valid Response exists."
         "import": "fetch is available globally in browsers and modern Node."
   - id: dbg-type-reference-006
     revision: 1
@@ -102,10 +102,10 @@ questions:
       - {id: "order", label: "One happens in strict mode, the other outside it"}
     answer:
       correctOptionIds: ["diff"]
-      explanation: "A ReferenceError means the name itself cannot be found, often a typo or a variable used outside its scope. The TypeError means the name exists but held undefined."
+      explanation: "A ReferenceError arises when a name cannot be resolved or is accessed before initialization. This TypeError instead arises when an expression produces undefined and the code tries to access its property."
       feedback:
         "same": "They point to different mistakes: a missing variable versus a missing value."
-        "diff": "Right. A ReferenceError is about names; this TypeError is about values."
+        "diff": "The first concerns resolving the identifier; the second concerns operating on a missing value."
         "order": "Both happen in either mode; they describe different problems."
   - id: dbg-break-conditional-007
     revision: 1
@@ -118,10 +118,10 @@ questions:
       - {id: "step", label: "A normal breakpoint, stepping through each iteration"}
     answer:
       correctOptionIds: ["cond"]
-      explanation: "A conditional breakpoint evaluates an expression each time the line runs and pauses only when it is true, which isolates one case in a large loop."
+      explanation: "The breakpoint condition evaluates at each hit and pauses only for the selected order. This lets you inspect relevant variables and the call stack without stopping for thousands of unrelated records."
       feedback:
         "log": "It works, but 5,000 log lines are slow to search, and logs show no surrounding state."
-        "cond": "Right. It pauses only for the problem order, with all its state available."
+        "cond": "Pause only when the known affected order ID is reached."
         "step": "You would have to step through thousands of iterations to reach it."
   - id: dbg-break-step-008
     revision: 1
@@ -134,22 +134,22 @@ questions:
       - {id: "into", label: "Step into"}
     answer:
       correctOptionIds: ["into"]
-      explanation: "Step into follows the call into calculateTotal. Step over would run it completely and pause after it; step out leaves the current function."
+      explanation: "Step into follows the invocation into calculateTotal, where local arguments and each operation can be inspected. Step over executes the call without entering the function by default."
       feedback:
         "over": "Step over runs the whole call and stops on the next line."
         "out": "Step out finishes the function you are already in."
-        "into": "Right. Step into enters the function being called on this line."
+        "into": "Enter the called function to observe its calculation."
   - id: dbg-break-debugger-009
     revision: 1
     type: true-false
-    prompt: "A `debugger` statement pauses execution only when developer tools are open."
+    prompt: "A debugger statement has no effect when no debugging facility is available."
     skills: [javascript.debugging]
     answer:
       value: true
-      explanation: "Without an attached debugger the statement does nothing. That is why it is harmless for most users but should still be removed before committing."
+      explanation: "The debugger statement requests a pause when debugging facilities are available. Without an available debugger it has no effect. A remote or editor debugger may be attached even if browser DevTools are closed."
       feedback:
-        "true": "Right. With dev tools closed, `debugger` has no effect."
-        "false": "This one is true. The statement only pauses when a debugger is attached."
+        "true": "A pause requires available debugging facilities, not necessarily an open browser panel."
+        "false": "Without debugging facilities the statement does not pause execution."
   - id: dbg-narrow-first-010
     revision: 1
     type: multiple-choice
@@ -161,11 +161,11 @@ questions:
       - {id: "logs", label: "Add try...catch around the export"}
     answer:
       correctOptionIds: ["repro"]
-      explanation: "Until you can trigger a bug on demand, you cannot tell whether a change fixed it. Narrow down which inputs or steps make it appear."
+      explanation: "A repeatable case lets you compare behavior before and after a targeted change. Capture relevant inputs, filters and evidence; if the problem is intermittent, preserve traces while narrowing the conditions."
       feedback:
         "rewrite": "Changing code before you know the cause may hide the bug without fixing it."
-        "repro": "Right. A reliable reproduction turns \"sometimes\" into something you can test."
-        "logs": "An empty file may not involve an error at all, and catching would hide one if it did."
+        "repro": "Collect reproducible steps and the actual output before changing the implementation."
+        "logs": "A catch block does not diagnose a successful request that produces incorrect data."
   - id: dbg-narrow-assume-011
     revision: 1
     type: multiple-choice
@@ -177,9 +177,9 @@ questions:
       - {id: "round", label: "Add rounding to the final total"}
     answer:
       correctOptionIds: ["verify"]
-      explanation: "Bugs hide in assumptions nobody checked. If the API sends \"19.99\" as a string, \"19.99\" + 5 gives \"19.995\", not 24.99."
+      explanation: "A quick type check tests the assumption about the API contract. If the price is a string, the addition operator may concatenate it with the fee rather than returning a numeric total."
       feedback:
-        "verify": "Right. Verifying the assumption takes a minute and often finds the bug, such as prices arriving as strings."
+        "verify": "Check the actual response type before changing arithmetic."
         "math": "Worth doing later, but the untested assumption is the more likely culprit."
         "round": "Rounding treats a symptom and may hide the real problem."
   - id: dbg-narrow-many-012
@@ -189,10 +189,10 @@ questions:
     skills: [javascript.debugging]
     answer:
       value: false
-      explanation: "If several changes happen together, you do not know which one fixed it, or whether one of them introduced a new problem. Change one thing at a time."
+      explanation: "Simultaneous modifications make it difficult to determine which condition affected the result. A targeted change plus the same reproduction provides stronger evidence and reduces unrelated regressions."
       feedback:
-        "true": "This one is false. You learn which change mattered only by changing one thing at a time."
-        "false": "Right. Multiple changes at once hide which one actually fixed it."
+        "true": "Isolate changes so the effect of each one can be measured."
+        "false": "A controlled comparison shows whether the intended change matters."
   - id: dbg-log-useful-013
     revision: 1
     type: multiple-choice
@@ -204,10 +204,10 @@ questions:
       - {id: "all", label: "`console.log(request)`, with the full request object"}
     answer:
       correctOptionIds: ["ctx"]
-      explanation: "A good log line has a level, a clear message and the identifiers needed to investigate, without sensitive data."
+      explanation: "A structured error record identifies the failed operation, order and response status. It can be correlated with related request logs without including credentials or the full request payload."
       feedback:
         "here": "It confirms something failed, but not which refund or why."
-        "ctx": "Right. It records the level, the order and the failing status."
+        "ctx": "Capture the operation, safe identifier and relevant status."
         "all": "It may include card data and tokens, and buries the useful fields."
   - id: dbg-log-secret-014
     revision: 1
@@ -220,11 +220,11 @@ questions:
       - {id: "status", label: "The HTTP status of a failed call"}
     answer:
       correctOptionIds: ["token"]
-      explanation: "Logs are kept, shipped to other services and read by many people. Tokens, passwords and personal data must be left out or masked."
+      explanation: "A session token can grant access as the user. Logs are often retained and sent to monitoring services, so recording the token expands its exposure. Use safe correlation identifiers and restrict log access."
       feedback:
-        "id": "IDs are exactly what you need to trace a problem."
-        "token": "Right. Anyone who can read the logs could use it to act as that user."
-        "status": "Statuses are safe and useful."
+        "id": "An identifier can help correlation when it is authorized and handled under the data policy."
+        "token": "A usable session token in logs can expose the account."
+        "status": "An HTTP status normally provides diagnostic context without revealing credentials."
   - id: dbg-log-live-015
     revision: 1
     type: true-false
@@ -232,7 +232,7 @@ questions:
     skills: [javascript.debugging]
     answer:
       value: true
-      explanation: "The console keeps a reference to the object, so a property changed after logging can appear with its new value. Log a copy when you need a snapshot."
+      explanation: "Some console implementations retain object references and render their properties when expanded. Later mutations can therefore appear in earlier log entries. Capture selected primitive fields or a compatible safe copy for time-specific evidence."
       feedback:
-        "true": "Right. Logging a copy, such as `structuredClone(obj)`, captures the moment."
-        "false": "This one is true. The console holds a live reference, so later changes can show up."
+        "true": "Record safe primitive fields or a copy to capture the earlier state."
+        "false": "Some consoles defer object inspection, so the display can reflect later writes."

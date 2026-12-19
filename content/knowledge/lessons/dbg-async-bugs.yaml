@@ -1,5 +1,5 @@
 id: dbg-async-bugs
-revision: 1
+revision: 2
 status: published
 title: "Debugging async code"
 summary: "Missing awaits, unhandled rejections and errors that surface far from their cause."
@@ -16,9 +16,36 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Async bugs often look like something else. A forgotten `await` gives you a `Promise` where you expected data, so `user.name` is `undefined` and a template shows "Hello, undefined". A function that saves without awaiting reports success before the save finishes, and an error thrown later becomes an "Unhandled promise rejection" in the console with no obvious connection to the code that caused it.
+          An async function returns a promise. If code forgets await, a variable may hold a promise instead of the data you expected. A profile greeting might show Hello, undefined because getUser returned a promise and the caller read its name property. Check the value and its type at the point of use before assuming the API omitted a field.
 
-          When a value is unexpectedly `undefined` or `[object Promise]`, log it: seeing `Promise { <pending> }` points straight at a missing `await`. Lint rules such as `no-floating-promises` in typescript-eslint catch promises that are neither awaited nor handled. Modern dev tools show async stack traces, so the trace includes the code that started the async work, not just the callback where it failed.
+          A different problem occurs when an operation is started but not awaited or handled. If a save action reports success before the write settles, the user may navigate away even though the save later fails. An unhandled rejection indicates that a rejected promise did not have an appropriate rejection handler. Awaiting inside an async function propagates failure to its caller unless that function catches it; the outer caller must also handle it.
+
+          Not all asynchronous bugs are missing awaits. Two searches can both finish correctly but in a different order from which they started. If the older response arrives last, it can overwrite the latest results. Track the current request or cancel obsolete work, and ensure only the relevant result updates the interface.
+
+          Use async-aware stack traces, network timing and targeted logs to determine when work began, settled and was applied. Type-aware lint rules such as typescript-eslint's no-floating-promises help flag ignored promises. They do not prove that asynchronous sequencing is correct. Confirm that errors reach the intended handler and that success is reported only after the required work has completed.
+
+      - kind: example
+        title: "Compare a promise with its resolved value"
+        code:
+          language: javascript
+          source: |-
+            async function getUser() {
+              return { name: "Ada" }
+            }
+            async function demo() {
+              const pending = getUser()
+              console.log(typeof pending.then)
+              console.log(pending.name)
+              const user = await pending
+              console.log(user.name)
+            }
+            demo()
+        output: |-
+          function
+          undefined
+          Ada
+        walkthrough: >-
+          The first variable holds the promise, which has a then method but no name field. Awaiting it yields the actual object. The type check here is diagnostic, not a general test of every possible thenable.
 
 reinforcement:
   - dbg-async-pending-001

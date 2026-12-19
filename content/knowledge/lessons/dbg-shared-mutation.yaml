@@ -1,5 +1,5 @@
 id: dbg-shared-mutation
-revision: 1
+revision: 2
 status: published
 title: "Bugs from shared references"
 summary: "When changing one object unexpectedly changes another, and how to find who changed it."
@@ -16,9 +16,36 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Objects and arrays are passed by reference, so two variables can point to the same object. A helper that sorts or edits its argument changes the caller's data too; a "copy" made with `const draft = order` is the same order; a default settings object exported from a module is shared by every importer. The symptom is a value that changes when nothing obvious touched it, such as a product list reordering after an unrelated sort.
+          When JavaScript assigns an object to another variable, both variables hold references to the same object. Function arguments are passed by value, but the value can be an object reference. If an edit form assigns const draft = order, editing draft.status immediately changes order.status too.
 
-          To find the culprit, make the object immutable while debugging: `Object.freeze(settings)` turns silent mutations into errors in strict mode, with a stack trace pointing at the line that tried to change it. A conditional breakpoint or a DOM breakpoint can also pause on the change. Fix it by copying before changing, or by using non-mutating methods such as `toSorted`.
+          Copying with object spread creates a new outer object, but nested arrays and objects are still shared. If an order draft changes an item quantity, the item may also change in the original. Create copies at the levels you intend to modify, or use structuredClone for compatible data when a deeper independent copy is appropriate.
+
+          A sorting helper may accidentally reorder the caller's list because array.sort mutates its input. Use toSorted where supported, or copy the array before sorting. This still does not copy the objects inside it. Be explicit about which functions may modify shared data.
+
+          To locate an unexpected write, temporarily freeze the relevant object during debugging. Object.freeze is shallow: it prevents changes to own properties, but nested values may remain mutable. In strict mode, an attempted forbidden write can throw a TypeError with a useful stack trace. In other contexts it may fail silently. Use targeted breakpoints or logging around suspected writes and restore appropriate behavior after diagnosis.
+
+      - kind: example
+        title: "Find a nested reference shared by a draft"
+        code:
+          language: javascript
+          source: |-
+            const order = { items: [{ quantity: 1 }] }
+            const shallow = { ...order }
+            shallow.items[0].quantity = 2
+            console.log(order.items[0].quantity)
+            const independent = {
+              ...order,
+              items: order.items.map(item => ({ ...item }))
+            }
+            independent.items[0].quantity = 3
+            console.log(order.items[0].quantity)
+            console.log(independent.items[0].quantity)
+        output: |-
+          2
+          2
+          3
+        walkthrough: >-
+          The shallow copy shares the items array and its objects. Copying the array and each item separates the quantity fields. Further nested values would need their own copying strategy.
 
 reinforcement:
   - dbg-mut-alias-004
