@@ -1,5 +1,5 @@
 id: testing-what-to-test
-revision: 1
+revision: 2
 status: published
 title: "Deciding what to test"
 summary: "Testing by risk, the edge cases that matter, and why coverage is not quality."
@@ -16,9 +16,36 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Test where bugs would hurt and where they are likely: money, permissions, data that is hard to fix once written, and logic with many branches. For each behaviour, include the edge cases that commonly break: empty lists, zero and negative numbers, missing optional fields, boundaries such as exactly the free-shipping threshold, and unusual text such as accents or very long input. Skip testing trivial getters or the framework itself.
+          Prioritize behaviors by their importance and likelihood of failure. A shopping application needs strong coverage for order totals, inventory, access to another customer's orders and payment status. A missed permission check can be more serious than a minor formatting defect. Choose tests based on the actual risks rather than attempting every possible input.
 
-          Coverage measures which lines ran, not whether anything checked their results; a test with no assertions can reach 100%. Use it to find untested areas, not as a target. Finally, treat flaky tests, ones that pass and fail without code changes, as bugs: they usually come from shared state, real timers, network calls or depending on order, and a suite people learn to rerun stops being trusted.
+          For a free-shipping threshold of 5000 cents, verify 4999, 5000 and 5001. These cases detect whether the implementation uses > instead of >=. Consider empty data, missing fields, invalid input, time boundaries and failures in external dependencies when they are relevant to the requirement. If a bug is reported, reproduce it and add a regression test that would have caught it.
+
+          Coverage reports show which statements, branches or functions ran. High coverage can reveal missing areas, but it does not prove that assertions checked the right results. A test may run every branch with weak assertions and still miss a serious error. Review tests against expected outcomes and use coverage as one source of evidence.
+
+          An intermittent failure without a relevant change is a flaky test. Investigate timing, shared state, resource contention, dependency failures and actual application races. Do not assume every intermittent failure is a problem in the test itself. Capture diagnostic evidence and correct the cause rather than treating retries as a fix.
+
+      - kind: example
+        title: "Check a shipping threshold"
+        code:
+          language: javascript
+          source: |-
+            function shippingCents(subtotalCents) {
+              return subtotalCents >= 5000 ? 0 : 499
+            }
+            const cases = [[4999, 499], [5000, 0], [5001, 0]]
+            for (const [subtotal, expected] of cases) {
+              const actual = shippingCents(subtotal)
+              if (actual !== expected) {
+                throw new Error("Wrong shipping for " + subtotal)
+              }
+              console.log(subtotal + ": " + actual)
+            }
+        output: |-
+          4999: 499
+          5000: 0
+          5001: 0
+        walkthrough: >-
+          The three inputs cover both sides of the threshold and the threshold itself. Changing >= to > causes the 5000 case to fail, even though both neighboring cases still pass.
 
 reinforcement:
   - testing-what-edge-010

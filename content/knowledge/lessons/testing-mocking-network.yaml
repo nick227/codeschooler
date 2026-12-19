@@ -1,5 +1,5 @@
 id: testing-mocking-network
-revision: 1
+revision: 2
 status: published
 title: "Mocking network requests"
 summary: "Intercepting HTTP in tests instead of mocking your own fetch wrappers."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Components and services that call APIs need predictable responses in tests. Rather than mocking your own `api.getOrders` function, intercept the request itself with a tool such as Mock Service Worker (MSW): define that `GET /api/orders` returns a particular JSON body, and your real fetching code, error handling and parsing all run as in production.
+          A network mock lets application code perform its usual request while the test controls the response. For an order list, intercept GET /api/orders and return a known JSON array using a tool such as Mock Service Worker (MSW). The real request URL, HTTP status handling and response parsing still run. Replacing fetchOrders itself would skip those parts of the application.
 
-          Test the unhappy paths too, because that is where bugs hide: a 500 response, a 401 that should redirect to sign-in, an empty list, malformed JSON, and a network failure. Make tests fail on any request that has no handler, so a new or misspelled endpoint is noticed rather than silently hitting the network.
+          Test distinct outcomes: a nonempty list, an empty successful response, a server error, an authentication failure and a network rejection. These are not interchangeable. A 500 response can arrive successfully at the HTTP level but indicate a failed request; a network failure rejects the fetch promise. A 401 should trigger the application's defined sign-in recovery behavior, not necessarily a redirect for every context.
+
+          Configure a controlled mock suite to report unexpected requests as errors, with explicit exceptions only for resources that are intentionally outside the mock scope. Reset per-test handlers and state afterward. Avoid contacting production services in ordinary tests.
+
+          A mock proves that your application reacts to the responses you modeled. It does not prove that the actual backend returns the same shape or status. Add API integration or contract tests and selected end-to-end tests to catch differences at the real boundary.
 
 reinforcement:
   - testing-net-level-013

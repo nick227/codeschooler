@@ -1,5 +1,5 @@
 id: testing-structure
-revision: 1
+revision: 2
 status: published
 title: "Structuring a test"
 summary: "Arrange, act, assert: tests that each check one behaviour and explain their failures."
@@ -16,9 +16,34 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A readable test has three parts. Arrange the inputs (a cart with two items), act once (apply a coupon), and assert the outcome (the total is 18). Name the test after the behaviour, `"applies a percentage coupon to the subtotal"`, so a failure explains itself in the test report. Keep each test to one behaviour; a test asserting ten unrelated things stops at the first failure and hides the rest.
+          Arrange, act, assert describes the usual structure of a test. Arrange creates the necessary inputs and dependencies. Act calls the operation under test. Assert checks the resulting behavior. For example, arrange a cart worth 2000 cents and a 10% coupon, apply the discount, then expect the subtotal to be 1800 cents.
 
-          Test what the code does, not how it does it. A test that checks the returned total survives a refactor of the calculation; a test that checks a private helper was called three times breaks on every refactor while catching no bugs. Tests should not depend on each other or on order: each one sets up its own data, so any test can run alone.
+          Name a test after a behavior and its important condition. "Applies a 10% coupon to the subtotal before tax" identifies a rule that can be understood from the report when CI fails. Names such as "cart test 3" force the reader to inspect the source before knowing what failed.
+
+          A test may need several related assertions, such as the returned order status and the persisted order status. Keep them focused on the same behavior rather than combining unrelated scenarios. Check an observable outcome instead of counting private helper calls, unless the interaction itself is an important contract.
+
+          Each test should be able to run by itself. Set up its own state and clean up side effects. Shared mutable fixtures and dependencies on previous tests make failures difficult to locate and can cause interference under parallel execution.
+
+      - kind: example
+        title: "Arrange, act, assert a discount"
+        code:
+          language: javascript
+          source: |-
+            function discountedSubtotal(subtotalCents, percent) {
+              return Math.round(subtotalCents * (100 - percent) / 100)
+            }
+            // Arrange
+            const subtotalCents = 2000
+            const couponPercent = 10
+            // Act
+            const actual = discountedSubtotal(subtotalCents, couponPercent)
+            // Assert
+            if (actual !== 1800) throw new Error("Incorrect discounted total")
+            console.log(actual)
+        output: |-
+          1800
+        walkthrough: >-
+          The test inputs and expected output are visible. The expected value comes from the coupon rule, not the function being checked. This example checks one subtotal calculation before tax.
 
 reinforcement:
   - testing-struct-name-001

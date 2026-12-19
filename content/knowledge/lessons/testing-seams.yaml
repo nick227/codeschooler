@@ -1,5 +1,5 @@
 id: testing-seams
-revision: 1
+revision: 2
 status: published
 title: "Test seams: passing dependencies in"
 summary: "Making time, randomness and services replaceable so tests can control them."
@@ -16,9 +16,14 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A function that calls `Date.now()` or `Math.random()` directly behaves differently each time it runs, so its tests pass in the morning and fail in the evening. A seam is a point where a test can swap in its own version of a dependency. The simplest seam is a parameter: `greet(clock)` asks for something with a `now()` method instead of reaching for the real clock.
+          A test seam is a place where code can receive a substitute dependency. A function that reads the current time directly can be difficult to test around midnight or an expiry boundary. Passing in a clock lets a test choose the time without changing the machine's clock or waiting.
 
-          Production code passes the real clock, and a test passes one fixed at 9:00 to check for "Good morning". The same idea works for random number generators, HTTP clients and databases. Code written this way is also easier to read, because its dependencies are listed in its signature.
+          Consider an invitation that expires at a particular timestamp. A test should be able to check one millisecond before expiry, exactly at expiry and after it. Define the rule first, for example now >= expiresAt means expired. Inject a clock with a now() method returning a timestamp, then supply fixed values in the tests. In production the clock can call Date.now().
+
+          The same approach works for an HTTP client, random-number generator or repository. Keep the interface small and preserve its contract, including whether it returns a promise and how errors are reported. A synchronous test substitute for an asynchronous production dependency may hide sequencing bugs.
+
+          The greeting example uses a clock that returns a Date object to illustrate the same idea. The test controls both morning and afternoon rather than relying on the current local time. In a real application that sends time-based greetings to remote users, the target time zone is also part of the requirement.
+
       - kind: example
         title: "A greeter with an injectable clock"
         code:

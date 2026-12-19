@@ -1,5 +1,5 @@
 id: testing-async-code
-revision: 1
+revision: 2
 status: published
 title: "Testing async code"
 summary: "Awaiting results, asserting rejections and controlling time in tests."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          An async test must wait for the work it checks. Make the test function `async` and `await` the call; if you forget, the test finishes before the promise settles and passes even when the code is broken. Check failures directly: `await expect(chargeCard(expiredCard)).rejects.toThrow("Card expired")` fails the test unless the promise rejects with that message.
+          An asynchronous operation returns a promise. The test runner needs to know when that promise settles. Return the promise from the test or use an async test function and await it. Otherwise the test can finish before its assertion runs; some runners detect or warn about unawaited assertions, but relying on that is unsafe.
 
-          Code that waits, such as a debounce, a retry delay or a polling interval, should not make tests wait in real time. Fake timers (`vi.useFakeTimers()` in Vitest, `jest.useFakeTimers()` in Jest) replace `setTimeout`, and `vi.advanceTimersByTime(300)` runs everything due in the next 300 ms instantly. Restore real timers after each test so others are unaffected.
+          In Vitest or Jest, an async test can use await expect(saveDraft(input)).resolves.toEqual({ ok: true }). To verify a failure, use await expect(chargeCard(expiredCard)).rejects.toThrow("Card expired"). The rejection assertion fails if the promise resolves instead. A synchronous toThrow assertion checks a thrown exception, not the eventual rejection of a promise.
+
+          Control the timing of behavior that depends on delays. For a 500 ms debounce, a test can call the function, advance a fake clock by 499 ms and verify it has not run, then advance one more millisecond and verify the call. Vitest and Jest provide fake timers. When timer callbacks involve promises, use the appropriate asynchronous timer-advancement API and await the result.
+
+          Restore real timers and mocks after each test, even after a failure. Fake timers control the APIs they replace; they do not make real network requests deterministic. Test external responses with controlled dependencies.
 
 reinforcement:
   - testing-async-forgot-004

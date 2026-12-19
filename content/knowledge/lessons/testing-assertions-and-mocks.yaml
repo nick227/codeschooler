@@ -1,5 +1,5 @@
 id: testing-assertions-and-mocks
-revision: 1
+revision: 2
 status: published
 title: "Assertions and what to mock"
 summary: "Writing checks that fail clearly, and faking only the parts that make tests slow or unpredictable."
@@ -15,19 +15,45 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A test runs code and checks the result with an assertion: `expect(total([1, 2])).toBe(3)`. The expected value is written into the test, so the check happens automatically on every run, and a failure reports both the expected and the actual value. Printing results and reading them by eye only works until nobody is looking.
+          An assertion checks whether code produced the expected result. If a shopping cart contains items priced at 1200 and 800 cents, the total should be 2000 cents. A test records that expectation in code, then runs the same check automatically whenever the application changes. In Jest or Vitest, expect(total([1200, 800])).toBe(2000) checks the numeric result and reports a difference on failure.
 
-          A mock replaces a real collaborator with a fake you control. Mock the boundaries that make tests slow or unpredictable: the network, the clock, randomness and storage. Let pure helper functions run for real. Mocking them ties the test to how the code is written rather than what it does, so a harmless refactor breaks the test while a real bug can slip through.
+          Choose the assertion according to the contract. A calculation may require an exact number, a parser may need structural equality for an object, and an invalid input may need to throw. Expected values should come from the requirement or a known fixture, not from calling the function under test again. Logging a result can help debug, but does not make an automated check.
+
+          A test double replaces a dependency with something the test controls. A checkout calculation can use a fixed shipping quote instead of calling a real shipping service. The test still runs the actual calculation and checks the total. Keep pure calculations and validation helpers real when possible; replacing every helper can hide errors and make harmless refactors break tests.
+
+          The choice depends on the layer being tested. A unit test may substitute storage; a database integration test should use a representative real database. Also test critical external contracts separately with approved sandbox environments or contract tests.
+
       - kind: comparison
         items:
-          - title: "Mock these"
+          - title: "Consider controlled substitutes"
             tone: concept
-            summary: "Slow, external or nondeterministic."
-            points: ["HTTP requests and databases", "The current time and timers", "Random numbers", "Email, payments, file systems"]
-          - title: "Run these for real"
+            summary: "When the test does not need the real dependency."
+            points: ["External HTTP requests and storage in unit tests", "The current time and timers", "Random numbers", "Email, payments, file systems"]
+          - title: "Usually run these for real"
             tone: success
             summary: "Fast and predictable already."
             points: ["Pure calculations and formatters", "Validation helpers", "Your own small utility functions"]
+
+      - kind: example
+        title: "Check a cart total automatically"
+        code:
+          language: javascript
+          source: |-
+            function total(prices) {
+              return prices.reduce((sum, price) => sum + price, 0)
+            }
+            function assertEqual(actual, expected) {
+              if (actual !== expected) {
+                throw new Error("Expected " + expected + ", got " + actual)
+              }
+            }
+            assertEqual(total([1200, 800]), 2000)
+            assertEqual(total([]), 0)
+            console.log("Both assertions passed")
+        output: |-
+          Both assertions passed
+        walkthrough: >-
+          The small assertion helper demonstrates the failure mechanism without a test framework. If the calculation changes incorrectly, it throws rather than printing the success message. Jest and Vitest provide built-in assertions and test reports.
 
 reinforcement:
   - test-assert-001

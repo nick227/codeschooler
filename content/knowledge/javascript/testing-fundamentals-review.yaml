@@ -17,12 +17,9 @@ questions:
       - {id: compare, label: "Fail with a clear message when actual and expected differ"}
     answer:
       correctOptionIds: [compare]
-      explanation: >-
-        expect(total([1, 2])).toBe(3) states the expected behaviour in code and checks it on every run.
-        Printing results relies on someone noticing when they change. Good failure messages show both
-        values, so the problem is clear without a debugger.
+      explanation: "An assertion turns the expected total into an automated check. If a calculation returns 4 instead of 3, the assertion reports the mismatch and fails the test without a person reading console output."
       feedback:
-        compare: "The expected value is written into the test, and it fails with both values shown the moment behaviour changes."
+        "compare": "The runner reports the mismatch, making the check repeatable."
         style: "Printing relies on someone noticing a change. An assertion checks it automatically on every run."
         sort: "An assertion fails the test when results differ. Hiding errors would make the test useless."
 
@@ -35,13 +32,10 @@ questions:
     skills: [javascript.mocks]
     answer:
       value: false
-      explanation: >-
-        Mocking pure helpers ties tests to implementation details, and they break on refactors that
-        change no behaviour. Mock the slow or nondeterministic boundaries, such as the network, the
-        clock, randomness and storage, and let pure code run for real.
+      explanation: "A small pure helper normally runs quickly and predictably. Leaving it real catches calculation errors and permits internal refactoring; replace only dependencies that need to be controlled for the test's purpose."
       feedback:
-        "false": "Right. Mock slow or unpredictable boundaries, such as the network, time and storage, and let pure helpers run for real."
-        "true": "Mocking pure helpers ties tests to implementation details, so harmless refactors break them. Mock only the awkward boundaries."
+        "false": "Control slow or nondeterministic dependencies while exercising real calculations."
+        "true": "Replacing every helper can hide calculation errors and tie tests to internal calls."
 
   - id: test-seam-003
     revision: 1
@@ -54,11 +48,8 @@ questions:
       - {id: css, label: "Skip testing the time-dependent behaviour entirely"}
     answer:
       correctOptionIds: [control]
-      explanation: >-
-        greet(clock) can receive { now: () => new Date("2026-01-01T09:00") } in a test, so "Good
-        morning" can be checked at any time of day. Code that calls Date.now() directly gives tests that
-        pass or fail depending on when they run.
+      explanation: "A clock parameter lets the test supply fixed times before and after noon. The greeting can be checked at each boundary regardless of when CI runs."
       feedback:
-        control: "A test can pass a clock fixed at 9:00 and check for \"Good morning\", whatever the real time is."
+        "control": "Supply a fixed clock and deliberately test both time-dependent branches."
         network: "Reading the clock is fast. The benefit is control: tests choose the time."
         css: "The time-dependent behaviour is exactly what the seam lets you test."
