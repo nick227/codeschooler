@@ -17,10 +17,10 @@ questions:
       - {id: "convert", label: "TypeScript converts the price to the number 19.99"}
     answer:
       correctOptionIds: ["string"]
-      explanation: "Annotations are erased when the code is compiled. Data from outside the program must be validated at run time, for example with a schema library."
+      explanation: "The parsed response still contains the string \"19.99\". The standard Response.json() type permits this assignment without checking the actual value. Check the HTTP response, parse into unknown, then validate the shape and explicitly convert the price if strings are allowed by the API contract."
       feedback:
         "error": "Types are removed before the code runs, so nothing checks the value."
-        "string": "Right. The annotation is a promise you made, not a check the runtime performs."
+        "string": "The annotation does not validate or convert the parsed price."
         "convert": "Type annotations do not convert values; conversion requires runtime JavaScript code."
   - id: ts-basics-infer-002
     revision: 1
@@ -38,9 +38,9 @@ questions:
       - {id: "tuple", label: "`[string, string]`, a fixed pair"}
     answer:
       correctOptionIds: ["strings"]
-      explanation: "Inference gives most variables accurate types without annotations. You add types where inference has nothing to go on, such as function parameters."
+      explanation: "The array initializer contains strings, so TypeScript infers string[]. Calling tags.push(42) produces a type diagnostic because the method expects a string. Use annotations for a different intended element type or where inference cannot determine the input contract."
       feedback:
-        "strings": "Right. It infers an array of strings, so `tags.push(42)` is a compile error."
+        "strings": "The initializer gives tags the type string[], so adding a number is a type error."
         "any": "The array initializer supplies strings, so no any element type is needed."
         "tuple": "Array literals infer as arrays unless you ask for a tuple with `as const`."
   - id: ts-basics-annotate-003
@@ -81,9 +81,9 @@ questions:
       - {id: "void", label: "`void(order: Order)`"}
     answer:
       correctOptionIds: ["arrow"]
-      explanation: "Arrow-style function types name each parameter and the return type, so both the code that calls the callback and the code that passes it are checked."
+      explanation: "`(order: Order) => void` describes the argument and tells the caller not to depend on a return value. A callback can still return a value that the caller ignores. If the caller needs to await asynchronous work, use an appropriate Promise-returning callback type and handle rejection."
       feedback:
-        "arrow": "Right. Function types use arrow syntax, with parameter names and a return type."
+        "arrow": "The function type requires an Order argument and does not promise a useful return value."
         "fn": "Function is not generic, and the built-in Function type is too loose to check calls."
         "void": "That is not valid type syntax."
   - id: ts-fn-return-006
@@ -137,10 +137,10 @@ questions:
       - {id: "cast", label: "Only after casting it with `as`"}
     answer:
       correctOptionIds: ["yes"]
-      explanation: "TypeScript is structural: a value fits a type if it has the required properties. (Object literals written inline are checked more strictly for typos in extra properties.)"
+      explanation: "TypeScript compares the structure of the existing Customer value with the required fields. If id and email have the declared types, name and phone do not prevent assignment. Fresh object literals can receive extra-property checks. Accepting a narrower type does not remove extra fields from the runtime object."
       feedback:
         "no": "TypeScript compares shapes, not declared names."
-        "yes": "Right. Extra properties are fine when passing an existing object."
+        "yes": "An existing object can have extra fields if it satisfies the required structure."
         "cast": "No cast is needed; its shape already fits."
   - id: ts-obj-type-interface-009
     revision: 1
@@ -149,10 +149,10 @@ questions:
     skills: [typescript.types]
     answer:
       value: true
-      explanation: "Both describe object shapes and both can be extended. type can also name unions and primitives; interface can be reopened to add properties. Consistency matters more than the choice."
+      explanation: "Both type aliases and interfaces can describe object shapes. An interface supports declaration merging; a type alias can also describe unions and other non-object types. For a simple object, either is suitable. Choose based on the needed behavior and the project's conventions."
       feedback:
-        "true": "Right. Pick one style for objects and use it consistently."
-        "false": "This one is true. For plain object shapes, either works."
+        "true": "Either can describe a plain object; other type-system features may determine the choice."
+        "false": "Both can describe object properties, although they differ in other capabilities."
   - id: ts-union-narrow-010
     revision: 1
     type: multiple-choice
@@ -191,7 +191,7 @@ questions:
       - {id: "any", label: "Because `data` has the type any"}
     answer:
       correctOptionIds: ["variant"]
-      explanation: "A discriminated union only allows properties shared by every variant until you narrow it. Checking the status field tells the compiler which variant you have."
+      explanation: "Before checking status, result could be either variant, so data is not guaranteed to exist. Inside `if (result.status === \"success\")`, TypeScript knows result contains an Order array. In the error branch, read message instead. This keeps success and failure data separate."
       feedback:
         "optional": "It is not optional; it only exists on one variant."
         "variant": "Right. Check result.status === \"success\" and TypeScript allows data."
@@ -218,9 +218,9 @@ questions:
       - {id: "price", label: "Because `price` is not declared on the product type"}
     answer:
       correctOptionIds: ["none"]
-      explanation: "find's return type is Product | undefined under strict null checks, so reading a property requires a check, ?. or a fallback."
+      explanation: "Array.find returns the first matching product or undefined. With strict null checks, the compiler requires you to handle that absence before reading price. Use an explicit missing-product branch when the application needs an error or an empty state; use optional chaining when undefined is a valid result."
       feedback:
-        "none": "Right. Handle the missing case before reading price."
+        "none": "No match produces undefined, so handle the missing product before accessing price."
         "array": "find returns one element, or undefined."
         "price": "The property exists; the problem is the missing product."
   - id: ts-null-assert-014
@@ -246,10 +246,10 @@ questions:
     skills: [typescript.narrowing]
     answer:
       value: true
-      explanation: "Without strict null checks, null and undefined can be assigned to most types. The compiler may not report an access to a property on a missing value."
+      explanation: "Strict mode enables checks that catch many common mistakes, including possibly missing values (unless strictNullChecks is explicitly disabled). New projects should keep these checks enabled. For indexed lookups that may not exist, consider the separate noUncheckedIndexedAccess option."
       feedback:
-        "true": "Right. Strict mode is where most of TypeScript's safety comes from."
-        "false": "This one is true. Strict null checks report unsafe accesses to possibly missing values."
+        "true": "Strict checks help detect unsafe accesses and unintended implicit any."
+        "false": "Enable strict checks for new projects and handle the diagnostics rather than suppressing them."
   - id: ts-gen-infer-016
     revision: 1
     type: multiple-choice
@@ -325,10 +325,10 @@ questions:
       - {id: "error", label: "It is a compile error unless the types match"}
     answer:
       correctOptionIds: ["claim"]
-      explanation: "as tells the compiler to trust you. If the API changes or returns an error body, the program continues with wrong data until something breaks later."
+      explanation: "A type assertion changes the compiler's view of the JSON but does not validate it. Check response.ok, parse into unknown, and validate required fields before treating the result as User. Handle malformed responses and validation failures at the request boundary."
       feedback:
         "slow": "Type assertions are erased; they do not convert or check data."
-        "claim": "Right. Validate the data, for example with a schema, instead of asserting it."
+        "claim": "Validate the actual data shape before using it as a User."
         "error": "The assertion can compile without checking that the parsed response matches User."
   - id: ts-api-promise-021
     revision: 1
@@ -341,8 +341,8 @@ questions:
       - {id: "promise", label: "`Promise<Order[]>`"}
     answer:
       correctOptionIds: ["promise"]
-      explanation: "async functions wrap their return value in a promise, so the declared type is Promise<Order[]>, and await unwraps it for callers."
+      explanation: "An async function returns a promise. `Promise<Order[]>` describes its successful result; awaiting the call produces the array if it fulfills. A real loadOrders function can also reject when fetching or validating data fails, so callers need an appropriate error-handling path."
       feedback:
         "arr": "An async function always returns a promise, so the annotation must say so."
         "void": "It returns orders, not nothing."
-        "promise": "Right. Awaiting the call gives Order[]."
+        "promise": "A successful await produces Order[]; the promise may also reject."

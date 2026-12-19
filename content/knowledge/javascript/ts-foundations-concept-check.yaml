@@ -35,19 +35,16 @@ questions:
       - {id: "return-type", label: "Give the enclosing function a string return type"}
     answer:
       correctOptionIds: ["typeof"]
-      explanation: >-
-        A typeof check runs at runtime, and TypeScript narrows the union to string inside that branch, so the
-        method call is both allowed and safe. An assertion only tells the compiler to trust you, which hides
-        the crash when id is a number, and a return type says nothing about the parameter.
+      explanation: "Check `typeof id === \"string\"` before calling `id.toUpperCase()`. JavaScript tests the value at runtime, and TypeScript uses that check to narrow its type inside the branch. Handle the number case separately. An assertion such as `id as string` does not perform this check."
       feedback:
-        typeof: "Right. The check runs at runtime, and the compiler narrows the type inside the branch."
-        assertion: "An assertion skips the check. If id is a number, toUpperCase still fails at runtime."
+        typeof: "The runtime check also narrows the static type to string within the branch."
+        assertion: "An assertion does not change a number into a string or prevent a runtime error."
         return-type: "The return type describes what the function gives back, not what id holds."
 
   - id: ts-fnd-optional-003
     revision: 1
     type: multiple-choice
-    prompt: "A Person type declares middle as an optional string property. What type does reading person.middle produce?"
+    prompt: "With strict null checks enabled, a Person type declares middle as an optional string property. What type does reading person.middle produce?"
     skills: [typescript.types, typescript.narrowing]
     options:
       - {id: "string", label: "string, because the property was declared as a string"}
@@ -55,13 +52,10 @@ questions:
       - {id: "string-null", label: "string or null, because missing properties are null"}
     answer:
       correctOptionIds: ["string-undefined"]
-      explanation: >-
-        An optional property may be absent, and reading an absent property gives undefined, so its type is
-        string or undefined and strict mode asks you to handle both. JavaScript does not fill in missing
-        properties with null, and treating the value as a plain string is what causes the crash.
+      explanation: "With strict null checks, reading an optional string property produces `string | undefined`. A missing property reads as undefined, not null. For a display value, use `person.middle ?? \"\"`; use an explicit check if the missing case requires different behavior."
       feedback:
         string: "The question mark means the property can be missing, which adds undefined to its type."
-        string-undefined: "Right. Check for undefined, or use optional chaining with a fallback, before using it."
+        string-undefined: "The read can produce undefined; use a check or a suitable fallback."
         string-null: "A missing property reads as undefined, not null."
 
   - id: ts-fnd-literal-004
@@ -92,11 +86,8 @@ questions:
       - {id: "strict-off", label: "any turns off strict mode for the whole file"}
     answer:
       correctOptionIds: ["any-accepts"]
-      explanation: >-
-        A value of type any is compatible with every type, so the compiler cannot reject the string and the
-        expected error never appears, which fails the test. Type tests are checked by the compiler and never
-        run, and any affects only the values typed with it, not the strictness of the rest of the file.
+      explanation: "The parameter type `any` permits the string argument, so the compiler does not produce the expected diagnostic. For example, a type test using `@ts-expect-error` fails when the next line has no error. Declare the actual input type, such as number, so invalid calls are caught."
       feedback:
-        any-accepts: "Right. Use a precise type such as number, so wrong calls become errors."
-        tests-run: "Type tests are only type-checked. They never run."
-        strict-off: "Strict mode still applies everywhere else; any only removes checking for that value."
+        any-accepts: "Use number if the function requires a number. An any parameter permits this string argument."
+        tests-run: "This test checks compiler diagnostics, not the runtime result."
+        strict-off: "Strict mode still applies; any permits unchecked operations on the value."
