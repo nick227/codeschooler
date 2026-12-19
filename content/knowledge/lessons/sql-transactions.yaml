@@ -1,5 +1,5 @@
 id: sql-transactions
-revision: 1
+revision: 2
 status: published
 title: "Transactions"
 summary: "Grouping writes so they all succeed or all fail together."
@@ -16,9 +16,24 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Some changes only make sense together. Placing an order inserts the order, inserts its items and reduces stock; if the server crashes after the first insert, you are left with an order that has no items. A transaction groups the statements: `BEGIN`, the writes, then `COMMIT` to make them all permanent, or `ROLLBACK` to undo them all if anything fails. Other connections never see a half-finished transaction.
+          Some writes form one business operation. An order requires an order record, its items and stock changes. A transaction groups these operations so they commit together or roll back together. Run all statements on the same connection or transaction context. If a step fails, roll back rather than committing a partial order.
 
-          Transactions also guard against concurrent updates. Two checkouts reading "1 left in stock" and both selling it is a race condition; doing the check and the update in one statement, `UPDATE products SET stock = stock - 1 WHERE id = ? AND stock > 0`, and checking how many rows changed, makes it safe. Keep transactions short: they hold locks, and a transaction left open while waiting on a slow payment API blocks other users.
+          Atomicity is only one transaction property. Isolation controls what concurrent transactions can observe and how their operations interact. Exact guarantees depend on the engine and isolation level. A transaction around a read followed by an unconditional write does not automatically prevent every race.
+
+          Suppose a product has one unit left and two customers try to reserve it. A conditional UPDATE that decrements stock only when stock > 0 combines the check and write. Inspect the affected-row count. If no row matches, the reservation was not made; roll back any related order writes. Handle database conflicts or retryable transaction errors according to the driver.
+
+          Keep transactions short because they can hold locks or retain old row versions. An external payment call cannot be rolled back by the database. Coordinate payment and database changes with durable state, idempotency and a recovery process rather than leaving a transaction open while waiting on a network service.
+
+      - kind: example
+        title: "Reserve one available unit"
+        code:
+          language: sql
+          source: |-
+            UPDATE products
+            SET stock = stock - 1
+            WHERE id = 42 AND stock > 0;
+        walkthrough: >-
+          If product 42 starts with stock 1, the first matching update reserves a unit and the next update matches no row. Check the affected-row count within the transaction that creates the order; this statement alone does not complete checkout.
 
 reinforcement:
   - sql-tx-why-010

@@ -1,5 +1,5 @@
 id: sql-indexes
-revision: 1
+revision: 2
 status: published
 title: "Indexes"
 summary: "Why some queries scan the whole table, and how an index finds rows directly."
@@ -16,9 +16,23 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Without an index, a query like `SELECT * FROM orders WHERE customer_id = 42` reads every row in the table. An index on `customer_id` is a sorted structure, like a book's index, that lets the database jump to the matching rows; on a large table that turns seconds into milliseconds. Index the columns used to find rows: in `WHERE`, in `JOIN ... ON`, and in `ORDER BY` for paginated lists. Primary keys and unique constraints are indexed automatically.
+          An index is a data structure that can help the database find rows without examining the whole table. A common B-tree index orders keys, allowing a query such as WHERE customer_id = 42 to locate a range of matching rows. The optimizer may still choose a scan if the table is small or most rows match.
 
-          Indexes are not free. Every insert and update must also update each index, and they use storage, so index for the queries you actually run, not every column. A composite index on `(customer_id, created_at)` serves queries filtering by customer and sorting by date, but generally not queries filtering by date alone, because the order of columns matters. Ask the database how it plans to run a query with `EXPLAIN`, and look for full table scans on big tables.
+          For an order history page, consider a composite index on (customer_id, created_at, id). When the query filters by customer_id and sorts by created_at and id, a matching B-tree index can often locate that customer's range and read it in order. Leading columns matter: this index is not necessarily the best choice for a query that filters only by date.
+
+          Primary keys and unique constraints commonly have supporting indexes. Foreign keys may need separate indexes on the referencing side, depending on the engine. Indexes require storage and maintenance during inserts, deletes and updates to indexed values. Build them around actual query patterns, not every column.
+
+          Use EXPLAIN to inspect the estimated plan and check whether the optimizer chose an index, scan or sort. Execution-analysis tools can measure actual work but may execute the statement; use care with writes. Compare before and after on representative data. An index is useful when it improves the relevant workload enough to justify its cost.
+
+      - kind: example
+        title: "Index an order history query"
+        code:
+          language: sql
+          source: |-
+            CREATE INDEX orders_customer_date_id
+            ON orders (customer_id, created_at, id);
+        walkthrough: >-
+          A common B-tree index with this column order supports a customer filter followed by date and ID ordering. Confirm the chosen plan and actual performance on your database; not every query will use it.
 
 reinforcement:
   - sql-index-which-007

@@ -1,5 +1,5 @@
 id: sql-writing-data
-revision: 1
+revision: 2
 status: published
 title: "INSERT, UPDATE and DELETE"
 summary: "Changing data safely: always scoping updates, returning changed rows and upserting."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          `INSERT INTO products (name, price_cents) VALUES ($1, $2)` adds a row; `UPDATE products SET price_cents = $1 WHERE id = $2` changes matching rows; `DELETE FROM carts WHERE updated_at < $1` removes them. The `WHERE` clause is what limits the change: an `UPDATE` or `DELETE` without it affects every row in the table. Before running a destructive statement by hand, run the same `WHERE` as a `SELECT` to see what it will touch, and do it inside a transaction you can roll back.
+          INSERT creates rows, UPDATE changes matching rows and DELETE removes them. For example, UPDATE products SET price_cents = 2499 WHERE id = 42 changes the price for one product. Without a WHERE clause, UPDATE or DELETE targets every row, unless a database safety mechanism prevents it.
 
-          Check how many rows a statement changed; an update that matched zero rows usually means the record does not exist, which an API should report as a 404. PostgreSQL's `RETURNING *` gives back the inserted or updated rows without a second query. An upsert, `INSERT ... ON CONFLICT (email) DO UPDATE ...`, inserts a row or updates the existing one in a single atomic statement.
+          Bind runtime values and scope changes to the records the user may modify. In a multi-tenant service, include the tenant condition where appropriate. Before a manual bulk change, inspect the intended rows with SELECT and use a transaction where the database supports it. A preview does not lock the target set automatically; consider concurrent changes and confirm affected rows before committing.
+
+          Check the driver's result. A zero matched-row count for an ID-only update may indicate a missing record, but a zero changed-row count can also mean the new value already matches the old one. Extra conditions such as a version or status may indicate a conflict instead. Choose the API response based on the actual operation, driver semantics and access rules.
+
+          Some databases, including PostgreSQL, support RETURNING to retrieve modified rows without a separate read. An upsert inserts a row or updates a conflicting row using an appropriate unique key. PostgreSQL's ON CONFLICT and MySQL's ON DUPLICATE KEY UPDATE differ in syntax and behavior. An upsert does not replace validation and authorization.
 
 reinforcement:
   - data-write-where-007

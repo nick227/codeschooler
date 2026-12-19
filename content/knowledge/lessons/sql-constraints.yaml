@@ -1,5 +1,5 @@
 id: sql-constraints
-revision: 1
+revision: 2
 status: published
 title: "Constraints: letting the database enforce rules"
 summary: "Primary keys, foreign keys, unique and NOT NULL constraints as the last line of defence."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Application code validates data, but several services, scripts and engineers may write to the same database, and any of them can have a bug. Constraints make the database itself reject bad data. A primary key identifies each row; `NOT NULL` forbids missing values; `UNIQUE` prevents two accounts with the same email; a `CHECK (quantity > 0)` blocks impossible values; a foreign key ensures every `order_items.order_id` points to an order that exists.
+          Application validation provides useful error messages, but scripts, concurrent requests and other services may also write to the database. Constraints enforce specific rules at the storage boundary. A primary key identifies a row. NOT NULL requires a value; UNIQUE prohibits duplicate key values, subject to the engine's NULL and collation rules. CHECK (quantity > 0) rejects non-positive quantities; combine it with NOT NULL if a quantity is required.
 
-          Constraints also solve races that application checks cannot. Two signups with the same email arriving at the same moment can both pass a "does this email exist?" query, but a unique index lets only one insert succeed; catch the unique-violation error and show "email already registered". Choose what happens when a referenced row is deleted: `ON DELETE CASCADE` removes dependent rows, while the default prevents the delete.
+          A foreign key makes an order item's order_id reference an existing order, unless a NULL reference is allowed. Use NOT NULL on a mandatory relationship. Decide what happens when an order is deleted: CASCADE removes its dependent items, while RESTRICT or NO ACTION normally prevents deletion while references remain. Do not enable cascading deletes for unrelated data that must be retained.
+
+          Consider two simultaneous signups using the same email. Both can pass an application-level availability check before either inserts the record. Enforce a unique constraint on the canonical email value and handle the duplicate-key error. The database then rejects the conflicting insert rather than trusting the timing of the application checks.
+
+          Constraints do not enforce every business rule automatically. A room booking overlap or a maximum account balance may need a database-specific constraint, a conditional update or an appropriately isolated transaction. Use the simplest mechanism that enforces the actual invariant.
 
 reinforcement:
   - data-con-race-001

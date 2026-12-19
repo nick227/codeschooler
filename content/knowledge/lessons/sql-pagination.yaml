@@ -1,5 +1,5 @@
 id: sql-pagination
-revision: 1
+revision: 2
 status: published
 title: "Paginating queries"
 summary: "LIMIT and OFFSET, why deep pages get slow, and keyset pagination."
@@ -16,9 +16,27 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          The simplest pagination is `ORDER BY created_at DESC LIMIT 20 OFFSET 40` for page 3. It is easy to build and supports jumping to any page number, but the database still reads and discards every skipped row, so page 5,000 is slow. If rows are inserted while someone pages through, items shift between pages and appear twice or not at all.
+          Offset pagination uses LIMIT and OFFSET to fetch a page of an ordered result. For page three with 20 rows per page, use LIMIT 20 OFFSET 40. Add a unique tie-breaker to ORDER BY, such as created_at DESC, id DESC, so rows with the same timestamp have a deterministic order. The database generally still has to process skipped rows, making deep pages expensive.
 
-          Keyset pagination remembers where the last page ended and continues from there: `WHERE (created_at, id) < ($1, $2) ORDER BY created_at DESC, id DESC LIMIT 20`, using the last row's values. With an index on those columns, every page is equally fast and new rows do not shift results. It cannot jump straight to page 400, which feeds, timelines and infinite scroll rarely need. Always include a unique column such as `id` in the sort, so ties have a stable order.
+          Keyset pagination continues after the last row from the previous page. For descending date and ID order, request rows whose date is older than the cursor date, or whose date is equal and whose ID is smaller. Assume the sort fields are non-NULL and use matching filters on each page. A suitable composite index can avoid processing a growing offset.
+
+          Keyset pagination avoids many shifts caused by inserts ahead of the cursor, but it is not a snapshot. Deletions or changes to the sort fields can still affect what appears. If an export needs an exact consistent view, use a deliberately designed snapshot or other consistency mechanism.
+
+          Use offset for modest result sets and direct page-number navigation. Use keyset pagination for long activity feeds or sequential lists. Store the full sort key in a validated cursor, enforce access checks and limit the page size. Measure performance on typical data rather than assuming every page costs the same.
+
+      - kind: example
+        title: "Continue after the last order"
+        code:
+          language: sql
+          source: |-
+            SELECT id, created_at, total
+            FROM orders
+            WHERE created_at < '2026-06-01'
+               OR (created_at = '2026-06-01' AND id < 12)
+            ORDER BY created_at DESC, id DESC
+            LIMIT 20;
+        walkthrough: >-
+          The cursor is the date and ID of the last returned order. The next page keeps older dates and smaller IDs from the same date. Real requests bind cursor values and keep the original authorization and filters.
 
 reinforcement:
   - data-page-deep-016

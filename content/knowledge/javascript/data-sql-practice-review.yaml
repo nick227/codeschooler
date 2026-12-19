@@ -17,15 +17,15 @@ questions:
       - {id: "lower", label: "Store every email in lowercase"}
     answer:
       correctOptionIds: ["unique"]
-      explanation: "Check-then-insert has a gap between the two statements. A unique constraint is enforced atomically by the database, so concurrent duplicates are impossible."
+      explanation: "Concurrent requests can both pass a pre-insert check. Enforce uniqueness on the canonical email value in the database and translate duplicate-key errors into an appropriate response."
       feedback:
         "check": "Two concurrent requests can both pass any number of checks."
-        "unique": "Right. The database lets only one insert succeed."
-        "lower": "Normalising case is good practice but does not stop the race."
+        "unique": "The constraint rejects a conflicting insert."
+        "lower": "Canonicalization may support the email policy, but cannot prevent concurrent duplicate inserts."
   - id: data-con-fk-002
     revision: 1
     type: multiple-choice
-    prompt: "What does a foreign key from `order_items.order_id` to `orders.id` guarantee?"
+    prompt: "What does a NOT NULL foreign key from order_items.order_id to orders.id guarantee?"
     skills: [javascript.data_normalization, javascript.data_joins]
     options:
       - {id: "fk", label: "Every order item refers to an order that exists"}
@@ -33,9 +33,9 @@ questions:
       - {id: "count", label: "Every order has at least one item"}
     answer:
       correctOptionIds: ["fk"]
-      explanation: "A foreign key makes the database reject items pointing at non-existent orders, so orphaned rows cannot appear even if application code has a bug."
+      explanation: "A foreign key requires each non-NULL reference to match an existing key. NOT NULL makes the relationship mandatory. The constraint does not guarantee that each order has an item."
       feedback:
-        "fk": "Right. Orphaned items are rejected."
+        "fk": "With NOT NULL, each order item must reference an existing order."
         "fast": "Speed depends on indexes; a foreign key is about integrity."
         "count": "Foreign keys constrain the referencing side, not the referenced one."
   - id: data-con-app-003
@@ -45,10 +45,10 @@ questions:
     skills: [javascript.data_normalization]
     answer:
       value: false
-      explanation: "Other code paths, scripts, migrations and concurrent requests can bypass application checks. Constraints guarantee integrity for every writer."
+      explanation: "Database constraints protect the defined invariants across writers, including scripts and concurrent requests. Application validation still provides useful feedback and enforces other business rules."
       feedback:
-        "true": "This one is false. Constraints protect against every writer."
-        "false": "Right. The database is the last line of defence."
+        "true": "Database constraints are still needed for shared data rules."
+        "false": "Use both application validation and database constraints."
   - id: data-db-fit-004
     revision: 1
     type: multiple-choice
@@ -60,11 +60,11 @@ questions:
       - {id: "rel", label: "A relational database with constraints and transactions"}
     answer:
       correctOptionIds: ["rel"]
-      explanation: "Bookings involve related entities and strict rules. Relational constraints and transactions prevent conflicting reservations reliably."
+      explanation: "A relational database is a practical fit for related booking records. Enforce the no-overlap rule using appropriate constraints or a concurrency strategy; merely storing bookings in tables does not prevent overlapping reservations."
       feedback:
-        "kv": "Fast, but without joins, constraints and multi-row transactions."
-        "doc": "Preventing double-bookings across documents is much harder."
-        "rel": "Right. Related data and strict rules suit relational storage."
+        "kv": "Redis has atomic operations, but this is not a natural relational model."
+        "doc": "Document stores can support transactions, but coordinating separate bookings requires deliberate modeling."
+        "rel": "Use constraints or a transaction strategy that enforces the booking rule."
   - id: data-db-redis-005
     revision: 1
     type: multiple-choice
@@ -76,10 +76,10 @@ questions:
       - {id: "reports", label: "Running complex analytical reports with joins"}
     answer:
       correctOptionIds: ["cache"]
-      explanation: "Redis excels at very fast reads and writes of simple values by key, which is exactly what caches, sessions and counters need."
+      explanation: "Redis provides fast key-based access and supports use cases such as shared sessions and counters. Configure expiry, persistence and eviction according to the purpose."
       feedback:
-        "cache": "Right. Fast, in-memory, key-based access."
-        "primary": "In-memory key-value storage lacks joins and rich constraints."
+        "cache": "These workloads use fast key-based operations; choose durability settings to match."
+        "primary": "Some applications use Redis as a primary store, but it is not the usual choice for relational business records."
         "reports": "Reports with joins are what relational databases do well."
   - id: data-db-many-006
     revision: 1
@@ -88,14 +88,14 @@ questions:
     skills: [javascript.data_normalization, javascript.architecture_decisions]
     answer:
       value: false
-      explanation: "Each database adds operational work and consistency problems between stores. Start with one relational database and add specialised stores when a real need appears."
+      explanation: "Start with the simplest store that satisfies the application's data needs. Additional stores introduce synchronization, deployment, backup and monitoring overhead."
       feedback:
-        "true": "This one is false. Start simple and add stores when needed."
-        "false": "Right. One database covers most early needs."
+        "true": "Several stores add work unless each meets a specific need."
+        "false": "Add another store only when a concrete requirement justifies it."
   - id: data-write-where-007
     revision: 1
     type: multiple-choice
-    prompt: "Someone runs `UPDATE users SET role = 'admin'` intending to promote one user. What happens?"
+    prompt: "Assuming the statement executes successfully, what does UPDATE users SET role = 'admin' do without a WHERE clause?"
     skills: [javascript.sql_select_basics]
     options:
       - {id: "one", label: "Only the most recently created user is promoted"}
@@ -103,15 +103,15 @@ questions:
       - {id: "all", label: "Every user in the table becomes an admin"}
     answer:
       correctOptionIds: ["all"]
-      explanation: "UPDATE and DELETE apply to every row that matches, and with no WHERE clause every row matches. Test the condition with a SELECT first."
+      explanation: "Without a WHERE condition, UPDATE targets all rows, assuming execution is permitted and constraints allow the change. Inspect and scope the target set before writing."
       feedback:
         "one": "Without a WHERE clause there is nothing to limit the change."
         "error": "Most databases run it without complaint."
-        "all": "Right. Always scope updates with WHERE."
+        "all": "The UPDATE targets every row because no filter was supplied."
   - id: data-write-zero-008
     revision: 1
     type: multiple-choice
-    prompt: "An API runs `UPDATE orders SET status = 'cancelled' WHERE id = $1` and the database reports 0 rows changed. What should the API return?"
+    prompt: "A PostgreSQL API updates an authorized order by ID only, with no triggers or row policies. The database reports zero affected rows. What should the API return?"
     skills: [javascript.sql_select_basics, javascript.http_status]
     options:
       - {id: "ok", label: "200, since the statement ran without error"}
@@ -119,10 +119,10 @@ questions:
       - {id: "500", label: "500, because the database failed"}
     answer:
       correctOptionIds: ["missing"]
-      explanation: "The affected-row count reveals whether the target existed. Turning zero rows into a 404 tells the client accurately what happened."
+      explanation: "For this authorized ID-only PostgreSQL update, zero affected rows indicates that no target row was updated under the stated assumptions. Other drivers may report only changed rows; extra conditions can indicate conflicts instead of absence."
       feedback:
-        "ok": "No order was cancelled, so reporting success would mislead."
-        "missing": "Right. Zero affected rows means nothing matched."
+        "ok": "The question assumes the ID does not identify a visible order; report the missing resource."
+        "missing": "Under these conditions, no matching order exists."
         "500": "The database worked correctly; the record was simply absent."
   - id: data-write-upsert-009
     revision: 1
@@ -131,10 +131,10 @@ questions:
     skills: [javascript.sql_select_basics, javascript.sql_transactions]
     answer:
       value: true
-      explanation: "An upsert avoids the race between checking whether a row exists and inserting it, because the database handles both cases atomically."
+      explanation: "For a matching unique constraint, PostgreSQL ON CONFLICT DO UPDATE chooses insertion or update in a single statement. The operation still needs validation and authorization."
       feedback:
-        "true": "Right. Upserts are atomic."
-        "false": "This one is true. One statement handles both cases."
+        "true": "The database resolves the specified unique-key conflict within the statement."
+        "false": "PostgreSQL supports both paths in one statement."
   - id: data-join-double-010
     revision: 1
     type: multiple-choice
@@ -152,9 +152,9 @@ questions:
       - {id: "index", label: "A missing index makes SUM inaccurate"}
     answer:
       correctOptionIds: ["fanout"]
-      explanation: "Joining one-to-many multiplies the parent rows. Summing a parent column across the joined rows counts each parent once per child."
+      explanation: "A one-to-many join repeats each order once per matching item. Summing the repeated order total inflates revenue. Aggregate one row per order, or sum item totals only if they represent the intended measure."
       feedback:
-        "fanout": "Right. Aggregate before joining or sum the items."
+        "fanout": "Sum at the correct level; item totals may differ from order totals."
         "null": "NULLs are ignored by SUM."
         "index": "Indexes affect speed, not results."
   - id: data-join-where-011
@@ -175,22 +175,22 @@ questions:
       - {id: "group", label: "The query needs a GROUP BY"}
     answer:
       correctOptionIds: ["where"]
-      explanation: "For unmatched customers o.created_at is NULL, and a comparison with NULL is never true, so WHERE removes them. Conditions in ON keep them."
+      explanation: "The WHERE condition is unknown for a NULL matching date and excludes the unmatched customer. Put both date boundaries in ON to restrict matching orders without dropping customers."
       feedback:
         "inner": "An inner join also drops customers without orders."
-        "where": "Right. Move the condition into the ON clause."
+        "where": "Put the order-date conditions in ON to preserve unmatched customers."
         "group": "Grouping does not bring back rows the WHERE removed."
   - id: data-join-distinct-012
     revision: 1
     type: true-false
-    prompt: "`COUNT(DISTINCT orders.id)` counts each order once even when the query joins orders to their items."
+    prompt: "COUNT(DISTINCT orders.id) counts each included order once even when the query joins orders to their items."
     skills: [javascript.data_joins, javascript.sql_select_basics]
     answer:
       value: true
-      explanation: "DISTINCT removes the repeated order IDs that the one-to-many join creates, so the count reflects orders rather than items."
+      explanation: "An order with three items appears three times in the joined result. DISTINCT removes those repeated identifiers before COUNT runs, so the order contributes one to the count. Orders excluded by the join are still absent, and SUM(DISTINCT orders.total) would incorrectly combine different orders with equal totals."
       feedback:
-        "true": "Right. DISTINCT undoes the repetition for counts."
-        "false": "This one is true. Each ID is counted once."
+        "true": "Distinct counts each included order ID once."
+        "false": "Repeated included order IDs count once."
   - id: data-cte-why-013
     revision: 1
     type: multiple-choice
@@ -202,10 +202,10 @@ questions:
       - {id: "required", label: "Nested subqueries are not valid SQL"}
     answer:
       correctOptionIds: ["read"]
-      explanation: "Naming intermediate results turns a nested query into a sequence of steps, each of which can be read, tested and changed on its own."
+      explanation: "Named steps make complex queries easier to inspect and test. CTE materialization and optimization vary by engine, so performance is not guaranteed."
       feedback:
-        "read": "Right. The logic is easier to follow and check."
-        "faster": "Performance is usually similar; the gain is clarity."
+        "read": "Named intermediate results make the logic easier to verify."
+        "faster": "CTEs may change query plans; measure performance."
         "required": "They are valid, just harder to read."
   - id: data-cte-steps-014
     revision: 1
@@ -228,10 +228,10 @@ questions:
       - {id: "avg", label: "The average spending across all customers"}
     answer:
       correctOptionIds: ["per"]
-      explanation: "A CTE behaves like a named temporary result. Here it groups orders by customer, and the main query then compares each total with the overall average."
+      explanation: "The CTE groups orders by customer_id. It contains one row per customer represented in orders, with the sum of that customer's orders. The outer query compares those totals."
       feedback:
         "orders": "The GROUP BY collapses orders into one row per customer."
-        "per": "Right. The CTE aggregates orders by customer."
+        "per": "The CTE contains totals for customers with orders."
         "avg": "The average is computed later from these totals."
   - id: data-cte-check-015
     revision: 1
@@ -240,10 +240,10 @@ questions:
     skills: [javascript.sql_select_basics]
     answer:
       value: true
-      explanation: "Each step can be run on its own, so errors such as double counting are caught where they occur rather than in the final number."
+      explanation: "Inspect intermediate rows, grouping level and totals before adding the next step. This helps catch incorrect joins and filters before they influence the final report."
       feedback:
-        "true": "Right. Verify each step."
-        "false": "This one is true. Step-by-step checks catch errors early."
+        "true": "Check intermediate results against known sample data."
+        "false": "Inspecting intermediate results helps isolate mistakes."
   - id: data-page-deep-016
     revision: 1
     type: multiple-choice
@@ -255,9 +255,9 @@ questions:
       - {id: "cache", label: "The browser cache is full"}
     answer:
       correctOptionIds: ["offset"]
-      explanation: "OFFSET still produces and throws away the skipped rows, so the cost grows with the page number. Keyset pagination starts directly after the last row seen."
+      explanation: "The database generally must process skipped rows before returning the requested page. A suitable keyset query and index can avoid a growing offset."
       feedback:
-        "offset": "Right. Deep offsets do a lot of wasted work."
+        "offset": "The cost of processing skipped rows often grows with depth."
         "limit": "Page size is not the problem; the skipped rows are."
         "cache": "The slowdown is in the database query."
   - id: data-page-tie-017
@@ -271,11 +271,11 @@ questions:
       - {id: "ties", label: "Rows sharing a timestamp need a stable order"}
     answer:
       correctOptionIds: ["ties"]
-      explanation: "When many rows share a timestamp, their order is undefined and can change between queries. A unique column guarantees each row has one place."
+      explanation: "A unique tie-breaker makes the sort deterministic for equal timestamps. It does not prevent page changes if data is inserted, deleted or updated."
       feedback:
         "fast": "The purpose is a stable order, not speed."
         "format": "One column is valid SQL."
-        "ties": "Right. A unique tie-breaker makes the order stable."
+        "ties": "The ID provides a unique ordering within equal timestamps."
   - id: data-page-jump-018
     revision: 1
     type: true-false
@@ -283,7 +283,7 @@ questions:
     skills: [javascript.sql_indexes]
     answer:
       value: false
-      explanation: "Keyset pagination continues from the last row seen, so reaching page 400 means following 399 pages. Offset pagination supports direct jumps."
+      explanation: "Keyset pagination requires a cursor for the position where the page begins. Without an existing cursor or separate lookup, it cannot jump directly to an arbitrary page number."
       feedback:
-        "true": "This one is false. Keyset pages follow each other."
-        "false": "Right. It suits feeds, not page numbers."
+        "true": "A cursor or separate boundary lookup is needed for a direct jump."
+        "false": "Keyset pagination is designed for continuing from a known boundary."

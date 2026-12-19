@@ -1,5 +1,5 @@
 id: data-choosing-a-database
-revision: 1
+revision: 2
 status: published
 title: "Choosing a database"
 summary: "Relational, document and key-value stores, and why relational is the usual default."
@@ -16,9 +16,11 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Relational databases such as PostgreSQL and MySQL store data in tables with a fixed schema, enforce constraints, join related data and support transactions across many rows. That fits most business data: users, orders, invoices, bookings. Document databases such as MongoDB store flexible JSON documents, which suit data read and written as a whole, such as a content page with varying sections. Key-value stores such as Redis keep values by key in memory, which suits caches, sessions, counters and queues.
+          Start with the data and the operations your application must support. A booking system stores rooms, customers and reservations. A relational database such as PostgreSQL or MySQL represents these as related tables. Constraints and transactions help enforce booking rules, although preventing overlapping reservations still requires an appropriate constraint or concurrency strategy.
 
-          For a new application, a relational database is the usual default: it handles most needs well, including JSON columns for the occasional flexible field. Add a specialised store when a specific need appears, such as Redis for caching or a search engine for full-text search, rather than starting with several databases you must operate and keep consistent.
+          A document database stores records as structured documents. A content page with variable sections may be convenient to read and update as one document. Documents can still have validation, indexes and transactions; embedding related data is a design choice, not a requirement. A key-value store such as Redis retrieves data by key and is useful for session records, short-lived cache entries and rate-limit counters. Redis also supports persistence and richer data structures; choose settings according to how much data loss is acceptable.
+
+          For many new business applications, one relational database is a practical starting point. It can handle structured records and, in many engines, JSON fields. Add a separate search engine or cache when measured requirements justify it. Every additional store introduces deployment, backup, monitoring and synchronization work.
 
 reinforcement:
   - data-db-fit-004

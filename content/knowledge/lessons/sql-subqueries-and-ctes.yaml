@@ -1,5 +1,5 @@
 id: sql-subqueries-and-ctes
-revision: 1
+revision: 2
 status: published
 title: "Subqueries and common table expressions"
 summary: "Breaking a complex query into named steps with WITH."
@@ -16,9 +16,30 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Some questions need more than one step: "customers whose total spending is above the average customer's". A subquery nests one query inside another, such as `WHERE id IN (SELECT customer_id FROM orders WHERE total > 500)`. For anything longer, a common table expression (CTE) names each step with `WITH`, so the query reads top to bottom like a sequence of variables.
+          A subquery is a query embedded inside another statement. For example, WHERE id IN (SELECT customer_id FROM orders WHERE total > 500) finds customers with at least one matching order. It does not calculate their total spending across all orders.
 
-          Write the steps separately and check each one: first total spending per customer, then the average of those totals, then the customers above it. CTEs make reports far easier to review than deeply nested subqueries. Modern databases optimise most CTEs as well as the equivalent nested query, so readability rarely costs performance.
+          A common table expression (CTE) uses WITH to name an intermediate query result for the statement. Consider customers whose total spending exceeds the average spending among customers who have placed orders. First group orders by customer_id and sum each customer's totals. Then compare each customer total with the average of those grouped totals.
+
+          Verify each step separately. If the report should include registered customers who have never ordered, start from customers and left join or join to pre-aggregated orders, treating absent totals as zero when that matches the report's definition. Changing the population changes the average.
+
+          CTEs often make complex reports easier to review, but they do not always improve performance. Different databases and versions may inline a CTE or materialize its results. Inspect EXPLAIN when performance matters, and choose the clearest correct query that meets your workload requirements.
+
+      - kind: example
+        title: "Compare customer totals with their average"
+        code:
+          language: sql
+          source: |-
+            WITH customer_totals AS (
+              SELECT customer_id, SUM(total) AS spent
+              FROM orders
+              GROUP BY customer_id
+            )
+            SELECT customer_id, spent
+            FROM customer_totals
+            WHERE spent > (SELECT AVG(spent) FROM customer_totals)
+            ORDER BY customer_id;
+        walkthrough: >-
+          If the totals are 550 and 100, the average is 325. The first customer qualifies. Customers with no orders do not appear in this CTE.
 
 reinforcement:
   - data-cte-why-013

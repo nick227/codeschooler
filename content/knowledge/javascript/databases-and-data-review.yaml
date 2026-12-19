@@ -19,13 +19,10 @@ questions:
       - {id: xor, label: "Sharding the table across servers"}
     answer:
       correctOptionIds: [norm]
-      explanation: >-
-        A list packed into one column cannot be queried, indexed or updated cleanly ("which orders
-        include a mouse?"). Normalization gives each item its own row and links it back with a foreign
-        key. Denormalization goes the other way, duplicating data to save joins.
+      explanation: "Normalizing order lines makes individual products and quantities queryable and updateable. An order line has its own fields and a foreign key to the order."
       feedback:
-        norm: "Each item gets its own row, linked back by `order_id`. Now \"which orders include a mouse?\" is a simple, indexable query."
-        css: "Denormalization goes the other way: it packs or duplicates data to avoid joins. This change splits the list apart."
+        "norm": "Separate order lines make product queries and quantity updates straightforward."
+        "css": "Denormalization deliberately introduces redundancy for selected read requirements."
         xor: "Sharding spreads rows across servers. This change is about the table's structure, not where it is stored."
 
   - id: data-kv-002
@@ -54,11 +51,8 @@ questions:
       - {id: all, label: "Exist in either table, filling gaps with NULL"}
     answer:
       correctOptionIds: [both]
-      explanation: >-
-        An inner join keeps only rows with a match on both sides. A left join keeps every left row and
-        fills missing right-side columns with NULL, and a full outer join keeps unmatched rows from
-        both. Choosing the wrong one silently drops data, such as customers with no orders.
+      explanation: "An inner join returns matching row combinations. A left join also retains unmatched rows from the left, and a full outer join retains unmatched rows from both sides."
       feedback:
-        both: "An inner join keeps a row only when the id appears on both sides. Customers without orders disappear from the result."
+        "both": "Matching combinations are returned; customers lacking a match are excluded."
         left: "That is a left join, which keeps every left row and fills the missing right side with NULL."
         all: "That is a full outer join. An inner join drops every row without a match."
