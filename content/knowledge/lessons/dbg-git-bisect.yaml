@@ -1,5 +1,5 @@
 id: dbg-git-bisect
-revision: 1
+revision: 2
 status: published
 title: "Finding the commit that broke it"
 summary: "Using git bisect to binary-search history for the change that introduced a bug."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          When something that used to work is broken and you do not know why, find the change that broke it. `git bisect` does a binary search through history: mark a commit where the bug exists (`git bisect bad`) and one where it did not (`git bisect good v2.3.0`), and Git checks out a commit halfway between. Test it, mark it good or bad, and repeat. Across 1,000 commits, about 10 tests find the culprit.
+          Git bisect helps find a commit that introduced a regression when you have a known working revision and a known failing revision. It uses a search through commit history to reduce the number of revisions you need to test. On a simple linear history of 1000 testable commits, about ten checks can narrow the range to one; branching history or untestable commits can require more.
 
-          If the bug can be checked by a command, `git bisect run npm test -- cart.test.js` automates the whole search. When it finishes, read the commit it found: the diff is usually small enough to show the cause directly. Run `git bisect reset` to return to your branch. Bisect works best when every commit builds and passes tests, which is another reason for small, complete commits.
+          Before starting, save or commit local work and use a disposable worktree when builds or tests create files. Suppose checkout totals worked in v2.3.0 but fail at HEAD. Run git bisect start, git bisect bad HEAD and git bisect good v2.3.0 after confirming both results. Git checks out a candidate commit. Build and run the same check, then mark it git bisect good or git bisect bad. Use git bisect skip if the revision cannot be tested.
+
+          A reliable automated command can drive the search: git bisect run npm test -- cart.test.js, assuming the command tests the same regression at each candidate. Git treats exit code 0 as good, common nonzero failure codes as bad, and 125 as untestable. Use a wrapper where build or dependency failures must be distinguished from the actual regression.
+
+          Inspect the identified commit and compare it with its parent to understand the mechanism. Bisect finds the first bad revision according to the test and assumed history, not necessarily the root cause if the test is flaky or the bug appears and disappears. Finish with git bisect reset to return to the starting checkout.
 
 reinforcement:
   - dbg-bisect-when-016

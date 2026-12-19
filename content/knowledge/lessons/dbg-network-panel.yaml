@@ -1,5 +1,5 @@
 id: dbg-network-panel
-revision: 1
+revision: 2
 status: published
 title: "Debugging requests in the Network panel"
 summary: "Seeing exactly what the browser sent and received, and reading CORS errors."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          When data does not appear, the Network panel shows whether the problem is in the request, the server or your code. Click the request to see its URL, method, status, request headers and body, and the response. If the request sent `userid` instead of `userId`, the bug is in the client. If the server returned a 500 or the wrong data, look at the server. If the response is correct but the page is wrong, the bug is in how your code handles it.
+          When a page does not display requested data, open the browser's Network panel before reproducing the action. Find the relevant request, check its URL, method, status, request parameters and response. Preserve the log across navigation when needed. Timing details can help identify whether a delay occurred while connecting, waiting for the server or receiving the response.
 
-          A CORS error appears in the console when a page calls another origin that has not allowed it; the response is blocked from your code even though the server may have answered. The fix is on the server, which must send the right `Access-Control-Allow-Origin` header. Right-click a request and choose "Copy as cURL" to replay it from the terminal or share it in a bug report.
+          Consider a profile form that sends POST /api/profile. If the request body has the wrong field name, inspect the client serialization. If the server returns 500, use a safe request ID to locate backend logs; the status alone does not identify the root cause. If a correct response arrives but the old name remains visible, inspect the client's response handling, state updates or cache. A success status alone does not establish that a write persisted.
+
+          For a cross-origin browser request, inspect both the console and the Network panel. The preflight request may fail, or the server may respond without the required CORS permission. The API or its gateway must permit the intended origin, methods and headers, with appropriate credential handling. If the browser blocks access, mode: "no-cors" does not make the response readable. Do not disable browser security as a fix.
+
+          Copy as cURL can recreate a request's HTTP details for authorized diagnosis, but copied commands may contain cookies, bearer tokens or private payloads. Inspect and redact them before sharing. Avoid replaying state-changing requests against production. A terminal request is not subject to browser CORS enforcement, so its success cannot prove the browser configuration is correct.
 
 reinforcement:
   - dbg-net-which-010
