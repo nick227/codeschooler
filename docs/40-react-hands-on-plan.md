@@ -1,0 +1,168 @@
+# 40 — Hands-on React
+
+Status: **approved 2026-12-19.** Decisions are recorded under *Decisions*.
+
+Related: [`docs/39-typescript-hands-on-plan.md`](39-typescript-hands-on-plan.md)
+(the compiler this plan reuses, and the delivery pattern it copies),
+[`docs/12-evaluation-language-platform.md`](12-evaluation-language-platform.md),
+[ADR 0001](adr/0001-execution-judgment-submission.md).
+
+## Goal
+
+Learners can write React components in the Code Workspace, see them run in the
+preview, and get the same graded feedback as JavaScript and TypeScript: a
+check in the browser for quick feedback, and an independent check on the
+server for progress and XP.
+
+## Feasibility test (done)
+
+The open question was whether React could run in the server's QuickJS
+sandbox, which uses a simplified document instead of a real browser. A
+throwaway test answered it. Nothing from it is committed.
+
+| Question | Result |
+|---|---|
+| Does React 18 load in QuickJS? | Yes. The production builds of `react` and `react-dom` (142 KB together) load and parse in about 50 ms once warm, 110 ms cold, well inside the 2-second limit and the 16 MB memory limit. |
+| Does it render and respond to events? | Yes. A component with `useState`, a click handler, a controlled input and a `useEffect` with cleanup rendered, updated after a click and after typing, ran its effects and cleanups in order, and unmounted to an empty container. |
+| What does the simplified document lack? | Six small things: `ownerDocument` on elements and text nodes, `namespaceURI` on elements, a global `window`, an `HTMLIFrameElement` constructor, and `oninput` on the document. Without `oninput`, React falls back to an old event path and typing never reaches `onChange`. |
+| How do React's timers run on the server? | React's scheduler falls back to `setTimeout` there. Evaluation already uses a deterministic clock, so checks step it (`__ct_timers.runPending()`) instead of waiting. |
+| Can the existing compiler handle JSX? | Yes. The TypeScript compiler compiles `.tsx` and `.jsx` in both JSX modes. The modern mode imports `react/jsx-runtime`, which is a few lines on top of `React.createElement`. |
+| Can React travel inside the learner's code? | No. The server rejects code over 100 KB, so the runtime has to provide React itself, the same way it provides `virtual:server`. |
+
+**Version:** React 18.3.1, the version the app already uses. React 19 no
+longer ships the single-file builds this approach relies on; moving to it
+later means building those files ourselves.
+
+## Runtime design (MR R1)
+
+### React is provided by the runtime
+
+- The linker gains built-in modules for `react`, `react-dom/client` and
+  `react/jsx-runtime`. Each is a thin module that exports from the React
+  build, like `virtual:server` today. Any other package import stays an error
+  with a plain message.
+- **Preview:** the browser inlines the React builds into the preview page,
+  because the preview's security policy allows only inline scripts. They load
+  only when a challenge or project uses React.
+- **Server:** QuickJS evaluates the React builds before the learner's code,
+  after the simplified document. Because the builds come from the runtime,
+  they don't count toward the 100 KB limit.
+- **Single-file challenges** may import from `react` and `react-dom/client`.
+  Other imports stay blocked, as in TypeScript challenges today.
+
+### Simplified document
+
+Add the six missing pieces listed above to the minimal DOM, with tests in the
+existing browser, Node and QuickJS parity suites. They are general DOM
+features, so JavaScript challenges can rely on them too.
+
+### Compiler
+
+- `.tsx` and `.jsx` files compile with `jsx: react-jsx`.
+- React's type declarations (`@types/react`, `@types/react-dom`, about 36 KB
+  gzipped) load with the compiler for React work only.
+- Line numbers stay on the learner's own lines, using the existing
+  line-preserving compile.
+- The editor highlights JSX and underlines type errors in `.tsx` files.
+
+### Checking components: a new `renders` check
+
+Most Learn checks call a function and compare its return value. A component
+is checked by using it, so R1 adds one check type:
+
+```yaml
+- type: renders
+  component: Counter
+  props: { label: Clicks }
+  steps:
+    - click: { role: button, name: Add }
+    - type: { label: Name, text: Ada }
+  expect:
+    - text: { selector: p, equals: "Clicks: 1 Ada" }
+  label: Clicking Add and typing a name update the text
+```
+
+The check mounts the component in a fresh container, runs each step, lets
+React finish its updates (stepping the deterministic clock), then compares the
+expected text, attributes or element counts. It finds elements by role, label
+and text where possible, the way a user would, and falls back to CSS
+selectors. After the check, it unmounts the component and confirms the
+container is empty.
+
+Projects keep their hand-written check harness (`/__checks__/app.js`), which
+can import the learner's components and mount them with the same helpers.
+
+### Parity
+
+A shared React test set runs in Node, in QuickJS and in Chromium and Firefox,
+like the TypeScript and abort-signal sets. Every authored solution and wrong
+solution must get the same result in the browser and on the server.
+
+### Limits
+
+- **Server time:** React adds about 50 ms per check. A project with many
+  checks stays well inside the 2-second cap; the parity tests record the
+  slowest case.
+- **Download:** about 47 KB gzipped for React plus 36 KB for its types, on
+  top of the TypeScript compiler, loaded only for React work and cached.
+
+### What this can't check
+
+The simplified document has no layout, so checks can't measure size or
+position, and CSS is not applied. React checks cover behaviour: what renders,
+what changes after an event, and what an effect cleans up. Layout stays in
+the browser tests.
+
+## Curriculum
+
+React sections follow the TypeScript sections in `javascript-fundamentals`,
+the same placement docs/39 chose.
+
+| | Section A: `react-foundations` | Section B: `react-effects-and-data` |
+|---|---|---|
+| Teaches | components and JSX; props; state with `useState`; events; lists and keys; conditional rendering; controlled forms | effects and cleanup; fetching with `AbortController`; lifting state up; `useReducer`; context; custom hooks |
+| Size | about ten challenges, ending in an independent challenge | the same |
+| Evidence sequence | `react-foundations-v1` | `react-effects-v1` |
+| Concept check | `react-foundations-concept-check` | `react-effects-concept-check` |
+
+Section B ties back to the classes work: an effect that starts a request
+returns a cleanup that aborts it, the same rule the Delivery Tracker taught
+with `dispose()`.
+
+**Knowledge:** there are no React lessons yet. A short React module in
+Knowledge (what a component is, why state causes a re-render, what an effect
+is for) comes before Section A. Antigravity is working on the Knowledge
+Introduction module, so this module needs coordinating with that work.
+
+**Project:** one React application after Section B, built across several
+`.tsx` files with the simulated server. The project is a **Team Task
+Board** (decided 2026-12-19): columns of tasks loaded from the server, adding and moving tasks
+with optimistic updates that roll back on a server error, a filter kept in
+component state, and a detail panel whose effect cancels its request on
+close.
+
+## Delivery
+
+Each MR is its own branch and PR and passes full CI.
+
+| MR | Contents |
+|---|---|
+| **R0. Spec** | this document and the feasibility test. |
+| **R1. Runtime** | built-in React modules; preview and server loading; the six minimal-DOM additions; `.tsx`/`.jsx` compile and React types; editor support; the `renders` check; parity set. No curriculum. Needs approval, like #32, #45 and T1. |
+| **R2. Knowledge** | a short React module in Knowledge, coordinated with the Introduction work. |
+| **R3. Section A** | `react-foundations`, its evidence sequence and concept check. |
+| **R4. Section B** | `react-effects-and-data`, its evidence sequence and concept check; Interview references. |
+| **R5. Project** | one React application. |
+
+## Decisions (approved 2026-12-19)
+
+1. **Runtime:** R1 is approved as described: React 18.3.1 provided by the
+   runtime, the six minimal-DOM additions, `.tsx` support with React types,
+   and browser/QuickJS parity.
+2. **Language:** TSX (TypeScript with JSX) for all React work.
+3. **Checks:** build the declarative `renders` check (mount, click and type
+   steps, assertions on what is on screen).
+4. **Order:** the React Knowledge module (R2) comes before
+   `react-foundations` (R3). It stays separate from the Knowledge
+   Introduction work.
+5. **Project:** the Team Task Board for R5.
