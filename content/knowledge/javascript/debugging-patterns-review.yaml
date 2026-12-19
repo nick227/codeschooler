@@ -25,7 +25,7 @@ questions:
       - {id: "err", label: "TypeError: user.name is not defined"}
     answer:
       correctOptionIds: ["und"]
-      explanation: "The async function returns a promise immediately. That promise does not have the user object's name property, so interpolation converts undefined to text. Awaiting yields the resolved object."
+      explanation: "getUser returns a promise, not the resolved user object. Reading name on that promise gives undefined, so the message is Hello, undefined. Await getUser inside an async function before reading name, and handle rejection at the appropriate caller."
       feedback:
         "ada": "Without `await`, `user` is a promise, not the user object."
         "und": "Await getUser before reading the name."
@@ -38,14 +38,14 @@ questions:
     options:
       - {id: "net", label: "The browser blocked the request for security reasons"}
       - {id: "syntax", label: "A syntax error in an async function"}
-      - {id: "unhandled", label: "A promise rejected and nothing awaited it or attached a catch"}
+      - {id: "unhandled", label: "A promise rejected without an effective rejection handler"}
     answer:
       correctOptionIds: ["unhandled"]
-      explanation: "The message says that a promise rejected without a handler at the relevant point in the chain. Even an awaited rejection can propagate through an async caller if nobody handles the returned promise."
+      explanation: "A promise rejected without an effective rejection handler. This can happen even when a function awaits the promise: the rejection may then propagate to the async function's own promise. Follow the async stack to the caller responsible for reporting, recovering from or otherwise handling the failure."
       feedback:
         "net": "The rejection message alone does not identify a browser security failure."
-        "syntax": "Syntax errors are reported when the file loads."
-        "unhandled": "Trace the promise chain to the caller that should handle the rejection."
+        "syntax": "The message reports a rejected promise; it does not establish a syntax error."
+        "unhandled": "Find where the rejection escapes the promise chain, then handle it at the appropriate boundary."
   - id: dbg-async-lint-003
     revision: 1
     type: true-false
@@ -53,7 +53,7 @@ questions:
     skills: [javascript.debugging]
     answer:
       value: true
-      explanation: "A type-aware lint rule such as no-floating-promises can identify calls returning promises whose results are ignored. It cannot determine whether your chosen order of async operations is correct."
+      explanation: "A type-aware lint rule such as no-floating-promises flags promise expressions that are not handled according to its configuration. A deliberately detached task still needs an explicit error-handling strategy; using void alone does not catch a rejection. Tests are needed to verify ordering and error behavior."
       feedback:
         "true": "Use linting to identify ignored promises, then verify async behavior with tests."
         "false": "Static analysis can detect unhandled promise expressions before execution."
@@ -91,7 +91,7 @@ questions:
       - {id: "rename", label: "Rename the object everywhere it is used"}
     answer:
       correctOptionIds: ["freeze"]
-      explanation: "Freezing the object prevents changes to its own properties. In strict mode, an attempted forbidden write throws with a stack trace. Nested objects are not automatically frozen."
+      explanation: "In strict mode, Object.freeze prevents ordinary writes to the object's own data properties. An attempted forbidden write throws, letting you inspect the stack for the mutation site. Freeze is shallow; use it in a controlled debugging or test environment rather than changing shared production behavior casually."
       feedback:
         "freeze": "In strict mode, a forbidden top-level write throws and identifies the write site."
         "log": "One log shows the starting value, not who changed it."
@@ -124,7 +124,7 @@ questions:
       - {id: "nan", label: "NaN"}
     answer:
       correctOptionIds: ["concat"]
-      explanation: "One operand is the string '19.99'. JavaScript converts the number 5 to text and appends it. Validate and convert inputs at the boundary; use an exact monetary representation for real prices."
+      explanation: "The price is a string. JavaScript converts 5 to text and appends it, producing \"19.995\". Check the input type and validate the accepted price format at the boundary. For money, use integer minor units or an appropriate decimal representation rather than relying on binary floating-point arithmetic."
       feedback:
         "sum": "One operand is a string, so `+` joins text instead of adding."
         "concat": "The result is text, not the sum of two numeric amounts."
@@ -146,7 +146,7 @@ questions:
       - {id: "nanf", label: "NaN false"}
     answer:
       correctOptionIds: ["nan"]
-      explanation: "The reduce callback first adds 80 and 90 to produce 170. Numeric addition with undefined converts that operand to NaN, so the final total is NaN and Number.isNaN returns true."
+      explanation: "The first two scores add to 170. Adding undefined produces NaN, and Number.isNaN correctly identifies it. Investigate why a score is missing and decide whether the report should reject the data, exclude that entry or apply a defined fallback. Do not silently replace all invalid scores with zero."
       feedback:
         "nan": "The last addition produces NaN; the type-specific check recognizes it."
         "170": "undefined is not skipped; 170 + undefined is NaN."
@@ -173,7 +173,7 @@ questions:
       - {id: "network", label: "In the network connection"}
     answer:
       correctOptionIds: ["client"]
-      explanation: "The expected updated profile arrived in the response, so inspect client state updates, cache invalidation and rendering first. A response alone does not prove persistence; the question is about the visible stale result."
+      explanation: "The response already contains the expected updated profile, so first trace where the client stores the result, refreshes its cache and renders the name. Check for an older response overwriting the new data. A correct response is not proof of persistence; verify that separately if necessary."
       feedback:
         "server": "The response contains the expected value; investigate the client first."
         "client": "Start with how the client applies the new profile."
@@ -189,7 +189,7 @@ questions:
       - {id: "server", label: "The server must allow your origin in its response headers"}
     answer:
       correctOptionIds: ["server"]
-      explanation: "The browser enforces cross-origin response access according to the API's CORS policy. Configure the API or its gateway to permit the intended origin and credential behavior; no-cors does not provide readable JSON."
+      explanation: "Inspect the failed request and any OPTIONS preflight to determine which response lacks the required CORS permission. Configure the intended trusted origin and credential policy on the API or gateway. A no-cors fetch does not provide readable JSON and does not solve the access problem."
       feedback:
         "fetch": "That makes the response unreadable, so your code still cannot use it."
         "browser": "Changing browser security is not an application fix."
@@ -201,7 +201,7 @@ questions:
     skills: [javascript.debugging]
     answer:
       value: true
-      explanation: "Copy as cURL builds a command from the captured HTTP details. It can include credentials and private payloads; redact them before sharing and only replay authorized requests. Terminal execution is not equivalent to browser CORS or cookie behavior."
+      explanation: "Copy as cURL reproduces captured HTTP request details, which can help compare browser and server behavior. It may contain secrets, cookies and private data; redact before sharing. Replay only authorized requests in a safe environment, especially when the request writes data. Browser cookie and CORS behavior may differ."
       feedback:
         "true": "Inspect the copied command for sensitive headers and avoid unsafe replays."
         "false": "The command can recreate HTTP details, though browser-specific behavior differs."
@@ -232,7 +232,7 @@ questions:
       - {id: "zindex", label: "At the `z-index` of nearby elements"}
     answer:
       correctOptionIds: ["js"]
-      explanation: "If the expected banner element is absent from the DOM, it cannot be made visible by styling that element. Check the render condition and whether the element was created or removed."
+      explanation: "An absent DOM element cannot be shown by changing its own display or visibility. Inspect the render condition, component state and data that should create the banner. If an element exists but is hidden, then inspect computed styles and layout."
       feedback:
         "css": "Check styles after establishing that the expected element exists."
         "js": "Trace the condition or function responsible for rendering the banner."
@@ -259,11 +259,11 @@ questions:
       - {id: "revert", label: "Revert the last 300 commits"}
     answer:
       correctOptionIds: ["bisect"]
-      explanation: "With a repeatable test and known working and failing commits, bisect chooses candidates to reduce the search range. This is more efficient than reading every diff individually in a simple history."
+      explanation: "If the defect can be reproduced reliably on a known bad commit and is absent from a known good release, git bisect can narrow the history by testing candidate commits. Keep the same reproduction and comparable environment throughout. Inspect the identified change rather than assuming it alone proves the root cause."
       feedback:
         "read": "Slow, and the cause may be in code that does not look related."
         "bisect": "Mark a known good release and bad head, then test the candidate commits."
-        "revert": "That throws away a month of work to find one bug."
+        "revert": "Reverting 300 commits is unnecessary for locating the change and may remove unrelated fixes."
   - id: dbg-bisect-steps-017
     revision: 1
     type: multiple-choice
@@ -287,7 +287,7 @@ questions:
     skills: [javascript.debugging, javascript.git_workflow]
     answer:
       value: true
-      explanation: "Git interprets the command's exit status: zero means good, ordinary failure codes mean bad, and 125 means skip. The command must distinguish a reproduced bug from a build or dependency failure."
+      explanation: "git bisect run uses a test command's exit status to classify commits: 0 for good, 1–127 except 125 for bad, and 125 for a revision that cannot be tested. Distinguish the target regression from unrelated build or setup failures. Review the result and run git bisect reset to leave the bisect session."
       feedback:
         "true": "Use a repeatable command with exit codes that classify the actual regression."
         "false": "Git can automate candidate classification using exit codes."
@@ -302,9 +302,9 @@ questions:
       - {id: "test", label: "Write a test that fails because of the bug, then fix the code"}
     answer:
       correctOptionIds: ["test"]
-      explanation: "A test against the broken implementation verifies that the assertion detects the duplicate effect before changing code. Re-run the same check after the fix to verify that scenario."
+      explanation: "First reproduce the duplicate refund using an isolated test and a controlled payment dependency. Assert that the logical operation produces only one refund, and confirm the test fails for that reason on the broken code. Fix the defect, re-run the test and keep it as a regression check."
       feedback:
-        "fix": "Without a test, nothing stops the bug from coming back."
+        "fix": "A manual check is useful, but a repeatable regression test provides ongoing protection."
         "after": "A test written after the fix may never have failed, so it may not capture the bug."
         "test": "Confirm the test fails because of the duplicate effect, not because setup failed."
   - id: dbg-reg-value-020
@@ -330,7 +330,7 @@ questions:
     skills: [javascript.debugging]
     answer:
       value: true
-      explanation: "If an assertion passes on the known broken code, it may not exercise the defect. Confirm a failure for the intended reason so a later pass is useful evidence for the fix."
+      explanation: "When possible, run the new regression test against the known broken implementation. Confirm that it fails for the behavior you intend to fix, not because of unrelated setup. A later pass then gives useful evidence of the repair; if the original cannot be rerun, document that limitation."
       feedback:
         "true": "Verify the failing assertion concerns the reproduced bug."
         "false": "A test that never reproduced the defect gives weaker evidence of its repair."
@@ -345,7 +345,7 @@ questions:
       - {id: "shot", label: "A screenshot of the page with the error message circled"}
     answer:
       correctOptionIds: ["full"]
-      explanation: "A runnable reproduction and relevant environment details help another developer recreate the failure. Expected and actual results also identify the requirement. Remove credentials and private data before sharing."
+      explanation: "Include reproducible steps, expected and actual results, the exact error, relevant versions, and a minimal example. For intermittent problems, include frequency and safe diagnostic evidence. Remove credentials and private data from code, logs, screenshots and network traces before sharing."
       feedback:
         "vague": "It says nothing about what happens or how to see it."
         "full": "A teammate can reproduce the behavior and inspect the relevant difference."
