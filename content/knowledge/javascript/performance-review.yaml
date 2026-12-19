@@ -76,11 +76,11 @@ questions:
       - {id: "cls", label: "CLS, from images without dimensions"}
     answer:
       correctOptionIds: ["inp"]
-      explanation: "Interaction to Next Paint measures the delay between input and the next visual update, which long tasks on the main thread hold up."
+      explanation: "Interaction to Next Paint (INP) summarizes interaction latency over a visit using clicks, taps and keyboard interactions. A slow interaction may involve input delay, event-handler work or presentation delay. Long main-thread tasks are a common reason input waits."
       feedback:
-        "inp": "Right. The browser cannot respond while a task is running."
-        "lcp": "LCP is about the initial load, not reacting to clicks."
-        "cls": "CLS is about content moving, not delayed responses."
+        "inp": "INP covers the time from input through the next visual update."
+        "lcp": "LCP measures loading, not the latency of an interaction."
+        "cls": "CLS measures unexpected layout movement, not how long a button takes to respond."
   - id: perf-vitals-field-006
     revision: 1
     type: true-false
@@ -98,16 +98,16 @@ questions:
     prompt: "A loop over 50,000 events checks `ignoredIds.includes(event.id)` against 5,000 ignored IDs. How should it be changed?"
     skills: [javascript.work_reduction, javascript.sets]
     options:
-      - {id: "sort", label: "Sort `ignoredIds` before the loop"}
-      - {id: "reverse", label: "Loop over the events backwards"}
-      - {id: "set", label: "Use `new Set(ignoredIds).has(...)`, built once"}
+      - {id: "sort", label: "Sort ignoredIds once and keep using includes"}
+      - {id: "reverse", label: "Reverse the events and keep using includes"}
+      - {id: "set", label: "Build a Set once and use has inside the loop"}
     answer:
       correctOptionIds: ["set"]
-      explanation: "Set.has takes roughly constant time, so the loop does 50,000 quick checks instead of up to 250 million comparisons."
+      explanation: "A membership scan could perform up to 250 million comparisons. Build a Set with the 5,000 IDs once, then check each event against it. Typical hash-based implementations make each lookup fast on average; the Set also uses additional memory."
       feedback:
-        "sort": "includes still scans from the start; sorting alone does not help it."
-        "reverse": "The direction does not change the number of comparisons."
-        "set": "Right. Each check becomes a single step."
+        "sort": "Sorting does not change how includes searches an array."
+        "reverse": "Reversing the event order does not eliminate repeated scans."
+        "set": "Build the index once and reuse it for all 50,000 events."
   - id: perf-lookup-map-008
     revision: 1
     type: predict-output
@@ -144,10 +144,10 @@ questions:
     skills: [javascript.work_reduction]
     answer:
       value: false
-      explanation: "Building the Set costs a full pass over the array. For one lookup in a tiny array, the conversion is pure overhead with no benefit."
+      explanation: "For one search in a three-element array, includes is easy to read and examines at most three values. Building a Set adds allocation and initialization before the search. Consider an index when repeated lookups or larger data make the cost worthwhile."
       feedback:
-        "true": "This one is false. Sets pay off for many lookups."
-        "false": "Right. Small, one-off lookups are fine with arrays."
+        "true": "The construction cost is unlikely to pay off for a single lookup."
+        "false": "Keep the array for small one-off membership checks unless you have measured a reason to change."
   - id: perf-main-worker-010
     revision: 1
     type: multiple-choice
@@ -167,7 +167,7 @@ questions:
   - id: perf-main-yield-011
     revision: 1
     type: predict-output
-    prompt: "A long job is split into chunks with setTimeout. What is printed?"
+    prompt: "This example illustrates scheduling a second chunk with a timer. What is printed?"
     code:
       language: javascript
       source: |-
@@ -181,11 +181,11 @@ questions:
       - {id: "first", label: "click handled, then chunk 1, then chunk 2"}
     answer:
       correctOptionIds: ["split"]
-      explanation: "setTimeout schedules the next chunk as a separate task. Between tasks the browser can handle input and paint, which keeps the page responsive."
+      explanation: "The first and third log calls execute synchronously. The timer callback runs later, after the current JavaScript task ends. A browser may process pending input or render before the callback, but this example does not simulate an actual click or guarantee a paint."
       feedback:
-        "split": "Right. The timer runs after the current task, leaving room for other work."
-        "order": "A zero-delay timer still waits for the current code to finish."
-        "first": "Synchronous code runs in order, so chunk 1 prints first."
+        "split": "The synchronous statements run in source order; the timer callback runs later."
+        "order": "A zero-delay timer does not interrupt executing JavaScript."
+        "first": "The first log is synchronous and runs before the other statements."
   - id: perf-main-async-012
     revision: 1
     type: true-false
@@ -200,7 +200,7 @@ questions:
   - id: perf-leak-listeners-013
     revision: 1
     type: predict-output
-    prompt: "A chat panel adds a resize listener each time it opens and never removes it. What is printed?"
+    prompt: "This array models event handlers retained across chat-panel opens and closes. What is printed?"
     code:
       language: javascript
       source: |-
@@ -221,11 +221,11 @@ questions:
       - {id: "three", label: "3"}
     answer:
       correctOptionIds: ["three"]
-      explanation: "Every open registers a new handler and closing removes none, so handlers and everything they reference accumulate for as long as the page is open."
+      explanation: "The array models retained handler references. Each open appends a new callback, and closePanel removes nothing, so the array contains three callbacks. In a real panel, remove event listeners on close; retained callbacks may keep objects they reference reachable."
       feedback:
-        "one": "Each open adds another handler; nothing removes the old ones."
-        "zero": "closePanel does nothing, so the handlers stay registered."
-        "three": "Right. Three opens leave three handlers, each keeping its panel alive."
+        "one": "The array is never reset between opens."
+        "zero": "The close function does not remove any callbacks."
+        "three": "Three opens append three entries; the empty callbacks in this model do not themselves reference panel objects."
   - id: perf-leak-interval-014
     revision: 1
     type: multiple-choice
@@ -272,19 +272,19 @@ questions:
   - id: perf-bundle-import-017
     revision: 1
     type: multiple-choice
-    prompt: "Which import lets a bundler drop the parts of a utility library you do not use?"
+    prompt: "Which import most clearly tells a bundler that only debounce is needed?"
     skills: [javascript.web_performance, javascript.modules_boundaries]
     options:
-      - {id: "star", label: "`import * as utils from \"utils-lib\"`, then calling one function"}
+      - {id: "star", label: "import * as utils from \"utils-lib\", then select an export using a runtime string"}
       - {id: "named", label: "`import { debounce } from \"utils-lib\"` from an ES module build"}
-      - {id: "require", label: "`const utils = require(\"utils-lib\")` in browser code"}
+      - {id: "require", label: "const utils = require(packageName), with packageName determined at runtime"}
     answer:
       correctOptionIds: ["named"]
-      explanation: "Tree shaking works on static ES module imports: the bundler sees exactly which exports are used and leaves the rest out."
+      explanation: "Tree shaking removes unused exports when a bundler can analyze module usage and determine that removal is safe. A static named ES module import expresses the required export directly. Some namespace imports can also be optimized; dynamic property access and module side effects can limit removal."
       feedback:
-        "star": "Importing everything makes it hard to tell what is unused."
-        "named": "Right. Unused exports can be removed by tree shaking."
-        "require": "CommonJS requires are hard to analyse, so everything is usually kept."
+        "star": "A namespace with a runtime-selected property may require several exports to remain available."
+        "named": "The static named import identifies the required export; module side effects can still prevent some removal."
+        "require": "A dynamic CommonJS require is harder to analyze and may not even run in a browser without tooling."
   - id: perf-bundle-parse-018
     revision: 1
     type: true-false
@@ -358,7 +358,7 @@ questions:
   - id: perf-wf-fix-023
     revision: 1
     type: multiple-choice
-    prompt: "A project page needs the project, its members and its recent activity, all keyed by the project ID from the URL. How should it load them?"
+    prompt: "A project page needs the project, members and recent activity. All three authorized endpoints accept the same ID from the URL and none requires another request’s result. How should the page load them?"
     skills: [javascript.web_performance, javascript.async_composition]
     options:
       - {id: "parallel", label: "Start all three requests at once using the ID from the URL"}
@@ -366,11 +366,11 @@ questions:
       - {id: "poll", label: "Poll all three every second until they arrive"}
     answer:
       correctOptionIds: ["parallel"]
-      explanation: "All three requests only need the ID that is already in the URL. Starting them together takes as long as the slowest one, not the sum."
+      explanation: "If all three endpoints are independent and each enforces authorization, the existing ID is enough to start them together. This avoids waiting for each response before issuing the next request. Actual completion time still depends on network contention, server capacity and request failures."
       feedback:
-        "parallel": "Right. None depends on another, so none needs to wait."
-        "nested": "That builds a three-step waterfall for data that is independent."
-        "poll": "Polling adds requests without removing the waiting."
+        "parallel": "The requests do not require results from one another."
+        "nested": "Sequential loading adds avoidable waiting for independent data."
+        "poll": "Repeated requests add load without resolving this dependency problem."
   - id: perf-wf-preload-024
     revision: 1
     type: true-false
@@ -396,32 +396,32 @@ questions:
         }
     skills: [javascript.batch_updates]
     options:
-      - {id: "read", label: "Reading `offsetHeight` after each write forces a fresh layout"}
-      - {id: "style", label: "Setting `style.height` is slow in itself"}
-      - {id: "count", label: "500 elements are too many for any page"}
+      - {id: "read", label: "Repeated reads of changed layout force recalculation"}
+      - {id: "style", label: "Assigning height itself always forces immediate layout"}
+      - {id: "count", label: "Any page containing 500 elements recalculates per read"}
     answer:
       correctOptionIds: ["read"]
-      explanation: "Each read after a write makes the browser lay out the page again immediately. Reading everything first and writing afterwards needs only one layout."
+      explanation: "Changing height can invalidate layout. Reading offsetHeight immediately afterward may force the browser to recalculate geometry before answering. Doing this repeatedly inside the loop creates layout thrashing. Reset all heights first, measure them together, then apply the final heights."
       feedback:
-        "read": "Right. Read all heights first, then write."
-        "style": "The write is cheap; the read that follows forces the cost."
-        "count": "500 elements is modest; the read/write pattern is the problem."
+        "read": "The read needs current geometry after a layout-changing write."
+        "style": "The problem is not a style assignment alone; it is repeatedly requiring current geometry after assignments."
+        "count": "The number and complexity of nodes matter, but the repeated read-write sequence explains the profile."
   - id: perf-dom-group-026
     revision: 1
     type: multiple-choice
-    prompt: "What is the efficient structure for the card update above?"
+    prompt: "Cards have independent heights. Each height must be reset to auto, measured, and then increased by 20 pixels. How should the operations be grouped?"
     skills: [javascript.batch_updates]
     options:
-      - {id: "rewrite", label: "One loop reading every height, then one loop setting every height"}
+      - {id: "rewrite", label: "Reset all heights, measure all heights, then set all final heights"}
       - {id: "timeout", label: "Wrap each iteration in its own `setTimeout`"}
       - {id: "clone", label: "Clone each card, measure the clone, then delete it"}
     answer:
       correctOptionIds: ["rewrite"]
-      explanation: "Separating reads from writes means the browser lays out once for the reads and once after all the writes, regardless of the number of cards."
+      explanation: "The original loop measures each card after setting its height to auto. Preserve that order for each card while batching the operations: reset all heights, read all heights, then apply the final heights. Assuming the cards size independently, this avoids the repeated forced layouts without measuring stale heights."
       feedback:
-        "rewrite": "Right. All reads happen before any writes."
-        "timeout": "That spreads the thrashing out over time rather than removing it."
-        "clone": "Cloning adds DOM work and still forces layout."
+        "rewrite": "The reset must happen before measurement, and the measurements should finish before the final writes."
+        "timeout": "Separate timers do not remove the repeated read-write dependency."
+        "clone": "Clones add DOM work and might not have the same layout context as the original cards."
   - id: perf-dom-raf-027
     revision: 1
     type: true-false
@@ -429,26 +429,26 @@ questions:
     skills: [javascript.batch_updates]
     answer:
       value: true
-      explanation: "Updates scheduled with requestAnimationFrame are applied once per frame in step with the display, avoiding wasted work between frames."
+      explanation: "requestAnimationFrame requests a callback before a forthcoming paint. Schedule another callback if animation must continue. Grouping visual changes there helps coordinate work with rendering, but several callbacks or expensive work can still overwhelm a frame."
       feedback:
-        "true": "Right. It aligns updates with painting."
-        "false": "This one is true. It runs before the next paint."
+        "true": "The callback runs during the browser’s rendering cycle before paint."
+        "false": "Unlike an arbitrary timer, requestAnimationFrame is scheduled around rendering."
   - id: perf-list-choose-028
     revision: 1
     type: multiple-choice
-    prompt: "An admin page renders 25,000 audit-log rows at once and takes 8 seconds. Users need to scroll through recent entries smoothly. What fits best?"
+    prompt: "An audit-log page must support continuous scrolling through 25,000 rows. Rendering all of them takes 8 seconds. Which change reduces the rendered DOM size while keeping continuous scrolling?"
     skills: [javascript.web_performance]
     options:
-      - {id: "virtual", label: "Virtualise the list so only visible rows exist in the DOM"}
-      - {id: "css", label: "Use simpler CSS for each row"}
-      - {id: "faster", label: "Render all rows after a short delay"}
+      - {id: "virtual", label: "Render only rows near the viewport (virtualization)"}
+      - {id: "css", label: "Keep all rows but simplify their CSS rules"}
+      - {id: "faster", label: "Render all rows after a short loading delay"}
     answer:
       correctOptionIds: ["virtual"]
-      explanation: "Virtualisation keeps only a screenful of rows in the DOM, so render time and memory no longer grow with the number of entries."
+      explanation: "Windowing or virtualization limits rendered rows to those near the viewport. This reduces DOM and layout costs while retaining a scrolling interface. The underlying data can still take memory, and server pagination or filtering may also be needed."
       feedback:
-        "virtual": "Right. Scrolling stays smooth with a small DOM."
-        "css": "Lighter styling helps a little but 25,000 rows remain."
-        "faster": "The same work happens, just later."
+        "virtual": "A small rendered window reduces the number of DOM nodes without removing scrolling."
+        "css": "Simpler styles may help but leave the full DOM in place."
+        "faster": "A delay postpones rendering all 25,000 rows rather than reducing the work."
   - id: perf-list-server-029
     revision: 1
     type: multiple-choice
@@ -498,15 +498,15 @@ questions:
     prompt: "Why is `requestAnimationFrame` better than `setInterval(step, 16)` for a JavaScript-driven animation?"
     skills: [javascript.web_performance, javascript.batch_updates]
     options:
-      - {id: "raf", label: "It runs once per frame, in step with the display"}
+      - {id: "raf", label: "It schedules a callback before a browser paint"}
       - {id: "faster", label: "It runs the animation code faster than `setInterval`"}
       - {id: "thread", label: "It runs the callback on a separate thread"}
     answer:
       correctOptionIds: ["raf"]
-      explanation: "requestAnimationFrame schedules work just before each paint, so updates never land between frames, and browsers pause it when the tab is hidden."
+      explanation: "requestAnimationFrame coordinates callbacks with the browser’s rendering cycle rather than a fixed 16 ms timer. Each request schedules one callback; request another for the next frame and use the supplied timestamp to advance motion. Browsers commonly pause callbacks in background tabs."
       feedback:
-        "raf": "Right. It matches the screen's refresh rate."
-        "faster": "The code runs at the same speed; the timing is what differs."
+        "raf": "Scheduling follows rendering opportunities rather than assuming that all screens refresh at 60 Hz."
+        "faster": "The callback still performs the same computation; the scheduling is different."
         "thread": "The callback still runs on the main thread."
   - id: perf-anim-motion-033
     revision: 1

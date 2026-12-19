@@ -68,19 +68,19 @@ questions:
   - id: git-merge-vs-005
     revision: 1
     type: multiple-choice
-    prompt: "What is the main difference between merging main into a feature branch and rebasing the feature branch onto main?"
+    prompt: "Main and a feature branch both have new commits since they diverged. What is the difference between merging main into the feature branch and rebasing it onto main?"
     skills: [javascript.git_workflow]
     options:
-      - {id: "merge", label: "Merge adds a joining commit; rebase replays your commits"}
+      - {id: "merge", label: "Merge joins the histories; rebase replays feature commits on main"}
       - {id: "same", label: "They produce identical history in the end"}
       - {id: "conflicts", label: "Only a merge can produce conflicts"}
     answer:
       correctOptionIds: ["merge"]
-      explanation: "Both combine the changes. A merge records a merge commit with two parents; a rebase rewrites your commits as if they were made after main's latest commit."
+      explanation: "When both branches have diverged, a merge joins their histories without replacing existing commits. Rebase creates new commits by replaying the feature changes on top of main. If a branch can move forward without combining divergent histories, Git may fast-forward instead."
       feedback:
-        "merge": "Right. Merge preserves history as it happened; rebase makes it linear."
-        "same": "The resulting histories have different shapes."
-        "conflicts": "Both can conflict when the same lines changed."
+        "merge": "A merge preserves the existing commits; rebase replaces the feature commits with new ones."
+        "same": "Even if the final files match, the commit IDs and parent links differ."
+        "conflicts": "Either operation can encounter overlapping edits."
   - id: git-force-lease-006
     revision: 1
     type: true-false
@@ -88,10 +88,10 @@ questions:
     skills: [javascript.git_workflow]
     answer:
       value: true
-      explanation: "force-with-lease refuses to overwrite the remote branch if it has commits you have not seen, so you cannot silently erase a teammate's push."
+      explanation: "The lease permits a history rewrite only when the remote branch still matches Git’s expected commit. The default expectation comes from the local remote-tracking reference, which a background fetch can update. For a stronger check, specify the remote commit you inspected explicitly. Coordinate before rewriting shared history."
       feedback:
-        "true": "Right. It forces only if the remote is where you last saw it."
-        "false": "This one is true. It protects commits pushed by others."
+        "true": "The expected commit check reduces the risk, but it is not a substitute for inspecting the remote branch."
+        "false": "Plain force has no expected-commit check, so it can replace changes you did not intend to discard."
   - id: git-conflict-markers-007
     revision: 1
     type: multiple-choice
@@ -165,16 +165,16 @@ questions:
     prompt: "After `git reset --hard` you realise you discarded two commits you needed. What can recover them?"
     skills: [javascript.git_workflow]
     options:
-      - {id: "reflog", label: "`git reflog`, then reset or branch to the old commit"}
-      - {id: "nothing", label: "Nothing; hard resets are permanent"}
-      - {id: "revert", label: "`git revert HEAD`"}
+      - {id: "reflog", label: "Find the old commit in the reflog; branch from it"}
+      - {id: "nothing", label: "Start over; the reset removed all recovery options"}
+      - {id: "revert", label: "Revert HEAD to restore the discarded commits"}
     answer:
       correctOptionIds: ["reflog"]
-      explanation: "The reflog lists every position your branch and HEAD have had recently, including commits no longer reachable from any branch."
+      explanation: "The local reflog records recent updates to HEAD and branch references. Find the commit before the reset and create a recovery branch there before doing anything else. Reflog entries expire, and this does not ordinarily recover uncommitted file edits."
       feedback:
-        "reflog": "Right. The reflog records where your branch pointed before the reset."
-        "nothing": "Committed work stays recoverable for weeks through the reflog."
-        "revert": "revert undoes the current commit; it does not bring back discarded ones."
+        "reflog": "Create a branch at the old commit to preserve it while you inspect the recovered work."
+        "nothing": "Recently discarded commits may still be available through the local reflog."
+        "revert": "Revert creates an inverse change from a particular commit; it does not restore the old branch position."
   - id: git-undo-amend-012
     revision: 1
     type: true-false
@@ -209,15 +209,15 @@ questions:
     skills: [javascript.package_management]
     options:
       - {id: "speed", label: "Only because npm ci is faster"}
-      - {id: "exact", label: "So CI and production install exactly the versions that were tested"}
-      - {id: "security", label: "Because the lockfile encrypts the packages"}
+      - {id: "exact", label: "So CI installs the recorded dependency versions and rejects lockfile drift"}
+      - {id: "security", label: "So production automatically excludes every development dependency"}
     answer:
       correctOptionIds: ["exact"]
-      explanation: "Version ranges let installs drift over time. The lockfile pins every package exactly, and npm ci installs from it without modifying it."
+      explanation: "A lockfile records the resolved dependency tree. npm ci installs from it without updating it and fails when it disagrees with package.json. Use compatible Node, npm, platform and install settings across environments; a lockfile alone does not make all builds identical."
       feedback:
-        "speed": "It is faster, but reproducibility is the real reason."
-        "exact": "Right. Without it, a new release of a sub-dependency can change behaviour."
-        "security": "Lockfiles record versions and checksums; they encrypt nothing."
+        "speed": "Installation speed can vary; enforcing the recorded dependency tree is the main benefit."
+        "exact": "A new transitive dependency release cannot silently replace the locked resolution."
+        "security": "The lockfile records resolved packages and integrity information, not encryption."
   - id: npm-devdeps-015
     revision: 1
     type: multiple-choice

@@ -16,9 +16,9 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          After you change styles or content, the browser must recalculate layout before it can tell you an element's size or position. If you read `offsetHeight` or `getBoundingClientRect()` right after a write, it has to do that layout immediately. In a loop that alternates writes and reads, it does a full layout on every iteration, which is called layout thrashing and can turn a quick update into hundreds of milliseconds.
+          After you change styles or content, the browser must recalculate layout before it can tell you an element's size or position. Reading `offsetHeight` or `getBoundingClientRect()` after a layout-changing write can force the browser to calculate current geometry immediately. Alternating layout-changing writes and reads can repeatedly force layout, which is called layout thrashing and can turn a quick update into hundreds of milliseconds.
 
-          Group the work: read every measurement first, then make every change. Build new elements off-page and insert them in one operation. For visual updates tied to animation or scrolling, schedule writes with `requestAnimationFrame` so they happen once per frame, just before the browser paints.
+          Group the work: read current measurements first, then make changes. If you need to reset independently sized cards to height auto before measuring, reset all of them first, measure all of them, then apply the final heights. Build new elements off-page and insert them in one operation. For visual updates tied to animation or scrolling, schedule writes with `requestAnimationFrame` to coordinate them with the browser’s rendering cycle. Each request schedules one callback; schedule additional frames as needed.
 
 reinforcement:
   - perf-dom-thrash-025
