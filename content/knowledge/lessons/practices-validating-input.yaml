@@ -1,5 +1,5 @@
 id: practices-validating-input
-revision: 1
+revision: 2
 status: published
 title: "Validating input at the boundary"
 summary: "Guard clauses, checking values before using them, and reporting every problem at once."
@@ -15,9 +15,14 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Check input where it enters your code, before any work depends on it. A guard clause handles a bad case at the top and returns: `if (!order) return null`. The rest of the function can then assume valid data without wrapping everything in another level of `if`. Skipping validation is worse than crashing: a tip rate of 15, meant as 15%, produces a total that looks plausible and is wildly wrong.
+          Validate data when it enters a boundary, such as a function accepting untrusted values or an API receiving a request body. Check the expected type, format, required fields and allowed range before using it. A tip rate defined as a fraction between 0 and 1 needs a finite number in that range. Passing 15 when the user intended 15 percent can produce an incorrect total without an exception.
 
-          Validate values, not just keys. A name of `" "` is present but empty once trimmed. For forms, collect every field's error before returning, so the user sees all the problems at once instead of fixing and resubmitting one at a time.
+          A guard clause handles a disallowed case early and returns or throws according to the function contract. For example, if (!order) return null can make the remaining code less nested when a missing order is expected. That check establishes only that the order is truthy, not that every required order field is valid. Perform additional checks appropriate to what the function uses.
+
+          For a signup form, validate the name after confirming it is a string and trimming whitespace. Check email shape as well; a string containing @ alone does not establish that an address is valid or that a user owns it. Return field-specific errors together when the input is safe to process, so users can correct several mistakes in one submission.
+
+          Client validation helps users, but the server must independently validate untrusted input. Validation does not establish permission to change a record. Enforce authorization and database invariants separately. Reuse validated data where its contract is known rather than repeating the same checks mechanically inside every helper.
+
       - kind: example
         title: "Collect all field errors"
         code:
@@ -25,16 +30,17 @@ sections:
           source: |-
             function validateSignup({ name, email }) {
               const errors = {}
-              if (!name?.trim()) errors.name = "Enter your name"
-              if (!email?.includes("@")) errors.email = "Enter a valid email"
+              if (typeof name !== "string" || !name.trim()) errors.name = "Enter your name"
+              if (typeof email !== "string" || !email.includes("@")) errors.email = "Enter a valid email"
               return Object.keys(errors).length ? { ok: false, errors } : { ok: true }
             }
 
             console.log(validateSignup({ name: " ", email: "ada@x.com" }))
         output: "{ ok: false, errors: { name: 'Enter your name' } }"
         walkthrough: >-
-          The blank name fails once trimmed, the email is still checked, and the caller receives every
-          problem in one result.
+          The blank name fails once trimmed, and email is still checked. This is a simplified form-field
+          example accepting an object; a production validator also checks the object shape and email
+          format according to the application, independently of address ownership.
 
 reinforcement:
   - practices-guard-clause-001

@@ -1,5 +1,5 @@
 id: practices-duplication
-revision: 1
+revision: 2
 status: published
 title: "Duplication and the wrong abstraction"
 summary: "When to merge repeated code, and when two similar pieces should stay separate."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Duplicated logic means a rule lives in several places, and a fix applied to one copy leaves the others wrong. If the VAT calculation appears in the cart, the invoice and the receipt, a rate change must be made three times. Extract it into one function as soon as the copies must change together.
+          Duplication matters when the same business rule must remain consistent in several places. If a discount rule is implemented independently in the cart and checkout, correcting one calculation can leave the other wrong. A shared, well-tested pricing policy gives callers one implementation.
 
-          But code that only looks similar is not necessarily duplicated. A shipping estimate and an invoice total may both sum line items today, but they answer to different rules and will change for different reasons. Merging them into one function with flags (`calculate(items, { forInvoice: true, skipTax: false })`) couples them, and every change risks breaking the other. A common rule of thumb is to wait for the third copy, and to ask whether the copies change for the same reason.
+          First confirm that the behavior really represents the same rule. A shipping estimate may use an approximate taxable amount, while a final invoice uses persisted tax and discount values. Even if both implementations sum numbers today, they may change for different reasons. An order email should normally display the recorded order totals rather than recomputing historical prices using today's rules.
+
+          If the rules are genuinely shared, extract a small operation and name it for the common responsibility. If the shared function accumulates flags for unrelated screens, inspect the callers. It may be clearer to keep distinct formatting functions that share only a common low-level utility.
+
+          Waiting for a third example can reveal a stable pattern, but it is not a requirement. Two copies of a safety-critical rule may warrant consolidation immediately. Conversely, a small amount of incidental repetition can be easier to maintain than an abstraction that couples unrelated features. Base the decision on what must change together, not the number of matching lines.
 
 reinforcement:
   - pr-dup-merge-016

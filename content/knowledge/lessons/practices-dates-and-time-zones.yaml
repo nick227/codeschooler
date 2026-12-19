@@ -1,10 +1,10 @@
 id: practices-dates-and-time-zones
-revision: 1
+revision: 2
 status: published
 title: "Dates and time zones"
 summary: "Storing instants in UTC, displaying them in local time, and the Date pitfalls that cause off-by-one-day bugs."
 objectives:
-  - "Store timestamps in UTC and convert to local time only for display."
+  - "Distinguish instants, calendar dates and zoned schedules, and apply appropriate time-zone rules."
 difficulty: intermediate
 technologies: ["JavaScript"]
 skills: [javascript.numbers, javascript.defensive_coding]
@@ -16,9 +16,29 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A timestamp is an instant, the same moment everywhere; how it is shown depends on the viewer's time zone. Store and send instants in UTC, as ISO strings such as `"2026-03-14T22:30:00Z"` or as numbers, and format them in the user's zone only when displaying. An order placed at 10:30 pm in New York is already the next day in UTC, which is why sales reports grouped by UTC date can look a day off.
+          An instant represents one moment regardless of location. An order created at 2026-03-14T22:30:00Z has the same instant for every viewer. Store instants using an unambiguous timestamp or a UTC ISO string. Use the appropriate time zone for display and for business rules such as grouping sales by the store's local day.
 
-          JavaScript's `Date` has traps. Months are numbered from 0, so `new Date(2026, 0, 31)` is January 31. A date-only string such as `"2026-03-14"` is parsed as midnight UTC, which displays as March 13 in the Americas. Adding a month to January 31 overflows into March. For anything beyond simple timestamps, a library or the newer `Temporal` API handles these rules for you.
+          A calendar date is different from an instant. A birthday or an invoice due date may be the date 2026-03-14 without an associated time zone. Preserve that meaning as a date-only value rather than converting it automatically to a timestamp. JavaScript parses new Date("2026-03-14") as midnight UTC, which is still March 13 in regions west of UTC. This can introduce a misleading day shift when displaying an ordinary calendar date.
+
+          JavaScript's component-based Date constructor numbers months from zero. Its setMonth method can overflow when a target month has fewer days. Moving January 31, 2026 forward one month with setMonth produces March 3, not February 28. A billing schedule must explicitly define its end-of-month policy.
+
+          A recurring local appointment also needs the intended time zone, such as America/Chicago, and rules for ambiguous or nonexistent local times around daylight saving changes. An elapsed duration of 24 hours is not always the same as one local calendar day. A date-time library or Temporal where available can help express the distinction; you still need to choose and test the relevant business policy.
+
+      - kind: example
+        title: "Observe month overflow without local-time dependence"
+        code:
+          language: javascript
+          source: |-
+            const date = new Date(Date.UTC(2026, 0, 31))
+            date.setUTCMonth(date.getUTCMonth() + 1)
+            console.log(date.toISOString().slice(0, 10))
+            const dateOnly = "2026-01-31"
+            console.log(dateOnly)
+        output: |-
+          2026-03-03
+          2026-01-31
+        walkthrough: >-
+          The UTC month operation overflows because February has only 28 days in 2026. A calendar date can instead remain a date-only value. This example demonstrates overflow, not a billing schedule implementation; a billing policy might intentionally clamp to February 28.
 
 reinforcement:
   - pr-date-month-022
