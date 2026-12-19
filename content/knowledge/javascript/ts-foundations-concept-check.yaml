@@ -18,14 +18,11 @@ questions:
       - {id: "converts", label: "The string is converted to a number automatically"}
     answer:
       correctOptionIds: ["runs-with-error"]
-      explanation: >-
-        The compiler removes the types and emits plain JavaScript, so the program still runs and returns the
-        string, while the type error stays on the screen. Types never convert values: they only describe
-        what the code should contain, and the compiler reports where it does not.
+      explanation: "In this learning workspace, Run executes the JavaScript and reports type diagnostics separately. The function still returns a string because the number annotation does not convert its result. Other TypeScript build configurations can refuse to emit code on errors, so running despite an error is not universal behavior."
       feedback:
-        runs-with-error: "Right. A type error is a report about the code, not a switch that stops it from running."
-        refuses: "The compiler still emits JavaScript. In this workspace Run shows the error and runs the code anyway."
-        converts: "Types are removed before the code runs, so they cannot change any value."
+        "runs-with-error": "This workspace separates execution from type checking, so the diagnostic and runtime result can both appear."
+        "refuses": "Some production builds block emission on errors, but this workspace Run action still executes the JavaScript."
+        "converts": "The return type is erased and does not convert a string to a number."
 
   - id: ts-fnd-narrow-002
     revision: 1
@@ -78,14 +75,11 @@ questions:
       - {id: "accepted", label: "It is accepted, because \"error\" is a string"}
     answer:
       correctOptionIds: ["compile-error"]
-      explanation: >-
-        A union of literal types allows only the listed strings, so the compiler rejects any other text at
-        the call, before the program runs. It would be accepted only if Status were the wide string type,
-        and a misspelled status reaching the function at runtime is exactly what the literal union prevents.
+      explanation: "If statusLabel accepts Status, the literal union permits only \"idle\" or \"done\" in a checked call. The compiler reports a diagnostic at the invalid argument \"error\". TypeScript does not add a runtime check, so independently validate incoming data and require successful type checks before release."
       feedback:
-        compile-error: "Right. The literal union lists every allowed value, so other strings are rejected."
-        runtime-only: "The mistake is caught at compile time, so it never reaches the running function."
-        accepted: "Each literal type accepts one exact string, not every string."
+        "compile-error": "The argument is not a member of the declared union, so a checked call produces a type error."
+        "runtime-only": "The compiler can detect this literal before execution, though a build may still emit code if configured to allow errors."
+        "accepted": "The union contains two specific strings, not every value of type string."
 
   - id: ts-fnd-any-005
     revision: 1

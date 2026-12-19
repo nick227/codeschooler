@@ -74,14 +74,11 @@ questions:
       - {id: "async", label: "Each callback then runs asynchronously"}
     answer:
       correctOptionIds: ["stable"]
-      explanation: >-
-        If a listener unsubscribes during notification, removing it from the array being looped over shifts the
-        later listeners down one index, so the loop skips the next one. Looping over a copy keeps the current
-        notification stable. Copying does not block unsubscribing, and it does not change when callbacks run.
+      explanation: "Deleting a listener from the array while iterating can shift later entries and skip a callback. A snapshot keeps the current delivery order independent of mutations to the original array. Decide whether a listener removed during delivery should still receive the current notification; a snapshot alone will still include it."
       feedback:
-        stable: "Iterating over a snapshot prevents removals from shifting the remaining callbacks during the current notification."
-        lock: "Unsubscribing still works. It changes the original array, which the next notification uses."
-        async: "Copying an array is synchronous. It does not change how or when callbacks are scheduled."
+        "stable": "A copy avoids index shifts while this notification is being delivered."
+        "lock": "Unsubscribing changes the original list; define whether it also cancels a callback already in the snapshot."
+        "async": "Array copying does not change the scheduling or timing of callbacks."
   - id: cls-design-cancel-005
     revision: 1
     type: multiple-choice

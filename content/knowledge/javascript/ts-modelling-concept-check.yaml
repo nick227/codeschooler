@@ -38,14 +38,11 @@ questions:
       - {id: "constrain", label: "Constrain T to types with a numeric length"}
     answer:
       correctOptionIds: ["constrain"]
-      explanation: >-
-        A constraint such as extends an object with a numeric length limits T to values that have the
-        property, so strings and arrays are accepted and the read type-checks. Switching to any removes the
-        error by removing all checking, and asserting a string would wrongly reject arrays.
+      explanation: "A constraint such as T extends { length: number } requires the property used by the function while keeping the caller’s particular type. Strings and arrays both satisfy that structural requirement. A type assertion merely changes the compiler’s view of a value; it does not verify that the length exists at runtime."
       feedback:
-        constrain: "Right. The constraint describes what T must have, and T still keeps the caller's exact type."
-        any: "any silences the error but also stops the compiler from catching real mistakes."
-        assert: "An assertion only claims a type; here it would also exclude arrays, which have a length too."
+        "constrain": "The constraint describes the required property while preserving the caller’s type information."
+        "any": "Any permits unchecked access and discards the useful constraint."
+        "assert": "An assertion can bypass checking rather than guarantee the input has a numeric length. It also misrepresents non-string inputs."
 
   - id: ts-mod-tag-003
     revision: 1
@@ -78,14 +75,11 @@ questions:
       - {id: "forces-checks", label: "The compiler then requires checks before the data is used"}
     answer:
       correctOptionIds: ["forces-checks"]
-      explanation: >-
-        Nothing can be done with an unknown value until it is narrowed, so the compiler insists on the
-        typeof and in checks that prove the data has the expected shape. The annotation changes nothing at
-        runtime: JSON.parse still accepts any valid JSON, and parsing speed is unaffected.
+      explanation: "Assigning JSON.parse output to unknown prevents unchecked property access. Narrow the value using appropriate runtime checks: for an object, check that it is non-null and has the required properties with the expected types. This annotation neither changes JSON.parse nor validates the data by itself."
       feedback:
-        forces-checks: "Right. unknown turns a silent assumption into checks the compiler can see."
-        validates: "Types are removed before the code runs, so they cannot change what JSON.parse accepts."
-        faster: "Types have no effect on how fast code runs."
+        "forces-checks": "The compiler requires evidence before using properties whose existence and type are not yet known."
+        "validates": "JSON.parse checks JSON syntax, not the application’s expected data shape."
+        "faster": "The annotation is erased and does not speed up parsing."
 
   - id: ts-mod-erasure-005
     revision: 1

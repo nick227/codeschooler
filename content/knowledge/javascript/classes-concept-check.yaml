@@ -18,14 +18,11 @@ questions:
       - {id: "private", label: "A private `#balance` that `withdraw` checks before subtracting"}
     answer:
       correctOptionIds: ["private"]
-      explanation: >-
-        A rule is only guaranteed if no code can get around it. With a private field, the methods that check
-        their input are the only way to change the balance. A comment is advice, and an underscore is a naming
-        convention: any caller can still write account._balance = -500.
+      explanation: "A private field prevents ordinary callers from assigning the balance directly. The constructor must validate the starting value, and every method that can change the balance must enforce the invariant, including input validation. With those conditions, callers cannot bypass the checked operations through direct assignment."
       feedback:
-        "comment": "A comment cannot stop `account.balance = -500`. Only the class's own code should be able to change it."
-        "underscore": "`withdraw` is safe, but anyone can still write `account._balance = -500` directly."
-        "private": "Right. With `#balance`, the checked methods are the only route to the value."
+        "comment": "A comment does not prevent assigning an invalid value to a public field."
+        "underscore": "An underscore does not protect the field from direct assignment."
+        "private": "Private state limits writes to class code, which must consistently validate the initial value and all changes."
 
   - id: classes-concept-ctor-002
     revision: 1
@@ -57,14 +54,11 @@ questions:
       - {id: "silent", label: "2"}
     answer:
       correctOptionIds: ["two"]
-      explanation: >-
-        150 fails the check, so the constructor throws before assigning anything and created++ never runs
-        for it. The catch logs the error's name. 50 and 100 are both inside the range, so exactly two Percent
-        objects are created and the invalid one never exists.
+      explanation: "For the numeric values shown, 150 triggers RangeError before the assignment. The catch block logs the error name, and created is not incremented on that iteration. Values 50 and 100 succeed, so two constructor calls complete. In production, also validate the input type and reject NaN or nonfinite values."
       feedback:
-        "two": "Right. The throw stops construction for 150, so `created` counts only the two valid values."
-        "three": "When the constructor throws, the line after `new Percent(value)` is skipped, so 150 is not counted."
-        "silent": "The `catch` block logs `error.name`, so `RangeError` is printed before the count."
+        "two": "The failed call skips created++, leaving two successful calls."
+        "three": "The increment after new is skipped when construction throws."
+        "silent": "The catch block prints the error name before the final count."
 
   - id: classes-concept-private-003
     revision: 1
@@ -134,15 +128,11 @@ questions:
       - {id: "underscore", label: "Store it as `_token` so that `JSON.stringify` knows to skip it"}
     answer:
       correctOptionIds: ["tojson"]
-      explanation: >-
-        toJSON makes the saved shape an explicit contract that holds no matter how many call sites save a
-        user, and the private field keeps the token unreachable from outside the class. Remembering to delete
-        it at every save fails the first time someone forgets, and JSON.stringify gives underscores no special
-        meaning.
+      explanation: "For JSON.stringify, a toJSON method returning only id and name explicitly selects the saved fields. A private token field is not enumerated by default. This reduces accidental exposure in that serialization path, but class methods, other serializers and logs still need to avoid disclosing the token."
       feedback:
-        "delete": "Every save site has to remember this, and the first one that forgets leaks the token."
-        "tojson": "Right. The class itself decides what leaves it, and the token is never reachable from outside."
-        "underscore": "`JSON.stringify` treats `_token` like any other property and saves it."
+        "delete": "Mutating the object before every save creates an opportunity for mistakes and unintended state changes."
+        "tojson": "The explicit JSON projection includes only the allowed values; the private field is not serialized by default."
+        "underscore": "Underscore names have no special serialization behavior."
 
   - id: classes-concept-getter-006
     revision: 1
@@ -151,10 +141,7 @@ questions:
     skills: [javascript.encapsulation]
     answer:
       value: false
-      explanation: >-
-        Private fields stop outside code from reaching the array, but the getter is the class's own code.
-        Sorting in place changes the stored order every time the property is read, so anything that depends
-        on insertion order breaks. A getter should sort a copy and leave the state unchanged.
+      explanation: "A private field restricts direct access from outside the class but does not stop the class itself from changing it. An in-place sort can alter the stored order simply by reading the getter. If the getter is meant to provide a sorted view, sort a copy instead. Avoid returning a mutable internal reference when that would let callers bypass class rules."
       feedback:
-        "true": "Privacy does not stop the class's own getter from changing state. Each read would reorder the stored data."
-        "false": "Right. Reading a property must not change anything; sort a copy instead."
+        "true": "The getter can reorder its own private data even if callers cannot access the private name."
+        "false": "Return a sorted view without modifying the stored array, for example by sorting a shallow copy."

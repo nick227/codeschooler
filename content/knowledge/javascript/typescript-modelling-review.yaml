@@ -94,10 +94,10 @@ questions:
     skills: [typescript.types]
     answer:
       value: true
-      explanation: "satisfies checks the value against the type, including that every key of Status is present, while keeping the object's own precise type."
+      explanation: "For a union of known Status keys, Record<Status, string> requires a string label for each key. The satisfies operator checks compatibility without replacing the inferred type with the record type. It can influence inference through contextual typing, but it does not check values at runtime."
       feedback:
-        "true": "Right. Missing keys are reported."
-        "false": "This one is true. satisfies checks completeness."
+        "true": "A missing required status key makes the object fail the compatibility check."
+        "false": "The record requires every status key, and satisfies checks that requirement."
   - id: ts-util-update-007
     revision: 1
     type: multiple-choice
@@ -125,11 +125,11 @@ questions:
       - {id: "partial", label: "`Partial<User>`"}
     answer:
       correctOptionIds: ["omit"]
-      explanation: "Omit excludes passwordHash from the declared type, but it does not strip runtime properties. Construct or serialize an object containing only allowed fields before returning it."
+      explanation: "Omit removes passwordHash from the declared type, not from actual objects. This answers the type-derivation question, but a public API should explicitly select allowed fields, ideally using Pick and a runtime projection. A new private field could otherwise be unintentionally included in an omit-based public type."
       feedback:
-        "omit": "The other declared fields stay aligned with User. Explicitly project the allowed fields at runtime."
-        "copy": "Hand-copied fields drift when User changes."
-        "partial": "Partial still allows passwordHash."
+        "omit": "The declared type excludes the named key; the returned data still needs an explicit allowlist."
+        "copy": "Manually duplicating unchanged property types creates a maintenance risk."
+        "partial": "Partial makes properties optional, including passwordHash; it does not remove it."
   - id: ts-util-follow-009
     revision: 1
     type: true-false
@@ -168,11 +168,11 @@ questions:
       - {id: "type", label: "It creates a type matching the shape of the defaultSettings object"}
     answer:
       correctOptionIds: ["type"]
-      explanation: "In a type position, typeof reads the static type of a variable, so the object and its type cannot drift apart."
+      explanation: "In a type position, typeof refers to the static type of defaultSettings. The alias tracks changes to the inferred or declared type of that variable. It does not inspect the current runtime object or guarantee incoming configuration values match the type."
       feedback:
-        "runtime": "Type-level typeof is erased; it only describes types."
-        "string": "That is the runtime typeof operator in an expression."
-        "type": "Right. The value is the source of truth."
+        "runtime": "Type-level typeof is a type query, not a runtime check."
+        "string": "A runtime typeof expression can produce the string object; a type alias cannot store that value."
+        "type": "The alias derives its static shape from the variable’s type."
   - id: ts-derive-indexed-012
     revision: 1
     type: true-false
@@ -195,11 +195,11 @@ questions:
       - {id: "async", label: "catch blocks cannot be used in TypeScript"}
     answer:
       correctOptionIds: ["unknown"]
-      explanation: "Because a throw can deliver any value, TypeScript types the caught variable as unknown and requires a check such as instanceof Error first."
+      explanation: "With useUnknownInCatchVariables enabled, which strict enables by default, the caught value is unknown. JavaScript can throw a string, number or other non-Error value. A check such as error instanceof Error narrows the type before reading message; handle other values with a suitable fallback."
       feedback:
-        "unknown": "Right. Narrow it before reading properties."
-        "log": "It can; the problem is reading `.message`."
-        "async": "They can; the variable just needs narrowing."
+        "unknown": "The catch variable might not have a message property, so check its shape or type first."
+        "log": "console.log accepts arbitrary values; the unchecked property access is the error."
+        "async": "TypeScript supports catch blocks. The issue is the unknown type of the caught value."
   - id: ts-catch-custom-014
     revision: 1
     type: multiple-choice
@@ -238,11 +238,11 @@ questions:
       - {id: "strict", label: "Strict mode is turned on, which hides errors"}
     answer:
       correctOptionIds: ["vite"]
-      explanation: "Fast bundlers strip type annotations without type checking. Running the TypeScript compiler in check-only mode in CI makes type errors fail the build."
+      explanation: "Vite can transform TypeScript source into JavaScript without running TypeScript’s full type checker. Use a separate type-check command, such as tsc --noEmit with the appropriate project configuration, and make CI require it to succeed. Build success alone does not show that type checking passed."
       feedback:
-        "vite": "Right. Type checking must be a separate step."
-        "editor": "They signal real bugs, which the build should catch."
-        "strict": "Strict mode reports more errors, not fewer."
+        "vite": "A separate type-check step catches diagnostics the bundling step does not report."
+        "editor": "The editor can report valid compiler diagnostics even when the bundler emits code."
+        "strict": "Strict mode enables additional checks; it does not suppress type errors."
   - id: ts-cfg-types-017
     revision: 1
     type: multiple-choice
