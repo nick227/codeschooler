@@ -74,7 +74,7 @@ export const EditorSurface = forwardRef<EditorHandle, Props>(function EditorSurf
             '&': { height: '100%', fontSize: '16px', backgroundColor: '#fbfcf9' },
             '.cm-content': { padding: '24px 0', caretColor: '#3157b7', fontFamily: '"IBM Plex Mono", monospace', lineHeight: '1.75' },
             '.cm-line': { padding: '0 24px' },
-            '.cm-gutters': { backgroundColor: '#f1f4f0', color: '#879197', border: 'none', paddingTop: '24px' },
+            '.cm-gutters': { backgroundColor: '#f1f4f0', color: '#879197', border: 'none' },
             '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: '#3157b70d' },
             '&.cm-focused': { outline: 'none' },
             '&.cm-focused .cm-selectionBackground, ::selection': { backgroundColor: '#3157b72e !important' },
