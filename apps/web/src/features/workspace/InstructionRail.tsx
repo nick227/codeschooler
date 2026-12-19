@@ -2,19 +2,21 @@ import { ProblemStatement } from '../../components/code'
 import { SolutionPanel } from './SolutionPanel'
 import { HintLadder } from './HintLadder'
 import { SkillsReference } from './SkillsReference'
+import { CommunityPanel } from '../community/CommunityPanel'
 import type { PublicChallenge, WorkspaceViewState } from './workspace.types'
 
-export type RailTab = 'problem' | 'hints' | 'solution' | 'reference'
+export type RailTab = 'problem' | 'hints' | 'solution' | 'reference' | 'community'
 
 const EMPTY_SKILLS: string[] = []
 
-export function InstructionRail({ challenge, state, onHint, onReveal, tab, onLoad }: {
+export function InstructionRail({ challenge, state, onHint, onReveal, tab, onLoad, completed }: {
   challenge: PublicChallenge
   state: WorkspaceViewState
   onHint: () => void
   onReveal: () => void
   tab: RailTab
   onLoad: (source: string) => void
+  completed: boolean
 }) {
   return (
     <aside className="instruction-rail" aria-label="Activity guide">
@@ -44,6 +46,7 @@ export function InstructionRail({ challenge, state, onHint, onReveal, tab, onLoa
         {tab === 'reference' && (
           <SkillsReference references={challenge.references} skills={challenge.skills ?? EMPTY_SKILLS} />
         )}
+        {tab === 'community' && <CommunityPanel challengeId={challenge.id} completed={completed} />}
       </div>
     </aside>
   )

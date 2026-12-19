@@ -73,7 +73,7 @@ export class ProfileService {
     return { ...user, username: updated.username as string, displayName: username }
   }
 
-  async update(userId: string, patch: { username?: string; avatarKey?: string | null; isPublic?: boolean }) {
+  async update(userId: string, patch: { username?: string; avatarKey?: string | null; isPublic?: boolean; autoShareSolutions?: boolean }) {
     const data: Record<string, unknown> = {}
     if (patch.username !== undefined) {
       const username = validateUsername(patch.username)
@@ -88,6 +88,7 @@ export class ProfileService {
       data.avatarKey = patch.avatarKey
     }
     if (patch.isPublic !== undefined) data.isPublic = Boolean(patch.isPublic)
+    if (patch.autoShareSolutions !== undefined) data.autoShareSolutions = Boolean(patch.autoShareSolutions)
     try {
       return await db.user.update({ where: { id: userId }, data })
     } catch (error: any) {
@@ -110,6 +111,7 @@ export class ProfileService {
       avatarKey: user.avatarKey,
       isPublic: user.isPublic,
       isOwner,
+      ...(isOwner ? { autoShareSolutions: user.autoShareSolutions } : {}),
       stats: summary,
       awards: evaluateAwards(summary),
       activity,

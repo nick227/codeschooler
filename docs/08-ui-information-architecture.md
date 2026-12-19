@@ -32,6 +32,10 @@ Concept categories, quiz sets, checkpoints, weak-topic review.
 ### Code Workspace
 Shared execution surface for Learn, Projects, and Interview.
 
+Challenge and Project workspaces include a Community tab for solutions shared by other learners. Public profiles auto-share server-verified solutions unless the owner opts out in their profile. Renaming and unpublishing are separate from the Run / Submit / Next flow; shared code stays behind a one-click reveal until the relevant work is complete.
+
+The top-level Community page is a feed of opted-in solutions and learner-written posts. Likes and comments work across every entry kind; reference-matching snapshots remain available in their workspace tab but stay out of the feed unless the author gives them a custom title.
+
 ### Quiz Workspace
 Focused question/answer environment for Knowledge.
 

@@ -13,6 +13,7 @@ import { useWorkspaceController } from './useWorkspaceController'
 import { WorkspaceActionDock } from './WorkspaceActionDock'
 import { WorkspaceHeader } from './WorkspaceHeader'
 import type { PublicChallenge } from './workspace.types'
+import { useCompletionMap } from '../progress/useCompletionMap'
 
 export function ChallengeWorkspace({
   challenge,
@@ -33,6 +34,8 @@ export function ChallengeWorkspace({
   const editor = useRef<EditorHandle>(null)
   const controller = useWorkspaceController(challenge)
   const { state } = controller
+  const completionMap = useCompletionMap()
+  const completed = state.phase === 'complete' || completionMap.isCompleted(challenge.id)
   const returnTo = returnToOverride ?? `/learn/${trackId}/${sectionId}`
   const rail = usePaneResize(600, 300, 1100, 'x', { storageKey: 'learn-instructions' })
   const dock = usePaneResize(310, 140, 520, 'y', { storageKey: 'workspace-diagnostics-dock' })
@@ -74,7 +77,7 @@ export function ChallengeWorkspace({
       <WorkspaceHeader title={challenge.title} sectionId={sectionId} />
       <WorkspaceTabs id="learn" label="Learning surfaces" selected={tab} onSelect={selectTab} tabs={[
         { id: 'problem', label: 'Problem' }, { id: 'reference', label: 'Reference' }, { id: 'hints', label: 'Hints' },
-        { id: 'solution', label: 'Solution' },
+        { id: 'solution', label: 'Solution' }, { id: 'community', label: 'Community' },
       ]} />
       <main
         className="workspace-layout"
@@ -85,6 +88,7 @@ export function ChallengeWorkspace({
           tab={tab}
           onLoad={(source) => controller.changeSource(source)}
           state={state}
+          completed={completed}
           onHint={() => { sfx.emit('challenge.hint'); void controller.requestHint() }}
           onReveal={() => { sfx.emit('challenge.hint'); void controller.requestHint(true) }}
         />

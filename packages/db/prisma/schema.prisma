@@ -31,6 +31,7 @@ model User {
   username     String?   @unique // lowercase 3-20 [a-z0-9_-]; public profile slug
   avatarKey    String? // preset avatar id
   isPublic     Boolean   @default(true)
+  autoShareSolutions Boolean   @default(true)
   role         UserRole  @default(LEARNER)
   isVerified   Boolean   @default(false)
   suspendedAt  DateTime?
@@ -56,6 +57,9 @@ model User {
   aiResults      AiResult[]
   resume         Resume?
   resumeConsultation ResumeConsultation?
+  communityEntries   CommunityEntry[]
+  communityLikes     CommunityLike[]
+  communityComments  CommunityComment[]
 }
 
 model Session {
@@ -158,6 +162,66 @@ model ProjectDraft {
 
   @@unique([userId, projectId])
   @@index([userId])
+}
+
+enum CommunityEntryKind {
+  CHALLENGE_SOLUTION
+  PROJECT_SOLUTION
+  POST
+}
+
+model CommunityEntry {
+  id               String             @id @default(cuid())
+  kind             CommunityEntryKind
+  curriculumId     String?            @db.VarChar(128)
+  authorId         String
+  title            String?            @db.VarChar(200)
+  hasCustomTitle   Boolean            @default(false)
+  body             String?            @db.Text
+  snapshot         Json?
+  contentHash      String?            @db.VarChar(64)
+  matchesReference Boolean            @default(false)
+  isPublished      Boolean            @default(true)
+  isHidden         Boolean            @default(false)
+  showInFeed       Boolean            @default(false)
+  likeCount        Int                @default(0)
+  commentCount     Int                @default(0)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  author           User               @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  likes            CommunityLike[]
+  comments         CommunityComment[]
+
+  @@unique([authorId, kind, curriculumId, contentHash])
+  @@index([kind, curriculumId, isPublished, isHidden, likeCount, createdAt])
+  @@index([isPublished, isHidden, showInFeed, createdAt])
+  @@index([authorId, createdAt])
+}
+
+model CommunityLike {
+  entryId   String
+  userId    String
+  createdAt DateTime       @default(now())
+  entry     CommunityEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([entryId, userId])
+  @@index([userId])
+}
+
+model CommunityComment {
+  id        String         @id @default(cuid())
+  entryId   String
+  authorId  String
+  body      String         @db.Text
+  isHidden  Boolean        @default(false)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  entry     CommunityEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  author    User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([entryId, createdAt])
+  @@index([authorId, createdAt])
 }
 
 model MergeReceipt {

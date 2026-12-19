@@ -94,6 +94,9 @@ components:
         avatarKey: { type: string, nullable: true }
         isPublic: { type: boolean }
         isOwner: { type: boolean }
+        autoShareSolutions:
+          type: boolean
+          description: Owner-only setting controlling automatic publication of server-verified Challenge solutions.
         stats: { $ref: '#/components/schemas/ProgressSummary' }
         awards:
           type: array
@@ -129,11 +132,12 @@ components:
     ProfileSettings:
       type: object
       additionalProperties: false
-      required: [username, avatarKey, isPublic]
+      required: [username, avatarKey, isPublic, autoShareSolutions]
       properties:
         username: { type: string }
         avatarKey: { type: string, nullable: true }
         isPublic: { type: boolean }
+        autoShareSolutions: { type: boolean }
 
     ProfileUpdateInput:
       type: object
@@ -142,6 +146,7 @@ components:
         username: { type: string, minLength: 2, maxLength: 20, pattern: '^[A-Za-z0-9_-]+$' }
         avatarKey: { type: string, nullable: true, enum: [spark, rocket, owl, fox, cat, robot, wave, leaf, bolt, star, moon, gem, null] }
         isPublic: { type: boolean }
+        autoShareSolutions: { type: boolean }
 
     CurrentUser:
       allOf:
@@ -1144,6 +1149,164 @@ components:
         version: { type: integer, minimum: 1 }
         snapshot: { $ref: '#/components/schemas/ProjectSnapshot' }
         updatedAt: { type: string, format: date-time }
+
+    CommunityEntryKind:
+      type: string
+      enum: [CHALLENGE_SOLUTION, PROJECT_SOLUTION, POST]
+
+    CommunityEntryAuthor:
+      type: object
+      additionalProperties: false
+      required: [username, avatarKey, isOwner]
+      properties:
+        username: { type: string, nullable: true }
+        avatarKey: { type: string, nullable: true }
+        isOwner: { type: boolean }
+
+    CommunityEntrySummary:
+      type: object
+      additionalProperties: false
+      required: [id, kind, curriculumId, title, body, hasCustomTitle, matchesReference, likeCount, commentCount, viewerHasLiked, isPublished, createdAt, author]
+      properties:
+        id: { type: string }
+        kind: { $ref: '#/components/schemas/CommunityEntryKind' }
+        curriculumId: { type: string, nullable: true }
+        title: { type: string, maxLength: 200, nullable: true }
+        body: { type: string, maxLength: 4000, nullable: true, description: Post text; null for solution entries. }
+        hasCustomTitle: { type: boolean }
+        matchesReference: { type: boolean }
+        likeCount: { type: integer, minimum: 0 }
+        commentCount: { type: integer, minimum: 0 }
+        viewerHasLiked: { type: boolean }
+        isPublished: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        author: { $ref: '#/components/schemas/CommunityEntryAuthor' }
+
+    CommunityChallengeSnapshot:
+      type: object
+      additionalProperties: false
+      required: [source]
+      properties:
+        source: { type: string, maxLength: 100000 }
+
+    CommunityProjectSnapshot:
+      type: object
+      additionalProperties: false
+      required: [files, entryFile]
+      properties:
+        files:
+          type: array
+          maxItems: 32
+          items:
+            type: object
+            additionalProperties: false
+            required: [path, content]
+            properties:
+              path: { type: string, minLength: 1, maxLength: 180 }
+              content: { type: string, maxLength: 32768 }
+        entryFile: { type: string, minLength: 1, maxLength: 180 }
+
+    CommunityEntrySnapshot:
+      oneOf:
+        - $ref: '#/components/schemas/CommunityChallengeSnapshot'
+        - $ref: '#/components/schemas/CommunityProjectSnapshot'
+        - type: 'null'
+
+    CommunityEntryDetail:
+      type: object
+      additionalProperties: false
+      required: [id, kind, curriculumId, title, hasCustomTitle, matchesReference, likeCount, commentCount, viewerHasLiked, isPublished, createdAt, author, snapshot, body]
+      properties:
+        id: { type: string }
+        kind: { $ref: '#/components/schemas/CommunityEntryKind' }
+        curriculumId: { type: string, nullable: true }
+        title: { type: string, maxLength: 200, nullable: true }
+        hasCustomTitle: { type: boolean }
+        matchesReference: { type: boolean }
+        likeCount: { type: integer, minimum: 0 }
+        commentCount: { type: integer, minimum: 0 }
+        viewerHasLiked: { type: boolean }
+        isPublished: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        author: { $ref: '#/components/schemas/CommunityEntryAuthor' }
+        snapshot: { $ref: '#/components/schemas/CommunityEntrySnapshot' }
+        body: { type: string, nullable: true }
+
+    CommunityEntryPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor, totalCount, referenceCount]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/CommunityEntrySummary' }
+        nextCursor: { type: string, nullable: true }
+        totalCount: { type: integer, minimum: 0 }
+        referenceCount: { type: integer, minimum: 0 }
+
+    CommunityPostInput:
+      type: object
+      additionalProperties: false
+      required: [title, body]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 120 }
+        body: { type: string, minLength: 1, maxLength: 4000 }
+
+    CommunityCommentSummary:
+      type: object
+      additionalProperties: false
+      required: [id, body, createdAt, author]
+      properties:
+        id: { type: string }
+        body: { type: string, maxLength: 4000 }
+        createdAt: { type: string, format: date-time }
+        author: { $ref: '#/components/schemas/CommunityEntryAuthor' }
+
+    CommunityCommentPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor, totalCount]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/CommunityCommentSummary' }
+        nextCursor: { type: string, nullable: true }
+        totalCount: { type: integer, minimum: 0 }
+
+    CommunityCommentInput:
+      type: object
+      additionalProperties: false
+      required: [body]
+      properties:
+        body: { type: string, minLength: 1, maxLength: 4000 }
+
+    CommunityCommentDeleteResult:
+      type: object
+      additionalProperties: false
+      required: [commentCount]
+      properties:
+        commentCount: { type: integer, minimum: 0 }
+
+    CommunityEntryUpdateInput:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title:
+          oneOf:
+            - type: string
+              maxLength: 120
+            - type: 'null'
+          description: Null or an empty string restores the generated item-and-date title.
+        isPublished: { type: boolean }
+
+    CommunityLikeResult:
+      type: object
+      additionalProperties: false
+      required: [likeCount, viewerHasLiked]
+      properties:
+        likeCount: { type: integer, minimum: 0 }
+        viewerHasLiked: { type: boolean }
 
     AnonymousDraftInput:
       type: object
@@ -2974,6 +3137,279 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: '#/components/schemas/CurrentUser' }
+
+  /community/entries:
+    post:
+      operationId: createCommunityPost
+      tags: [community]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CommunityPostInput' }
+      responses:
+        '201':
+          description: A published native Community post.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CommunityEntryDetail' }
+        '400':
+          description: Invalid post
+        '401':
+          description: Unauthorized
+        '403':
+          description: A public profile is required to post
+    get:
+      operationId: listCommunityEntries
+      security: []
+      tags: [community]
+      parameters:
+        - name: kind
+          in: query
+          schema: { $ref: '#/components/schemas/CommunityEntryKind' }
+        - name: curriculumId
+          in: query
+          schema: { type: string, maxLength: 128 }
+        - name: matchesReference
+          in: query
+          schema: { type: boolean }
+        - name: feed
+          in: query
+          schema: { type: boolean, default: false }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [recent, top], default: recent }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+        - name: cursor
+          in: query
+          schema: { type: string, maxLength: 128 }
+      responses:
+        '200':
+          description: Lightweight published entry metadata; snapshots are returned only by the detail operation.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CommunityEntryPage' }
+        '400':
+          description: Invalid cursor
+
+  /community/entries/{entryId}/comments:
+    get:
+      operationId: listCommunityComments
+      security: []
+      tags: [community]
+      parameters:
+        - name: entryId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 128 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+        - name: cursor
+          in: query
+          schema: { type: string, maxLength: 128 }
+      responses:
+        '200':
+          description: Visible comments for a published entry.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CommunityCommentPage' }
+        '400':
+          description: Invalid cursor
+        '404':
+          description: Entry not found or not public
+    post:
+      operationId: createCommunityComment
+      tags: [community]
+      parameters:
+        - name: entryId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 128 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CommunityCommentInput' }
+      responses:
+        '201':
+          description: Comment created and the entry count updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CommunityCommentSummary' }
+        '400':
+          description: Invalid comment
+        '401':
+          description: Unauthorized
+        '404':
+          description: Entry not found or not public
+
+  /community/entries/{entryId}/comments/{commentId}:
+    delete:
+      operationId: deleteCommunityComment
+      tags: [community]
+      parameters:
+        - name: entryId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 128 }
+        - name: commentId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 128 }
+      responses:
+        '200':
+          description: Comment deleted and the entry count updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CommunityCommentDeleteResult' }
+        '401':
+          description: Unauthorized
+        '404':
+          description: Comment not found or not owned by the caller or entry owner
+
+  /community/me/entries:
+    get:
+      operationId: listMyCommunityEntries
+      tags: [community]
+      parameters:
+        - name: kind
+          in: query
+          schema: { $ref: '#/components/schemas/CommunityEntryKind' }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 50 }
+        - name: cursor
+          in: query
+          schema: { type: string, maxLength: 128 }
+      responses:
+        '200':
+          description: The authenticated user's entries, including unpublished entries.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CommunityEntryPage' }
+        '401':
+          description: Unauthorized
+
+  /community/entries/{entryId}:
+    get:
+      operationId: getCommunityEntry
+      security: []
+      tags: [community]
+      parameters:
+        - name: entryId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 128 }
+      responses:
+        '200':
+          description: Entry detail; the snapshot is included only for published public entries or the owner's own entries.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CommunityEntryDetail' }
+        '404':
+          description: Not found, unpublished, hidden, or private
+    patch:
+      operationId: updateCommunityEntry
+      tags: [community]
+      parameters:
+        - name: entryId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 128 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CommunityEntryUpdateInput' }
+      responses:
+        '200':
+          description: Updated entry metadata.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CommunityEntryDetail' }
+        '400':
+          description: Invalid update
+        '404':
+          description: Entry not found or not owned by the caller
+
+  /community/entries/{entryId}/like:
+    post:
+      operationId: likeCommunityEntry
+      tags: [community]
+      parameters:
+        - name: entryId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 128 }
+      responses:
+        '200':
+          description: Like created, or the existing like returned idempotently.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CommunityLikeResult' }
+        '400':
+          description: The owner cannot like their own entry
+        '404':
+          description: Entry not found or not public
+    delete:
+      operationId: unlikeCommunityEntry
+      tags: [community]
+      parameters:
+        - name: entryId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 128 }
+      responses:
+        '200':
+          description: Like removed, or the already-unliked state returned idempotently.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CommunityLikeResult' }
+        '404':
+          description: Entry not found
 
   /users/{username}:
     get:

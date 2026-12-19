@@ -18,6 +18,11 @@ export async function checkUsernameAvailable(request: any, reply: any) {
 export async function updateMyProfile(request: any, reply: any) {
   const user = await profileService.update(request.user.id, request.body)
   return reply.send({
-    data: { username: user.username as string, avatarKey: user.avatarKey, isPublic: user.isPublic },
+    data: {
+      username: user.username as string,
+      avatarKey: user.avatarKey,
+      isPublic: user.isPublic,
+      autoShareSolutions: user.autoShareSolutions,
+    },
   })
 }

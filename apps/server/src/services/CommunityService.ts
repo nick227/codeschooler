@@ -1,0 +1,503 @@
+import { db, Prisma } from '@code-trainer/db'
+import { cumulativeSolutionFiles, getChallenge, getProject, getProjectMilestoneByChallenge } from '@code-trainer/learning-engine'
+import type { CommunityEntryKind } from '@code-trainer/db'
+import type { ProjectFileEntry } from '@code-trainer/project-runtime'
+import {
+  defaultCommunityTitle,
+  hashCommunityContent,
+  hashProjectCommunityContent,
+  matchesProjectReference,
+  matchesReferenceSolution,
+} from './communityContent'
+
+const MAX_PAGE_SIZE = 50
+
+export interface CommunityListQuery {
+  kind?: CommunityEntryKind
+  curriculumId?: string
+  matchesReference?: boolean
+  feed?: boolean
+  sort?: 'recent' | 'top'
+  limit?: number
+  cursor?: string
+}
+
+const PUBLIC_AUTHOR_WHERE = { isPublic: true, suspendedAt: null }
+
+function titleForEntry(entry: { title: string | null; kind: CommunityEntryKind; curriculumId: string | null; createdAt: Date }) {
+  if (entry.title) return entry.title
+  if (!entry.curriculumId) return null
+  const item = entry.kind === 'CHALLENGE_SOLUTION'
+    ? getChallenge(entry.curriculumId)
+    : entry.kind === 'PROJECT_SOLUTION'
+      ? getProject(entry.curriculumId)
+      : undefined
+  return item ? defaultCommunityTitle(item.title, entry.createdAt) : null
+}
+
+export async function autoPublishChallengeSolution(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  challengeId: string,
+  source: string,
+  createdAt: Date,
+): Promise<void> {
+  const challenge = getChallenge(challengeId)
+  if (!challenge || getProjectMilestoneByChallenge(challengeId)) return
+
+  const user = await tx.user.findUnique({
+    where: { id: userId },
+    select: { username: true, isPublic: true, autoShareSolutions: true, suspendedAt: true },
+  })
+  if (!user?.username || !user.isPublic || !user.autoShareSolutions || user.suspendedAt) return
+
+  const contentHash = hashCommunityContent(source)
+  const matchesReference = matchesReferenceSolution(source, challenge.authoring.referenceSolution)
+  await tx.communityEntry.createMany({
+    data: [{
+      kind: 'CHALLENGE_SOLUTION',
+      curriculumId: challenge.id,
+      authorId: userId,
+      title: defaultCommunityTitle(challenge.title, createdAt),
+      snapshot: { source },
+      contentHash,
+      matchesReference,
+      showInFeed: !matchesReference,
+      createdAt,
+    }],
+    skipDuplicates: true,
+  })
+}
+
+export async function autoPublishProjectSolution(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  challengeId: string,
+  files: ProjectFileEntry[],
+  createdAt: Date,
+): Promise<void> {
+  const owner = getProjectMilestoneByChallenge(challengeId)
+  const project = owner?.project
+  if (!project?.application || project.milestones.length === 0) return
+
+  const completedMilestones = await tx.progress.count({
+    where: {
+      userId,
+      challengeId: { in: project.milestones.map((milestone) => milestone.challenge.id) },
+      status: 'COMPLETED',
+    },
+  })
+  if (completedMilestones !== project.milestones.length) return
+
+  const user = await tx.user.findUnique({
+    where: { id: userId },
+    select: { username: true, isPublic: true, autoShareSolutions: true, suspendedAt: true },
+  })
+  if (!user?.username || !user.isPublic || !user.autoShareSolutions || user.suspendedAt) return
+
+  const referenceFiles = cumulativeSolutionFiles(project, project.milestones.length - 1)
+    .filter((file) => !file.path.startsWith('/__checks__/'))
+  const contentHash = hashProjectCommunityContent(files)
+  const matchesReference = matchesProjectReference(files, referenceFiles)
+  const projectSnapshot: Prisma.InputJsonObject = {
+    files: [...files]
+      .sort((left, right) => left.path < right.path ? -1 : left.path > right.path ? 1 : 0)
+      .map((file) => ({ path: file.path, content: file.content })),
+    entryFile: project.application.entry.js,
+  }
+  await tx.communityEntry.createMany({
+    data: [{
+      kind: 'PROJECT_SOLUTION',
+      curriculumId: project.id,
+      authorId: userId,
+      title: defaultCommunityTitle(project.title, createdAt),
+      snapshot: projectSnapshot,
+      contentHash,
+      matchesReference,
+      showInFeed: !matchesReference,
+      createdAt,
+    }],
+    skipDuplicates: true,
+  })
+}
+
+export class CommunityService {
+  async list(query: CommunityListQuery, viewerId?: string) {
+    const where: Prisma.CommunityEntryWhereInput = {
+      isPublished: true,
+      isHidden: false,
+      author: PUBLIC_AUTHOR_WHERE,
+      ...(query.kind ? { kind: query.kind } : {}),
+      ...(query.curriculumId ? { curriculumId: query.curriculumId } : {}),
+      ...(query.matchesReference === undefined ? {} : { matchesReference: query.matchesReference }),
+      ...(query.feed ? { showInFeed: true } : {}),
+    }
+    const limit = Math.max(1, Math.min(query.limit ?? 20, MAX_PAGE_SIZE))
+    if (query.cursor) {
+      const cursorExists = await db.communityEntry.findFirst({ where: { ...where, id: query.cursor }, select: { id: true } })
+      if (!cursorExists) throw { statusCode: 400, message: 'Invalid community cursor' }
+    }
+    const [rows, totalCount, referenceCount] = await Promise.all([
+      db.communityEntry.findMany({
+      where,
+      orderBy: query.sort === 'top'
+        ? [{ likeCount: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }]
+        : [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      select: {
+        id: true,
+        kind: true,
+        curriculumId: true,
+        title: true,
+        hasCustomTitle: true,
+        matchesReference: true,
+        likeCount: true,
+        commentCount: true,
+        isPublished: true,
+        body: true,
+        createdAt: true,
+        author: { select: { id: true, username: true, avatarKey: true } },
+        likes: { where: { userId: viewerId ?? '' }, select: { userId: true } },
+      },
+      }),
+      db.communityEntry.count({ where }),
+      db.communityEntry.count({ where: { ...where, matchesReference: true } }),
+    ])
+    const hasMore = rows.length > limit
+    const items = rows.slice(0, limit).map((row) => this.toListItem(row, viewerId))
+    return { items, nextCursor: hasMore ? items.at(-1)?.id ?? null : null, totalCount, referenceCount }
+  }
+
+  async listMine(userId: string, query: Pick<CommunityListQuery, 'kind' | 'limit' | 'cursor'> = {}) {
+    const where: Prisma.CommunityEntryWhereInput = {
+      authorId: userId,
+      ...(query.kind ? { kind: query.kind } : {}),
+    }
+    const limit = Math.max(1, Math.min(query.limit ?? 50, MAX_PAGE_SIZE))
+    if (query.cursor) {
+      const cursorExists = await db.communityEntry.findFirst({ where: { ...where, id: query.cursor }, select: { id: true } })
+      if (!cursorExists) throw { statusCode: 400, message: 'Invalid community cursor' }
+    }
+    const [rows, totalCount, referenceCount] = await Promise.all([
+      db.communityEntry.findMany({
+      where,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      select: {
+        id: true,
+        kind: true,
+        curriculumId: true,
+        title: true,
+        hasCustomTitle: true,
+        matchesReference: true,
+        likeCount: true,
+        commentCount: true,
+        isPublished: true,
+        body: true,
+        createdAt: true,
+        author: { select: { id: true, username: true, avatarKey: true } },
+      },
+      }),
+      db.communityEntry.count({ where }),
+      db.communityEntry.count({ where: { ...where, matchesReference: true } }),
+    ])
+    const hasMore = rows.length > limit
+    const items = rows.slice(0, limit).map((row) => this.toListItem(row, userId))
+    return { items, nextCursor: hasMore ? items.at(-1)?.id ?? null : null, totalCount, referenceCount }
+  }
+
+  async createPost(userId: string, input: { title: string; body: string }) {
+    const title = input.title.trim()
+    const body = input.body.trim()
+    if (!title || title.length > 120) throw { statusCode: 400, message: 'Title must be between 1 and 120 characters' }
+    if (!body || body.length > 4000) throw { statusCode: 400, message: 'Post text must be between 1 and 4000 characters' }
+    const user = await db.user.findUnique({
+      where: { id: userId },
+      select: { isPublic: true, suspendedAt: true },
+    })
+    if (!user || !user.isPublic || user.suspendedAt) {
+      throw { statusCode: 403, message: 'Make your profile public before posting to Community' }
+    }
+
+    const entry = await db.communityEntry.create({
+      data: {
+        kind: 'POST',
+        authorId: userId,
+        title,
+        hasCustomTitle: true,
+        body,
+        isPublished: true,
+        showInFeed: true,
+      },
+      select: { id: true },
+    })
+    return this.getDetail(entry.id, userId)
+  }
+
+  async getDetail(entryId: string, viewerId?: string) {
+    const row = await db.communityEntry.findUnique({
+      where: { id: entryId },
+      select: {
+        id: true,
+        kind: true,
+        curriculumId: true,
+        title: true,
+        hasCustomTitle: true,
+        matchesReference: true,
+        isHidden: true,
+        likeCount: true,
+        commentCount: true,
+        isPublished: true,
+        snapshot: true,
+        body: true,
+        createdAt: true,
+        author: { select: { id: true, username: true, avatarKey: true, isPublic: true, suspendedAt: true } },
+        likes: { where: { userId: viewerId ?? '' }, select: { userId: true } },
+      },
+    })
+    if (!row) throw { statusCode: 404, message: 'Community entry not found' }
+    const isOwner = row.author.id === viewerId
+    if (!isOwner && (!row.isPublished || row.isHidden || !row.author.isPublic || row.author.suspendedAt)) {
+      throw { statusCode: 404, message: 'Community entry not found' }
+    }
+    return {
+      ...this.toListItem(row, viewerId),
+      isPublished: row.isPublished,
+      snapshot: row.snapshot,
+      body: row.body,
+    }
+  }
+
+  async listComments(entryId: string, viewerId?: string, query: { limit?: number; cursor?: string } = {}) {
+    const entry = await db.communityEntry.findUnique({
+      where: { id: entryId },
+      select: {
+        id: true,
+        isPublished: true,
+        isHidden: true,
+        author: { select: { id: true, isPublic: true, suspendedAt: true } },
+      },
+    })
+    if (!entry) throw { statusCode: 404, message: 'Community entry not found' }
+    const isOwner = entry.author.id === viewerId
+    if (!isOwner && (!entry.isPublished || entry.isHidden || !entry.author.isPublic || entry.author.suspendedAt)) {
+      throw { statusCode: 404, message: 'Community entry not found' }
+    }
+
+    const limit = Math.max(1, Math.min(query.limit ?? 20, MAX_PAGE_SIZE))
+    const where: Prisma.CommunityCommentWhereInput = { entryId, isHidden: false }
+    if (query.cursor) {
+      const cursorExists = await db.communityComment.findFirst({ where: { ...where, id: query.cursor }, select: { id: true } })
+      if (!cursorExists) throw { statusCode: 400, message: 'Invalid comment cursor' }
+    }
+    const [rows, totalCount] = await Promise.all([
+      db.communityComment.findMany({
+        where,
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        take: limit + 1,
+        ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+        select: {
+          id: true,
+          body: true,
+          createdAt: true,
+          author: { select: { id: true, username: true, avatarKey: true, isPublic: true } },
+        },
+      }),
+      db.communityComment.count({ where }),
+    ])
+    const hasMore = rows.length > limit
+    const items = rows.slice(0, limit).map((row) => this.toCommentItem(row, viewerId))
+    return { items, nextCursor: hasMore ? items.at(-1)?.id ?? null : null, totalCount }
+  }
+
+  async createComment(userId: string, entryId: string, input: { body: string }) {
+    const body = input.body.trim()
+    if (!body || body.length > 4000) throw { statusCode: 400, message: 'Comment must be between 1 and 4000 characters' }
+    return db.$transaction(async (tx) => {
+      const entry = await tx.communityEntry.findFirst({
+        where: {
+          id: entryId,
+          isPublished: true,
+          isHidden: false,
+          author: PUBLIC_AUTHOR_WHERE,
+        },
+        select: { id: true },
+      })
+      if (!entry) throw { statusCode: 404, message: 'Community entry not found' }
+
+      const comment = await tx.communityComment.create({
+        data: { entryId, authorId: userId, body },
+        select: {
+          id: true,
+          body: true,
+          createdAt: true,
+          author: { select: { id: true, username: true, avatarKey: true, isPublic: true } },
+        },
+      })
+      const updated = await tx.communityEntry.updateMany({
+        where: { id: entryId, isPublished: true, isHidden: false, author: PUBLIC_AUTHOR_WHERE },
+        data: { commentCount: { increment: 1 } },
+      })
+      if (updated.count !== 1) throw { statusCode: 404, message: 'Community entry not found' }
+      return this.toCommentItem(comment, userId)
+    })
+  }
+
+  async deleteComment(userId: string, entryId: string, commentId: string) {
+    return db.$transaction(async (tx) => {
+      const comment = await tx.communityComment.findFirst({
+        where: {
+          id: commentId,
+          entryId,
+          OR: [{ authorId: userId }, { entry: { authorId: userId } }],
+        },
+        select: { id: true },
+      })
+      if (!comment) throw { statusCode: 404, message: 'Community comment not found' }
+      await tx.communityComment.delete({ where: { id: comment.id } })
+      const updated = await tx.communityEntry.updateMany({
+        where: { id: entryId, commentCount: { gt: 0 } },
+        data: { commentCount: { decrement: 1 } },
+      })
+      if (updated.count !== 1) throw new Error('Community comment count invariant violated')
+      const entry = await tx.communityEntry.findUniqueOrThrow({ where: { id: entryId }, select: { commentCount: true } })
+      return { commentCount: entry.commentCount }
+    })
+  }
+
+  async updateOwnedEntry(userId: string, entryId: string, patch: { title?: string | null; isPublished?: boolean }) {
+    if (patch.title === undefined && patch.isPublished === undefined) {
+      throw { statusCode: 400, message: 'Provide a title or publication status to update' }
+    }
+    const existing = await db.communityEntry.findFirst({ where: { id: entryId, authorId: userId } })
+    if (!existing) throw { statusCode: 404, message: 'Community entry not found' }
+
+    const data: Prisma.CommunityEntryUpdateManyMutationInput = {}
+    if (patch.title !== undefined) {
+      const title = patch.title?.trim() ?? ''
+      if (title.length > 120) throw { statusCode: 400, message: 'Title must be 120 characters or fewer' }
+      if (title) {
+        data.title = title
+        data.hasCustomTitle = true
+        data.showInFeed = true
+      } else {
+        if (!existing.curriculumId || !['CHALLENGE_SOLUTION', 'PROJECT_SOLUTION'].includes(existing.kind)) {
+          throw { statusCode: 400, message: 'This entry requires a title' }
+        }
+        const item = existing.kind === 'CHALLENGE_SOLUTION'
+          ? getChallenge(existing.curriculumId)
+          : getProject(existing.curriculumId)
+        if (!item) throw { statusCode: 404, message: 'Curriculum item not found' }
+        data.title = defaultCommunityTitle(item.title, existing.createdAt)
+        data.hasCustomTitle = false
+        data.showInFeed = !existing.matchesReference
+      }
+    }
+    if (patch.isPublished !== undefined) data.isPublished = patch.isPublished
+
+    await db.communityEntry.updateMany({ where: { id: entryId, authorId: userId }, data })
+    return this.getDetail(entryId, userId)
+  }
+
+  async like(userId: string, entryId: string) {
+    return db.$transaction(async (tx) => {
+      const entry = await tx.communityEntry.findFirst({
+        where: {
+          id: entryId,
+          isPublished: true,
+          isHidden: false,
+          author: PUBLIC_AUTHOR_WHERE,
+        },
+        select: { authorId: true },
+      })
+      if (!entry) throw { statusCode: 404, message: 'Community entry not found' }
+      if (entry.authorId === userId) throw { statusCode: 400, message: 'You cannot like your own entry' }
+
+      const created = await tx.communityLike.createMany({
+        data: [{ entryId, userId }],
+        skipDuplicates: true,
+      })
+      if (created.count) {
+        const updated = await tx.communityEntry.updateMany({
+          where: { id: entryId, isPublished: true, isHidden: false, author: PUBLIC_AUTHOR_WHERE },
+          data: { likeCount: { increment: 1 } },
+        })
+        if (updated.count !== 1) throw { statusCode: 404, message: 'Community entry not found' }
+      }
+      const current = await tx.communityEntry.findUniqueOrThrow({ where: { id: entryId }, select: { likeCount: true } })
+      return { likeCount: current.likeCount, viewerHasLiked: true }
+    })
+  }
+
+  async unlike(userId: string, entryId: string) {
+    return db.$transaction(async (tx) => {
+      const deleted = await tx.communityLike.deleteMany({ where: { entryId, userId } })
+      if (deleted.count) {
+        const updated = await tx.communityEntry.updateMany({
+          where: { id: entryId, likeCount: { gt: 0 } },
+          data: { likeCount: { decrement: 1 } },
+        })
+        if (updated.count !== 1) throw new Error('Community like count invariant violated')
+      }
+      const entry = await tx.communityEntry.findUnique({ where: { id: entryId }, select: { likeCount: true } })
+      if (!entry) throw { statusCode: 404, message: 'Community entry not found' }
+      return { likeCount: entry.likeCount, viewerHasLiked: false }
+    })
+  }
+
+  private toListItem(row: {
+    id: string
+    kind: CommunityEntryKind
+    curriculumId: string | null
+    title: string | null
+    hasCustomTitle: boolean
+    matchesReference: boolean
+    likeCount: number
+    commentCount: number
+    createdAt: Date
+    author: { id: string; username: string | null; avatarKey: string | null }
+    likes?: Array<{ userId: string }>
+    isPublished?: boolean
+    body?: string | null
+  }, viewerId?: string) {
+    return {
+      id: row.id,
+      kind: row.kind,
+      curriculumId: row.curriculumId,
+      title: titleForEntry(row),
+      hasCustomTitle: row.hasCustomTitle,
+      matchesReference: row.matchesReference,
+      likeCount: row.likeCount,
+      commentCount: row.commentCount,
+      viewerHasLiked: Boolean(row.likes?.length),
+      body: row.body ?? null,
+      createdAt: row.createdAt.toISOString(),
+      author: {
+        username: row.author.username,
+        avatarKey: row.author.avatarKey,
+        isOwner: row.author.id === viewerId,
+      },
+      ...(row.isPublished === undefined ? {} : { isPublished: row.isPublished }),
+    }
+  }
+
+  private toCommentItem(row: {
+    id: string
+    body: string
+    createdAt: Date
+    author: { id: string; username: string | null; avatarKey: string | null; isPublic: boolean }
+  }, viewerId?: string) {
+    return {
+      id: row.id,
+      body: row.body,
+      createdAt: row.createdAt.toISOString(),
+      author: {
+        username: row.author.isPublic ? row.author.username : null,
+        avatarKey: row.author.isPublic ? row.author.avatarKey : null,
+        isOwner: row.author.id === viewerId,
+      },
+    }
+  }
+}

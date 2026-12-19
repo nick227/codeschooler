@@ -356,6 +356,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/community/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listCommunityEntries"];
+        put?: never;
+        post: operations["createCommunityPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/entries/{entryId}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listCommunityComments"];
+        put?: never;
+        post: operations["createCommunityComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/entries/{entryId}/comments/{commentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteCommunityComment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/me/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyCommunityEntries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/entries/{entryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getCommunityEntry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateCommunityEntry"];
+        trace?: never;
+    };
+    "/community/entries/{entryId}/like": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["likeCommunityEntry"];
+        delete: operations["unlikeCommunityEntry"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users/{username}": {
         parameters: {
             query?: never;
@@ -1031,6 +1127,8 @@ export interface components {
             avatarKey: string | null;
             isPublic: boolean;
             isOwner: boolean;
+            /** @description Owner-only setting controlling automatic publication of server-verified Challenge solutions. */
+            autoShareSolutions?: boolean;
             stats: components["schemas"]["ProgressSummary"];
             awards: components["schemas"]["Award"][];
             activity: components["schemas"]["ProfileActivity"];
@@ -1060,12 +1158,14 @@ export interface components {
             username: string;
             avatarKey: string | null;
             isPublic: boolean;
+            autoShareSolutions: boolean;
         };
         ProfileUpdateInput: {
             username?: string;
             /** @enum {string|null} */
             avatarKey?: "spark" | "rocket" | "owl" | "fox" | "cat" | "robot" | "wave" | "leaf" | "bolt" | "star" | "moon" | "gem" | null;
             isPublic?: boolean;
+            autoShareSolutions?: boolean;
         };
         CurrentUser: components["schemas"]["User"] & {
             /** @description Administrative areas this user may use, derived from their role. The server still authorizes every request. */
@@ -1674,6 +1774,95 @@ export interface components {
             snapshot: components["schemas"]["ProjectSnapshot"];
             /** Format: date-time */
             updatedAt: string;
+        };
+        /** @enum {string} */
+        CommunityEntryKind: "CHALLENGE_SOLUTION" | "PROJECT_SOLUTION" | "POST";
+        CommunityEntryAuthor: {
+            username: string | null;
+            avatarKey: string | null;
+            isOwner: boolean;
+        };
+        CommunityEntrySummary: {
+            id: string;
+            kind: components["schemas"]["CommunityEntryKind"];
+            curriculumId: string | null;
+            title: string | null;
+            /** @description Post text; null for solution entries. */
+            body: string | null;
+            hasCustomTitle: boolean;
+            matchesReference: boolean;
+            likeCount: number;
+            commentCount: number;
+            viewerHasLiked: boolean;
+            isPublished: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            author: components["schemas"]["CommunityEntryAuthor"];
+        };
+        CommunityChallengeSnapshot: {
+            source: string;
+        };
+        CommunityProjectSnapshot: {
+            files: {
+                path: string;
+                content: string;
+            }[];
+            entryFile: string;
+        };
+        CommunityEntrySnapshot: components["schemas"]["CommunityChallengeSnapshot"] | components["schemas"]["CommunityProjectSnapshot"] | null;
+        CommunityEntryDetail: {
+            id: string;
+            kind: components["schemas"]["CommunityEntryKind"];
+            curriculumId: string | null;
+            title: string | null;
+            hasCustomTitle: boolean;
+            matchesReference: boolean;
+            likeCount: number;
+            commentCount: number;
+            viewerHasLiked: boolean;
+            isPublished: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            author: components["schemas"]["CommunityEntryAuthor"];
+            snapshot: components["schemas"]["CommunityEntrySnapshot"];
+            body: string | null;
+        };
+        CommunityEntryPage: {
+            items: components["schemas"]["CommunityEntrySummary"][];
+            nextCursor: string | null;
+            totalCount: number;
+            referenceCount: number;
+        };
+        CommunityPostInput: {
+            title: string;
+            body: string;
+        };
+        CommunityCommentSummary: {
+            id: string;
+            body: string;
+            /** Format: date-time */
+            createdAt: string;
+            author: components["schemas"]["CommunityEntryAuthor"];
+        };
+        CommunityCommentPage: {
+            items: components["schemas"]["CommunityCommentSummary"][];
+            nextCursor: string | null;
+            totalCount: number;
+        };
+        CommunityCommentInput: {
+            body: string;
+        };
+        CommunityCommentDeleteResult: {
+            commentCount: number;
+        };
+        CommunityEntryUpdateInput: {
+            /** @description Null or an empty string restores the generated item-and-date title. */
+            title?: string | null;
+            isPublished?: boolean;
+        };
+        CommunityLikeResult: {
+            likeCount: number;
+            viewerHasLiked: boolean;
         };
         AnonymousDraftInput: {
             challengeId: string;
@@ -3279,6 +3468,394 @@ export interface operations {
                         data: components["schemas"]["CurrentUser"];
                     };
                 };
+            };
+        };
+    };
+    listCommunityEntries: {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["CommunityEntryKind"];
+                curriculumId?: string;
+                matchesReference?: boolean;
+                feed?: boolean;
+                sort?: "recent" | "top";
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lightweight published entry metadata; snapshots are returned only by the detail operation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CommunityEntryPage"];
+                    };
+                };
+            };
+            /** @description Invalid cursor */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createCommunityPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommunityPostInput"];
+            };
+        };
+        responses: {
+            /** @description A published native Community post. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CommunityEntryDetail"];
+                    };
+                };
+            };
+            /** @description Invalid post */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A public profile is required to post */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listCommunityComments: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Visible comments for a published entry. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CommunityCommentPage"];
+                    };
+                };
+            };
+            /** @description Invalid cursor */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Entry not found or not public */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createCommunityComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommunityCommentInput"];
+            };
+        };
+        responses: {
+            /** @description Comment created and the entry count updated. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CommunityCommentSummary"];
+                    };
+                };
+            };
+            /** @description Invalid comment */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Entry not found or not public */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteCommunityComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: string;
+                commentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Comment deleted and the entry count updated. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CommunityCommentDeleteResult"];
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Comment not found or not owned by the caller or entry owner */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listMyCommunityEntries: {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["CommunityEntryKind"];
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The authenticated user's entries, including unpublished entries. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CommunityEntryPage"];
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getCommunityEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Entry detail; the snapshot is included only for published public entries or the owner's own entries. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CommunityEntryDetail"];
+                    };
+                };
+            };
+            /** @description Not found, unpublished, hidden, or private */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateCommunityEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommunityEntryUpdateInput"];
+            };
+        };
+        responses: {
+            /** @description Updated entry metadata. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CommunityEntryDetail"];
+                    };
+                };
+            };
+            /** @description Invalid update */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Entry not found or not owned by the caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    likeCommunityEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Like created, or the existing like returned idempotently. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CommunityLikeResult"];
+                    };
+                };
+            };
+            /** @description The owner cannot like their own entry */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Entry not found or not public */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unlikeCommunityEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Like removed, or the already-unliked state returned idempotently. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CommunityLikeResult"];
+                    };
+                };
+            };
+            /** @description Entry not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -57,6 +57,7 @@ describe('profiles', () => {
     expect(data.isOwner).toBe(false)
     expect(data.activity).toMatchObject({ currentStreak: 0, activeDays: 0, interviewsCompleted: 0, lastActiveAt: null })
     expect(JSON.stringify(data)).not.toMatch(/email|passwordHash|role/i)
+    expect(data).not.toHaveProperty('autoShareSolutions')
   })
 
   it('hides private profiles from visitors (404, same as missing) but not the owner', async () => {
@@ -67,6 +68,7 @@ describe('profiles', () => {
     const own = await app.inject({ method: 'GET', url: `/users/${name}`, headers: owner.headers })
     expect(own.statusCode).toBe(200)
     expect(own.json().data.isOwner).toBe(true)
+    expect(own.json().data.autoShareSolutions).toBe(true)
   })
 
   it('lets the owner update settings, and rejects taken, reserved and unknown values', async () => {
@@ -74,9 +76,9 @@ describe('profiles', () => {
     const b = await account(`own-b-${tag}`)
     const patch = (headers: any, payload: any) => app.inject({ method: 'PATCH', url: '/me/profile', headers, payload })
 
-    const ok = await patch(a.headers, { username: `New-${tag}`, avatarKey: 'owl', isPublic: false })
+    const ok = await patch(a.headers, { username: `New-${tag}`, avatarKey: 'owl', isPublic: false, autoShareSolutions: false })
     expect(ok.statusCode).toBe(200)
-    expect(ok.json().data).toMatchObject({ username: `new-${tag}`, avatarKey: 'owl', isPublic: false })
+    expect(ok.json().data).toMatchObject({ username: `new-${tag}`, avatarKey: 'owl', isPublic: false, autoShareSolutions: false })
 
     expect((await patch(b.headers, { username: `new-${tag}` })).statusCode).toBe(409)
     expect((await patch(b.headers, { username: 'admin' })).statusCode).toBe(400)

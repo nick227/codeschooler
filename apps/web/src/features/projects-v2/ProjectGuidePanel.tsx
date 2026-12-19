@@ -6,15 +6,17 @@ import { WorkspaceTabs } from '../workspace/WorkspaceTabs'
 import { PROJECT_GUIDES } from './projectGuides'
 import { findSymbolLocation } from './projectSymbols'
 import { ProjectSolutionGuide } from './ProjectSolutionGuide'
+import { CommunityPanel } from '../community/CommunityPanel'
 import type { ProjectWorkspaceController } from './useProjectWorkspaceController'
 
-type ProjectGuideTab = 'problem' | 'reference' | 'hints' | 'solution'
+type ProjectGuideTab = 'problem' | 'reference' | 'hints' | 'solution' | 'community'
 
 const PROJECT_GUIDE_TABS: ReadonlyArray<{ id: ProjectGuideTab; label: string }> = [
   { id: 'problem', label: 'Problem' },
   { id: 'reference', label: 'Reference' },
   { id: 'hints', label: 'Hints' },
   { id: 'solution', label: 'Solution' },
+  { id: 'community', label: 'Community' },
 ]
 
 /** Authored prose through the shared RichText; inline references to VFS files or symbols open them. */
@@ -142,6 +144,14 @@ export function ProjectGuidePanel({ controller, onOpen, onLoadSolution }: {
             }}
             onRestorePrevious={controller.restoreRecovery}
             hasRecovery={controller.hasRecovery}
+          />
+        )}
+
+        {tab === 'community' && (
+          <CommunityPanel
+            kind="PROJECT_SOLUTION"
+            curriculumId={project.id}
+            completed={project.milestones.length > 0 && completedCount === project.milestones.length}
           />
         )}
       </div>
