@@ -173,7 +173,13 @@ export function runInterviewGate(): GateFinding[] {
     for (const language of item.languages) if (!languages.has(language)) findings.push(error(item.id, 'Item languages must exist in taxonomy.yaml', 'Fix the tag', language))
     for (const technology of item.technologies) if (!technologies.has(technology)) findings.push(error(item.id, 'Item technologies must exist in taxonomy.yaml', 'Fix the tag', technology))
     if (item.format === 'coding' && !item.languages.some((language) => languages.get(language)?.executable)) {
-      findings.push(error(item.id, 'Coding items need an executable language', 'Only JavaScript runs today; make it a choice or short-response item'))
+      findings.push(error(item.id, 'Coding items need an executable language', 'Only JavaScript and TypeScript run today; make it a choice or short-response item'))
+    }
+    if (item.source === 'learn' && item.challengeId) {
+      const language = getChallenge(item.challengeId)?.language ?? 'javascript'
+      if (!item.languages.includes(language)) {
+        findings.push(error(item.id, 'Live coding items are tagged with their challenge language', `Add languages: [${language}] to the include`, `the challenge is written in ${language}`))
+      }
     }
     const questions = [item.question, ...(item.stages ?? []).map((stage) => stage.question)].filter(Boolean) as InterviewQuestion[]
     for (const question of questions) for (const problem of questionKeyProblems(question)) findings.push(error(item.id, 'Question answer keys must be consistent', 'Fix the options or answer', problem))

@@ -1,0 +1,108 @@
+id: ts-modelling-concept-check
+revision: 1
+category: typescript.fundamentals
+title: "TypeScript Modelling Concept Check"
+description: "Check generics, constraints, discriminated unions and validation of unknown data after guided and independent practice."
+mode: checkpoint
+purpose: concept-check
+evidenceSequenceId: ts-modelling-v1
+questions:
+  - id: ts-mod-generic-001
+    revision: 1
+    type: multiple-choice
+    prompt: "Both identityAny, which takes and returns any, and the generic identity, which takes and returns T, accept every argument. What does the generic version give its callers that the any version does not?"
+    skills: [typescript.generics]
+    options:
+      - {id: "keeps-type", label: "The result has the same type as the argument"}
+      - {id: "runtime-check", label: "A runtime check that the argument has the right type"}
+      - {id: "nothing", label: "Nothing, because both accept every argument"}
+    answer:
+      correctOptionIds: ["keeps-type"]
+      explanation: >-
+        A type parameter is filled in from each call, so passing a number gives back a number and later
+        mistakes with the result are still caught. The any version returns an unchecked value instead, and
+        neither version adds a runtime check, because types are removed before the code runs.
+      feedback:
+        keeps-type: "Right. The generic remembers what it was given; any forgets it."
+        runtime-check: "Generics exist only at compile time. No check happens when the code runs."
+        nothing: "They accept the same arguments, but only the generic tells callers what comes back."
+
+  - id: ts-mod-constraint-002
+    revision: 1
+    type: multiple-choice
+    prompt: "A generic function reads value.length, and the compiler reports that length does not exist on T. What is the right fix?"
+    skills: [typescript.generics]
+    options:
+      - {id: "any", label: "Change the parameter type to any"}
+      - {id: "assert", label: "Assert that value is a string before reading it"}
+      - {id: "constrain", label: "Constrain T to types with a numeric length"}
+    answer:
+      correctOptionIds: ["constrain"]
+      explanation: >-
+        A constraint such as extends an object with a numeric length limits T to values that have the
+        property, so strings and arrays are accepted and the read type-checks. Switching to any removes the
+        error by removing all checking, and asserting a string would wrongly reject arrays.
+      feedback:
+        constrain: "Right. The constraint describes what T must have, and T still keeps the caller's exact type."
+        any: "any silences the error but also stops the compiler from catching real mistakes."
+        assert: "An assertion only claims a type; here it would also exclude arrays, which have a length too."
+
+  - id: ts-mod-tag-003
+    revision: 1
+    type: multiple-choice
+    prompt: "Payment is a union of card, bank and voucher objects, and each has a different literal kind. After checking that kind is \"bank\", what does TypeScript know?"
+    skills: [typescript.narrowing]
+    options:
+      - {id: "still-union", label: "Nothing more, because kind is just a string property"}
+      - {id: "bank-shape", label: "The payment is the bank member, so its iban is available"}
+      - {id: "runtime-only", label: "Only that the check passed at runtime"}
+    answer:
+      correctOptionIds: ["bank-shape"]
+      explanation: >-
+        Because each member has a different literal kind, checking the tag narrows the whole object to the
+        matching member, so its own fields type-check. That only works because kind is a literal type in
+        each member; a plain string tag would leave the union un-narrowed.
+      feedback:
+        bank-shape: "Right. A literal tag is what makes the union discriminated."
+        still-union: "kind is a literal type in each member, which is exactly what lets TypeScript narrow."
+        runtime-only: "The same check also narrows the type at compile time inside that branch."
+
+  - id: ts-mod-unknown-004
+    revision: 1
+    type: multiple-choice
+    prompt: "JSON.parse returns any. Why store its result in a variable typed unknown before using it?"
+    skills: [typescript.narrowing]
+    options:
+      - {id: "validates", label: "unknown makes JSON.parse reject invalid data"}
+      - {id: "faster", label: "unknown values are parsed more efficiently"}
+      - {id: "forces-checks", label: "The compiler then requires checks before the data is used"}
+    answer:
+      correctOptionIds: ["forces-checks"]
+      explanation: >-
+        Nothing can be done with an unknown value until it is narrowed, so the compiler insists on the
+        typeof and in checks that prove the data has the expected shape. The annotation changes nothing at
+        runtime: JSON.parse still accepts any valid JSON, and parsing speed is unaffected.
+      feedback:
+        forces-checks: "Right. unknown turns a silent assumption into checks the compiler can see."
+        validates: "Types are removed before the code runs, so they cannot change what JSON.parse accepts."
+        faster: "Types have no effect on how fast code runs."
+
+  - id: ts-mod-erasure-005
+    revision: 1
+    type: multiple-choice
+    prompt: "toPublic returns its User argument unchanged, but declares the return type as User without passwordHash. What does the returned object contain at runtime?"
+    skills: [typescript.generics, typescript.narrowing]
+    options:
+      - {id: "still-has-hash", label: "Every User property, including passwordHash"}
+      - {id: "hash-removed", label: "Every property except passwordHash"}
+      - {id: "error", label: "Nothing, because returning a User there is a type error"}
+    answer:
+      correctOptionIds: ["still-has-hash"]
+      explanation: >-
+        Types are erased when TypeScript compiles to JavaScript, so a narrower return type never removes a
+        property from a value; the original object, hash included, is returned. Returning it is not a type
+        error either, because an object with extra properties is assignable to a type that lists fewer.
+      feedback:
+        still-has-hash: "Right. Remove the property from the value too, for example with a rest pattern."
+        hash-removed: "The type hides the property from callers, but the object still carries it."
+        error: "A User has every property the narrower type needs, so returning it compiles."

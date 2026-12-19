@@ -135,6 +135,11 @@ compiler version, so diagnostics must match exactly.
   and a JavaScript challenge that uses one (`language_checks`).
 - Challenges run as one script, so `import` and `export` produce a plain
   error instead of a runtime failure. Projects (MR T4) add modules.
+- Because a challenge is a script, its top-level names share one scope with
+  the browser globals in the `webworker` and `dom` libs. Declaring a top-level
+  `name`, `status`, `length` or `close` is a type error (2451). Authors should
+  avoid those names in starters and type tests; learners get a message that
+  names the clash.
 
 ## Curriculum
 
@@ -175,7 +180,7 @@ Each MR is its own branch and PR and passes full CI.
 |---|---|
 | **T1. Runtime** | `language-typescript` package; the `typeCheck` check type; browser compiler Worker and editor diagnostics; server compile step; parity corpus; docs/12 update. No curriculum. **Delivered.** |
 | **T2. Section A** | `typescript-foundations`, its evidence sequence and concept check. **Delivered:** eleven challenges in six lessons (`ts-fnd-001`–`010`, transfer `ts-transfer-foundations-011`), `ts-foundations-v1`, `ts-foundations-concept-check`. Each rejected fixture fails only the check aimed at its mistake. |
-| **T3. Section B** | `typescript-modelling`, its evidence sequence and concept check; Interview references |
+| **T3. Section B** | `typescript-modelling`, its evidence sequence and concept check; Interview references. **Delivered:** eleven challenges in five lessons (`ts-mod-001`–`010`, transfer `ts-transfer-modelling-011`), `ts-modelling-v1`, `ts-modelling-concept-check`. TypeScript is now executable in Interview: `banks/typescript-references.yaml` adds both concept checks and six live-coding challenges, the TypeScript blueprint gained a live-coding section, and validation requires a live-coding item to carry its challenge's language. |
 | **T4. Project** | multi-file TypeScript in Projects (the linker compiles `.ts` files) and one TypeScript application |
 | **R0. React spec** | starts after T1, reusing its compiler for JSX |
 

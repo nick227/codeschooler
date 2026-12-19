@@ -75,9 +75,9 @@ describe('interview content (I02)', () => {
 })
 
 describe('interview taxonomy (I03)', () => {
-  it('marks only JavaScript as executable', () => {
+  it('marks JavaScript and TypeScript (compiled to JavaScript, docs/39) as executable', () => {
     const { taxonomy } = getInterviewContent()
-    assert.deepEqual(taxonomy.languages.filter((language) => language.executable).map((language) => language.id), ['javascript'])
+    assert.deepEqual(taxonomy.languages.filter((language) => language.executable).map((language) => language.id), ['javascript', 'typescript'])
   })
 
   it('requires every taxonomy group', () => {
