@@ -8,7 +8,7 @@ import {
   type ValueSnapshot,
 } from '@code-trainer/language-javascript'
 import type { TypeDiagnostic } from '@code-trainer/language-typescript'
-import { checkCallExpression } from './probes'
+import { checkCallExpression, rendersProbeExpression } from './probes'
 
 export type CheckStatus = 'passed' | 'failed' | 'error'
 
@@ -67,7 +67,20 @@ export function describeCheckOperation(check: ChallengeCheck): string {
       return 'console.log output'
     case 'typeCheck':
       return check.typeTests ? 'TypeScript compiler, with type tests' : 'TypeScript compiler'
+    case 'renders':
+      return jsxCall(check.component, check.props ?? {})
   }
+}
+
+/** The component as JSX with its props, such as <StockBadge count={0} />. Long values are shortened. */
+function jsxCall(component: string, props: Record<string, unknown>): string {
+  const attributes = Object.entries(props).map(([name, value]) => {
+    if (typeof value === 'string') return `${name}=${JSON.stringify(value)}`
+    if (value && typeof value === 'object' && '$spy' in value) return `${name}={${String((value as { $spy: unknown }).$spy)}}`
+    const json = JSON.stringify(value) ?? 'undefined'
+    return `${name}={${json.length > 60 ? `${json.slice(0, 57)}…` : json}}`
+  })
+  return `<${[component, ...attributes].join(' ')} />`
 }
 
 /** Neutral, outcome-free title describing what a check verifies. */
@@ -92,6 +105,8 @@ export function describeCheckTitle(check: ChallengeCheck): string {
       return `Console output includes ${formatSnapshot(snapshotValue(check.value), { compact: true, maxLength: 48 })}`
     case 'typeCheck':
       return check.typeTests ? 'The code type-checks and the type tests pass' : 'The code type-checks'
+    case 'renders':
+      return `${check.component} renders and responds as expected`
   }
 }
 
@@ -263,6 +278,29 @@ function describeTypeErrors(diagnostics: TypeDiagnostic[]): string {
 }
 
 const evaluatorRegistry = {
+  renders: ((check, result) => {
+    if (check.type !== 'renders') return incompatibleCheck(check)
+    const label = describeCheckTitle(check)
+    const operation = describeCheckOperation(check)
+    const probe = result.probes[rendersProbeExpression(check)]
+    if (!probe?.ok) {
+      return { check, status: 'error', passed: false, label, operation, failureReason: 'runtime-error', error: buildOutcomeError(probe), ...probeLogMeta(probe) }
+    }
+    const value = probe.value as { failures?: unknown; missing?: unknown } | undefined
+    const failures = Array.isArray(value?.failures) ? value.failures.map(String) : ['The React runtime did not report a result.']
+    if (failures.length === 0) return { check, status: 'passed', passed: true, label, operation }
+    return {
+      check,
+      status: 'failed',
+      passed: false,
+      label,
+      operation,
+      failureReason: value?.missing === true ? 'missing-binding' : 'wrong-value',
+      detail: failures[0],
+      ...probeLogMeta(probe),
+    }
+  }) satisfies CheckEvaluator,
+
   typeCheck: ((check, _result, context) => {
     if (check.type !== 'typeCheck') return incompatibleCheck(check)
     const label = describeCheckTitle(check)

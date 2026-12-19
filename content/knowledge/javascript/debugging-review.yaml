@@ -45,14 +45,14 @@ questions:
     skills: [javascript.debugging]
     answer:
       value: true
-      explanation: "A source map records correspondences between generated and original code positions. A map from the exact deployed bundle allows debugging tools to locate the relevant original source line."
+      explanation: "A source map from the exact deployed build maps generated file, line and column positions to the original code. Record a release identifier so the error-reporting system selects the matching map. Keep maps appropriately protected when they contain private source code."
       feedback:
         "true": "Use the matching build's source map to resolve the generated line and column."
         "false": "The generated position can be mapped when the matching source map is available."
   - id: dbg-type-find-004
     revision: 1
     type: predict-output
-    prompt: "A checkout looks up a coupon that does not exist. What is printed?"
+    prompt: "A checkout looks up a coupon that does not exist. What is printed in Node.js or another V8-based runtime?"
     code:
       language: javascript
       source: |-
@@ -70,7 +70,7 @@ questions:
       - {id: "null", label: "Cannot read properties of null (reading 'percent')"}
     answer:
       correctOptionIds: ["msg"]
-      explanation: "Because no coupon has code SAVE20, find returns undefined. Reading percent on that value throws, and catch prints the error message. Handle an unknown code before accessing the coupon."
+      explanation: "Array.find returns undefined because SAVE20 is absent. Reading coupon.percent then throws a TypeError, caught here and printed by the V8 runtime. Handle the missing coupon explicitly before reading percent. Exact error wording can vary by JavaScript engine."
       feedback:
         "undef": "Reading `.percent` of a found coupon could give undefined, but here no coupon was found."
         "msg": "The receiver is undefined, so accessing percent throws a TypeError."
@@ -86,9 +86,9 @@ questions:
       - {id: "import", label: "`fetch` needs to be imported first"}
     answer:
       correctOptionIds: ["await"]
-      explanation: "Member access and the method call happen before await applies to the expression. fetch returns a promise, which has no json method. First await fetch, then await response.json to parse the body."
+      explanation: "The member access and method call happen before await applies to fetch(url).json(), so the code attempts json on a promise rather than a Response. Use const response = await fetch(url), handle unsuccessful HTTP statuses as appropriate, then await response.json()."
       feedback:
-        "await": "Use const response = await fetch(url), then const data = await response.json()."
+        "await": "Await the fetch response first, check its status and then await body parsing."
         "server": "A non-JSON body would fail during parsing after a valid Response exists."
         "import": "fetch is available globally in browsers and modern Node."
   - id: dbg-type-reference-006
@@ -118,9 +118,9 @@ questions:
       - {id: "step", label: "A normal breakpoint, stepping through each iteration"}
     answer:
       correctOptionIds: ["cond"]
-      explanation: "The breakpoint condition evaluates at each hit and pauses only for the selected order. This lets you inspect relevant variables and the call stack without stopping for thousands of unrelated records."
+      explanation: "A conditional breakpoint pauses only when the condition is true, such as order.id === 1042. Inspect arguments, local variables and the stack for that order. Avoid debugger expressions that mutate state, and remember that pausing can change timing-sensitive behavior."
       feedback:
-        "log": "It works, but 5,000 log lines are slow to search, and logs show no surrounding state."
+        "log": "Targeted safe logging can help, but a conditional breakpoint also lets you inspect the relevant execution state."
         "cond": "Pause only when the known affected order ID is reached."
         "step": "You would have to step through thousands of iterations to reach it."
   - id: dbg-break-step-008
@@ -161,7 +161,7 @@ questions:
       - {id: "logs", label: "Add try...catch around the export"}
     answer:
       correctOptionIds: ["repro"]
-      explanation: "A repeatable case lets you compare behavior before and after a targeted change. Capture relevant inputs, filters and evidence; if the problem is intermittent, preserve traces while narrowing the conditions."
+      explanation: "Capture the user's export inputs, permissions, filters, environment and actual file. Try to reproduce with the same data and record whether the API returned rows and whether the file was generated correctly. If the failure is intermittent, preserve diagnostic traces before changing behavior."
       feedback:
         "rewrite": "Changing code before you know the cause may hide the bug without fixing it."
         "repro": "Collect reproducible steps and the actual output before changing the implementation."
@@ -177,10 +177,10 @@ questions:
       - {id: "round", label: "Add rounding to the final total"}
     answer:
       correctOptionIds: ["verify"]
-      explanation: "A quick type check tests the assumption about the API contract. If the price is a string, the addition operator may concatenate it with the fee rather than returning a numeric total."
+      explanation: "Verify typeof price and a safe example value from the actual response before changing the calculation. A string price can turn addition into concatenation. If the type is unexpected, fix validation and conversion at the API boundary; if it is correct, investigate the arithmetic next."
       feedback:
         "verify": "Check the actual response type before changing arithmetic."
-        "math": "Worth doing later, but the untested assumption is the more likely culprit."
+        "math": "Arithmetic may be wrong, but first verify the values and types that reach it."
         "round": "Rounding treats a symptom and may hide the real problem."
   - id: dbg-narrow-many-012
     revision: 1
@@ -204,7 +204,7 @@ questions:
       - {id: "all", label: "`console.log(request)`, with the full request object"}
     answer:
       correctOptionIds: ["ctx"]
-      explanation: "A structured error record identifies the failed operation, order and response status. It can be correlated with related request logs without including credentials or the full request payload."
+      explanation: "A structured error record with the operation, safe order or refund identifier, request correlation ID and relevant status makes it easier to trace the failure. Record enough context to diagnose it without exposing session tokens, payment information or full request payloads."
       feedback:
         "here": "It confirms something failed, but not which refund or why."
         "ctx": "Capture the operation, safe identifier and relevant status."
@@ -232,7 +232,7 @@ questions:
     skills: [javascript.debugging]
     answer:
       value: true
-      explanation: "Some console implementations retain object references and render their properties when expanded. Later mutations can therefore appear in earlier log entries. Capture selected primitive fields or a compatible safe copy for time-specific evidence."
+      explanation: "Some consoles retain references and inspect object properties only when you expand the entry. A later mutation can make the earlier log look different. Capture selected safe primitive fields at the logging point, or a suitable snapshot of the relevant data; avoid dumping private objects."
       feedback:
         "true": "Record safe primitive fields or a copy to capture the earlier state."
         "false": "Some consoles defer object inspection, so the display can reflect later writes."

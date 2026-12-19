@@ -27,13 +27,15 @@ interface Props {
   /** Further errors to underline, such as TypeScript type errors. */
   diagnostics?: Diagnostic[]
   language?: 'javascript' | 'typescript'
+  /** React challenges (docs/40): highlight JSX. */
+  jsx?: boolean
   onChange: (source: string) => void
   onRun: () => void
   onCheck: () => void
 }
 
 export const EditorSurface = forwardRef<EditorHandle, Props>(function EditorSurface(
-  { source, diagnostic, diagnostics, language = 'javascript', onChange, onRun, onCheck },
+  { source, diagnostic, diagnostics, language = 'javascript', jsx = false, onChange, onRun, onCheck },
   ref,
 ) {
   const host = useRef<HTMLDivElement>(null)
@@ -55,7 +57,7 @@ export const EditorSurface = forwardRef<EditorHandle, Props>(function EditorSurf
         extensions: [
           basicSetup,
           history(),
-          javascript({ typescript: language === 'typescript' }),
+          javascript({ typescript: language === 'typescript', jsx }),
           lintGutter(),
           keymap.of([
             { key: 'Mod-Enter', run: () => { runRef.current(); return true } },

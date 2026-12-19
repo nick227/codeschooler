@@ -29,13 +29,12 @@ questions:
         - {leftId: s404, rightId: client}
         - {leftId: s503, rightId: server}
         - {leftId: s301, rightId: redirect}
-      explanation: >-
-        The first digit gives the class. 2xx means the request worked; 3xx indicates further handling (301 typically identifies a new address); 4xx describes a client-error condition, and 5xx describes a server failure. Retry decisions depend on the status and operation.
+      explanation: "The first digit identifies the class: 2xx signals success, 3xx covers redirection and related responses, 4xx indicates a client-error condition, and 5xx indicates a server-error condition. A successful response does not always have a body. Use the specific status and request semantics to decide what to do next."
       feedback:
-        s200: "200 starts with 2: the request worked, and the body holds what you asked for."
+        s200: "200 indicates success. The response content depends on the request method."
         s404: "404 starts with 4: the target was not found or is not disclosed."
         s503: "503 starts with 5: the server is overloaded or down. A later retry may work if the operation can be repeated safely."
-        s301: "301 starts with 3: the resource has moved for good. The `Location` header gives its new address."
+        s301: "301 indicates a permanent move. Look for the Location header for the new URI."
 
   - id: http-method-intent-002
     revision: 1
@@ -50,13 +49,10 @@ questions:
       - {id: delete, label: "DELETE"}
     answer:
       correctOptionIds: [get]
-      explanation: >-
-        GET is defined as safe: it requests a read-only operation, although incidental logging is allowed. That is
-        why browsers and caches may repeat or prefetch GET requests freely. POST and DELETE change
-        server state, so a link that deletes something should never be a plain GET.
+      explanation: "Use GET to read the profile. HTTP defines GET as safe: the client is not requesting a change, though the server may log the request. Browsers may prefetch links and caches may reuse eligible responses, so do not implement an intentional state-changing operation as GET."
       feedback:
-        get: "GET requests a read-only operation. Because of that promise, browsers can prefetch it and caches can reuse the response."
-        post: "POST creates something or triggers an action. Using POST for a plain read obscures its intent and is less compatible with ordinary caching and navigation."
+        get: "GET requests a read-only operation; ordinary navigation can repeat it."
+        post: "POST submits data for processing; GET is the normal method for reading a profile."
         delete: "DELETE removes the resource. Opening a profile page should never delete or change anything."
 
   - id: http-dashboard-003
@@ -72,14 +68,11 @@ questions:
       - {id: error, label: "A message that the orders could not be loaded, with a Try again button"}
     answer:
       correctOptionIds: [error]
-      explanation: >-
-        A completed HTTP error response must leave the loading state.
-        500 is a server error: the server reported failure, so the page should leave the
-        loading state, say what went wrong, and offer a retry, because a 5xx may succeed later.
+      explanation: "A 500 response means the server reported an error, not that the order list is empty. Stop the loading indicator, show a clear failure message and offer a retry of the read request. A later attempt may succeed, but limit automatic retries."
       feedback:
         error: "The request is over and it failed. Display the error and offer a retry of this read request."
         empty: "This tells the user they have no orders, which is not supported by a failed response. Treat an error as an error, not as empty data."
-        spinner: "A 500 response means the request has finished. Nothing more is coming, so the spinner would turn forever."
+        spinner: "The server has already returned an error status. Clear the loading state instead of waiting for success."
 
   - id: http-error-default-004
     revision: 2
@@ -90,9 +83,7 @@ questions:
     skills: [javascript.error_handling, javascript.http_status]
     answer:
       value: true
-      explanation: >-
-        503 means the server is temporarily unable to handle requests, often because it is overloaded
-        or being updated. `Retry-After` tells clients how long to back off. If retrying is appropriate for the operation, waiting helps reduce unnecessary load.
+      explanation: "503 indicates temporary inability to handle the request. Retry-After can specify a delay in seconds or an HTTP date; 30 means wait at least 30 seconds. Retry only if the operation can safely be repeated and the user still needs it."
       feedback:
-        "true": "503 is temporary, and `Retry-After` indicates when a subsequent request is appropriate. Waiting as asked gives it room to recover."
-        "false": "A 503 can indicate temporary unavailability, and `Retry-After` specifies the minimum wait. Retrying straight away only adds load to a server that is already struggling."
+        "true": "Respect the indicated delay when a retry is appropriate."
+        "false": "Retrying immediately ignores the server's requested delay."

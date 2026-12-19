@@ -1,6 +1,7 @@
 # 40 — Hands-on React
 
 Status: **approved 2026-12-19.** Decisions are recorded under *Decisions*.
+R1, the runtime, is built; see *R1 as built*.
 
 Related: [`docs/39-typescript-hands-on-plan.md`](39-typescript-hands-on-plan.md)
 (the compiler this plan reuses, and the delivery pattern it copies),
@@ -76,9 +77,9 @@ is checked by using it, so R1 adds one check type:
   props: { label: Clicks }
   steps:
     - click: { role: button, name: Add }
-    - type: { label: Name, text: Ada }
+    - type: { label: Name, value: Ada }
   expect:
-    - text: { selector: p, equals: "Clicks: 1 Ada" }
+    - hasText: { selector: p, equals: "Clicks: 1 Ada" }
   label: Clicking Add and typing a name update the text
 ```
 
@@ -86,11 +87,11 @@ The check mounts the component in a fresh container, runs each step, lets
 React finish its updates (stepping the deterministic clock), then compares the
 expected text, attributes or element counts. It finds elements by role, label
 and text where possible, the way a user would, and falls back to CSS
-selectors. After the check, it unmounts the component and confirms the
-container is empty.
+selectors. After the check, it unmounts the component and removes the
+container.
 
-Projects keep their hand-written check harness (`/__checks__/app.js`), which
-can import the learner's components and mount them with the same helpers.
+In Projects, the check file (`/__checks__/app.js`) imports the learner's
+components and exports them, so `renders` checks can mount them by name.
 
 ### Parity
 
@@ -113,6 +114,37 @@ position, and CSS is not applied. React checks cover behaviour: what renders,
 what changes after an event, and what an effect cleans up. Layout stays in
 the browser tests.
 
+## R1 as built
+
+What changed or was settled while building the runtime:
+
+- **Package:** `packages/language-react` holds the React bootstrap, the
+  `renders` helper, React's types and the parity set. The compiler imports
+  only its small `modules` entry, so JavaScript and TypeScript work never
+  downloads React or its types; a browser test checks this.
+- **Scheduling:** React picks how to schedule updates when it loads. The
+  bootstrap hides `MessageChannel` and `setImmediate` while React loads, so
+  React uses timers, which are the deterministic clock during checks. React
+  challenges and projects must therefore turn timers on.
+- **Validation:** the content gate rule `react_runtime` requires React
+  challenges to be TypeScript, run in the DOM and have timers on, and allows
+  `renders` checks only in React challenges.
+- **Single-file imports:** React imports are replaced in place with reads
+  from the module table, keeping every line where it was. A JSX expression
+  that spans several lines compiles to one, so a runtime error inside it
+  reports the line where it starts. Type errors keep exact lines.
+- **Type tests** in React challenges and projects are checked as TSX, so they
+  can render components, for example to prove a required prop is required.
+- **`csstype`** (the CSS types `@types/react` uses) is replaced by a small
+  stand-in, which keeps the download down. `style` props accept any CSS
+  property name without autocompletion of values.
+- **Projects:** an application opts in with `runtime.libraries: [react]`.
+  `./App.js` finds `App.tsx`, as with `.ts`. The preview loads React before
+  the app's script.
+- **No visible preview in Learn.** As with other DOM challenges, a single-file
+  React challenge shows its check results, not a rendered page. Projects show
+  the running app.
+
 ## Curriculum
 
 React sections follow the TypeScript sections in `javascript-fundamentals`,
@@ -125,14 +157,24 @@ the same placement docs/39 chose.
 | Evidence sequence | `react-foundations-v1` | `react-effects-v1` |
 | Concept check | `react-foundations-concept-check` | `react-effects-concept-check` |
 
+**Section A (R3, delivered):** `react-foundations` has ten challenges in six
+lessons: components and JSX, state and events, lists and keys, conditional
+rendering, controlled forms, and the independent "Ticket Selector". Each
+wrong solution targets one mistake, such as a local variable instead of
+state, three updates from one snapshot, changing state in place, `count &&`
+rendering a stray 0, or an input without `value`. The concept check is
+`react-foundations-concept-check`.
+
 Section B ties back to the classes work: an effect that starts a request
 returns a cleanup that aborts it, the same rule the Delivery Tracker taught
 with `dispose()`.
 
-**Knowledge:** there are no React lessons yet. A short React module in
-Knowledge (what a component is, why state causes a re-render, what an effect
-is for) comes before Section A. Antigravity is working on the Knowledge
-Introduction module, so this module needs coordinating with that work.
+**Knowledge (R2, delivered):** the React subject (`react.fundamentals`) has
+one topic, *React essentials*, with three modules: `react-components-and-props`,
+`react-state-and-rendering` and `react-effects-and-cleanup`. Their nine
+questions are in the `react-review` quiz set. New skills: `react.components`,
+`react.state` and `react.effects`; Sections A and B build on them. The work
+touches no part of the Knowledge Introduction module.
 
 **Project:** one React application after Section B, built across several
 `.tsx` files with the simulated server. The project is a **Team Task

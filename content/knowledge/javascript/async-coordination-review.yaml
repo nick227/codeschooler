@@ -140,11 +140,9 @@ questions:
       - {id: none, label: "all saved"}
     answer:
       correctOptionIds: [wrong]
-      explanation: >-
-        forEach calls each async callback and ignores the promise it returns, so nothing waits. saveAll
-        prints "all saved" immediately, and the saves finish afterwards.
+      explanation: "forEach calls each callback and ignores its returned promise. The outer function prints \"all saved\" before the saves finish, and a rejected save may go unhandled. Use an awaited for...of loop for sequential saves or await Promise.all for independent saves."
       feedback:
-        wrong: "Right. forEach does not wait for async callbacks. Use for...of or Promise.all."
+        "wrong": "forEach does not wait for async callbacks or propagate their rejections to the outer function."
         hoped: "That needs a loop that awaits, such as for...of. forEach discards each callback's promise."
         none: "The saves still run and log; they just finish after \"all saved\"."
   - id: asy-forof-006
@@ -202,11 +200,9 @@ questions:
       - {id: undef, label: "`undefined`, because the callback is async"}
     answer:
       correctOptionIds: [promises]
-      explanation: >-
-        An async function always returns a promise, so map produces an array of promises. Wait for all of
-        them with `await Promise.all(ids.map(getUser))`.
+      explanation: "An async function returns a promise, so map produces one promise per ID. Use await Promise.all(ids.map(getUser)) for a small batch of independent requests. For a large batch, limit concurrency."
       feedback:
-        promises: "Right. map collects whatever the callback returns, here one promise per ID."
+        "promises": "map collects each callback's return value, which is a promise here."
         objs: "That needs `await Promise.all(...)`. map does not wait for promises."
         undef: "map returns an array whatever the callback is; its elements are promises."
   - id: asy-filter-008
@@ -229,12 +225,9 @@ questions:
       - {id: both, label: "[ 'SAVE10', 'OLD5' ]"}
     answer:
       correctOptionIds: [both]
-      explanation: >-
-        An async predicate returns a promise, and every promise is truthy, so filter keeps everything.
-        Resolve the checks first: `const ok = await Promise.all(codes.map(isValid))`, then
-        `codes.filter((_, i) => ok[i])`.
+      explanation: "An async predicate returns a promise. Every promise object is truthy, even if it later resolves to false, so filter keeps both codes. Resolve the checks first with const ok = await Promise.all(codes.map(isValid)), then use codes.filter((_, i) => ok[i])."
       feedback:
-        both: "Right. filter saw a promise for each code, and promises are truthy."
+        "both": "filter tests the promise object, not the boolean it eventually resolves to."
         one: "filter does not wait for the promise; it only checks whether the returned value is truthy."
         none: "A promise is an object, and objects are truthy, so nothing was removed."
   - id: asy-then-noreturn-009
@@ -257,9 +250,7 @@ questions:
       - {id: promise, label: "Promise { [ 'order-7' ] }"}
     answer:
       correctOptionIds: [undef]
-      explanation: >-
-        The braces make the callback a block with no return, so the next then receives undefined, and the
-        orders request is left running outside the chain. Return the promise.
+      explanation: "The callback starts getOrders but returns nothing, so the next then receives undefined. A rejection from getOrders is not propagated through this chain. Return getOrders(user.id) so the next step waits for its result and the chain can handle its rejection."
       feedback:
         undef: "Right. Without `return`, the chain does not wait for the orders and passes on `undefined`."
         orders: "That needs `return getOrders(user.id)`, or no braces."
@@ -410,11 +401,9 @@ questions:
       - {id: mapawait, label: "`const users = ids.map(async (id) => await getUser(id))`"}
     answer:
       correctOptionIds: [map]
-      explanation: >-
-        map starts every request and returns their promises; Promise.all waits for all of them and gives the
-        results in ID order.
+      explanation: "map calls getUser for every ID, and Promise.all fulfills with results in input order when all requests succeed. If one rejects, Promise.all rejects but does not cancel the others. Limit concurrency for large batches."
       feedback:
-        map: "Right. All requests start at once, and the results arrive in input order."
+        "map": "All calls start without waiting for earlier ones; results retain input order if all succeed."
         foreach: "Nothing waits for forEach's callbacks, and the push order depends on which request finishes first."
         mapawait: "That gives an array of promises. It still needs `await Promise.all(...)`."
   - id: asy-all-cancel-016
@@ -483,9 +472,7 @@ questions:
       - {id: none, label: "[] 3"}
     answer:
       correctOptionIds: [right]
-      explanation: >-
-        Filtering on status keeps the successful results before map reads their values, so a failed panel
-        never reaches the screen as undefined.
+      explanation: "Filter for fulfilled results before reading value, and count rejected results separately. A real dashboard should also retain the association between each result and its panel so it can show which panel failed rather than silently omit it."
       feedback:
         right: "Right. Filter by status, then read `value`; the rejected result is counted separately."
         all: "The filter removes the rejected result before map reads `value`."
@@ -542,9 +529,7 @@ questions:
       - {id: timeout, label: "Timed out"}
     answer:
       correctOptionIds: [timeout]
-      explanation: >-
-        race settles the same way as the first input to settle. The 20 ms timeout rejects before the 50 ms
-        search resolves, so the race rejects. The search keeps running, but its result is ignored.
+      explanation: "Promise.race settles with the first input to settle. In this example, the shorter timeout rejects before the search finishes. The search continues even after the race rejects. To stop supported work, use cancellation; also clear a timeout timer if the operation finishes first."
       feedback:
         timeout: "Right. The timeout settled first, so the race rejected with its error."
         results: "The search takes 50 ms, but the timeout rejects at 20 ms."
@@ -647,9 +632,7 @@ questions:
       - {id: all, label: "`Promise.all` for both"}
     answer:
       correctOptionIds: [right]
-      explanation: >-
-        A time limit must win even though it is a rejection, which is race's behaviour. For the CDNs a failed
-        server should be skipped, which is any's behaviour.
+      explanation: "Promise.race accepts the first settlement, including the timeout rejection; it limits waiting but does not cancel the request. Promise.any accepts the first fulfillment. When racing fetch calls to CDNs, check response.ok and reject unsuccessful HTTP responses before using Promise.any."
       feedback:
         right: "Right. race takes the first outcome of any kind; any takes the first success."
         swapped: "any would ignore the timeout's rejection, so the limit would never apply."

@@ -17,7 +17,7 @@ questions:
       - {id: "normal", label: "Nothing; every feature touches eight files"}
     answer:
       correctOptionIds: ["cohesion"]
-      explanation: "When one conceptual change touches many unrelated places, the code for that concept is scattered. High cohesion keeps it together."
+      explanation: "The same shipping rule is repeated in unrelated files, so a policy change can leave some paths inconsistent. Keep the rule in a cohesive pricing module or service and call it from the controllers and views that need it. A feature spanning several layers is normal; duplicating the business rule is the problem."
       feedback:
         "cohesion": "A shared shipping rule would let its behavior change in one place."
         "coupling": "More files would not help if related code stays scattered."
@@ -33,7 +33,7 @@ questions:
       - {id: "none", label: "None; sharing data avoids duplication"}
     answer:
       correctOptionIds: ["coupled"]
-      explanation: "A shared table couples services through its schema: renaming a column or changing its meaning requires coordinating both. An API between them keeps the contract explicit."
+      explanation: "Both services depend on the same table schema and its business rules. One service's schema or write change can break the other. Establish a clear owner for the data and expose an explicit contract, such as an API or events, when independent service evolution is required."
       feedback:
         "speed": "Speed is not the main concern."
         "coupled": "Both services depend on the table schema and data rules."
@@ -45,7 +45,7 @@ questions:
     skills: [javascript.separation_of_concerns]
     answer:
       value: false
-      explanation: "A module of unrelated helpers has low cohesion, and because everything imports it, any change risks breaking many features. Keep helpers with the feature that uses them until real reuse appears."
+      explanation: "A shared module is useful when its helpers genuinely belong together and have stable contracts. A large collection of unrelated helpers has low cohesion and creates dependencies across many features. Keep feature-specific logic near its users; extract shared code when it represents a genuine common requirement."
       feedback:
         "true": "It usually means low cohesion and wide coupling."
         "false": "Unrelated helpers collected in one module make many features depend on it."
@@ -60,7 +60,7 @@ questions:
       - {id: "singleton", label: "Singleton"}
     answer:
       correctOptionIds: ["adapter"]
-      explanation: "An adapter puts the vendor's API behind your own interface. When the vendor changes, update the adapter as long as the application's own contract can remain the same."
+      explanation: "An adapter translates between the vendor's API and the booking system's own contract. Keep vendor-specific request, response and error handling in that boundary. If the new API still supports the required behavior, changes can be localized; if its capabilities change, the application contract may need to change too."
       feedback:
         "observer": "Observer notifies subscribers of events; it does not isolate a vendor API."
         "adapter": "One module translating between your interface and the vendor's can isolate compatible vendor changes from the callers."
@@ -76,9 +76,9 @@ questions:
       - {id: "inherit", label: "A deep class hierarchy of carriers"}
     answer:
       correctOptionIds: ["strategy"]
-      explanation: "Interchangeable algorithms behind one signature, such as (order) => price, are the strategy pattern; in JavaScript a lookup of functions is enough."
+      explanation: "Each carrier can implement the same shipping-price function contract. Select the required function using the carrier ID and handle unknown carriers explicitly. This makes each pricing algorithm testable without changing the selection logic for other carriers."
       feedback:
-        "strategy": "Adding a carrier means adding one function, not editing the chain."
+        "strategy": "Add a carrier implementation and register it under the same contract."
         "observer": "Only one carrier's price is needed; broadcasting adds confusion."
         "inherit": "Inheritance adds rigidity for what is simply one interchangeable function."
   - id: arch-pat-speculative-006
@@ -88,7 +88,7 @@ questions:
     skills: [javascript.refactoring]
     answer:
       value: false
-      explanation: "Speculative abstraction adds indirection now for a change that may never come, and when change does come it is often different from what was anticipated. Add the pattern when the need appears."
+      explanation: "An abstraction has maintenance and learning costs even if its anticipated use never arrives. Extract an interface or factory when there is a concrete need, such as multiple payment providers or a dependency that must be controlled in tests. Keep boundaries clear without introducing layers for hypothetical requirements."
       feedback:
         "true": "Introduce an interface when it addresses an identifiable requirement."
         "false": "Unneeded abstraction makes code harder to change, not easier."
@@ -103,7 +103,7 @@ questions:
       - {id: "db", label: "Move the flags into a separate table"}
     answer:
       correctOptionIds: ["machine"]
-      explanation: "A single status represents one fulfillment stage; enforcing allowed transitions at writes prevents invalid changes. Independent payment state may still need its own field."
+      explanation: "Model mutually exclusive fulfillment stages with one status and define valid transitions. Enforce the transitions at the authoritative write boundary, including concurrent updates. Payment, refund and fulfillment may be independent state dimensions; do not force every combination into one field."
       feedback:
         "validate": "Each new check is another place to forget; the model still allows the bad combination."
         "machine": "The single field represents one fulfillment stage, and checked transitions prevent invalid moves."
@@ -134,7 +134,7 @@ questions:
       - {id: "error", label: "TypeError"}
     answer:
       correctOptionIds: ["reject"]
-      explanation: "The table defines every legal move. Anything not listed, such as cancelling a completed booking, is rejected in one place instead of by scattered checks."
+      explanation: "The completed state has an empty list of allowed next states, so includes returns false and move returns the rejection message. A production transition function should validate unknown states and enforce the transition against the persisted current state, not just the client's copy."
       feedback:
         "moved": "completed allows no further transitions."
         "reject": "The transition table has no exit from completed."
@@ -146,7 +146,7 @@ questions:
     skills: [javascript.state_management]
     answer:
       value: true
-      explanation: "Each state defines what is displayed and which events are accepted, helping prevent conflicting UI behavior. The server must still handle duplicate requests."
+      explanation: "Represent form behavior with explicit states such as editing, submitting, succeeded and failed. Define which events and UI actions are allowed in each state. This can prevent an inconsistent display or repeated submission from the same form, but the server must still protect the authoritative operation from duplicates."
       feedback:
         "true": "UI flows are processes too."
         "false": "Interfaces benefit from explicit states as much as servers."
@@ -161,10 +161,10 @@ questions:
       - {id: "price", label: "The current price of a product"}
     answer:
       correctOptionIds: ["tab"]
-      explanation: "Server state is a cached copy of data owned elsewhere and can become stale. Client state, such as an open tab, exists only in the interface."
+      explanation: "The selected settings tab is client state: the interface owns the choice. Orders and product prices are server-owned data; the client may hold cached copies that become stale. Some interface preferences can be persisted to a server when they need to follow the user across devices."
       feedback:
         "cart": "Orders are owned by the server; the page shows a copy."
-        "tab": "Only the interface knows or cares which tab is open."
+        "tab": "A locally selected tab is owned by the interface in this example."
         "price": "Prices come from the server and can change there."
   - id: arch-state-stale-011
     revision: 1
@@ -177,7 +177,7 @@ questions:
       - {id: "reload", label: "Reload the whole page after every edit"}
     answer:
       correctOptionIds: ["cache"]
-      explanation: "Server data copied into client state becomes a second source of truth. Using a shared cache and invalidating it after updates gives views a common way to refresh confirmed data. Handle failed refreshes explicitly."
+      explanation: "Avoid independent copies of the project list that views must update separately. Use a shared server-data cache, then update or invalidate the appropriate keys after the rename. Handle mutation errors, stale responses and failed refreshes so views converge on the authoritative value."
       feedback:
         "update": "Manually coordinating independent copies increases the risk that a view remains stale."
         "cache": "The server remains authoritative and views use a shared refresh mechanism."
@@ -189,7 +189,7 @@ questions:
     skills: [javascript.state_management]
     answer:
       value: true
-      explanation: "Local state is easier to follow and cannot be changed by unrelated code. Lift state up only when several parts of the interface need it."
+      explanation: "Keep a dropdown's open state in the component when no other part of the application needs to control it. Lift or share the state when another component genuinely needs it, such as a coordinated menu or persisted preference. A global store is not required for every UI choice."
       feedback:
         "true": "Keep state as close as possible to where it is used."
         "false": "Global stores are for genuinely shared state."
@@ -204,7 +204,7 @@ questions:
       - {id: "compress", label: "Compress the full response with gzip"}
     answer:
       correctOptionIds: ["paginate"]
-      explanation: "Unbounded lists grow with the data until they time out. Pagination, ideally cursor-based for changing data, keeps every response bounded."
+      explanation: "Return bounded pages instead of every event. For a changing event feed, a cursor based on a deterministic sort key can avoid large offsets. Validate the cursor and page size, preserve access and filter conditions, and provide a separate export workflow if clients truly need all records."
       feedback:
         "cache": "Caching a 4-million-row response still makes it huge to send and render."
         "paginate": "Clients fetch what they need, in bounded pieces."
@@ -220,7 +220,7 @@ questions:
       - {id: "type", label: "Changing `total` from a number to a string"}
     answer:
       correctOptionIds: ["add"]
-      explanation: "Clients rely on the fields and types they already read. Adding an optional field is compatible with clients that tolerate unknown fields; renames and type changes require a transition or version."
+      explanation: "Adding an optional field is normally compatible with clients that ignore unknown fields, provided existing field meanings and behavior remain unchanged. Renaming a field, changing its type or adding a required input can break clients. Verify the change against supported client contracts before release."
       feedback:
         "rename": "Clients reading total would get undefined."
         "add": "Clients that tolerate unknown fields keep reading their existing fields."
@@ -247,10 +247,10 @@ questions:
       - {id: "files", label: "A service that mainly uploads and serves large files"}
     answer:
       correctOptionIds: ["many"]
-      explanation: "GraphQL is most useful when many clients need different shapes of related data. With one client, its flexibility adds machinery without much benefit."
+      explanation: "Clients with substantially different data needs can benefit from a GraphQL schema that lets each request select the fields and relationships it needs. This can reduce endpoint proliferation, but adds schema, resolver, authorization, query-cost and caching work. Choose it when those tradeoffs fit the product, not simply because multiple clients exist."
       feedback:
         "simple": "A simple REST API is usually less work here."
-        "many": "Each client asks for exactly what its screens need."
+        "many": "A shared schema can support different data selections across several clients."
         "files": "File transfer is a poor fit for GraphQL's JSON queries."
   - id: arch-gql-n1-017
     revision: 1
@@ -263,7 +263,7 @@ questions:
       - {id: "cache", label: "Cache the whole query result for an hour"}
     answer:
       correctOptionIds: ["loader"]
-      explanation: "Field resolvers run per item, so related lookups multiply. A batching loader groups compatible lookups into one or a few queries and can cache results within the request."
+      explanation: "A resolver invoked for each order can trigger repeated customer queries. A request-scoped DataLoader can batch compatible IDs and reuse results within that request. Enforce access checks and avoid sharing a loader's cache across users with different permissions; verify actual query counts."
       feedback:
         "loader": "It batches compatible IDs instead of querying for each order."
         "rest": "REST endpoints can have the same N+1 problem."
@@ -275,7 +275,7 @@ questions:
     skills: [javascript.api_design, javascript.http_caching]
     answer:
       value: false
-      explanation: "REST GET requests have distinct URLs that browsers, CDNs and proxies cache naturally. Many GraphQL clients use POST, so ordinary URL-based HTTP caching needs additional design. GraphQL queries can also use GET."
+      explanation: "REST GET responses can often use standard HTTP caches keyed by the URL and relevant request headers. GraphQL frequently sends queries by POST to one URL, so caching needs more deliberate keys and policies. GraphQL queries can also use GET or persisted queries; personalized responses still need safe cache rules."
       feedback:
         "true": "A shared POST endpoint does not automatically distinguish query results for HTTP caching."
         "false": "Distinct cacheable GET URLs are straightforward to cache; GraphQL often needs additional design."
@@ -290,7 +290,7 @@ questions:
       - {id: "ws", label: "WebSockets"}
     answer:
       correctOptionIds: ["ws"]
-      explanation: "Chat is two-way and latency-sensitive, which is what WebSockets provide. SSE fits one-way server updates; polling fits infrequent checks."
+      explanation: "WebSockets support two-way communication over an established connection, making them a useful fit for frequent, latency-sensitive chat. SSE can also work with separate HTTP sends, and polling fits less frequent updates. Choose based on communication patterns and operational needs; real-time transport alone does not guarantee message delivery."
       feedback:
         "poll": "A 30-second delay is far too slow for chat."
         "sse": "SSE only streams from server to client; sending still needs separate requests."
@@ -306,7 +306,7 @@ questions:
       - {id: "db", label: "Their browsers reload the page"}
     answer:
       correctOptionIds: ["pubsub"]
-      explanation: "Each WebSocket lives on one server. A shared messaging layer distributes room events to the relevant servers, which deliver them to authorized connected clients."
+      explanation: "Each connected browser has a socket on one server. Publish a room event to a shared messaging layer so the other instances can forward it to their authorized local connections. Store messages durably if users must recover missed events; a transient pub/sub channel alone is not a history."
       feedback:
         "direct": "Server A holds no connection to those users."
         "pubsub": "Interested servers receive the event and forward it to authorized room members."
@@ -318,7 +318,7 @@ questions:
     skills: [javascript.event_driven, javascript.failure_design]
     answer:
       value: true
-      explanation: "A closed connection cannot receive live messages. If the system stores message history, a reconnecting client can request messages after its last known position."
+      explanation: "A disconnected client cannot receive live messages. Persist message history and let clients reconnect using the last acknowledged sequence or message ID. Recover missing records, deduplicate any repeated events and handle gaps when history is unavailable."
       feedback:
         "true": "Recover missed data using message IDs or a fresh snapshot."
         "false": "A live connection alone cannot guarantee delivery while the client is disconnected."

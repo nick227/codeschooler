@@ -1,4 +1,4 @@
-export { probesForChecks, checkCallExpression } from './probes'
+export { probesForChecks, checkCallExpression, rendersProbeExpression } from './probes'
 export {
   describeCheckOperation,
   describeCheckTitle,
@@ -11,6 +11,7 @@ export {
   prepareProjectFiles,
   prepareProjectSource,
   prepareSource,
+  usesReact,
   type CompileTypeScript,
   type CompileTypeScriptProject,
   type PreparedProjectFiles,
@@ -23,7 +24,7 @@ export type {
   CheckStatus,
   JudgmentContext,
 } from './evaluate'
-export { checkChallenge, checkProject, runChallenge, runProgram } from './run'
+export { checkChallenge, checkProject, evaluationPrelude, runChallenge, runProgram } from './run'
 export type { ChallengeCheckResult, ChallengeRunResult, CheckContext } from './run'
 export { matchQuestionAnswer, correctAnswerLabels, expectedSelection, answerFeedback, keyPointCoverage } from './questions'
 export { matchFactualAnswer, normalizeFactual, type FactualJudgment, type FactualOutcome } from './factual'

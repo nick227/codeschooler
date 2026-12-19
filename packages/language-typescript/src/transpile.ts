@@ -71,6 +71,8 @@ export function transpilePreservingLines(source: string, fileName = 'module.ts')
       module: ts.ModuleKind.ESNext,
       sourceMap: true,
       removeComments: true,
+      // .tsx and .jsx use React's automatic runtime, which imports react/jsx-runtime.
+      ...(/\.[jt]sx$/.test(fileName) ? { jsx: ts.JsxEmit.ReactJSX } : {}),
     },
     reportDiagnostics: false,
   })

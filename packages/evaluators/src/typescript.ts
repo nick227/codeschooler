@@ -9,6 +9,11 @@ export type CompileTypeScript = (source: string, options: CompileOptions) => Com
 /** Type-checks a project's files together and compiles each TypeScript file. */
 export type CompileTypeScriptProject = (files: ProjectSourceFile[], options: ProjectCompileOptions) => ProjectCompileResult | Promise<ProjectCompileResult>
 
+/** True when the runtime loads React before the learner's code (docs/40). */
+export function usesReact(challenge: Partial<Pick<Challenge, 'runtime'>>): boolean {
+  return challenge.runtime?.libraries?.includes('react') === true
+}
+
 export interface PreparedSource {
   /** JavaScript to run: the learner's source unchanged, or the compiler's output for TypeScript. */
   source: string
@@ -28,13 +33,14 @@ export async function prepareSource(source: string, challenge: Pick<Challenge, '
   if (challenge.language !== 'typescript') return { source }
   if (!compile) throw new Error('A TypeScript challenge needs a TypeScript compiler.')
   const environment = challenge.runtime?.environment === 'dom' ? 'dom' : 'worker'
-  const base = await compile(source, { environment })
+  const react = usesReact(challenge)
+  const base = await compile(source, { environment, react })
   const typeChecks: Record<string, TypeDiagnostic[]> = { '': base.diagnostics }
   for (const check of challenge.checks) {
     if (check.type !== 'typeCheck') continue
     const key = typeCheckKey(check)
     if (key in typeChecks) continue
-    typeChecks[key] = (await compile(source, { environment, typeTests: key })).diagnostics
+    typeChecks[key] = (await compile(source, { environment, react, typeTests: key })).diagnostics
   }
   return { source: base.js, typeChecks, typeDiagnostics: base.diagnostics }
 }
@@ -55,19 +61,20 @@ export interface PreparedProjectFiles {
 export async function prepareProjectFiles(
   learnerFiles: ProjectFileEntry[],
   checkFiles: ProjectFileEntry[],
-  challenge: Pick<Challenge, 'language' | 'checks'>,
+  challenge: Pick<Challenge, 'language' | 'checks'> & Partial<Pick<Challenge, 'runtime'>>,
   compile?: CompileTypeScriptProject,
 ): Promise<PreparedProjectFiles> {
   if (challenge.language !== 'typescript') return { files: learnerFiles }
   if (!compile) throw new Error('A TypeScript project needs a TypeScript compiler.')
   const all = [...learnerFiles, ...checkFiles]
-  const base = await compile(all, { environment: 'dom' })
+  const react = usesReact(challenge)
+  const base = await compile(all, { environment: 'dom', react })
   const typeChecks: Record<string, TypeDiagnostic[]> = { '': base.diagnostics }
   for (const check of challenge.checks) {
     if (check.type !== 'typeCheck') continue
     const key = typeCheckKey(check)
     if (key in typeChecks) continue
-    typeChecks[key] = (await compile(all, { environment: 'dom', typeTests: key })).diagnostics
+    typeChecks[key] = (await compile(all, { environment: 'dom', react, typeTests: key })).diagnostics
   }
   const emitted = new Map(base.files.map((file) => [file.path, file.js]))
   const files = learnerFiles.map((file) => (emitted.has(file.path) ? { ...file, content: emitted.get(file.path)! } : file))
@@ -79,7 +86,7 @@ export async function prepareProjectSource(
   definition: ProjectRuntimeDefinition,
   evaluatePath: string,
   learnerFiles: ProjectFileEntry[],
-  challenge: Pick<Challenge, 'language' | 'checks'>,
+  challenge: Pick<Challenge, 'language' | 'checks'> & Partial<Pick<Challenge, 'runtime'>>,
   compile?: CompileTypeScriptProject,
 ): Promise<PreparedSource> {
   const prepared = await prepareProjectFiles(learnerFiles, definition.checkFiles, challenge, compile)

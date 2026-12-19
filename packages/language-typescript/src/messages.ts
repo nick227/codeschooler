@@ -8,6 +8,13 @@ type Translate = (match: RegExpMatchArray) => string
 
 const RULES: Array<{ codes: number[]; pattern: RegExp; explain: Translate }> = [
   {
+    // A misspelled property, or a JSX attribute such as class for className.
+    // The suggestion is the useful part, even when it is nested in a longer error.
+    codes: [2322, 2339, 2551, 2561],
+    pattern: /Property '(.+?)' does not exist on type '.+?'\. Did you mean '(.+?)'\?/,
+    explain: ([, property, suggestion]) => `There is no property named ${property} here. Did you mean ${suggestion}?`,
+  },
+  {
     codes: [2345],
     pattern: /^Argument of type '(.+?)' is not assignable to parameter of type '(.+?)'/,
     explain: ([, actual, expected]) => `This argument has the type ${actual}, but the function expects ${expected}.`,

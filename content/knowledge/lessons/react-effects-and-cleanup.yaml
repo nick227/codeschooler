@@ -1,0 +1,64 @@
+id: react-effects-and-cleanup
+revision: 1
+status: published
+title: "Effects and cleanup"
+summary: "An effect connects a component to something outside React, and its cleanup disconnects it."
+objectives:
+  - "Use useEffect with a dependency array to start work outside React, and return a cleanup that stops it."
+difficulty: intermediate
+technologies: ["React", "TypeScript"]
+skills: [react.effects]
+prerequisites: [react-state-and-rendering, js-promises-and-await]
+
+sections:
+  - id: main
+    title: "Effects and cleanup"
+    blocks:
+      - kind: prose
+        text: |-
+          Rendering should only calculate what the page shows from props and state. Some work has to reach outside React: starting a timer, loading data from a server, or listening for a browser event. That work is a side effect. Putting it directly in the component body would repeat it on every render.
+
+          The `useEffect` hook runs a function after React has updated the page. Its second argument, the dependency array, lists the props and state the effect reads. React runs the effect after the first render, then again after any render in which a dependency changed. An empty array means the effect runs once, after the component first appears.
+      - kind: prose
+        text: |-
+          An effect can return a cleanup function. React calls the cleanup before it runs the effect again with new dependencies, and when the component is removed from the page. The cleanup undoes what the effect started: it clears a timer, removes an event listener or aborts a request. Without it, work started for an old value keeps running after the component has moved on.
+      - kind: example
+        title: "Load a shipment, and cancel the request when it is no longer needed"
+        code:
+          language: tsx
+          source: |-
+            import { useEffect, useState } from 'react'
+
+            function ShipmentStatus({ id }: { id: string }) {
+              const [status, setStatus] = useState('Loading…')
+
+              useEffect(() => {
+                const controller = new AbortController()
+                fetch(`/api/shipments/${id}`, { signal: controller.signal })
+                  .then((response) => response.json())
+                  .then((shipment) => setStatus(shipment.status))
+                  .catch((error) => {
+                    if (error.name !== 'AbortError') setStatus('Could not load')
+                  })
+                return () => controller.abort()
+              }, [id])
+
+              return <p>{status}</p>
+            }
+        walkthrough: |-
+          The effect reads id, so id is its dependency. When the parent passes a different id, React first calls the cleanup, which aborts the request for the old shipment. Then it runs the effect again for the new id. Without the abort, a slow response for the old shipment could arrive last and overwrite the new status. The same cleanup runs if the component is removed, so no request outlives it. This is the rule the Delivery Tracker project applies with dispose().
+      - kind: prose
+        text: |-
+          Two mistakes are common. Leaving a value out of the dependency array makes the effect keep using the value from an earlier render. Setting state in an effect that has no dependency array causes a render, which runs the effect again, in a loop. A value calculated from props or state does not need an effect at all: calculate it while rendering.
+
+          In development, React's Strict Mode runs each effect, its cleanup and the effect again when a component first appears. A correct cleanup makes this invisible. If the extra run causes a duplicate request or a second timer, the cleanup is missing or incomplete.
+
+reinforcement:
+  - react-effect-deps-007
+  - react-effect-cleanup-008
+  - react-effect-derived-009
+
+related:
+  projects: [js-project-delivery-tracker]
+  interview: [frameworks]
+  knowledge: [react-state-and-rendering]
