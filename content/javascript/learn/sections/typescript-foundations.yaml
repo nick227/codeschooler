@@ -1,0 +1,1105 @@
+id: typescript-foundations
+revision: 1
+title: TypeScript Foundations
+description: Annotate functions and data, read compiler errors, narrow unions and handle missing values without assertions.
+lessons:
+  - id: ts-annotations
+    revision: 1
+    title: Annotations and Inference
+    summary: Tell the compiler what a value is, and let it work out the rest.
+    challenges:
+      - id: ts-fnd-001
+        revision: 1
+        language: typescript
+        title: "Annotate the Order Total"
+        instruction: "Add type annotations so orderTotal accepts an array of numbers and returns a number. The running total currently starts as a string, so fix its starting value too. When you are done, the compiler should report no errors. Keep demoTotal as written."
+        examples:
+          - input: "demoTotal()"
+            output: "19.5"
+            explanation: "4 + 5.5 + 10 adds up to 19.5. A total that starts as a string would join the numbers into text instead."
+        starterCode: |
+          function orderTotal(prices) {
+            let total = '0'
+            for (const price of prices) {
+              total += price
+            }
+            return total
+          }
+
+          function demoTotal(): number {
+            return orderTotal([4, 5.5, 10])
+          }
+        skills: [typescript.types]
+        references:
+          - title: "Type annotations"
+            summary: "A colon after a parameter or after the parameter list declares a type, such as a number array or a number return value."
+            relevance: "Annotating prices and the return value lets the compiler reject calls with strings."
+          - title: "Inferred types"
+            summary: "TypeScript infers a variable's type from its first value, so a variable that starts as text stays a string."
+            relevance: "Starting the total at zero makes the compiler infer a number."
+        level: 12
+        difficultyScore: 30
+        tags: [typescript, types]
+        guidance: guided
+        checks:
+          - type: typeCheck
+            label: "The code type-checks, and orderTotal rejects strings"
+            typeTests: |
+              // @ts-expect-error prices must be numbers
+              orderTotal(['4', '5'])
+              const total: number = orderTotal([1, 2])
+          - {"type":"functionReturns","name":"demoTotal","args":[],"value":19.5}
+          - {"type":"functionReturns","name":"orderTotal","args":[[]],"value":0}
+        hints:
+          - level: 1
+            message: "Read the first compiler error. It says the parameter has no type, so TypeScript cannot tell what the loop is adding together."
+          - level: 2
+            message: "Give prices the type of an array of numbers and give the function a number return type. Then the starting value of the total must be a number as well."
+          - level: 3
+            message: |
+              Complete the annotations and the starting value:
+              ```ts
+              function orderTotal(prices: ___): ___ {
+                let total = ___
+              ```
+          - level: 4
+            message: |
+              Annotate the parameter as a number array and the return value as a number. Start the total at 0, so TypeScript infers a number and the loop adds instead of joining text.
+
+              ```ts
+              function orderTotal(prices: number[]): number {
+                let total = 0
+                for (const price of prices) {
+                  total += price
+                }
+                return total
+              }
+              ```
+        reward: {xp: 30}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            function orderTotal(prices: number[]): number {
+              let total = 0
+              for (const price of prices) {
+                total += price
+              }
+              return total
+            }
+
+            function demoTotal(): number {
+              return orderTotal([4, 5.5, 10])
+            }
+          acceptedSolutions:
+            - name: reduce with a readonly array
+              source: |
+                function orderTotal(prices: readonly number[]): number {
+                  return prices.reduce((sum, price) => sum + price, 0)
+                }
+
+                function demoTotal(): number {
+                  return orderTotal([4, 5.5, 10])
+                }
+          rejectedSolutions:
+            - name: "any parameter accepts strings"
+              source: |
+                function orderTotal(prices: any): number {
+                  let total = 0
+                  for (const price of prices) {
+                    total += price
+                  }
+                  return total
+                }
+
+                function demoTotal(): number {
+                  return orderTotal([4, 5.5, 10])
+                }
+
+      - id: ts-fnd-002
+        revision: 1
+        language: typescript
+        title: "Parse a Price"
+        instruction: "Write parsePrice(text), which takes a price written like \"$12.50\" and returns it as a number. Give text the string type. You can annotate the return type or let TypeScript infer it, but callers must receive a number, not any."
+        examples:
+          - input: "parsePrice(\"$12.50\")"
+            output: "12.5"
+          - input: "parsePrice(\"$3\")"
+            output: "3"
+        starterCode: |
+          function parsePrice(text) {
+            // Remove the leading "$" and convert the rest to a number.
+          }
+        skills: [typescript.types]
+        references:
+          - title: "Return type inference"
+            summary: "When a function has no return annotation, TypeScript infers the type from its return statements."
+            relevance: "Returning the result of Number gives callers a number without writing it twice."
+          - title: "The any type"
+            summary: "A value typed any turns type checking off, so it can be assigned to anything without an error."
+            relevance: "Returning any would let a caller store the price in a string variable unnoticed."
+        level: 12
+        difficultyScore: 30
+        tags: [typescript, types]
+        guidance: guided
+        checks:
+          - type: typeCheck
+            label: "The code type-checks, and parsePrice returns a number"
+            typeTests: |
+              const price: number = parsePrice('$1.00')
+              // @ts-expect-error the result is a number, not a string
+              const label: string = parsePrice('$1.00')
+          - {"type":"functionReturns","name":"parsePrice","args":["$12.50"],"value":12.5}
+          - {"type":"functionReturns","name":"parsePrice","args":["$3"],"value":3}
+        hints:
+          - level: 1
+            message: "The compiler first asks for a type on text. After that, think about what type the function gives back, because the type tests store the result in a number variable."
+          - level: 2
+            message: "Slice off the first character, then convert the rest with Number. TypeScript infers a number return type from that, so no return annotation is needed."
+          - level: 3
+            message: |
+              Fill in the parameter type and the conversion:
+              ```ts
+              function parsePrice(text: ___) {
+                return ___(text.slice(1))
+              }
+              ```
+          - level: 4
+            message: |
+              Type text as a string. Number returns a number, so TypeScript infers the return type and callers get a number, not any.
+
+              ```ts
+              function parsePrice(text: string) {
+                return Number(text.slice(1))
+              }
+              ```
+        reward: {xp: 30}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            function parsePrice(text: string) {
+              return Number(text.slice(1))
+            }
+          acceptedSolutions:
+            - name: explicit return type with parseFloat
+              source: |
+                function parsePrice(text: string): number {
+                  return parseFloat(text.replace('$', ''))
+                }
+          rejectedSolutions:
+            - name: "any return type hides the result type"
+              source: |
+                function parsePrice(text: string): any {
+                  return Number(text.slice(1))
+                }
+
+  - id: ts-typing-functions
+    revision: 1
+    title: Typing Functions
+    summary: Write parameter types that accept correct calls and reject wrong ones.
+    challenges:
+      - id: ts-fnd-003
+        revision: 1
+        language: typescript
+        title: "Reject the Wrong Argument"
+        instruction: "formatPrice(cents) turns a whole number of cents into a label such as \"$12.50\". Annotate it so a call with a string or with no argument is a type error, and so it returns a string."
+        examples:
+          - input: "formatPrice(1250)"
+            output: "\"$12.50\""
+          - input: "formatPrice(5)"
+            output: "\"$0.05\""
+        starterCode: |
+          function formatPrice(cents) {
+            return '$' + (cents / 100).toFixed(2)
+          }
+        skills: [typescript.types]
+        references:
+          - title: "Parameter types"
+            summary: "A parameter type is a contract: the compiler checks every call against it."
+            relevance: "Typing cents as a number makes a call with the text \"1250\" an error before the code runs."
+          - title: "Argument count"
+            summary: "TypeScript reports a call with fewer arguments than the function requires."
+            relevance: "A required cents parameter catches a call that forgot the amount."
+        level: 12
+        difficultyScore: 30
+        tags: [typescript, functions]
+        guidance: guided
+        checks:
+          - type: typeCheck
+            label: "The code type-checks, and wrong calls are rejected"
+            typeTests: |
+              // @ts-expect-error cents must be a number
+              formatPrice('1250')
+              // @ts-expect-error formatPrice needs an amount
+              formatPrice()
+              const label: string = formatPrice(1250)
+          - {"type":"functionReturns","name":"formatPrice","args":[1250],"value":"$12.50"}
+          - {"type":"functionReturns","name":"formatPrice","args":[5],"value":"$0.05"}
+        hints:
+          - level: 1
+            message: "Decide which values formatPrice should accept. The type tests expect a string argument to be rejected, so the parameter type must not include strings."
+          - level: 2
+            message: "Annotate cents with the number type and add a string return type. A number parameter is required, so a call with no argument is already an error."
+          - level: 3
+            message: |
+              Complete the signature:
+              ```ts
+              function formatPrice(cents: ___): ___ {
+              ```
+          - level: 4
+            message: |
+              A number parameter rejects text, and because it is required, a call without an argument is rejected too. The string return type documents what callers receive.
+
+              ```ts
+              function formatPrice(cents: number): string {
+                return '$' + (cents / 100).toFixed(2)
+              }
+              ```
+        reward: {xp: 30}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            function formatPrice(cents: number): string {
+              return '$' + (cents / 100).toFixed(2)
+            }
+          acceptedSolutions:
+            - name: arrow function with a template literal
+              source: |
+                const formatPrice = (cents: number): string => `$${(cents / 100).toFixed(2)}`
+          rejectedSolutions:
+            - name: "union still accepts strings"
+              source: |
+                function formatPrice(cents: number | string): string {
+                  return '$' + (Number(cents) / 100).toFixed(2)
+                }
+
+      - id: ts-fnd-004
+        revision: 1
+        language: typescript
+        title: "Optional and Default Parameters"
+        instruction: "greet(name, greeting) returns a line such as \"Hello, Ada!\". Make greeting optional with the default \"Hello\". A name is still required, and greeting must be a string when it is given."
+        examples:
+          - input: "greet(\"Ada\")"
+            output: "\"Hello, Ada!\""
+          - input: "greet(\"Ada\", \"Welcome\")"
+            output: "\"Welcome, Ada!\""
+        starterCode: |
+          function greet(name: string, greeting: string): string {
+            return greeting + ', ' + name + '!'
+          }
+        skills: [typescript.types]
+        references:
+          - title: "Default parameters"
+            summary: "A parameter with a default value is optional, and TypeScript infers its type from the default."
+            relevance: "Giving greeting the default \"Hello\" makes it optional and keeps it a string."
+          - title: "Optional parameters"
+            summary: "A question mark after a parameter name makes it optional; its type then includes undefined."
+            relevance: "Without a default, the function would have to handle a missing greeting itself."
+        level: 12
+        difficultyScore: 32
+        tags: [typescript, functions]
+        guidance: guided
+        checks:
+          - type: typeCheck
+            label: "The code type-checks, and the greeting is optional"
+            typeTests: |
+              greet('Ada')
+              greet('Ada', 'Welcome')
+              // @ts-expect-error the greeting must be a string
+              greet('Ada', 3)
+              // @ts-expect-error a name is required
+              greet()
+          - {"type":"functionReturns","name":"greet","args":["Ada"],"value":"Hello, Ada!"}
+          - {"type":"functionReturns","name":"greet","args":["Ada","Welcome"],"value":"Welcome, Ada!"}
+        hints:
+          - level: 1
+            message: "Calling greet with only a name is a type error right now, because the signature requires two arguments. Only the second one should become optional."
+          - level: 2
+            message: "Give greeting a default value in the parameter list. TypeScript infers the string type from the default, and callers may leave the argument out."
+          - level: 3
+            message: |
+              Complete the parameter list:
+              ```ts
+              function greet(name: string, greeting = ___): string {
+              ```
+          - level: 4
+            message: |
+              A default value makes the parameter optional and gives it the string type, so a number is still rejected and a missing greeting becomes "Hello".
+
+              ```ts
+              function greet(name: string, greeting = 'Hello'): string {
+                return greeting + ', ' + name + '!'
+              }
+              ```
+        reward: {xp: 32}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            function greet(name: string, greeting = 'Hello'): string {
+              return greeting + ', ' + name + '!'
+            }
+          acceptedSolutions:
+            - name: optional parameter with nullish coalescing
+              source: |
+                function greet(name: string, greeting?: string): string {
+                  return `${greeting ?? 'Hello'}, ${name}!`
+                }
+          rejectedSolutions:
+            - name: "any greeting accepts numbers"
+              source: |
+                function greet(name: string, greeting: any = 'Hello'): string {
+                  return greeting + ', ' + name + '!'
+                }
+
+  - id: ts-object-types
+    revision: 1
+    title: Object Types and Arrays
+    summary: Describe the shape of objects, arrays and fixed-length tuples.
+    challenges:
+      - id: ts-fnd-005
+        revision: 1
+        language: typescript
+        title: "Describe a Product"
+        instruction: "Fill in the Product type. A product has a string id, a string name and a number price, and it may have a list of string tags. cartTotal already adds up the prices; it should type-check once Product is complete."
+        examples:
+          - input: "cartTotal([{ id: \"a\", name: \"Pen\", price: 2 }, { id: \"b\", name: \"Book\", price: 3.5 }])"
+            output: "5.5"
+        starterCode: |
+          // Describe a product: id, name and price are required; tags are optional.
+          type Product = {}
+
+          function cartTotal(products: Product[]): number {
+            return products.reduce((sum, product) => sum + product.price, 0)
+          }
+        skills: [typescript.types]
+        references:
+          - title: "Object types"
+            summary: "An object type lists each property and its type. Objects must have every required property, and no unknown ones."
+            relevance: "Product must require price, so a product without a price is rejected."
+          - title: "Optional properties"
+            summary: "A question mark after a property name makes it optional."
+            relevance: "Tags may be missing, so they are optional while id, name and price are not."
+        level: 12
+        difficultyScore: 32
+        tags: [typescript, objects]
+        guidance: guided
+        checks:
+          - type: typeCheck
+            label: "The code type-checks, and Product rejects incomplete objects"
+            typeTests: |
+              const book: Product = { id: 'b1', name: 'Book', price: 12 }
+              const pen: Product = { id: 'p1', name: 'Pen', price: 2, tags: ['office'] }
+              // @ts-expect-error price is required
+              const free: Product = { id: 'x', name: 'Free' }
+              // @ts-expect-error price must be a number
+              const wrong: Product = { id: 'x', name: 'Wrong', price: '2' }
+          - {"type":"functionReturns","name":"cartTotal","args":[[{"id":"a","name":"Pen","price":2},{"id":"b","name":"Book","price":3.5}]],"value":5.5}
+          - {"type":"functionReturns","name":"cartTotal","args":[[]],"value":0}
+        hints:
+          - level: 1
+            message: "The error points at product.price: an empty object type has no properties, so the compiler does not know price exists. List the properties a product has."
+          - level: 2
+            message: "Add id and name as strings and price as a number. Mark tags as optional with a question mark, and give it the type of an array of strings."
+          - level: 3
+            message: |
+              Complete the type:
+              ```ts
+              type Product = { id: ___; name: string; price: ___; tags___: string[] }
+              ```
+          - level: 4
+            message: |
+              Required properties have no question mark, so an object without a price is rejected. The optional tags property may be left out.
+
+              ```ts
+              type Product = { id: string; name: string; price: number; tags?: string[] }
+              ```
+        reward: {xp: 32}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            type Product = { id: string; name: string; price: number; tags?: string[] }
+
+            function cartTotal(products: Product[]): number {
+              return products.reduce((sum, product) => sum + product.price, 0)
+            }
+          acceptedSolutions:
+            - name: interface with readonly fields
+              source: |
+                interface Product {
+                  readonly id: string
+                  name: string
+                  price: number
+                  tags?: readonly string[]
+                }
+
+                function cartTotal(products: Product[]): number {
+                  return products.reduce((sum, product) => sum + product.price, 0)
+                }
+          rejectedSolutions:
+            - name: "optional price lets free products through"
+              source: |
+                type Product = { id: string; name: string; price?: number; tags?: string[] }
+
+                function cartTotal(products: Product[]): number {
+                  return products.reduce((sum, product) => sum + (product.price ?? 0), 0)
+                }
+
+      - id: ts-fnd-006
+        revision: 1
+        language: typescript
+        title: "Return a Tuple"
+        instruction: "scoreRow(name, scores) returns the player's name and their best score, or 0 when there are no scores. It already runs correctly, but TypeScript infers its result as an array of strings or numbers. Give it a tuple return type, so callers know the first element is a string and the second a number."
+        examples:
+          - input: "scoreRow(\"Ada\", [3, 9, 4])"
+            output: "[\"Ada\", 9]"
+          - input: "scoreRow(\"Bo\", [])"
+            output: "[\"Bo\", 0]"
+        starterCode: |
+          function scoreRow(name: string, scores: number[]) {
+            return [name, Math.max(0, ...scores)]
+          }
+        skills: [typescript.types]
+        references:
+          - title: "Tuple types"
+            summary: "A tuple type fixes how many elements an array has and the type at each position."
+            relevance: "A two-element tuple tells callers that position 0 is the name and position 1 the score."
+          - title: "Array literal inference"
+            summary: "TypeScript infers an array literal as an array of the union of its element types, not as a tuple."
+            relevance: "That is why the starter's result is an array of strings or numbers."
+        level: 12
+        difficultyScore: 34
+        tags: [typescript, arrays]
+        guidance: guided
+        checks:
+          - type: typeCheck
+            label: "The code type-checks, and the result is a two-element tuple"
+            typeTests: |
+              const [player, best] = scoreRow('Ada', [3, 9, 4])
+              const playerName: string = player
+              const bestScore: number = best
+              // @ts-expect-error the tuple has exactly two elements
+              const extra = scoreRow('Ada', [1])[2]
+          - {"type":"functionReturns","name":"scoreRow","args":["Ada",[3,9,4]],"value":["Ada",9]}
+          - {"type":"functionReturns","name":"scoreRow","args":["Bo",[]],"value":["Bo",0]}
+        hints:
+          - level: 1
+            message: "The behavior is already right, so only the type is wrong. Hover over the result in your head: an array that mixes strings and numbers loses which position holds which."
+          - level: 2
+            message: "Add a return type that lists the type of each position in square brackets: the name first, then the best score. That turns the result into a fixed two-element tuple."
+          - level: 3
+            message: |
+              Complete the return type:
+              ```ts
+              function scoreRow(name: string, scores: number[]): [___, ___] {
+              ```
+          - level: 4
+            message: |
+              A tuple return type fixes the length and the type at each position, so destructuring gives a string and a number, and reading a third element is an error.
+
+              ```ts
+              function scoreRow(name: string, scores: number[]): [string, number] {
+                return [name, Math.max(0, ...scores)]
+              }
+              ```
+        reward: {xp: 34}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            function scoreRow(name: string, scores: number[]): [string, number] {
+              return [name, Math.max(0, ...scores)]
+            }
+          acceptedSolutions:
+            - name: named tuple elements
+              source: |
+                function scoreRow(name: string, scores: readonly number[]): [player: string, best: number] {
+                  const best = scores.length === 0 ? 0 : Math.max(...scores)
+                  return [name, best]
+                }
+          rejectedSolutions:
+            - name: "array type loses positions"
+              source: |
+                function scoreRow(name: string, scores: number[]): (string | number)[] {
+                  return [name, Math.max(0, ...scores)]
+                }
+
+  - id: ts-unions-narrowing
+    revision: 1
+    title: Unions and Narrowing
+    summary: Accept several types, then check which one you have before using it.
+    challenges:
+      - id: ts-fnd-007
+        revision: 1
+        language: typescript
+        title: "Narrow Before You Use"
+        instruction: "formatId(id) receives an id that is either a string or a number. Return string ids in upper case, and number ids as \"#\" followed by the number padded to four digits. Check which type you have before calling a method that only exists on one of them."
+        examples:
+          - input: "formatId(\"ab-1\")"
+            output: "\"AB-1\""
+          - input: "formatId(42)"
+            output: "\"#0042\""
+        starterCode: |
+          function formatId(id: string | number): string {
+            return id.toUpperCase()
+          }
+        skills: [typescript.types, typescript.narrowing]
+        references:
+          - title: "Union types"
+            summary: "A union such as string or number accepts either type, and only operations valid for both are allowed until you narrow it."
+            relevance: "toUpperCase exists on strings only, so it is an error on the whole union."
+          - title: "Narrowing with typeof"
+            summary: "Inside a branch that checks typeof, TypeScript treats the value as the checked type."
+            relevance: "After checking for a string, toUpperCase is allowed; in the other branch the id is a number."
+        level: 12
+        difficultyScore: 36
+        tags: [typescript, narrowing]
+        guidance: guided
+        evidence:
+          sequenceId: ts-foundations-v1
+          role: guided-practice
+        checks:
+          - type: typeCheck
+            label: "The code type-checks, and only strings and numbers are accepted"
+            typeTests: |
+              // @ts-expect-error ids are strings or numbers
+              formatId(true)
+          - {"type":"functionReturns","name":"formatId","args":["ab-1"],"value":"AB-1"}
+          - {"type":"functionReturns","name":"formatId","args":[42],"value":"#0042"}
+          - {"type":"functionReturns","name":"formatId","args":[7],"value":"#0007"}
+        hints:
+          - level: 1
+            message: "The compiler says toUpperCase does not exist on number. It is right: half of the union has no such method, so the function must find out which type it received first."
+          - level: 2
+            message: "Check typeof id against the string type. Inside that branch, upper-case it. Outside it, the id is a number: convert it to text and pad the start with zeros to four characters."
+          - level: 3
+            message: |
+              Complete the narrowing check and the number branch:
+              ```ts
+              if (typeof id === ___) return id.toUpperCase()
+              return '#' + String(id).padStart(___, '0')
+              ```
+          - level: 4
+            message: |
+              The typeof check narrows id to a string in the first branch. After the return, only the number case is left, so TypeScript treats id as a number there.
+
+              ```ts
+              function formatId(id: string | number): string {
+                if (typeof id === 'string') return id.toUpperCase()
+                return '#' + String(id).padStart(4, '0')
+              }
+              ```
+        reward: {xp: 36}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            function formatId(id: string | number): string {
+              if (typeof id === 'string') return id.toUpperCase()
+              return '#' + String(id).padStart(4, '0')
+            }
+          acceptedSolutions:
+            - name: number branch first with a template literal
+              source: |
+                function formatId(id: string | number): string {
+                  if (typeof id === 'number') {
+                    return `#${id.toString().padStart(4, '0')}`
+                  }
+                  return id.toUpperCase()
+                }
+          rejectedSolutions:
+            - name: "type assertion skips the check and crashes on numbers"
+              source: |
+                function formatId(id: string | number): string {
+                  return (id as string).toUpperCase()
+                }
+
+      - id: ts-fnd-008
+        revision: 1
+        language: typescript
+        title: "Model a Status with Literal Types"
+        instruction: "A download is idle, loading, done or failed. Replace the string Status type with a union of those four literal values, and make statusLabel return \"Waiting\", \"Loading\", \"Done\" or \"Failed\" for them. Any other text must be a type error."
+        examples:
+          - input: "statusLabel(\"idle\")"
+            output: "\"Waiting\""
+          - input: "statusLabel(\"failed\")"
+            output: "\"Failed\""
+        starterCode: |
+          type Status = string
+
+          function statusLabel(status: Status): string {
+            switch (status) {
+              case 'idle': return 'Waiting'
+              case 'loading': return 'Loading'
+              case 'done': return 'Done'
+            }
+          }
+        skills: [typescript.types, typescript.narrowing]
+        references:
+          - title: "Literal types"
+            summary: "A string literal type accepts exactly one string. A union of literals lists every allowed value."
+            relevance: "A union of the four statuses makes a misspelled status a compile error."
+          - title: "Exhaustive switch"
+            summary: "When a switch covers every member of a union, TypeScript knows the function always returns."
+            relevance: "Adding the failed case removes the error that the function may end without returning."
+        level: 12
+        difficultyScore: 36
+        tags: [typescript, narrowing]
+        guidance: guided
+        checks:
+          - type: typeCheck
+            label: "The code type-checks, and unknown statuses are rejected"
+            typeTests: |
+              statusLabel('failed')
+              // @ts-expect-error 'error' is not a status
+              statusLabel('error')
+          - {"type":"functionReturns","name":"statusLabel","args":["idle"],"value":"Waiting"}
+          - {"type":"functionReturns","name":"statusLabel","args":["done"],"value":"Done"}
+          - {"type":"functionReturns","name":"statusLabel","args":["failed"],"value":"Failed"}
+        hints:
+          - level: 1
+            message: "With Status as any string, the switch can never cover every case, so the compiler says the function may finish without returning. Narrow the type itself first."
+          - level: 2
+            message: "Write Status as the four quoted values joined with vertical bars. Then add a case for the missing status, so the switch handles every member of the union."
+          - level: 3
+            message: |
+              Complete the union and the missing case:
+              ```ts
+              type Status = 'idle' | 'loading' | ___ | ___
+              case 'failed': return ___
+              ```
+          - level: 4
+            message: |
+              A union of literal types allows exactly these four strings. Once every member has a case, TypeScript knows the switch always returns.
+
+              ```ts
+              type Status = 'idle' | 'loading' | 'done' | 'failed'
+
+              function statusLabel(status: Status): string {
+                switch (status) {
+                  case 'idle': return 'Waiting'
+                  case 'loading': return 'Loading'
+                  case 'done': return 'Done'
+                  case 'failed': return 'Failed'
+                }
+              }
+              ```
+        reward: {xp: 36}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            type Status = 'idle' | 'loading' | 'done' | 'failed'
+
+            function statusLabel(status: Status): string {
+              switch (status) {
+                case 'idle': return 'Waiting'
+                case 'loading': return 'Loading'
+                case 'done': return 'Done'
+                case 'failed': return 'Failed'
+              }
+            }
+          acceptedSolutions:
+            - name: lookup object typed by the union
+              source: |
+                type Status = 'idle' | 'loading' | 'done' | 'failed'
+
+                const LABELS: Record<Status, string> = { idle: 'Waiting', loading: 'Loading', done: 'Done', failed: 'Failed' }
+
+                function statusLabel(status: Status): string {
+                  return LABELS[status]
+                }
+          rejectedSolutions:
+            - name: "default branch hides the missing case"
+              source: |
+                type Status = 'idle' | 'loading' | 'done' | 'failed'
+
+                function statusLabel(status: Status): string {
+                  switch (status) {
+                    case 'idle': return 'Waiting'
+                    case 'loading': return 'Loading'
+                    case 'done': return 'Done'
+                    default: return 'Unknown'
+                  }
+                }
+
+  - id: ts-null-optional
+    revision: 1
+    title: Missing Values
+    summary: Handle undefined and optional properties without telling the compiler to trust you.
+    challenges:
+      - id: ts-fnd-009
+        revision: 1
+        language: typescript
+        title: "Handle a Missing Middle Name"
+        instruction: "initials(person) returns the first letter of each name a person has. The middle name is optional, so check that it exists before reading it. Do not use the non-null assertion operator, because it only silences the compiler."
+        examples:
+          - input: "initials({ first: \"Ada\", last: \"Lovelace\" })"
+            output: "\"AL\""
+          - input: "initials({ first: \"Ada\", middle: \"King\", last: \"Lovelace\" })"
+            output: "\"AKL\""
+        starterCode: |
+          type Person = { first: string; middle?: string; last: string }
+
+          function initials(person: Person): string {
+            return person.first[0] + person.middle[0] + person.last[0]
+          }
+        skills: [typescript.types, typescript.narrowing]
+        references:
+          - title: "Optional properties are possibly undefined"
+            summary: "Reading an optional property gives its type or undefined, and strict mode makes you handle the undefined case."
+            relevance: "The compiler reports that person.middle is possibly undefined before you can index it."
+          - title: "Optional chaining"
+            summary: "The ?. operator stops and returns undefined when the value on its left is null or undefined."
+            relevance: "Combined with a fallback, it reads the middle initial only when there is one."
+        level: 12
+        difficultyScore: 38
+        tags: [typescript, null-safety]
+        guidance: guided
+        checks:
+          - type: typeCheck
+          - {"type":"functionReturns","name":"initials","args":[{"first":"Ada","last":"Lovelace"}],"value":"AL"}
+          - {"type":"functionReturns","name":"initials","args":[{"first":"Ada","middle":"King","last":"Lovelace"}],"value":"AKL"}
+        hints:
+          - level: 1
+            message: "The compiler warns that the middle name is possibly undefined. That is a real bug: for a person without one, reading its first letter crashes at runtime."
+          - level: 2
+            message: "Read the middle initial only when the middle name exists, and use an empty string otherwise. Optional chaining with a fallback, or a short conditional, both work."
+          - level: 3
+            message: |
+              Complete the middle initial:
+              ```ts
+              const middle = person.middle?.[0] ?? ___
+              return person.first[0] + ___ + person.last[0]
+              ```
+          - level: 4
+            message: |
+              Optional chaining returns undefined when there is no middle name, and the fallback turns that into an empty string. The compiler can see both cases are handled, so no assertion is needed.
+
+              ```ts
+              function initials(person: Person): string {
+                const middle = person.middle?.[0] ?? ''
+                return person.first[0] + middle + person.last[0]
+              }
+              ```
+        reward: {xp: 38}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            type Person = { first: string; middle?: string; last: string }
+
+            function initials(person: Person): string {
+              const middle = person.middle?.[0] ?? ''
+              return person.first[0] + middle + person.last[0]
+            }
+          acceptedSolutions:
+            - name: conditional check
+              source: |
+                type Person = { first: string; middle?: string; last: string }
+
+                function initials(person: Person): string {
+                  let result = person.first.charAt(0)
+                  if (person.middle !== undefined) result += person.middle.charAt(0)
+                  return result + person.last.charAt(0)
+                }
+          rejectedSolutions:
+            - name: "non-null assertion crashes on a missing name"
+              source: |
+                type Person = { first: string; middle?: string; last: string }
+
+                function initials(person: Person): string {
+                  return person.first[0] + person.middle![0] + person.last[0]
+                }
+
+      - id: ts-fnd-010
+        revision: 1
+        language: typescript
+        title: "Admit That a Price May Be Missing"
+        instruction: "findPrice(prices, sku) looks up a price in cents, and priceLabel(prices, sku) turns it into a label. findPrice claims it always returns a number, but an unknown sku gives undefined. Make its return type honest, then make priceLabel return \"Not found\" for a missing sku. A price of 0 is a real price."
+        examples:
+          - input: "priceLabel({ pen: 250 }, \"pen\")"
+            output: "\"$2.50\""
+          - input: "priceLabel({ pen: 250 }, \"ink\")"
+            output: "\"Not found\""
+          - input: "priceLabel({ sample: 0 }, \"sample\")"
+            output: "\"$0.00\""
+        starterCode: |
+          function findPrice(prices: Record<string, number>, sku: string): number {
+            return prices[sku]
+          }
+
+          function priceLabel(prices: Record<string, number>, sku: string): string {
+            return '$' + (findPrice(prices, sku) / 100).toFixed(2)
+          }
+        skills: [typescript.types, typescript.narrowing]
+        references:
+          - title: "Honest return types"
+            summary: "Including undefined in a return type makes every caller handle the missing case before using the value."
+            relevance: "Once findPrice may return undefined, priceLabel cannot divide the result without checking it."
+          - title: "Checking for undefined, not falsy"
+            summary: "A truthiness check treats 0 and the empty string as missing. Comparing with undefined does not."
+            relevance: "A free sample costs 0 cents and must still get a price label."
+        level: 12
+        difficultyScore: 40
+        tags: [typescript, null-safety]
+        guidance: guided
+        checks:
+          - type: typeCheck
+            label: "The code type-checks, and findPrice admits a missing price"
+            typeTests: |
+              const found = findPrice({ pen: 250 }, 'pen')
+              // @ts-expect-error the price may be missing
+              const certain: number = found
+          - {"type":"functionReturns","name":"priceLabel","args":[{"pen":250},"pen"],"value":"$2.50"}
+          - {"type":"functionReturns","name":"priceLabel","args":[{"pen":250},"ink"],"value":"Not found"}
+          - {"type":"functionReturns","name":"priceLabel","args":[{"sample":0},"sample"],"value":"$0.00"}
+          - {"type":"functionReturns","name":"findPrice","args":[{"pen":250},"pen"],"value":250}
+        hints:
+          - level: 1
+            message: "Look at the second example: the starter prints a label with NaN in it, because the lookup gave undefined while the return type promised a number. Start by fixing the promise."
+          - level: 2
+            message: "Add undefined to findPrice's return type. The compiler then makes priceLabel handle that case: compare the result with undefined, not with a truthiness check, because 0 is a price."
+          - level: 3
+            message: |
+              Complete the return type and the check:
+              ```ts
+              function findPrice(prices: Record<string, number>, sku: string): number | ___ {
+              const cents = findPrice(prices, sku)
+              if (cents === ___) return 'Not found'
+              ```
+          - level: 4
+            message: |
+              With an honest return type, the compiler refuses to divide the result until it is narrowed. Comparing with undefined narrows it to a number and keeps a price of 0.
+
+              ```ts
+              function findPrice(prices: Record<string, number>, sku: string): number | undefined {
+                return prices[sku]
+              }
+
+              function priceLabel(prices: Record<string, number>, sku: string): string {
+                const cents = findPrice(prices, sku)
+                if (cents === undefined) return 'Not found'
+                return '$' + (cents / 100).toFixed(2)
+              }
+              ```
+        reward: {xp: 40}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            function findPrice(prices: Record<string, number>, sku: string): number | undefined {
+              return prices[sku]
+            }
+
+            function priceLabel(prices: Record<string, number>, sku: string): string {
+              const cents = findPrice(prices, sku)
+              if (cents === undefined) return 'Not found'
+              return '$' + (cents / 100).toFixed(2)
+            }
+          acceptedSolutions:
+            - name: own-property lookup
+              source: |
+                function findPrice(prices: Record<string, number>, sku: string): number | undefined {
+                  return Object.prototype.hasOwnProperty.call(prices, sku) ? prices[sku] : undefined
+                }
+
+                function priceLabel(prices: Record<string, number>, sku: string): string {
+                  const cents = findPrice(prices, sku)
+                  return cents === undefined ? 'Not found' : `$${(cents / 100).toFixed(2)}`
+                }
+          rejectedSolutions:
+            - name: "falsy check treats a zero price as missing"
+              source: |
+                function findPrice(prices: Record<string, number>, sku: string): number | undefined {
+                  return prices[sku]
+                }
+
+                function priceLabel(prices: Record<string, number>, sku: string): string {
+                  const cents = findPrice(prices, sku)
+                  if (!cents) return 'Not found'
+                  return '$' + (cents / 100).toFixed(2)
+                }
+
+  - id: ts-foundations-transfer
+    revision: 1
+    title: Independent Practice
+    summary: Combine object types, literal unions, narrowing and optional values.
+    challenges:
+      - id: ts-transfer-foundations-011
+        revision: 1
+        language: typescript
+        title: "Shipping Label"
+        instruction: "Define an Address type with a string name, street and city and an optional string unit, and a Carrier type that allows only \"post\" or \"courier\". Write shippingLabel(address, carrier, weight). The weight is either a number of kilograms or a string such as \"2.5kg\". Join these parts with \" / \": the name; the street, followed by \", Unit \" and the unit when there is one; the city; and \"Post\" or \"Courier\" followed by the weight with one decimal place and \" kg\"."
+        examples:
+          - input: "shippingLabel({ name: \"Ada\", street: \"1 Main St\", city: \"Leeds\" }, \"post\", 2)"
+            output: "\"Ada / 1 Main St / Leeds / Post 2.0 kg\""
+          - input: "shippingLabel({ name: \"Bo\", street: \"9 High St\", city: \"York\", unit: \"4\" }, \"courier\", \"2.5kg\")"
+            output: "\"Bo / 9 High St, Unit 4 / York / Courier 2.5 kg\""
+        starterCode: |
+          // Describe an address and the allowed carriers.
+          type Address = {}
+          type Carrier = string
+
+          function shippingLabel(address, carrier, weight) {
+            // Build the label.
+          }
+        skills: [typescript.types, typescript.narrowing]
+        references:
+          - title: "Object types with optional properties"
+            summary: "Required properties must be present; optional ones may be left out and read as possibly undefined."
+            relevance: "An address without a unit is valid, but one without a city is not."
+          - title: "Literal unions and typeof narrowing"
+            summary: "A union of literal strings limits the allowed values; typeof narrows a value that can be a number or a string."
+            relevance: "The carrier must be one of two values, and the weight needs converting only when it is a string."
+        level: 12
+        difficultyScore: 45
+        tags: [typescript, narrowing]
+        guidance: independent
+        evidence:
+          sequenceId: ts-foundations-v1
+          role: transfer
+        checks:
+          - type: typeCheck
+            label: "The code type-checks, and the types reject invalid labels"
+            typeTests: |
+              const home: Address = { name: 'Ada', street: '1 Main St', city: 'Leeds' }
+              shippingLabel(home, 'courier', '1.5kg')
+              // @ts-expect-error the carrier must be post or courier
+              shippingLabel(home, 'drone', 1)
+              // @ts-expect-error the city is required
+              const partial: Address = { name: 'Ada', street: '1 Main St' }
+              // @ts-expect-error the weight is a number or a string
+              shippingLabel(home, 'post', true)
+          - {"type":"functionReturns","name":"shippingLabel","args":[{"name":"Ada","street":"1 Main St","city":"Leeds"},"post",2],"value":"Ada / 1 Main St / Leeds / Post 2.0 kg"}
+          - {"type":"functionReturns","name":"shippingLabel","args":[{"name":"Bo","street":"9 High St","city":"York","unit":"4"},"courier","2.5kg"],"value":"Bo / 9 High St, Unit 4 / York / Courier 2.5 kg"}
+          - {"type":"functionReturns","name":"shippingLabel","args":[{"name":"Cy","street":"3 Low Rd","city":"Bath"},"courier","3kg"],"value":"Cy / 3 Low Rd / Bath / Courier 3.0 kg"}
+        hints:
+          - level: 1
+            message: "Start with the two types, because the type tests check them before any label is built. Then type the three parameters, so the compiler can tell you what each one may hold."
+          - level: 2
+            message: "Narrow the weight with typeof: a string needs parseFloat, a number is used as it is. Add the unit part only when the unit is present, and map the carrier to its capitalized name."
+          - level: 3
+            message: |
+              Complete the narrowing and the optional part:
+              ```ts
+              const kilograms = typeof weight === 'string' ? ___(weight) : weight
+              const street = address.unit === undefined ? address.street : `${address.street}, Unit ${___}`
+              ```
+          - level: 4
+            message: |
+              The types reject a missing city and an unknown carrier before the code runs. typeof narrows the weight, and comparing the unit with undefined adds it only when it exists.
+
+              ```ts
+              type Address = { name: string; street: string; city: string; unit?: string }
+              type Carrier = 'post' | 'courier'
+
+              function shippingLabel(address: Address, carrier: Carrier, weight: number | string): string {
+                const kilograms = typeof weight === 'string' ? parseFloat(weight) : weight
+                const street = address.unit === undefined ? address.street : `${address.street}, Unit ${address.unit}`
+                const service = carrier === 'post' ? 'Post' : 'Courier'
+                return [address.name, street, address.city, `${service} ${kilograms.toFixed(1)} kg`].join(' / ')
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            type Address = { name: string; street: string; city: string; unit?: string }
+            type Carrier = 'post' | 'courier'
+
+            function shippingLabel(address: Address, carrier: Carrier, weight: number | string): string {
+              const kilograms = typeof weight === 'string' ? parseFloat(weight) : weight
+              const street = address.unit === undefined ? address.street : `${address.street}, Unit ${address.unit}`
+              const service = carrier === 'post' ? 'Post' : 'Courier'
+              return [address.name, street, address.city, `${service} ${kilograms.toFixed(1)} kg`].join(' / ')
+            }
+          acceptedSolutions:
+            - name: interface and lookup table
+              source: |
+                interface Address {
+                  name: string
+                  street: string
+                  city: string
+                  unit?: string
+                }
+                type Carrier = 'post' | 'courier'
+
+                const SERVICES: Record<Carrier, string> = { post: 'Post', courier: 'Courier' }
+
+                function shippingLabel(address: Address, carrier: Carrier, weight: number | string): string {
+                  const kilograms = typeof weight === 'number' ? weight : Number(weight.replace('kg', ''))
+                  const parts = [address.name, address.unit ? `${address.street}, Unit ${address.unit}` : address.street, address.city]
+                  parts.push(`${SERVICES[carrier]} ${kilograms.toFixed(1)} kg`)
+                  return parts.join(' / ')
+                }
+          rejectedSolutions:
+            - name: "string carrier accepts any value"
+              source: |
+                type Address = { name: string; street: string; city: string; unit?: string }
+                type Carrier = string
+
+                function shippingLabel(address: Address, carrier: Carrier, weight: number | string): string {
+                  const kilograms = typeof weight === 'string' ? parseFloat(weight) : weight
+                  const street = address.unit === undefined ? address.street : `${address.street}, Unit ${address.unit}`
+                  const service = carrier === 'post' ? 'Post' : 'Courier'
+                  return [address.name, street, address.city, `${service} ${kilograms.toFixed(1)} kg`].join(' / ')
+                }
+            - name: "unit is never shown"
+              source: |
+                type Address = { name: string; street: string; city: string; unit?: string }
+                type Carrier = 'post' | 'courier'
+
+                function shippingLabel(address: Address, carrier: Carrier, weight: number | string): string {
+                  const kilograms = typeof weight === 'string' ? parseFloat(weight) : weight
+                  const service = carrier === 'post' ? 'Post' : 'Courier'
+                  return [address.name, address.street, address.city, `${service} ${kilograms.toFixed(1)} kg`].join(' / ')
+                }

@@ -78,7 +78,8 @@ Architecture consolidation (MR01–10) — shared Judgment, learner-safe Challen
 - [x] Evaluator `AbortController`/`EventTarget` compatibility in the QuickJS authority with browser/server parity tests (docs/35 MR 2)
 - [x] Class design and lifecycle (docs/35 MR 3): `class-design` Learn section (ten challenges, `class-lifecycle-v1` evidence sequence), five Knowledge additions, `class-design-review`, `class-lifecycle-concept-check`, interview references
 - [x] Delivery Tracker project (docs/35 MR 4, docs/37): four milestones built from injected, disposable classes; minimal DOM and `virtual:server` fetch honour `AbortSignal`; the QuickJS fixture suite covers timer challenges
-- [x] TypeScript runtime (docs/39 MR T1): `packages/language-typescript` (pinned compiler, lazy browser Worker, Node compile before QuickJS), `language: typescript` challenges, the `typeCheck` check with never-run type tests, editor type errors, and a Node/QuickJS/browser parity corpus. No TypeScript curriculum yet
+- [x] TypeScript runtime (docs/39 MR T1): `packages/language-typescript` (pinned compiler, lazy browser Worker, Node compile before QuickJS), `language: typescript` challenges, the `typeCheck` check with never-run type tests, editor type errors, and a Node/QuickJS/browser parity corpus
+- [x] TypeScript foundations (docs/39 MR T2): `typescript-foundations` Learn section (eleven challenges, `ts-foundations-v1` evidence sequence), `ts-foundations-concept-check`
 
 ## Last Session Summary
 
