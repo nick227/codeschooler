@@ -1,5 +1,5 @@
 id: arch-dependencies
-revision: 1
+revision: 2
 status: published
 title: "Depending on interfaces"
 summary: "Passing collaborators in, hiding storage behind get and set, and adapting other people's data."
@@ -16,9 +16,9 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A dependency is another function, object or service that a piece of code needs to perform its work. For example, a checkout function needs a way to calculate the price of a shopping cart. If checkout creates or imports one specific pricing implementation, it becomes difficult to test it with a different pricing rule.
+          A dependency is another function, object or service that a piece of code needs to perform its work. For example, a checkout function needs a way to calculate the price of a shopping cart. A test may need controlled return values without accessing a live pricing service. Importing one specific pricing implementation makes that substitution harder.
           
-          Dependency injection means supplying a dependency from outside the code that uses it. The checkout function can receive a pricing object as an argument. It only needs to know how to call that object's total method, not how the method calculates its result.
+          Dependency injection means supplying a dependency from outside the code that uses it. The checkout function can receive a pricing object as an argument. It needs a contract for the total method, including the expected input and return value, not the implementation of the calculation.
       - kind: example
         title: "Provide a pricing dependency"
         code:
@@ -30,7 +30,7 @@ sections:
             const testPricing = {
               total(cart) { return 25 }
             }
-            console.log(checkout([], testPricing))
+            console.log(checkout([{ productId: 'cable', quantity: 2 }], testPricing))
         output: |-
           25
         walkthrough: |-
@@ -39,7 +39,7 @@ sections:
         text: |-
           A small interface can also separate application code from storage. A key-value store associates a key with a value, such as a user ID with a session record. Code that reads and writes through get and set methods does not need to know whether the underlying data is held in a Map or a remote cache.
           
-          The implementations must preserve the same contract. A remote cache may require asynchronous methods and introduce connection failures. Design the interface to account for those differences before replacing an in-memory implementation.
+          The implementations must preserve the same contract, including value lifetime and failure behavior. A remote cache may require asynchronous methods and introduce connection failures. Design the interface to account for those differences before replacing an in-memory implementation.
       - kind: prose
         text: |-
           External services may also return data in a format that differs from the format used by your application. An adapter is code that translates between those formats or interfaces. Perform the translation when data enters the application so other components do not need to understand the external format.

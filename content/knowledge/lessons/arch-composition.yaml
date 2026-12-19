@@ -1,5 +1,5 @@
 id: arch-composition
-revision: 1
+revision: 2
 status: published
 title: "Composing behaviour"
 summary: "Wrapping functions instead of subclassing, and registries instead of growing switch statements."
@@ -16,11 +16,15 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          To add logging, retries or timing to a function, wrap it rather than subclassing or patching it. `withLogging(fn)` returns a new function that logs each call and then calls `fn`. The original is untouched, and wrappers stack: `withRetry(withLogging(fetchUser))`. Each wrapper does one thing and can be reused around any function.
+          Composition builds behavior by combining existing functions or objects. A wrapper is a function that adds behavior around another function while leaving that original function available. A wrapper might measure how long a calculation takes, record an error or enforce a timeout.
 
-          When a system keeps gaining new cases, such as image operations or message types, a registry beats a growing `switch`. Map each name to its handler, `{ resize: handleResize, crop: handleCrop }`, and let a small runner look the handler up. Adding an operation then means adding one entry; the runner and the existing handlers never change, so they need no retesting.
+          For example, a shipping calculator can be wrapped to record its result. Nested wrappers run in the order they are composed. A retry wrapper around a logging wrapper logs each attempt; the reverse composition may log the overall operation. Choose the behavior intentionally. A wrapper for asynchronous code must await the result if it needs to log completion, preserve rejected promises and avoid logging sensitive arguments.
+
+          A registry maps named operations to handlers. An image editor might map resize and crop to functions that accept the same request contract. The runner looks up the requested operation and rejects unknown names. Adding an operation can involve registering a handler rather than adding another branch to the runner. This helps when operations are independently implemented and frequently extended.
+
+          A switch is often clearer for a small, fixed set of cases. A registry does not eliminate the need for regression tests: a new handler can have the wrong signature, conflict with an existing name or affect integration behavior. Use composition where it isolates real variation, not to replace every conditional.
       - kind: example
-        title: "A wrapper that works around any function"
+        title: "Log a synchronous calculation"
         code:
           language: javascript
           source: |-
@@ -35,7 +39,7 @@ sections:
             loggedAdd(2, 3)
         output: "add(2, 3) = 5"
         walkthrough: >-
-          `add` itself is unchanged, and any other function can be wrapped the same way.
+          The wrapper forwards the two arguments, logs the returned value and returns it unchanged. add is still callable independently. This implementation is for synchronous functions; asynchronous functions require explicit handling of the promise.
 
 reinforcement:
   - comp2-wrap-001

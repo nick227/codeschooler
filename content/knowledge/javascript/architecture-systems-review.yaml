@@ -17,10 +17,10 @@ questions:
       - {id: "ball", label: "A single file with no internal structure"}
     answer:
       correctOptionIds: ["modular"]
-      explanation: "Microservices solve organisational and scaling problems a small team does not yet have, at a high operational cost. A well-structured monolith keeps options open."
+      explanation: "With no stated need for independent deployment or scaling, a small team can avoid the operational cost of distributed services. A well-structured monolith keeps options open."
       feedback:
-        "micro": "Twelve services for five people means more time on infrastructure than on the product."
-        "modular": "Right. One deployment, with boundaries that allow extraction later."
+        "micro": "A larger number of deployments and network contracts adds work without a stated requirement."
+        "modular": "One deployment, with boundaries that allow extraction later."
         "ball": "One deployment is fine; no internal structure is not."
   - id: arch-ms-distributed-002
     revision: 1
@@ -35,7 +35,7 @@ questions:
       correctOptionIds: ["distributed"]
       explanation: "Services that must be released together share hidden contracts. They carry the network and operational costs of microservices without the independence."
       feedback:
-        "distributed": "Right. The services are tightly coupled, so they gain little from being separate."
+        "distributed": "The services are tightly coupled, so they gain little from being separate."
         "healthy": "Independent deployment is the main benefit of services; losing it is a warning sign."
         "scale": "The problem is coupling, not capacity."
   - id: arch-ms-data-003
@@ -45,25 +45,25 @@ questions:
     skills: [javascript.system_decomposition, javascript.data_normalization]
     answer:
       value: true
-      explanation: "If services share tables, a schema change in one breaks others, and they can no longer evolve or deploy independently. Other services access the data through an API or events."
+      explanation: "Services writing directly to the same tables must coordinate changes to schemas and data rules, which limits independent evolution. Other services access the data through an API or events."
       feedback:
-        "true": "Right. Owning data is what makes services independent."
-        "false": "This one is true. Shared tables couple services tightly."
+        "true": "Clear data ownership limits dependencies on another service's storage details."
+        "false": "Shared tables couple services tightly."
   - id: arch-q-why-004
     revision: 1
     type: multiple-choice
     prompt: "Checkout sometimes takes 8 seconds because it waits for the email provider to send a receipt. What is the best change?"
     skills: [javascript.event_driven, javascript.failure_design]
     options:
-      - {id: "queue", label: "Queue the email as a background job and respond immediately"}
+      - {id: "queue", label: "Record and queue the receipt for delivery"}
       - {id: "timeout", label: "Raise the request timeout to 30 seconds"}
       - {id: "skip", label: "Stop sending receipts"}
     answer:
       correctOptionIds: ["queue"]
-      explanation: "Work that does not affect the response belongs in a background job. The request stays fast and a slow third party can no longer fail the checkout."
+      explanation: "Receipt delivery need not block checkout. Persist a job or outbox record reliably with the order, then let a worker send and retry the email."
       feedback:
-        "queue": "Right. The order is saved; the email follows seconds later."
-        "timeout": "Users still wait, and a failing provider still breaks checkout."
+        "queue": "The order and receipt job are recorded reliably; the worker delivers the email when it can."
+        "timeout": "A longer timeout still makes checkout wait on the optional operation."
         "skip": "Receipts matter to customers; they just need not block the response."
   - id: arch-q-idempotent-005
     revision: 1
@@ -72,14 +72,14 @@ questions:
     skills: [javascript.event_driven]
     options:
       - {id: "exactly", label: "Configure the queue for exactly-once delivery"}
-      - {id: "idem", label: "Make the consumer skip message IDs it has already processed"}
+      - {id: "idem", label: "Deduplicate processing and delivery by message ID"}
       - {id: "delay", label: "Add a delay before sending each email"}
     answer:
       correctOptionIds: ["idem"]
-      explanation: "At-least-once delivery means duplicates will happen. Recording processed IDs, or making the action naturally repeatable, makes duplicates harmless."
+      explanation: "At-least-once delivery permits duplicates. A processed-ID record must coordinate with the effect; for external email, use provider-supported idempotency or reconciliation to handle failures between sending and recording success."
       feedback:
-        "exactly": "Most queues only guarantee at-least-once delivery; design for duplicates."
-        "idem": "Right. An idempotent consumer is safe however many times a message arrives."
+        "exactly": "Even a queue with deduplicated delivery does not make external side effects exactly once."
+        "idem": "Deduplication must cover the side effect, not merely receipt of the message."
         "delay": "A delay does not stop the second message being processed."
   - id: arch-q-decouple-006
     revision: 1
@@ -88,10 +88,10 @@ questions:
     skills: [javascript.event_driven]
     answer:
       value: true
-      explanation: "Publishers and subscribers depend only on the event's shape. New consumers, such as a loyalty-points service, can be added without changing the publisher."
+      explanation: "Publishers and subscribers share the event contract, including its meaning and delivery expectations. New consumers, such as a loyalty-points service, can be added without changing the publisher."
       feedback:
-        "true": "Right. Events decouple who acts from who announces."
-        "false": "This one is true. That decoupling is the point of events."
+        "true": "Independent consumers can react without adding direct calls to the publisher."
+        "false": "The publisher need not know which subscribers are registered."
   - id: arch-cache-fit-007
     revision: 1
     type: multiple-choice
@@ -103,11 +103,11 @@ questions:
       - {id: "session", label: "A one-time password reset token"}
     answer:
       correctOptionIds: ["catalog"]
-      explanation: "Caching pays off for data that is read far more often than it changes and tolerates brief staleness. Exact, per-user data is a poor fit."
+      explanation: "Caching pays off for data that is read far more often than it changes and tolerates brief staleness. Data that must be fresh for a decision or differs by user needs a different cache policy."
       feedback:
         "balance": "Balances must be exact and per user; stale values cause real harm."
-        "catalog": "Right. Read-heavy, rarely changed and the same for every visitor."
-        "session": "Tokens are single-use and per user; caching them makes no sense."
+        "catalog": "Read-heavy, rarely changed and the same for every visitor."
+        "session": "A shared response cache is inappropriate for sensitive, single-use tokens."
   - id: arch-cache-invalidate-008
     revision: 1
     type: multiple-choice
@@ -119,11 +119,11 @@ questions:
       - {id: "nocache", label: "Remove caching for products entirely"}
     answer:
       correctOptionIds: ["invalidate"]
-      explanation: "Invalidating on write keeps the cache correct the moment data changes, while a TTL limits the damage of any path that forgets to invalidate."
+      explanation: "Invalidate the entry after a successful database write to reduce staleness. Expiry bounds the lifetime of cached entries, but concurrent reads can still repopulate an older value."
       feedback:
         "ttl": "That nearly removes the cache's benefit and still allows brief staleness."
-        "invalidate": "Right. Writes invalidate immediately; the TTL catches anything missed."
-        "nocache": "Throwing away the cache trades a staleness bug for a load problem."
+        "invalidate": "Invalidate after the write succeeds; keep a TTL and consider concurrent refresh races."
+        "nocache": "Removing the cache may increase read load; targeted invalidation preserves its benefit where freshness requirements allow."
   - id: arch-cache-user-009
     revision: 1
     type: true-false
@@ -131,10 +131,10 @@ questions:
     skills: [javascript.scalability, javascript.web_security]
     answer:
       value: false
-      explanation: "If the response depends on who is asking, a shared key serves one user's data to another. Include the user, or permissions, in the cache key, or do not cache it."
+      explanation: "If the response depends on who is asking, a shared key serves one user's data to another. Scope the key to every access-dependent dimension and enforce authorization, or avoid caching the response."
       feedback:
-        "true": "This one is false. User-specific data needs user-specific keys."
-        "false": "Right. A shared key can leak one user's data to others."
+        "true": "The cache key and authorization must reflect every dimension that changes the response."
+        "false": "A shared key can leak one user's data to others."
   - id: arch-scale-sessions-010
     revision: 1
     type: multiple-choice
@@ -148,9 +148,9 @@ questions:
       correctOptionIds: ["memory"]
       explanation: "In-memory sessions exist on one instance only. Moving them to a shared store makes every server able to recognise every user."
       feedback:
-        "memory": "Right. A request reaching the other server finds no session. Use a shared session store."
-        "lb": "Load balancers pass cookies through."
-        "https": "HTTPS is usually terminated at the load balancer; the session location is the issue."
+        "memory": "A request reaching the other server finds no session. Use a shared session store."
+        "lb": "Cookie forwarding can be checked, but storing sessions on only one instance explains the failure when traffic is distributed."
+        "https": "TLS configuration is separate from whether the second instance can retrieve the same session."
   - id: arch-scale-uploads-011
     revision: 1
     type: multiple-choice
@@ -162,10 +162,10 @@ questions:
       - {id: "slow", label: "Uploads become slower"}
     answer:
       correctOptionIds: ["missing"]
-      explanation: "Local disks are not shared between instances. Object storage gives every server, and every user, access to the same files."
+      explanation: "Local disks are not shared between instances. Shared object storage gives authorized instances access to the same files; access for users still requires permission checks."
       feedback:
         "none": "Speed is fine; the problem is where the files are."
-        "missing": "Right. Store uploads in shared object storage such as S3."
+        "missing": "Store uploads in shared object storage such as S3."
         "slow": "Upload speed is not the main problem."
   - id: arch-scale-db-012
     revision: 1
@@ -176,12 +176,12 @@ questions:
       value: false
       explanation: "If the database or another shared dependency is the bottleneck, more web servers only add load to it. Measure where time is spent before scaling."
       feedback:
-        "true": "This one is false. The bottleneck may be elsewhere, often the database."
-        "false": "Right. Scaling the wrong tier helps nothing."
+        "true": "The bottleneck may be elsewhere, often the database."
+        "false": "Scaling the wrong tier helps nothing."
   - id: arch-db-lag-013
     revision: 1
     type: multiple-choice
-    prompt: "A user updates their shipping address and the confirmation page still shows the old one. Reads go to a replica. What is happening?"
+    prompt: "A user updates their shipping address and the confirmation page still shows the old one. Reads go to a replica. The primary confirmed the write and the replica has not applied it yet. What is happening?"
     skills: [javascript.scalability]
     options:
       - {id: "lag", label: "Replication lag: the replica is behind"}
@@ -191,9 +191,9 @@ questions:
       correctOptionIds: ["lag"]
       explanation: "Asynchronous replicas apply changes slightly after the primary. Reading your own writes from the primary avoids showing users stale data they just changed."
       feedback:
-        "lag": "Right. Read from the primary right after the user's own writes."
+        "lag": "Read from the primary right after the user's own writes."
         "lost": "The write reached the primary; the replica is just behind."
-        "cache": "Possible in general, but replica reads explain this exactly."
+        "cache": "Browser caching is possible in other situations, but the stated replica lag explains this case."
   - id: arch-db-replica-014
     revision: 1
     type: multiple-choice
@@ -205,11 +205,11 @@ questions:
       - {id: "backup", label: "The need for any backups at all"}
     answer:
       correctOptionIds: ["reads"]
-      explanation: "Replicas multiply read capacity. Write capacity is still limited by the primary, which is what sharding addresses."
+      explanation: "Replicas can distribute read traffic when the workload tolerates their consistency and capacity characteristics. Write capacity is still limited by the primary, which is what sharding addresses."
       feedback:
         "writes": "Every write still goes to the primary; replicas do not share write load."
-        "reads": "Right. Reads spread across replicas while the primary handles writes."
-        "backup": "Replicas copy mistakes immediately, so they are not a substitute for backups."
+        "reads": "Reads spread across replicas while the primary handles writes."
+        "backup": "Replicas can copy accidental deletes or other mistakes, so independent backups are still needed."
   - id: arch-db-shard-015
     revision: 1
     type: true-false
@@ -219,8 +219,8 @@ questions:
       value: true
       explanation: "Cross-shard queries, transactions and rebalancing add lasting complexity. Simpler measures often provide the needed capacity for years."
       feedback:
-        "true": "Right. Shard when simpler options are exhausted."
-        "false": "This one is true. Sharding is a last resort, not a first step."
+        "true": "Shard when simpler options are exhausted."
+        "false": "Sharding is a last resort, not a first step."
   - id: arch-ft-timeout-016
     revision: 1
     type: multiple-choice
@@ -232,10 +232,10 @@ questions:
       - {id: "servers", label: "Add more web servers"}
     answer:
       correctOptionIds: ["timeout"]
-      explanation: "Without timeouts, a slow dependency consumes every worker waiting on it. A timeout plus a fallback keeps the page fast and the site up."
+      explanation: "Bound the time spent waiting for an optional dependency and cancel outstanding work when supported. A fallback lets the page return without relying on recommendations."
       feedback:
-        "timeout": "Right. A hung dependency can no longer hold your workers."
-        "retry": "Retrying a hanging service multiplies the stuck requests."
+        "timeout": "A timeout bounds waiting; cancellation and resource limits help release underlying resources."
+        "retry": "Retries can add outstanding work and consume the request's remaining time budget."
         "servers": "More servers would also fill up with stuck requests."
   - id: arch-ft-breaker-017
     revision: 1
@@ -251,7 +251,7 @@ questions:
       explanation: "An open breaker returns errors or fallbacks instantly, protecting both your threads and the failing service, and lets a trial request through later to check recovery."
       feedback:
         "retry": "More retries would add load to a struggling service."
-        "open": "Right. It stops wasting time and load on a service that is down."
+        "open": "It stops wasting time and load on a service that is down."
         "queue": "Breakers fail fast; queuing is a different technique."
   - id: arch-ft-degrade-018
     revision: 1
@@ -262,8 +262,8 @@ questions:
       value: true
       explanation: "Core journeys, such as viewing and buying products, should not depend on optional features. Hiding the reviews section is far better than an error page."
       feedback:
-        "true": "Right. Degrade gracefully and keep the core working."
-        "false": "This one is true. Optional features should fail without taking the page down."
+        "true": "Degrade gracefully and keep the core working."
+        "false": "Optional features should fail without taking the page down."
   - id: arch-obs-trace-019
     revision: 1
     type: multiple-choice
@@ -278,7 +278,7 @@ questions:
       explanation: "Traces connect the spans of one request across services, so you can see that most of its time was spent waiting on, for example, the payment provider."
       feedback:
         "metrics": "It shows that checkout is slow, not which service is responsible."
-        "trace": "Right. It breaks one request into timed spans across every service."
+        "trace": "It breaks one request into timed spans across every service."
         "logs": "Access logs record requests, not the time spent in each downstream call."
   - id: arch-obs-p99-020
     revision: 1
@@ -291,10 +291,10 @@ questions:
       - {id: "cpu", label: "Average CPU usage"}
     answer:
       correctOptionIds: ["p99"]
-      explanation: "Percentiles show the tail of the distribution. A healthy average can hide a p99 of several seconds, which is what unhappy users are experiencing."
+      explanation: "Percentiles show the distribution beyond the average. A p99 of several seconds means approximately 99 percent of measured requests complete at or below that threshold."
       feedback:
         "avg": "Averages blend the slow requests in with the many fast ones."
-        "p99": "Right. It shows how slow the slowest 1% of requests are."
+        "p99": "It shows the latency threshold at approximately the 99th percentile, not the maximum or average of the slowest requests."
         "cpu": "CPU can be fine while requests wait on a database or another service."
   - id: arch-obs-alerts-021
     revision: 1
@@ -303,10 +303,10 @@ questions:
     skills: [javascript.observability]
     answer:
       value: false
-      explanation: "Noisy alerts get ignored, including the important ones. Alert on user-facing symptoms, such as error rate and latency, and use dashboards for causes."
+      explanation: "Noisy alerts get ignored, including the important ones. Alert on sustained, actionable symptoms such as error rate and latency. Resource alerts can also be useful when they predict a failure or require intervention."
       feedback:
-        "true": "This one is false. Alert on symptoms users feel."
-        "false": "Right. Too many alerts teach people to ignore them."
+        "true": "Alert on sustained conditions that require action."
+        "false": "Alert fatigue can delay response to genuine failures."
   - id: arch-deploy-canary-022
     revision: 1
     type: multiple-choice
@@ -318,10 +318,10 @@ questions:
       - {id: "staging", label: "Test it longer in staging and then deploy it everywhere"}
     answer:
       correctOptionIds: ["canary"]
-      explanation: "A canary limits exposure: if errors rise for the small group, the rollout is halted and rolled back before most users are affected."
+      explanation: "A canary limits initial exposure and provides measurements that can trigger a rollout stop before wider deployment. Shared changes and undetected failures may still affect more users."
       feedback:
         "allatonce": "Fewer users see the bug at night, but all of them do until it is noticed."
-        "canary": "Right. A bug reaches a few percent of users and the rollout stops."
+        "canary": "The initial traffic share is limited; predefined health thresholds determine whether to stop or expand."
         "staging": "Staging helps but never matches production traffic exactly."
   - id: arch-deploy-migration-023
     revision: 1
@@ -334,9 +334,9 @@ questions:
       - {id: "cache", label: "The cache still holds old values"}
     answer:
       correctOptionIds: ["old"]
-      explanation: "Old and new versions overlap during any gradual rollout. Expand-and-contract migrations keep the schema compatible with both until the old code is gone."
+      explanation: "During a rolling deployment, old and new instances overlap. Expand-and-contract keeps the schema compatible while writers and readers migrate, including backfill and rollback considerations."
       feedback:
-        "old": "Right. Add the new column first, migrate, then remove the old one later."
+        "old": "Add the new column first, migrate, then remove the old one later."
         "lock": "Renames do not corrupt data; old code is the problem."
         "cache": "The errors come from missing columns, not stale cached data."
   - id: arch-deploy-flags-024
@@ -346,10 +346,10 @@ questions:
     skills: [javascript.production_readiness]
     answer:
       value: true
-      explanation: "Deploying and releasing become separate steps: code is deployed switched off, is enabled for staff or a small percentage, and can be switched off instantly without a redeploy."
+      explanation: "Deploying and releasing become separate steps: code is deployed switched off, is enabled for staff or a small percentage, and can be disabled through its flag configuration without redeploying when designed for it. Disabling a flag does not undo persistent changes or replace authorization."
       feedback:
-        "true": "Right. Flags separate deploying from releasing."
-        "false": "This one is true. Flags decouple shipping code from turning it on."
+        "true": "Flags separate deploying from releasing."
+        "false": "Flags decouple shipping code from turning it on."
   - id: arch-to-hype-025
     revision: 1
     type: multiple-choice
@@ -361,9 +361,9 @@ questions:
       - {id: "speed", label: "Kubernetes makes the application run slower"}
     answer:
       correctOptionIds: ["cost"]
-      explanation: "Every component must be built, monitored and understood. For a 20-user tool, that overhead solves no problem the tool actually has."
+      explanation: "Every component must be built, monitored and understood. Without a requirement for independent scaling, operation or audit history, that overhead is hard to justify."
       feedback:
-        "cost": "Right. A simple application would serve 20 users with far less to maintain."
+        "cost": "A simpler deployment meets the stated needs with fewer operational dependencies."
         "trend": "Popularity is irrelevant; fit and cost are what matter."
         "speed": "Speed is not the issue; complexity is."
   - id: arch-to-debt-026
@@ -373,14 +373,14 @@ questions:
     skills: [javascript.architecture_decisions, javascript.refactoring]
     options:
       - {id: "never", label: "Nothing; shortcuts are never acceptable"}
-      - {id: "tracked", label: "Recording it as debt with a plan to replace it after launch"}
+      - {id: "tracked", label: "Record the compromise, owner and repayment plan"}
       - {id: "hide", label: "Keeping it quiet so the launch is not questioned"}
     answer:
       correctOptionIds: ["tracked"]
-      explanation: "Technical debt is acceptable when it is chosen knowingly, recorded and repaid. Unrecorded shortcuts become permanent and slow every later change."
+      explanation: "A recorded, time-limited compromise can be reasonable when it meets current requirements and its risk is acceptable. Assign an owner and a repayment plan."
       feedback:
         "never": "Deliberate shortcuts can be the right business decision."
-        "tracked": "Right. Deliberate, visible debt can be paid down before it compounds."
+        "tracked": "Deliberate, visible debt can be paid down before it compounds."
         "hide": "Hidden debt is the kind that compounds unnoticed."
   - id: arch-to-simple-027
     revision: 1
@@ -391,8 +391,8 @@ questions:
       value: true
       explanation: "Anticipated needs are often wrong, and abstractions built for them must be maintained or worked around. Simple code with clear boundaries adapts to the requirements that actually arrive."
       feedback:
-        "true": "Right. Simple and well-bounded beats speculative."
-        "false": "This one is true. Speculative design often guesses wrong."
+        "true": "Clear boundaries help future changes without requiring speculative abstractions."
+        "false": "Speculative design often guesses wrong."
   - id: arch-adr-door-028
     revision: 1
     type: multiple-choice
@@ -407,7 +407,7 @@ questions:
       explanation: "Effort should match reversibility. Stored data formats and public contracts are hard to change later; most library and styling choices are not."
       feedback:
         "lib": "Easy to swap later if it disappoints."
-        "money": "Right. Data models are expensive to migrate once real data exists."
+        "money": "Data models are expensive to migrate once real data exists."
         "color": "A button colour can be changed in minutes at any time."
   - id: arch-adr-content-029
     revision: 1
@@ -423,7 +423,7 @@ questions:
       explanation: "An ADR preserves the reasoning: what problem existed, what was considered and rejected, and the trade-offs accepted. That lets later teams revisit it knowingly."
       feedback:
         "code": "Code shows what was built, not why."
-        "why": "Right. The reasoning is what future readers cannot reconstruct."
+        "why": "Documenting the reasoning makes later review possible when the original context is no longer obvious."
         "vote": "Without context and alternatives, readers cannot tell whether it still applies."
   - id: arch-adr-final-030
     revision: 1
@@ -434,5 +434,5 @@ questions:
       value: false
       explanation: "Circumstances change. When a decision no longer fits, a new ADR records the change and supersedes the old one, preserving the history of why."
       feedback:
-        "true": "This one is false. ADRs can be superseded by new ones."
-        "false": "Right. Decisions are revisited by writing a superseding ADR."
+        "true": "ADRs can be superseded by new ones."
+        "false": "Decisions are revisited by writing a superseding ADR."

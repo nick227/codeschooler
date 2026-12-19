@@ -1,5 +1,5 @@
 id: arch-realtime
-revision: 1
+revision: 2
 status: published
 title: "Real-time updates: WebSockets and server-sent events"
 summary: "Pushing updates to clients, and choosing between WebSockets, SSE and polling."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          When updates must appear immediately, the server pushes them. Server-sent events (SSE) keep one HTTP response open and stream messages from server to client; they reconnect automatically and suit notifications, live dashboards and progress updates. WebSockets open a two-way channel where both sides send messages at any time, which suits chat, multiplayer editing and games. Polling, covered in the Async subject, remains fine when a delay of seconds is acceptable.
+          A real-time interface needs to reflect changes within a useful time limit. Start with the requirement: does an order status need to appear within 10 seconds, or must a shared editor deliver changes immediately? The acceptable delay and direction of communication determine the simplest suitable approach.
 
-          Persistent connections change how you scale. Each connected user holds a connection on one server, so a message for a chat room must reach users connected to other servers too, usually through a shared pub/sub channel such as Redis. Clients must handle disconnects: reconnect with backoff, then fetch anything missed while offline, because push delivery is not guaranteed.
+          Polling sends repeated HTTP requests. It is straightforward for infrequent updates and can use adaptive intervals and conditional requests. Server-sent events (SSE) stream messages from server to browser over an HTTP connection. They fit progress notifications and dashboards; the browser EventSource API reconnects automatically. Actions from the client can still use ordinary HTTP requests. WebSockets provide a persistent two-way connection and are useful when both sides send frequent messages, such as collaborative editing or chat.
+
+          Persistent connections affect deployment. With three chat servers, each server knows its own connected clients. When one receives a new room message, a shared messaging layer can notify the other servers, which forward the update to their local clients. Check that each connected user is authorized to receive messages for that room.
+
+          A connection can close or a broadcast can be missed. Store messages that must be recoverable, attach IDs or sequence positions, and let reconnecting clients request missing data or a fresh snapshot. Use backoff for reconnect attempts to avoid creating a traffic spike after an outage. A persistent connection is a delivery channel, not a durable message store.
 
 reinforcement:
   - arch-rt-choose-019

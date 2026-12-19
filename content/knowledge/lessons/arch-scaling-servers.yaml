@@ -1,5 +1,5 @@
 id: arch-scaling-servers
-revision: 1
+revision: 2
 status: published
 title: "Scaling servers and load balancing"
 summary: "Vertical and horizontal scaling, stateless servers, and spreading traffic."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          There are two ways to handle more traffic. Vertical scaling gives one server more CPU and memory: simple, but limited and a single point of failure. Horizontal scaling runs several copies of the application behind a load balancer, which spreads requests across them and stops sending traffic to an instance that fails its health check. Horizontal scaling is how most web applications grow, and it also gives redundancy.
+          Vertical scaling gives an instance more CPU or memory. Horizontal scaling adds application instances and distributes requests between them using a load balancer. The first is often simpler, while the second can provide additional capacity and redundancy when instances and their dependencies are designed for it.
 
-          It only works if any instance can serve any request. Keep servers stateless: store sessions in a shared store (a database or Redis) rather than in a server's memory, put uploaded files in object storage rather than on the local disk, and run scheduled jobs in one place rather than on every instance. Sticky sessions, which pin a user to one server, are a workaround that breaks when that server restarts. Measure before scaling: the bottleneck is often the database, not the web servers.
+          Suppose a photo-sharing application adds a second web server. If its sessions and image files exist only in the first server's memory or local disk, a request routed to the second may not find them. Put shared durable data in appropriate storage accessible to both servers. Application instances may keep temporary local caches, but correctness should not depend on which instance receives a request.
+
+          A load balancer routes requests to available instances and may use health checks to remove unhealthy ones. Sticky sessions route a client to the same instance and can be useful for some connection-oriented workloads. They do not make local state durable across restarts. Background jobs must also be coordinated: if each of five instances runs the same hourly task, the work may run five times unless the scheduler or task has shared coordination and duplicate protection.
+
+          Before scaling, measure where capacity is exhausted. If database connections are saturated, adding web servers can increase pressure on the database. If CPU on the application server is the limit, more instances may help. Consider throughput, latency, resource utilization and error rates under representative load.
 
 reinforcement:
   - arch-scale-sessions-010

@@ -1,8 +1,8 @@
 id: arch-caching-strategies
-revision: 1
+revision: 2
 status: published
 title: "Caching on the server"
-summary: "Cache-aside, expiry and invalidation: serving repeated reads without stale data."
+summary: "Cache repeated reads while accounting for expiry, invalidation and acceptable staleness."
 objectives:
   - "Apply server-side caching with sensible expiry and invalidation."
 difficulty: intermediate
@@ -16,9 +16,38 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A cache keeps the result of an expensive read so the next request is cheap. The common pattern is cache-aside: look in the cache (often Redis), and on a miss, load from the database, store the result with a time-to-live (TTL) and return it. Product pages, configuration and dashboard aggregates are good candidates: read often, changed rarely, and harmless if a few seconds out of date. Browser and CDN caching, covered in Web & HTTP, sit in front of this layer.
+          A server-side cache stores data that can be reused instead of repeating an expensive operation. A public product catalog read frequently and updated infrequently may benefit from caching. A balance used to authorize a payment or a price used to charge an order needs stricter freshness guarantees and is not suitable for the same shared cache policy.
 
-          The hard part is invalidation. When a product's price changes, delete or update its cache entry in the same code path that writes the change, and keep a TTL as a safety net for anything missed. Never cache per-user or permission-dependent data under a shared key, or one customer may see another's data. When a popular entry expires, many requests can miss the cache at the same moment and all query the database at once. Refreshing the entry before it expires, or letting only one request rebuild it, prevents that.
+          Cache-aside is a common approach: look up the requested key, load data from the authoritative source on a miss, store the result with an expiration time, and return it. A time to live (TTL) limits how long that entry remains valid. Choose it from the data's update frequency and the maximum acceptable staleness, not just the desired hit rate.
+
+          When a product changes, invalidate its entry after the authoritative database write succeeds. This usually reduces stale reads but does not make the database and cache atomic. A concurrent miss can load an old value and repopulate the cache after invalidation. If that matters, use versioned data or a stronger consistency design, or read directly from the authority for critical decisions.
+
+          Cache keys must account for everything that changes the result, including tenant, user, permissions, locale and relevant request parameters. A user-specific response under a shared key can disclose data. Avoid caching sensitive responses when the access and invalidation requirements are not understood.
+
+          A popular key expiring can cause many simultaneous misses to reach the database. Limit redundant refreshes or refresh ahead of expiration, and design a bounded fallback when the cache is unavailable. Measure hit rate, latency and stale results; a cache adds another system to maintain and is not always beneficial.
+      - kind: example
+        title: "Cache an expensive catalog lookup"
+        code:
+          language: javascript
+          source: |-
+            const cache = new Map()
+            const database = new Map([["cable", { price: 9 }]])
+            let reads = 0
+            function getProduct(id) {
+              if (cache.has(id)) return cache.get(id)
+              reads++
+              const product = database.get(id)
+              if (product) cache.set(id, product)
+              return product
+            }
+            getProduct("cable")
+            getProduct("cable")
+            database.set("cable", { price: 12 })
+            cache.delete("cable")
+            console.log(getProduct("cable").price, reads)
+        output: "12 2"
+        walkthrough: |-
+          The first read populates the cache and the second uses it. After the write, invalidation removes the old record; the next read retrieves price 12. Two database reads occurred. This in-memory example omits TTLs and concurrent access; those require explicit handling in a real server.
 
 reinforcement:
   - arch-cache-fit-007

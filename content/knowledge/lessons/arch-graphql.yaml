@@ -1,5 +1,5 @@
 id: arch-graphql
-revision: 1
+revision: 2
 status: published
 title: "GraphQL and when to use it"
 summary: "Letting clients ask for exactly the data they need, and what that costs."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          GraphQL exposes one endpoint and a typed schema; the client sends a query describing exactly the fields it wants, including nested relations, and gets that shape back. A mobile screen can fetch a user, their last three orders and each order's items in one request, without over-fetching unused fields or making several round trips. That suits products with many different clients and screens over the same data.
+          GraphQL is an API query language with a schema that describes available types and fields. A client selects the fields it needs and the server resolves those fields into a response. A mobile order list might request order IDs and totals, while a detail screen requests items and shipping information through the same schema.
 
-          The flexibility has costs. Caching is harder, since every request is a POST to one URL instead of cacheable GET URLs. A naive server resolves nested fields one by one, the N+1 problem again, which needs batching (DataLoader). Clients can write expensive queries, so servers need depth and cost limits. For a single web app talking to its own backend, a well-designed REST API is often simpler.
+          This can reduce round trips for related data across different screens. It does not mean the server performs only one database query. For example, resolving the customer field separately for 50 orders can produce one order query plus 50 customer queries. Batch the customer lookups by ID, typically using a request-scoped loader, or use an appropriate join. Batch and cache only within the intended authorization context.
+
+          GraphQL requests often use POST to a common endpoint, making ordinary URL-based HTTP caching less straightforward. Queries can also use GET, including persisted queries where suitable. Client caches, server caches and HTTP caches solve different problems. Expensive nested queries require limits, authorization at the relevant fields and monitoring of execution cost.
+
+          Choose GraphQL when clients genuinely benefit from a flexible schema and related data selection. For one web interface with predictable resource endpoints, REST may be simpler to implement, cache and operate. GraphQL is not a replacement for database design, access control or performance measurement.
 
 reinforcement:
   - arch-gql-fit-016
