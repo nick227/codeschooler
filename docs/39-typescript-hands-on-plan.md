@@ -215,7 +215,7 @@ Each MR is its own branch and PR and passes full CI.
 | **T2. Section A** | `typescript-foundations`, its evidence sequence and concept check. **Delivered:** eleven challenges in six lessons (`ts-fnd-001`–`010`, transfer `ts-transfer-foundations-011`), `ts-foundations-v1`, `ts-foundations-concept-check`. Each rejected fixture fails only the check aimed at its mistake. |
 | **T3. Section B** | `typescript-modelling`, its evidence sequence and concept check; Interview references. **Delivered:** eleven challenges in five lessons (`ts-mod-001`–`010`, transfer `ts-transfer-modelling-011`), `ts-modelling-v1`, `ts-modelling-concept-check`. TypeScript is now executable in Interview: `banks/typescript-references.yaml` adds both concept checks and six live-coding challenges, the TypeScript blueprint gained a live-coding section, and validation requires a live-coding item to carry its challenge's language. |
 | **T4a. Project runtime** | multi-file TypeScript in Projects (see *TypeScript projects* above). **Delivered** in this MR. |
-| **T4b. Project** | the Support Ticket Inbox application (decided 2026-12-18) |
+| **T4b. Project** | the Support Ticket Inbox application (decided 2026-12-18). **Delivered:** `js-project-ticket-inbox`, four milestones (model tickets as a union and parse unknown data; an API client that returns Results; a generic store and selectors; actions per status), a JavaScript simulated server with an old record that has no status, and a browser test that drives the finished app and a TypeScript Check. |
 | **R0. React spec** | starts after T1, reusing its compiler for JSX |
 
 ## Decisions (approved 2026-12-18)

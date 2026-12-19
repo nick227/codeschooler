@@ -1,0 +1,1044 @@
+id: js-project-ticket-inbox
+revision: 1
+category: typescript.fundamentals
+title: Support Ticket Inbox
+description: >-
+  Build a helpdesk inbox in TypeScript across several files: model tickets so
+  impossible ones cannot be written, check the server's data before trusting
+  it, return results instead of throwing, keep state in a generic store, and
+  offer the right action for each ticket's status.
+references:
+  - title: "Model each state as its own shape"
+    summary: >-
+      When an object can be in several states, describe each state as its own
+      type with a literal tag such as status, and combine them in a union. A
+      field that only some states have then exists only on those types, so the
+      compiler rejects an open ticket with a resolution and forces a status
+      check before reading an assignee.
+    relevance: >-
+      `js/types.ts` defines open, assigned and resolved tickets.
+      `js/actions.ts` switches on status, and the compiler reports any status
+      the switch forgets.
+  - title: "Check outside data before using it"
+    summary: >-
+      Data from a server, a file or local storage has whatever shape it
+      arrived with, whatever the types say. Treat it as unknown, check each
+      field, and build a new object from the fields you checked. A type
+      assertion such as `as Ticket` checks nothing.
+    relevance: >-
+      `js/parse.ts` turns one unknown record into a Ticket or null. The API
+      client uses it for every ticket the server sends, and counts the records
+      it had to leave out.
+  - title: "Return a Result instead of throwing"
+    summary: >-
+      A Result is either a value or an error message, and its ok flag tells
+      them apart. A caller cannot read the value without checking ok first, so
+      failures such as a 409 or a lost connection are always handled, and the
+      page can show the message instead of crashing.
+    relevance: >-
+      Every `TicketApi` method returns a `Result`. `js/main.ts` checks ok and
+      either updates the store or shows the error.
+solutionGuide:
+  - >-
+    The inbox is split by responsibility. `types.ts` says what a ticket can
+    be. `parse.ts` is the only place that turns outside data into tickets, and
+    `api.ts` is the only place that talks to the server. `store.ts` holds the
+    page state, `inbox.ts` derives what to show from it, and `actions.ts`
+    decides what an agent can do with each ticket. `main.ts` connects them,
+    and `view.ts` draws the state. Because the types describe only valid
+    tickets, every file after `parse.ts` can rely on them: an assigned ticket
+    always has an assignee, and the compiler checks every switch on status.
+    The server is plain JavaScript and sends an old record with no status, so
+    the client has to check what it receives instead of trusting it.
+solutionFileGuides:
+  - path: /index.html
+    summary: Lay out the counts, the status filter and search, the notice line, the ticket list and the detail panel.
+  - path: /styles.css
+    summary: Style the two-column inbox, ticket rows, priority colours and the detail panel, collapsing to one column on narrow screens.
+  - path: /shared/tickets.js
+    summary: Provide the seed tickets, including one imported record without a status.
+  - path: /server/app.js
+    summary: Serve the ticket list and the assign and resolve actions, with 400, 404 and 409 errors the client must handle.
+  - path: /js/types.ts
+    summary: Describe open, assigned and resolved tickets as a union tagged by status, plus the generic Result type.
+  - path: /js/parse.ts
+    summary: Check every field of an unknown record and build a new ticket from the checked fields, or return null.
+  - path: /js/api.ts
+    summary: Keep the injected fetch private, parse every ticket the server sends, and turn every failure into a Result with a message.
+  - path: /js/store.ts
+    summary: Hold one generic, frozen state, accept typed partial updates and notify subscribers.
+  - path: /js/inbox.ts
+    summary: Count tickets with a generic countBy, filter and sort without changing the input, and report a count for every status.
+  - path: /js/actions.ts
+    summary: Describe each status and choose the next action with switches the compiler checks for missing statuses.
+  - path: /js/view.ts
+    summary: Render the counts, notice, ticket list and detail panel from the state, without owning any state.
+  - path: /js/main.ts
+    summary: Create the real dependencies, load the tickets, and replace a ticket in the store with the one the server returns.
+skills:
+  - typescript.types
+  - typescript.narrowing
+  - typescript.generics
+  - javascript.dependency_injection
+  - javascript.fetch_api
+  - javascript.error_handling
+  - javascript.state_management
+  - javascript.dom_events
+application:
+  kind: application
+  track: frontend
+  difficulty: hard
+  technologies: [html, css, typescript, modules, fetch]
+  buildSummary: A helpdesk inbox in TypeScript that models tickets as a union, checks the server's data, returns results instead of throwing, and offers the right action for each status.
+  outcomes:
+    - types.ts and parse.ts allow only valid tickets, and reject the records that are not.
+    - api.ts returns a Result from every request, so failures are messages the page can show.
+    - store.ts and inbox.ts keep their types through generics, and never change data they were given.
+    - actions.ts handles every status, and main.ts updates the inbox with the tickets the server returns.
+  tree: ticket-inbox
+  entry:
+    html: /index.html
+    js: /js/main.ts
+    css: [/styles.css]
+    server: /server/app.js
+  runtime:
+    network: false
+    storage: false
+    timers: false
+    dom: true
+    virtualApi: true
+  defaultOpen: [/js/types.ts, /js/parse.ts, /js/api.ts, /js/store.ts, /js/inbox.ts, /js/actions.ts, /js/main.ts]
+milestones:
+  - id: js-project-ticket-inbox-model
+    revision: 1
+    title: Model Tickets as a Union
+    summary: Describe each ticket status as its own type, and turn unknown data into tickets only when it is valid.
+    focusPaths: [/js/types.ts, /js/parse.ts]
+    evaluate: /__checks__/app.js
+    requirements:
+      - In js/types.ts, Ticket is a union of an open, an assigned and a resolved ticket, tagged by status.
+      - An assigned ticket must have an assignee, a resolved ticket must have an assignee and a resolution, and an open ticket has neither.
+      - In js/parse.ts, parseTicket(value) returns null unless every field has the right type, the priority is known, and the fields the status needs are non-empty text.
+      - parseTicket returns a new object with only the ticket's fields.
+    solutionNotes: >-
+      The union makes impossible tickets impossible to write: the compiler
+      rejects an open ticket with a resolution, and code must check status
+      before it reads an assignee. parseTicket is the boundary between data the
+      program did not create and the rest of the inbox. It checks each field,
+      then switches on status so each case builds exactly the shape that status
+      needs. Building a new object drops fields the inbox does not know about.
+      Converting a missing value with String() would turn it into the text
+      "undefined", so the parser checks that the text is there instead.
+    fixtures:
+      rejected:
+        - name: one interface with optional fields
+          files:
+            - path: /js/types.ts
+              content: |
+                export type Priority = 'low' | 'normal' | 'high' | 'urgent'
+
+                export interface Ticket {
+                  id: string
+                  subject: string
+                  customer: string
+                  priority: Priority
+                  createdAt: string
+                  status: 'open' | 'assigned' | 'resolved'
+                  assignee?: string
+                  resolution?: string
+                }
+
+                export type TicketStatus = Ticket['status']
+
+                export type Result<T> = { ok: true; value: T } | { ok: false; error: string }
+        - name: turns a missing assignee into the text undefined
+          files:
+            - path: /js/parse.ts
+              content: |
+                import type { Priority, Ticket } from './types.js'
+
+                const PRIORITIES: readonly Priority[] = ['low', 'normal', 'high', 'urgent']
+
+                function isRecord(value: unknown): value is Record<string, unknown> {
+                  return typeof value === 'object' && value !== null
+                }
+
+                function isText(value: unknown): value is string {
+                  return typeof value === 'string' && value.trim() !== ''
+                }
+
+                function isPriority(value: unknown): value is Priority {
+                  return PRIORITIES.some((priority) => priority === value)
+                }
+
+                export function parseTicket(value: unknown): Ticket | null {
+                  if (!isRecord(value)) return null
+                  const { id, subject, customer, priority, createdAt, status, assignee, resolution } = value
+                  if (!isText(id) || !isText(subject) || !isText(customer) || !isText(createdAt) || !isPriority(priority)) return null
+                  const base = { id, subject, customer, priority, createdAt }
+                  if (status === 'open') return { ...base, status }
+                  if (status === 'assigned') return { ...base, status, assignee: String(assignee) }
+                  if (status === 'resolved') return { ...base, status, assignee: String(assignee), resolution: String(resolution) }
+                  return null
+                }
+    challenge:
+      id: js-project-ticket-inbox-001
+      revision: 1
+      language: typescript
+      title: Model Tickets as a Union
+      instruction: >-
+        In `js/types.ts`, replace the single `Ticket` interface with a union of
+        an open, an assigned and a resolved ticket, tagged by `status`. Then
+        complete `parseTicket` in `js/parse.ts`: check every field of the
+        unknown value and return a new ticket, or `null` when the data is not a
+        valid ticket.
+      skills: [typescript.types, typescript.narrowing]
+      guidance: supported
+      checks:
+        - type: typeCheck
+          label: The code type-checks, and Ticket allows only valid tickets
+          typeTests: |
+            import type { Ticket } from '/js/types.js'
+            const base = { id: 'T-1', subject: 'Help', customer: 'Ada Park', priority: 'high', createdAt: '2026-12-16T08:00:00Z' } as const
+            const open: Ticket = { ...base, status: 'open' }
+            const assigned: Ticket = { ...base, status: 'assigned', assignee: 'Sam Ortiz' }
+            // @ts-expect-error an assigned ticket needs an assignee
+            const missingAssignee: Ticket = { ...base, status: 'assigned' }
+            // @ts-expect-error an open ticket has no resolution
+            const earlyResolution: Ticket = { ...base, status: 'open', resolution: 'Done' }
+            // @ts-expect-error tickets have three statuses
+            const pending: Ticket = { ...base, status: 'pending' }
+            function assigneeOf(ticket: Ticket) {
+              // @ts-expect-error only assigned and resolved tickets have an assignee
+              return ticket.assignee.toUpperCase()
+            }
+        - type: functionReturns
+          name: parseValid
+          args: []
+          value:
+            - [T-1, open, null, null]
+            - [T-2, assigned, Sam Ortiz, null]
+            - [T-3, resolved, Priya Nair, Reset the password]
+          label: Valid open, assigned and resolved records become tickets
+        - type: functionReturns
+          name: parseRejects
+          args: []
+          value: {noStatus: null, unknownStatus: null, assignedWithoutAssignee: null, blankAssignee: null, resolvedWithoutResolution: null, unknownPriority: null, numericId: null, noCustomer: null, text: null, nothing: null}
+          label: Records with a missing, wrong or empty field become null
+        - type: functionReturns
+          name: parseCopies
+          args: []
+          value: {sameObject: false, keys: [createdAt, customer, id, priority, status, subject]}
+          label: The ticket is a new object with only the ticket's fields
+      hints:
+        - level: 1
+          message: >-
+            Start with the types. Write one interface for the fields every
+            ticket has, then one type per status that adds what that status
+            needs, with status set to a literal such as 'assigned'. Ticket is
+            the union of the three.
+        - level: 2
+          message: >-
+            In parseTicket, check that value is a non-null object, then that
+            id, subject, customer and createdAt are non-empty strings and that
+            priority is one of the four priorities. Then switch on status and
+            build the shape for that status, checking assignee and resolution
+            where the status needs them.
+        - level: 3
+          message: >-
+            A small type guard such as `isText(value: unknown): value is
+            string` keeps the checks short. In each case, return a new object
+            such as `{ ...base, status, assignee }`, where base holds only the
+            checked common fields. Return null from the default case.
+      reward: {xp: 50}
+      runtime: &domRuntime
+        environment: dom
+        timeoutMs: 3000
+        maxOutputBytes: 16384
+        capabilities: {network: false, storage: false, timers: false, dom: true}
+
+  - id: js-project-ticket-inbox-api
+    revision: 1
+    title: Return Results from the API Client
+    summary: Build TicketApi, which parses every ticket the server sends and returns a Result from every request.
+    focusPaths: [/js/api.ts]
+    evaluate: /__checks__/app.js
+    requirements:
+      - In js/api.ts, TicketApi keeps the fetch function and base URL it receives in private fields and uses only that fetch.
+      - list() parses every record with parseTicket, leaves out the invalid ones and reports how many it left out.
+      - assign and resolve POST JSON to the encoded ticket URL and return the ticket the server sends back, parsed.
+      - No method throws. A failed request returns the server's error message, or "Request failed with status" and the status, and a lost connection returns "The helpdesk could not be reached".
+    solutionNotes: >-
+      Every request goes through one private #request method, so URL building,
+      error messages and the offline case live in one place, and it returns a
+      Result instead of throwing. When a Result is a failure, the methods return
+      it unchanged, because a failure has the same shape whatever value a
+      success would have held. list() never trusts the server: it parses each
+      record and counts the ones it had to leave out, so the page can say that
+      an old record could not be read instead of showing a broken ticket.
+    fixtures:
+      rejected:
+        - name: trusts the tickets the server sends
+          files:
+            - path: /js/api.ts
+              content: |
+                import type { Result, Ticket } from './types.js'
+
+                export type FetchLike = (
+                  url: string,
+                  init?: { method?: string; headers?: Record<string, string>; body?: string },
+                ) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>
+
+                export interface TicketList {
+                  tickets: Ticket[]
+                  skipped: number
+                }
+
+                function isRecord(value: unknown): value is Record<string, unknown> {
+                  return typeof value === 'object' && value !== null
+                }
+
+                export class TicketApi {
+                  readonly #fetch: FetchLike
+                  readonly #baseUrl: string
+
+                  constructor({ fetch, baseUrl = '/api' }: { fetch: FetchLike; baseUrl?: string }) {
+                    this.#fetch = fetch
+                    this.#baseUrl = baseUrl
+                  }
+
+                  async list(): Promise<Result<TicketList>> {
+                    const body = await this.#request('/tickets')
+                    if (!body.ok) return body
+                    if (!isRecord(body.value) || !Array.isArray(body.value.tickets)) return { ok: false, error: 'Unexpected response' }
+                    return { ok: true, value: { tickets: body.value.tickets as Ticket[], skipped: 0 } }
+                  }
+
+                  assign(id: string, assignee: string): Promise<Result<Ticket>> {
+                    return this.#change(`/tickets/${encodeURIComponent(id)}/assign`, { assignee })
+                  }
+
+                  resolve(id: string, resolution: string): Promise<Result<Ticket>> {
+                    return this.#change(`/tickets/${encodeURIComponent(id)}/resolve`, { resolution })
+                  }
+
+                  async #change(path: string, payload: Record<string, string>): Promise<Result<Ticket>> {
+                    const body = await this.#request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })
+                    if (!body.ok) return body
+                    return { ok: true, value: body.value as Ticket }
+                  }
+
+                  async #request(path: string, init?: Parameters<FetchLike>[1]): Promise<Result<unknown>> {
+                    let response: Awaited<ReturnType<FetchLike>>
+                    try {
+                      response = await this.#fetch(this.#baseUrl + path, init)
+                    } catch {
+                      return { ok: false, error: 'The helpdesk could not be reached' }
+                    }
+                    const data: unknown = await response.json().catch(() => null)
+                    if (!response.ok) {
+                      const message = isRecord(data) && typeof data.error === 'string' ? data.error : `Request failed with status ${response.status}`
+                      return { ok: false, error: message }
+                    }
+                    return { ok: true, value: data }
+                  }
+                }
+        - name: throws when a request fails
+          files:
+            - path: /js/api.ts
+              content: |
+                import { parseTicket } from './parse.js'
+                import type { Result, Ticket } from './types.js'
+
+                export type FetchLike = (
+                  url: string,
+                  init?: { method?: string; headers?: Record<string, string>; body?: string },
+                ) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>
+
+                export interface TicketList {
+                  tickets: Ticket[]
+                  skipped: number
+                }
+
+                function isRecord(value: unknown): value is Record<string, unknown> {
+                  return typeof value === 'object' && value !== null
+                }
+
+                export class TicketApi {
+                  readonly #fetch: FetchLike
+                  readonly #baseUrl: string
+
+                  constructor({ fetch, baseUrl = '/api' }: { fetch: FetchLike; baseUrl?: string }) {
+                    this.#fetch = fetch
+                    this.#baseUrl = baseUrl
+                  }
+
+                  async list(): Promise<Result<TicketList>> {
+                    const data = await this.#request('/tickets')
+                    if (!isRecord(data) || !Array.isArray(data.tickets)) throw new Error('Unexpected response')
+                    const tickets = data.tickets.map(parseTicket).filter((ticket): ticket is Ticket => ticket !== null)
+                    return { ok: true, value: { tickets, skipped: data.tickets.length - tickets.length } }
+                  }
+
+                  assign(id: string, assignee: string): Promise<Result<Ticket>> {
+                    return this.#change(`/tickets/${encodeURIComponent(id)}/assign`, { assignee })
+                  }
+
+                  resolve(id: string, resolution: string): Promise<Result<Ticket>> {
+                    return this.#change(`/tickets/${encodeURIComponent(id)}/resolve`, { resolution })
+                  }
+
+                  async #change(path: string, payload: Record<string, string>): Promise<Result<Ticket>> {
+                    const ticket = parseTicket(await this.#request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }))
+                    if (!ticket) throw new Error('Unexpected response')
+                    return { ok: true, value: ticket }
+                  }
+
+                  async #request(path: string, init?: Parameters<FetchLike>[1]): Promise<unknown> {
+                    const response = await this.#fetch(this.#baseUrl + path, init)
+                    const data: unknown = await response.json()
+                    if (!response.ok) throw new Error(isRecord(data) && typeof data.error === 'string' ? data.error : `Request failed with status ${response.status}`)
+                    return data
+                  }
+                }
+        - name: return types loosened to any
+          files:
+            - path: /js/api.ts
+              content: |
+                import { parseTicket } from './parse.js'
+                import type { Ticket } from './types.js'
+
+                export type FetchLike = (
+                  url: string,
+                  init?: { method?: string; headers?: Record<string, string>; body?: string },
+                ) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>
+
+                function isRecord(value: unknown): value is Record<string, unknown> {
+                  return typeof value === 'object' && value !== null
+                }
+
+                export class TicketApi {
+                  readonly #fetch: FetchLike
+                  readonly #baseUrl: string
+
+                  constructor({ fetch, baseUrl = '/api' }: { fetch: FetchLike; baseUrl?: string }) {
+                    this.#fetch = fetch
+                    this.#baseUrl = baseUrl
+                  }
+
+                  async list(): Promise<any> {
+                    const body = await this.#request('/tickets')
+                    if (!body.ok) return body
+                    const records = isRecord(body.value) && Array.isArray(body.value.tickets) ? body.value.tickets : null
+                    if (!records) return { ok: false, error: 'Unexpected response' }
+                    const tickets = records.map(parseTicket).filter((ticket): ticket is Ticket => ticket !== null)
+                    return { ok: true, value: { tickets, skipped: records.length - tickets.length } }
+                  }
+
+                  assign(id: string, assignee: string): Promise<any> {
+                    return this.#change(`/tickets/${encodeURIComponent(id)}/assign`, { assignee })
+                  }
+
+                  resolve(id: string, resolution: string): Promise<any> {
+                    return this.#change(`/tickets/${encodeURIComponent(id)}/resolve`, { resolution })
+                  }
+
+                  async #change(path: string, payload: Record<string, string>): Promise<any> {
+                    const body = await this.#request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })
+                    if (!body.ok) return body
+                    const ticket = parseTicket(body.value)
+                    return ticket ? { ok: true, value: ticket } : { ok: false, error: 'Unexpected response' }
+                  }
+
+                  async #request(path: string, init?: Parameters<FetchLike>[1]): Promise<any> {
+                    let response: Awaited<ReturnType<FetchLike>>
+                    try {
+                      response = await this.#fetch(this.#baseUrl + path, init)
+                    } catch {
+                      return { ok: false, error: 'The helpdesk could not be reached' }
+                    }
+                    const data: unknown = await response.json().catch(() => null)
+                    if (!response.ok) {
+                      const message = isRecord(data) && typeof data.error === 'string' ? data.error : `Request failed with status ${response.status}`
+                      return { ok: false, error: message }
+                    }
+                    return { ok: true, value: data }
+                  }
+                }
+    challenge:
+      id: js-project-ticket-inbox-002
+      revision: 1
+      language: typescript
+      title: Return Results from the API Client
+      instruction: >-
+        In `js/api.ts`, complete `TicketApi`. Keep the injected `fetch` and
+        base URL in private fields, parse every ticket the server sends with
+        `parseTicket`, and return a `Result` from every method. A failed
+        request or a lost connection returns a message instead of throwing.
+      skills: [typescript.generics, typescript.narrowing, javascript.fetch_api, javascript.error_handling]
+      guidance: supported
+      checks:
+        - type: typeCheck
+          label: The code type-checks, and callers must check ok before reading a value
+          typeTests: |
+            import { TicketApi } from '/js/api.js'
+            import type { Result, Ticket } from '/js/types.js'
+            declare const api: TicketApi
+            async function useApi() {
+              const listed = await api.list()
+              // @ts-expect-error check ok before reading the value
+              listed.value.tickets
+              if (listed.ok) {
+                const skipped: number = listed.value.skipped
+              }
+              const assigned: Result<Ticket> = await api.assign('T-1', 'Sam Ortiz')
+            }
+            // @ts-expect-error the client needs a fetch function
+            new TicketApi({})
+        - type: functionReturns
+          name: apiContract
+          args: []
+          value:
+            calls:
+              - [GET, /api/tickets, null]
+              - [POST, /api/tickets/T%201/assign, '{"assignee":"Sam Ortiz"}']
+              - [POST, /api/tickets/T-2/resolve, '{"resolution":"Reset the password"}']
+            jsonHeader: true
+            listed: [T-1, T-2]
+            assigned: [assigned, Sam Ortiz]
+            resolved: [resolved, Reset the password]
+            fieldsHidden: true
+          label: Requests use the injected fetch, send JSON and return parsed tickets
+        - type: functionReturns
+          name: apiSkipsInvalid
+          args: []
+          value: {ids: [T-1, T-2], skipped: 2}
+          label: list() leaves out invalid records and counts them
+        - type: functionReturns
+          name: apiErrors
+          args: []
+          value:
+            conflict: Resolved tickets cannot be reassigned
+            serverError: Request failed with status 500
+            offline: The helpdesk could not be reached
+            unexpectedShape: true
+          label: Failures become Results with a message, and nothing throws
+        - type: functionReturns
+          name: apiAgainstServer
+          args: []
+          value:
+            listed: true
+            assigned: [assigned, Sam Ortiz]
+            resolved: [resolved, Sent a password reset link]
+          label: The client works against the simulated server
+      hints:
+        - level: 1
+          message: >-
+            Keep the fetch function from the constructor in a private field and
+            use only that one. Then put every request in one private method
+            that returns a Result: a value for an ok response, and an error
+            message for anything else.
+        - level: 2
+          message: >-
+            In the private request method, catch a rejected fetch and return
+            "The helpdesk could not be reached". Read the JSON body; when the
+            response is not ok, return the body's error text if it has one, or
+            "Request failed with status" and the status.
+        - level: 3
+          message: >-
+            In list(), check that the body has a tickets array, map it through
+            parseTicket, keep the non-null results with a type guard such as
+            `(ticket): ticket is Ticket => ticket !== null`, and set skipped to
+            the difference. A failed Result can be returned as it is, because
+            its shape does not depend on the value type.
+      reward: {xp: 55}
+      runtime: *domRuntime
+
+  - id: js-project-ticket-inbox-store
+    revision: 1
+    title: Keep the Types with Generics
+    summary: Make the store generic, then derive the visible tickets and the counts without changing the input.
+    focusPaths: [/js/store.ts, /js/inbox.ts]
+    evaluate: /__checks__/app.js
+    requirements:
+      - In js/store.ts, Store has a type parameter for its state. state returns Readonly state, update takes a Partial patch, and listeners receive the typed state.
+      - The state object is frozen, so code outside the store cannot change it.
+      - In js/inbox.ts, countBy is generic, so keyOf receives the real item type and the result has a count per key.
+      - visibleTickets filters by status and by text in the id, subject or customer, sorts most urgent first and then oldest first, and leaves the input array unchanged.
+      - statusCounts returns a count for every status, including statuses with no tickets.
+    solutionNotes: >-
+      The type parameter carries the state's shape through every method, so
+      a patch with a wrong field or a wrong type is a compile error, and the
+      page reads typed state. Readonly stops code from assigning to the state,
+      but types disappear when the code runs, so Object.freeze enforces the
+      same rule at runtime. sort() changes the array it is called on, so
+      visibleTickets filters first, which creates a new array, and sorts that.
+      statusCounts starts from zero for each status, so the header can show
+      "Resolved 0" instead of a missing number.
+    fixtures:
+      rejected:
+        - name: sorts the array it was given
+          files:
+            - path: /js/inbox.ts
+              content: |
+                import type { Priority, Ticket, TicketStatus } from './types.js'
+
+                export type StatusFilter = TicketStatus | 'all'
+
+                export interface InboxFilter {
+                  status: StatusFilter
+                  query: string
+                }
+
+                export interface InboxState {
+                  tickets: Ticket[]
+                  skipped: number
+                  filter: InboxFilter
+                  selectedId: string | null
+                  loading: boolean
+                  error: string
+                }
+
+                export const INITIAL_STATE: InboxState = {
+                  tickets: [],
+                  skipped: 0,
+                  filter: { status: 'all', query: '' },
+                  selectedId: null,
+                  loading: true,
+                  error: '',
+                }
+
+                const PRIORITY_ORDER: Record<Priority, number> = { urgent: 0, high: 1, normal: 2, low: 3 }
+
+                export function countBy<T, K extends string>(items: readonly T[], keyOf: (item: T) => K): Partial<Record<K, number>> {
+                  const counts: Partial<Record<K, number>> = {}
+                  for (const item of items) {
+                    const key = keyOf(item)
+                    counts[key] = (counts[key] ?? 0) + 1
+                  }
+                  return counts
+                }
+
+                export function visibleTickets(tickets: Ticket[], filter: InboxFilter): Ticket[] {
+                  const query = filter.query.trim().toLowerCase()
+                  return tickets
+                    .sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority] || a.createdAt.localeCompare(b.createdAt))
+                    .filter((ticket) => filter.status === 'all' || ticket.status === filter.status)
+                    .filter((ticket) => !query || [ticket.id, ticket.subject, ticket.customer].some((text) => text.toLowerCase().includes(query)))
+                }
+
+                export function statusCounts(tickets: readonly Ticket[]): Record<TicketStatus, number> {
+                  return { open: 0, assigned: 0, resolved: 0, ...countBy(tickets, (ticket) => ticket.status) }
+                }
+        - name: leaves out statuses with no tickets
+          files:
+            - path: /js/inbox.ts
+              content: |
+                import type { Priority, Ticket, TicketStatus } from './types.js'
+
+                export type StatusFilter = TicketStatus | 'all'
+
+                export interface InboxFilter {
+                  status: StatusFilter
+                  query: string
+                }
+
+                export interface InboxState {
+                  tickets: Ticket[]
+                  skipped: number
+                  filter: InboxFilter
+                  selectedId: string | null
+                  loading: boolean
+                  error: string
+                }
+
+                export const INITIAL_STATE: InboxState = {
+                  tickets: [],
+                  skipped: 0,
+                  filter: { status: 'all', query: '' },
+                  selectedId: null,
+                  loading: true,
+                  error: '',
+                }
+
+                const PRIORITY_ORDER: Record<Priority, number> = { urgent: 0, high: 1, normal: 2, low: 3 }
+
+                export function countBy<T, K extends string>(items: readonly T[], keyOf: (item: T) => K): Partial<Record<K, number>> {
+                  const counts: Partial<Record<K, number>> = {}
+                  for (const item of items) {
+                    const key = keyOf(item)
+                    counts[key] = (counts[key] ?? 0) + 1
+                  }
+                  return counts
+                }
+
+                export function visibleTickets(tickets: readonly Ticket[], filter: InboxFilter): Ticket[] {
+                  const query = filter.query.trim().toLowerCase()
+                  return tickets
+                    .filter((ticket) => filter.status === 'all' || ticket.status === filter.status)
+                    .filter((ticket) => !query || [ticket.id, ticket.subject, ticket.customer].some((text) => text.toLowerCase().includes(query)))
+                    .sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority] || a.createdAt.localeCompare(b.createdAt))
+                }
+
+                export function statusCounts(tickets: readonly Ticket[]): Partial<Record<TicketStatus, number>> {
+                  return countBy(tickets, (ticket) => ticket.status)
+                }
+        - name: the store uses any instead of a type parameter
+          files:
+            - path: /js/store.ts
+              content: |
+                export class Store {
+                  #state: any
+                  #listeners: Array<(state: any) => void> = []
+
+                  constructor(initialState: any) {
+                    this.#state = Object.freeze({ ...initialState })
+                  }
+
+                  get state(): any {
+                    return this.#state
+                  }
+
+                  subscribe(listener: (state: any) => void): () => void {
+                    this.#listeners.push(listener)
+                    return () => {
+                      this.#listeners = this.#listeners.filter((item) => item !== listener)
+                    }
+                  }
+
+                  update(patch: any): void {
+                    this.#state = Object.freeze({ ...this.#state, ...patch })
+                    for (const listener of [...this.#listeners]) listener(this.#state)
+                  }
+                }
+        - name: the state is read-only only in the types
+          files:
+            - path: /js/store.ts
+              content: |
+                export class Store<S extends object> {
+                  #state: Readonly<S>
+                  #listeners: Array<(state: Readonly<S>) => void> = []
+
+                  constructor(initialState: S) {
+                    this.#state = { ...initialState }
+                  }
+
+                  get state(): Readonly<S> {
+                    return this.#state
+                  }
+
+                  subscribe(listener: (state: Readonly<S>) => void): () => void {
+                    this.#listeners.push(listener)
+                    return () => {
+                      this.#listeners = this.#listeners.filter((item) => item !== listener)
+                    }
+                  }
+
+                  update(patch: Partial<S>): void {
+                    this.#state = { ...this.#state, ...patch }
+                    for (const listener of [...this.#listeners]) listener(this.#state)
+                  }
+                }
+    challenge:
+      id: js-project-ticket-inbox-003
+      revision: 1
+      language: typescript
+      title: Keep the Types with Generics
+      instruction: >-
+        In `js/store.ts`, give `Store` a type parameter for its state: `state`
+        returns `Readonly` state, `update` takes a `Partial` patch, and the
+        state is frozen. In `js/inbox.ts`, type `countBy` generically, then
+        complete `visibleTickets` and `statusCounts` without changing the
+        array they receive.
+      skills: [typescript.generics, javascript.state_management]
+      guidance: supported
+      checks:
+        - type: typeCheck
+          label: The code type-checks, and the store and countBy keep their types
+          typeTests: |
+            import { Store } from '/js/store.js'
+            import { countBy } from '/js/inbox.js'
+            const store = new Store({ count: 0, label: 'a' })
+            const count: number = store.state.count
+            store.update({ label: 'b' })
+            // @ts-expect-error count is a number
+            store.update({ count: 'one' })
+            // @ts-expect-error the state has no total
+            store.update({ total: 1 })
+            // @ts-expect-error the state is read-only
+            store.state.count = 2
+            const byTeam = countBy([{ team: 'red' as const }], (row) => row.team)
+            const red: number | undefined = byTeam.red
+            // @ts-expect-error the rows have no name
+            countBy([{ team: 'red' }], (row) => row.name)
+        - type: functionReturns
+          name: storeBehaviour
+          args: []
+          value: {seen: [1], before: 0, after: [1, b], frozen: true}
+          label: Updates notify subscribers, unsubscribe works, and the state is frozen
+        - type: functionReturns
+          name: visibleCheck
+          args: []
+          value:
+            all: [T-3, T-2, T-4, T-1]
+            open: [T-3, T-1]
+            query: [T-4, T-1]
+            byId: [T-2]
+            inputUnchanged: true
+          label: visibleTickets filters and sorts without changing its input
+        - type: functionReturns
+          name: countsCheck
+          args: []
+          value:
+            sample: {open: 2, assigned: 1, resolved: 0}
+            empty: {open: 0, assigned: 0, resolved: 0}
+          label: statusCounts reports every status, including zero
+      hints:
+        - level: 1
+          message: >-
+            Add a type parameter to the class, for example `Store<S extends
+            object>`, and use it everywhere the starter says any: the private
+            state, the getter, the listener type and the patch. A patch may
+            hold only some fields, which is what Partial describes.
+        - level: 2
+          message: >-
+            Readonly only exists in the types, so also freeze the state each
+            time you create it. For countBy, add type parameters for the item
+            and the key, so keyOf receives the real item type and the result is
+            a partial record with one count per key.
+        - level: 3
+          message: >-
+            In visibleTickets, call filter before sort: filter returns a new
+            array, while sort changes the array it is called on. Sort with a
+            priority order map, then compare createdAt strings. statusCounts
+            can spread countBy's result over zero counts for all three
+            statuses.
+      reward: {xp: 55}
+      runtime: *domRuntime
+
+  - id: js-project-ticket-inbox-actions
+    revision: 1
+    title: Act on Each Status
+    summary: Describe each status, offer the next action, and update the inbox with the ticket the server returns.
+    focusPaths: [/js/actions.ts, /js/main.ts]
+    evaluate: /__checks__/app.js
+    requirements:
+      - In js/actions.ts, describeStatus switches on status and returns "Waiting for an agent", "Assigned to" and the assignee, or "Resolved by" the assignee followed by the resolution.
+      - availableAction returns 'assign' for an open ticket, 'resolve' for an assigned one and null for a resolved one, typed as TicketAction or null.
+      - A default case assigns the ticket to never, so a new status is a type error until it is handled.
+      - In js/main.ts, act calls the api for the action. On success it stores a new tickets array with the returned ticket in place of the old one. On failure it shows the error and leaves the tickets unchanged.
+    solutionNotes: >-
+      Each case of the switch narrows the ticket to one status, so the
+      assignee and resolution are available exactly where they exist. The
+      never assignment in the default case turns a forgotten status into a
+      compile error. act trusts the ticket the server returns, because the API
+      client has already parsed it, and puts it in a new array: the old state
+      may still be held elsewhere, and changing the old ticket objects would
+      change what that code sees.
+    fixtures:
+      rejected:
+        - name: changes the ticket object in the store
+          files:
+            - path: /js/main.ts
+              content: |
+                import { TicketApi } from './api.js'
+                import { Store } from './store.js'
+                import { INITIAL_STATE, type StatusFilter } from './inbox.js'
+                import type { TicketAction } from './actions.js'
+                import { renderInbox } from './view.js'
+
+                export interface InboxOptions {
+                  api: Pick<TicketApi, 'list' | 'assign' | 'resolve'>
+                  agent: string
+                }
+
+                function element<T extends Element>(root: ParentNode, selector: string): T {
+                  const found = root.querySelector<T>(selector)
+                  if (!found) throw new Error(`index.html needs ${selector}`)
+                  return found
+                }
+
+                export function createInbox(root: HTMLElement, { api, agent }: InboxOptions) {
+                  const store = new Store(INITIAL_STATE)
+                  const controller = new AbortController()
+                  const { signal } = controller
+                  const unsubscribe = store.subscribe((state) => renderInbox(root, state))
+
+                  const statusFilter = element<HTMLSelectElement>(root, '#status-filter')
+                  const search = element<HTMLInputElement>(root, '#search')
+                  statusFilter.addEventListener('change', () => {
+                    store.update({ filter: { ...store.state.filter, status: statusFilter.value as StatusFilter } })
+                  }, { signal })
+                  search.addEventListener('input', () => {
+                    store.update({ filter: { ...store.state.filter, query: search.value } })
+                  }, { signal })
+                  element(root, '#ticket-list').addEventListener('click', (event) => {
+                    const row = (event.target as Element).closest<HTMLElement>('[data-id]')
+                    if (row?.dataset.id) store.update({ selectedId: row.dataset.id })
+                  }, { signal })
+                  element(root, '#detail-actions').addEventListener('click', (event) => {
+                    const button = (event.target as Element).closest<HTMLElement>('[data-action]')
+                    const id = element<HTMLElement>(root, '#detail-actions').dataset.ticket
+                    if (!button || !id) return
+                    const note = root.querySelector<HTMLTextAreaElement>('#resolution')?.value ?? ''
+                    void act(button.dataset.action as TicketAction, id, note)
+                  }, { signal })
+
+                  async function load(): Promise<void> {
+                    store.update({ loading: true, error: '' })
+                    const listed = await api.list()
+                    if (listed.ok) store.update({ loading: false, tickets: listed.value.tickets, skipped: listed.value.skipped })
+                    else store.update({ loading: false, error: listed.error })
+                  }
+
+                  async function act(action: TicketAction, id: string, resolution = ''): Promise<void> {
+                    const result = action === 'assign' ? await api.assign(id, agent) : await api.resolve(id, resolution)
+                    if (!result.ok) {
+                      store.update({ error: result.error })
+                      return
+                    }
+                    const ticket = store.state.tickets.find((item) => item.id === id)
+                    if (ticket) Object.assign(ticket, result.value)
+                    store.update({ error: '', tickets: [...store.state.tickets] })
+                  }
+
+                  renderInbox(root, store.state)
+                  void load()
+
+                  return {
+                    store,
+                    load,
+                    act,
+                    dispose() {
+                      controller.abort()
+                      unsubscribe()
+                    },
+                  }
+                }
+
+                if (typeof document !== 'undefined') {
+                  const root = document.querySelector<HTMLElement>('#inbox-app')
+                  if (root) createInbox(root, { api: new TicketApi({ fetch: (url, init) => fetch(url, init) }), agent: 'Sam Ortiz' })
+                }
+        - name: availableAction returns a plain string
+          files:
+            - path: /js/actions.ts
+              content: |
+                import type { Ticket } from './types.js'
+
+                export type TicketAction = 'assign' | 'resolve'
+
+                export function describeStatus(ticket: Ticket): string {
+                  switch (ticket.status) {
+                    case 'open':
+                      return 'Waiting for an agent'
+                    case 'assigned':
+                      return `Assigned to ${ticket.assignee}`
+                    case 'resolved':
+                      return `Resolved by ${ticket.assignee}: ${ticket.resolution}`
+                  }
+                }
+
+                export function availableAction(ticket: Ticket): string | null {
+                  if (ticket.status === 'open') return 'assign'
+                  if (ticket.status === 'assigned') return 'resolve'
+                  return null
+                }
+        - name: a resolved ticket loses its resolution
+          files:
+            - path: /js/actions.ts
+              content: |
+                import type { Ticket } from './types.js'
+
+                export type TicketAction = 'assign' | 'resolve'
+
+                export function describeStatus(ticket: Ticket): string {
+                  switch (ticket.status) {
+                    case 'open':
+                      return 'Waiting for an agent'
+                    case 'assigned':
+                      return `Assigned to ${ticket.assignee}`
+                    default:
+                      return 'Resolved'
+                  }
+                }
+
+                export function availableAction(ticket: Ticket): TicketAction | null {
+                  switch (ticket.status) {
+                    case 'open':
+                      return 'assign'
+                    case 'assigned':
+                      return 'resolve'
+                    case 'resolved':
+                      return null
+                  }
+                }
+    challenge:
+      id: js-project-ticket-inbox-004
+      revision: 1
+      language: typescript
+      title: Act on Each Status
+      instruction: >-
+        In `js/actions.ts`, complete `describeStatus` and `availableAction`
+        with switches on `status` that the compiler checks for missing
+        statuses. Then complete `act` in `js/main.ts`: call the api, replace the
+        ticket in a new tickets array on success, and show the error on
+        failure.
+      skills: [typescript.narrowing, javascript.state_management, javascript.dom_events]
+      guidance: supported
+      checks:
+        - type: typeCheck
+          label: The code type-checks, and availableAction returns only real actions
+          typeTests: |
+            import { availableAction, describeStatus } from '/js/actions.js'
+            import type { Ticket } from '/js/types.js'
+            declare const ticket: Ticket
+            const line: string = describeStatus(ticket)
+            const next: 'assign' | 'resolve' | null = availableAction(ticket)
+            // @ts-expect-error close is not an action
+            const closing: ReturnType<typeof availableAction> = 'close'
+        - type: functionReturns
+          name: describeCheck
+          args: []
+          value: [Waiting for an agent, Assigned to Sam Ortiz, 'Resolved by Priya Nair: Reset the password']
+          label: Each status has its own description
+        - type: functionReturns
+          name: actionCheck
+          args: []
+          value: [assign, resolve, null]
+          label: Open tickets can be assigned, assigned tickets resolved
+        - type: functionReturns
+          name: inboxFlow
+          args: []
+          value:
+            notice: 1 record could not be read and is not shown.
+            calls:
+              - [assign, T-1, Sam Ortiz]
+              - [resolve, T-2, Reset the password]
+              - [resolve, T-1, Too early]
+            afterAssign: Assigned to Sam Ortiz
+            afterResolve: [resolved, Reset the password]
+            loadedUnchanged: true
+            error: Assign the ticket before resolving it
+            keptOnError: true
+          label: Actions update the inbox with new tickets, and failures show the error
+      hints:
+        - level: 1
+          message: >-
+            Switch on ticket.status in both functions. Inside each case,
+            TypeScript narrows the ticket to that status, so assignee and
+            resolution are available exactly where they exist.
+        - level: 2
+          message: >-
+            Annotate availableAction as returning TicketAction or null, so a
+            typo is a compile error. In describeStatus, add a default case that
+            assigns the ticket to a variable of type never; adding a status
+            later makes that line fail until the new status is handled.
+        - level: 3
+          message: >-
+            In act, call api.assign(id, agent) or api.resolve(id, resolution).
+            If the Result is not ok, update the store's error and stop.
+            Otherwise build a new array with map, using the returned ticket for
+            the matching id and the existing ticket for every other id.
+      reward: {xp: 60}
+      runtime: *domRuntime

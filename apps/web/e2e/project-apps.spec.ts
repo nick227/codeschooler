@@ -230,7 +230,58 @@ const scenarios: Array<{ id: string; run: (app: FrameLocator, page: Page) => Pro
       await expect(app.locator('#search-status')).toHaveText('No shipments match.')
     },
   },
+  {
+    id: 'js-project-ticket-inbox',
+    run: async (app, page) => {
+      // TypeScript: the compiler Worker type-checks and compiles every .ts file before the preview runs.
+      await expect(app.locator('#counts')).toHaveText('Open 2 · Assigned 2 · Resolved 1')
+      await expect(app.locator('#notice')).toHaveText('1 record could not be read and is not shown.')
+      await expect(app.locator('#ticket-list [data-id]')).toHaveCount(5)
+      await expect(app.locator('#ticket-list [data-id]').first()).toHaveAttribute('data-id', 'T-104')
+      await app.locator('#status-filter').selectOption('open')
+      await expect(app.locator('#ticket-list [data-id]')).toHaveCount(2)
+      await app.locator('#ticket-list [data-id="T-101"]').click()
+      await expect(app.locator('#detail-status')).toHaveText('Waiting for an agent')
+      await app.getByRole('button', { name: 'Assign to me' }).click()
+      await expect(app.locator('#detail-status')).toHaveText('Assigned to Sam Ortiz')
+      await expect(app.locator('#counts')).toHaveText('Open 1 · Assigned 3 · Resolved 1')
+      await expect(app.locator('#ticket-list [data-id]')).toHaveCount(1)
+      await app.locator('#status-filter').selectOption('all')
+      await app.locator('#ticket-list [data-id="T-101"]').click()
+      await app.getByRole('button', { name: 'Resolve ticket' }).click()
+      await expect(app.locator('#notice')).toHaveText('Describe how the ticket was resolved')
+      await app.getByLabel('How was it resolved?').fill('Sent a password reset link')
+      await app.getByRole('button', { name: 'Resolve ticket' }).click()
+      await expect(app.locator('#detail-status')).toHaveText('Resolved by Sam Ortiz: Sent a password reset link')
+      await expect(app.locator('#counts')).toHaveText('Open 1 · Assigned 2 · Resolved 2')
+      await app.locator('#search').fill('fay')
+      await expect(app.locator('#ticket-list [data-id]')).toHaveCount(1)
+      await expect(page.locator('.project-console__line.from-server').filter({ hasText: 'POST /api/tickets/T-101/resolve' })).toHaveCount(2)
+    },
+  },
 ]
+
+test('a TypeScript project is checked in the browser, and type errors are underlined', async ({ page }) => {
+  const fixture = loadFixture('js-project-ticket-inbox')
+  await openSolved(page, fixture)
+  await page.getByRole('button', { name: 'Submit', exact: true }).click()
+  await expect(page.locator('.project-feedback.is-complete')).toBeVisible({ timeout: 30000 })
+  await page.getByRole('button', { name: 'Close output' }).click()
+
+  // A type error in one file is underlined there, and the type check fails.
+  await page.getByRole('button', { name: 'Files', exact: true }).click()
+  // Click the name: changed files show a Reset button over the right side of the row.
+  await page.locator('.project-tree__open', { hasText: 'actions.ts' }).click({ position: { x: 12, y: 8 } })
+  await page.getByRole('button', { name: 'Close files', exact: true }).click()
+  const editor = page.locator('.project-editor-host .cm-content')
+  await editor.click()
+  await page.keyboard.press('ControlOrMeta+End')
+  await page.keyboard.insertText("\nexport const broken: number = 'not a number'\n")
+  await expect(page.locator('.project-editor-host .cm-lintRange-error')).toHaveCount(1, { timeout: 15000 })
+  await expect(page.locator('.project-diagnostic')).toContainText('A value of type string is used where the type number is required')
+  await page.getByRole('button', { name: 'Submit again', exact: true }).click()
+  await expect(page.locator('.project-checks li.is-failed').first()).toContainText('type-checks', { timeout: 30000 })
+})
 
 test.describe('solved applications in the real preview', () => {
   for (const scenario of scenarios) {

@@ -81,6 +81,7 @@ Architecture consolidation (MR01–10) — shared Judgment, learner-safe Challen
 - [x] TypeScript runtime (docs/39 MR T1): `packages/language-typescript` (pinned compiler, lazy browser Worker, Node compile before QuickJS), `language: typescript` challenges, the `typeCheck` check with never-run type tests, editor type errors, and a Node/QuickJS/browser parity corpus
 - [x] TypeScript foundations (docs/39 MR T2): `typescript-foundations` Learn section (eleven challenges, `ts-foundations-v1` evidence sequence), `ts-foundations-concept-check`
 - [x] TypeScript modelling (docs/39 MR T3): `typescript-modelling` Learn section (eleven challenges, `ts-modelling-v1` evidence sequence), `ts-modelling-concept-check`; TypeScript live coding in Interview (`banks/typescript-references.yaml`, live-coding section in the TypeScript blueprint)
+- [x] TypeScript Projects (docs/39 MR T4): multi-file TypeScript in Projects (type checked across files, compiled line for line, linked; browser and server share `prepareProjectFiles`) and the Support Ticket Inbox application (`js-project-ticket-inbox`)
 
 ## Last Session Summary
 
