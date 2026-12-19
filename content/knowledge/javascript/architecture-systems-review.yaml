@@ -17,7 +17,7 @@ questions:
       - {id: "ball", label: "A single file with no internal structure"}
     answer:
       correctOptionIds: ["modular"]
-      explanation: "With no stated need for independent deployment or scaling, a small team can avoid the operational cost of distributed services. A well-structured monolith keeps options open."
+      explanation: "With five developers and no stated independent scaling or deployment requirement, a modular monolith reduces the operational cost of a distributed system. Keep booking, accounts and billing separated by clear module contracts and data responsibilities, so a measured future need can justify extracting a service."
       feedback:
         "micro": "A larger number of deployments and network contracts adds work without a stated requirement."
         "modular": "One deployment, with boundaries that allow extraction later."
@@ -33,7 +33,7 @@ questions:
       - {id: "scale", label: "The services need more servers"}
     answer:
       correctOptionIds: ["distributed"]
-      explanation: "Services that must be released together share hidden contracts. They carry the network and operational costs of microservices without the independence."
+      explanation: "The services are independently deployed in name but their releases depend on each other. Identify shared data assumptions and incompatible contracts. Introduce backward-compatible changes and clear ownership to reduce release coordination, or consolidate tightly connected parts if independent deployment does not provide value."
       feedback:
         "distributed": "The services are tightly coupled, so they gain little from being separate."
         "healthy": "Independent deployment is the main benefit of services; losing it is a warning sign."
@@ -45,7 +45,7 @@ questions:
     skills: [javascript.system_decomposition, javascript.data_normalization]
     answer:
       value: true
-      explanation: "Services writing directly to the same tables must coordinate changes to schemas and data rules, which limits independent evolution. Other services access the data through an API or events."
+      explanation: "A service should own the rules and writes for its data when independent evolution is a goal. Other services use documented contracts or replicated data and events. Ownership does not necessarily require a separate physical database server for each service, but unrestricted cross-service table access reintroduces coupling."
       feedback:
         "true": "Clear data ownership limits dependencies on another service's storage details."
         "false": "Shared tables couple services tightly."
@@ -60,7 +60,7 @@ questions:
       - {id: "skip", label: "Stop sending receipts"}
     answer:
       correctOptionIds: ["queue"]
-      explanation: "Receipt delivery need not block checkout. Persist a job or outbox record reliably with the order, then let a worker send and retry the email."
+      explanation: "Receipt delivery need not block order confirmation. Write the order and a durable receipt job or outbox record together, then let a worker deliver the email. Acknowledge checkout only after the required database work succeeds. Monitor delivery failures and handle retries without unnecessary duplicates."
       feedback:
         "queue": "The order and receipt job are recorded reliably; the worker delivers the email when it can."
         "timeout": "A longer timeout still makes checkout wait on the optional operation."
@@ -76,7 +76,7 @@ questions:
       - {id: "delay", label: "Add a delay before sending each email"}
     answer:
       correctOptionIds: ["idem"]
-      explanation: "At-least-once delivery permits duplicates. A processed-ID record must coordinate with the effect; for external email, use provider-supported idempotency or reconciliation to handle failures between sending and recording success."
+      explanation: "With at-least-once delivery, a worker may receive the same event again after a failure. Track the stable event or receipt ID durably and coordinate deduplication with the delivery effect. If the email provider supports idempotency, reuse the same key; otherwise design reconciliation or accept a documented duplicate-delivery risk."
       feedback:
         "exactly": "Even a queue with deduplicated delivery does not make external side effects exactly once."
         "idem": "Deduplication must cover the side effect, not merely receipt of the message."
@@ -88,7 +88,7 @@ questions:
     skills: [javascript.event_driven]
     answer:
       value: true
-      explanation: "Publishers and subscribers share the event contract, including its meaning and delivery expectations. New consumers, such as a loyalty-points service, can be added without changing the publisher."
+      explanation: "The orders service publishes a documented OrderPlaced event rather than invoking each consumer. New independent consumers can subscribe without changing that publisher. They still depend on the event's meaning, version, ordering and delivery guarantees. Monitor processing and use explicit coordination for critical workflows."
       feedback:
         "true": "Independent consumers can react without adding direct calls to the publisher."
         "false": "The publisher need not know which subscribers are registered."
@@ -103,7 +103,7 @@ questions:
       - {id: "session", label: "A one-time password reset token"}
     answer:
       correctOptionIds: ["catalog"]
-      explanation: "Caching pays off for data that is read far more often than it changes and tolerates brief staleness. Data that must be fresh for a decision or differs by user needs a different cache policy."
+      explanation: "A mostly stable catalog with identical public content is a good shared-cache candidate because many requests reuse the same data. Choose expiry and invalidation based on its freshness needs. Sensitive or user-specific decisions, such as account balance after a payment, require a different consistency and access policy."
       feedback:
         "balance": "Balances must be exact and per user; stale values cause real harm."
         "catalog": "Read-heavy, rarely changed and the same for every visitor."
@@ -119,7 +119,7 @@ questions:
       - {id: "nocache", label: "Remove caching for products entirely"}
     answer:
       correctOptionIds: ["invalidate"]
-      explanation: "Invalidate the entry after a successful database write to reduce staleness. Expiry bounds the lifetime of cached entries, but concurrent reads can still repopulate an older value."
+      explanation: "Invalidate the product cache after the database write commits, and retain an appropriate expiry as a recovery measure. A concurrent read may still repopulate stale data, so consider versioned entries or coordinated refresh when freshness matters. Recheck authoritative prices during checkout rather than trusting a display cache."
       feedback:
         "ttl": "That nearly removes the cache's benefit and still allows brief staleness."
         "invalidate": "Invalidate after the write succeeds; keep a TTL and consider concurrent refresh races."
@@ -131,7 +131,7 @@ questions:
     skills: [javascript.scalability, javascript.web_security]
     answer:
       value: false
-      explanation: "If the response depends on who is asking, a shared key serves one user's data to another. Scope the key to every access-dependent dimension and enforce authorization, or avoid caching the response."
+      explanation: "A shared key is unsafe when response content or authorization varies by user, tenant or permission. Reusing such an entry can expose private data. Authorize the request and scope cache keys to all relevant access dimensions, or avoid caching sensitive personalized responses."
       feedback:
         "true": "The cache key and authorization must reflect every dimension that changes the response."
         "false": "A shared key can leak one user's data to others."
@@ -146,7 +146,7 @@ questions:
       - {id: "https", label: "The second server lacks HTTPS"}
     answer:
       correctOptionIds: ["memory"]
-      explanation: "In-memory sessions exist on one instance only. Moving them to a shared store makes every server able to recognise every user."
+      explanation: "A session ID stored only in server A's memory cannot be resolved when a later request reaches server B. Use a shared session store that all authorized instances can access, with consistent expiry and revocation. Verify cookie settings and routing as alternative causes rather than relying on the symptom alone."
       feedback:
         "memory": "A request reaching the other server finds no session. Use a shared session store."
         "lb": "Cookie forwarding can be checked, but storing sessions on only one instance explains the failure when traffic is distributed."
@@ -174,7 +174,7 @@ questions:
     skills: [javascript.scalability]
     answer:
       value: false
-      explanation: "If the database or another shared dependency is the bottleneck, more web servers only add load to it. Measure where time is spent before scaling."
+      explanation: "Additional web instances help when web capacity is the bottleneck. If database connections, slow queries or another dependency limit throughput, extra instances may increase contention. Measure latency, resource use and error rates across the request path before choosing what to scale."
       feedback:
         "true": "The bottleneck may be elsewhere, often the database."
         "false": "Scaling the wrong tier helps nothing."
@@ -189,7 +189,7 @@ questions:
       - {id: "cache", label: "The browser cached the old page"}
     answer:
       correctOptionIds: ["lag"]
-      explanation: "Asynchronous replicas apply changes slightly after the primary. Reading your own writes from the primary avoids showing users stale data they just changed."
+      explanation: "The primary accepted the write, but an asynchronous read replica has not applied it yet. Route reads that must observe the user's recent write to the primary or use an explicit read-after-write consistency strategy. Eventual replica reads can remain useful for data that tolerates delay."
       feedback:
         "lag": "Read from the primary right after the user's own writes."
         "lost": "The write reached the primary; the replica is just behind."
@@ -205,9 +205,9 @@ questions:
       - {id: "backup", label: "The need for any backups at all"}
     answer:
       correctOptionIds: ["reads"]
-      explanation: "Replicas can distribute read traffic when the workload tolerates their consistency and capacity characteristics. Write capacity is still limited by the primary, which is what sharding addresses."
+      explanation: "In a typical single-primary architecture, read replicas can spread eligible read requests while the primary continues to process writes. Replica lag and capacity limit which requests are suitable. Replicas do not replace independent backups or generally increase the primary's write capacity."
       feedback:
-        "writes": "Every write still goes to the primary; replicas do not share write load."
+        "writes": "Read replicas normally do not distribute writes in a single-primary configuration."
         "reads": "Reads spread across replicas while the primary handles writes."
         "backup": "Replicas can copy accidental deletes or other mistakes, so independent backups are still needed."
   - id: arch-db-shard-015
@@ -217,10 +217,10 @@ questions:
     skills: [javascript.scalability, javascript.architecture_decisions]
     answer:
       value: true
-      explanation: "Cross-shard queries, transactions and rebalancing add lasting complexity. Simpler measures often provide the needed capacity for years."
+      explanation: "Sharding distributes data across partitions, but queries, cross-shard transactions and rebalancing become more complex. First measure the bottleneck and consider indexes, query improvements, capacity increases, caching or replicas. Shard when the workload and data distribution justify the ongoing cost."
       feedback:
-        "true": "Shard when simpler options are exhausted."
-        "false": "Sharding is a last resort, not a first step."
+        "true": "Choose sharding based on measured capacity or partitioning needs, not a default architecture."
+        "false": "Simpler approaches may satisfy the workload without distributed data ownership."
   - id: arch-ft-timeout-016
     revision: 1
     type: multiple-choice
@@ -232,7 +232,7 @@ questions:
       - {id: "servers", label: "Add more web servers"}
     answer:
       correctOptionIds: ["timeout"]
-      explanation: "Bound the time spent waiting for an optional dependency and cancel outstanding work when supported. A fallback lets the page return without relying on recommendations."
+      explanation: "Give the optional recommendation request a short deadline relative to the page's latency budget and return the page without recommendations if it fails. Cancel underlying work when supported and limit concurrent requests, so a stalled dependency cannot keep consuming connections or resources."
       feedback:
         "timeout": "A timeout bounds waiting; cancellation and resource limits help release underlying resources."
         "retry": "Retries can add outstanding work and consume the request's remaining time budget."
@@ -248,7 +248,7 @@ questions:
       - {id: "queue", label: "Stores every call until the service is back"}
     answer:
       correctOptionIds: ["open"]
-      explanation: "An open breaker returns errors or fallbacks instantly, protecting both your threads and the failing service, and lets a trial request through later to check recovery."
+      explanation: "After failures reach a configured threshold, the breaker opens and rejects calls quickly or returns a fallback instead of calling the dependency. After a recovery interval, it allows a limited trial in a half-open state. Close it when recovery criteria are met; use timeouts and concurrency limits separately."
       feedback:
         "retry": "More retries would add load to a struggling service."
         "open": "It stops wasting time and load on a service that is down."
@@ -260,7 +260,7 @@ questions:
     skills: [javascript.failure_design]
     answer:
       value: true
-      explanation: "Core journeys, such as viewing and buying products, should not depend on optional features. Hiding the reviews section is far better than an error page."
+      explanation: "Reviews are optional for viewing and purchasing a product, so handle their failure with a clear unavailable state while the core page remains usable. Do not apply the same fallback to critical inventory, payment or authorization checks; those require safe failure behavior."
       feedback:
         "true": "Degrade gracefully and keep the core working."
         "false": "Optional features should fail without taking the page down."
@@ -275,7 +275,7 @@ questions:
       - {id: "logs", label: "The web server's access log"}
     answer:
       correctOptionIds: ["trace"]
-      explanation: "Traces connect the spans of one request across services, so you can see that most of its time was spent waiting on, for example, the payment provider."
+      explanation: "A distributed trace correlates spans across the services handling a request. Inspect span durations and dependencies to see whether checkout is waiting on payment, inventory or another call. Propagate trace context and combine traces with metrics and logs; incomplete sampling or instrumentation may omit work."
       feedback:
         "metrics": "It shows that checkout is slow, not which service is responsible."
         "trace": "It breaks one request into timed spans across every service."
@@ -291,7 +291,7 @@ questions:
       - {id: "cpu", label: "Average CPU usage"}
     answer:
       correctOptionIds: ["p99"]
-      explanation: "Percentiles show the distribution beyond the average. A p99 of several seconds means approximately 99 percent of measured requests complete at or below that threshold."
+      explanation: "The 99th-percentile latency is approximately the threshold at or below which 99 percent of recorded requests complete. A small proportion of slow requests can be hidden by the average. Analyze p95/p99 by endpoint and relevant time window alongside error rates and request volume."
       feedback:
         "avg": "Averages blend the slow requests in with the many fast ones."
         "p99": "It shows the latency threshold at approximately the 99th percentile, not the maximum or average of the slowest requests."
@@ -318,10 +318,10 @@ questions:
       - {id: "staging", label: "Test it longer in staging and then deploy it everywhere"}
     answer:
       correctOptionIds: ["canary"]
-      explanation: "A canary limits initial exposure and provides measurements that can trigger a rollout stop before wider deployment. Shared changes and undetected failures may still affect more users."
+      explanation: "Expose the new pricing engine to a small, controlled share of traffic, compare behavior with the existing version and watch predefined health and pricing-correctness measures. Stop or roll back when thresholds fail. Shared database changes and irreversible effects need separate safeguards because canary routing alone does not isolate them."
       feedback:
         "allatonce": "Fewer users see the bug at night, but all of them do until it is noticed."
-        "canary": "The initial traffic share is limited; predefined health thresholds determine whether to stop or expand."
+        "canary": "Use limited exposure with health and business-correctness checks, plus a rollback plan."
         "staging": "Staging helps but never matches production traffic exactly."
   - id: arch-deploy-migration-023
     revision: 1
@@ -334,7 +334,7 @@ questions:
       - {id: "cache", label: "The cache still holds old values"}
     answer:
       correctOptionIds: ["old"]
-      explanation: "During a rolling deployment, old and new instances overlap. Expand-and-contract keeps the schema compatible while writers and readers migrate, including backfill and rollback considerations."
+      explanation: "During a rolling deployment, old and new instances coexist, so renaming a column immediately can break the old code. Add the new column, transition writers and readers with an appropriate compatibility and backfill plan, verify the data, and remove the old column only after it is no longer needed."
       feedback:
         "old": "Add the new column first, migrate, then remove the old one later."
         "lock": "Renames do not corrupt data; old code is the problem."
@@ -377,7 +377,7 @@ questions:
       - {id: "hide", label: "Keeping it quiet so the launch is not questioned"}
     answer:
       correctOptionIds: ["tracked"]
-      explanation: "A recorded, time-limited compromise can be reasonable when it meets current requirements and its risk is acceptable. Assign an owner and a repayment plan."
+      explanation: "A temporary hard-coded shipping policy may be reasonable if it meets current requirements, is tested and does not create unacceptable harm. Document the compromise, its affected users and triggers for replacement, then assign an owner and time limit. Avoid promising a repayment date without accounting for it in planned work."
       feedback:
         "never": "Deliberate shortcuts can be the right business decision."
         "tracked": "Deliberate, visible debt can be paid down before it compounds."
@@ -404,7 +404,7 @@ questions:
       - {id: "color", label: "The colour of the primary button"}
     answer:
       correctOptionIds: ["money"]
-      explanation: "Effort should match reversibility. Stored data formats and public contracts are hard to change later; most library and styling choices are not."
+      explanation: "Decide how much analysis a choice needs by considering its impact and reversibility. Monetary storage affects every historical record, calculations, currency handling and migration constraints. A date-picker or color is usually less costly to replace, though accessibility and other product constraints still matter."
       feedback:
         "lib": "Easy to swap later if it disappoints."
         "money": "Data models are expensive to migrate once real data exists."
@@ -420,7 +420,7 @@ questions:
       - {id: "vote", label: "Only the final decision and who approved it"}
     answer:
       correctOptionIds: ["why"]
-      explanation: "An ADR preserves the reasoning: what problem existed, what was considered and rejected, and the trade-offs accepted. That lets later teams revisit it knowingly."
+      explanation: "Record the context, constraints, options considered, decision, tradeoffs and consequences. Include status and relevant assumptions or review triggers so later developers can tell whether the original conditions still apply. Link to evidence rather than filling the record with implementation details that will quickly drift."
       feedback:
         "code": "Code shows what was built, not why."
         "why": "Documenting the reasoning makes later review possible when the original context is no longer obvious."
