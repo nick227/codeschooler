@@ -468,6 +468,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/{username}/follow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Idempotent. Private, suspended and missing profiles are 404. */
+        post: operations["followUser"];
+        /** @description Idempotent. */
+        delete: operations["unfollowUser"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/profile": {
         parameters: {
             query?: never;
@@ -1127,11 +1145,22 @@ export interface components {
             avatarKey: string | null;
             isPublic: boolean;
             isOwner: boolean;
+            /** @description Public */
+            followerCount: number;
+            /** @description Public */
+            followingCount: number;
+            /** @description Whether the signed-in viewer follows this user; false for anonymous viewers and the owner. */
+            isFollowing: boolean;
             /** @description Owner-only setting controlling automatic publication of server-verified Challenge solutions. */
             autoShareSolutions?: boolean;
             stats: components["schemas"]["ProgressSummary"];
             awards: components["schemas"]["Award"][];
             activity: components["schemas"]["ProfileActivity"];
+        };
+        FollowState: {
+            followerCount: number;
+            followingCount: number;
+            isFollowing: boolean;
         };
         ProfileActivity: {
             currentStreak: number;
@@ -3965,6 +3994,96 @@ export interface operations {
                         data: components["schemas"]["PublicProfile"];
                     };
                 };
+            };
+            /** @description Not found or private */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    followUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The followed user's counts and the viewer's follow state. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FollowState"];
+                    };
+                };
+            };
+            /** @description Cannot follow yourself */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found or private */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Daily follow limit reached */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unfollowUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The user's counts and the viewer's follow state. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FollowState"];
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Not found or private */
             404: {

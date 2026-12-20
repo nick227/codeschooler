@@ -1,7 +1,9 @@
 import { ProfileService, validateUsername } from '../services/ProfileService'
 import { optionalUser } from '../plugins/security'
+import { FollowService } from '../services/FollowService'
 
 const profileService = new ProfileService()
+const followService = new FollowService()
 
 /** Anonymous-friendly: a viewer session only unlocks the owner view. */
 export async function getUserProfile(request: any, reply: any) {
@@ -25,4 +27,12 @@ export async function updateMyProfile(request: any, reply: any) {
       autoShareSolutions: user.autoShareSolutions,
     },
   })
+}
+
+export async function followUser(request: any, reply: any) {
+  return reply.send({ data: await followService.follow(request.user.id, request.params.username) })
+}
+
+export async function unfollowUser(request: any, reply: any) {
+  return reply.send({ data: await followService.unfollow(request.user.id, request.params.username) })
 }

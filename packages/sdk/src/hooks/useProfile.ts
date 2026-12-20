@@ -37,3 +37,22 @@ export function useUsernameAvailability(candidate: string | undefined) {
       unwrap(await getApiClient().GET('/usernames/available', { params: { query: { username: candidate! } } })).data,
   })
 }
+
+/** Follow or unfollow a user; updates the cached profile's counts without a refetch. */
+export function useToggleFollow() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ username, following }: { username: string; following: boolean }) => {
+      const client = getApiClient()
+      const options = { params: { path: { username } } }
+      return unwrap(following
+        ? await client.POST('/users/{username}/follow', options)
+        : await client.DELETE('/users/{username}/follow', options)).data
+    },
+    onSuccess: (state, { username }) => {
+      queryClient.setQueryData(['profile', username.toLowerCase()], (profile: Record<string, unknown> | undefined) =>
+        profile ? { ...profile, ...state } : profile)
+      void queryClient.invalidateQueries({ queryKey: ['community', 'rails'] })
+    },
+  })
+}

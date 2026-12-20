@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ApiError, useUpdateProfile, useUserProfile } from '@code-trainer/sdk'
 import { Avatar, AvatarPicker, InlineText } from './ProfileEditors'
+import { FollowControls } from './FollowControls'
 import { MySharedSolutions } from '../community/MySharedSolutions'
 
 const XP_PER_LEVEL = 100
@@ -69,6 +70,13 @@ export function ProfileView() {
             ) : (
               <h1>{p.username}</h1>
             )}
+            <FollowControls
+              username={p.username}
+              followerCount={p.followerCount}
+              followingCount={p.followingCount}
+              isFollowing={p.isFollowing}
+              isOwner={owner}
+            />
             {owner ? (
               <label className="privacy-toggle">
                 <input
