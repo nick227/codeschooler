@@ -259,6 +259,35 @@ const scenarios: Array<{ id: string; run: (app: FrameLocator, page: Page) => Pro
       await expect(page.locator('.project-console__line.from-server').filter({ hasText: 'POST /api/tickets/T-101/resolve' })).toHaveCount(2)
     },
   },
+  {
+    id: 'js-project-react-task-board',
+    run: async (app, page) => {
+      // React: the runtime loads React before the compiled .tsx modules run.
+      const column = (status: string) => app.locator(`section[data-status="${status}"] li`)
+      await expect(column('todo')).toHaveCount(2)
+      await expect(column('doing')).toHaveCount(2)
+      await expect(column('done')).toHaveCount(1)
+      await app.getByLabel('Assignee').selectOption('Sam')
+      await expect(column('todo')).toHaveCount(0)
+      await expect(column('doing')).toHaveCount(1)
+      await app.getByLabel('Assignee').selectOption('everyone')
+      await app.getByRole('button', { name: 'Move Write release notes to Doing' }).click()
+      await expect(column('doing')).toHaveCount(3)
+      await expect(page.locator('.project-console__line.from-server').filter({ hasText: 'PATCH /api/tasks/TB-1' })).toHaveCount(1)
+      // The server refuses to move a locked task, so the board undoes the move and says why.
+      await app.getByRole('button', { name: 'Move Rotate API keys to Done' }).click()
+      await expect(app.locator('.board__notice')).toHaveText('Could not move "Rotate API keys": TB-4 is waiting for security review')
+      await expect(column('doing')).toHaveCount(3)
+      await expect(column('done')).toHaveCount(1)
+      await app.getByRole('button', { name: 'Fix login redirect', exact: true }).click()
+      await expect(app.getByRole('heading', { name: 'Fix login redirect', exact: true })).toBeVisible()
+      await expect(app.locator('.detail__activity li')).toHaveCount(3)
+      await app.getByRole('button', { name: 'Archive old builds', exact: true }).click()
+      await expect(app.locator('.detail__activity li')).toHaveCount(2)
+      await app.getByRole('button', { name: 'Close' }).click()
+      await expect(app.locator('.detail')).toHaveCount(0)
+    },
+  },
 ]
 
 test('a TypeScript project is checked in the browser, and type errors are underlined', async ({ page }) => {

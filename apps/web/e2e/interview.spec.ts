@@ -679,6 +679,8 @@ test.describe('React interview (docs/40)', () => {
   })
 
   test('candidate builds a React component in a React interview', async ({ page }) => {
+    // A whole interview: up to twelve questions, plus compiling and running React code. Firefox in CI needs more than 30s.
+    test.slow()
     await stubApi(page, [], reactFixture)
     await page.goto('/interview?topic=technology')
     await page.getByRole('link', { name: /^React\b/ }).first().click()

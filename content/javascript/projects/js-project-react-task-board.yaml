@@ -1,0 +1,969 @@
+# Generated from a script during authoring (docs/40 MR R5); edit this file directly from now on.
+id: js-project-react-task-board
+revision: 1
+category: react.fundamentals
+title: Team Task Board
+description: >
+  Build a team task board in React and TypeScript across several files: load tasks from a server in an effect, filter them with state lifted to the board, move cards optimistically and undo moves the server refuses, and load a detail panel that cancels requests it no longer needs.
+references:
+- title: Effects that fetch and clean up
+  summary: >
+    A request is a side effect, so it starts in useEffect. The cleanup the effect returns aborts the request when the component goes away or its dependencies change, so a late answer never updates the wrong screen.
+  relevance: >
+    `src/useBoard.ts` loads the tasks, and `src/TaskDetail.tsx` loads the activity of the open task and cancels it when another opens.
+- title: Lifting state up
+  summary: >
+    When two components need the same value, keep it in their closest common parent and pass it down, with a function to change it.
+  relevance: >
+    `src/Board.tsx` owns the assignee filter, so `AssigneeFilter` and every column always agree.
+- title: Optimistic updates
+  summary: >
+    An optimistic update shows a change before the server confirms it, then undoes it if the server refuses. A reducer that returns new state for each action keeps both the change and the undo simple.
+  relevance: >
+    `src/boardReducer.ts` handles moved and moveFailed actions, and `move` in `src/useBoard.ts` dispatches them around the request.
+solutionGuide:
+- >
+  The board is split by responsibility. `api.ts` is the only file that talks to the server, and the context it exports hands the API to any component, so tests and the page can provide different ones. `boardReducer.ts` decides how the board changes, and `useBoard.ts` connects it to the server: it loads the tasks and moves them optimistically. `filters.ts` derives each column, `Board.tsx` owns the filter and the selected task, and `Column.tsx` and `AssigneeFilter.tsx` only display what they are given. `TaskDetail.tsx` loads activity for the open task and cancels requests it no longer needs. The server is plain JavaScript and refuses to move a locked task, so the board has to handle a refusal after it has already moved the card.
+solutionFileGuides:
+- path: /index.html
+  summary: Provide the root element and load src/main.tsx.
+- path: /styles.css
+  summary: Lay out three columns beside the detail panel; on narrow screens, stack the columns and show the open task first.
+- path: /shared/tasks.js
+  summary: Provide the seed tasks, including a locked task the server refuses to move, and each task’s activity.
+- path: /server/app.js
+  summary: Serve the task list, moves with 400, 404 and 409 errors, and each task’s activity.
+- path: /src/types.ts
+  summary: Describe tasks, the three statuses with their labels, and the Result type.
+- path: /src/api.ts
+  summary: Turn every server answer into a Result, let cancelled requests reject with an AbortError, and share the API through context.
+- path: /src/main.tsx
+  summary: Create the real API and render the app inside its provider.
+- path: /src/App.tsx
+  summary: Render the page header and the board.
+- path: /src/boardReducer.ts
+  summary: Return new board state for loaded, failed, moved and moveFailed actions without changing the old state.
+- path: /src/useBoard.ts
+  summary: Load the tasks with cancellation, and move tasks optimistically, undoing moves the server refuses.
+- path: /src/filters.ts
+  summary: Derive one column for one assignee, and list each assignee once, without changing the tasks.
+- path: /src/AssigneeFilter.tsx
+  summary: Show the chosen assignee and report changes through onChange, keeping no state.
+- path: /src/Column.tsx
+  summary: Show one column of task cards with buttons to open and move each task.
+- path: /src/Board.tsx
+  summary: Own the filter and the selected task, and render the loading, failure and board views.
+- path: /src/TaskDetail.tsx
+  summary: Load the open task's activity, cancelling the request when the task changes or the panel closes.
+skills:
+- react.components
+- react.state
+- react.effects
+- typescript.narrowing
+- javascript.fetch_api
+- javascript.state_management
+application:
+  kind: application
+  track: frontend
+  difficulty: hard
+  technologies:
+  - react
+  - typescript
+  - css
+  - fetch
+  buildSummary: A React team task board that loads tasks with cancellation, filters with lifted state, moves cards optimistically and loads a cancellable detail panel.
+  outcomes:
+  - useBoard.ts loads the tasks in an effect and cancels the request when the board goes away.
+  - Board.tsx owns the assignee filter, and AssigneeFilter and the columns only display what they are given.
+  - boardReducer.ts and useBoard.ts move cards at once and undo moves the server refuses, with a message.
+  - TaskDetail.tsx loads the open task's activity and cancels requests it no longer needs.
+  tree: team-task-board
+  entry:
+    html: /index.html
+    js: /src/main.tsx
+    css:
+    - /styles.css
+    server: /server/app.js
+  runtime:
+    network: false
+    storage: false
+    timers: true
+    dom: true
+    virtualApi: true
+    libraries:
+    - react
+  defaultOpen:
+  - /src/useBoard.ts
+  - /src/filters.ts
+  - /src/AssigneeFilter.tsx
+  - /src/Board.tsx
+  - /src/boardReducer.ts
+  - /src/TaskDetail.tsx
+milestones:
+- id: js-project-team-task-board-load
+  revision: 1
+  title: Load the Board
+  summary: Load the tasks in an effect, show loading and failure, and cancel the request when the board goes away.
+  focusPaths:
+  - /src/useBoard.ts
+  evaluate: /__checks__/app.js
+  requirements:
+  - In src/useBoard.ts, an effect loads the tasks with api.list(signal) when the board appears.
+  - A successful Result dispatches 'loaded' with the tasks; a failed one dispatches 'failed' with its error.
+  - The effect returns a cleanup that aborts the request, and a cancelled request is not treated as a failure.
+  solutionNotes: >
+    The request starts in an effect because it reaches outside React. Its cleanup aborts the request, so a board that is removed before the answer arrives leaves nothing running and never updates state it no longer shows. The API returns a Result for every server answer, so the effect checks ok instead of relying on a thrown error, and treats the AbortError from a cancelled request as expected, not as a failure.
+  fixtures:
+    rejected:
+    - name: the request is never cancelled
+      files:
+      - path: /src/useBoard.ts
+        content: |
+          import { useEffect, useReducer } from 'react'
+          import { useTaskApi } from './api.js'
+          import { INITIAL_BOARD, boardReducer } from './boardReducer.js'
+          import type { Status, Task } from './types.js'
+
+          /** The board's state, plus a function that moves a task to another column. */
+          export function useBoard() {
+            const api = useTaskApi()
+            const [state, dispatch] = useReducer(boardReducer, INITIAL_BOARD)
+
+            useEffect(() => {
+              api
+                .list()
+                .then((result) => {
+                  if (result.ok) dispatch({ type: 'loaded', tasks: result.value })
+                  else dispatch({ type: 'failed', error: result.error })
+                })
+                .catch((error) => {
+                  // A cancelled request rejects with an AbortError: the board is gone, so do nothing.
+                  if (error.name !== 'AbortError') dispatch({ type: 'failed', error: 'The tasks could not be loaded' })
+                })
+            }, [api])
+
+            async function move(task: Task, status: Status): Promise<void> {
+              // TODO (milestone 3): move the task at once, then ask the server. If the
+              // server refuses, put the task back and show why.
+              void task
+              void status
+            }
+
+            return { state, move }
+          }
+    - name: a failed load is ignored
+      files:
+      - path: /src/useBoard.ts
+        content: |
+          import { useEffect, useReducer } from 'react'
+          import { useTaskApi } from './api.js'
+          import { INITIAL_BOARD, boardReducer } from './boardReducer.js'
+          import type { Status, Task } from './types.js'
+
+          /** The board's state, plus a function that moves a task to another column. */
+          export function useBoard() {
+            const api = useTaskApi()
+            const [state, dispatch] = useReducer(boardReducer, INITIAL_BOARD)
+
+            useEffect(() => {
+              const controller = new AbortController()
+              api
+                .list(controller.signal)
+                .then((result) => {
+                  if (result.ok) dispatch({ type: 'loaded', tasks: result.value })
+                })
+                .catch((error) => {
+                  // A cancelled request rejects with an AbortError: the board is gone, so do nothing.
+                  if (error.name !== 'AbortError') dispatch({ type: 'failed', error: 'The tasks could not be loaded' })
+                })
+              return () => controller.abort()
+            }, [api])
+
+            async function move(task: Task, status: Status): Promise<void> {
+              // TODO (milestone 3): move the task at once, then ask the server. If the
+              // server refuses, put the task back and show why.
+              void task
+              void status
+            }
+
+            return { state, move }
+          }
+  challenge:
+    id: js-project-team-task-board-001
+    revision: 1
+    language: typescript
+    title: Load the Board
+    instruction: >
+      In `src/useBoard.ts`, load the tasks in the effect with `api.list(signal)`. Dispatch `'loaded'` or `'failed'` from the Result, and return a cleanup that aborts the request, so a board removed before the answer arrives leaves nothing running.
+    skills:
+    - react.effects
+    - javascript.fetch_api
+    guidance: supported
+    checks:
+    - type: typeCheck
+      label: The code type-checks
+    - type: renders
+      label: The board shows Loading, then three columns of tasks
+      component: BoardApp
+      steps:
+      - expect:
+        - hasText:
+            text: Loading tasks…
+            equals: Loading tasks…
+      - wait: 100
+      expect:
+      - count:
+          selector: section.column
+          equals: 3
+      - count:
+          selector: section[data-status="todo"] li
+          equals: 2
+      - count:
+          selector: section[data-status="doing"] li
+          equals: 2
+      - count:
+          selector: section[data-status="done"] li
+          equals: 1
+    - type: renders
+      label: A failed load shows the server’s error
+      component: BoardLoadFails
+      steps:
+      - wait: 100
+      expect:
+      - hasText:
+          text: 'Could not load tasks: Server error'
+          equals: 'Could not load tasks: Server error'
+    - type: renders
+      label: Removing the board cancels its request
+      component: BoardApp
+      steps:
+      - wait: 50
+      - unmount: true
+      expect:
+      - activeTimers: 0
+    hints:
+    - level: 1
+      message: >
+        Create an AbortController at the start of the effect and pass its signal to api.list. The cleanup is the function the effect returns.
+    - level: 2
+      message: >
+        api.list resolves with a Result. Check result.ok: dispatch {type: 'loaded', tasks: result.value} or {type: 'failed', error: result.error}. The promise only rejects when the request is cancelled, so catch it and ignore an AbortError.
+    - level: 3
+      message: |
+        Fill in the effect:
+        ```ts
+        useEffect(() => {
+          const controller = new AbortController()
+          api
+            .list(___)
+            .then((result) => {
+              if (result.ok) dispatch({ type: 'loaded', tasks: ___ })
+              else dispatch({ type: 'failed', error: ___ })
+            })
+            .catch((error) => {
+              if (error.name !== 'AbortError') dispatch({ type: 'failed', error: 'The tasks could not be loaded' })
+            })
+          return () => ___
+        }, [api])
+        ```
+    reward:
+      xp: 50
+    runtime: &id001
+      environment: dom
+      timeoutMs: 4000
+      maxOutputBytes: 16384
+      capabilities:
+        network: false
+        storage: false
+        timers: true
+        dom: true
+      libraries:
+      - react
+- id: js-project-team-task-board-filter
+  revision: 1
+  title: Filter by Assignee
+  summary: Lift the assignee filter into Board, so the filter and the columns share one value.
+  focusPaths:
+  - /src/filters.ts
+  - /src/AssigneeFilter.tsx
+  - /src/Board.tsx
+  evaluate: /__checks__/app.js
+  requirements:
+  - In src/filters.ts, visibleTasks keeps only one column's tasks for the chosen assignee, or for everyone, and never changes the list it is given.
+  - assigneesOf lists each assignee once, in alphabetical order.
+  - AssigneeFilter takes assignees, value and onChange as props and keeps no state of its own.
+  - Board keeps the chosen assignee in state and passes it to AssigneeFilter and to every column.
+  solutionNotes: >
+    The filter and the columns need the same value, so it lives in their closest common parent, Board. AssigneeFilter becomes a controlled component: it shows the value it is given and reports changes through onChange. The columns are derived from the tasks and the filter on every render, so there is no second copy of the tasks to keep in step. visibleTasks uses filter, which returns a new array, so the tasks in state are never reordered or changed.
+  fixtures:
+    rejected:
+    - name: the filter keeps its own choice
+      files:
+      - path: /src/AssigneeFilter.tsx
+        content: |
+          import { useState } from 'react'
+          import { EVERYONE } from './filters.js'
+
+          // TODO (milestone 2): this filter keeps its own choice, so the columns never
+          // hear about it. Take the assignees, the chosen value and an onChange
+          // function as props instead, and let Board own the choice.
+          export function AssigneeFilter() {
+            const [value, setValue] = useState(EVERYONE)
+            return (
+              <label className="filter">
+                Assignee
+                <select value={value} onChange={(event) => setValue(event.target.value)}>
+                  <option value={EVERYONE}>Everyone</option>
+                  {['Ada', 'Priya', 'Sam'].map((name) => <option key={name} value={name}>{name}</option>)}
+                </select>
+              </label>
+            )
+          }
+      - path: /src/filters.ts
+        content: |
+          import type { Status, Task } from './types.js'
+
+          /** The filter value that shows every assignee. */
+          export const EVERYONE = 'everyone'
+
+          /** The tasks in one column, for one assignee or EVERYONE. Never changes tasks. */
+          export function visibleTasks(tasks: readonly Task[], status: Status, assignee: string = EVERYONE): Task[] {
+            return tasks.filter((task) => task.status === status && (assignee === EVERYONE || task.assignee === assignee))
+          }
+
+          /** Each assignee once, in alphabetical order. */
+          export function assigneesOf(tasks: readonly Task[]): string[] {
+            return [...new Set(tasks.map((task) => task.assignee))].sort()
+          }
+    - name: visibleTasks sorts the list it is given
+      files:
+      - path: /src/filters.ts
+        content: |
+          import type { Status, Task } from './types.js'
+
+          /** The filter value that shows every assignee. */
+          export const EVERYONE = 'everyone'
+
+          /** The tasks in one column, for one assignee or EVERYONE. Never changes tasks. */
+          export function visibleTasks(tasks: readonly Task[], status: Status, assignee: string = EVERYONE): Task[] {
+            return (tasks as Task[]).sort((a, b) => a.title.localeCompare(b.title)).filter((task) => task.status === status && (assignee === EVERYONE || task.assignee === assignee))
+          }
+
+          /** Each assignee once, in alphabetical order. */
+          export function assigneesOf(tasks: readonly Task[]): string[] {
+            return [...new Set(tasks.map((task) => task.assignee))].sort()
+          }
+    - name: assignees are listed once per task
+      files:
+      - path: /src/filters.ts
+        content: |
+          import type { Status, Task } from './types.js'
+
+          /** The filter value that shows every assignee. */
+          export const EVERYONE = 'everyone'
+
+          /** The tasks in one column, for one assignee or EVERYONE. Never changes tasks. */
+          export function visibleTasks(tasks: readonly Task[], status: Status, assignee: string = EVERYONE): Task[] {
+            return tasks.filter((task) => task.status === status && (assignee === EVERYONE || task.assignee === assignee))
+          }
+
+          /** Each assignee once, in alphabetical order. */
+          export function assigneesOf(tasks: readonly Task[]): string[] {
+            return tasks.map((task) => task.assignee).sort()
+          }
+  challenge:
+    id: js-project-team-task-board-002
+    revision: 1
+    language: typescript
+    title: Filter by Assignee
+    instruction: >
+      Choosing an assignee changes the select but not the columns, because `AssigneeFilter` keeps its own choice. Complete `visibleTasks` and `assigneesOf` in `src/filters.ts`. Then give `AssigneeFilter` `assignees`, `value` and `onChange` props, and keep the chosen assignee in `Board`, passing it to the filter and to every column.
+    skills:
+    - react.state
+    - react.components
+    guidance: supported
+    checks:
+    - type: typeCheck
+      label: The code type-checks, and the filter reports changes through onChange
+      typeTests: |
+        import { AssigneeFilter } from '/src/AssigneeFilter.js'
+        const ok = <AssigneeFilter assignees={['Ada']} value="everyone" onChange={(assignee: string) => {}} />
+        // @ts-expect-error the filter reports changes to Board through onChange
+        const noHandler = <AssigneeFilter assignees={['Ada']} value="everyone" />
+    - type: functionReturns
+      label: visibleTasks and assigneesOf return the right tasks and names without changing the list
+      name: filterResults
+      args: []
+      value:
+        samDoing:
+        - TB-2
+        everyoneTodo:
+        - TB-1
+        - TB-3
+        adaDone: []
+        assignees:
+        - Ada
+        - Priya
+        - Sam
+        unchanged: true
+    - type: renders
+      label: Choosing Sam shows only Sam’s tasks in every column
+      component: BoardApp
+      steps:
+      - wait: 100
+      - select:
+          label: Assignee
+          value: Sam
+      expect:
+      - count:
+          selector: section[data-status="todo"] li
+          equals: 0
+      - count:
+          selector: section[data-status="doing"] li
+          equals: 1
+      - count:
+          selector: section[data-status="done"] li
+          equals: 1
+      - hasValue:
+          label: Assignee
+          equals: Sam
+    - type: renders
+      label: The filter lists Everyone and each assignee once
+      component: BoardApp
+      steps:
+      - wait: 100
+      expect:
+      - count:
+          selector: select option
+          equals: 4
+    hints:
+    - level: 1
+      message: >
+        The columns cannot read state that lives inside AssigneeFilter. Move the value up to Board, which renders both.
+    - level: 2
+      message: >
+        In Board, add const [assignee, setAssignee] = useState(EVERYONE). Pass assignees={assigneesOf(state.tasks)}, value={assignee} and onChange={setAssignee} to AssigneeFilter, and pass assignee to visibleTasks for each column. Remove the useState call from AssigneeFilter.
+    - level: 3
+      message: |
+        Fill in the helpers:
+        ```ts
+        export function visibleTasks(tasks: readonly Task[], status: Status, assignee: string = EVERYONE): Task[] {
+          return tasks.filter((task) => task.status === status && (assignee === ___ || task.assignee === ___))
+        }
+
+        export function assigneesOf(tasks: readonly Task[]): string[] {
+          return [...new Set(tasks.map((task) => ___))].sort()
+        }
+        ```
+    reward:
+      xp: 50
+    runtime: *id001
+- id: js-project-team-task-board-move
+  revision: 1
+  title: Move Tasks Optimistically
+  summary: Move a card at once, then ask the server, and put it back with a message if the server refuses.
+  focusPaths:
+  - /src/boardReducer.ts
+  - /src/useBoard.ts
+  evaluate: /__checks__/app.js
+  requirements:
+  - In src/boardReducer.ts, BoardAction adds a 'moved' action with an id and a status, and a 'moveFailed' action that also carries the error.
+  - '''moved'' returns new state with the task in its new status; ''moveFailed'' puts the task back in the status it carries and sets the notice to Could not move "title": error.'
+  - The reducer never changes the state or the tasks it receives.
+  - In src/useBoard.ts, move dispatches 'moved' before calling api.move, and dispatches 'moveFailed' with the task's old status when the Result is not ok.
+  solutionNotes: >
+    An optimistic update shows the result the user expects before the server confirms it, so the board feels instant. The cost is that the client must undo the change when the server refuses, which is why 'moveFailed' carries the old status and a message that explains the refusal. Keeping every change in one reducer that returns new objects lets React see each change, and makes the undo a plain action instead of a special case.
+  fixtures:
+    rejected:
+    - name: waits for the server before moving
+      files:
+      - path: /src/useBoard.ts
+        content: |
+          import { useEffect, useReducer } from 'react'
+          import { useTaskApi } from './api.js'
+          import { INITIAL_BOARD, boardReducer } from './boardReducer.js'
+          import type { Status, Task } from './types.js'
+
+          /** The board's state, plus a function that moves a task to another column. */
+          export function useBoard() {
+            const api = useTaskApi()
+            const [state, dispatch] = useReducer(boardReducer, INITIAL_BOARD)
+
+            useEffect(() => {
+              const controller = new AbortController()
+              api
+                .list(controller.signal)
+                .then((result) => {
+                  if (result.ok) dispatch({ type: 'loaded', tasks: result.value })
+                  else dispatch({ type: 'failed', error: result.error })
+                })
+                .catch((error) => {
+                  // A cancelled request rejects with an AbortError: the board is gone, so do nothing.
+                  if (error.name !== 'AbortError') dispatch({ type: 'failed', error: 'The tasks could not be loaded' })
+                })
+              return () => controller.abort()
+            }, [api])
+
+            async function move(task: Task, status: Status): Promise<void> {
+              // Optimistic: show the move now, then ask the server.
+              const result = await api.move(task.id, status)
+              if (result.ok) dispatch({ type: 'moved', id: task.id, status })
+              else dispatch({ type: 'moveFailed', id: task.id, status: task.status, error: result.error })
+            }
+
+            return { state, move }
+          }
+    - name: keeps a move the server refused
+      files:
+      - path: /src/useBoard.ts
+        content: |
+          import { useEffect, useReducer } from 'react'
+          import { useTaskApi } from './api.js'
+          import { INITIAL_BOARD, boardReducer } from './boardReducer.js'
+          import type { Status, Task } from './types.js'
+
+          /** The board's state, plus a function that moves a task to another column. */
+          export function useBoard() {
+            const api = useTaskApi()
+            const [state, dispatch] = useReducer(boardReducer, INITIAL_BOARD)
+
+            useEffect(() => {
+              const controller = new AbortController()
+              api
+                .list(controller.signal)
+                .then((result) => {
+                  if (result.ok) dispatch({ type: 'loaded', tasks: result.value })
+                  else dispatch({ type: 'failed', error: result.error })
+                })
+                .catch((error) => {
+                  // A cancelled request rejects with an AbortError: the board is gone, so do nothing.
+                  if (error.name !== 'AbortError') dispatch({ type: 'failed', error: 'The tasks could not be loaded' })
+                })
+              return () => controller.abort()
+            }, [api])
+
+            async function move(task: Task, status: Status): Promise<void> {
+              // Optimistic: show the move now, then ask the server.
+              dispatch({ type: 'moved', id: task.id, status })
+              const result = await api.move(task.id, status)
+            }
+
+            return { state, move }
+          }
+    - name: the reducer changes the tasks it receives
+      files:
+      - path: /src/boardReducer.ts
+        content: |
+          import type { Status, Task } from './types.js'
+
+          export interface BoardState {
+            load: 'loading' | 'ready' | 'failed'
+            tasks: Task[]
+            /** Why loading failed. */
+            error: string
+            /** A message about the last move, such as a move the server refused. */
+            notice: string
+          }
+
+          export type BoardAction =
+            | { type: 'loaded'; tasks: Task[] }
+            | { type: 'failed'; error: string }
+            | { type: 'moved'; id: string; status: Status }
+            | { type: 'moveFailed'; id: string; status: Status; error: string }
+
+          export const INITIAL_BOARD: BoardState = { load: 'loading', tasks: [], error: '', notice: '' }
+
+          function withStatus(tasks: Task[], id: string, status: Status): Task[] {
+            const task = tasks.find((item) => item.id === id)
+            if (task) task.status = status
+            return tasks
+          }
+
+          export function boardReducer(state: BoardState, action: BoardAction): BoardState {
+            switch (action.type) {
+              case 'loaded':
+                return { ...state, load: 'ready', tasks: action.tasks, error: '' }
+              case 'failed':
+                return { ...state, load: 'failed', error: action.error }
+              case 'moved':
+                return { ...state, tasks: withStatus(state.tasks, action.id, action.status), notice: '' }
+              case 'moveFailed': {
+                // action.status is the status the task had before the move.
+                const title = state.tasks.find((task) => task.id === action.id)?.title ?? action.id
+                return { ...state, tasks: withStatus(state.tasks, action.id, action.status), notice: `Could not move "${title}": ${action.error}` }
+              }
+            }
+          }
+  challenge:
+    id: js-project-team-task-board-003
+    revision: 1
+    language: typescript
+    title: Move Tasks Optimistically
+    instruction: >
+      Add `'moved'` and `'moveFailed'` actions to `boardReducer`, then complete `move` in `src/useBoard.ts`. Move the card at once, then call `api.move`. A real server can take a moment to answer, and this one refuses to move a locked task: when it refuses, put the task back and show `Could not move "title": ` followed by the server's reason.
+    skills:
+    - react.state
+    - typescript.narrowing
+    guidance: supported
+    checks:
+    - type: typeCheck
+      label: The code type-checks, and moves need a real status and a reason to fail
+      typeTests: |
+        import { boardReducer, INITIAL_BOARD } from '/src/boardReducer.js'
+        const moved = boardReducer(INITIAL_BOARD, { type: 'moved', id: 'TB-1', status: 'doing' })
+        const failed = boardReducer(INITIAL_BOARD, { type: 'moveFailed', id: 'TB-1', status: 'todo', error: 'Locked' })
+        // @ts-expect-error later is not a status
+        const unknownStatus = boardReducer(INITIAL_BOARD, { type: 'moved', id: 'TB-1', status: 'later' })
+        // @ts-expect-error a failed move says why it failed
+        const noReason = boardReducer(INITIAL_BOARD, { type: 'moveFailed', id: 'TB-1', status: 'todo' })
+    - type: functionReturns
+      label: The reducer returns new state and never changes the old state
+      name: reducerResults
+      args: []
+      value:
+        oldStateUnchanged: true
+        newTasksArray: true
+        movedStatus: doing
+        restoredStatus: todo
+        notice: 'Could not move "Write release notes": Locked'
+    - type: renders
+      label: A card moves as soon as it is clicked
+      component: BoardApp
+      steps:
+      - wait: 100
+      - click:
+          role: button
+          name: Move Write release notes to Done
+      - expect:
+        - count:
+            selector: section[data-status="todo"] li
+            equals: 1
+        - count:
+            selector: section[data-status="done"] li
+            equals: 2
+      - wait: 300
+      expect:
+      - count:
+          selector: section[data-status="todo"] li
+          equals: 1
+      - count:
+          selector: section[data-status="done"] li
+          equals: 2
+      - hasText:
+          selector: .board__notice
+          equals: ''
+    - type: renders
+      label: A move the server refuses is undone and explained
+      component: BoardApp
+      steps:
+      - wait: 100
+      - click:
+          role: button
+          name: Move Rotate API keys to Done
+      - expect:
+        - count:
+            selector: section[data-status="doing"] li
+            equals: 1
+        - count:
+            selector: section[data-status="done"] li
+            equals: 2
+      - wait: 300
+      expect:
+      - count:
+          selector: section[data-status="doing"] li
+          equals: 2
+      - count:
+          selector: section[data-status="done"] li
+          equals: 1
+      - hasText:
+          selector: .board__notice
+          equals: 'Could not move "Rotate API keys": TB-4 is waiting for security review'
+    hints:
+    - level: 1
+      message: >
+        Start with the action types. A failed move needs to know which task, which status to put it back in, and why the server refused.
+    - level: 2
+      message: >
+        For 'moved', map over the tasks and return a copy of the moved task with its new status. 'moveFailed' does the same with the old status and also sets the notice. In move, dispatch 'moved' first, await api.move, and dispatch 'moveFailed' with task.status, the status before the move, if the Result is not ok.
+    - level: 3
+      message: |
+        Fill in move:
+        ```ts
+        async function move(task: Task, status: Status): Promise<void> {
+          dispatch({ type: 'moved', id: task.id, status: ___ })
+          const result = await api.move(task.id, status)
+          if (!result.ok) dispatch({ type: 'moveFailed', id: task.id, status: ___, error: ___ })
+        }
+        ```
+    reward:
+      xp: 60
+    runtime: *id001
+- id: js-project-team-task-board-detail
+  revision: 1
+  title: Load the Task Detail Panel
+  summary: Load a task's activity when it opens, and cancel the request when another task opens or the panel closes.
+  focusPaths:
+  - /src/TaskDetail.tsx
+  evaluate: /__checks__/app.js
+  requirements:
+  - In src/TaskDetail.tsx, an effect that depends on the task's id loads its activity with api.activity(id, signal).
+  - The panel shows Loading activity… while a request is in progress, then the entries, or the error from a failed Result.
+  - The cleanup aborts the request when another task opens or the panel closes, and a cancelled request is not shown as an error.
+  solutionNotes: >
+    The panel stays mounted while the user clicks from task to task, so its effect depends on the task's id and runs again for each one. The cleanup aborts the previous request before the next starts. Without it, a slow answer for the first task could arrive after the second task's answer and replace it, and the request would keep running after the panel closed. This is the same rule the Delivery Tracker taught with dispose(): work a component starts, it also stops.
+  fixtures:
+    rejected:
+    - name: ignores late answers but never cancels
+      files:
+      - path: /src/TaskDetail.tsx
+        content: |
+          import { useEffect, useState } from 'react'
+          import { useTaskApi } from './api.js'
+          import { STATUS_LABELS, type Task } from './types.js'
+
+          type Activity =
+            | { status: 'loading' }
+            | { status: 'ready'; entries: string[] }
+            | { status: 'failed'; error: string }
+
+          export function TaskDetail({ task, onClose }: { task: Task; onClose: () => void }) {
+            const api = useTaskApi()
+            const [activity, setActivity] = useState<Activity>({ status: 'loading' })
+
+            useEffect(() => {
+              let current = true
+              setActivity({ status: 'loading' })
+              api
+                .activity(task.id)
+                .then((result) => current && setActivity(result.ok ? { status: 'ready', entries: result.value } : { status: 'failed', error: result.error }))
+                .catch((error) => {
+                  // The task changed or the panel closed: a newer request, or nothing, replaces this one.
+                  if (current) setActivity({ status: 'failed', error: 'The activity could not be loaded' })
+                })
+              return () => {
+                current = false
+              }
+            }, [api, task.id])
+
+            return (
+              <aside className="detail" aria-label="Task details">
+                <h2 className="detail__title">{task.title}</h2>
+                <p className="detail__meta">{task.id} · {task.assignee} · {STATUS_LABELS[task.status]}</p>
+                <h3 className="detail__heading">Activity</h3>
+                {activity.status === 'loading' && <p className="detail__status">Loading activity…</p>}
+                {activity.status === 'failed' && <p className="detail__status">Could not load activity: {activity.error}</p>}
+                {activity.status === 'ready' && (
+                  <ol className="detail__activity">
+                    {activity.entries.map((entry, index) => <li key={index}>{entry}</li>)}
+                  </ol>
+                )}
+                <button className="detail__close" onClick={onClose}>Close</button>
+              </aside>
+            )
+          }
+    - name: loads only the first task
+      files:
+      - path: /src/TaskDetail.tsx
+        content: |
+          import { useEffect, useState } from 'react'
+          import { useTaskApi } from './api.js'
+          import { STATUS_LABELS, type Task } from './types.js'
+
+          type Activity =
+            | { status: 'loading' }
+            | { status: 'ready'; entries: string[] }
+            | { status: 'failed'; error: string }
+
+          export function TaskDetail({ task, onClose }: { task: Task; onClose: () => void }) {
+            const api = useTaskApi()
+            const [activity, setActivity] = useState<Activity>({ status: 'loading' })
+
+            useEffect(() => {
+              const controller = new AbortController()
+              setActivity({ status: 'loading' })
+              api
+                .activity(task.id, controller.signal)
+                .then((result) => setActivity(result.ok ? { status: 'ready', entries: result.value } : { status: 'failed', error: result.error }))
+                .catch((error) => {
+                  // The task changed or the panel closed: a newer request, or nothing, replaces this one.
+                  if (error.name !== 'AbortError') setActivity({ status: 'failed', error: 'The activity could not be loaded' })
+                })
+              return () => controller.abort()
+            }, [])
+
+            return (
+              <aside className="detail" aria-label="Task details">
+                <h2 className="detail__title">{task.title}</h2>
+                <p className="detail__meta">{task.id} · {task.assignee} · {STATUS_LABELS[task.status]}</p>
+                <h3 className="detail__heading">Activity</h3>
+                {activity.status === 'loading' && <p className="detail__status">Loading activity…</p>}
+                {activity.status === 'failed' && <p className="detail__status">Could not load activity: {activity.error}</p>}
+                {activity.status === 'ready' && (
+                  <ol className="detail__activity">
+                    {activity.entries.map((entry, index) => <li key={index}>{entry}</li>)}
+                  </ol>
+                )}
+                <button className="detail__close" onClick={onClose}>Close</button>
+              </aside>
+            )
+          }
+    - name: a cancelled request shows an error
+      files:
+      - path: /src/TaskDetail.tsx
+        content: |
+          import { useEffect, useState } from 'react'
+          import { useTaskApi } from './api.js'
+          import { STATUS_LABELS, type Task } from './types.js'
+
+          type Activity =
+            | { status: 'loading' }
+            | { status: 'ready'; entries: string[] }
+            | { status: 'failed'; error: string }
+
+          export function TaskDetail({ task, onClose }: { task: Task; onClose: () => void }) {
+            const api = useTaskApi()
+            const [activity, setActivity] = useState<Activity>({ status: 'loading' })
+
+            useEffect(() => {
+              const controller = new AbortController()
+              setActivity({ status: 'loading' })
+              api
+                .activity(task.id, controller.signal)
+                .then((result) => setActivity(result.ok ? { status: 'ready', entries: result.value } : { status: 'failed', error: result.error }))
+                .catch((error) => {
+                  // The task changed or the panel closed: a newer request, or nothing, replaces this one.
+                  setActivity({ status: 'failed', error: 'The activity could not be loaded' })
+                })
+              return () => controller.abort()
+            }, [api, task.id])
+
+            return (
+              <aside className="detail" aria-label="Task details">
+                <h2 className="detail__title">{task.title}</h2>
+                <p className="detail__meta">{task.id} · {task.assignee} · {STATUS_LABELS[task.status]}</p>
+                <h3 className="detail__heading">Activity</h3>
+                {activity.status === 'loading' && <p className="detail__status">Loading activity…</p>}
+                {activity.status === 'failed' && <p className="detail__status">Could not load activity: {activity.error}</p>}
+                {activity.status === 'ready' && (
+                  <ol className="detail__activity">
+                    {activity.entries.map((entry, index) => <li key={index}>{entry}</li>)}
+                  </ol>
+                )}
+                <button className="detail__close" onClick={onClose}>Close</button>
+              </aside>
+            )
+          }
+  challenge:
+    id: js-project-team-task-board-004
+    revision: 1
+    language: typescript
+    title: Load the Task Detail Panel
+    instruction: >
+      Clicking a task title opens `TaskDetail`. In `src/TaskDetail.tsx`, in an effect that depends on the task's id, load its activity with `api.activity(task.id, signal)`, and abort the request in the cleanup. Requests can finish in any order, so after switching quickly the panel must still show the task that is open, and a cancelled request must not show an error.
+    skills:
+    - react.effects
+    - javascript.fetch_api
+    guidance: independent
+    checks:
+    - type: typeCheck
+      label: The code type-checks
+    - type: renders
+      label: The panel shows a task's activity after it loads
+      component: Detail
+      props:
+        task: &id002
+          id: TB-2
+          title: Fix login redirect
+          status: doing
+          assignee: Sam
+        onClose:
+          $spy: onClose
+      steps:
+      - expect:
+        - hasText:
+            text: Loading activity…
+            equals: Loading activity…
+      - wait: 100
+      expect:
+      - count:
+          selector: .detail__activity li
+          equals: 3
+      - hasText:
+          role: heading
+          name: Fix login redirect
+          equals: Fix login redirect
+    - type: renders
+      label: Switching tasks cancels the old request and shows the open task
+      component: Detail
+      props:
+        task: &id003
+          id: TB-1
+          title: Write release notes
+          status: todo
+          assignee: Ada
+        onClose:
+          $spy: onClose
+      steps:
+      - wait: 50
+      - rerender:
+          props:
+            task: *id002
+            onClose:
+              $spy: onClose
+      - wait: 10
+      - expect:
+        - hasText:
+            text: Loading activity…
+            equals: Loading activity…
+        - activeTimers: 1
+      - wait: 400
+      expect:
+      - count:
+          selector: .detail__activity li
+          equals: 3
+      - absent:
+          text: Ada added a checklist
+    - type: renders
+      label: Closing the panel stops its request and tells Board
+      component: Detail
+      props:
+        task: *id003
+        onClose:
+          $spy: onClose
+      steps:
+      - wait: 50
+      - click:
+          role: button
+          name: Close
+      - unmount: true
+      expect:
+      - called:
+          spy: onClose
+          times: 1
+      - activeTimers: 0
+    hints:
+    - level: 1
+      message: >
+        The panel is not removed when another task opens; it gets a new task prop. An effect that lists task.id runs again for each task, and its cleanup runs first.
+    - level: 2
+      message: >
+        Create an AbortController in the effect, set the activity back to loading, and call api.activity(task.id, controller.signal). Set ready or failed from the Result. In catch, ignore an AbortError. Return () => controller.abort().
+    - level: 3
+      message: |
+        Fill in the effect:
+        ```tsx
+        useEffect(() => {
+          const controller = new AbortController()
+          setActivity({ status: 'loading' })
+          api
+            .activity(task.id, ___)
+            .then((result) => setActivity(result.ok ? { status: 'ready', entries: result.value } : { status: 'failed', error: result.error }))
+            .catch((error) => {
+              if (error.name !== ___) setActivity({ status: 'failed', error: 'The activity could not be loaded' })
+            })
+          return () => ___
+        }, [api, ___])
+        ```
+    reward:
+      xp: 70
+    runtime: *id001
