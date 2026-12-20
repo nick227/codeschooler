@@ -11,7 +11,7 @@ import { CodeExcerpt } from './CodeExcerpt'
 import { CommunityComments } from './CommunityComments'
 import { CommunityEntryManagement } from './CommunityEntryManagement'
 import { PostBody } from './PostBody'
-import { compactCount, relativeTime } from './riverFormat'
+import { compactCount, relativeTime, parsePostSegments } from './riverFormat'
 
 type Activity = NonNullable<CommunityEntrySummary['activity']>
 type LinkKind = 'challenge' | 'project' | 'knowledge' | 'interview'
@@ -239,7 +239,9 @@ function LargeCard({ entry, pending }: { entry: CommunityEntrySummary; pending: 
   const [showFullCode, setShowFullCode] = useState(false)
   const [shared, setShared] = useState(false)
   const body = entry.body ?? ''
-  const isLong = body.length > LONG_BODY_LIMIT || body.split('\n').length > 6
+  // Only prose is clamped; code blocks keep their own height limit.
+  const prose = parsePostSegments(body).flatMap((segment) => segment.type === 'text' ? [segment.text] : []).join('\n')
+  const isLong = prose.length > LONG_BODY_LIMIT || prose.split('\n').length > 6
   const isSolution = entry.kind !== 'POST'
   const title = entry.hasCustomTitle ? entry.title : null
 

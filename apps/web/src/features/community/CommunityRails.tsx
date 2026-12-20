@@ -9,7 +9,7 @@ type RailLink = { kind: 'challenge' | 'project' | 'knowledge' | 'interview'; id:
 
 function LinkRow({ link }: { link: RailLink }) {
   return (
-    <Link className="rail-row" to={link.href}>
+    <Link className="rail-row" to={link.href} title={link.title}>
       <KindTile kind={link.kind} size={36} />
       <span className="rail-row__text">
         <span className="rail-row__title">{link.title}</span>
