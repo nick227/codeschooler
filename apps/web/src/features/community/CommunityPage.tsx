@@ -20,7 +20,7 @@ export function CommunityPage() {
         <div className="river-composer-bar">
           <AvatarPill avatarKey={user.avatarKey} name={user.displayName} size={32} />
           <button type="button" className="river-composer-bar__prompt" onClick={() => setComposer('text')}>
-            Share a tip, walkthrough, or question…
+            What are you building?
           </button>
           <button type="button" className="river-composer-bar__icon" aria-label="Post a YouTube video" onClick={() => setComposer('video')}>
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="3" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor" /></svg>
@@ -28,7 +28,7 @@ export function CommunityPage() {
         </div>
       ) : (
         <div className="river-composer-bar river-composer-bar--signed-out">
-          <p><Link to="/profile">Sign in</Link> to share a tip, walkthrough, or question.</p>
+          <p><Link to="/profile">Sign in</Link> to post.</p>
         </div>
       )}
 
@@ -54,7 +54,7 @@ export function CommunityPage() {
           </div>
         ) : null}
         {!entries.isLoading && !entries.isError && items.length === 0 ? (
-          <div className="river-empty"><p>Nothing here yet. Share the first tip.</p></div>
+          <div className="river-empty"><p>Nothing here yet. Be the first to post.</p></div>
         ) : null}
         {items.map((entry) => <RiverEntry key={entry.id} entry={entry} />)}
       </section>

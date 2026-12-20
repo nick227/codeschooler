@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
   useCommunityEntry,
@@ -7,12 +7,26 @@ import {
   type CommunityEntrySummary,
 } from '@code-trainer/sdk'
 import { AvatarPill } from '../profile/AvatarPill'
+import { CodeExcerpt } from './CodeExcerpt'
 import { CommunityComments } from './CommunityComments'
 import { CommunityEntryManagement } from './CommunityEntryManagement'
 import { PostBody } from './PostBody'
 import { compactCount, relativeTime } from './riverFormat'
 
 type Activity = NonNullable<CommunityEntrySummary['activity']>
+type LinkKind = 'challenge' | 'project' | 'knowledge'
+
+const KIND_GLYPH: Record<LinkKind, string> = { challenge: '</>', project: '◆', knowledge: '✦' }
+const KIND_LABEL: Record<LinkKind, string> = { challenge: 'Challenge', project: 'Project', knowledge: 'Read' }
+
+/** A small tinted tile that tells challenges, projects and reads apart without words. */
+function KindTile({ kind, size = 24 }: { kind: LinkKind; size?: number }) {
+  return (
+    <span className={`river-kind river-kind--${kind}`} style={{ width: size, height: size }} aria-hidden="true">
+      {KIND_GLYPH[kind]}
+    </span>
+  )
+}
 
 const SHORT_POST_LIMIT = 200
 const LONG_BODY_LIMIT = 480
@@ -42,16 +56,16 @@ function Time({ iso }: { iso: string }) {
 }
 
 function activityVerb(activity: Activity): string {
-  return activity.event === 'project_completed' ? 'completed' : 'solved'
+  return activity.event === 'project_completed' ? 'shipped' : 'solved'
 }
 
 function ActivityText({ activity }: { activity: Activity }): ReactNode {
   const subject = <Link className="river-subject" to={activity.subject.href}>{activity.subject.title}</Link>
-  if (activity.event === 'knowledge_published') return <>New Knowledge lesson: {subject}</>
+  if (activity.event === 'knowledge_published') return <>New read: {subject}</>
   const named = activity.actors
   const others = Math.max(0, activity.count - named.length)
   if (named.length === 0) {
-    return <><span className="river-count">{compactCount(activity.count)}</span> {activity.count === 1 ? 'learner' : 'learners'} {activityVerb(activity)} {subject}</>
+    return <><span className="river-count">{compactCount(activity.count)}</span> {activity.count === 1 ? 'dev' : 'devs'} {activityVerb(activity)} {subject}</>
   }
   const names = named.map((actor, index) => (
     <span key={actor.username}>
@@ -73,8 +87,8 @@ function ActivityCard({ entry, activity }: { entry: CommunityEntrySummary; activ
     <article className="river-small" id={`entry-${entry.id}`} aria-label="Community activity">
       <span className="river-small__lead" aria-hidden="true">
         {activity.actors.length > 0
-          ? <span className="river-avatars">{activity.actors.map((actor) => <AvatarPill key={actor.username} avatarKey={actor.avatarKey} name={actor.username} size={20} />)}</span>
-          : <span className="river-glyph">{activity.event === 'knowledge_published' ? '✦' : '✓'}</span>}
+          ? <span className="river-avatars">{activity.actors.map((actor) => <AvatarPill key={actor.username} avatarKey={actor.avatarKey} name={actor.username} size={24} />)}</span>
+          : <KindTile kind={activity.subject.kind} />}
       </span>
       <p className="river-small__text"><ActivityText activity={activity} /></p>
       <Time iso={entry.activityAt} />
@@ -86,7 +100,7 @@ function ShortPostCard({ entry }: { entry: CommunityEntrySummary }) {
   return (
     <article className="river-small" id={`entry-${entry.id}`}>
       <span className="river-small__lead" aria-hidden="true">
-        <AvatarPill avatarKey={entry.author?.avatarKey} name={entry.author?.username ?? '?'} size={20} />
+        <AvatarPill avatarKey={entry.author?.avatarKey} name={entry.author?.username ?? '?'} size={24} />
       </span>
       <p className="river-small__text"><Handle username={entry.author?.username} /> {entry.body}</p>
       <LikeButton entry={entry} compact />
@@ -136,35 +150,62 @@ export function YouTubeEmbed({ videoId, title }: { videoId: string; title?: stri
   )
 }
 
-function SolutionSnapshot({ entryId }: { entryId: string }) {
+const EXCERPT_LINES = 8
+
+/** A highlighted preview of the shared code; `full` shows every line and, for projects, a file picker. */
+function SolutionCode({ entryId, full }: { entryId: string; full: boolean }) {
   const detail = useCommunityEntry(entryId)
   const [activePath, setActivePath] = useState<string | null>(null)
   const snapshot = detail.data?.snapshot
-  if (detail.isLoading) return <p className="river-muted" role="status">Loading solution…</p>
-  if (detail.isError) return <p className="river-muted" role="alert">This solution could not be loaded.</p>
-  if (snapshot && 'source' in snapshot) return <pre className="community-solution-code"><code>{snapshot.source}</code></pre>
+  if (detail.isLoading) return <div className="river-code river-code--loading" aria-hidden="true" />
+  if (detail.isError) return <p className="river-muted" role="alert">This code could not be loaded.</p>
+  if (snapshot && 'source' in snapshot) return <CodeExcerpt code={snapshot.source} maxLines={full ? undefined : EXCERPT_LINES} />
   if (snapshot && 'files' in snapshot) {
-    const selected = snapshot.files.find((file) => file.path === activePath) ?? snapshot.files[0]
+    const fallback = snapshot.files.find((file) => file.path === snapshot.entryFile) ?? snapshot.files[0]
+    const selected = snapshot.files.find((file) => file.path === activePath) ?? fallback
     if (!selected) return null
     return (
-      <div className="community-project-snapshot">
-        <label>
-          File
-          <select value={selected.path} onChange={(event) => setActivePath(event.target.value)}>
+      <div className="river-files">
+        {full ? (
+          <select aria-label="File" value={selected.path} onChange={(event) => setActivePath(event.target.value)}>
             {snapshot.files.map((file) => <option key={file.path} value={file.path}>{file.path}</option>)}
           </select>
-        </label>
-        <pre className="community-solution-code"><code>{selected.content}</code></pre>
+        ) : <span className="river-files__path">{selected.path}</span>}
+        <CodeExcerpt code={selected.content} maxLines={full ? undefined : EXCERPT_LINES} />
       </div>
     )
   }
   return null
 }
 
+function OwnerMenu({ entry }: { entry: CommunityEntrySummary }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    function onDown(event: MouseEvent) {
+      if (!ref.current?.contains(event.target as Node)) setOpen(false)
+    }
+    function onKey(event: KeyboardEvent) { if (event.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+  return (
+    <div className="river-menu" ref={ref}>
+      <button type="button" className="river-menu__button" aria-label="More actions" aria-expanded={open} onClick={() => setOpen((value) => !value)}>⋯</button>
+      {open ? <div className="river-menu__popover"><CommunityEntryManagement entry={entry} /></div> : null}
+    </div>
+  )
+}
+
 function LargeCard({ entry }: { entry: CommunityEntrySummary }) {
   const [expanded, setExpanded] = useState(false)
   const [showComments, setShowComments] = useState(false)
-  const [showSolution, setShowSolution] = useState(false)
+  const [showFullCode, setShowFullCode] = useState(false)
   const [shared, setShared] = useState(false)
   const body = entry.body ?? ''
   const isLong = body.length > LONG_BODY_LIMIT || body.split('\n').length > 6
@@ -194,7 +235,7 @@ function LargeCard({ entry }: { entry: CommunityEntrySummary }) {
         <Handle username={entry.author?.username} />
         <span className="river-dot" aria-hidden="true">·</span>
         <Time iso={entry.createdAt} />
-        {isSolution ? <span className="river-tag">{entry.kind === 'PROJECT_SOLUTION' ? 'Project' : 'Challenge'}</span> : null}
+        {entry.author?.isOwner && isSolution ? <OwnerMenu entry={entry} /> : null}
       </header>
 
       {title ? <h2 className="river-card__title">{title}</h2> : null}
@@ -213,20 +254,17 @@ function LargeCard({ entry }: { entry: CommunityEntrySummary }) {
         ? <YouTubeEmbed key={item.videoId} videoId={item.videoId} title={title ?? undefined} />
         : null)}
 
-      {entry.link ? (
-        <Link className="river-link" to={entry.link.href}>
-          <span className="river-link__kind">{entry.link.kind === 'knowledge' ? 'Knowledge' : entry.link.kind === 'project' ? 'Project' : 'Challenge'}</span>
-          <span className="river-link__title">{entry.link.title}</span>
-          <span aria-hidden="true">→</span>
-        </Link>
-      ) : null}
+      {isSolution ? <SolutionCode entryId={entry.id} full={showFullCode} /> : null}
 
-      {isSolution ? (
-        showSolution
-          ? <SolutionSnapshot entryId={entry.id} />
-          : <button type="button" className="river-text-button" onClick={() => setShowSolution(true)}>
-            {entry.kind === 'PROJECT_SOLUTION' ? 'View project files' : 'View solution'}
-          </button>
+      {entry.link ? (
+        <Link className={`river-link river-link--${entry.link.kind}`} to={entry.link.href}>
+          <KindTile kind={entry.link.kind} size={36} />
+          <span className="river-link__text">
+            <span className="river-link__title">{entry.link.title}</span>
+            <span className="river-link__kind">{KIND_LABEL[entry.link.kind]}</span>
+          </span>
+          <span className="river-link__arrow" aria-hidden="true">→</span>
+        </Link>
       ) : null}
 
       <footer className="river-card__footer">
@@ -240,11 +278,15 @@ function LargeCard({ entry }: { entry: CommunityEntrySummary }) {
         >
           <span aria-hidden="true">💬</span> {compactCount(entry.commentCount)}
         </button>
-        <button type="button" className="river-action river-share" onClick={() => void share()}>
+        <button type="button" className="river-action" onClick={() => void share()}>
           {shared ? 'Link copied' : 'Share'}
         </button>
+        {isSolution ? (
+          <button type="button" className="river-view-code" aria-expanded={showFullCode} onClick={() => setShowFullCode((value) => !value)}>
+            {showFullCode ? 'Hide code' : 'View code →'}
+          </button>
+        ) : null}
       </footer>
-      {entry.author?.isOwner && isSolution ? <CommunityEntryManagement entry={entry} /> : null}
       {showComments ? (
         <CommunityComments entryId={entry.id} commentCount={entry.commentCount} canModerate={entry.author?.isOwner} initiallyOpen hideToggle />
       ) : null}
