@@ -12,8 +12,12 @@ import { AvatarPill } from '../profile/AvatarPill'
 import { CodeBreak, MembersShelf, MembersStrip, MIN_MEMBERS, PromptBreak, splitMembers } from './CommunityBreaks'
 import { FeaturedRail, PersonalRail } from './CommunityRails'
 import { PostComposerModal } from './PostComposerModal'
+import { useAutoLoad } from './useAutoLoad'
 import { RiverEntry } from './RiverCards'
 import { breakPositions, detectMedia, joinDraftCode, splitDraftCode, stripMediaUrls } from './riverFormat'
+
+/** Pages loaded automatically by scrolling before the Load more button takes over. */
+const AUTO_LOAD_PAGES = 5
 
 export function CommunityPage() {
   const [composerOpen, setComposerOpen] = useState(false)
@@ -24,7 +28,16 @@ export function CommunityPage() {
   const currentUser = useCurrentUser()
   const entries = useCommunityEntries({ feed: true, sort: 'recent', limit: 20 })
   const createPost = useCreateCommunityPost()
-  const items = entries.data?.pages.flatMap((page) => page.items) ?? []
+  // A rollup that rose while paging can arrive twice; keep its first (newest) position.
+  const items = useMemo(() => {
+    const seen = new Set<string>()
+    return (entries.data?.pages.flatMap((page) => page.items) ?? []).filter((item) => !seen.has(item.id) && Boolean(seen.add(item.id)))
+  }, [entries.data])
+  const pageCount = entries.data?.pages.length ?? 0
+  // Scrolling loads the next page by itself for the first few pages; after that the button takes over,
+  // so the bottom of the page stays reachable. The button is always there for keyboards and screen readers.
+  const autoLoad = Boolean(entries.hasNextPage) && !entries.isFetchingNextPage && !entries.isFetchNextPageError && pageCount < AUTO_LOAD_PAGES
+  const sentinel = useAutoLoad<HTMLDivElement>(autoLoad, () => void entries.fetchNextPage())
   const user = currentUser.data
   const rails = useCommunityRails()
   const myRails = useMyCommunityRails(Boolean(user))
@@ -106,6 +119,7 @@ export function CommunityPage() {
           })}
         </section>
 
+        <div ref={sentinel} className="river-sentinel" aria-hidden="true" />
         {entries.isFetchNextPageError ? (
           <button type="button" className="river-more" onClick={() => void entries.fetchNextPage()}>
             Couldn’t load more. Try again

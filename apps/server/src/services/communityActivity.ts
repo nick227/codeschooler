@@ -210,9 +210,6 @@ export async function recordCompletionActivity(userId: string, challengeId: stri
  */
 export async function syncCommunityActivity(now = new Date()): Promise<{ published: number }> {
   await syncCommunityAnnouncements()
-  await db.$executeRaw`
-    UPDATE CommunityEntry SET activityAt = createdAt
-    WHERE kind <> 'ACTIVITY' AND activityAt <> createdAt`
   await db.communityEntry.updateMany({
     where: { kind: { in: ['CHALLENGE_SOLUTION', 'PROJECT_SOLUTION'] }, hasCustomTitle: false, showInFeed: true },
     data: { showInFeed: false },

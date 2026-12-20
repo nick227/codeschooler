@@ -52,7 +52,7 @@ export interface PublicRails {
   code: FeaturedCode | null
 }
 
-let publicCache: { at: number; day: string; value: PublicRails } | undefined
+let publicCache: { at: number; day: string; value: PublicRails; memberIds: Map<string, string> } | undefined
 
 export function resetPublicRailsCache() {
   publicCache = undefined
@@ -75,7 +75,7 @@ export function dailyPrompt(now = new Date()): DailyPrompt | null {
 }
 
 /** Public, active members ranked by recent completions and posts; quiet members fill the rest, newest first. */
-async function featuredMembers(now: Date): Promise<FeaturedMember[]> {
+async function featuredMembers(now: Date): Promise<Array<FeaturedMember & { id: string }>> {
   const since = new Date(now.getTime() - MEMBER_WINDOW_DAYS * 86_400_000)
   const visible = { isPublic: true, suspendedAt: null, username: { not: null } }
   const [solved, posts] = await Promise.all([
@@ -102,7 +102,7 @@ async function featuredMembers(now: Date): Promise<FeaturedMember[]> {
     const solvedCount = solvedBy.get(user.id) ?? 0
     const postCount = postsBy.get(user.id) ?? 0
     const stat = solvedCount > 0 ? `${solvedCount} solved` : postCount > 0 ? `${postCount} ${postCount === 1 ? 'post' : 'posts'}` : null
-    return [{ username: user.username, avatarKey: user.avatarKey, stat }]
+    return [{ id: user.id, username: user.username, avatarKey: user.avatarKey, stat }]
   })
 }
 
@@ -165,9 +165,10 @@ export class RailsService {
   async publicRails(now = new Date()): Promise<PublicRails> {
     const day = now.toISOString().slice(0, 10)
     if (publicCache && publicCache.day === day && now.getTime() - publicCache.at < PUBLIC_TTL_MS) return publicCache.value
-    const [members, code] = await Promise.all([featuredMembers(now), featuredCode(now)])
+    const [ranked, code] = await Promise.all([featuredMembers(now), featuredCode(now)])
+    const members = ranked.map(({ id: _id, ...member }) => member)
     const value = { featured: activeCommunityFeatured(now), members, prompt: dailyPrompt(now), code }
-    publicCache = { at: now.getTime(), day, value }
+    publicCache = { at: now.getTime(), day, value, memberIds: new Map(ranked.map((member) => [member.id, member.username])) }
     return value
   }
 
@@ -242,13 +243,10 @@ export class RailsService {
       }]
     })
 
-    const { members } = await this.publicRails()
-    const memberIds = members.length === 0 ? [] : await db.user.findMany({
-      where: { username: { in: members.map((member) => member.username) } },
-      select: { id: true, username: true },
-    })
-    const followed = new Set(followingIds)
-    const followedMembers = memberIds.flatMap((member) => member.username && followed.has(member.id) ? [member.username] : [])
+    // Member ids come from the public rails cache, so this needs no extra query.
+    await this.publicRails()
+    const followedMembers = [...(publicCache?.memberIds ?? new Map<string, string>())]
+      .flatMap(([memberId, username]) => followingIds.includes(memberId) ? [username] : [])
 
     return {
       followedMembers,
