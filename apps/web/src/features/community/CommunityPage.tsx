@@ -13,7 +13,7 @@ import { CodeBreak, MembersShelf, MembersStrip, MIN_MEMBERS, PromptBreak, splitM
 import { FeaturedRail, PersonalRail } from './CommunityRails'
 import { PostComposerModal } from './PostComposerModal'
 import { RiverEntry } from './RiverCards'
-import { breakPositions, detectMedia, stripMediaUrls } from './riverFormat'
+import { breakPositions, detectMedia, joinDraftCode, splitDraftCode, stripMediaUrls } from './riverFormat'
 
 export function CommunityPage() {
   const [composerOpen, setComposerOpen] = useState(false)
@@ -44,8 +44,10 @@ export function CommunityPage() {
   /** Publishes the draft; the post joins the river only once the server has accepted it. */
   async function publish() {
     if (!user || createPost.isPending) return
-    const media = detectMedia(draft)
-    const body = stripMediaUrls(draft, media)
+    // Media comes from the prose only, so a URL inside a code block stays code.
+    const { text, code } = splitDraftCode(draft)
+    const media = detectMedia(text)
+    const body = joinDraftCode(stripMediaUrls(text, media), code).trim()
     setComposerError(null)
     try {
       const created = await createPost.mutateAsync({

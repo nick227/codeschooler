@@ -343,6 +343,41 @@ describe('CommunityPage', () => {
     expect(container.querySelector('#entry-post-9')).toBeInTheDocument()
   })
 
+  it('adds a code block with a language and an image link from the composer tools', async () => {
+    mocks.createPost.mockResolvedValue({ ...base, id: 'post-c', kind: 'POST', body: 'x', author: { username: 'learner', avatarKey: null, isOwner: true } })
+    render(<MemoryRouter><CommunityPage /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: 'Post to the community' }))
+    const dialog = screen.getByRole('dialog', { name: 'New post' })
+    expect(within(dialog).getByText('Public')).toBeTruthy()
+
+    fireEvent.change(within(dialog).getByLabelText('Post text'), { target: { value: 'Grouping rows' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: /Code/ }))
+    fireEvent.change(within(dialog).getByLabelText('Code language'), { target: { value: 'ts' } })
+    fireEvent.change(within(dialog).getByLabelText('Code'), { target: { value: 'const url = "https://img.example.test/x.png"' } })
+    expect(within(dialog).getByRole('button', { name: /Code/ })).toBeDisabled()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /Image or video/ }))
+    fireEvent.change(within(dialog).getByLabelText('Image or video link'), { target: { value: 'https://img.example.test/a.png' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }))
+    // Only the prose link becomes media; the URL inside the code stays code.
+    expect(dialog.querySelectorAll('.river-image')).toHaveLength(1)
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Post', exact: true } as never))
+    expect(mocks.createPost).toHaveBeenCalledWith({
+      body: 'Grouping rows\n\n```ts\nconst url = "https://img.example.test/x.png"\n```',
+      media: [{ type: 'image', url: 'https://img.example.test/a.png' }],
+    })
+  })
+
+  it('renders fenced code in posts as a labelled code block', () => {
+    mocks.items = [{ ...posts(1)[0], body: 'Before\n\n```py\nprint("hi")\n```' }]
+    const { container } = render(<MemoryRouter><CommunityPage /></MemoryRouter>)
+    const block = container.querySelector('.river-card pre.river-code')
+    expect(block?.getAttribute('data-language')).toBe('py')
+    expect(block?.textContent).toBe('print("hi")')
+    expect(container.querySelector('.river-card')).toHaveTextContent('Before')
+  })
+
   it('keeps the draft in the open composer and adds nothing to the river when publishing fails', async () => {
     mocks.createPost.mockRejectedValue(new Error('Make your profile public before posting to Community'))
     const { container } = render(<MemoryRouter><CommunityPage /></MemoryRouter>)

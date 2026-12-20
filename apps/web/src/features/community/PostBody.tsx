@@ -1,9 +1,18 @@
 import type { ReactNode } from 'react'
-import { findUrls } from './riverFormat'
+import { CodeExcerpt } from './CodeExcerpt'
+import { findUrls, parsePostSegments } from './riverFormat'
 
-/** Post text exactly as typed: line breaks kept, links clickable. No Markdown, so the composer is the card. */
+/** Post text as typed: line breaks kept, links clickable, fenced code blocks shown as code. No other Markdown. */
 export function PostBody({ text, className }: { text: string; className?: string }) {
-  return <p className={className}>{linkify(text)}</p>
+  const segments = parsePostSegments(text)
+  if (segments.every((segment) => segment.type === 'text')) return <p className={className}>{linkify(text)}</p>
+  return (
+    <div className="river-post-body">
+      {segments.map((segment, index) => segment.type === 'text'
+        ? <p key={index} className={className}>{linkify(segment.text)}</p>
+        : <CodeExcerpt key={index} code={segment.source} language={segment.language} />)}
+    </div>
+  )
 }
 
 function linkify(text: string): ReactNode[] {

@@ -1,5 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { breakPositions, compactCount, detectMedia, parseCurriculumLink, parseYouTubeVideoId, stripMediaUrls } from './riverFormat'
+import { joinDraftCode, parsePostSegments, splitDraftCode, breakPositions, compactCount, detectMedia, parseCurriculumLink, parseYouTubeVideoId, stripMediaUrls } from './riverFormat'
+
+describe('code in posts', () => {
+  it('splits prose and fenced blocks in order', () => {
+    expect(parsePostSegments('Intro\n\n```ts\nconst a = 1\n```\nAfter')).toEqual([
+      { type: 'text', text: 'Intro' },
+      { type: 'code', language: 'ts', source: 'const a = 1' },
+      { type: 'text', text: 'After' },
+    ])
+    expect(parsePostSegments('no code here')).toEqual([{ type: 'text', text: 'no code here' }])
+  })
+
+  it('round-trips the composer draft between prose and one trailing code block', () => {
+    const draft = joinDraftCode('Look at this  ', { language: 'py', source: 'print(1)' })
+    expect(draft).toBe('Look at this\n\n```py\nprint(1)\n```')
+    expect(splitDraftCode(draft)).toEqual({ text: 'Look at this', code: { language: 'py', source: 'print(1)' } })
+    expect(splitDraftCode('just text')).toEqual({ text: 'just text', code: null })
+    expect(joinDraftCode('', { language: 'js', source: '' })).toBe('```js\n\n```')
+  })
+})
 
 describe('river breaks', () => {
   it('waits for three entries, spaces breaks five apart, caps them at three and never ends the river on one', () => {
