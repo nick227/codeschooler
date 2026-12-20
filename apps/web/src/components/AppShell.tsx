@@ -18,9 +18,9 @@ function AppShellFrame({ children }: { children: ReactNode }) {
           <nav aria-label="Primary navigation">
             <NavLink to="/learn">Challenges</NavLink>
             <NavLink to="/projects">Projects</NavLink>
-            <NavLink to="/community">Community</NavLink>
             <NavLink to="/interview">Interview</NavLink>
             <NavLink to="/knowledge">Knowledge</NavLink>
+            <NavLink to="/community">Community</NavLink>
             {studio.allowed ? <NavLink to="/admin/content">Studio</NavLink> : null}
           </nav>
           <div className="desktop-account"><AuthStatus /></div>
