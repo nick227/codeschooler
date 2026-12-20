@@ -4,7 +4,8 @@ export interface CreatorFields {
   headline?: string | null
   bio?: string | null
   skills?: string[]
-  links?: Partial<Record<'github' | 'youtube' | 'website' | 'x' | 'support', string>>
+  links?: Partial<Record<'github' | 'youtube' | 'website' | 'x' | 'support' | 'patreon' | 'buymeacoffee', string>>
+  socialHandles?: Partial<Record<'github' | 'youtube' | 'patreon' | 'buymeacoffee', string>>
   featuredEntryId?: string | null
 }
 
@@ -32,12 +33,26 @@ export function validateCreatorFields(input: CreatorFields): Record<string, unkn
   if (input.links !== undefined) {
     const links: Record<string, string> = {}
     for (const [key, raw] of Object.entries(input.links)) {
-      if (!['github', 'youtube', 'website', 'x', 'support'].includes(key)) throw { statusCode: 400, message: 'Unknown profile link' }
+      if (!['github', 'youtube', 'website', 'x', 'support', 'patreon', 'buymeacoffee'].includes(key)) throw { statusCode: 400, message: 'Unknown profile link' }
       if (!raw.trim()) continue
       let url: URL
       try { url = new URL(raw.trim()) } catch { throw { statusCode: 400, message: `Use a complete https URL for ${key}` } }
       if (url.protocol !== 'https:' || url.username || url.password || raw.length > 2048) throw { statusCode: 400, message: `Use an https URL without credentials for ${key}` }
       links[key] = url.href
+    }
+    data.links = links
+  }
+  if (input.socialHandles !== undefined) {
+    const bases = { github: 'https://github.com/', youtube: 'https://www.youtube.com/@', patreon: 'https://www.patreon.com/', buymeacoffee: 'https://buymeacoffee.com/' }
+    const links: Record<string, string> = {}
+    for (const [key, raw] of Object.entries(input.socialHandles)) {
+      if (!(key in bases)) throw { statusCode: 400, message: 'Unknown social account' }
+      const handle = raw.trim().replace(/^@/, '')
+      if (!handle) continue
+      if (handle.length > 64 || !/^[\p{L}\p{N}_-][\p{L}\p{N}_.-]*$/u.test(handle) || handle === '.' || handle === '..') {
+        throw { statusCode: 400, message: 'Enter an account username, not a URL' }
+      }
+      links[key] = bases[key as keyof typeof bases] + encodeURIComponent(handle)
     }
     data.links = links
   }

@@ -17,7 +17,7 @@ function toPublicUser(user: { id: string; email: string; displayName: string; us
   return {
     id: user.id,
     email: user.email,
-    displayName: user.displayName,
+    displayName: user.username ?? user.displayName,
     username: user.username,
     avatarKey: user.avatarKey,
     isPublic: user.isPublic,

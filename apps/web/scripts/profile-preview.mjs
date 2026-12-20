@@ -23,13 +23,13 @@ export async function publicProfile(username, apiUrl, fetcher = fetch) {
 export function profileHtml(html, profile, origin) {
   // Generic metadata remains for private, missing, suspended or unavailable profiles.
   if (!profile) return html
-  const title = `${profile.displayName} (@${profile.username}) · CodeSchooler`
-  const description = (profile.headline || profile.bio || 'CodeSchooler profile').slice(0, 240)
+  const title = `${profile.username} · CodeSchooler`
+  const description = (profile.bio || 'CodeSchooler profile').slice(0, 240)
   const url = `${origin}/${encodeURIComponent(profile.username)}`
   const image = `${origin}/profile-preview/${encodeURIComponent(profile.username)}.png`
   const tags = [
     ['og:type', 'profile'], ['og:title', title], ['og:description', description], ['og:url', url],
-    ['og:image', image], ['og:image:type', 'image/png'], ['og:image:width', '256'], ['og:image:height', '256'], ['og:image:alt', `${profile.displayName} avatar`],
+    ['og:image', image], ['og:image:type', 'image/png'], ['og:image:width', '256'], ['og:image:height', '256'], ['og:image:alt', `${profile.username} avatar`],
   ].map(([property, content]) => `<meta property="${property}" content="${escape(content)}" />`).join('\n')
   return html.replace(/<title>[\s\S]*?<\/title>/, `<title>${escape(title)}</title>`)
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${escape(description)}" />`)

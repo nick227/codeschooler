@@ -19,7 +19,7 @@ export class AuthService {
         data: {
           email: data.email,
           passwordHash: hash,
-          displayName: data.displayName?.trim() || username,
+          displayName: username,
           username,
           isVerified: true, // no email-verification flow in V1
         },

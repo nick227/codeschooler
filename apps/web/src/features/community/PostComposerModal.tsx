@@ -9,12 +9,13 @@ export const MAX_POST_LENGTH = 10000
  * The composer is the card it will publish: same avatar, handle, text and inline media.
  * Pasted YouTube and image links render into the media area as they are typed.
  */
-export function PostComposerModal({ author, value, error, posting = false, onChange, onSubmit, onClose }: {
+export function PostComposerModal({ author, value, error, posting = false, inline = false, onChange, onSubmit, onClose }: {
   author: { username: string | null; avatarKey: string | null }
   value: string
   error: string | null
   /** True while the server is publishing the post; the composer stays open until it answers. */
   posting?: boolean
+  inline?: boolean
   onChange: (value: string) => void
   onSubmit: () => void
   onClose: () => void
@@ -41,21 +42,23 @@ export function PostComposerModal({ author, value, error, posting = false, onCha
   }
 
   useEffect(() => {
+    if (inline) return
     const text = textRef.current
     text?.focus()
     text?.setSelectionRange(text.value.length, text.value.length)
     const previous = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => { document.body.style.overflow = previous }
-  }, [])
+  }, [inline])
 
   useEffect(() => {
+    if (inline) return
     function onKey(event: KeyboardEvent) {
       if (event.key === 'Escape') onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onClose, inline])
 
   useLayoutEffect(() => {
     const text = textRef.current
@@ -77,10 +80,10 @@ export function PostComposerModal({ author, value, error, posting = false, onCha
   }
 
   return (
-    <div className="composer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-      <div className="composer" role="dialog" aria-modal="true" aria-label="New post">
-        <form onSubmit={(event) => { event.preventDefault(); if (canPost) onSubmit() }}>
-          <button type="button" className="composer__close" aria-label="Close" onClick={onClose}>×</button>
+    <div className={inline ? "profile-composer" : "composer-backdrop"} onMouseDown={(event) => { if (!inline && event.target === event.currentTarget) onClose() }}>
+      <div className="composer" role={inline ? "region" : "dialog"} aria-modal={inline ? undefined : true} aria-label="New post">
+        <form onSubmit={(event) => { event.preventDefault(); if (canPost && !posting) onSubmit() }}>
+          {!inline ? <button type="button" className="composer__close" aria-label="Close" onClick={onClose}>×</button> : null}
           <div className="river-card composer__card">
             <header className="river-card__header">
               <AvatarPill avatarKey={author.avatarKey} name={author.username ?? '?'} size={32} />
@@ -92,12 +95,12 @@ export function PostComposerModal({ author, value, error, posting = false, onCha
               ref={textRef}
               className="river-card__body composer__text"
               aria-label="Post text"
-              placeholder="What's new?"
+              placeholder={inline ? "Write a post" : "What's new?"}
               rows={2}
               value={text}
               onChange={(event) => setText(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && canPost) {
+                if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && canPost && !posting) {
                   event.preventDefault()
                   onSubmit()
                 }

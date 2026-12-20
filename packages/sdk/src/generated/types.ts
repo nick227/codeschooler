@@ -1231,6 +1231,14 @@ export interface components {
             website?: string;
             x?: string;
             support?: string;
+            patreon?: string;
+            buymeacoffee?: string;
+        };
+        ProfileSocialHandles: {
+            github?: string;
+            youtube?: string;
+            patreon?: string;
+            buymeacoffee?: string;
         };
         FollowState: {
             followerCount: number;
@@ -1270,6 +1278,7 @@ export interface components {
             bio?: string | null;
             skills?: string[];
             links?: components["schemas"]["ProfileLinks"];
+            socialHandles?: components["schemas"]["ProfileSocialHandles"];
             featuredEntryId?: string | null;
             username?: string;
             /** @enum {string|null} */
@@ -1304,7 +1313,10 @@ export interface components {
             /** Format: email */
             email: string;
             password: string;
-            /** @description Optional friendly name; defaults to the username. */
+            /**
+             * @deprecated
+             * @description Deprecated; the username is used as the display name.
+             */
             displayName?: string;
             username: string;
         };

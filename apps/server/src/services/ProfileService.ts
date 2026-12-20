@@ -79,6 +79,7 @@ export class ProfileService {
 
   async update(userId: string, patch: CreatorFields & { username?: string; avatarKey?: string | null; isPublic?: boolean; autoShareSolutions?: boolean }) {
     const data: Record<string, unknown> = validateCreatorFields(patch)
+    delete data.displayName // Legacy input: the public name is always the username.
     if (patch.featuredEntryId) {
       const entry = await db.communityEntry.findFirst({ where: {
         id: patch.featuredEntryId, authorId: userId, isPublished: true, isHidden: false, kind: { not: 'ACTIVITY' },
@@ -89,6 +90,7 @@ export class ProfileService {
       const username = validateUsername(patch.username)
       if (!(await this.isAvailable(username, userId))) throw { statusCode: 409, message: 'That username is taken' }
       data.username = username
+      data.displayName = username
     }
     if (patch.avatarKey !== undefined) {
       if (patch.avatarKey !== null && !(AVATAR_KEYS as readonly string[]).includes(patch.avatarKey)) {
@@ -161,7 +163,7 @@ export class ProfileService {
       id: user.featuredEntryId, authorId: user.id, isPublished: true, isHidden: false, kind: { not: 'ACTIVITY' },
     }, select: { id: true } }) : null
     return {
-      displayName: user.displayName,
+      displayName: user.username,
       headline: user.headline,
       bio: user.bio,
       skills: user.skills ?? [],

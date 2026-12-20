@@ -30,20 +30,32 @@ describe('creator profiles', () => {
     await db.user.deleteMany({ where: { id: { in: ids } } })
     await app.close()
   })
-  it('preserves display names when handles change and saves curated identity fields', async () => {
+  it('uses one name for identity and URL and retains legacy field compatibility', async () => {
     const user = await account()
     const renamed = `${user.username}-new`
     const patch = (payload: object) => app.inject({ method: 'PATCH', url: '/me/profile', headers: user.headers, payload })
     expect((await patch({ username: renamed })).statusCode).toBe(200)
-    expect((await db.user.findUniqueOrThrow({ where: { id: user.id } })).displayName).toBe('Original name')
+    expect((await db.user.findUniqueOrThrow({ where: { id: user.id } })).displayName).toBe(renamed)
     expect((await patch({ displayName: 'Maya Chen', headline: 'Building in public', bio: 'I teach React.', skills: [' React ', 'react', 'TypeScript'], links: { support: 'https://www.patreon.com/maya', website: 'https://example.com' } })).statusCode).toBe(200)
     const profile = (await app.inject({ method: 'GET', url: `/users/${renamed}` })).json().data
-    expect(profile).toMatchObject({ displayName: 'Maya Chen', skills: ['React', 'TypeScript'], headline: 'Building in public', links: { support: 'https://www.patreon.com/maya' } })
+    expect(profile).toMatchObject({ displayName: renamed, skills: ['React', 'TypeScript'], headline: 'Building in public', links: { support: 'https://www.patreon.com/maya' } })
     expect(profile).not.toHaveProperty('autoShareSolutions')
     for (const payload of [{ links: { website: 'javascript:alert(1)' } }, { links: { website: 'https://person:password@example.com' } }, { skills: Array(7).fill('React') }, { headline: 'a'.repeat(121) }, { skills: ['  '] }]) {
       expect((await patch(payload)).statusCode).toBe(400)
     }
     expect((await patch({ headline: null, skills: [], links: {} })).statusCode).toBe(200)
+  })
+  it('generates canonical social links from handles and rejects URLs and path injection', async () => {
+    const user = await account()
+    const patch = (socialHandles: object) => app.inject({ method: 'PATCH', url: '/me/profile', headers: user.headers, payload: { socialHandles } })
+    expect((await patch({ github: ' coder ', youtube: '@coder', patreon: 'coder', buymeacoffee: 'coder' })).statusCode).toBe(200)
+    const get = async () => (await app.inject({ method: 'GET', url: `/users/${user.username}` })).json().data
+    expect((await get()).links).toEqual({ github: 'https://github.com/coder', youtube: 'https://www.youtube.com/@coder', patreon: 'https://www.patreon.com/coder', buymeacoffee: 'https://buymeacoffee.com/coder' })
+    for (const value of ['https://github.com/coder', '../coder', 'coder?x=1', 'coder#fragment', 'user/name', '%2F', 'a b']) {
+      expect((await patch({ github: value })).statusCode).toBe(400)
+    }
+    expect((await patch({ github: '', youtube: '', patreon: '', buymeacoffee: '' })).statusCode).toBe(200)
+    expect((await get()).links).toEqual({})
   })
   it('only features owned, published, visible entries and omits entries that later become hidden or deleted', async () => {
     const [owner, other] = await Promise.all([account(), account()])

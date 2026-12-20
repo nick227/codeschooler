@@ -1,60 +1,47 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUpdateProfile, type components } from '@code-trainer/sdk'
 import { AVATAR_PRESETS } from './avatars'
+import { PROFILE_SOCIALS, socialHandle, type SocialKey } from './profileSocials'
 
 type Profile = components['schemas']['PublicProfile']
-export const PROFILE_LINK_LABELS = { github: 'GitHub', youtube: 'YouTube', website: 'Website', x: 'X', support: 'Support' } as const
 
+/** Header-local editing; no dialog, scroll lock or second identity field. */
 export function CreatorProfileEditor({ profile, onClose }: { profile: Profile; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null)
   const update = useUpdateProfile()
   const navigate = useNavigate()
+  const [name, setName] = useState(profile.username)
   const [error, setError] = useState<string | null>(null)
-  useEffect(() => {
-    const node = dialog.current!
-    const previous = document.activeElement as HTMLElement | null
-    node.showModal()
-    const overflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => { node.close(); document.body.style.overflow = overflow; previous?.focus() }
-  }, [])
+  const submitting = useRef(false)
 
   async function save(form: HTMLFormElement) {
+    if (submitting.current) return
+    submitting.current = true
     const values = new FormData(form)
     setError(null)
     try {
       const saved = await update.mutateAsync({
-        username: String(values.get('username')).trim(),
-        displayName: String(values.get('displayName')).trim(),
-        headline: String(values.get('headline')).trim() || null,
+        username: name.trim(),
         bio: String(values.get('bio')).trim() || null,
         avatarKey: (values.get('avatarKey') || null) as components['schemas']['ProfileUpdateInput']['avatarKey'],
-        skills: String(values.get('skills')).split(',').map((skill) => skill.trim()).filter(Boolean),
-        links: Object.fromEntries(Object.keys(PROFILE_LINK_LABELS).map((key) => [key, String(values.get(key)).trim()])),
+        socialHandles: Object.fromEntries(Object.keys(PROFILE_SOCIALS).map((key) => [key, String(values.get(key)).trim()])),
       })
       navigate(`/${saved.username}`, { replace: true })
       onClose()
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Your profile could not be saved. Please try again.') }
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not save profile. Please try again.') }
+    finally { submitting.current = false }
   }
 
-  return (
-    <dialog ref={dialog} className="creator-editor" onCancel={(event) => { event.preventDefault(); if (!update.isPending) onClose() }} aria-labelledby="creator-editor-title">
-      <form onSubmit={(event) => { event.preventDefault(); if (!update.isPending) void save(event.currentTarget) }}>
-        <header><h2 id="creator-editor-title">Edit profile</h2><button type="button" onClick={onClose} disabled={update.isPending} aria-label="Close profile editor">×</button></header>
-        <fieldset disabled={update.isPending}>
-          <label>Display name<input name="displayName" defaultValue={profile.displayName} required maxLength={80} autoComplete="name" /></label>
-          <label>Username<input name="username" defaultValue={profile.username} required minLength={2} maxLength={20} pattern="[A-Za-z0-9_-]+" autoComplete="username" /><small>Your profile address: /{profile.username}</small></label>
-          <label>Headline<input name="headline" defaultValue={profile.headline ?? ''} maxLength={120} placeholder="Role or specialization" /></label>
-          <label>About<textarea name="bio" defaultValue={profile.bio ?? ''} maxLength={1000} rows={4} /></label>
-          <label>Skills<input name="skills" defaultValue={profile.skills.join(', ')} placeholder="TypeScript, React, System Design" /><small>Up to six skills, separated by commas. </small></label>
-          <label>Avatar<select name="avatarKey" defaultValue={profile.avatarKey ?? ''}><option value="">My initial</option>{AVATAR_PRESETS.map((avatar) => <option key={avatar.key} value={avatar.key}>{avatar.glyph} {avatar.key}</option>)}</select></label>
-          <h3>Links</h3>
-          {Object.entries(PROFILE_LINK_LABELS).map(([key, label]) => <label key={key}>{label}<input type="url" name={key} defaultValue={profile.links[key as keyof typeof PROFILE_LINK_LABELS] ?? ''} placeholder="https://" maxLength={2048} /></label>)}
-        </fieldset>
-        {error ? <p role="alert">{error}</p> : null}
-        <footer><button type="button" className="secondary-button" disabled={update.isPending} onClick={onClose}>Cancel</button><button type="submit" className="primary-button" disabled={update.isPending}>{update.isPending ? 'Saving…' : 'Save changes'}</button></footer>
-      </form>
-    </dialog>
-  )
+  return <form className="profile-inline-editor" aria-label="Edit profile" onSubmit={(event) => { event.preventDefault(); void save(event.currentTarget) }}>
+    <fieldset disabled={update.isPending}>
+      <div className="profile-inline-fields">
+        <label>Name<input aria-label="Name" aria-describedby="profile-name-url" name="username" value={name} onChange={(event) => setName(event.target.value)} required minLength={2} maxLength={20} pattern="[A-Za-z0-9_-]+" autoComplete="username" autoFocus /><small id="profile-name-url">Profile URL: /{name.trim().toLowerCase()}</small></label>
+        <label>Avatar<select name="avatarKey" defaultValue={profile.avatarKey ?? ''}><option value="">My initial</option>{AVATAR_PRESETS.map((avatar) => <option key={avatar.key} value={avatar.key}>{avatar.glyph} {avatar.key}</option>)}</select></label>
+      </div>
+      <label>About<textarea name="bio" defaultValue={profile.bio ?? ''} maxLength={1000} rows={3} /></label>
+      <div className="profile-inline-fields">{Object.entries(PROFILE_SOCIALS).map(([key, { label }]) => <label key={key}>{label}<input name={key} defaultValue={socialHandle(key as SocialKey, profile.links)} placeholder="Username" maxLength={64} autoCapitalize="none" spellCheck={false} /></label>)}</div>
+    </fieldset>
+    {error ? <p role="alert">{error}</p> : null}
+    <div className="profile-inline-actions"><button type="button" className="secondary-button" disabled={update.isPending} onClick={onClose}>Cancel</button><button type="submit" className="primary-button" disabled={update.isPending}>{update.isPending ? 'Saving…' : 'Save'}</button></div>
+  </form>
 }
