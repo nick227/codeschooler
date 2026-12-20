@@ -1,8 +1,8 @@
-import { QueryClient, QueryClientProvider, type InfiniteData } from '@tanstack/react-query'
+import { focusManager, QueryClient, QueryClientProvider, type InfiniteData } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createApiClient, useCreateCommunityPost, useToggleCommunityLike } from '@code-trainer/sdk'
+import { createApiClient, useCommunityRiverHead, useCreateCommunityPost, useToggleCommunityLike } from '@code-trainer/sdk'
 
 type Page = { items: Array<Record<string, unknown>>; nextCursor: string | null }
 const key = ['community', 'entries', { feed: true, sort: 'recent', limit: 20 }]
@@ -78,4 +78,26 @@ describe('river cache updates', () => {
     expect(keys.map(queryKey => client.getQueryData<InfiniteData<Page>>(queryKey)!.pages[0]!.items.length)).toEqual([1, 0, 0])
   })
 
+})
+
+describe('river freshness check', () => {
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
+
+  it('makes no requests while the tab sits idle, and one when the reader comes back', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const fetchMock = vi.fn().mockResolvedValue(json(200, { data: { items: [entry('newer')], nextCursor: null } }))
+    vi.stubGlobal('fetch', fetchMock)
+    createApiClient({ baseUrl: 'http://api.test' })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    const { result } = renderHook(() => useCommunityRiverHead({ feed: true, sort: 'recent', limit: 20 }, entry('a') as never), { wrapper })
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(30 * 60_000) })
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    act(() => { focusManager.setFocused(false); focusManager.setFocused(true) })
+    await waitFor(() => expect(result.current.data?.id).toBe('newer'))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    focusManager.setFocused(undefined)
+  })
 })
