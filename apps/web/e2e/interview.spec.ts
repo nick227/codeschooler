@@ -641,6 +641,8 @@ test.describe('TypeScript interview (docs/39)', () => {
   })
 
   test('candidate completes a TypeScript interview with live coding', async ({ page }) => {
+    // Loads and runs the TypeScript compiler in the browser: 17-19 s locally, past 30 s on CI runners.
+    test.slow()
     await stubApi(page, [], tsFixture)
     await page.goto('/interview?topic=language')
     await page.getByRole('link', { name: /TypeScript Concepts/ }).click()
