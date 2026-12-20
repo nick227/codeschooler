@@ -111,14 +111,16 @@ globalThis.__ct_renders = async function (Component, componentName, spec) {
     }
     return [];
   };
-  var describe = function (target, many) {
-    if (target.selector) return (many ? "elements" : "the element") + ' matching "' + target.selector + '"';
+  // "the button" for one element, "buttons" for several; counted is "1 button", with no article.
+  var describe = function (target, many, counted) {
+    var the = counted ? "" : "the ";
+    if (target.selector) return (many ? "elements" : the + "element") + ' matching "' + target.selector + '"';
     if (target.role) {
       var words = ROLE_WORDS[target.role] || [target.role, target.role + " elements"];
-      return (many ? words[1] : "the " + words[0]) + (target.name !== undefined ? ' "' + target.name + '"' : "");
+      return (many ? words[1] : the + words[0]) + (target.name !== undefined ? ' "' + target.name + '"' : "");
     }
-    if (target.label) return (many ? "fields" : "the field") + ' labelled "' + target.label + '"';
-    return (many ? "elements" : "the element") + ' with the text "' + target.text + '"';
+    if (target.label) return (many ? "fields" : the + "field") + ' labelled "' + target.label + '"';
+    return (many ? "elements" : the + "element") + ' with the text "' + target.text + '"';
   };
   var one = function (target) {
     var found = find(target);
@@ -190,7 +192,7 @@ globalThis.__ct_renders = async function (Component, componentName, spec) {
     }
     if (key === "count") {
       var count = find(spec).length;
-      if (count !== spec.equals) throw new Error("Expected " + spec.equals + " " + describe(spec, spec.equals !== 1) + ", but found " + count + ".");
+      if (count !== spec.equals) throw new Error("Expected " + spec.equals + " " + describe(spec, spec.equals !== 1, true) + ", but found " + count + ".");
       return;
     }
     if (key === "called") {

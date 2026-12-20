@@ -102,6 +102,11 @@ function Todos(props) {
     expect(result.failures).toEqual(['Expected 2 list items, but found 1.'])
   })
 
+  it('counts one element without an article', async () => {
+    const result = await renders("function One() { return h('ul', null, h('li', null, 'a'), h('li', null, 'b')) }", 'One', { expect: [{ count: { role: 'listitem', equals: 1 } }] })
+    expect(result.failures).toEqual(['Expected 1 list item, but found 2.'])
+  })
+
   it('records calls to callback props', async () => {
     const code = `
 function AddItem(props) {

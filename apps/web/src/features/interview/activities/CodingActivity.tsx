@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import type { CheckOutcome } from '@code-trainer/evaluators'
 import type { InterviewItemData } from '@code-trainer/sdk'
 import { EditorSurface } from '../../workspace/EditorSurface'
-import { challengeLanguage, observeLanguageSource, parseSource, typeScriptSyntaxError } from '../../workspace/languageTools'
+import { challengeLanguage, observeLanguageSource, parseSource, typeScriptSyntaxError, usesReact } from '../../workspace/languageTools'
 import { TestResultsList, type BlockedErrorInfo } from '../../workspace/TestResultsList'
 import { loadInterviewDraft, saveInterviewDraft } from '../interviewStore'
 import { runBrowserChecks } from './codingChecks'
@@ -172,7 +172,7 @@ export const CodingActivity = forwardRef<CodingActivityHandle, {
         ) : null}
       </div>
       <div className="interview-coding__editor" aria-label="Code editor">
-        <EditorSurface source={source} diagnostic={invalidDiagnostic} language={language} onChange={change} onRun={() => void runCode()} onCheck={onSubmit} />
+        <EditorSurface source={source} diagnostic={invalidDiagnostic} language={language} jsx={usesReact(challenge)} onChange={change} onRun={() => void runCode()} onCheck={onSubmit} />
       </div>
       {run.status !== 'idle' ? (
         <section className={`interview-coding__results ${summaryTone}`} aria-label="Output" aria-live="polite">

@@ -11,7 +11,7 @@ export async function runBrowserChecks(challenge: Challenge, source: string) {
   const result = await checkChallenge(source, challenge as never, {
     lastSuccessfulRunSource: source,
     executionOptions: { timeoutMs: runtime.timeoutMs, maxOutputBytes: runtime.maxOutputBytes, capabilities: runtime.capabilities },
-    ...checkContextFor(challengeLanguage(challenge)),
+    ...checkContextFor(challengeLanguage(challenge), challenge),
   })
   return {
     result,
