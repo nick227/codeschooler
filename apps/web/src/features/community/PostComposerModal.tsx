@@ -84,7 +84,7 @@ export function PostComposerModal({ onClose, focusVideo = false }: { onClose: ()
               ref={bodyRef}
               className="composer__body"
               aria-label="Post"
-              placeholder="Share a tip, walkthrough, or question. Markdown: **bold**, `code`, ``` blocks, - lists, [links](https://…)"
+              placeholder="Share a snippet, win, or question… (Markdown works: **bold**, `code`, ``` blocks, - lists, [links](https://…))"
               value={body}
               maxLength={MAX_BODY}
               rows={8}
@@ -108,15 +108,15 @@ export function PostComposerModal({ onClose, focusVideo = false }: { onClose: ()
           {videoId ? <YouTubeEmbed videoId={videoId} /> : null}
 
           <label className="composer__field">
-            <span>Link a challenge, project, or lesson</span>
+            <span>Link a challenge, project, or read</span>
             <input
-              placeholder="Paste a Learn, Projects, or Knowledge URL"
+              placeholder="Paste a link from this site"
               value={link}
               aria-invalid={linkInvalid}
               onChange={(event) => setLink(event.target.value)}
             />
           </label>
-          {linkInvalid ? <p className="composer__hint" role="alert">Paste a link to a challenge, project, or Knowledge lesson.</p> : null}
+          {linkInvalid ? <p className="composer__hint" role="alert">Paste a link to a challenge, project, or read.</p> : null}
 
           {error ? <p className="composer__error" role="alert">{error}</p> : null}
           <footer className="composer__footer">
