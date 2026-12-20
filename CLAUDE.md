@@ -85,6 +85,7 @@ Architecture consolidation (MR01–10) — shared Judgment, learner-safe Challen
 - [x] React runtime (docs/40 MR R1): `packages/language-react` (React 18.3.1 supplied by the runtime in the preview and in QuickJS, minimal-DOM additions, TSX with React types), the `renders` check, and a Node/QuickJS/browser parity set
 - [x] React curriculum (docs/40 MR R2–R4): React Knowledge subject (`react.fundamentals`, three modules, `react-review`); `react-foundations` and `react-effects-and-data` Learn sections with concept checks; React live coding in Interview (`banks/react-references.yaml`)
 - [x] Team Task Board (docs/40 MR R5): React application project (`js-project-react-task-board`) with cancellable loading, lifted filter state, optimistic moves with rollback and a cancellable detail panel
+- [x] Community river: one 680px column with small (activity rollups, short notes) and large (titled posts, YouTube, solutions) cards; post composer modal with optional title, Markdown body, YouTube embed and curriculum link (`CommunityEntry.meta.media` leaves room for uploaded images); system `ACTIVITY` rollups keyed by `rollupKey` (`system:challenge_solved:<id>:<day>`, `system:project_completed:<id>:<day>`, `system:knowledge_published:<id>`) bump `activityAt` instead of adding rows; startup `syncCommunityActivity` baselines the Knowledge library silently
 
 ## Last Session Summary
 

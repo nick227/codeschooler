@@ -9,6 +9,15 @@ import {
   matchesProjectReference,
   matchesReferenceSolution,
 } from './communityContent'
+import {
+  parseYouTubeVideoId,
+  resolveCommunityLink,
+  type ActivityMeta,
+  type CommunityLink,
+  type CommunityLinkKind,
+  type CommunityMedia,
+  type PostMeta,
+} from './communityActivity'
 
 const MAX_PAGE_SIZE = 50
 
@@ -25,6 +34,20 @@ export interface CommunityListQuery {
 }
 
 const PUBLIC_AUTHOR_WHERE = { isPublic: true, suspendedAt: null }
+/** Human entries need a public author; system activity has none. */
+const VISIBLE_AUTHOR_WHERE: Prisma.CommunityEntryWhereInput = {
+  OR: [{ authorId: null }, { author: PUBLIC_AUTHOR_WHERE }],
+}
+const MAX_POST_BODY = 10000
+const MAX_POST_MEDIA = 4
+const LINK_KINDS: ReadonlySet<string> = new Set(['challenge', 'project', 'knowledge'])
+
+export interface CommunityPostInput {
+  title?: string | null
+  body?: string | null
+  media?: Array<{ type: string; url: string }>
+  link?: { kind: string; id: string } | null
+}
 
 interface EntryCursor {
   id: string
@@ -77,7 +100,11 @@ function decodeEntryCursor(value: string, sort: CommunitySort): EntryCursor {
   }
 }
 
-function afterEntryCursor(cursor: EntryCursor, sort: CommunitySort): Prisma.CommunityEntryWhereInput {
+function afterEntryCursor(
+  cursor: EntryCursor,
+  sort: CommunitySort,
+  timeField: 'createdAt' | 'activityAt' = 'createdAt',
+): Prisma.CommunityEntryWhereInput {
   if (sort === 'top' || sort === 'comments') {
     const metric = sort === 'top' ? 'likeCount' : 'commentCount'
     const count = cursor[metric]!
@@ -91,8 +118,8 @@ function afterEntryCursor(cursor: EntryCursor, sort: CommunitySort): Prisma.Comm
   }
   return {
     OR: [
-      { createdAt: { lt: cursor.createdAt } },
-      { createdAt: cursor.createdAt, id: { lt: cursor.id } },
+      { [timeField]: { lt: cursor.createdAt } },
+      { [timeField]: cursor.createdAt, id: { lt: cursor.id } },
     ],
   }
 }
@@ -144,7 +171,8 @@ export async function autoPublishChallengeSolution(
       snapshot: { source },
       contentHash,
       matchesReference,
-      showInFeed: !matchesReference,
+      showInFeed: false,
+      activityAt: createdAt,
       createdAt,
     }],
     skipDuplicates: true,
@@ -196,7 +224,8 @@ export async function autoPublishProjectSolution(
       snapshot: projectSnapshot,
       contentHash,
       matchesReference,
-      showInFeed: !matchesReference,
+      showInFeed: false,
+      activityAt: createdAt,
       createdAt,
     }],
     skipDuplicates: true,
@@ -210,7 +239,8 @@ export class CommunityService {
     const where: Prisma.CommunityEntryWhereInput = {
       isPublished: true,
       isHidden: false,
-      author: PUBLIC_AUTHOR_WHERE,
+      ...VISIBLE_AUTHOR_WHERE,
+      ...(sort === 'top' || sort === 'comments' ? { NOT: { kind: 'ACTIVITY' } } : {}),
       ...(query.kind ? { kind: query.kind } : {}),
       ...(query.curriculumId ? { curriculumId: query.curriculumId } : {}),
       ...(query.matchesReference === undefined ? {} : { matchesReference: query.matchesReference }),
@@ -219,15 +249,20 @@ export class CommunityService {
     }
     const limit = Math.max(1, Math.min(query.limit ?? 20, MAX_PAGE_SIZE))
     const cursor = query.cursor ? decodeEntryCursor(query.cursor, sort) : undefined
+    // Newest orders by activityAt so a rollup rises as events arrive; the cursor's time field carries it.
+    const timeField = sort === 'top' || sort === 'comments' ? 'createdAt' : 'activityAt'
     const rows = await db.communityEntry.findMany({
-      where: cursor ? { AND: [where, afterEntryCursor(cursor, sort)] } : where,
+      where: cursor ? { AND: [where, afterEntryCursor(cursor, sort, timeField)] } : where,
       orderBy: sort === 'top'
         ? [{ likeCount: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }]
         : sort === 'comments'
           ? [{ commentCount: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }]
-          : [{ createdAt: 'desc' }, { id: 'desc' }],
+          : [{ activityAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
       select: {
+        meta: true,
+        eventCount: true,
+        activityAt: true,
         id: true,
         kind: true,
         curriculumId: true,
@@ -245,12 +280,30 @@ export class CommunityService {
     })
     const hasMore = rows.length > limit
     const pageRows = rows.slice(0, limit)
-    const items = pageRows.map((row) => this.toListItem(row, viewerId))
+    const actors = await this.resolveActors(pageRows)
+    const items = pageRows.map((row) => this.toListItem(row, viewerId, actors))
     const lastRow = pageRows.at(-1)
     return {
       items,
-      nextCursor: hasMore && lastRow ? encodeEntryCursor(lastRow, sort) : null,
+      nextCursor: hasMore && lastRow
+        ? encodeEntryCursor({ ...lastRow, createdAt: timeField === 'activityAt' ? lastRow.activityAt : lastRow.createdAt }, sort)
+        : null,
     }
+  }
+
+  /** One query for every sample actor on the page; private or suspended users drop out. */
+  private async resolveActors(rows: Array<{ kind: CommunityEntryKind; meta: Prisma.JsonValue | null }>) {
+    const ids = new Set<string>()
+    for (const row of rows) {
+      if (row.kind !== 'ACTIVITY') continue
+      for (const id of (row.meta as unknown as ActivityMeta | null)?.actorIds ?? []) ids.add(id)
+    }
+    if (ids.size === 0) return new Map<string, { username: string; avatarKey: string | null }>()
+    const users = await db.user.findMany({
+      where: { id: { in: [...ids] }, isPublic: true, suspendedAt: null, username: { not: null } },
+      select: { id: true, username: true, avatarKey: true },
+    })
+    return new Map(users.map((user) => [user.id, { username: user.username!, avatarKey: user.avatarKey }]))
   }
 
   async listMine(userId: string, query: Pick<CommunityListQuery, 'kind' | 'limit' | 'cursor'> = {}) {
@@ -275,6 +328,7 @@ export class CommunityService {
         commentCount: true,
         isPublished: true,
         body: true,
+        meta: true,
         createdAt: true,
         author: { select: { id: true, username: true, avatarKey: true } },
       },
@@ -289,11 +343,27 @@ export class CommunityService {
     }
   }
 
-  async createPost(userId: string, input: { title: string; body: string }) {
-    const title = input.title.trim()
-    const body = input.body.trim()
-    if (!title || title.length > 120) throw { statusCode: 400, message: 'Title must be between 1 and 120 characters' }
-    if (!body || body.length > 4000) throw { statusCode: 400, message: 'Post text must be between 1 and 4000 characters' }
+  async createPost(userId: string, input: CommunityPostInput) {
+    const title = input.title?.trim() ?? ''
+    const body = input.body?.trim() ?? ''
+    if (title.length > 120) throw { statusCode: 400, message: 'Title must be 120 characters or fewer' }
+    if (body.length > MAX_POST_BODY) throw { statusCode: 400, message: `Post text must be ${MAX_POST_BODY} characters or fewer` }
+    const rawMedia = input.media ?? []
+    if (rawMedia.length > MAX_POST_MEDIA) throw { statusCode: 400, message: `Attach at most ${MAX_POST_MEDIA} media items` }
+    const media: CommunityMedia[] = rawMedia.map((item) => {
+      // Image uploads slot in here once storage exists; until then only YouTube is accepted.
+      const videoId = item.type === 'youtube' ? parseYouTubeVideoId(item.url) : null
+      if (!videoId) throw { statusCode: 400, message: 'Use a youtube.com or youtu.be video link' }
+      return { type: 'youtube', videoId, url: `https://www.youtube.com/watch?v=${videoId}` }
+    })
+    if (!body && media.length === 0) throw { statusCode: 400, message: 'Write something or attach a video' }
+    let link: PostMeta['link']
+    if (input.link) {
+      if (!LINK_KINDS.has(input.link.kind) || !resolveCommunityLink(input.link.kind as CommunityLinkKind, input.link.id)) {
+        throw { statusCode: 400, message: 'The linked curriculum item was not found' }
+      }
+      link = { kind: input.link.kind as CommunityLinkKind, id: input.link.id }
+    }
     const user = await db.user.findUnique({
       where: { id: userId },
       select: { isPublic: true, suspendedAt: true },
@@ -302,13 +372,15 @@ export class CommunityService {
       throw { statusCode: 403, message: 'Make your profile public before posting to Community' }
     }
 
+    const meta: PostMeta = { ...(media.length ? { media } : {}), ...(link ? { link } : {}) }
     const entry = await db.communityEntry.create({
       data: {
         kind: 'POST',
         authorId: userId,
-        title,
-        hasCustomTitle: true,
-        body,
+        title: title || null,
+        hasCustomTitle: Boolean(title),
+        body: body || null,
+        meta: Object.keys(meta).length ? (meta as unknown as Prisma.InputJsonObject) : Prisma.JsonNull,
         isPublished: true,
         showInFeed: true,
       },
@@ -333,14 +405,16 @@ export class CommunityService {
         isPublished: true,
         snapshot: true,
         body: true,
+        meta: true,
         createdAt: true,
         author: { select: { id: true, username: true, avatarKey: true, isPublic: true, suspendedAt: true } },
         likes: { where: { userId: viewerId ?? '' }, select: { userId: true } },
       },
     })
     if (!row) throw { statusCode: 404, message: 'Community entry not found' }
-    const isOwner = row.author.id === viewerId
-    if (!isOwner && (!row.isPublished || row.isHidden || !row.author.isPublic || row.author.suspendedAt)) {
+    const isOwner = Boolean(row.author && row.author.id === viewerId)
+    const authorHidden = row.author ? !row.author.isPublic || Boolean(row.author.suspendedAt) : false
+    if (!isOwner && (!row.isPublished || row.isHidden || authorHidden)) {
       throw { statusCode: 404, message: 'Community entry not found' }
     }
     return {
@@ -362,8 +436,8 @@ export class CommunityService {
       },
     })
     if (!entry) throw { statusCode: 404, message: 'Community entry not found' }
-    const isOwner = entry.author.id === viewerId
-    if (!isOwner && (!entry.isPublished || entry.isHidden || !entry.author.isPublic || entry.author.suspendedAt)) {
+    const isOwner = Boolean(entry.author && entry.author.id === viewerId)
+    if (!isOwner && (!entry.isPublished || entry.isHidden || !entry.author?.isPublic || entry.author.suspendedAt)) {
       throw { statusCode: 404, message: 'Community entry not found' }
     }
 
@@ -471,7 +545,7 @@ export class CommunityService {
         if (!item) throw { statusCode: 404, message: 'Curriculum item not found' }
         data.title = defaultCommunityTitle(item.title, existing.createdAt)
         data.hasCustomTitle = false
-        data.showInFeed = !existing.matchesReference
+        data.showInFeed = false
       }
     }
     if (patch.isPublished !== undefined) data.isPublished = patch.isPublished
@@ -536,11 +610,20 @@ export class CommunityService {
     likeCount: number
     commentCount: number
     createdAt: Date
-    author: { id: string; username: string | null; avatarKey: string | null }
+    activityAt?: Date
+    eventCount?: number
+    meta?: Prisma.JsonValue | null
+    author: { id: string; username: string | null; avatarKey: string | null } | null
     likes?: Array<{ userId: string }>
     isPublished?: boolean
     body?: string | null
-  }, viewerId?: string) {
+  }, viewerId?: string, actors = new Map<string, { username: string; avatarKey: string | null }>()) {
+    const postMeta = row.kind === 'POST' ? (row.meta as unknown as PostMeta | null) : null
+    const link = postMeta?.link
+      ? resolveCommunityLink(postMeta.link.kind, postMeta.link.id)
+      : row.curriculumId && (row.kind === 'CHALLENGE_SOLUTION' || row.kind === 'PROJECT_SOLUTION')
+        ? resolveCommunityLink(row.kind === 'CHALLENGE_SOLUTION' ? 'challenge' : 'project', row.curriculumId)
+        : null
     return {
       id: row.id,
       kind: row.kind,
@@ -553,12 +636,32 @@ export class CommunityService {
       viewerHasLiked: Boolean(row.likes?.length),
       body: row.body ?? null,
       createdAt: row.createdAt.toISOString(),
-      author: {
-        username: row.author.username,
-        avatarKey: row.author.avatarKey,
-        isOwner: row.author.id === viewerId,
-      },
+      activityAt: (row.activityAt ?? row.createdAt).toISOString(),
+      author: row.author
+        ? { username: row.author.username, avatarKey: row.author.avatarKey, isOwner: row.author.id === viewerId }
+        : null,
+      media: postMeta?.media ?? [],
+      link,
+      activity: row.kind === 'ACTIVITY' ? this.toActivity(row, actors) : null,
       ...(row.isPublished === undefined ? {} : { isPublished: row.isPublished }),
+    }
+  }
+
+  private toActivity(
+    row: { meta?: Prisma.JsonValue | null; eventCount?: number },
+    actors: Map<string, { username: string; avatarKey: string | null }>,
+  ): { event: ActivityMeta['event']; count: number; actors: Array<{ username: string; avatarKey: string | null }>; subject: CommunityLink } | null {
+    const meta = row.meta as unknown as ActivityMeta | null
+    const subject = meta ? resolveCommunityLink(meta.subject.kind, meta.subject.id) : null
+    if (!meta || !subject) return null
+    return {
+      event: meta.event,
+      count: row.eventCount ?? 0,
+      actors: meta.actorIds.flatMap((id) => {
+        const actor = actors.get(id)
+        return actor ? [actor] : []
+      }),
+      subject,
     }
   }
 

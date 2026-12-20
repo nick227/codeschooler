@@ -16,6 +16,7 @@ import {
 } from '@code-trainer/project-runtime'
 import { AuthoritativeEvaluationService, compileTypeScriptProject } from './AuthoritativeEvaluationService'
 import { autoPublishChallengeSolution, autoPublishProjectSolution } from './CommunityService'
+import { recordCompletionActivity } from './communityActivity'
 import { prepareProjectSource, type PreparedSource } from '@code-trainer/evaluators'
 
 const XP_PER_LEVEL = 100
@@ -118,7 +119,7 @@ export class ProgressService {
     const passed = authoritative.complete
     const sourceHash = createHash('sha256').update(evaluationSource).digest('hex')
 
-    return db.$transaction(async (tx: Prisma.TransactionClient) => {
+    const result = await db.$transaction(async (tx: Prisma.TransactionClient) => {
       const attempt = await tx.attempt.create({
         data: {
           userId,
@@ -208,6 +209,13 @@ export class ProgressService {
       })
       return { attempt, progress, newlyCompleted, xpJustAwarded, authoritative, duplicate: false }
     })
+    if (result.newlyCompleted) {
+      // Outside the transaction: a hot rollup row must never block or fail the learner's submission.
+      await recordCompletionActivity(userId, challenge.id, result.attempt.createdAt).catch((error: unknown) => {
+        console.error('Community activity rollup failed', error)
+      })
+    }
+    return result
   }
 
   private async existingAttemptResult(userId: string, attempt: Attempt) {

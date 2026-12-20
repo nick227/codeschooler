@@ -7,11 +7,13 @@ import {
   useDeleteCommunityComment,
 } from '@code-trainer/sdk'
 
-export function CommunityComments({ entryId, commentCount, canModerate = false, initiallyOpen = false }: {
+export function CommunityComments({ entryId, commentCount, canModerate = false, initiallyOpen = false, hideToggle = false }: {
   entryId: string
   commentCount: number
   canModerate?: boolean
   initiallyOpen?: boolean
+  /** The river opens the thread from its own footer counter. */
+  hideToggle?: boolean
 }) {
   const [open, setOpen] = useState(initiallyOpen)
   const [body, setBody] = useState('')
@@ -44,14 +46,14 @@ export function CommunityComments({ entryId, commentCount, canModerate = false, 
 
   return (
     <section className="community-comments" aria-label="Comments">
-      <button
+      {hideToggle ? null : <button
         type="button"
         className="community-comments__toggle"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
         {open ? 'Hide comments' : 'Comments'} · {commentCount}
-      </button>
+      </button>}
       {open ? (
         <div className="community-comments__body">
           {comments.isLoading ? <p role="status">Loading comments…</p> : null}

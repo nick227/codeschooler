@@ -168,13 +168,15 @@ enum CommunityEntryKind {
   CHALLENGE_SOLUTION
   PROJECT_SOLUTION
   POST
+  ACTIVITY
 }
 
 model CommunityEntry {
   id               String             @id @default(cuid())
   kind             CommunityEntryKind
   curriculumId     String?            @db.VarChar(128)
-  authorId         String
+  /// Null for system ACTIVITY rollups.
+  authorId         String?
   title            String?            @db.VarChar(200)
   hasCustomTitle   Boolean            @default(false)
   body             String?            @db.Text
@@ -186,9 +188,16 @@ model CommunityEntry {
   showInFeed       Boolean            @default(false)
   likeCount        Int                @default(0)
   commentCount     Int                @default(0)
+  /// Small list-time JSON: post media and curriculum link, or activity event, subject and sample actor ids.
+  meta             Json?
+  /// Deterministic key that groups system activity into one row, e.g. system:challenge_solved:<id>:<YYYY-MM-DD>.
+  rollupKey        String?            @unique @db.VarChar(191)
+  eventCount       Int                @default(0)
+  /// River ordering time: equals createdAt except for activity rollups, which move up as events arrive.
+  activityAt       DateTime           @default(now())
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
-  author           User               @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  author           User?              @relation(fields: [authorId], references: [id], onDelete: Cascade)
   likes            CommunityLike[]
   comments         CommunityComment[]
 
@@ -198,6 +207,7 @@ model CommunityEntry {
   @@index([kind, curriculumId, isPublished, isHidden, commentCount, createdAt, id])
   @@index([authorId, kind, curriculumId, isPublished, isHidden, createdAt, id], map: "CommunityEntry_author_curriculum_recent_idx")
   @@index([isPublished, isHidden, showInFeed, createdAt, id])
+  @@index([isPublished, isHidden, showInFeed, activityAt, id])
   @@index([isPublished, isHidden, showInFeed, likeCount, createdAt, id])
   @@index([isPublished, isHidden, showInFeed, commentCount, createdAt, id])
   @@index([authorId, createdAt])

@@ -9,7 +9,7 @@ export function CommunityEntryRow({ entry, selected, onSelect }: {
 }) {
   const like = useToggleCommunityLike()
   const currentUser = useCurrentUser()
-  const username = entry.author.username
+  const username = entry.author?.username
   const author = username ? `@${username}` : 'Learner'
 
   return (
@@ -32,8 +32,8 @@ export function CommunityEntryRow({ entry, selected, onSelect }: {
               className="community-entry-row__like"
               aria-label={`${entry.viewerHasLiked ? 'Unlike' : 'Like'} ${author}'s solution; ${entry.likeCount} likes`}
               aria-pressed={entry.viewerHasLiked}
-              disabled={!currentUser.data || entry.author.isOwner || like.isPending}
-              title={!currentUser.data ? 'Sign in to like entries' : entry.author.isOwner ? 'You cannot like your own entry' : undefined}
+              disabled={!currentUser.data || entry.author?.isOwner || like.isPending}
+              title={!currentUser.data ? 'Sign in to like entries' : entry.author?.isOwner ? 'You cannot like your own entry' : undefined}
               onClick={() => void like.mutateAsync({ entryId: entry.id, liked: !entry.viewerHasLiked })}
             >
               <span aria-hidden="true">♥</span> {entry.likeCount}
@@ -46,7 +46,7 @@ export function CommunityEntryRow({ entry, selected, onSelect }: {
             </time>
           </div>
         </div>
-        {entry.author.isOwner ? (
+        {entry.author?.isOwner ? (
           <div className="community-entry-row__owner-actions">
             <CommunityEntryManagement entry={entry} compact />
           </div>

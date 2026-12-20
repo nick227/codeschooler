@@ -4,6 +4,7 @@ import { db } from '@code-trainer/db'
 import { cumulativeSolutionFiles, getChallenge, getProject } from '@code-trainer/learning-engine'
 import { autoPublishChallengeSolution, autoPublishProjectSolution, CommunityService } from './CommunityService'
 import { hashProjectCommunityContent } from './communityContent'
+import { recordActivity, rollupKeyFor } from './communityActivity'
 
 vi.setConfig({ testTimeout: 20_000 })
 
@@ -102,9 +103,9 @@ describe('CommunityService', () => {
     const ids = [`${suffix}-a`, `${suffix}-b`, `${suffix}-c`]
     await db.communityEntry.createMany({
       data: [
-        { id: ids[0], kind: 'CHALLENGE_SOLUTION', curriculumId, authorId: ownerId, contentHash: `${suffix}-a`, createdAt },
-        { id: ids[1], kind: 'CHALLENGE_SOLUTION', curriculumId, authorId: ownerId, contentHash: `${suffix}-b`, createdAt },
-        { id: ids[2], kind: 'CHALLENGE_SOLUTION', curriculumId, authorId: ownerId, contentHash: `${suffix}-c`, createdAt: new Date(createdAt.getTime() - 1) },
+        { id: ids[0], kind: 'CHALLENGE_SOLUTION', curriculumId, authorId: ownerId, contentHash: `${suffix}-a`, createdAt, activityAt: createdAt },
+        { id: ids[1], kind: 'CHALLENGE_SOLUTION', curriculumId, authorId: ownerId, contentHash: `${suffix}-b`, createdAt, activityAt: createdAt },
+        { id: ids[2], kind: 'CHALLENGE_SOLUTION', curriculumId, authorId: ownerId, contentHash: `${suffix}-c`, createdAt: new Date(createdAt.getTime() - 1), activityAt: new Date(createdAt.getTime() - 1) },
       ],
     })
     await db.communityEntry.update({ where: { id: ids[0] }, data: { likeCount: 1 } })
@@ -263,5 +264,62 @@ describe('CommunityService', () => {
     const second = await service.createComment(ownerId, post.id, { body: 'One more detail.' })
     await service.deleteComment(ownerId, post.id, second.id)
     expect((await service.getDetail(post.id)).commentCount).toBe(0)
+  })
+
+  it('creates titled or untitled posts with validated YouTube media and curriculum links', async () => {
+    const post = await service.createPost(ownerId, {
+      body: 'Watch this first.',
+      media: [{ type: 'youtube', url: 'https://youtu.be/dQw4w9WgXcQ?t=3' }],
+      link: { kind: 'challenge', id: challengeId },
+    })
+    expect(post).toMatchObject({
+      kind: 'POST',
+      title: null,
+      hasCustomTitle: false,
+      media: [{ type: 'youtube', videoId: 'dQw4w9WgXcQ', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' }],
+      link: { kind: 'challenge', id: challengeId, title: challenge.title, href: expect.stringMatching(new RegExp(`^/learn/.+/${challengeId}$`)) },
+      activity: null,
+    })
+    const listed = (await service.list({ feed: true })).items.find((item) => item.id === post.id)
+    expect(listed?.media).toHaveLength(1)
+
+    await expect(service.createPost(ownerId, { media: [{ type: 'youtube', url: 'https://evil.example/watch?v=dQw4w9WgXcQ' }] }))
+      .rejects.toMatchObject({ statusCode: 400 })
+    await expect(service.createPost(ownerId, { body: 'x', link: { kind: 'challenge', id: 'missing-challenge' } }))
+      .rejects.toMatchObject({ statusCode: 400 })
+    await expect(service.createPost(ownerId, { title: 'Only a title' })).rejects.toMatchObject({ statusCode: 400 })
+  })
+
+  it('groups completions into one daily rollup with at most three recent public actors', async () => {
+    const at = new Date('2026-12-19T09:00:00.000Z')
+    const rollupKey = rollupKeyFor('challenge_solved', challengeId, at)
+    await db.communityEntry.deleteMany({ where: { rollupKey } })
+    try {
+      const actors = await Promise.all([createUser(), createUser(), createUser(), createUser()])
+      const subject = { kind: 'challenge' as const, id: challengeId }
+      for (const [index, actor] of actors.entries()) {
+        await recordActivity({ event: 'challenge_solved', subject, actorId: actor.id, at: new Date(at.getTime() + index * 1000) })
+      }
+      await recordActivity({ event: 'challenge_solved', subject, actorId: privateId, at: new Date(at.getTime() + 10_000) })
+
+      const rows = await db.communityEntry.findMany({ where: { rollupKey } })
+      expect(rows).toHaveLength(1)
+      expect(rows[0]).toMatchObject({ kind: 'ACTIVITY', authorId: null, eventCount: 5, activityAt: new Date(at.getTime() + 10_000) })
+
+      const item = (await service.list({ feed: true, kind: 'ACTIVITY', curriculumId: challengeId })).items.find((entry) => entry.id === rows[0]!.id)
+      expect(item).toMatchObject({
+        author: null,
+        activity: {
+          event: 'challenge_solved',
+          count: 5,
+          subject: { kind: 'challenge', id: challengeId, title: challenge.title },
+          actors: [actors[3], actors[2], actors[1]].map((actor) => ({ username: actor.username, avatarKey: null })),
+        },
+      })
+      expect((await service.list({ sort: 'top', kind: 'ACTIVITY' })).items).toHaveLength(0)
+      await expect(service.like(likerId, rows[0]!.id)).rejects.toMatchObject({ statusCode: 404 })
+    } finally {
+      await db.communityEntry.deleteMany({ where: { rollupKey } })
+    }
   })
 })
