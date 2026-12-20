@@ -140,3 +140,21 @@ export function useToggleCommunityLike() {
 }
 
 export type { CommunityCommentSummary, CommunityEntryDetail, CommunityEntryKind, CommunityEntrySummary }
+
+/** Public rail content (featured picks); identical for every viewer. */
+export function useCommunityRails() {
+  return useQuery({
+    queryKey: ['community', 'rails', 'public'],
+    staleTime: 5 * 60_000,
+    queryFn: async () => unwrap(await getApiClient().GET('/community/rails')).data,
+  })
+}
+
+/** The signed-in viewer's rail: profile counts, continue items and activity from people they follow. */
+export function useMyCommunityRails(enabled = true) {
+  return useQuery({
+    queryKey: ['community', 'rails', 'me'],
+    enabled,
+    queryFn: async () => unwrap(await getApiClient().GET('/community/me/rails')).data,
+  })
+}

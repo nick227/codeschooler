@@ -1,4 +1,5 @@
 import { CommunityService, type CommunityListQuery } from '../services/CommunityService'
+import { RailsService } from '../services/RailsService'
 import { optionalUser } from '../plugins/security'
 
 const communityService = new CommunityService()
@@ -52,4 +53,17 @@ export async function deleteCommunityComment(request: any, reply: any) {
   return reply.send({
     data: await communityService.deleteComment(request.user.id, request.params.entryId, request.params.commentId),
   })
+}
+
+const railsService = new RailsService()
+
+export async function getCommunityRails(_request: any, reply: any) {
+  // Featured picks change only per deploy or schedule day; let browsers and the edge reuse them briefly.
+  reply.header('cache-control', 'public, max-age=300')
+  return reply.send({ data: railsService.publicRails() })
+}
+
+export async function getMyCommunityRails(request: any, reply: any) {
+  reply.header('cache-control', 'private, no-store')
+  return reply.send({ data: await railsService.personalRails(request.user.id) })
 }

@@ -7,6 +7,7 @@ import {
   type CommunityEntrySummary,
 } from '@code-trainer/sdk'
 import { AvatarPill } from '../profile/AvatarPill'
+import { FeaturedRail, PersonalRail } from './CommunityRails'
 import { PostComposerModal } from './PostComposerModal'
 import { RiverEntry } from './RiverCards'
 import { detectMedia, stripMediaUrls } from './riverFormat'
@@ -79,63 +80,67 @@ export function CommunityPage() {
   }
 
   return (
-    <div className="river-page">
-      <h1 className="sr-only">Community</h1>
-      {user ? (
-        <div className="river-composer-bar">
-          <AvatarPill avatarKey={user.avatarKey} name={user.username ?? user.displayName} size={32} />
-          <button type="button" className="river-composer-bar__prompt" onClick={() => setComposerOpen(true)}>
-            {draft.trim() ? draft.trim().split('\n')[0] : 'What are you building?'}
-          </button>
-        </div>
-      ) : (
-        <div className="river-composer-bar river-composer-bar--signed-out">
-          <p><Link to="/profile">Sign in</Link> to post.</p>
-        </div>
-      )}
-
-      <section className="river-feed" aria-label="Community river" aria-busy={entries.isLoading}>
-        {localPosts.map((post) => <RiverEntry key={post.tempId} entry={post.entry} pending={!post.confirmedId} />)}
-        {entries.isLoading ? (
-          <>
-            <div className="river-skeleton river-skeleton--small" />
-            <div className="river-skeleton river-skeleton--large" />
-            <div className="river-skeleton river-skeleton--small" />
-          </>
-        ) : null}
-        {entries.isError ? (
-          <div className="river-empty" role="alert">
-            <p>The river could not be loaded.</p>
-            <button type="button" className="river-text-button" onClick={() => void entries.refetch()}>Try again</button>
+    <div className="community-layout">
+      <div className="community-layout__left"><FeaturedRail /></div>
+      <div className="river-page">
+        <h1 className="sr-only">Community</h1>
+        {user ? (
+          <div className="river-composer-bar">
+            <AvatarPill avatarKey={user.avatarKey} name={user.username ?? user.displayName} size={32} />
+            <button type="button" className="river-composer-bar__prompt" onClick={() => setComposerOpen(true)}>
+              {draft.trim() ? draft.trim().split('\n')[0] : 'What are you building?'}
+            </button>
           </div>
-        ) : null}
-        {!entries.isLoading && !entries.isError && items.length === 0 && localPosts.length === 0 ? (
-          <div className="river-empty"><p>Nothing here yet. Be the first to post.</p></div>
-        ) : null}
-        {items.map((entry) => <RiverEntry key={entry.id} entry={entry} />)}
-      </section>
+        ) : (
+          <div className="river-composer-bar river-composer-bar--signed-out">
+            <p><Link to="/profile">Sign in</Link> to post.</p>
+          </div>
+        )}
 
-      {entries.hasNextPage ? (
-        <button
-          type="button"
-          className="river-more"
-          disabled={entries.isFetchingNextPage}
-          onClick={() => void entries.fetchNextPage()}
-        >
-          {entries.isFetchingNextPage ? 'Loading…' : 'Load more'}
-        </button>
-      ) : null}
+        <section className="river-feed" aria-label="Community river" aria-busy={entries.isLoading}>
+          {localPosts.map((post) => <RiverEntry key={post.tempId} entry={post.entry} pending={!post.confirmedId} />)}
+          {entries.isLoading ? (
+            <>
+              <div className="river-skeleton river-skeleton--small" />
+              <div className="river-skeleton river-skeleton--large" />
+              <div className="river-skeleton river-skeleton--small" />
+            </>
+          ) : null}
+          {entries.isError ? (
+            <div className="river-empty" role="alert">
+              <p>The river could not be loaded.</p>
+              <button type="button" className="river-text-button" onClick={() => void entries.refetch()}>Try again</button>
+            </div>
+          ) : null}
+          {!entries.isLoading && !entries.isError && items.length === 0 && localPosts.length === 0 ? (
+            <div className="river-empty"><p>Nothing here yet. Be the first to post.</p></div>
+          ) : null}
+          {items.map((entry) => <RiverEntry key={entry.id} entry={entry} />)}
+        </section>
 
-      {composerOpen && user ? (
-        <PostComposerModal
-          author={{ username: user.username, avatarKey: user.avatarKey }}
-          value={draft}
-          error={composerError}
-          onChange={setDraft}
-          onSubmit={() => void publish()}
-          onClose={() => setComposerOpen(false)}
-        />
-      ) : null}
+        {entries.hasNextPage ? (
+          <button
+            type="button"
+            className="river-more"
+            disabled={entries.isFetchingNextPage}
+            onClick={() => void entries.fetchNextPage()}
+          >
+            {entries.isFetchingNextPage ? 'Loading…' : 'Load more'}
+          </button>
+        ) : null}
+
+        {composerOpen && user ? (
+          <PostComposerModal
+            author={{ username: user.username, avatarKey: user.avatarKey }}
+            value={draft}
+            error={composerError}
+            onChange={setDraft}
+            onSubmit={() => void publish()}
+            onClose={() => setComposerOpen(false)}
+          />
+        ) : null}
+      </div>
+      <div className="community-layout__right"><PersonalRail /></div>
     </div>
   )
 }

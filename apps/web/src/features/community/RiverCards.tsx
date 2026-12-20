@@ -14,13 +14,13 @@ import { PostBody } from './PostBody'
 import { compactCount, relativeTime } from './riverFormat'
 
 type Activity = NonNullable<CommunityEntrySummary['activity']>
-type LinkKind = 'challenge' | 'project' | 'knowledge'
+type LinkKind = 'challenge' | 'project' | 'knowledge' | 'interview'
 
-const KIND_GLYPH: Record<LinkKind, string> = { challenge: '</>', project: '◆', knowledge: '✦' }
-const KIND_LABEL: Record<LinkKind, string> = { challenge: 'Challenge', project: 'Project', knowledge: 'Read' }
+const KIND_GLYPH: Record<LinkKind, string> = { challenge: '</>', project: '◆', knowledge: '✦', interview: '?' }
+const KIND_LABEL: Record<LinkKind, string> = { challenge: 'Challenge', project: 'Project', knowledge: 'Read', interview: 'Interview' }
 
 /** A small tinted tile that tells challenges, projects and reads apart without words. */
-function KindTile({ kind, size = 24 }: { kind: LinkKind; size?: number }) {
+export function KindTile({ kind, size = 24 }: { kind: LinkKind; size?: number }) {
   return (
     <span className={`river-kind river-kind--${kind}`} style={{ width: size, height: size }} aria-hidden="true">
       {KIND_GLYPH[kind]}

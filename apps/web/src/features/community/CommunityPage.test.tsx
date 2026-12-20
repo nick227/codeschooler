@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   queries: [] as Array<Record<string, unknown>>,
   createPost: vi.fn(),
   detail: undefined as Record<string, unknown> | undefined,
+  featured: [] as Array<Record<string, unknown>>,
+  myRails: undefined as Record<string, unknown> | undefined,
 }))
 
 vi.mock('@code-trainer/sdk', () => ({
@@ -31,6 +33,8 @@ vi.mock('@code-trainer/sdk', () => ({
   useDeleteCommunityComment: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useToggleCommunityLike: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useUpdateCommunityEntry: () => ({ isPending: false, mutateAsync: vi.fn() }),
+  useCommunityRails: () => ({ data: { featured: mocks.featured } }),
+  useMyCommunityRails: () => ({ data: mocks.myRails }),
 }))
 
 const base = {
@@ -56,6 +60,37 @@ describe('CommunityPage', () => {
     mocks.queries = []
     mocks.createPost.mockReset().mockResolvedValue({})
     mocks.detail = undefined
+    mocks.featured = []
+    mocks.myRails = undefined
+  })
+
+  it('renders the featured rail and the personal rail around the river', () => {
+    mocks.featured = [
+      { kind: 'project', id: 'p1', title: 'Team Task Board', href: '/projects/v2/p1', detail: '5 milestones' },
+      { kind: 'interview', id: 'i1', title: 'JavaScript Fundamentals', href: '/interview/setup/i1', detail: 'Mock interview' },
+    ]
+    mocks.myRails = {
+      profile: { username: 'learner', avatarKey: null, followerCount: 1, followingCount: 2 },
+      continue: [{ kind: 'challenge', id: 'c1', title: 'Say Hello', href: '/learn/t/s/c1', detail: 'Getting started' }],
+      followingActivity: [{ entryId: 'e1', author: { username: 'maya', avatarKey: null }, text: 'Shipped a parser', createdAt: new Date().toISOString() }],
+    }
+    render(<MemoryRouter><CommunityPage /></MemoryRouter>)
+    const featured = screen.getByRole('navigation', { name: 'Featured' })
+    expect(within(featured).getByRole('link', { name: /Team Task Board/ }).getAttribute('href')).toBe('/projects/v2/p1')
+    expect(within(featured).getByText('Mock interview')).toBeTruthy()
+    const you = screen.getByRole('complementary', { name: 'You' })
+    expect(within(you).getByText('1 follower · 2 following')).toBeTruthy()
+    expect(within(you).getByRole('link', { name: /Say Hello/ }).getAttribute('href')).toBe('/learn/t/s/c1')
+    expect(within(you).getByRole('link', { name: /@maya Shipped a parser/ }).getAttribute('href')).toBe('/maya')
+  })
+
+  it('hides empty personal sections', () => {
+    mocks.myRails = { profile: { username: 'learner', avatarKey: null, followerCount: 0, followingCount: 0 }, continue: [], followingActivity: [] }
+    render(<MemoryRouter><CommunityPage /></MemoryRouter>)
+    expect(screen.queryByRole('navigation', { name: 'Featured' })).toBeNull()
+    const you = screen.getByRole('complementary', { name: 'You' })
+    expect(within(you).queryByText('Continue')).toBeNull()
+    expect(within(you).queryByText('Following')).toBeNull()
   })
 
   it('names unnamed rollups as devs and marks the subject kind with a tile', () => {
