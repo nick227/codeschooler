@@ -191,11 +191,11 @@ for (const workspace of WORKSPACES) {
     await page.getByRole('button', { name: 'Open navigation' }).click()
     await expect(page.getByRole('button', { name: 'Close navigation' })).toBeFocused()
     const reached: string[] = []
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 7; i++) {
       await page.keyboard.press('Tab')
       reached.push(await page.evaluate(() => document.activeElement?.textContent?.trim() ?? ''))
     }
-    for (const label of ['Challenges', 'Projects', 'Interview', 'Knowledge', 'Profile', 'Save progress']) {
+    for (const label of ['Challenges', 'Projects', 'Interview', 'Knowledge', 'Community', 'Profile', 'Save progress']) {
       expect(reached.some((text) => text.includes(label)), `Tab order should reach ${label}`).toBe(true)
     }
     const dropdown = page.locator('#mobile-navigation')
