@@ -1,8 +1,11 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import type { FastifyInstance } from 'fastify'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { db } from '@code-trainer/db'
 import { buildApp } from './app'
+
+// Activity cards in the feed resolve curriculum titles, so the first request may load the content cache.
+vi.setConfig({ testTimeout: 20_000 })
 
 const userIds: string[] = []
 let app: FastifyInstance

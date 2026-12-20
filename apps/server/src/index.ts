@@ -7,8 +7,11 @@ async function main() {
     port: Number(process.env.PORT ?? 3001),
     host: '0.0.0.0',
   })
-  // Non-fatal: the river can catch up on the next boot.
-  syncCommunityActivity().catch((error: unknown) => server.log.error({ err: error }, 'Community activity sync failed'))
+  // Deferred and non-fatal: the sync loads the content cache synchronously, which would block
+  // /health right after boot. The river can catch up on the next boot if it fails.
+  setTimeout(() => {
+    syncCommunityActivity().catch((error: unknown) => server.log.error({ err: error }, 'Community activity sync failed'))
+  }, 30_000).unref()
 }
 
 main().catch((err) => {
