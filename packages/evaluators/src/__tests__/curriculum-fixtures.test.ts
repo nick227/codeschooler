@@ -3,13 +3,25 @@ import { createContext, runInContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import { getChallenge, listInterviewProblems, listProjectCumulativeFixtures, loadAllKnowledgeLessons, listProjects, listQuizSets, listSectionsForTrack } from '@code-trainer/learning-engine'
 import { buildProgram, installMinimalDom, MINIMAL_DOM_FACTORY, type ExecutionResult } from '@code-trainer/language-javascript'
-import { nodeTypeScriptCompiler, nodeTypeScriptProjectCompiler } from '@code-trainer/language-typescript/node'
+import { createTypeScriptCompilers } from '@code-trainer/language-typescript'
+import { readNodeLib } from '@code-trainer/language-typescript/node'
 import { evaluateChecks, isComplete } from '../evaluate'
 import { prepareFixture } from '../typescript'
 import { evaluationPrelude } from '../run'
-import { nodeReactPrelude } from '@code-trainer/language-react/node'
+import { nodeReactPrelude, nodeReactTypeFiles } from '@code-trainer/language-react/node'
 import { probesForChecks } from '../probes'
 import type { Challenge, ProjectFile } from '@code-trainer/content-schema'
+
+// These fixtures ask whether each solution is judged correct, not whether
+// type checking beats the learner-facing wall-clock limit. Under a parallel
+// `pnpm -r test` a busy machine can push a fast check past 2 seconds, so the
+// suite gets its own compilers with a generous limit. compile.test.ts covers
+// the limit itself with a fake clock.
+const compilers = createTypeScriptCompilers(
+  readNodeLib,
+  { timeLimitMs: 60_000, projectTimeLimitMs: 60_000 },
+  (path) => nodeReactTypeFiles()[path],
+)
 
 async function evaluate(source: string, challenge: Challenge, projectFiles?: ProjectFile[]) {
   const restore = challenge.runtime.environment === 'dom' ? installMinimalDom() : undefined
@@ -25,7 +37,7 @@ async function evaluate(source: string, challenge: Challenge, projectFiles?: Pro
     : undefined
   try {
     // TypeScript is compiled and type-checked first, as in the browser and on the server.
-    const prepared = await prepareFixture(source, challenge, projectFiles, { compile: nodeTypeScriptCompiler(), compileProject: nodeTypeScriptProjectCompiler() })
+    const prepared = await prepareFixture(source, challenge, projectFiles, { compile: compilers.compile, compileProject: compilers.compileProject })
     const runnable = `${await evaluationPrelude(challenge, nodeReactPrelude)}${prepared.source}`
     const program = buildProgram(runnable, probesForChecks(challenge.checks))
     const run = new Function(program) as () => Promise<{

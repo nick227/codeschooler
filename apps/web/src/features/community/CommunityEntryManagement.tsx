@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { useUpdateCommunityEntry, useUpdateProfile, type CommunityEntrySummary } from '@code-trainer/sdk'
+import { useUpdateCommunityEntry, type CommunityEntrySummary } from '@code-trainer/sdk'
 
 export function CommunityEntryManagement({ entry, compact = false }: { entry: CommunityEntrySummary; compact?: boolean }) {
   const [editing, setEditing] = useState(false)
   const [title, setTitle] = useState(entry.hasCustomTitle ? entry.title ?? '' : '')
   const [error, setError] = useState<string | null>(null)
   const update = useUpdateCommunityEntry()
-  const profile = useUpdateProfile()
 
   async function saveTitle() {
     setError(null)
@@ -53,7 +52,6 @@ export function CommunityEntryManagement({ entry, compact = false }: { entry: Co
           <button type="button" onClick={() => { setTitle(entry.hasCustomTitle ? entry.title ?? '' : ''); setEditing(true) }}>
             {compact ? 'Rename' : entry.hasCustomTitle ? 'Edit title' : 'Add title'}
           </button>
-          {entry.kind !== 'POST' && entry.isPublished && !compact ? <button type="button" disabled={profile.isPending} onClick={() => void profile.mutateAsync({ featuredEntryId: entry.id }).catch((reason) => setError(reason instanceof Error ? reason.message : 'Could not feature solution'))}>Feature on profile</button> : null}
           <button type="button" disabled={update.isPending} onClick={() => void togglePublished()}>
             {entry.isPublished ? 'Unpublish' : 'Republish'}
           </button>

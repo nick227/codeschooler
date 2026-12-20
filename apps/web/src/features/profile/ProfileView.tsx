@@ -1,11 +1,9 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError, useCreateCommunityPost, useUpdateProfile, useUserProfile, type components } from '@code-trainer/sdk'
-import { Avatar } from './ProfileEditors'
 import { FollowControls, FollowCounts } from './FollowControls'
-import { CreatorProfileEditor } from './CreatorProfileEditor'
-import { PROFILE_SOCIALS, socialHandle, type SocialKey } from './profileSocials'
-import { CreatorContent, FeaturedSolution } from './CreatorContent'
+import { ProfileName, ProfileBio, ProfileAvatar, ProfileLinks } from './ProfileIdentity'
+import { CreatorContent } from './CreatorContent'
 import { PostComposerModal } from '../community/PostComposerModal'
 import { detectMedia, stripMediaUrls } from '../community/riverFormat'
 
@@ -23,19 +21,12 @@ export function ProfileView() {
 }
 
 function ProfileHome({ profile: p }: { profile: Profile }) {
-  const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const [postError, setPostError] = useState<string | null>(null)
   const [privacyDraft, setPrivacyDraft] = useState<boolean | null>(null)
-  const editButton = useRef<HTMLButtonElement>(null)
-  const closeEditor = () => { setEditing(false); requestAnimationFrame(() => editButton.current?.focus()) }
   const create = useCreateCommunityPost()
   const update = useUpdateProfile()
   const awards = p.awards.filter((award) => award.unlocked)
-  const links = Object.entries(PROFILE_SOCIALS).flatMap(([key, { label, base }]) => {
-    const handle = socialHandle(key as SocialKey, p.links)
-    return handle ? [{ key, label, url: base + encodeURIComponent(handle) }] : []
-  })
   const { challenges, projects, knowledge } = p.learningProgress
   const xp = p.stats.totalXp % 100
 
@@ -51,20 +42,14 @@ function ProfileHome({ profile: p }: { profile: Profile }) {
   return <div className="creator-page">
     <header className="creator-hero">
       <div className="creator-identity">
-        <div className="creator-avatar"><Avatar avatarKey={p.avatarKey} name={p.username} large /></div>
+        <ProfileAvatar profile={p} />
         <div className="creator-identity-main">
-          <div className="creator-name"><h1>{p.username}</h1></div>
+          <div className="creator-name"><ProfileName profile={p} /></div>
           <FollowCounts followerCount={p.followerCount} followingCount={p.followingCount} />
         </div>
-        <div className="creator-identity-actions">
-          {p.isOwner ? <button ref={editButton} className="secondary-button" onClick={() => setEditing(true)} aria-expanded={editing} disabled={editing}>Edit</button>
-            : <FollowControls username={p.username} followerCount={p.followerCount} followingCount={p.followingCount} isFollowing={p.isFollowing} isOwner={false} showCounts={false} />}
-        </div>
+        {!p.isOwner ? <div className="creator-identity-actions"><FollowControls username={p.username} followerCount={p.followerCount} followingCount={p.followingCount} isFollowing={p.isFollowing} isOwner={false} showCounts={false} /></div> : null}
       </div>
-      {editing ? <CreatorProfileEditor profile={p} onClose={closeEditor} /> : <div className="profile-header-details">
-        {p.bio ? <p className="profile-header-bio">{p.bio}</p> : p.isOwner ? <button type="button" className="river-text-button" onClick={() => setEditing(true)}>Add About</button> : null}
-        {links.length ? <ul className="creator-links">{links.map(({ key, label, url }) => <li key={key}><a href={url} target="_blank" rel="noopener noreferrer">{label} ↗</a></li>)}</ul> : null}
-      </div>}
+      <div className="profile-header-details"><ProfileBio profile={p} /><ProfileLinks profile={p} /></div>
       {p.isOwner ? <div className="profile-privacy">
         <label><input type="checkbox" checked={privacyDraft ?? !p.isPublic} disabled={update.isPending} onChange={(event) => { const value = event.target.checked; setPrivacyDraft(value); void update.mutateAsync({ isPublic: !value }).finally(() => setPrivacyDraft(null)).catch(() => {}) }} />Private profile</label>
         {update.isError ? <p role="alert">Could not save privacy settings. Please try again.</p> : null}
@@ -87,12 +72,11 @@ function ProfileHome({ profile: p }: { profile: Profile }) {
       </div>
     </section>
 
-    {p.isOwner && p.isPublic ? <PostComposerModal inline author={{ username: p.username, avatarKey: p.avatarKey }} value={draft} error={postError} onChange={setDraft} onSubmit={() => void publish()} onClose={() => {}} posting={create.isPending} /> : null}
-
-    <CreatorContent username={p.username} section="media" featuredEntryId={p.featuredEntryId} owner={p.isOwner} />
-    <CreatorContent username={p.username} section="posts" featuredEntryId={p.featuredEntryId} owner={p.isOwner} />
-    {p.featuredEntryId ? <FeaturedSolution entryId={p.featuredEntryId} owner={p.isOwner} /> : null}
-
+    <CreatorContent username={p.username} section="media" />
+    <div className="profile-river">
+      {p.isOwner && p.isPublic ? <PostComposerModal inline author={{ username: p.username, avatarKey: p.avatarKey }} value={draft} error={postError} onChange={setDraft} onSubmit={() => void publish()} onClose={() => {}} posting={create.isPending} /> : null}
+      <CreatorContent username={p.username} section="posts" />
+    </div>
 
     {awards.length ? <section className="profile-awards" aria-label="Awards & Milestones">
       <div className="creator-section-heading"><h2>Awards &amp; Milestones</h2><span>{awards.length} / {p.awards.length}</span></div>

@@ -2,7 +2,7 @@
 
 `/:username` is a single vertical page on a flat neutral canvas. The site header
 is unchanged. Identity and actions lead into one learning stats strip and an
-inline activity summary, then Videos, Posts, an optional featured solution,
+inline activity summary, then Videos, a continuous composer/post feed, and
 earned Awards & Milestones. About and social links live in the header. Empty showcases disappear for
 owners and visitors. No automatic solution gallery or owner solution list is
 rendered or fetched: completion history is summarized in stats and awards.
@@ -25,17 +25,22 @@ gates, billing and creator payouts remain deferred.
   a Coffee accounts previously saved as a support link.
 - Skills, headline, generic support links, website and X are absent from the
   profile UI. Legacy storage remains intact; no database migration is needed.
-- Owners feature one published post, video or solution. The server verifies
-  ownership and visibility on write and read. Post/video features stay within
-  their section, deduplicated even when also present in paginated results.
-  Solutions can be featured through their existing community owner controls.
-- Owners edit within the header using Save/Cancel. There is no profile-edit
-  modal, footer, or header Post/Share button. One Private profile toggle remains
-  at the header bottom. Visitors see Follow.
-- Public-profile owners post through the shared community composer embedded
-  above their content. It supports text, code and linked media without a modal
-  or page scroll lock. Failed posts preserve the draft; successful posts insert
-  into the correct profile section. Private profiles have no composer.
+- Owners edit Name and About directly as plain text. Blur saves; Enter saves
+  Name and Ctrl/Cmd+Enter saves About. Escape restores the last saved value.
+  Invalid or failed saves preserve the draft with an inline error and retry.
+  The avatar itself opens its preset selector. There is no Edit button or form.
+- Missing social accounts appear as Add GitHub/YouTube/Patreon/Buy Me a Coffee
+  chips. Existing chips open a username input with Save, Remove and Cancel;
+  visitors see external links. Changing one account preserves the others.
+- One Private profile toggle remains at the header bottom. Visitors see Follow.
+- Public-profile owners post through the shared community composer immediately
+  adjoining their posts in one bordered feed, with no Posts heading. Text,
+  code and linked media remain supported. Failed posts preserve the draft;
+  successful posts insert into the correct section. Private profiles have no
+  composer. Videos remain above the feed, each item rendered once.
+- Featuring is removed: no feature controls, labels, pin ordering, featured
+  solution cards or featured-entry requests. Legacy IDs remain stored for API
+  compatibility but have no effect on the profile.
 
 ## Visibility
 
@@ -57,9 +62,8 @@ Existing entries, including unpublished ones, are never republished by recovery.
 `posts`, or `created`. Sections require an author and have independent keyset
 pagination by creation time and ID. Media contains YouTube video posts; Posts
 contains other posts, including images. The profile never fetches the bulk
-`created` section. One selected solution is fetched by ID when featured.
-Generated solution titles use curriculum titles without dates; custom titles
-are preserved. Featured solutions retain owner View/Rename/Unpublish controls.
+`created` section or individual solutions. Existing community solution
+management remains available outside the profile, without a feature action.
 
 ## Progress
 
@@ -80,6 +84,6 @@ not rendered on the profile.
 - Web component tests cover reused community cards, follow controls and cache
   insertion into the correct author/section after posting.
 - Playwright checks rich and sparse profiles at 1440px and 390px, no gradients
-  or horizontal overflow, no bulk solution queries, inline editing/focus, name/URL changes, generated social links,
+  or horizontal overflow, no bulk solution queries, direct editing/cancellation, name/URL changes, social chips,
   posting retries and privacy. Screenshots use mocked content and thumbnails.
 - Node tests exercise anonymous metadata generation and privacy fallbacks.
