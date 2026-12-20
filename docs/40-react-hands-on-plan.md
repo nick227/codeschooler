@@ -165,9 +165,34 @@ state, three updates from one snapshot, changing state in place, `count &&`
 rendering a stray 0, or an input without `value`. The concept check is
 `react-foundations-concept-check`.
 
-Section B ties back to the classes work: an effect that starts a request
-returns a cleanup that aborts it, the same rule the Delivery Tracker taught
-with `dispose()`.
+**Section B (R4, delivered):** `react-effects-and-data` has ten challenges
+in six lessons: effects and cleanup, fetching data, lifting state up,
+reducers, context and custom hooks, and the independent "Order Search".
+It ties back to the classes work: an effect that starts a request returns a
+cleanup that aborts it, the same rule the Delivery Tracker taught with
+`dispose()`.
+
+- **No network.** Learn challenges have no `fetch`, so each data challenge
+  includes a small simulated server (`fetchShipment`, `searchOrders`) that
+  answers after a timer and honours an `AbortSignal`. The deterministic
+  clock makes races exact: the "Cancel the Old Request" check switches ids
+  50 ms into a 300 ms request.
+- **Leaks are visible.** A request that keeps running after a cleanup still
+  owns a timer, so `activeTimers: 0` tells a real abort apart from a flag
+  that only ignores the late answer.
+- **Wrong solutions** each fail only the check aimed at their mistake: no
+  cleanup, a stale interval value, empty dependencies, an unhandled
+  rejection, a cancellation shown as an error, copying props into state,
+  a reducer that changes its input, prop drilling, and a hook typed `any`.
+- **Concept check:** `react-effects-concept-check`.
+- **Interview:** `banks/react-references.yaml` references all three React
+  quiz sets and six challenges. The React interview's live coding now uses
+  React challenges, and the Interview editor loads React and highlights TSX
+  for them. TSX and JSX snippets count as TypeScript and JavaScript for the
+  interview scope rule.
+- **Runtime fixes the section exposed:** an unknown JSX prop now reads
+  "This component has no prop named filter. …", and a count of one reads
+  "Expected 1 list item", not "Expected 1 the list item".
 
 **Knowledge (R2, delivered):** the React subject (`react.fundamentals`) has
 one topic, *React essentials*, with three modules: `react-components-and-props`,

@@ -23,9 +23,9 @@ questions:
       - {id: "empty", label: "`SELECT * FROM customers WHERE phone = ''`"}
     answer:
       correctOptionIds: ["is"]
-      explanation: "Ordinary equality with NULL evaluates to unknown. IS NULL tests missing values; an empty string is a separate value in most databases."
+      explanation: "Use IS NULL to find a missing phone value. Standard SQL comparisons using = NULL evaluate to unknown, and WHERE keeps only rows for which its condition is true. An empty string is distinct from NULL in most engines, so handle blank values separately if your data permits them."
       feedback:
-        "eq": "A comparison with NULL is never true, so this returns no rows."
+        "eq": "Under standard NULL comparison semantics, = NULL is unknown rather than true."
         "is": "IS NULL explicitly tests whether the value is missing."
         "empty": "An empty string is a value; NULL means no value at all."
   - id: sql-select-limit-002
@@ -39,7 +39,7 @@ questions:
       - {id: "star", label: "LIMIT does not work together with SELECT *"}
     answer:
       correctOptionIds: ["order"]
-      explanation: "Without ORDER BY, no result order is guaranteed. Sort by created_at DESC and a unique tie-breaker such as id DESC before LIMIT."
+      explanation: "Without ORDER BY, the database may return any ten matching rows. To get the latest ten authorized orders, sort by created_at DESC, id DESC (assuming a non-null timestamp and unique ID) and then apply LIMIT 10. The tie-breaker makes the selection deterministic when timestamps match."
       feedback:
         "order": "Sort by created_at DESC, id DESC before limiting the result."
         "limit": "LIMIT goes at the end of the query."
@@ -51,10 +51,10 @@ questions:
     skills: [javascript.sql_select_basics]
     answer:
       value: true
-      explanation: "Explicit columns can reduce transfer and make the expected result shape clearer. They can also avoid returning sensitive columns added later."
+      explanation: "Explicitly select the columns the application actually needs. This makes the expected result shape clearer and can reduce data transfer. It also reduces the chance that a newly added sensitive column is exposed accidentally. Authorization and a deliberate public response shape are still required."
       feedback:
         "true": "Select the columns the caller actually needs."
-        "false": "SELECT * may return additional large or sensitive columns."
+        "false": "SELECT * can include large or sensitive fields the caller did not intend to return."
   - id: sql-group-having-004
     revision: 1
     type: multiple-choice
@@ -73,7 +73,7 @@ questions:
       - {id: "order", label: "`ORDER BY SUM(total) > 500`"}
     answer:
       correctOptionIds: ["having"]
-      explanation: "WHERE selects input rows and HAVING selects groups after aggregation. To select customers whose combined order totals exceed 500, use a HAVING condition on SUM(total)."
+      explanation: "WHERE filters individual orders before grouping. GROUP BY customer_id forms a group for each customer, and HAVING SUM(total) > 500 keeps groups whose combined total exceeds 500. For a report limited to a period, filter dates in WHERE before calculating the total."
       feedback:
         "where": "WHERE runs before grouping, so aggregates are not available there."
         "having": "Filter groups using the computed total."
@@ -101,7 +101,7 @@ questions:
     skills: [javascript.sql_select_basics]
     answer:
       value: false
-      explanation: "An ungrouped, unaggregated column must be functionally dependent on grouped keys where supported. Here email may differ within one customer_id group, so the query cannot select an unambiguous value."
+      explanation: "Grouping by customer_id creates one result row per customer group. If email differs within a group, SQL cannot select an unambiguous email unless it is grouped, aggregated, or determined by the grouped key where supported. For a current email, aggregate orders first and join the customer table instead of selecting an arbitrary historical address."
       feedback:
         "true": "If email may vary within a group, select a defined aggregate or change the grouping."
         "false": "The query has no defined email value for a group containing different emails."
@@ -116,11 +116,11 @@ questions:
       - {id: "created", label: "An index on `(created_at, customer_id)`"}
     answer:
       correctOptionIds: ["composite"]
-      explanation: "With a typical B-tree, leading customer_id allows an index range for one customer; created_at supports the date order. Actual plan selection depends on the data and engine."
+      explanation: "A typical B-tree on (customer_id, created_at) can find one customer's range and read it in date order. Leading with created_at may require scanning many other customers' entries before returning enough matches. For deterministic pagination, also sort by a unique ID and consider including it in the index. Confirm the plan on representative data."
       feedback:
         "composite": "The filter precedes the sort key, making this a useful candidate."
         "total": "The query does not filter or sort by total."
-        "created": "Leading with created_at does not help find one customer's rows quickly."
+        "created": "A date-first index can support ordering, but may examine many unrelated rows to locate one customer's orders."
   - id: sql-index-cost-008
     revision: 1
     type: multiple-choice
@@ -128,14 +128,14 @@ questions:
     skills: [javascript.sql_indexes]
     options:
       - {id: "reads", label: "Indexes make reads slower"}
-      - {id: "writes", label: "Every insert and update must maintain every index"}
+      - {id: "writes", label: "Additional indexes increase storage and write maintenance costs"}
       - {id: "limit", label: "Databases allow only one index per table"}
     answer:
       correctOptionIds: ["writes"]
-      explanation: "Indexes occupy storage and need maintenance during inserts, deletes and relevant updates. Index actual query patterns rather than creating unused structures."
+      explanation: "Indexes consume storage and add maintenance to inserts, deletes and updates affecting indexed values. Select indexes based on frequently executed queries and constraints, then measure plans and write performance. An unused index can add cost without providing a read benefit."
       feedback:
         "reads": "Useful indexes can speed reads; unused ones still consume resources."
-        "writes": "Extra indexes increase write and storage costs."
+        "writes": "Indexes trade additional storage and write maintenance for potential read improvements."
         "limit": "Tables can have many indexes."
   - id: sql-index-explain-009
     revision: 1
@@ -144,9 +144,9 @@ questions:
     skills: [javascript.sql_indexes]
     answer:
       value: true
-      explanation: "EXPLAIN shows the selected execution plan and estimated work. Execution-analysis variants may run the statement and report actual work; take care with writes."
+      explanation: "EXPLAIN shows the selected plan and estimated work, including scans, indexes, joins and sorts. Estimates are not measured timings. In PostgreSQL, EXPLAIN ANALYZE actually executes the statement, so avoid running it on destructive writes unless you have a controlled test or transaction and understand its effects."
       feedback:
-        "true": "Inspect scans, index use, sort operations and row estimates."
+        "true": "Inspect the plan, estimated rows and access paths; measure actual execution separately."
         "false": "The plan describes how the optimizer intends to execute the query."
   - id: sql-tx-why-010
     revision: 1
@@ -159,7 +159,7 @@ questions:
       - {id: "order", label: "Inserting the credit first"}
     answer:
       correctOptionIds: ["tx"]
-      explanation: "A transaction on a transactional database commits both ledger rows or neither. If the connection is lost before commit, uncommitted changes are rolled back. An ambiguous commit result needs reconciliation rather than a blind retry."
+      explanation: "Run both ledger inserts in one transaction using the same connection or transaction context, so the database commits both or neither. A failure before commit leaves no committed partial transfer. If the connection fails while committing, the outcome may be unknown to the application; reconcile using a durable operation ID instead of blindly repeating the transfer."
       feedback:
         "index": "Indexes speed up lookups; they do not group writes."
         "tx": "Both inserts must commit together or roll back together."
@@ -175,10 +175,10 @@ questions:
       - {id: "client", label: "Disable the Buy button after one click"}
     answer:
       correctOptionIds: ["cond"]
-      explanation: "The conditional UPDATE only decrements positive stock. With a transactional engine and one unit available, a successful reservation prevents the next from matching; handle conflicts and roll back related writes when reservation fails."
+      explanation: "The conditional UPDATE checks and decrements stock atomically in a transactional database. With one unit left, only one successful update can reserve it. Check the affected count: zero means no reservation was made. Handle conflict or retryable errors, and commit related order writes only when the reservation succeeds."
       feedback:
         "read": "Both requests can read 1 before either updates."
-        "cond": "Check the affected-row count and handle transaction failures."
+        "cond": "Require one successful affected-row result and handle transaction errors before confirming the order."
         "client": "That stops one user double-clicking, not two different users."
   - id: sql-tx-long-012
     revision: 1
@@ -187,7 +187,7 @@ questions:
     skills: [javascript.sql_transactions]
     answer:
       value: false
-      explanation: "Transactions can retain locks and row versions, holding resources while a remote call waits. Database rollback cannot undo a payment provider action; use durable states and recovery logic."
+      explanation: "A transaction can hold locks, a connection and old row versions while a payment API waits. Database rollback cannot reverse a successful external payment. Record durable operation states, keep database transactions short, and coordinate payment idempotency and reconciliation so failures can be recovered without duplicate charges."
       feedback:
         "true": "Keep the transaction bounded and coordinate external operations separately."
         "false": "Avoid holding database resources during external calls."
@@ -212,7 +212,7 @@ questions:
       - {id: "fifty", label: "50"}
     answer:
       correctOptionIds: ["fiftyone"]
-      explanation: "The initial query runs once. The loop issues one customer query per returned order, so 50 orders produce 51 statements without batching or caching."
+      explanation: "Assuming the order query returns 50 rows and db.query performs one statement per call, the initial lookup plus 50 customer lookups produces 51 statements. This is N+1. Even repeated customer IDs trigger extra calls when there is no cache or batching. Count statements per request to detect this pattern."
       feedback:
         "two": "The customer query runs inside the loop, once per order."
         "fiftyone": "One initial query plus 50 lookups equals 51."
@@ -228,7 +228,7 @@ questions:
       - {id: "batch", label: "Fetch all the customers with one `WHERE id IN (...)` query"}
     answer:
       correctOptionIds: ["batch"]
-      explanation: "Fetch the needed related records in a join or one bounded, parameterized batch. For this page, the batch reduces 51 queries to at most two; very large batches may need splitting."
+      explanation: "Collect the distinct customer IDs from the page, fetch the needed columns in one parameterized IN query, and map results back by customer ID. This uses at most two queries for the page. A join can also work for many-to-one relations; for larger batches, respect driver limits and avoid fetching unrelated rows."
       feedback:
         "cache": "Caching helps repeated customers but still runs one query per new customer."
         "parallel": "Parallel requests still issue 51 queries and can increase pool pressure."
@@ -240,7 +240,7 @@ questions:
     skills: [javascript.data_joins]
     answer:
       value: true
-      explanation: "Some ORM configurations lazily fetch relations on access, producing a query per record. Inspect generated SQL and use appropriate eager or batched loading."
+      explanation: "Lazy relation loading can issue a separate query for each order when its customer is accessed. Enable query logging or tracing to see how many statements actually run, then choose a join or batched relation load. Eager loading does not necessarily mean one query; inspect the generated behavior."
       feedback:
         "true": "Check generated SQL; relation access can trigger additional database calls."
         "false": "Lazy loading can issue queries when related records are accessed."
@@ -255,7 +255,7 @@ questions:
       - {id: "param", label: "Pass the email as a parameter with a `?` placeholder"}
     answer:
       correctOptionIds: ["param"]
-      explanation: "Bind the email through the driver's parameter API. This separates the value from SQL syntax; placeholder notation varies by driver. Structural parts such as column names require an allowlist."
+      explanation: "Use the driver's parameter API to bind the email as a value, so the input cannot change the SQL structure. Placeholder syntax depends on the driver. For dynamic column names or sort directions, map allowed choices to fixed SQL fragments. Parameterization does not replace permission checks or password verification."
       feedback:
         "concat": "Concatenation lets input become part of the SQL."
         "escape": "Hand escaping misses cases and varies between databases."
@@ -283,7 +283,7 @@ questions:
     skills: [javascript.web_security]
     answer:
       value: false
-      explanation: "Ordinary ORM value APIs typically bind parameters, but unsafe raw SQL interpolation can introduce injection. Use bound values and fixed allowlisted identifiers when needed."
+      explanation: "ORM value APIs typically bind data values, but manually concatenated raw SQL can bypass this protection. Use the ORM's parameterized raw-query interface and choose structural SQL fragments from fixed allowlists. Review generated queries where custom SQL is used."
       feedback:
         "true": "An ORM does not protect an already concatenated raw SQL string."
-        "false": "Raw SQL still requires parameter binding or safe query construction."
+        "false": "Use bound parameters even when issuing raw SQL through an ORM."

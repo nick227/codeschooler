@@ -1,0 +1,95 @@
+id: react-effects-concept-check
+revision: 1
+category: react.fundamentals
+title: "React Effects and Data Concept Check"
+description: "Check effect cleanup, request cancellation, lifted state, reducers, context and custom hooks after guided and independent practice."
+mode: checkpoint
+purpose: concept-check
+evidenceSequenceId: react-effects-v1
+questions:
+  - id: react-eff-cleanup-001
+    revision: 1
+    type: multiple-choice
+    prompt: "When does React run the cleanup function returned by this effect?"
+    code:
+      language: tsx
+      source: |-
+        useEffect(() => {
+          const id = setInterval(poll, 5000)
+          return () => clearInterval(id)
+        }, [shipmentId])
+    skills: [react.effects]
+    options:
+      - {id: "unmount-only", label: "Only when the component is removed from the page"}
+      - {id: "every-render", label: "After every render, whether or not shipmentId changed"}
+      - {id: "change-and-unmount", label: "Before the effect runs again for a new shipmentId, and when the component is removed"}
+    answer:
+      correctOptionIds: ["change-and-unmount"]
+      explanation: "React keeps each effect's cleanup and calls it before running that effect again with new dependencies, and once more when the component is removed. Here a new shipmentId stops the old interval before a new one starts, so two intervals never run at once."
+      feedback:
+        "unmount-only": "Removal is one of the two moments. The cleanup also runs before the effect runs again for a new shipmentId."
+        "every-render": "The effect only runs again when shipmentId changes, so its cleanup does too."
+        "change-and-unmount": "Right. The cleanup undoes the previous run whenever the effect is about to run again, and at removal."
+
+  - id: react-eff-abort-002
+    revision: 1
+    type: multiple-choice
+    prompt: "An effect loads a product and ignores late answers with a flag (`let current = true`, set to false in the cleanup). Compared with aborting the request, what is the difference?"
+    skills: [react.effects]
+    options:
+      - {id: "same", label: "There is none: both stop the request"}
+      - {id: "keeps-running", label: "The flag hides the old answer, but the request keeps running until the server responds"}
+      - {id: "flag-faster", label: "The flag cancels the request sooner, because it runs before the cleanup"}
+    answer:
+      correctOptionIds: ["keeps-running"]
+      explanation: "A flag only decides whether to use a response when it arrives. The request still uses the network and the server until it finishes. AbortController cancels it: fetch stops waiting, and the promise rejects with an AbortError that the code can ignore."
+      feedback:
+        "same": "Both prevent a stale update, but only abort stops the request itself."
+        "keeps-running": "Right. Aborting frees the connection and stops waiting, which the flag cannot do."
+        "flag-faster": "The flag is set in the cleanup too, and it never stops the request."
+
+  - id: react-eff-lift-003
+    revision: 1
+    type: true-false
+    prompt: "When a list and a filter bar are sibling components that must show the same filter, the filter state belongs in their closest common parent."
+    skills: [react.state]
+    answer:
+      value: true
+      explanation: "Siblings cannot read each other's state. Keeping the filter in their parent and passing it down, with a function to change it, gives both children one value, so the buttons and the list can never disagree."
+      feedback:
+        "true": "Right. Lift shared state to the closest common parent and pass it down as props."
+        "false": "Two separate copies of the filter drift apart. One value in the parent keeps them in step."
+
+  - id: react-eff-reducer-004
+    revision: 1
+    type: multiple-choice
+    prompt: "A reducer handles an add action with `items.push(newItem); return items`. The cart total on screen does not change. Why?"
+    skills: [react.state]
+    options:
+      - {id: "same-reference", label: "The reducer returns the same array, so React sees no change and may skip the render"}
+      - {id: "dispatch-async", label: "dispatch is asynchronous, so the total updates on the next click"}
+      - {id: "push-returns", label: "push returns the new length, so the reducer returns a number"}
+    answer:
+      correctOptionIds: ["same-reference"]
+      explanation: "useReducer compares the returned state with the previous state by reference. Changing the array in place and returning it gives React the same reference, so it can skip the render. Returning a new array, such as [...items, newItem], makes the change visible."
+      feedback:
+        "same-reference": "Right. Reducers must return new state instead of changing the old state."
+        "dispatch-async": "The update is scheduled, but React still compares the result. Returning the same array is the problem."
+        "push-returns": "The code returns items, not the result of push. The array is the same object as before."
+
+  - id: react-eff-hook-005
+    revision: 1
+    type: multiple-choice
+    prompt: "Two components call the custom hook `useDebouncedValue(text, 300)`. How many timeouts and debounced values exist?"
+    skills: [react.effects, react.state]
+    options:
+      - {id: "shared", label: "One of each, shared by both components"}
+      - {id: "separate", label: "Two of each: every component that calls a hook gets its own state and effects"}
+      - {id: "none", label: "None until one component passes its value to the other"}
+    answer:
+      correctOptionIds: ["separate"]
+      explanation: "A custom hook shares logic, not state. Each call runs useState and useEffect inside the calling component, so each component has its own debounced value and its own timeout. To share one value, lift it into a parent or provide it with context."
+      feedback:
+        "shared": "Hooks reuse code, not data. Sharing one value needs lifted state or context."
+        "separate": "Right. Each component that calls the hook gets its own copy of the state and effect."
+        "none": "The hook works independently in each component; nothing needs to be passed between them."

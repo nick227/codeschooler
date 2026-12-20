@@ -667,3 +667,42 @@ test.describe('TypeScript interview (docs/39)', () => {
     expect(codedTypeScript).toBe(true)
   })
 })
+
+test.describe('React interview (docs/40)', () => {
+  const reactFixture = JSON.parse(run(['fixture', 'interview-technology-react', 'mid', 'short', 'mock', 'coding'])) as FixtureData
+  const reactItems = itemMapOf(reactFixture)
+
+  test('plans React live coding only from React challenges', () => {
+    const coding = [...reactItems.values()].filter((item) => item.format === 'coding')
+    expect(coding.length).toBeGreaterThan(0)
+    for (const item of coding) expect(item.id).toMatch(/^learn:react-/)
+  })
+
+  test('candidate builds a React component in a React interview', async ({ page }) => {
+    await stubApi(page, [], reactFixture)
+    await page.goto('/interview?topic=technology')
+    await page.getByRole('link', { name: /^React\b/ }).first().click()
+    await page.getByRole('radio', { name: /^Mid/ }).check()
+    await page.getByRole('radio', { name: /^Short/ }).check()
+    await page.getByRole('radio', { name: /^Mock interview/ }).check()
+    await page.getByRole('button', { name: 'Start interview' }).click()
+    await expect(page).toHaveURL(/\/interview\/room\/local-/)
+    await page.getByRole('button', { name: 'Start interview' }).click()
+    await expect(page.locator('.interview-activity')).toBeVisible()
+
+    let codedReact = false
+    for (let step = 0; step < 12; step++) {
+      const itemId = (await page.locator('.interview-activity').getAttribute('data-item-id'))!
+      if (reactItems.get(itemId)?.format === 'coding') {
+        await expect(page.getByRole('textbox', { name: 'TypeScript code editor' })).toBeVisible()
+        codedReact = true
+      }
+      // answerCurrent submits the reference solution and requires every renders check to pass in the browser.
+      await answerCurrent(page, reactFixture)
+      const finish = page.getByRole('button', { name: 'Finish interview' })
+      if (await finish.isVisible()) break
+      await page.getByRole('button', { name: 'Next' }).click()
+    }
+    expect(codedReact).toBe(true)
+  })
+})

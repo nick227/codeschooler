@@ -86,6 +86,16 @@ describe('interview judgment (I05/I07)', () => {
     expect(fail.coach?.checks?.some((check) => !check.passed)).toBe(true)
   })
 
+  it('judges React live coding with the renders checks in the QuickJS authority (docs/40)', async () => {
+    const itemId = 'learn:react-eff-004'
+    const pass = await interviews.evaluate(correctAnswer(itemId), true, 'authoritative')
+    expect(pass).toMatchObject({ result: 'correct', evaluatedBy: 'authoritative' })
+    const rejected = getChallenge('react-eff-004')!.authoring.rejectedSolutions[0]!.source
+    const fail = await interviews.evaluate({ ...correctAnswer(itemId), answer: { source: rejected } }, true, 'authoritative')
+    expect(fail.result).not.toBe('correct')
+    expect(fail.coach?.checks?.find((check) => !check.passed)?.label).toBe('Switching ids cancels the old request without showing an error')
+  }, 60_000)
+
   it('leaves discussion answers ungraded and shows the criteria without a keyword score', async () => {
     const answer = await interviews.evaluate(correctAnswer('iq-fe-short-event-delegation'), true, 'authoritative')
     expect(answer).toMatchObject({ result: 'answered', score: 0, evaluatedBy: 'ungraded', detail: {} })
