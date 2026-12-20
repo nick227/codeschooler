@@ -4,7 +4,7 @@ import { db } from '@code-trainer/db'
 import { cumulativeSolutionFiles, getChallenge, getProject } from '@code-trainer/learning-engine'
 import { autoPublishChallengeSolution, autoPublishProjectSolution, CommunityService } from './CommunityService'
 import { hashProjectCommunityContent } from './communityContent'
-import { recordActivity, rollupKeyFor } from './communityActivity'
+import { ACTIVITY_COOLDOWN_MINUTES, recordActivity, rollupKeyFor } from './communityActivity'
 
 vi.setConfig({ testTimeout: 20_000 })
 
@@ -309,7 +309,8 @@ describe('CommunityService', () => {
 
       const rows = await db.communityEntry.findMany({ where: { rollupKey } })
       expect(rows).toHaveLength(1)
-      expect(rows[0]).toMatchObject({ kind: 'ACTIVITY', authorId: null, eventCount: 5, activityAt: new Date(at.getTime() + 10_000) })
+      // Every event counts, but within the cooldown the card keeps its place in the river.
+      expect(rows[0]).toMatchObject({ kind: 'ACTIVITY', authorId: null, eventCount: 5, activityAt: at })
 
       const item = (await service.list({ feed: true, kind: 'ACTIVITY', curriculumId: challengeId })).items.find((entry) => entry.id === rows[0]!.id)
       expect(item).toMatchObject({
@@ -323,6 +324,28 @@ describe('CommunityService', () => {
       })
       expect((await service.list({ sort: 'top', kind: 'ACTIVITY' })).items).toHaveLength(0)
       await expect(service.like(likerId, rows[0]!.id)).rejects.toMatchObject({ statusCode: 404 })
+    } finally {
+      await db.communityEntry.deleteMany({ where: { rollupKey } })
+    }
+  })
+
+  it('moves a busy rollup back up only once per cooldown', async () => {
+    const at = new Date('2026-12-19T09:00:00.000Z')
+    const rollupKey = rollupKeyFor('challenge_solved', challengeId, at)
+    await db.communityEntry.deleteMany({ where: { rollupKey } })
+    const subject = { kind: 'challenge' as const, id: challengeId }
+    const minutes = (count: number) => new Date(at.getTime() + count * 60_000)
+    try {
+      await recordActivity({ event: 'challenge_solved', subject, at })
+      await recordActivity({ event: 'challenge_solved', subject, at: minutes(ACTIVITY_COOLDOWN_MINUTES - 1) })
+      expect(await db.communityEntry.findUnique({ where: { rollupKey } })).toMatchObject({ eventCount: 2, activityAt: at })
+
+      await recordActivity({ event: 'challenge_solved', subject, at: minutes(ACTIVITY_COOLDOWN_MINUTES) })
+      expect(await db.communityEntry.findUnique({ where: { rollupKey } })).toMatchObject({ eventCount: 3, activityAt: minutes(ACTIVITY_COOLDOWN_MINUTES) })
+
+      // An event that arrives late (an older timestamp) never moves the card back down.
+      await recordActivity({ event: 'challenge_solved', subject, at: minutes(5) })
+      expect(await db.communityEntry.findUnique({ where: { rollupKey } })).toMatchObject({ eventCount: 4, activityAt: minutes(ACTIVITY_COOLDOWN_MINUTES) })
     } finally {
       await db.communityEntry.deleteMany({ where: { rollupKey } })
     }
