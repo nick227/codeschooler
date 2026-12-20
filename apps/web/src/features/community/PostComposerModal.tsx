@@ -9,10 +9,12 @@ export const MAX_POST_LENGTH = 10000
  * The composer is the card it will publish: same avatar, handle, text and inline media.
  * Pasted YouTube and image links render into the media area as they are typed.
  */
-export function PostComposerModal({ author, value, error, onChange, onSubmit, onClose }: {
+export function PostComposerModal({ author, value, error, posting = false, onChange, onSubmit, onClose }: {
   author: { username: string | null; avatarKey: string | null }
   value: string
   error: string | null
+  /** True while the server is publishing the post; the composer stays open until it answers. */
+  posting?: boolean
   onChange: (value: string) => void
   onSubmit: () => void
   onClose: () => void
@@ -82,7 +84,7 @@ export function PostComposerModal({ author, value, error, onChange, onSubmit, on
             {value.length > MAX_POST_LENGTH * 0.9 ? (
               <span className="composer__count">{MAX_POST_LENGTH - value.length}</span>
             ) : null}
-            <button type="submit" className="composer__submit" disabled={!canPost}>Post</button>
+            <button type="submit" className="composer__submit" disabled={!canPost || posting}>{posting ? 'Posting…' : 'Post'}</button>
           </footer>
         </form>
       </div>
