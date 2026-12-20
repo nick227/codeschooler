@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useCommunityRails, useCurrentUser, useMyCommunityRails } from '@code-trainer/sdk'
 import { AvatarPill } from '../profile/AvatarPill'
+import { FollowButton } from './CommunityBreaks'
 import { KindTile } from './RiverCards'
 import { relativeTime } from './riverFormat'
 
@@ -31,42 +32,59 @@ export function FeaturedRail() {
   )
 }
 
-/** Right rail: the signed-in viewer's profile, unfinished work and people they follow. */
+/** Suggested people when the viewer follows nobody yet (or nobody who posted). */
+const SUGGESTION_LIMIT = 3
+
+/** Right rail: the viewer's profile, what to do next, and people. Every section has a fallback, so it is never blank. */
 export function PersonalRail() {
   const currentUser = useCurrentUser()
-  const rails = useMyCommunityRails(Boolean(currentUser.data))
-  if (!currentUser.data) {
+  const user = currentUser.data
+  const rails = useMyCommunityRails(Boolean(user))
+  const publicRails = useCommunityRails()
+  if (currentUser.isLoading) return null
+  if (!user) {
     return (
       <aside className="rail" aria-label="You">
         <p className="rail__empty"><Link to="/profile">Sign in</Link> to follow people and pick up where you left off.</p>
       </aside>
     )
   }
+
   const data = rails.data
-  if (!data) return <aside className="rail" aria-label="You" aria-busy="true"><div className="river-skeleton rail__skeleton" /></aside>
-  const { profile } = data
+  const username = user.username
+  const followed = new Set(data?.followedMembers ?? [])
+  const suggestions = (publicRails.data?.members ?? [])
+    .filter((member) => member.username !== username && !followed.has(member.username))
+    .slice(0, SUGGESTION_LIMIT)
+  // Without the personal rail (still loading, or failed), the first featured pick stands in for "Start here".
+  const next = data
+    ? (data.continue.length > 0 ? { heading: 'Continue', links: data.continue } : data.startHere ? { heading: 'Start here', links: [data.startHere] } : null)
+    : rails.isError && publicRails.data?.featured[0] ? { heading: 'Start here', links: [publicRails.data.featured[0]] } : null
+
   return (
     <aside className="rail" aria-label="You">
-      {profile.username ? (
-        <Link className="rail-profile" to={`/${profile.username}`}>
-          <AvatarPill avatarKey={profile.avatarKey} name={profile.username} size={40} />
-          <span className="rail-row__text">
-            <span className="rail-row__title">@{profile.username}</span>
+      <Link className="rail-profile" to={username ? `/${username}` : '/profile'}>
+        <AvatarPill avatarKey={user.avatarKey} name={username ?? user.displayName} size={40} />
+        <span className="rail-row__text">
+          <span className="rail-row__title">{username ? `@${username}` : user.displayName}</span>
+          {data ? (
             <span className="rail-row__detail">
-              {profile.followerCount} {profile.followerCount === 1 ? 'follower' : 'followers'} · {profile.followingCount} following
+              {data.profile.followerCount} {data.profile.followerCount === 1 ? 'follower' : 'followers'} · {data.profile.followingCount} following
             </span>
-          </span>
-        </Link>
-      ) : null}
+          ) : null}
+        </span>
+      </Link>
 
-      {data.continue.length > 0 ? (
-        <section className="rail__section" aria-labelledby="rail-continue">
-          <h2 className="rail__heading" id="rail-continue">Continue</h2>
-          {data.continue.map((link) => <LinkRow key={`${link.kind}:${link.id}`} link={link} />)}
+      {rails.isLoading ? <div className="river-skeleton rail__skeleton" aria-hidden="true" /> : null}
+
+      {next ? (
+        <section className="rail__section" aria-labelledby="rail-next">
+          <h2 className="rail__heading" id="rail-next">{next.heading}</h2>
+          {next.links.map((link) => <LinkRow key={`${link.kind}:${link.id}`} link={link} />)}
         </section>
       ) : null}
 
-      {data.followingActivity.length > 0 ? (
+      {data && data.followingActivity.length > 0 ? (
         <section className="rail__section" aria-labelledby="rail-following">
           <h2 className="rail__heading" id="rail-following">Following</h2>
           {data.followingActivity.map((item) => (
@@ -77,6 +95,22 @@ export function PersonalRail() {
                 <time className="rail-row__detail" dateTime={item.createdAt}>{relativeTime(item.createdAt)}</time>
               </span>
             </Link>
+          ))}
+        </section>
+      ) : suggestions.length > 0 && !rails.isLoading ? (
+        <section className="rail__section" aria-labelledby="rail-suggested">
+          <h2 className="rail__heading" id="rail-suggested">People to follow</h2>
+          {suggestions.map((member) => (
+            <div key={member.username} className="rail-suggestion">
+              <Link className="rail-suggestion__profile" to={`/${member.username}`}>
+                <AvatarPill avatarKey={member.avatarKey} name={member.username} size={32} />
+                <span className="rail-row__text">
+                  <span className="rail-row__title">@{member.username}</span>
+                  {member.stat ? <span className="rail-row__detail">{member.stat}</span> : null}
+                </span>
+              </Link>
+              <FollowButton username={member.username} signedIn followed={followed} />
+            </div>
           ))}
         </section>
       ) : null}

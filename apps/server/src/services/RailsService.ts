@@ -4,6 +4,8 @@ import {
   getInterviewContent,
   getChallengeContext,
   getProjectMilestoneByChallenge,
+  getSection,
+  listTracks,
   resolveCurriculumLink,
   type CurriculumLink,
 } from '@code-trainer/learning-engine'
@@ -141,6 +143,22 @@ function excerpt(text: string): string {
   return line.length > EXCERPT ? `${line.slice(0, EXCERPT - 1)}…` : line
 }
 
+/** The first challenge, in curriculum order, that the user has not completed; null when every one is done. */
+export function firstUnfinishedChallenge(completed: ReadonlySet<string>): CurriculumLink | null {
+  for (const track of listTracks()) {
+    for (const sectionId of track.sectionIds) {
+      for (const lesson of getSection(sectionId)?.lessons ?? []) {
+        for (const challenge of lesson.challenges) {
+          if (completed.has(challenge.id) || getProjectMilestoneByChallenge(challenge.id)) continue
+          const link = resolveCurriculumLink('challenge', challenge.id)
+          if (link) return link
+        }
+      }
+    }
+  }
+  return null
+}
+
 export class RailsService {
   /** Same for every viewer, so it is cached here and at the edge for a few minutes. */
   async publicRails(now = new Date()): Promise<PublicRails> {
@@ -178,6 +196,12 @@ export class RailsService {
       continueItems.push(link)
       if (continueItems.length === CONTINUE_LIMIT) break
     }
+
+    // Nothing in progress: point at the next unfinished challenge so the rail is never empty.
+    const startHere = continueItems.length > 0 ? null : firstUnfinishedChallenge(new Set((await db.progress.findMany({
+      where: { userId, status: 'COMPLETED' },
+      select: { challengeId: true },
+    })).map((row) => row.challengeId)))
 
     const followingIds = follows.map((follow) => follow.followingId)
     const entries = followingIds.length === 0 ? [] : await db.communityEntry.findMany({
@@ -229,6 +253,7 @@ export class RailsService {
       followedMembers,
       profile: { username: user.username, avatarKey: user.avatarKey, followerCount: counts.followerCount, followingCount: counts.followingCount },
       continue: continueItems,
+      startHere,
       followingActivity,
     }
   }

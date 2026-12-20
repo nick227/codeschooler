@@ -1918,6 +1918,8 @@ export interface components {
             };
             /** @description Unfinished challenges and projects, most recent first. */
             continue: components["schemas"]["CurriculumLink"][];
+            /** @description When nothing is in progress: the first challenge in curriculum order the viewer has not completed. */
+            startHere: components["schemas"]["CurriculumLink"] | null;
             /** @description Recent feed posts by people the viewer follows. */
             followingActivity: {
                 entryId: string;
