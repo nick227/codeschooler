@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CommunityPage } from './CommunityPage'
@@ -23,7 +23,7 @@ vi.mock('@code-trainer/sdk', () => ({
     }
   },
   useCreateCommunityPost: () => ({ isPending: false, mutateAsync: mocks.createPost }),
-  useCurrentUser: () => ({ data: { id: 'viewer', username: 'learner' } }),
+  useCurrentUser: () => ({ data: { id: 'viewer', username: 'learner', displayName: 'Learner', avatarKey: null } }),
   useCommunityEntry: () => ({ data: undefined, isLoading: false, isError: false }),
   useCommunityComments: () => ({ data: { pages: [{ items: [] }] }, isLoading: false, isError: false, hasNextPage: false, isFetchingNextPage: false, fetchNextPage: vi.fn() }),
   useCreateCommunityComment: () => ({ isPending: false, mutateAsync: vi.fn() }),
@@ -31,6 +31,23 @@ vi.mock('@code-trainer/sdk', () => ({
   useToggleCommunityLike: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useUpdateCommunityEntry: () => ({ isPending: false, mutateAsync: vi.fn() }),
 }))
+
+const base = {
+  curriculumId: null,
+  title: null,
+  body: null,
+  hasCustomTitle: false,
+  matchesReference: false,
+  likeCount: 0,
+  commentCount: 0,
+  viewerHasLiked: false,
+  isPublished: true,
+  createdAt: new Date().toISOString(),
+  activityAt: new Date().toISOString(),
+  media: [],
+  link: null,
+  activity: null,
+}
 
 describe('CommunityPage', () => {
   beforeEach(() => {
@@ -41,24 +58,74 @@ describe('CommunityPage', () => {
 
   afterEach(cleanup)
 
-  it('loads the feed in river mode and switches between newest and most liked', () => {
+  it('loads the river and switches between Newest and Top', () => {
     render(<MemoryRouter><CommunityPage /></MemoryRouter>)
 
     expect(mocks.queries.at(-1)).toMatchObject({ feed: true, sort: 'recent', limit: 20 })
-    fireEvent.click(screen.getByRole('button', { name: 'Most liked' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sort' }), { target: { value: 'top' } })
     expect(mocks.queries.at(-1)).toMatchObject({ feed: true, sort: 'top', limit: 20 })
   })
 
-  it('publishes a titled native note without leaving the feed', async () => {
+  it('renders a grouped activity rollup as one small card with profile links', () => {
+    mocks.items = [{
+      ...base,
+      id: 'activity-1',
+      kind: 'ACTIVITY',
+      author: null,
+      activity: {
+        event: 'challenge_solved',
+        count: 1206,
+        actors: [{ username: 'nick', avatarKey: null }, { username: 'alex', avatarKey: null }],
+        subject: { kind: 'challenge', id: 'say-hello', title: 'Say Hello', href: '/learn/js/basics/say-hello' },
+      },
+    }]
     render(<MemoryRouter><CommunityPage /></MemoryRouter>)
-    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'A better debugging path' } })
-    fireEvent.change(screen.getByLabelText('Your note'), { target: { value: 'Start by checking the event target.' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Publish note' }))
+
+    const card = screen.getByRole('article', { name: 'Community activity' })
+    expect(card).toHaveTextContent('@nick, @alex and 1.2K others solved Say Hello')
+    expect(within(card).getByRole('link', { name: '@nick' })).toHaveAttribute('href', '/nick')
+    expect(within(card).getByRole('link', { name: 'Say Hello' })).toHaveAttribute('href', '/learn/js/basics/say-hello')
+  })
+
+  it('renders a titled YouTube post as a large card that loads the player only on click', () => {
+    mocks.items = [{
+      ...base,
+      id: 'post-1',
+      kind: 'POST',
+      title: 'Debugging closures',
+      hasCustomTitle: true,
+      body: 'A walkthrough.',
+      author: { username: 'teacher', avatarKey: null, isOwner: false },
+      media: [{ type: 'youtube', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', videoId: 'dQw4w9WgXcQ' }],
+    }]
+    const { container } = render(<MemoryRouter><CommunityPage /></MemoryRouter>)
+
+    expect(screen.getByRole('heading', { name: 'Debugging closures' })).toBeInTheDocument()
+    expect(container.querySelector('iframe')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Play video: Debugging closures' }))
+    expect(container.querySelector('iframe')?.getAttribute('src')).toContain('youtube-nocookie.com/embed/dQw4w9WgXcQ')
+  })
+
+  it('posts from the modal with an optional title, a validated video and a curriculum link', async () => {
+    render(<MemoryRouter><CommunityPage /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: 'Share a tip, walkthrough, or question…' }))
+    const dialog = screen.getByRole('dialog', { name: 'New post' })
+
+    fireEvent.change(within(dialog).getByLabelText('Post'), { target: { value: 'Check the event target first.' } })
+    fireEvent.change(within(dialog).getByLabelText('YouTube link'), { target: { value: 'not a video' } })
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('youtube.com or youtu.be')
+    expect(within(dialog).getByRole('button', { name: 'Post' })).toBeDisabled()
+
+    fireEvent.change(within(dialog).getByLabelText('YouTube link'), { target: { value: 'https://youtu.be/dQw4w9WgXcQ' } })
+    expect(within(dialog).getByRole('button', { name: 'Play video' })).toBeInTheDocument()
+    fireEvent.change(within(dialog).getByLabelText('Link a challenge, project, or lesson'), { target: { value: '/knowledge/lessons/closures' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Post' }))
 
     expect(mocks.createPost).toHaveBeenCalledWith({
-      title: 'A better debugging path',
-      body: 'Start by checking the event target.',
+      body: 'Check the event target first.',
+      media: [{ type: 'youtube', url: 'https://youtu.be/dQw4w9WgXcQ' }],
+      link: { kind: 'knowledge', id: 'closures' },
     })
-    expect(await screen.findByRole('status')).toHaveTextContent('Your note is in the river.')
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 })

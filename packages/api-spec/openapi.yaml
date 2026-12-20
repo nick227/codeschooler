@@ -1181,7 +1181,49 @@ components:
 
     CommunityEntryKind:
       type: string
-      enum: [CHALLENGE_SOLUTION, PROJECT_SOLUTION, POST]
+      enum: [CHALLENGE_SOLUTION, PROJECT_SOLUTION, POST, ACTIVITY]
+      description: ACTIVITY entries are system rollups with no author.
+
+    CommunityLink:
+      type: object
+      additionalProperties: false
+      required: [kind, id, title, href]
+      properties:
+        kind: { type: string, enum: [challenge, project, knowledge] }
+        id: { type: string, maxLength: 128 }
+        title: { type: string }
+        href: { type: string, description: App route for the curriculum item. }
+
+    CommunityMedia:
+      type: object
+      additionalProperties: false
+      required: [type, url]
+      properties:
+        type: { type: string, enum: [youtube, image], description: image is reserved for uploaded media. }
+        url: { type: string, maxLength: 2048 }
+        videoId: { type: string, pattern: '^[A-Za-z0-9_-]{11}$' }
+
+    CommunityActivityActor:
+      type: object
+      additionalProperties: false
+      required: [username, avatarKey]
+      properties:
+        username: { type: string }
+        avatarKey: { type: string, nullable: true }
+
+    CommunityActivity:
+      type: object
+      additionalProperties: false
+      required: [event, count, actors, subject]
+      properties:
+        event: { type: string, enum: [challenge_solved, project_completed, knowledge_published] }
+        count: { type: integer, minimum: 0, description: Events grouped into this rollup. }
+        actors:
+          type: array
+          maxItems: 3
+          description: Most recent public actors.
+          items: { $ref: '#/components/schemas/CommunityActivityActor' }
+        subject: { $ref: '#/components/schemas/CommunityLink' }
 
     CommunityEntryAuthor:
       type: object
@@ -1195,13 +1237,25 @@ components:
     CommunityEntrySummary:
       type: object
       additionalProperties: false
-      required: [id, kind, curriculumId, title, body, hasCustomTitle, matchesReference, likeCount, commentCount, viewerHasLiked, isPublished, createdAt, author]
+      required: [id, kind, curriculumId, title, body, hasCustomTitle, matchesReference, likeCount, commentCount, viewerHasLiked, isPublished, createdAt, activityAt, author, media, link, activity]
       properties:
         id: { type: string }
         kind: { $ref: '#/components/schemas/CommunityEntryKind' }
         curriculumId: { type: string, nullable: true }
         title: { type: string, maxLength: 200, nullable: true }
-        body: { type: string, maxLength: 4000, nullable: true, description: Post text; null for solution entries. }
+        body: { type: string, maxLength: 10000, nullable: true, description: Post text; null for solution entries. }
+        activityAt: { type: string, format: date-time, description: River ordering time; later than createdAt only for activity rollups. }
+        media:
+          type: array
+          items: { $ref: '#/components/schemas/CommunityMedia' }
+        link:
+          oneOf:
+            - $ref: '#/components/schemas/CommunityLink'
+            - type: 'null'
+        activity:
+          oneOf:
+            - $ref: '#/components/schemas/CommunityActivity'
+            - type: 'null'
         hasCustomTitle: { type: boolean }
         matchesReference: { type: boolean }
         likeCount: { type: integer, minimum: 0 }
@@ -1209,7 +1263,10 @@ components:
         viewerHasLiked: { type: boolean }
         isPublished: { type: boolean }
         createdAt: { type: string, format: date-time }
-        author: { $ref: '#/components/schemas/CommunityEntryAuthor' }
+        author:
+          oneOf:
+            - $ref: '#/components/schemas/CommunityEntryAuthor'
+            - type: 'null'
 
     CommunityChallengeSnapshot:
       type: object
@@ -1244,7 +1301,7 @@ components:
     CommunityEntryDetail:
       type: object
       additionalProperties: false
-      required: [id, kind, curriculumId, title, hasCustomTitle, matchesReference, likeCount, commentCount, viewerHasLiked, isPublished, createdAt, author, snapshot, body]
+      required: [id, kind, curriculumId, title, hasCustomTitle, matchesReference, likeCount, commentCount, viewerHasLiked, isPublished, createdAt, activityAt, author, snapshot, body, media, link, activity]
       properties:
         id: { type: string }
         kind: { $ref: '#/components/schemas/CommunityEntryKind' }
@@ -1257,9 +1314,24 @@ components:
         viewerHasLiked: { type: boolean }
         isPublished: { type: boolean }
         createdAt: { type: string, format: date-time }
-        author: { $ref: '#/components/schemas/CommunityEntryAuthor' }
+        author:
+          oneOf:
+            - $ref: '#/components/schemas/CommunityEntryAuthor'
+            - type: 'null'
         snapshot: { $ref: '#/components/schemas/CommunityEntrySnapshot' }
         body: { type: string, nullable: true }
+        activityAt: { type: string, format: date-time }
+        media:
+          type: array
+          items: { $ref: '#/components/schemas/CommunityMedia' }
+        link:
+          oneOf:
+            - $ref: '#/components/schemas/CommunityLink'
+            - type: 'null'
+        activity:
+          oneOf:
+            - $ref: '#/components/schemas/CommunityActivity'
+            - type: 'null'
 
     CommunityEntryPage:
       type: object
@@ -1274,10 +1346,27 @@ components:
     CommunityPostInput:
       type: object
       additionalProperties: false
-      required: [title, body]
+      description: A post needs text, a video, or both. The title is optional.
       properties:
-        title: { type: string, minLength: 1, maxLength: 120 }
-        body: { type: string, minLength: 1, maxLength: 4000 }
+        title: { type: string, maxLength: 120 }
+        body: { type: string, maxLength: 10000 }
+        media:
+          type: array
+          maxItems: 4
+          items:
+            type: object
+            additionalProperties: false
+            required: [type, url]
+            properties:
+              type: { type: string, enum: [youtube] }
+              url: { type: string, minLength: 1, maxLength: 2048 }
+        link:
+          type: object
+          additionalProperties: false
+          required: [kind, id]
+          properties:
+            kind: { type: string, enum: [challenge, project, knowledge] }
+            id: { type: string, minLength: 1, maxLength: 128 }
 
     CommunityCommentSummary:
       type: object

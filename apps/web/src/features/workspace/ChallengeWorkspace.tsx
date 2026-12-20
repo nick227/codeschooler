@@ -41,7 +41,7 @@ export function ChallengeWorkspace({
   const communityDetail = useCommunityEntry(selectedCommunityEntry?.id)
   const communitySnapshot = communityDetail.data?.snapshot
   const communitySource = communitySnapshot && 'source' in communitySnapshot ? communitySnapshot.source : null
-  const communityUsername = communityDetail.data?.author.username ?? selectedCommunityEntry?.author.username
+  const communityUsername = communityDetail.data?.author?.username ?? selectedCommunityEntry?.author?.username
   const returnTo = returnToOverride ?? `/learn/${trackId}/${sectionId}`
   const rail = usePaneResize(600, 300, 1100, 'x', { storageKey: 'learn-instructions' })
   const dock = usePaneResize(310, 140, 520, 'y', { storageKey: 'workspace-diagnostics-dock' })

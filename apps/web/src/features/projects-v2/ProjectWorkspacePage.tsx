@@ -98,7 +98,7 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
   const communityFile = communityFiles?.find((file) => file.path === activeCommunityPath)
     ?? communityFiles?.find((file) => file.path === communityEntryFile)
     ?? communityFiles?.[0]
-  const communityUsername = communityDetail.data?.author.username ?? selectedCommunityEntry?.author.username
+  const communityUsername = communityDetail.data?.author?.username ?? selectedCommunityEntry?.author?.username
 
   const selectCommunityEntry = (entry: CommunityEntrySummary) => {
     setSelectedCommunityEntry(entry)

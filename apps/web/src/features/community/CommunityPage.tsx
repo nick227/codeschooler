@@ -1,119 +1,76 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useCommunityEntries, useCreateCommunityPost, useCurrentUser } from '@code-trainer/sdk'
-import { CommunityEntryCard } from './CommunityEntryCard'
+import { useCommunityEntries, useCurrentUser } from '@code-trainer/sdk'
+import { AvatarPill } from '../profile/AvatarPill'
+import { PostComposerModal } from './PostComposerModal'
+import { RiverEntry } from './RiverCards'
 
 export function CommunityPage() {
   const [sort, setSort] = useState<'recent' | 'top'>('recent')
-  const [title, setTitle] = useState('')
-  const [body, setBody] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [posted, setPosted] = useState(false)
+  const [composer, setComposer] = useState<null | 'text' | 'video'>(null)
   const currentUser = useCurrentUser()
   const entries = useCommunityEntries({ feed: true, sort, limit: 20 })
-  const createPost = useCreateCommunityPost()
   const items = entries.data?.pages.flatMap((page) => page.items) ?? []
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setError(null)
-    setPosted(false)
-    try {
-      await createPost.mutateAsync({ title, body })
-      setTitle('')
-      setBody('')
-      setPosted(true)
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Your post could not be published')
-    }
-  }
+  const user = currentUser.data
 
   return (
-    <div className="community-page">
-      <header className="community-masthead">
-        <div className="community-masthead__eyebrow">
-          <span>LEARNERS’ FIELD NOTES</span>
-          <span className="community-masthead__signal"><i aria-hidden="true" /> Open to everyone</span>
+    <div className="river-page">
+      <h1 className="sr-only">Community</h1>
+      {user ? (
+        <div className="river-composer-bar">
+          <AvatarPill avatarKey={user.avatarKey} name={user.displayName} size={32} />
+          <button type="button" className="river-composer-bar__prompt" onClick={() => setComposer('text')}>
+            Share a tip, walkthrough, or question…
+          </button>
+          <button type="button" className="river-composer-bar__icon" aria-label="Post a YouTube video" onClick={() => setComposer('video')}>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="3" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor" /></svg>
+          </button>
         </div>
-        <h1>Good code has<br /><em>more than one path.</em></h1>
-        <p>See how other learners solved it, share a useful idea, and leave the next person a clearer trail.</p>
-      </header>
+      ) : (
+        <div className="river-composer-bar river-composer-bar--signed-out">
+          <p><Link to="/profile">Sign in</Link> to share a tip, walkthrough, or question.</p>
+        </div>
+      )}
 
-      <div className="community-page__layout">
-        <section className="community-river" aria-label="Community activity">
-          <header className="community-river__header">
-            <div>
-              <span className="community-river__eyebrow">THE RIVER</span>
-              <h2>Recent work</h2>
-            </div>
-            <div className="community-sort" role="group" aria-label="Sort community activity">
-              <button type="button" aria-pressed={sort === 'recent'} onClick={() => setSort('recent')}>Newest</button>
-              <button type="button" aria-pressed={sort === 'top'} onClick={() => setSort('top')}>Most liked</button>
-            </div>
-          </header>
-
-          {entries.isLoading ? <p role="status">Loading community activity…</p> : null}
-          {entries.isError ? (
-            <div className="community-empty-state" role="alert">
-              <strong>The river could not be loaded.</strong>
-              <p>Try again to fetch the latest posts and solutions.</p>
-              <button type="button" onClick={() => void entries.refetch()}>Try again</button>
-            </div>
-          ) : null}
-          {!entries.isLoading && !entries.isError && items.length === 0 ? (
-            <div className="community-empty-state">
-              <strong>No shared work yet.</strong>
-              <p>Start with a question, a useful discovery, or a solution you are proud of.</p>
-            </div>
-          ) : null}
-          <div className="community-river__items">
-            {items.map((entry) => <CommunityEntryCard key={entry.id} entry={entry} />)}
-          </div>
-          {entries.hasNextPage ? (
-            <button
-              type="button"
-              className="community-load-more"
-              disabled={entries.isFetchingNextPage}
-              onClick={() => void entries.fetchNextPage()}
-            >
-              {entries.isFetchingNextPage ? 'Loading…' : 'Load more'}
-            </button>
-          ) : null}
-        </section>
-
-        <aside className="community-sidecar">
-          <section className="community-composer" aria-labelledby="community-composer-title">
-            <p className="community-composer__eyebrow">ADD A NOTE TO THE RIVER</p>
-            <h2 id="community-composer-title">What did you figure out?</h2>
-            {currentUser.data ? (
-              <form onSubmit={(event) => void submit(event)}>
-                <label>
-                  Title
-                  <input value={title} maxLength={120} required onChange={(event) => setTitle(event.target.value)} />
-                </label>
-                <label>
-                  Your note
-                  <textarea value={body} maxLength={4000} rows={6} required onChange={(event) => setBody(event.target.value)} />
-                </label>
-                <div className="community-composer__footer">
-                  <span>{body.length} / 4000</span>
-                  <button type="submit" disabled={!title.trim() || !body.trim() || createPost.isPending}>
-                    {createPost.isPending ? 'Publishing…' : 'Publish note'}
-                  </button>
-                </div>
-                {posted ? <p role="status">Your note is in the river.</p> : null}
-                {error ? <p role="alert">{error}</p> : null}
-              </form>
-            ) : (
-              <p><Link to="/profile">Sign in</Link> with a public profile to publish a note.</p>
-            )}
-          </section>
-          <div className="community-sidecar__note">
-            <span aria-hidden="true">↳</span>
-            <p>Small explanations matter. A comment, a different approach, or one line about why it works can help someone move forward.</p>
-          </div>
-        </aside>
+      <div className="river-controls">
+        <select className="river-sort" aria-label="Sort" value={sort} onChange={(event) => setSort(event.target.value as 'recent' | 'top')}>
+          <option value="recent">Newest</option>
+          <option value="top">Top</option>
+        </select>
       </div>
+
+      <section className="river-feed" aria-label="Community river" aria-busy={entries.isLoading}>
+        {entries.isLoading ? (
+          <>
+            <div className="river-skeleton river-skeleton--small" />
+            <div className="river-skeleton river-skeleton--large" />
+            <div className="river-skeleton river-skeleton--small" />
+          </>
+        ) : null}
+        {entries.isError ? (
+          <div className="river-empty" role="alert">
+            <p>The river could not be loaded.</p>
+            <button type="button" className="river-text-button" onClick={() => void entries.refetch()}>Try again</button>
+          </div>
+        ) : null}
+        {!entries.isLoading && !entries.isError && items.length === 0 ? (
+          <div className="river-empty"><p>Nothing here yet. Share the first tip.</p></div>
+        ) : null}
+        {items.map((entry) => <RiverEntry key={entry.id} entry={entry} />)}
+      </section>
+
+      {entries.hasNextPage ? (
+        <button
+          type="button"
+          className="river-more"
+          disabled={entries.isFetchingNextPage}
+          onClick={() => void entries.fetchNextPage()}
+        >
+          {entries.isFetchingNextPage ? 'Loading…' : 'Load more'}
+        </button>
+      ) : null}
+
+      {composer ? <PostComposerModal focusVideo={composer === 'video'} onClose={() => setComposer(null)} /> : null}
     </div>
   )
 }

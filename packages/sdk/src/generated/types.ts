@@ -1794,8 +1794,41 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
-        /** @enum {string} */
-        CommunityEntryKind: "CHALLENGE_SOLUTION" | "PROJECT_SOLUTION" | "POST";
+        /**
+         * @description ACTIVITY entries are system rollups with no author.
+         * @enum {string}
+         */
+        CommunityEntryKind: "CHALLENGE_SOLUTION" | "PROJECT_SOLUTION" | "POST" | "ACTIVITY";
+        CommunityLink: {
+            /** @enum {string} */
+            kind: "challenge" | "project" | "knowledge";
+            id: string;
+            title: string;
+            /** @description App route for the curriculum item. */
+            href: string;
+        };
+        CommunityMedia: {
+            /**
+             * @description image is reserved for uploaded media.
+             * @enum {string}
+             */
+            type: "youtube" | "image";
+            url: string;
+            videoId?: string;
+        };
+        CommunityActivityActor: {
+            username: string;
+            avatarKey: string | null;
+        };
+        CommunityActivity: {
+            /** @enum {string} */
+            event: "challenge_solved" | "project_completed" | "knowledge_published";
+            /** @description Events grouped into this rollup. */
+            count: number;
+            /** @description Most recent public actors. */
+            actors: components["schemas"]["CommunityActivityActor"][];
+            subject: components["schemas"]["CommunityLink"];
+        };
         CommunityEntryAuthor: {
             username: string | null;
             avatarKey: string | null;
@@ -1808,6 +1841,14 @@ export interface components {
             title: string | null;
             /** @description Post text; null for solution entries. */
             body: string | null;
+            /**
+             * Format: date-time
+             * @description River ordering time; later than createdAt only for activity rollups.
+             */
+            activityAt: string;
+            media: components["schemas"]["CommunityMedia"][];
+            link: components["schemas"]["CommunityLink"] | null;
+            activity: components["schemas"]["CommunityActivity"] | null;
             hasCustomTitle: boolean;
             matchesReference: boolean;
             likeCount: number;
@@ -1816,7 +1857,7 @@ export interface components {
             isPublished: boolean;
             /** Format: date-time */
             createdAt: string;
-            author: components["schemas"]["CommunityEntryAuthor"];
+            author: components["schemas"]["CommunityEntryAuthor"] | null;
         };
         CommunityChallengeSnapshot: {
             source: string;
@@ -1842,18 +1883,34 @@ export interface components {
             isPublished: boolean;
             /** Format: date-time */
             createdAt: string;
-            author: components["schemas"]["CommunityEntryAuthor"];
+            author: components["schemas"]["CommunityEntryAuthor"] | null;
             snapshot: components["schemas"]["CommunityEntrySnapshot"];
             body: string | null;
+            /** Format: date-time */
+            activityAt: string;
+            media: components["schemas"]["CommunityMedia"][];
+            link: components["schemas"]["CommunityLink"] | null;
+            activity: components["schemas"]["CommunityActivity"] | null;
         };
         CommunityEntryPage: {
             items: components["schemas"]["CommunityEntrySummary"][];
             /** @description Opaque cursor for the next keyset page. */
             nextCursor: string | null;
         };
+        /** @description A post needs text, a video, or both. The title is optional. */
         CommunityPostInput: {
-            title: string;
-            body: string;
+            title?: string;
+            body?: string;
+            media?: {
+                /** @enum {string} */
+                type: "youtube";
+                url: string;
+            }[];
+            link?: {
+                /** @enum {string} */
+                kind: "challenge" | "project" | "knowledge";
+                id: string;
+            };
         };
         CommunityCommentSummary: {
             id: string;
