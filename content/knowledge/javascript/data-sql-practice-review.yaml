@@ -17,10 +17,10 @@ questions:
       - {id: "lower", label: "Store every email in lowercase"}
     answer:
       correctOptionIds: ["unique"]
-      explanation: "Concurrent requests can both pass a pre-insert check. Enforce uniqueness on the canonical email value in the database and translate duplicate-key errors into an appropriate response."
+      explanation: "Two requests can both find no matching email before either inserts. A database UNIQUE constraint on the canonical email value prevents both inserts from succeeding. Define canonicalization and NULL handling as part of the account policy, and handle a duplicate-key error without exposing sensitive account information."
       feedback:
         "check": "Two concurrent requests can both pass any number of checks."
-        "unique": "The constraint rejects a conflicting insert."
+        "unique": "The database enforces the uniqueness rule even when inserts are concurrent."
         "lower": "Canonicalization may support the email policy, but cannot prevent concurrent duplicate inserts."
   - id: data-con-fk-002
     revision: 1
@@ -33,11 +33,11 @@ questions:
       - {id: "count", label: "Every order has at least one item"}
     answer:
       correctOptionIds: ["fk"]
-      explanation: "A foreign key requires each non-NULL reference to match an existing key. NOT NULL makes the relationship mandatory. The constraint does not guarantee that each order has an item."
+      explanation: "With an enforced foreign key and NOT NULL, every order item must reference an existing order. The rule is checked according to the constraint's timing, at statement execution or transaction commit. It does not require every order to have items. Choose a deletion policy that protects records that must be retained."
       feedback:
         "fk": "With NOT NULL, each order item must reference an existing order."
         "fast": "Speed depends on indexes; a foreign key is about integrity."
-        "count": "Foreign keys constrain the referencing side, not the referenced one."
+        "count": "The constraint requires a parent for each child; it does not require a child for each parent."
   - id: data-con-app-003
     revision: 1
     type: true-false
@@ -45,10 +45,10 @@ questions:
     skills: [javascript.data_normalization]
     answer:
       value: false
-      explanation: "Database constraints protect the defined invariants across writers, including scripts and concurrent requests. Application validation still provides useful feedback and enforces other business rules."
+      explanation: "Application checks can provide field-level feedback, but other services, scripts and concurrent requests can write to the same database. Use database constraints for rules such as unique identifiers, required values and references to existing records. Keep application validation for input quality, permissions and rules not expressed by those constraints."
       feedback:
         "true": "Database constraints are still needed for shared data rules."
-        "false": "Use both application validation and database constraints."
+        "false": "Use application checks for useful feedback and constraints for shared data integrity."
   - id: data-db-fit-004
     revision: 1
     type: multiple-choice
@@ -60,7 +60,7 @@ questions:
       - {id: "rel", label: "A relational database with constraints and transactions"}
     answer:
       correctOptionIds: ["rel"]
-      explanation: "A relational database is a practical fit for related booking records. Enforce the no-overlap rule using appropriate constraints or a concurrency strategy; merely storing bookings in tables does not prevent overlapping reservations."
+      explanation: "A relational database is a practical fit for rooms, customers and bookings because their relationships can be represented with keys and constraints. To prevent overlap, enforce a database-specific constraint (for example, an exclusion constraint in PostgreSQL) or serialize conflict checks and writes with a suitable transaction strategy. Tables alone do not prevent double bookings."
       feedback:
         "kv": "Redis has atomic operations, but this is not a natural relational model."
         "doc": "Document stores can support transactions, but coordinating separate bookings requires deliberate modeling."
@@ -76,7 +76,7 @@ questions:
       - {id: "reports", label: "Running complex analytical reports with joins"}
     answer:
       correctOptionIds: ["cache"]
-      explanation: "Redis provides fast key-based access and supports use cases such as shared sessions and counters. Configure expiry, persistence and eviction according to the purpose."
+      explanation: "Redis provides fast key-based operations for shared sessions, cache entries, counters and queue workloads. A cache may tolerate eviction and reconstruct data from the primary store; sessions and queued jobs may need different expiry, persistence and recovery policies. Do not assume cache-oriented defaults are suitable for durable work."
       feedback:
         "cache": "These workloads use fast key-based operations; choose durability settings to match."
         "primary": "Some applications use Redis as a primary store, but it is not the usual choice for relational business records."
@@ -103,10 +103,10 @@ questions:
       - {id: "all", label: "Every user in the table becomes an admin"}
     answer:
       correctOptionIds: ["all"]
-      explanation: "Without a WHERE condition, UPDATE targets all rows, assuming execution is permitted and constraints allow the change. Inspect and scope the target set before writing."
+      explanation: "Without WHERE, the UPDATE targets every row, assuming privileges and constraints permit it. For ordinary app writes, scope the query to the intended records and enforce authorization. Before a manual bulk update, inspect the matching rows, use a transaction where supported and verify the affected-row count before committing."
       feedback:
         "one": "Without a WHERE clause there is nothing to limit the change."
-        "error": "Most databases run it without complaint."
+        "error": "A missing WHERE clause is generally valid SQL. Some safety modes can block it."
         "all": "The UPDATE targets every row because no filter was supplied."
   - id: data-write-zero-008
     revision: 1
@@ -119,9 +119,9 @@ questions:
       - {id: "500", label: "500, because the database failed"}
     answer:
       correctOptionIds: ["missing"]
-      explanation: "For this authorized ID-only PostgreSQL update, zero affected rows indicates that no target row was updated under the stated assumptions. Other drivers may report only changed rows; extra conditions can indicate conflicts instead of absence."
+      explanation: "In the stated PostgreSQL ID-only update, zero affected rows means no order matched, so 404 is appropriate. In other contexts, zero changed rows may mean the values were already identical, or a version filter may indicate a concurrent edit. Use the specific driver's count semantics and the API's access policy before choosing a status."
       feedback:
-        "ok": "The question assumes the ID does not identify a visible order; report the missing resource."
+        "ok": "The statement completed successfully, but no requested record was updated under these assumptions."
         "missing": "Under these conditions, no matching order exists."
         "500": "The database worked correctly; the record was simply absent."
   - id: data-write-upsert-009
@@ -131,9 +131,9 @@ questions:
     skills: [javascript.sql_select_basics, javascript.sql_transactions]
     answer:
       value: true
-      explanation: "For a matching unique constraint, PostgreSQL ON CONFLICT DO UPDATE chooses insertion or update in a single statement. The operation still needs validation and authorization."
+      explanation: "In PostgreSQL, ON CONFLICT DO UPDATE uses the specified unique conflict target to choose between inserting and updating within one statement. Other databases may use different upsert syntax. Validate input and permissions, and restrict which fields the update may overwrite."
       feedback:
-        "true": "The database resolves the specified unique-key conflict within the statement."
+        "true": "PostgreSQL resolves the specified key conflict in one statement; permissions and business rules still apply."
         "false": "PostgreSQL supports both paths in one statement."
   - id: data-join-double-010
     revision: 1
@@ -152,7 +152,7 @@ questions:
       - {id: "index", label: "A missing index makes SUM inaccurate"}
     answer:
       correctOptionIds: ["fanout"]
-      explanation: "A one-to-many join repeats each order once per matching item. Summing the repeated order total inflates revenue. Aggregate one row per order, or sum item totals only if they represent the intended measure."
+      explanation: "If an order totals 60 and has three matching items, the join produces three rows that each contain 60, so SUM(orders.total) contributes 180. Calculate order revenue from one row per intended order, using EXISTS or a grouped result when item filtering is necessary. Use item totals only when they represent the desired measure."
       feedback:
         "fanout": "Sum at the correct level; item totals may differ from order totals."
         "null": "NULLs are ignored by SUM."
@@ -175,10 +175,10 @@ questions:
       - {id: "group", label: "The query needs a GROUP BY"}
     answer:
       correctOptionIds: ["where"]
-      explanation: "The WHERE condition is unknown for a NULL matching date and excludes the unmatched customer. Put both date boundaries in ON to restrict matching orders without dropping customers."
+      explanation: "An unmatched customer has NULL in the order columns. The WHERE date comparison evaluates to unknown, so that row is discarded. Put both boundaries in the ON condition, such as o.created_at >= '2026-01-01' AND o.created_at < '2027-01-01', to keep every customer and match only orders in 2026."
       feedback:
         "inner": "An inner join also drops customers without orders."
-        "where": "Put the order-date conditions in ON to preserve unmatched customers."
+        "where": "Filter the matched orders in ON, including the upper date boundary, rather than filtering away unmatched customers in WHERE."
         "group": "Grouping does not bring back rows the WHERE removed."
   - id: data-join-distinct-012
     revision: 1
@@ -202,7 +202,7 @@ questions:
       - {id: "required", label: "Nested subqueries are not valid SQL"}
     answer:
       correctOptionIds: ["read"]
-      explanation: "Named steps make complex queries easier to inspect and test. CTE materialization and optimization vary by engine, so performance is not guaranteed."
+      explanation: "A CTE gives an intermediate query a name, such as customer_totals. You can examine its rows and totals independently before using it in the next step. This improves readability and makes incorrect grouping or joins easier to find. A CTE is not automatically faster; check the plan for your engine."
       feedback:
         "read": "Named intermediate results make the logic easier to verify."
         "faster": "CTEs may change query plans; measure performance."
@@ -228,7 +228,7 @@ questions:
       - {id: "avg", label: "The average spending across all customers"}
     answer:
       correctOptionIds: ["per"]
-      explanation: "The CTE groups orders by customer_id. It contains one row per customer represented in orders, with the sum of that customer's orders. The outer query compares those totals."
+      explanation: "GROUP BY customer_id produces one row for each customer represented in orders, with SUM(total) as spent. The outer query compares each of those totals to the average of the returned groups, not to the average individual order. Customers with no orders are not included unless the query explicitly adds them."
       feedback:
         "orders": "The GROUP BY collapses orders into one row per customer."
         "per": "The CTE contains totals for customers with orders."
@@ -255,9 +255,9 @@ questions:
       - {id: "cache", label: "The browser cache is full"}
     answer:
       correctOptionIds: ["offset"]
-      explanation: "The database generally must process skipped rows before returning the requested page. A suitable keyset query and index can avoid a growing offset."
+      explanation: "A large OFFSET asks the database to skip many rows in the ordered result before returning the next 20. Even with an index, skipped rows generally still require work. For an activity feed, use keyset pagination with a matching index and resume from the last row's complete sort key."
       feedback:
-        "offset": "The cost of processing skipped rows often grows with depth."
+        "offset": "The cost of finding and skipping preceding rows often grows with page depth."
         "limit": "Page size is not the problem; the skipped rows are."
         "cache": "The slowdown is in the database query."
   - id: data-page-tie-017
@@ -271,7 +271,7 @@ questions:
       - {id: "ties", label: "Rows sharing a timestamp need a stable order"}
     answer:
       correctOptionIds: ["ties"]
-      explanation: "A unique tie-breaker makes the sort deterministic for equal timestamps. It does not prevent page changes if data is inserted, deleted or updated."
+      explanation: "Several rows can share created_at. Use ORDER BY created_at DESC, id DESC with unique IDs to give them a deterministic order. A keyset cursor must include both values so the next page can resume after the last row. Deterministic ordering does not make a changing dataset a snapshot."
       feedback:
         "fast": "The purpose is a stable order, not speed."
         "format": "One column is valid SQL."
@@ -283,7 +283,7 @@ questions:
     skills: [javascript.sql_indexes]
     answer:
       value: false
-      explanation: "Keyset pagination requires a cursor for the position where the page begins. Without an existing cursor or separate lookup, it cannot jump directly to an arbitrary page number."
+      explanation: "Keyset pagination continues from a known row boundary, rather than counting earlier rows. Without a stored cursor or a separate boundary lookup, it cannot jump directly to page 400. Offset pagination may fit modest datasets requiring arbitrary page-number navigation; keyset is useful for sequential feeds."
       feedback:
         "true": "A cursor or separate boundary lookup is needed for a direct jump."
         "false": "Keyset pagination is designed for continuing from a known boundary."
