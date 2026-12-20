@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diversifyRiver, joinDraftCode, parsePostSegments, splitDraftCode, breakPositions, compactCount, detectMedia, parseCurriculumLink, parseYouTubeVideoId, stripMediaUrls } from './riverFormat'
+import { arrangeRiver, diversifyRiver, joinDraftCode, parsePostSegments, splitDraftCode, breakPositions, compactCount, detectMedia, parseCurriculumLink, parseYouTubeVideoId, stripMediaUrls } from './riverFormat'
 
 describe('code in posts', () => {
   it('splits prose and fenced blocks in order', () => {
@@ -85,5 +85,27 @@ describe('diversifyRiver', () => {
   it('keeps order when there is nothing to swap in, and never moves the first entry', () => {
     expect(ids(diversifyRiver([by('a1', 'ana'), by('a2', 'ana'), by('a3', 'ana')]))).toBe('a1 a2 a3')
     expect(ids(diversifyRiver([by('a1', 'ana'), by('b1', 'ben'), by('a2', 'ana')]))).toBe('a1 b1 a2')
+  })
+})
+
+describe('arrangeRiver', () => {
+  const by = (id: string, username: string | null, kind = 'POST') => ({ id, kind, author: username ? { username } : null })
+  const ids = (items: Array<{ id: string }>) => items.map((item) => item.id).join(' ')
+  const page1 = [by('a1', 'ana'), by('a2', 'ana'), by('b1', 'ben'), by('a3', 'ana'), by('a4', 'ana')]
+  const page2 = [by('a5', 'ana'), by('c1', 'cy'), by('a6', 'ana')]
+
+  it('never moves a card that is already shown when the next page loads', () => {
+    const before = arrangeRiver([page1])
+    const after = arrangeRiver([page1, page2])
+    expect(ids(after.slice(0, before.length))).toBe(ids(before))
+  })
+
+  it('still breaks a run that crosses into the new page, using only new cards', () => {
+    // page 1 ends with two from @ana, so page 2 cannot start with a third
+    expect(ids(arrangeRiver([page1, page2]))).toBe('a1 a2 b1 a3 a4 c1 a5 a6')
+  })
+
+  it('drops an entry that appears again on a later page', () => {
+    expect(ids(arrangeRiver([[by('x', 'ana'), by('y', 'ben')], [by('x', 'ana'), by('z', 'cy')]]))).toBe('x y z')
   })
 })

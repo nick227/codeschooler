@@ -173,21 +173,42 @@ export function joinDraftCode(text: string, code: { language: string; source: st
 /**
  * Display order with variety: when the next entry would make a third in a row from the same author
  * (or a third activity rollup), the nearest different entry within a few places moves up instead.
+ * `before` is what is already on screen: it counts toward the run but is never moved.
  * Only the display changes; paging still follows the server's order.
  */
-export function diversifyRiver<T extends { kind: string; author: { username: string | null } | null }>(items: T[], maxRun = 2, lookahead = 4): T[] {
-  const key = (item: T) => (item.kind === 'ACTIVITY' || !item.author?.username ? 'activity' : `@${item.author.username}`)
+export function diversifyRiver<T extends RiverItem>(items: T[], before: T[] = [], maxRun = 2, lookahead = 4): T[] {
   const pool = [...items]
   const out: T[] = []
   while (pool.length > 0) {
     let pick = 0
-    const tail = out.slice(-maxRun)
-    const runKey = tail.length === maxRun && tail.every((item) => key(item) === key(tail[0]!)) ? key(tail[0]!) : null
-    if (runKey !== null && key(pool[0]!) === runKey) {
-      const alternative = pool.slice(1, lookahead + 1).findIndex((item) => key(item) !== runKey)
+    const tail = [...before, ...out].slice(-maxRun)
+    const runKey = tail.length === maxRun && tail.every((item) => riverVoice(item) === riverVoice(tail[0]!)) ? riverVoice(tail[0]!) : null
+    if (runKey !== null && riverVoice(pool[0]!) === runKey) {
+      const alternative = pool.slice(1, lookahead + 1).findIndex((item) => riverVoice(item) !== runKey)
       if (alternative !== -1) pick = alternative + 1
     }
     out.push(pool.splice(pick, 1)[0]!)
   }
   return out
+}
+
+type RiverItem = { id: string; kind: string; author: { username: string | null } | null }
+
+function riverVoice(item: RiverItem) {
+  return item.kind === 'ACTIVITY' || !item.author?.username ? 'activity' : `@${item.author.username}`
+}
+
+/**
+ * The river as shown, page by page: each page is arranged after everything before it, so loading
+ * more never moves a card already on screen, and an entry that reappears on a later page (a rollup
+ * that rose while paging) is dropped.
+ */
+export function arrangeRiver<T extends RiverItem>(pages: T[][]): T[] {
+  const shown: T[] = []
+  const seen = new Set<string>()
+  for (const page of pages) {
+    const fresh = page.filter((item) => !seen.has(item.id) && Boolean(seen.add(item.id)))
+    shown.push(...diversifyRiver(fresh, shown))
+  }
+  return shown
 }
