@@ -1,4 +1,5 @@
 import http from 'node:http'
+import { setTimeout } from 'node:timers'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
@@ -38,7 +39,7 @@ function resolveFile(urlPath) {
   return { file: index, isFallback: true }
 }
 
-http.createServer(async (req, res) => {
+const server = http.createServer(async (req, res) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405, { Allow: 'GET, HEAD' }).end()
     return
@@ -108,3 +109,12 @@ http.createServer(async (req, res) => {
 }).listen(port, '0.0.0.0', () => {
   console.log(`web listening on 0.0.0.0:${port}`)
 })
+
+// Railway starts this file with `node` directly (PID 1), which ignores SIGTERM unless it is handled.
+for (const signal of ['SIGTERM', 'SIGINT']) {
+  process.once(signal, () => {
+    setTimeout(() => process.exit(0), 5_000).unref()
+    server.close(() => process.exit(0))
+    server.closeIdleConnections()
+  })
+}
