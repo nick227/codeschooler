@@ -15,10 +15,11 @@ interface Props {
   onChange: (source: string) => void
   onRun: () => void
   onCheck: () => void
+  readOnly?: boolean
 }
 
 export const EditorSurface = forwardRef<EditorHandle, Props>(function EditorSurface(
-  { source, diagnostic, onChange, onRun, onCheck },
+  { source, diagnostic, onChange, onRun, onCheck, readOnly = false },
   ref,
 ) {
   const host = useRef<HTMLDivElement>(null)
@@ -39,21 +40,24 @@ export const EditorSurface = forwardRef<EditorHandle, Props>(function EditorSurf
         doc: source,
         extensions: [
           basicSetup,
+          EditorState.readOnly.of(readOnly),
+          EditorView.editable.of(!readOnly),
           history(),
           javascript(),
           lintGutter(),
           keymap.of([
-            { key: 'Mod-Enter', run: () => { runRef.current(); return true } },
-            { key: 'Mod-Shift-Enter', run: () => { checkRef.current(); return true } },
+            { key: 'Mod-Enter', run: () => { if (!readOnly) runRef.current(); return true } },
+            { key: 'Mod-Shift-Enter', run: () => { if (!readOnly) checkRef.current(); return true } },
             ...defaultKeymap,
             ...historyKeymap,
           ]),
           EditorView.updateListener.of((update) => {
-            if (update.docChanged) changeRef.current(update.state.doc.toString())
+            if (update.docChanged && !readOnly) changeRef.current(update.state.doc.toString())
           }),
           EditorView.contentAttributes.of({
             'aria-label': 'JavaScript code editor',
-            'aria-description': 'Press Control or Command Enter to run. Add Shift to submit your work.',
+            'aria-description': readOnly ? 'Shared JavaScript solution.' : 'Press Control or Command Enter to run. Add Shift to submit your work.',
+            'aria-readonly': readOnly ? 'true' : 'false',
           }),
           EditorView.theme({
             '&': { height: '100%', fontSize: '16px', backgroundColor: '#fbfcf9' },

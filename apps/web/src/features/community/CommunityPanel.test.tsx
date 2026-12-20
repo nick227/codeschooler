@@ -1,46 +1,42 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CommunityPanel } from './CommunityPanel'
 
 const mocks = vi.hoisted(() => ({
   items: [] as Array<Record<string, unknown>>,
-  referenceCount: 0,
-  snapshot: { source: 'const answer = 42;' } as Record<string, unknown>,
-  createComment: vi.fn(),
+  nextCursor: null as string | null,
+  fetchNextPage: vi.fn(),
+  toggleLike: vi.fn(),
+  updateEntry: vi.fn(),
 }))
 
 vi.mock('@code-trainer/sdk', () => ({
-  useCommunityEntries: (query: { matchesReference: boolean }) => {
-    const items = mocks.items.filter((item) => item.matchesReference === query.matchesReference)
+  useCommunityEntries: (query: { matchesReference?: boolean }) => {
+    const items = query.matchesReference === false
+      ? mocks.items.filter((item) => item.matchesReference === false)
+      : mocks.items
     return {
-      data: { pages: [{ items, referenceCount: mocks.referenceCount, totalCount: query.matchesReference ? mocks.referenceCount : items.length, nextCursor: null }] },
+      data: { pages: [{ items, nextCursor: mocks.nextCursor }] },
       isLoading: false,
       isError: false,
-      hasNextPage: false,
+      hasNextPage: Boolean(mocks.nextCursor),
       isFetchingNextPage: false,
-      fetchNextPage: vi.fn(),
+      fetchNextPage: mocks.fetchNextPage,
       refetch: vi.fn(),
     }
   },
   useCurrentUser: () => ({ data: { username: 'viewer' } }),
-  useCommunityEntry: (_id: string, enabled: boolean) => ({
-    data: enabled ? { snapshot: mocks.snapshot } : undefined,
-    isLoading: false,
-    isError: false,
-  }),
-  useCommunityComments: () => ({ data: { pages: [{ items: [], nextCursor: null }] }, isLoading: false, isError: false, hasNextPage: false, isFetchingNextPage: false, fetchNextPage: vi.fn() }),
-  useCreateCommunityComment: () => ({ isPending: false, mutateAsync: mocks.createComment }),
-  useDeleteCommunityComment: () => ({ isPending: false, mutateAsync: vi.fn() }),
-  useToggleCommunityLike: () => ({ isPending: false, mutateAsync: vi.fn() }),
-  useUpdateCommunityEntry: () => ({ isPending: false, mutateAsync: vi.fn() }),
+  useToggleCommunityLike: () => ({ isPending: false, isError: false, mutateAsync: mocks.toggleLike }),
+  useUpdateCommunityEntry: () => ({ isPending: false, mutateAsync: mocks.updateEntry }),
 }))
 
-function entry(id: string, matchesReference = false, kind = 'CHALLENGE_SOLUTION') {
+function entry(id: string, matchesReference = false) {
   return {
     id,
-    kind,
+    kind: 'CHALLENGE_SOLUTION',
     curriculumId: 'challenge-1',
-    title: `Solution ${id}`,
+    title: `Generated title ${id}`,
     hasCustomTitle: false,
     matchesReference,
     likeCount: 0,
@@ -52,52 +48,70 @@ function entry(id: string, matchesReference = false, kind = 'CHALLENGE_SOLUTION'
   }
 }
 
+function renderPanel(onSelectEntry = vi.fn()) {
+  return render(
+    <MemoryRouter>
+      <CommunityPanel challengeId="challenge-1" onSelectEntry={onSelectEntry} />
+    </MemoryRouter>,
+  )
+}
+
 describe('CommunityPanel', () => {
   beforeEach(() => {
-    mocks.items = [entry('distinct')]
-    mocks.referenceCount = 0
-    mocks.snapshot = { source: 'const answer = 42;' }
-    mocks.createComment.mockReset().mockResolvedValue({})
+    mocks.items = [entry('distinct'), entry('reference', true)]
+    mocks.nextCursor = null
+    mocks.fetchNextPage.mockReset()
+    mocks.toggleLike.mockReset().mockResolvedValue({})
+    mocks.updateEntry.mockReset().mockResolvedValue({})
   })
 
   afterEach(cleanup)
 
-  it('keeps code behind one spoiler action until the learner has completed the challenge', () => {
-    render(<CommunityPanel challengeId="challenge-1" completed={false} />)
+  it('shows all entries in compact chronological rows and selects a solution', () => {
+    const onSelectEntry = vi.fn()
+    renderPanel(onSelectEntry)
 
-    expect(screen.queryByText('const answer = 42;')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Reveal solution' }))
-    expect(screen.getByText('const answer = 42;')).toBeVisible()
+    expect(screen.getByRole('link', { name: '@reference' })).toHaveAttribute('href', '/reference')
+    expect(screen.getByText('Reference')).toBeVisible()
+    expect(screen.getAllByLabelText('0 comments')).toHaveLength(2)
+    expect(screen.getAllByText('12/19')).toHaveLength(2)
+    expect(screen.queryByText('Generated title reference')).toBeNull()
+    expect(screen.queryByText(/learners matched the reference solution/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'View solution' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'View solution by @reference' }))
+    expect(onSelectEntry).toHaveBeenCalledWith(mocks.items[1])
   })
 
-  it('uses the completion-aware label and collapses reference matches into one group', () => {
-    mocks.items = [entry('distinct'), entry('reference', true)]
-    mocks.referenceCount = 8
-    render(<CommunityPanel challengeId="challenge-1" completed />)
+  it('shows custom titles and owner actions without exposing generated titles', () => {
+    const ownerEntry = entry('owner')
+    ownerEntry.author = { username: 'owner', avatarKey: null, isOwner: true }
+    ownerEntry.hasCustomTitle = true
+    ownerEntry.title = 'Readable approach'
+    mocks.items = [ownerEntry]
+    renderPanel()
 
-    expect(screen.getByRole('button', { name: 'View solution' })).toBeVisible()
-    expect(screen.getByRole('button', { name: '8 learners matched the reference solution' })).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('heading', { name: 'Solution reference' })).toBeNull()
+    expect(screen.getByText('Readable approach')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Rename' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Unpublish' })).toBeVisible()
   })
 
-  it('reveals multi-file Project snapshots and lets learners comment on them', async () => {
-    mocks.items = [entry('project', false, 'PROJECT_SOLUTION')]
-    mocks.snapshot = {
-      files: [
-        { path: '/index.html', content: '<main></main>' },
-        { path: '/src/main.js', content: 'startApp()' },
-      ],
-      entryFile: '/src/main.js',
-    }
-    render(<CommunityPanel kind="PROJECT_SOLUTION" curriculumId="project-1" completed={false} />)
+  it('filters reference matches only when Unique is selected', () => {
+    renderPanel()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reveal project files' }))
-    fireEvent.change(screen.getByLabelText('File'), { target: { value: '/src/main.js' } })
-    expect(await screen.findByText('startApp()')).toBeVisible()
-    fireEvent.click(screen.getByRole('button', { name: 'Comments · 0' }))
-    fireEvent.change(screen.getByLabelText('Add a comment'), { target: { value: 'Nice structure.' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Post comment' }))
+    expect(screen.getByRole('button', { name: 'View solution by @reference' })).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Unique' }))
+    expect(screen.queryByRole('button', { name: 'View solution by @reference' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'View solution by @distinct' })).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'All' }))
+    expect(screen.getByRole('button', { name: 'View solution by @reference' })).toBeVisible()
+  })
 
-    expect(mocks.createComment).toHaveBeenCalledWith({ entryId: 'project', body: { body: 'Nice structure.' } })
+  it('loads the next cursor page on request', () => {
+    mocks.nextCursor = 'next-page'
+    renderPanel()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+    expect(mocks.fetchNextPage).toHaveBeenCalledOnce()
   })
 })

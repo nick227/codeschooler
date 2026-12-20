@@ -4,19 +4,21 @@ import { HintLadder } from './HintLadder'
 import { SkillsReference } from './SkillsReference'
 import { CommunityPanel } from '../community/CommunityPanel'
 import type { PublicChallenge, WorkspaceViewState } from './workspace.types'
+import type { CommunityEntrySummary } from '@code-trainer/sdk'
 
 export type RailTab = 'problem' | 'hints' | 'solution' | 'reference' | 'community'
 
 const EMPTY_SKILLS: string[] = []
 
-export function InstructionRail({ challenge, state, onHint, onReveal, tab, onLoad, completed }: {
+export function InstructionRail({ challenge, state, onHint, onReveal, tab, onLoad, onSelectCommunityEntry, selectedCommunityEntryId }: {
   challenge: PublicChallenge
   state: WorkspaceViewState
   onHint: () => void
   onReveal: () => void
   tab: RailTab
   onLoad: (source: string) => void
-  completed: boolean
+  onSelectCommunityEntry: (entry: CommunityEntrySummary) => void
+  selectedCommunityEntryId?: string
 }) {
   return (
     <aside className="instruction-rail" aria-label="Activity guide">
@@ -46,7 +48,13 @@ export function InstructionRail({ challenge, state, onHint, onReveal, tab, onLoa
         {tab === 'reference' && (
           <SkillsReference references={challenge.references} skills={challenge.skills ?? EMPTY_SKILLS} />
         )}
-        {tab === 'community' && <CommunityPanel challengeId={challenge.id} completed={completed} />}
+        {tab === 'community' && (
+          <CommunityPanel
+            challengeId={challenge.id}
+            onSelectEntry={onSelectCommunityEntry}
+            selectedEntryId={selectedCommunityEntryId}
+          />
+        )}
       </div>
     </aside>
   )

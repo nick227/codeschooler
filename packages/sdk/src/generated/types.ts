@@ -1829,9 +1829,8 @@ export interface components {
         };
         CommunityEntryPage: {
             items: components["schemas"]["CommunityEntrySummary"][];
+            /** @description Opaque cursor for the next keyset page. */
             nextCursor: string | null;
-            totalCount: number;
-            referenceCount: number;
         };
         CommunityPostInput: {
             title: string;
@@ -1847,7 +1846,6 @@ export interface components {
         CommunityCommentPage: {
             items: components["schemas"]["CommunityCommentSummary"][];
             nextCursor: string | null;
-            totalCount: number;
         };
         CommunityCommentInput: {
             body: string;
@@ -3480,6 +3478,7 @@ export interface operations {
                 feed?: boolean;
                 sort?: "recent" | "top";
                 limit?: number;
+                /** @description Opaque keyset cursor; entries are ordered by createdAt and id, with likeCount first for top sorting. */
                 cursor?: string;
             };
             header?: never;

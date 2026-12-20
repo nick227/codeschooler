@@ -24,6 +24,81 @@ export interface CommunityListQuery {
 
 const PUBLIC_AUTHOR_WHERE = { isPublic: true, suspendedAt: null }
 
+interface EntryCursor {
+  id: string
+  createdAt: Date
+  likeCount?: number
+}
+
+function encodeEntryCursor(entry: { id: string; createdAt: Date; likeCount?: number }, sort: 'recent' | 'top') {
+  if (sort === 'top' && typeof entry.likeCount !== 'number') throw new Error('A top cursor requires a like count')
+  return Buffer.from(JSON.stringify({
+    v: 1,
+    sort,
+    id: entry.id,
+    createdAt: entry.createdAt.toISOString(),
+    ...(sort === 'top' ? { likeCount: entry.likeCount } : {}),
+  })).toString('base64url')
+}
+
+function decodeEntryCursor(value: string, sort: 'recent' | 'top'): EntryCursor {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(Buffer.from(value, 'base64url').toString('utf8'))
+  } catch {
+    throw { statusCode: 400, message: 'Invalid community cursor' }
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw { statusCode: 400, message: 'Invalid community cursor' }
+  }
+  const cursor = parsed as Record<string, unknown>
+  const createdAt = typeof cursor.createdAt === 'string' ? new Date(cursor.createdAt) : null
+  if (
+    cursor.v !== 1
+    || cursor.sort !== sort
+    || typeof cursor.id !== 'string'
+    || !cursor.id
+    || !createdAt
+    || Number.isNaN(createdAt.getTime())
+    || (sort === 'top' && (typeof cursor.likeCount !== 'number' || !Number.isInteger(cursor.likeCount)))
+  ) {
+    throw { statusCode: 400, message: 'Invalid community cursor' }
+  }
+  return {
+    id: cursor.id,
+    createdAt,
+    ...(sort === 'top' ? { likeCount: cursor.likeCount as number } : {}),
+  }
+}
+
+function afterEntryCursor(cursor: EntryCursor, sort: 'recent' | 'top'): Prisma.CommunityEntryWhereInput {
+  if (sort === 'top') {
+    const likeCount = cursor.likeCount!
+    return {
+      OR: [
+        { likeCount: { lt: likeCount } },
+        { likeCount, createdAt: { lt: cursor.createdAt } },
+        { likeCount, createdAt: cursor.createdAt, id: { lt: cursor.id } },
+      ],
+    }
+  }
+  return {
+    OR: [
+      { createdAt: { lt: cursor.createdAt } },
+      { createdAt: cursor.createdAt, id: { lt: cursor.id } },
+    ],
+  }
+}
+
+function afterCommentCursor(cursor: EntryCursor): Prisma.CommunityCommentWhereInput {
+  return {
+    OR: [
+      { createdAt: { gt: cursor.createdAt } },
+      { createdAt: cursor.createdAt, id: { gt: cursor.id } },
+    ],
+  }
+}
+
 function titleForEntry(entry: { title: string | null; kind: CommunityEntryKind; curriculumId: string | null; createdAt: Date }) {
   if (entry.title) return entry.title
   if (!entry.curriculumId) return null
@@ -123,6 +198,7 @@ export async function autoPublishProjectSolution(
 
 export class CommunityService {
   async list(query: CommunityListQuery, viewerId?: string) {
+    const sort = query.sort ?? 'recent'
     const where: Prisma.CommunityEntryWhereInput = {
       isPublished: true,
       isHidden: false,
@@ -133,18 +209,13 @@ export class CommunityService {
       ...(query.feed ? { showInFeed: true } : {}),
     }
     const limit = Math.max(1, Math.min(query.limit ?? 20, MAX_PAGE_SIZE))
-    if (query.cursor) {
-      const cursorExists = await db.communityEntry.findFirst({ where: { ...where, id: query.cursor }, select: { id: true } })
-      if (!cursorExists) throw { statusCode: 400, message: 'Invalid community cursor' }
-    }
-    const [rows, totalCount, referenceCount] = await Promise.all([
-      db.communityEntry.findMany({
-      where,
-      orderBy: query.sort === 'top'
+    const cursor = query.cursor ? decodeEntryCursor(query.cursor, sort) : undefined
+    const rows = await db.communityEntry.findMany({
+      where: cursor ? { AND: [where, afterEntryCursor(cursor, sort)] } : where,
+      orderBy: sort === 'top'
         ? [{ likeCount: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }]
         : [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
-      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
       select: {
         id: true,
         kind: true,
@@ -160,13 +231,15 @@ export class CommunityService {
         author: { select: { id: true, username: true, avatarKey: true } },
         likes: { where: { userId: viewerId ?? '' }, select: { userId: true } },
       },
-      }),
-      db.communityEntry.count({ where }),
-      db.communityEntry.count({ where: { ...where, matchesReference: true } }),
-    ])
+    })
     const hasMore = rows.length > limit
-    const items = rows.slice(0, limit).map((row) => this.toListItem(row, viewerId))
-    return { items, nextCursor: hasMore ? items.at(-1)?.id ?? null : null, totalCount, referenceCount }
+    const pageRows = rows.slice(0, limit)
+    const items = pageRows.map((row) => this.toListItem(row, viewerId))
+    const lastRow = pageRows.at(-1)
+    return {
+      items,
+      nextCursor: hasMore && lastRow ? encodeEntryCursor(lastRow, sort) : null,
+    }
   }
 
   async listMine(userId: string, query: Pick<CommunityListQuery, 'kind' | 'limit' | 'cursor'> = {}) {
@@ -175,16 +248,11 @@ export class CommunityService {
       ...(query.kind ? { kind: query.kind } : {}),
     }
     const limit = Math.max(1, Math.min(query.limit ?? 50, MAX_PAGE_SIZE))
-    if (query.cursor) {
-      const cursorExists = await db.communityEntry.findFirst({ where: { ...where, id: query.cursor }, select: { id: true } })
-      if (!cursorExists) throw { statusCode: 400, message: 'Invalid community cursor' }
-    }
-    const [rows, totalCount, referenceCount] = await Promise.all([
-      db.communityEntry.findMany({
-      where,
+    const cursor = query.cursor ? decodeEntryCursor(query.cursor, 'recent') : undefined
+    const rows = await db.communityEntry.findMany({
+      where: cursor ? { AND: [where, afterEntryCursor(cursor, 'recent')] } : where,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
-      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
       select: {
         id: true,
         kind: true,
@@ -199,13 +267,15 @@ export class CommunityService {
         createdAt: true,
         author: { select: { id: true, username: true, avatarKey: true } },
       },
-      }),
-      db.communityEntry.count({ where }),
-      db.communityEntry.count({ where: { ...where, matchesReference: true } }),
-    ])
+    })
     const hasMore = rows.length > limit
-    const items = rows.slice(0, limit).map((row) => this.toListItem(row, userId))
-    return { items, nextCursor: hasMore ? items.at(-1)?.id ?? null : null, totalCount, referenceCount }
+    const pageRows = rows.slice(0, limit)
+    const items = pageRows.map((row) => this.toListItem(row, userId))
+    const lastRow = pageRows.at(-1)
+    return {
+      items,
+      nextCursor: hasMore && lastRow ? encodeEntryCursor(lastRow, 'recent') : null,
+    }
   }
 
   async createPost(userId: string, input: { title: string; body: string }) {
@@ -288,28 +358,26 @@ export class CommunityService {
 
     const limit = Math.max(1, Math.min(query.limit ?? 20, MAX_PAGE_SIZE))
     const where: Prisma.CommunityCommentWhereInput = { entryId, isHidden: false }
-    if (query.cursor) {
-      const cursorExists = await db.communityComment.findFirst({ where: { ...where, id: query.cursor }, select: { id: true } })
-      if (!cursorExists) throw { statusCode: 400, message: 'Invalid comment cursor' }
-    }
-    const [rows, totalCount] = await Promise.all([
-      db.communityComment.findMany({
-        where,
-        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-        take: limit + 1,
-        ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-        select: {
-          id: true,
-          body: true,
-          createdAt: true,
-          author: { select: { id: true, username: true, avatarKey: true, isPublic: true } },
-        },
-      }),
-      db.communityComment.count({ where }),
-    ])
+    const cursor = query.cursor ? decodeEntryCursor(query.cursor, 'recent') : undefined
+    const rows = await db.communityComment.findMany({
+      where: cursor ? { AND: [where, afterCommentCursor(cursor)] } : where,
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take: limit + 1,
+      select: {
+        id: true,
+        body: true,
+        createdAt: true,
+        author: { select: { id: true, username: true, avatarKey: true, isPublic: true } },
+      },
+    })
     const hasMore = rows.length > limit
-    const items = rows.slice(0, limit).map((row) => this.toCommentItem(row, viewerId))
-    return { items, nextCursor: hasMore ? items.at(-1)?.id ?? null : null, totalCount }
+    const pageRows = rows.slice(0, limit)
+    const items = pageRows.map((row) => this.toCommentItem(row, viewerId))
+    const lastRow = pageRows.at(-1)
+    return {
+      items,
+      nextCursor: hasMore && lastRow ? encodeEntryCursor(lastRow, 'recent') : null,
+    }
   }
 
   async createComment(userId: string, entryId: string, input: { body: string }) {

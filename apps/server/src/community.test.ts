@@ -86,7 +86,6 @@ describe('Community HTTP routes', () => {
     const comments = await app.inject({ method: 'GET', url: `/community/entries/${entry.id}/comments` })
     expect(comments.statusCode).toBe(200)
     expect(comments.json().data).toMatchObject({
-      totalCount: 1,
       items: [{ id: comment.json().data.id, body: 'That is a useful habit.' }],
     })
 

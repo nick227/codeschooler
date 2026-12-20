@@ -7,12 +7,13 @@ import {
   useDeleteCommunityComment,
 } from '@code-trainer/sdk'
 
-export function CommunityComments({ entryId, commentCount, canModerate = false }: {
+export function CommunityComments({ entryId, commentCount, canModerate = false, initiallyOpen = false }: {
   entryId: string
   commentCount: number
   canModerate?: boolean
+  initiallyOpen?: boolean
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(initiallyOpen)
   const [body, setBody] = useState('')
   const [error, setError] = useState<string | null>(null)
   const currentUser = useCurrentUser()

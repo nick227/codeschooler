@@ -7,6 +7,7 @@ import { PROJECT_GUIDES } from './projectGuides'
 import { findSymbolLocation } from './projectSymbols'
 import { ProjectSolutionGuide } from './ProjectSolutionGuide'
 import { CommunityPanel } from '../community/CommunityPanel'
+import type { CommunityEntrySummary } from '@code-trainer/sdk'
 import type { ProjectWorkspaceController } from './useProjectWorkspaceController'
 
 type ProjectGuideTab = 'problem' | 'reference' | 'hints' | 'solution' | 'community'
@@ -47,10 +48,12 @@ export function ProjectText({ text, paths = [], files = [], focusPaths = [], onO
   )
 }
 
-export function ProjectGuidePanel({ controller, onOpen, onLoadSolution }: {
+export function ProjectGuidePanel({ controller, onOpen, onLoadSolution, onSelectCommunityEntry, selectedCommunityEntryId }: {
   controller: ProjectWorkspaceController
   onOpen: (path: string, line?: number) => void
   onLoadSolution?: () => void
+  onSelectCommunityEntry: (entry: CommunityEntrySummary) => void
+  selectedCommunityEntryId?: string
 }) {
   const { project, milestone, milestoneState, challenge } = controller
   const [tab, setTab] = useState<ProjectGuideTab>('problem')
@@ -151,7 +154,8 @@ export function ProjectGuidePanel({ controller, onOpen, onLoadSolution }: {
           <CommunityPanel
             kind="PROJECT_SOLUTION"
             curriculumId={project.id}
-            completed={project.milestones.length > 0 && completedCount === project.milestones.length}
+            onSelectEntry={onSelectCommunityEntry}
+            selectedEntryId={selectedCommunityEntryId}
           />
         )}
       </div>

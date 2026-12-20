@@ -88,6 +88,7 @@ export function useCreateCommunityComment() {
       })).data,
     onSuccess: (_data, variables) => {
       void queryClient.invalidateQueries({ queryKey: ['community', 'comments', variables.entryId] })
+      void queryClient.invalidateQueries({ queryKey: ['community', 'entry', variables.entryId] })
       void queryClient.invalidateQueries({ queryKey: ['community', 'entries'] })
     },
   })
@@ -102,6 +103,7 @@ export function useDeleteCommunityComment() {
       })).data,
     onSuccess: (_data, variables) => {
       void queryClient.invalidateQueries({ queryKey: ['community', 'comments', variables.entryId] })
+      void queryClient.invalidateQueries({ queryKey: ['community', 'entry', variables.entryId] })
       void queryClient.invalidateQueries({ queryKey: ['community', 'entries'] })
     },
   })

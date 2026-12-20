@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useUpdateCommunityEntry, type CommunityEntrySummary } from '@code-trainer/sdk'
 
-export function CommunityEntryManagement({ entry }: { entry: CommunityEntrySummary }) {
+export function CommunityEntryManagement({ entry, compact = false }: { entry: CommunityEntrySummary; compact?: boolean }) {
   const [editing, setEditing] = useState(false)
   const [title, setTitle] = useState(entry.hasCustomTitle ? entry.title ?? '' : '')
   const [error, setError] = useState<string | null>(null)
@@ -50,7 +50,7 @@ export function CommunityEntryManagement({ entry }: { entry: CommunityEntrySumma
       ) : (
         <>
           <button type="button" onClick={() => { setTitle(entry.hasCustomTitle ? entry.title ?? '' : ''); setEditing(true) }}>
-            {entry.hasCustomTitle ? 'Edit title' : 'Add title'}
+            {compact ? 'Rename' : entry.hasCustomTitle ? 'Edit title' : 'Add title'}
           </button>
           <button type="button" disabled={update.isPending} onClick={() => void togglePublished()}>
             {entry.isPublished ? 'Unpublish' : 'Republish'}

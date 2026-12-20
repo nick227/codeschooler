@@ -1235,14 +1235,12 @@ components:
     CommunityEntryPage:
       type: object
       additionalProperties: false
-      required: [items, nextCursor, totalCount, referenceCount]
+      required: [items, nextCursor]
       properties:
         items:
           type: array
           items: { $ref: '#/components/schemas/CommunityEntrySummary' }
-        nextCursor: { type: string, nullable: true }
-        totalCount: { type: integer, minimum: 0 }
-        referenceCount: { type: integer, minimum: 0 }
+        nextCursor: { type: string, nullable: true, description: Opaque cursor for the next keyset page. }
 
     CommunityPostInput:
       type: object
@@ -1265,13 +1263,12 @@ components:
     CommunityCommentPage:
       type: object
       additionalProperties: false
-      required: [items, nextCursor, totalCount]
+      required: [items, nextCursor]
       properties:
         items:
           type: array
           items: { $ref: '#/components/schemas/CommunityCommentSummary' }
         nextCursor: { type: string, nullable: true }
-        totalCount: { type: integer, minimum: 0 }
 
     CommunityCommentInput:
       type: object
@@ -3188,7 +3185,8 @@ paths:
           schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
         - name: cursor
           in: query
-          schema: { type: string, maxLength: 128 }
+          description: Opaque keyset cursor; entries are ordered by createdAt and id, with likeCount first for top sorting.
+          schema: { type: string, maxLength: 256 }
       responses:
         '200':
           description: Lightweight published entry metadata; snapshots are returned only by the detail operation.
@@ -3217,7 +3215,7 @@ paths:
           schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
         - name: cursor
           in: query
-          schema: { type: string, maxLength: 128 }
+          schema: { type: string, maxLength: 256 }
       responses:
         '200':
           description: Visible comments for a published entry.
@@ -3303,7 +3301,7 @@ paths:
           schema: { type: integer, minimum: 1, maximum: 50, default: 50 }
         - name: cursor
           in: query
-          schema: { type: string, maxLength: 128 }
+          schema: { type: string, maxLength: 256 }
       responses:
         '200':
           description: The authenticated user's entries, including unpublished entries.

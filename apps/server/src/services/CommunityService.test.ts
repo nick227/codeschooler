@@ -95,6 +95,57 @@ describe('CommunityService', () => {
     await db.user.update({ where: { id: ownerId }, data: { isPublic: true } })
   })
 
+  it('uses stable keyset cursors for newest and most-liked ordering', async () => {
+    const suffix = randomUUID()
+    const curriculumId = `pagination-${suffix}`
+    const createdAt = new Date('2026-12-19T12:00:00.000Z')
+    const ids = [`${suffix}-a`, `${suffix}-b`, `${suffix}-c`]
+    await db.communityEntry.createMany({
+      data: [
+        { id: ids[0], kind: 'CHALLENGE_SOLUTION', curriculumId, authorId: ownerId, contentHash: `${suffix}-a`, createdAt },
+        { id: ids[1], kind: 'CHALLENGE_SOLUTION', curriculumId, authorId: ownerId, contentHash: `${suffix}-b`, createdAt },
+        { id: ids[2], kind: 'CHALLENGE_SOLUTION', curriculumId, authorId: ownerId, contentHash: `${suffix}-c`, createdAt: new Date(createdAt.getTime() - 1) },
+      ],
+    })
+    await db.communityEntry.update({ where: { id: ids[0] }, data: { likeCount: 1 } })
+    await db.communityEntry.update({ where: { id: ids[1] }, data: { likeCount: 1 } })
+    await db.communityEntry.update({ where: { id: ids[2] }, data: { likeCount: 5 } })
+
+    const query = { kind: 'CHALLENGE_SOLUTION' as const, curriculumId, limit: 2 }
+    const firstPage = await service.list(query)
+    expect(firstPage.items.map((item) => item.id)).toEqual([ids[1], ids[0]])
+    expect(firstPage.nextCursor).toEqual(expect.any(String))
+    expect(firstPage).not.toHaveProperty('totalCount')
+    const secondPage = await service.list({ ...query, cursor: firstPage.nextCursor! })
+    expect(secondPage.items.map((item) => item.id)).toEqual([ids[2]])
+    expect(secondPage.nextCursor).toBeNull()
+
+    const topPage = await service.list({ ...query, sort: 'top', limit: 1 })
+    expect(topPage.items.map((item) => item.id)).toEqual([ids[2]])
+    const nextTopPage = await service.list({ ...query, sort: 'top', limit: 1, cursor: topPage.nextCursor! })
+    expect(nextTopPage.items.map((item) => item.id)).toEqual([ids[1]])
+    const lastTopPage = await service.list({ ...query, sort: 'top', limit: 1, cursor: nextTopPage.nextCursor! })
+    expect(lastTopPage.items.map((item) => item.id)).toEqual([ids[0]])
+    await expect(service.list({ ...query, cursor: 'not-a-cursor' })).rejects.toMatchObject({ statusCode: 400 })
+  })
+
+  it('paginates comments with tied timestamps after the cursor comment is deleted', async () => {
+    const post = await service.createPost(ownerId, { title: 'Pagination', body: 'Comment cursor regression' })
+    const suffix = randomUUID()
+    const ids = ['a', 'b', 'c'].map((id) => `${suffix}-${id}`)
+    await db.communityComment.createMany({ data: ids.map((id) => ({
+      id, entryId: post.id, authorId: ownerId, body: id, createdAt: new Date('2026-12-19T12:00:00.000Z'),
+    })) })
+    const first = await service.listComments(post.id, ownerId, { limit: 2 })
+    expect(first.items.map((item) => item.id)).toEqual(ids.slice(0, 2))
+    expect(first.nextCursor).toEqual(expect.any(String))
+    await db.communityComment.delete({ where: { id: ids[1] } })
+    const second = await service.listComments(post.id, ownerId, { limit: 2, cursor: first.nextCursor! })
+    expect(second.items.map((item) => item.id)).toEqual([ids[2]])
+    expect(second.nextCursor).toBeNull()
+    await expect(service.listComments(post.id, ownerId, { cursor: 'invalid' })).rejects.toMatchObject({ statusCode: 400 })
+  })
+
   it('lets only the owner change title and publication state, and promotes custom titles into the future feed', async () => {
     await expect(service.updateOwnedEntry(likerId, entryId, { title: 'Not mine' })).rejects.toMatchObject({ statusCode: 404 })
     const renamed = await service.updateOwnedEntry(ownerId, entryId, { title: 'A readable approach' })

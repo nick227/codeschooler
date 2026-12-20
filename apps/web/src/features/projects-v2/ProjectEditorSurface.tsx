@@ -19,13 +19,14 @@ interface Props {
   onChange: (source: string) => void
   onRun: () => void
   onCheck: () => void
+  readOnly?: boolean
 }
 
 /**
  * One CodeMirror view with an EditorState per file, so each tab keeps its own
  * cursor, scroll position and undo history.
  */
-export function ProjectEditorSurface({ path, source, externalVersion, diagnostic, revealTarget, onChange, onRun, onCheck }: Props) {
+export function ProjectEditorSurface({ path, source, externalVersion, diagnostic, revealTarget, onChange, onRun, onCheck, readOnly = false }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const viewRef = useRef<EditorView>()
   const states = useRef(new Map<string, EditorState>())
@@ -37,15 +38,20 @@ export function ProjectEditorSurface({ path, source, externalVersion, diagnostic
     basicSetup,
     languageSupport(filePath),
     lintGutter(),
+    EditorState.readOnly.of(readOnly),
+    EditorView.editable.of(!readOnly),
     keymap.of([
-      { key: 'Mod-Enter', run: () => { handlers.current.onRun(); return true } },
-      { key: 'Mod-Shift-Enter', run: () => { handlers.current.onCheck(); return true } },
+      { key: 'Mod-Enter', run: () => { if (!readOnly) handlers.current.onRun(); return true } },
+      { key: 'Mod-Shift-Enter', run: () => { if (!readOnly) handlers.current.onCheck(); return true } },
       { key: 'Mod-s', run: () => true, preventDefault: true },
     ]),
     EditorView.updateListener.of((update) => {
-      if (update.docChanged && currentPath.current === filePath) handlers.current.onChange(update.state.doc.toString())
+      if (update.docChanged && !readOnly && currentPath.current === filePath) handlers.current.onChange(update.state.doc.toString())
     }),
-    EditorView.contentAttributes.of({ 'aria-label': `Editor for ${filePath}` }),
+    EditorView.contentAttributes.of({
+      'aria-label': `Editor for ${filePath}`,
+      'aria-readonly': readOnly ? 'true' : 'false',
+    }),
     EditorView.theme({
       '&': { height: '100%', fontSize: '14px', backgroundColor: '#fbfcf9' },
       '.cm-content': { padding: '14px 0', caretColor: '#3157b7', fontFamily: '"IBM Plex Mono", monospace', lineHeight: '1.65' },
