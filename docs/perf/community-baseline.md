@@ -54,3 +54,19 @@ Replica time (edge to response, last hour after #98): server p50 10 ms, p95 103 
 
 Cold start: container start to `Server listening` in 0.5 s (after the pre-deploy schema push). Idle CPU about
 0.0025 cores for the server and MySQL, 0.0003 for web.
+
+## Railway start commands
+
+The services start Node directly instead of through pnpm, which kept a second Node process (about 100 MB)
+alive for the life of each container. Railway's config-as-code files are closed to these services, so the
+settings live in the Railway dashboard and are recorded here:
+
+| Service | Build command | Start command |
+|---|---|---|
+| server | `pnpm --filter server build` (pre-deploy: `pnpm db:push`) | `node apps/server/dist/index.js` |
+| web | `pnpm --filter web build` | `node apps/web/scripts/serve.mjs` |
+
+Both entry points resolve their files from their own location, not the working directory, and handle
+SIGTERM: started directly, Node is PID 1 in the container, and PID 1 ignores SIGTERM unless it is handled.
+Locally, run as PID 1 in a new PID namespace, the file server without a handler was still running 15 s after
+SIGTERM; with the handlers both servers exit in about 260 ms.

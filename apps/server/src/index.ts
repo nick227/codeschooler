@@ -14,6 +14,15 @@ async function main() {
     syncLegacyVerifiedSolutions().catch((error: unknown) => server.log.error({ err: error }, 'Verified solution sync failed'))
     syncCommunityActivity().catch((error: unknown) => server.log.error({ err: error }, 'Community activity sync failed'))
   }, 30_000).unref()
+
+  // Railway starts this file with `node` directly, so it runs as PID 1, and PID 1 ignores SIGTERM unless
+  // it is handled: without this, every deploy would wait for the platform to force-kill the old container.
+  for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+    process.once(signal, () => {
+      setTimeout(() => process.exit(0), 10_000).unref()
+      server.close().finally(() => process.exit(0))
+    })
+  }
 }
 
 main().catch((err) => {
