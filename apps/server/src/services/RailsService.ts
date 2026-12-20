@@ -1,6 +1,7 @@
 import { db } from '@code-trainer/db'
 import {
   activeCommunityFeatured,
+  getInterviewContent,
   getChallengeContext,
   getProjectMilestoneByChallenge,
   resolveCurriculumLink,
@@ -12,6 +13,128 @@ const followService = new FollowService()
 const CONTINUE_LIMIT = 3
 const FOLLOWING_LIMIT = 5
 const EXCERPT = 90
+const MEMBER_LIMIT = 16
+const MEMBER_WINDOW_DAYS = 30
+const PROMPT_MAX_LENGTH = 160
+const CODE_WINDOW_DAYS = 30
+const CODE_EXCERPT_LINES = 12
+const CODE_MIN_LINES = 3
+/** Public rails are identical for every viewer; recompute them at most this often per process. */
+const PUBLIC_TTL_MS = 5 * 60_000
+
+export interface FeaturedMember {
+  username: string
+  avatarKey: string | null
+  /** One short stat such as "12 solved", or null when there is nothing worth saying. */
+  stat: string | null
+}
+
+export interface DailyPrompt {
+  id: string
+  text: string
+  href: string
+}
+
+export interface FeaturedCode {
+  entryId: string
+  author: { username: string; avatarKey: string | null }
+  title: string
+  href: string | null
+  excerpt: string
+}
+
+export interface PublicRails {
+  featured: CurriculumLink[]
+  members: FeaturedMember[]
+  prompt: DailyPrompt | null
+  code: FeaturedCode | null
+}
+
+let publicCache: { at: number; day: string; value: PublicRails } | undefined
+
+export function resetPublicRailsCache() {
+  publicCache = undefined
+}
+
+/** Days since the epoch: the daily prompt changes at UTC midnight. */
+function dayNumber(now: Date): number {
+  return Math.floor(now.getTime() / 86_400_000)
+}
+
+/** One authored discussion question per UTC day, chosen deterministically. */
+export function dailyPrompt(now = new Date()): DailyPrompt | null {
+  const candidates = [...getInterviewContent().items.values()]
+    .filter((item) => item.source === 'authored' && item.format === 'short-response' && !item.retired
+      && item.interviewer.length <= PROMPT_MAX_LENGTH)
+    .sort((a, b) => a.id.localeCompare(b.id))
+  if (candidates.length === 0) return null
+  const item = candidates[dayNumber(now) % candidates.length]!
+  return { id: item.id, text: item.interviewer, href: '/interview' }
+}
+
+/** Public, active members ranked by recent completions and posts; quiet members fill the rest, newest first. */
+async function featuredMembers(now: Date): Promise<FeaturedMember[]> {
+  const since = new Date(now.getTime() - MEMBER_WINDOW_DAYS * 86_400_000)
+  const visible = { isPublic: true, suspendedAt: null, username: { not: null } }
+  const [solved, posts] = await Promise.all([
+    db.progress.groupBy({ by: ['userId'], where: { status: 'COMPLETED', completedAt: { gte: since }, user: visible }, _count: { _all: true } }),
+    db.communityEntry.groupBy({ by: ['authorId'], where: { kind: 'POST', isPublished: true, isHidden: false, createdAt: { gte: since }, author: visible }, _count: { _all: true } }),
+  ])
+  const solvedBy = new Map(solved.map((row) => [row.userId, row._count._all]))
+  const postsBy = new Map(posts.flatMap((row) => row.authorId ? [[row.authorId, row._count._all] as const] : []))
+  const score = (id: string) => (solvedBy.get(id) ?? 0) + 3 * (postsBy.get(id) ?? 0)
+  const activeIds = [...new Set([...solvedBy.keys(), ...postsBy.keys()])].sort((a, b) => score(b) - score(a)).slice(0, MEMBER_LIMIT)
+
+  const select = { id: true, username: true, avatarKey: true } as const
+  const active = activeIds.length === 0 ? [] : await db.user.findMany({ where: { id: { in: activeIds }, ...visible }, select })
+  const quiet = active.length >= MEMBER_LIMIT ? [] : await db.user.findMany({
+    where: { id: { notIn: activeIds }, ...visible },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: MEMBER_LIMIT - active.length,
+    select,
+  })
+  const byId = new Map(active.map((user) => [user.id, user]))
+  const ordered = [...activeIds.flatMap((id) => byId.get(id) ?? []), ...quiet]
+  return ordered.flatMap((user) => {
+    if (!user.username) return []
+    const solvedCount = solvedBy.get(user.id) ?? 0
+    const postCount = postsBy.get(user.id) ?? 0
+    const stat = solvedCount > 0 ? `${solvedCount} solved` : postCount > 0 ? `${postCount} ${postCount === 1 ? 'post' : 'posts'}` : null
+    return [{ username: user.username, avatarKey: user.avatarKey, stat }]
+  })
+}
+
+/** The most recent published challenge solution by a public author with enough code to show. */
+async function featuredCode(now: Date): Promise<FeaturedCode | null> {
+  const rows = await db.communityEntry.findMany({
+    where: {
+      kind: 'CHALLENGE_SOLUTION',
+      isPublished: true,
+      isHidden: false,
+      createdAt: { gte: new Date(now.getTime() - CODE_WINDOW_DAYS * 86_400_000) },
+      author: { isPublic: true, suspendedAt: null, username: { not: null } },
+    },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: 10,
+    select: { id: true, curriculumId: true, snapshot: true, author: { select: { username: true, avatarKey: true } } },
+  })
+  for (const row of rows) {
+    const snapshot = row.snapshot as { source?: unknown } | null
+    const source = typeof snapshot?.source === 'string' ? snapshot.source : ''
+    const lines = source.replace(/\s+$/, '').split('\n')
+    if (!row.author?.username || lines.filter((line) => line.trim()).length < CODE_MIN_LINES) continue
+    const link = row.curriculumId ? resolveCurriculumLink('challenge', row.curriculumId) : null
+    if (!link) continue
+    return {
+      entryId: row.id,
+      author: { username: row.author.username, avatarKey: row.author.avatarKey },
+      title: link.title,
+      href: link.href,
+      excerpt: lines.slice(0, CODE_EXCERPT_LINES).join('\n'),
+    }
+  }
+  return null
+}
 
 function excerpt(text: string): string {
   const line = text.replace(/\s+/g, ' ').trim()
@@ -19,9 +142,14 @@ function excerpt(text: string): string {
 }
 
 export class RailsService {
-  /** Same for every viewer and only changes per deploy or schedule day, so it is cacheable. */
-  publicRails(now = new Date()) {
-    return { featured: activeCommunityFeatured(now) }
+  /** Same for every viewer, so it is cached here and at the edge for a few minutes. */
+  async publicRails(now = new Date()): Promise<PublicRails> {
+    const day = now.toISOString().slice(0, 10)
+    if (publicCache && publicCache.day === day && now.getTime() - publicCache.at < PUBLIC_TTL_MS) return publicCache.value
+    const [members, code] = await Promise.all([featuredMembers(now), featuredCode(now)])
+    const value = { featured: activeCommunityFeatured(now), members, prompt: dailyPrompt(now), code }
+    publicCache = { at: now.getTime(), day, value }
+    return value
   }
 
   /** The signed-in viewer's own rail: profile counts, unfinished work, and recent posts by people they follow. */
@@ -89,7 +217,16 @@ export class RailsService {
       }]
     })
 
+    const { members } = await this.publicRails()
+    const memberIds = members.length === 0 ? [] : await db.user.findMany({
+      where: { username: { in: members.map((member) => member.username) } },
+      select: { id: true, username: true },
+    })
+    const followed = new Set(followingIds)
+    const followedMembers = memberIds.flatMap((member) => member.username && followed.has(member.id) ? [member.username] : [])
+
     return {
+      followedMembers,
       profile: { username: user.username, avatarKey: user.avatarKey, followerCount: counts.followerCount, followingCount: counts.followingCount },
       continue: continueItems,
       followingActivity,

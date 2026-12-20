@@ -60,7 +60,7 @@ const railsService = new RailsService()
 export async function getCommunityRails(_request: any, reply: any) {
   // Featured picks change only per deploy or schedule day; let browsers and the edge reuse them briefly.
   reply.header('cache-control', 'public, max-age=300')
-  return reply.send({ data: railsService.publicRails() })
+  return reply.send({ data: await railsService.publicRails() })
 }
 
 export async function getMyCommunityRails(request: any, reply: any) {

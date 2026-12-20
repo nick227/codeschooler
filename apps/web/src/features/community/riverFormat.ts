@@ -112,3 +112,24 @@ export function stripMediaUrls(text: string, media: DetectedMedia[]): string {
     .replace(/\n{3,}/g, '\n\n')
     .trim()
 }
+
+/** Breaks never open the river: the first comes after this many real entries. */
+export const BREAK_AFTER_FIRST = 3
+/** Real entries between two breaks. */
+export const BREAK_INTERVAL = 5
+/** At most this many breaks, however long the river gets. */
+export const MAX_BREAKS = 3
+
+/**
+ * How many real entries precede each break. A break needs at least one real entry after it,
+ * so a short river shows fewer breaks, or none.
+ */
+export function breakPositions(entryCount: number, breakCount: number): number[] {
+  const positions: number[] = []
+  for (let index = 0; index < Math.min(breakCount, MAX_BREAKS); index += 1) {
+    const position = BREAK_AFTER_FIRST + index * BREAK_INTERVAL
+    if (position >= entryCount) break
+    positions.push(position)
+  }
+  return positions
+}
