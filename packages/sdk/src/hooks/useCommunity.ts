@@ -73,9 +73,9 @@ export function useCommunityEntries(query: CommunityEntryQuery, enabled = true) 
 }
 
 /**
- * The newest river entry, fetched alone (limit 1) when the tab regains focus and every few minutes while
- * it is visible, so the page can offer "New posts" without reloading the river. Seeded from the loaded
- * river so it costs nothing on first render.
+ * The newest river entry, fetched alone (limit 1) only when the reader comes back to the tab, so the page
+ * can offer "New posts" without reloading the river. There is no interval: an idle tab makes no requests.
+ * Seeded from the loaded river so it costs nothing on first render.
  */
 export function useCommunityRiverHead(query: CommunityEntryQuery, seed: CommunityEntrySummary | undefined) {
   return useQuery({
@@ -85,8 +85,6 @@ export function useCommunityRiverHead(query: CommunityEntryQuery, seed: Communit
     initialDataUpdatedAt: () => Date.now(),
     staleTime: 60_000,
     refetchOnWindowFocus: true,
-    refetchInterval: 3 * 60_000,
-    refetchIntervalInBackground: false,
     queryFn: async () => unwrap(await getApiClient().GET('/community/entries', {
       params: { query: { ...query, limit: 1 } },
     })).data.items[0] ?? null,
