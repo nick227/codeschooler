@@ -1,7 +1,7 @@
 # 40 — Hands-on React
 
-Status: **approved 2026-12-19.** Decisions are recorded under *Decisions*.
-R1, the runtime, is built; see *R1 as built*.
+Status: **delivered.** R0–R5 are merged or in review; decisions are recorded
+under *Decisions*, and the runtime is described under *R1 as built*.
 
 Related: [`docs/39-typescript-hands-on-plan.md`](39-typescript-hands-on-plan.md)
 (the compiler this plan reuses, and the delivery pattern it copies),
@@ -201,12 +201,33 @@ questions are in the `react-review` quiz set. New skills: `react.components`,
 `react.state` and `react.effects`; Sections A and B build on them. The work
 touches no part of the Knowledge Introduction module.
 
-**Project:** one React application after Section B, built across several
-`.tsx` files with the simulated server. The project is a **Team Task
-Board** (decided 2026-12-19): columns of tasks loaded from the server, adding and moving tasks
-with optimistic updates that roll back on a server error, a filter kept in
-component state, and a detail panel whose effect cancels its request on
-close.
+**Project (R5, delivered):** the **Team Task Board**
+(`js-project-react-task-board`), built across several `.tsx` files with the
+simulated server. Four milestones:
+
+1. **Load the Board:** an effect in `useBoard.ts` loads the tasks and aborts
+   the request when the board goes away.
+2. **Filter by Assignee:** the filter is lifted into `Board.tsx`;
+   `AssigneeFilter` becomes controlled, and `filters.ts` derives each column.
+3. **Move Tasks Optimistically:** `boardReducer.ts` gains `moved` and
+   `moveFailed`; `move` shows the change at once and undoes it, with a
+   message, when the server refuses to move a locked task.
+4. **Load the Task Detail Panel:** `TaskDetail.tsx` loads the open task's
+   activity and cancels the request when another task opens or the panel
+   closes.
+
+- **Context:** the API reaches components through `TaskApiContext`, so the
+  page provides the real client and the checks provide a fake one whose
+  answers arrive on the deterministic clock.
+- **Scope change from the spec:** adding tasks was left out. It would teach
+  nothing the move milestone does not, and four milestones keep the project
+  the same size as the Delivery Tracker and the Ticket Inbox.
+- **Overlap:** the existing JavaScript *Task Board* (`js-project-task-board`)
+  is a local board with no server. The React project is a different exercise:
+  server data, optimistic updates and cancellation.
+- **Runtime fix:** content validation now allows an application's library
+  imports (`react`, `react-dom/client`) and links them, through
+  `libraryLinkerModules` in `project-runtime`, the same helper evaluation uses.
 
 ## Delivery
 

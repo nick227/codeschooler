@@ -82,6 +82,9 @@ Architecture consolidation (MR01–10) — shared Judgment, learner-safe Challen
 - [x] TypeScript foundations (docs/39 MR T2): `typescript-foundations` Learn section (eleven challenges, `ts-foundations-v1` evidence sequence), `ts-foundations-concept-check`
 - [x] TypeScript modelling (docs/39 MR T3): `typescript-modelling` Learn section (eleven challenges, `ts-modelling-v1` evidence sequence), `ts-modelling-concept-check`; TypeScript live coding in Interview (`banks/typescript-references.yaml`, live-coding section in the TypeScript blueprint)
 - [x] TypeScript Projects (docs/39 MR T4): multi-file TypeScript in Projects (type checked across files, compiled line for line, linked; browser and server share `prepareProjectFiles`) and the Support Ticket Inbox application (`js-project-ticket-inbox`)
+- [x] React runtime (docs/40 MR R1): `packages/language-react` (React 18.3.1 supplied by the runtime in the preview and in QuickJS, minimal-DOM additions, TSX with React types), the `renders` check, and a Node/QuickJS/browser parity set
+- [x] React curriculum (docs/40 MR R2–R4): React Knowledge subject (`react.fundamentals`, three modules, `react-review`); `react-foundations` and `react-effects-and-data` Learn sections with concept checks; React live coding in Interview (`banks/react-references.yaml`)
+- [x] Team Task Board (docs/40 MR R5): React application project (`js-project-react-task-board`) with cancellable loading, lifted filter state, optimistic moves with rollback and a cancellable detail panel
 
 ## Last Session Summary
 

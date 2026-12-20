@@ -87,7 +87,7 @@ export function resolveProjectEvaluationSource(
     builtins[VIRTUAL_TIMERS_SPECIFIER] = VIRTUAL_TIMERS_SOURCE
   }
   // React is loaded before the linked script by the evaluation host.
-  if (definition.capabilities.libraries?.includes('react')) Object.assign(builtins, reactLinkerModules())
+  Object.assign(builtins, libraryLinkerModules(definition.capabilities.libraries))
   const linked = linkProjectModules(vfs, evaluatePath, {
     builtins,
     virtualApi: definition.capabilities.virtualApi,
@@ -95,6 +95,15 @@ export function resolveProjectEvaluationSource(
     connectOptions: { log: false },
   })
   return { source: linked.source, entryPath: linked.entryPath, modulePaths: linked.modulePaths, lineMap: linked.lineMap }
+}
+
+/**
+ * Linker modules for the libraries an application opts into, keyed by the
+ * bare specifier learners import ('react', 'react-dom/client', …). The
+ * evaluation host and the preview load the libraries themselves first.
+ */
+export function libraryLinkerModules(libraries: readonly 'react'[] = []): Record<string, string> {
+  return libraries.includes('react') ? reactLinkerModules() : {}
 }
 
 /** Harness-only view of learner markup/data files (`virtual:project`). */

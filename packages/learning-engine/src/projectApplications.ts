@@ -4,6 +4,7 @@ import type { Project, ProjectFile, ProjectMilestone } from '@code-trainer/conte
 import {
   assertLearnerFiles,
   CHECKS_PREFIX,
+  libraryLinkerModules,
   linkProjectModules,
   overlayProjectFiles,
   resolveProjectEvaluationSource,
@@ -294,15 +295,20 @@ export function validateApplicationProject(project: Project): string[] {
     errors.push(`${where}: server entry ${application.entry.server} is missing from the starter tree`)
   }
   if (application.runtime.network !== false) errors.push(`${where}: network access is disabled for Projects`)
+  // Bare specifiers are allowed only for virtual:server and the libraries the application opts into.
+  const libraryModules = libraryLinkerModules(application.runtime.libraries)
   for (const file of starter) {
-    if (/\bfrom\s+['"][^./][^'"]*['"]/.test(file.content) && !/from\s+['"]virtual:server['"]/.test(file.content)) {
-      errors.push(`${where}: ${file.path} imports a bare module specifier`)
+    for (const [, specifier] of file.content.matchAll(/\bfrom\s+['"]([^./][^'"]*)['"]/g)) {
+      if (specifier !== 'virtual:server' && !(specifier! in libraryModules)) {
+        errors.push(`${where}: ${file.path} imports a bare module specifier (${specifier})`)
+      }
     }
   }
   const linkEntries = (files: ProjectFile[], label: string): string[] => {
     const vfs = new VirtualFileSystem(compiledForLinking(files), { unbounded: true })
     try {
       return linkProjectModules(vfs, application.entry.js, {
+        builtins: libraryModules,
         virtualApi: application.runtime.virtualApi,
         serverEntry: application.entry.server,
       }).modulePaths
