@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arrangeRiver, diversifyRiver, joinDraftCode, parsePostSegments, splitDraftCode, breakPositions, compactCount, detectMedia, parseCurriculumLink, parseYouTubeVideoId, stripMediaUrls } from './riverFormat'
+import { arrangeRiver, diversifyRiver, joinDraftCode, parsePostSegments, splitDraftCode, breakPositions, compactCount, detectMedia, parseCurriculumLink, parseYouTubeVideoId, stripMediaUrls, isQuietRiver, pickRediscovery } from './riverFormat'
 
 describe('code in posts', () => {
   it('splits prose and fenced blocks in order', () => {
@@ -107,5 +107,23 @@ describe('arrangeRiver', () => {
 
   it('drops an entry that appears again on a later page', () => {
     expect(ids(arrangeRiver([[by('x', 'ana'), by('y', 'ben')], [by('x', 'ana'), by('z', 'cy')]]))).toBe('x y z')
+  })
+})
+
+describe('rediscovery', () => {
+  const now = Date.parse('2026-12-20T12:00:00.000Z')
+  const daysAgo = (days: number) => new Date(now - days * 86_400_000).toISOString()
+  const post = (id: string, days: number, likeCount = 1, commentCount = 0) => ({ id, createdAt: daysAgo(days), likeCount, commentCount })
+
+  it('calls the river quiet only after a day without new activity', () => {
+    expect(isQuietRiver(daysAgo(0.5), now)).toBe(false)
+    expect(isQuietRiver(daysAgo(1.5), now)).toBe(true)
+    expect(isQuietRiver(undefined, now)).toBe(false)
+  })
+
+  it('picks the best-ranked older post that was liked or discussed and is not already shown', () => {
+    const candidates = [post('recent', 1), post('shown', 10), post('ignored', 10, 0, 0), post('pick', 5, 0, 2), post('later', 9)]
+    expect(pickRediscovery(candidates, new Set(['shown']), now)?.id).toBe('pick')
+    expect(pickRediscovery([post('recent', 1)], new Set(), now)).toBeNull()
   })
 })
