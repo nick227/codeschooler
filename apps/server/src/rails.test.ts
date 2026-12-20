@@ -91,6 +91,10 @@ describe('Community rails', () => {
     const rails = response.json().data
     expect(rails.profile).toEqual({ username: viewer.username, avatarKey: null, followerCount: 1, followingCount: 1 })
     expect(rails.continue).toEqual([expect.objectContaining({ kind: 'challenge', id: 'js-create-variable-004' })])
+    expect(rails.startHere).toBeNull()
+    const fresh = (await app.inject({ method: 'GET', url: '/community/me/rails', headers: fan.headers })).json().data
+    expect(fresh.continue).toEqual([])
+    expect(fresh.startHere).toEqual(expect.objectContaining({ kind: 'challenge', href: expect.stringMatching(/^\/learn\//) }))
     expect(rails.followingActivity).toEqual([
       expect.objectContaining({ author: { username: author.username, avatarKey: null }, text: 'Shipped a tiny parser today' }),
     ])

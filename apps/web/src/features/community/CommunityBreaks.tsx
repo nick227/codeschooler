@@ -19,9 +19,9 @@ export const STRIP_MEMBERS = 8
 /** A strip or shelf with fewer members than this is not worth a row. */
 export const MIN_MEMBERS = 3
 
-type FollowProps = { signedIn: boolean; followed: ReadonlySet<string> }
+export type FollowProps = { signedIn: boolean; followed: ReadonlySet<string> }
 
-function FollowButton({ username, signedIn, followed }: { username: string } & FollowProps) {
+export function FollowButton({ username, signedIn, followed }: { username: string } & FollowProps) {
   const toggle = useToggleFollow()
   const [override, setOverride] = useState<boolean | null>(null)
   const following = override ?? followed.has(username)

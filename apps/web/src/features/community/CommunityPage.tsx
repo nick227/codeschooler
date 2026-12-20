@@ -104,7 +104,7 @@ export function CommunityPage() {
           <div className="river-composer-bar">
             <AvatarPill avatarKey={user.avatarKey} name={user.username ?? user.displayName} size={32} />
             <button type="button" className="river-composer-bar__prompt" onClick={() => setComposerOpen(true)}>
-              {draft.trim() ? draft.trim().split('\n')[0] : 'What are you building?'}
+              {draft.trim() ? draft.trim().split('\n')[0] : 'Post to the community'}
             </button>
           </div>
         ) : (
@@ -122,7 +122,7 @@ export function CommunityPage() {
               <div className="river-skeleton river-skeleton--small" />
             </>
           ) : null}
-          {entries.isError ? (
+          {entries.isError && items.length === 0 && localPosts.length === 0 ? (
             <div className="river-empty" role="alert">
               <p>The river could not be loaded.</p>
               <button type="button" className="river-text-button" onClick={() => void entries.refetch()}>Try again</button>
@@ -137,7 +137,11 @@ export function CommunityPage() {
           })}
         </section>
 
-        {entries.hasNextPage ? (
+        {entries.isFetchNextPageError ? (
+          <button type="button" className="river-more" onClick={() => void entries.fetchNextPage()}>
+            Couldn’t load more. Try again
+          </button>
+        ) : entries.hasNextPage ? (
           <button
             type="button"
             className="river-more"

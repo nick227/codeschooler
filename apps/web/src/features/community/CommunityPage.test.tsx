@@ -13,6 +13,8 @@ const mocks = vi.hoisted(() => ({
   prompt: null as Record<string, unknown> | null,
   code: null as Record<string, unknown> | null,
   toggleFollow: vi.fn(),
+  entriesError: false,
+  myRailsError: false,
   myRails: undefined as Record<string, unknown> | undefined,
 }))
 
@@ -22,7 +24,7 @@ vi.mock('@code-trainer/sdk', () => ({
     return {
       data: { pages: [{ items: mocks.items, nextCursor: null }] },
       isLoading: false,
-      isError: false,
+      isError: mocks.entriesError,
       hasNextPage: false,
       isFetchingNextPage: false,
       fetchNextPage: vi.fn(),
@@ -39,7 +41,7 @@ vi.mock('@code-trainer/sdk', () => ({
   useUpdateCommunityEntry: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useCommunityRails: () => ({ data: { featured: mocks.featured, members: mocks.members, prompt: mocks.prompt, code: mocks.code } }),
   useToggleFollow: () => ({ isPending: false, mutate: mocks.toggleFollow }),
-  useMyCommunityRails: () => ({ data: mocks.myRails }),
+  useMyCommunityRails: () => ({ data: mocks.myRails, isLoading: false, isError: mocks.myRailsError }),
 }))
 
 const base = {
@@ -71,6 +73,53 @@ describe('CommunityPage', () => {
     mocks.prompt = null
     mocks.code = null
     mocks.toggleFollow.mockReset()
+    mocks.entriesError = false
+    mocks.myRailsError = false
+  })
+
+  it('keeps loaded entries on screen without an error banner when a refetch fails', () => {
+    mocks.items = posts(2)
+    mocks.entriesError = true
+    render(<MemoryRouter><CommunityPage /></MemoryRouter>)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByText('Post number 0')).toBeTruthy()
+  })
+
+  it('shows the error banner only when nothing loaded', () => {
+    mocks.entriesError = true
+    render(<MemoryRouter><CommunityPage /></MemoryRouter>)
+    expect(screen.getByRole('alert').textContent).toContain('could not be loaded')
+  })
+
+  it('gives a new member a start-here pick and people to follow instead of empty sections', () => {
+    mocks.members = [member('learner'), member('maya', '12 solved'), member('ola'), member('kenji'), member('priya')]
+    mocks.myRails = {
+      followedMembers: ['ola'],
+      profile: { username: 'learner', avatarKey: null, followerCount: 0, followingCount: 1 },
+      continue: [],
+      startHere: { kind: 'challenge', id: 'c0', title: 'Say Hello', href: '/learn/t/s/c0', detail: 'Getting started' },
+      followingActivity: [],
+    }
+    render(<MemoryRouter><CommunityPage /></MemoryRouter>)
+    const you = screen.getByRole('complementary', { name: 'You' })
+    expect(within(you).getByText('Start here')).toBeTruthy()
+    expect(within(you).getByRole('link', { name: /Say Hello/ }).getAttribute('href')).toBe('/learn/t/s/c0')
+    const people = within(you).getByRole('region', { name: 'People to follow' })
+    expect(within(people).getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Follow @maya', 'Follow @kenji', 'Follow @priya'])
+  })
+
+  it('still shows the profile card, a featured pick and suggestions when the personal rail fails', () => {
+    mocks.myRailsError = true
+    mocks.featured = [{ kind: 'project', id: 'p1', title: 'Team Task Board', href: '/projects/v2/p1', detail: '5 milestones' }]
+    mocks.members = [member('maya'), member('ola')]
+    render(<MemoryRouter><CommunityPage /></MemoryRouter>)
+    const you = screen.getByRole('complementary', { name: 'You' })
+    expect(within(you).getByRole('link', { name: /@learner/ }).getAttribute('href')).toBe('/learner')
+    expect(within(you).queryByText(/followers/)).toBeNull()
+    expect(within(you).getByText('Start here')).toBeTruthy()
+    expect(within(you).getByRole('link', { name: /Team Task Board/ })).toBeTruthy()
+    expect(within(you).getByRole('button', { name: 'Follow @maya' })).toBeTruthy()
+    expect(you.querySelector('.rail__skeleton')).toBeNull()
   })
 
   const member = (username: string, stat: string | null = null) => ({ username, avatarKey: null, stat })
@@ -128,6 +177,7 @@ describe('CommunityPage', () => {
     mocks.myRails = {
       profile: { username: 'learner', avatarKey: null, followerCount: 1, followingCount: 2 },
       continue: [{ kind: 'challenge', id: 'c1', title: 'Say Hello', href: '/learn/t/s/c1', detail: 'Getting started' }],
+      startHere: null,
       followingActivity: [{ entryId: 'e1', author: { username: 'maya', avatarKey: null }, text: 'Shipped a parser', createdAt: new Date().toISOString() }],
     }
     render(<MemoryRouter><CommunityPage /></MemoryRouter>)
@@ -243,7 +293,7 @@ describe('CommunityPage', () => {
     let resolvePost: (value: Record<string, unknown>) => void = () => {}
     mocks.createPost.mockImplementation(() => new Promise((resolve) => { resolvePost = resolve }))
     const { container } = render(<MemoryRouter><CommunityPage /></MemoryRouter>)
-    fireEvent.click(screen.getByRole('button', { name: 'What are you building?' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Post to the community' }))
     const dialog = screen.getByRole('dialog', { name: 'New post' })
 
     expect(within(dialog).queryByRole('tab')).toBeNull()
@@ -276,7 +326,7 @@ describe('CommunityPage', () => {
   it('removes the optimistic post and restores the draft when publishing fails', async () => {
     mocks.createPost.mockRejectedValue(new Error('Make your profile public before posting to Community'))
     const { container } = render(<MemoryRouter><CommunityPage /></MemoryRouter>)
-    fireEvent.click(screen.getByRole('button', { name: 'What are you building?' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Post to the community' }))
     fireEvent.change(screen.getByLabelText('Post text'), { target: { value: 'Hello river' } })
     fireEvent.click(screen.getByRole('button', { name: 'Post' }))
 
