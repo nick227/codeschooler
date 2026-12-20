@@ -3476,9 +3476,9 @@ export interface operations {
                 curriculumId?: string;
                 matchesReference?: boolean;
                 feed?: boolean;
-                sort?: "recent" | "top";
+                sort?: "recent" | "top" | "comments" | "mine";
                 limit?: number;
-                /** @description Opaque keyset cursor; entries are ordered by createdAt and id, with likeCount first for top sorting. */
+                /** @description Opaque keyset cursor for the selected sort; descending createdAt and id break ties after likeCount (top) or commentCount (comments). Mine requires authentication and filters to the current author. */
                 cursor?: string;
             };
             header?: never;
@@ -3500,6 +3500,13 @@ export interface operations {
             };
             /** @description Invalid cursor */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required for mine sorting */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

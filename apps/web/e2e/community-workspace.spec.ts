@@ -16,6 +16,7 @@ for (const mode of ['challenge', 'project'] as const) {
       likeCount: 7, commentCount: 1, viewerHasLiked: false, isPublished: true,
       createdAt: '2026-12-19T12:00:00.000Z', author: { username: 'shared-author', avatarKey: null, isOwner: false },
     }
+    const listRequests: URLSearchParams[] = []
     let detailRequests = 0
     let commentRequests = 0
     await page.route('**/auth/me', route => route.fulfill({ status: 401, json: {} }))
@@ -26,7 +27,7 @@ for (const mode of ['challenge', 'project'] as const) {
     await page.route('**/community/entries?*', route => {
       const query = new URL(route.request().url()).searchParams
       expect(query.get('limit')).toBe('20')
-      expect(query.get('sort') ?? 'recent').toBe('recent')
+      listRequests.push(query)
       return route.fulfill({ json: { data: { items: [entry], nextCursor: null } } })
     })
     await page.route('**/community/entries/shared-entry', route => {
@@ -46,6 +47,9 @@ for (const mode of ['challenge', 'project'] as const) {
     await page.getByRole('tab', { name: 'Community', exact: true }).click()
     const row = page.locator('.community-entry-row')
     await expect(row).toBeVisible()
+    await expect(page.getByRole('combobox', { name: 'Sort community solutions' })).toHaveValue('recent')
+    await expect(page.getByRole('option', { name: 'Mine', exact: true })).toHaveCount(0)
+    expect(listRequests[0].get('sort')).toBe('recent')
     await expect(row.getByRole('link', { name: '@shared-author' })).toHaveAttribute('href', '/shared-author')
     await expect(row.getByLabel('1 comments')).toBeVisible()
     await expect(row.getByRole('button', { name: /7 likes/ })).toBeVisible()
@@ -72,5 +76,12 @@ for (const mode of ['challenge', 'project'] as const) {
     await expect(editor).toHaveText('// preserve my learner draft')
     await expect(editor).toHaveAttribute('contenteditable', 'true')
     await expect(comments).toHaveCount(0)
+    for (const sort of ['top', 'comments']) {
+      await page.getByRole('combobox', { name: 'Sort community solutions' }).selectOption(sort)
+      await expect.poll(() => listRequests.at(-1)?.get('sort')).toBe(sort)
+      expect(listRequests.at(-1)?.has('cursor')).toBe(false)
+      expect(listRequests.at(-1)?.has('matchesReference')).toBe(false)
+      await expect(row).toBeVisible()
+    }
   })
 }

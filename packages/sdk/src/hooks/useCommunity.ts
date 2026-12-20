@@ -15,7 +15,7 @@ export interface CommunityEntryQuery {
   curriculumId?: string
   matchesReference?: boolean
   feed?: boolean
-  sort?: 'recent' | 'top'
+  sort?: 'recent' | 'top' | 'comments' | 'mine'
   limit?: number
 }
 

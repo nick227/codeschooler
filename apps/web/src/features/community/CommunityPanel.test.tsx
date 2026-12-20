@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CommunityPanel } from './CommunityPanel'
 
 const mocks = vi.hoisted(() => ({
+  currentUser: { id: 'viewer-id', username: 'viewer' } as { id: string; username: string } | null,
+  query: vi.fn(),
   items: [] as Array<Record<string, unknown>>,
   nextCursor: null as string | null,
   fetchNextPage: vi.fn(),
@@ -12,10 +14,9 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@code-trainer/sdk', () => ({
-  useCommunityEntries: (query: { matchesReference?: boolean }) => {
-    const items = query.matchesReference === false
-      ? mocks.items.filter((item) => item.matchesReference === false)
-      : mocks.items
+  useCommunityEntries: (query: { sort?: string }) => {
+    mocks.query(query)
+    const items = mocks.items
     return {
       data: { pages: [{ items, nextCursor: mocks.nextCursor }] },
       isLoading: false,
@@ -26,7 +27,7 @@ vi.mock('@code-trainer/sdk', () => ({
       refetch: vi.fn(),
     }
   },
-  useCurrentUser: () => ({ data: { username: 'viewer' } }),
+  useCurrentUser: () => ({ data: mocks.currentUser }),
   useToggleCommunityLike: () => ({ isPending: false, isError: false, mutateAsync: mocks.toggleLike }),
   useUpdateCommunityEntry: () => ({ isPending: false, mutateAsync: mocks.updateEntry }),
 }))
@@ -58,6 +59,8 @@ function renderPanel(onSelectEntry = vi.fn()) {
 
 describe('CommunityPanel', () => {
   beforeEach(() => {
+    mocks.currentUser = { id: 'viewer-id', username: 'viewer' }
+    mocks.query.mockClear()
     mocks.items = [entry('distinct'), entry('reference', true)]
     mocks.nextCursor = null
     mocks.fetchNextPage.mockReset()
@@ -96,15 +99,27 @@ describe('CommunityPanel', () => {
     expect(screen.getByRole('button', { name: 'Unpublish' })).toBeVisible()
   })
 
-  it('filters reference matches only when Unique is selected', () => {
+  it('defaults to newest and sends each selected ordering without filtering reference matches', () => {
     renderPanel()
+    const select = screen.getByRole('combobox', { name: 'Sort community solutions' })
+    expect(select).toHaveValue('recent')
+    expect(screen.queryByRole('button', { name: 'All' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Unique' })).toBeNull()
+    for (const sort of ['recent', 'top', 'comments', 'mine']) {
+      fireEvent.change(select, { target: { value: sort } })
+      expect(mocks.query).toHaveBeenLastCalledWith({ kind: 'CHALLENGE_SOLUTION', curriculumId: 'challenge-1', limit: 20, sort })
+      expect(screen.getByRole('button', { name: 'View solution by @reference' })).toBeVisible()
+    }
+  })
 
-    expect(screen.getByRole('button', { name: 'View solution by @reference' })).toBeVisible()
-    fireEvent.click(screen.getByRole('button', { name: 'Unique' }))
-    expect(screen.queryByRole('button', { name: 'View solution by @reference' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'View solution by @distinct' })).toBeVisible()
-    fireEvent.click(screen.getByRole('button', { name: 'All' }))
-    expect(screen.getByRole('button', { name: 'View solution by @reference' })).toBeVisible()
+  it('hides Mine for guests and falls back to newest when signed out', () => {
+    const view = renderPanel()
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'mine' } })
+    mocks.currentUser = null
+    view.rerender(<MemoryRouter><CommunityPanel challengeId="challenge-1" onSelectEntry={vi.fn()} /></MemoryRouter>)
+    expect(screen.queryByRole('option', { name: 'Mine' })).toBeNull()
+    expect(screen.getByRole('combobox')).toHaveValue('recent')
+    expect(mocks.query).toHaveBeenLastCalledWith(expect.objectContaining({ sort: 'recent' }))
   })
 
   it('loads the next cursor page on request', () => {

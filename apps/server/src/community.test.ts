@@ -66,6 +66,13 @@ describe('Community HTTP routes', () => {
       body: 'It usually points to the smallest broken assumption.',
     }))
 
+    const commented = await app.inject({ method: 'GET', url: '/community/entries?feed=true&sort=comments&limit=1' })
+    expect(commented.statusCode).toBe(200)
+    const mine = await app.inject({ method: 'GET', url: '/community/entries?sort=mine', headers: author.headers })
+    expect(mine.statusCode).toBe(200)
+    expect(mine.json().data.items.map((item: { id: string }) => item.id)).toEqual([entry.id])
+    expect((await app.inject({ method: 'GET', url: '/community/entries?sort=mine' })).statusCode).toBe(401)
+
     const liked = await app.inject({
       method: 'POST',
       url: `/community/entries/${entry.id}/like`,

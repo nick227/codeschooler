@@ -3179,13 +3179,13 @@ paths:
           schema: { type: boolean, default: false }
         - name: sort
           in: query
-          schema: { type: string, enum: [recent, top], default: recent }
+          schema: { type: string, enum: [recent, top, comments, mine], default: recent }
         - name: limit
           in: query
           schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
         - name: cursor
           in: query
-          description: Opaque keyset cursor; entries are ordered by createdAt and id, with likeCount first for top sorting.
+          description: Opaque keyset cursor for the selected sort; descending createdAt and id break ties after likeCount (top) or commentCount (comments). Mine requires authentication and filters to the current author.
           schema: { type: string, maxLength: 256 }
       responses:
         '200':
@@ -3199,6 +3199,8 @@ paths:
                   data: { $ref: '#/components/schemas/CommunityEntryPage' }
         '400':
           description: Invalid cursor
+        '401':
+          description: Authentication required for mine sorting
 
   /community/entries/{entryId}/comments:
     get:

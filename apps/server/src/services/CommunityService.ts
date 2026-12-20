@@ -12,12 +12,14 @@ import {
 
 const MAX_PAGE_SIZE = 50
 
+type CommunitySort = 'recent' | 'top' | 'comments' | 'mine'
+
 export interface CommunityListQuery {
   kind?: CommunityEntryKind
   curriculumId?: string
   matchesReference?: boolean
   feed?: boolean
-  sort?: 'recent' | 'top'
+  sort?: CommunitySort
   limit?: number
   cursor?: string
 }
@@ -28,20 +30,22 @@ interface EntryCursor {
   id: string
   createdAt: Date
   likeCount?: number
+  commentCount?: number
 }
 
-function encodeEntryCursor(entry: { id: string; createdAt: Date; likeCount?: number }, sort: 'recent' | 'top') {
-  if (sort === 'top' && typeof entry.likeCount !== 'number') throw new Error('A top cursor requires a like count')
+function encodeEntryCursor(entry: EntryCursor, sort: CommunitySort) {
+  const metric = sort === 'top' ? 'likeCount' : sort === 'comments' ? 'commentCount' : undefined
+  if (metric && typeof entry[metric] !== 'number') throw new Error('A ranked cursor requires its count')
   return Buffer.from(JSON.stringify({
     v: 1,
     sort,
     id: entry.id,
     createdAt: entry.createdAt.toISOString(),
-    ...(sort === 'top' ? { likeCount: entry.likeCount } : {}),
+    ...(metric ? { [metric]: entry[metric] } : {}),
   })).toString('base64url')
 }
 
-function decodeEntryCursor(value: string, sort: 'recent' | 'top'): EntryCursor {
+function decodeEntryCursor(value: string, sort: CommunitySort): EntryCursor {
   let parsed: unknown
   try {
     parsed = JSON.parse(Buffer.from(value, 'base64url').toString('utf8'))
@@ -60,7 +64,8 @@ function decodeEntryCursor(value: string, sort: 'recent' | 'top'): EntryCursor {
     || !cursor.id
     || !createdAt
     || Number.isNaN(createdAt.getTime())
-    || (sort === 'top' && (typeof cursor.likeCount !== 'number' || !Number.isInteger(cursor.likeCount)))
+    || (sort === 'top' && (typeof cursor.likeCount !== 'number' || !Number.isSafeInteger(cursor.likeCount) || cursor.likeCount < 0))
+    || (sort === 'comments' && (typeof cursor.commentCount !== 'number' || !Number.isSafeInteger(cursor.commentCount) || cursor.commentCount < 0))
   ) {
     throw { statusCode: 400, message: 'Invalid community cursor' }
   }
@@ -68,17 +73,19 @@ function decodeEntryCursor(value: string, sort: 'recent' | 'top'): EntryCursor {
     id: cursor.id,
     createdAt,
     ...(sort === 'top' ? { likeCount: cursor.likeCount as number } : {}),
+    ...(sort === 'comments' ? { commentCount: cursor.commentCount as number } : {}),
   }
 }
 
-function afterEntryCursor(cursor: EntryCursor, sort: 'recent' | 'top'): Prisma.CommunityEntryWhereInput {
-  if (sort === 'top') {
-    const likeCount = cursor.likeCount!
+function afterEntryCursor(cursor: EntryCursor, sort: CommunitySort): Prisma.CommunityEntryWhereInput {
+  if (sort === 'top' || sort === 'comments') {
+    const metric = sort === 'top' ? 'likeCount' : 'commentCount'
+    const count = cursor[metric]!
     return {
       OR: [
-        { likeCount: { lt: likeCount } },
-        { likeCount, createdAt: { lt: cursor.createdAt } },
-        { likeCount, createdAt: cursor.createdAt, id: { lt: cursor.id } },
+        { [metric]: { lt: count } },
+        { [metric]: count, createdAt: { lt: cursor.createdAt } },
+        { [metric]: count, createdAt: cursor.createdAt, id: { lt: cursor.id } },
       ],
     }
   }
@@ -199,6 +206,7 @@ export async function autoPublishProjectSolution(
 export class CommunityService {
   async list(query: CommunityListQuery, viewerId?: string) {
     const sort = query.sort ?? 'recent'
+    if (sort === 'mine' && !viewerId) throw { statusCode: 401, message: 'Sign in to view your solutions' }
     const where: Prisma.CommunityEntryWhereInput = {
       isPublished: true,
       isHidden: false,
@@ -207,6 +215,7 @@ export class CommunityService {
       ...(query.curriculumId ? { curriculumId: query.curriculumId } : {}),
       ...(query.matchesReference === undefined ? {} : { matchesReference: query.matchesReference }),
       ...(query.feed ? { showInFeed: true } : {}),
+      ...(sort === 'mine' ? { authorId: viewerId } : {}),
     }
     const limit = Math.max(1, Math.min(query.limit ?? 20, MAX_PAGE_SIZE))
     const cursor = query.cursor ? decodeEntryCursor(query.cursor, sort) : undefined
@@ -214,7 +223,9 @@ export class CommunityService {
       where: cursor ? { AND: [where, afterEntryCursor(cursor, sort)] } : where,
       orderBy: sort === 'top'
         ? [{ likeCount: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }]
-        : [{ createdAt: 'desc' }, { id: 'desc' }],
+        : sort === 'comments'
+          ? [{ commentCount: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }]
+          : [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
       select: {
         id: true,

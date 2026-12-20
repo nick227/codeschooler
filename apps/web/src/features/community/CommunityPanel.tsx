@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { useCommunityEntries, type CommunityEntryKind, type CommunityEntrySummary } from '@code-trainer/sdk'
+import { useCommunityEntries, useCurrentUser, type CommunityEntryKind, type CommunityEntrySummary } from '@code-trainer/sdk'
 import { CommunityEntryRow } from './CommunityEntryRow'
 
-type EntryFilter = 'all' | 'unique'
+type EntrySort = 'recent' | 'top' | 'comments' | 'mine'
 
 export function CommunityPanel({ challengeId, curriculumId = challengeId, kind = 'CHALLENGE_SOLUTION', onSelectEntry, selectedEntryId }: {
   challengeId?: string
@@ -11,22 +11,31 @@ export function CommunityPanel({ challengeId, curriculumId = challengeId, kind =
   onSelectEntry: (entry: CommunityEntrySummary) => void
   selectedEntryId?: string
 }) {
-  const [filter, setFilter] = useState<EntryFilter>('all')
+  const currentUser = useCurrentUser()
+  const [selection, setSelection] = useState<EntrySort>('recent')
+  const sort = selection === 'mine' && !currentUser.data ? 'recent' : selection
   const entries = useCommunityEntries({
     kind,
     curriculumId,
     limit: 20,
-    ...(filter === 'unique' ? { matchesReference: false } : {}),
+    sort,
   })
   const items = entries.data?.pages.flatMap((page) => page.items) ?? []
 
   return (
     <section className="community-panel" aria-label="Community solutions">
       <header className="community-panel-header">
-        <div className="community-entry-filter" role="group" aria-label="Filter solutions">
-          <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All</button>
-          <button type="button" aria-pressed={filter === 'unique'} onClick={() => setFilter('unique')}>Unique</button>
-        </div>
+        <select
+          className="community-entry-sort"
+          aria-label="Sort community solutions"
+          value={sort}
+          onChange={(event) => setSelection(event.target.value as EntrySort)}
+        >
+          <option value="recent">Newest</option>
+          <option value="top">Most liked</option>
+          <option value="comments">Most commented</option>
+          {currentUser.data ? <option value="mine">Mine</option> : null}
+        </select>
       </header>
 
       {entries.isLoading ? <p role="status">Loading community solutions…</p> : null}

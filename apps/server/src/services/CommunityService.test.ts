@@ -129,6 +129,42 @@ describe('CommunityService', () => {
     await expect(service.list({ ...query, cursor: 'not-a-cursor' })).rejects.toMatchObject({ statusCode: 400 })
   })
 
+  it('paginates most-commented and Mine with count, time and ID ties', async () => {
+    const suffix = randomUUID()
+    const curriculumId = `sort-${suffix}`
+    const createdAt = new Date('2026-12-19T12:00:00.000Z')
+    const ids = ['a', 'b', 'c', 'd'].map((id) => `${suffix}-${id}`)
+    await db.communityEntry.createMany({ data: ids.map((id, index) => ({
+      id, kind: 'CHALLENGE_SOLUTION', curriculumId,
+      authorId: index === 3 ? likerId : ownerId,
+      contentHash: id, commentCount: index === 2 ? 5 : 2, likeCount: index,
+      createdAt: index === 0 ? new Date(createdAt.getTime() - 1) : createdAt,
+      snapshot: { source: 'omitted from lists' },
+    })) })
+    const query = { kind: 'CHALLENGE_SOLUTION' as const, curriculumId, limit: 1 }
+    for (const [sort, expected] of [
+      ['comments', [ids[2], ids[3], ids[1], ids[0]]],
+      ['mine', [ids[2], ids[1], ids[0]]],
+    ] as const) {
+      let cursor: string | undefined
+      for (const id of expected) {
+        const page = await service.list({ ...query, sort, cursor }, ownerId)
+        expect(page.items.map((item) => item.id)).toEqual([id])
+        expect(page.items[0]).toMatchObject({ likeCount: expect.any(Number), commentCount: expect.any(Number) })
+        expect(page.items[0]).not.toHaveProperty('snapshot')
+        expect(page.items[0]).not.toHaveProperty('comments')
+        cursor = page.nextCursor ?? undefined
+      }
+      expect(cursor).toBeUndefined()
+    }
+    await expect(service.list({ ...query, sort: 'mine' })).rejects.toMatchObject({ statusCode: 401 })
+    const first = await service.list({ ...query, sort: 'comments' }, ownerId)
+    await expect(service.list({ ...query, sort: 'top', cursor: first.nextCursor! })).rejects.toMatchObject({ statusCode: 400 })
+    await db.communityEntry.delete({ where: { id: ids[2] } })
+    const next = await service.list({ ...query, sort: 'comments', cursor: first.nextCursor! }, ownerId)
+    expect(next.items.map((item) => item.id)).toEqual([ids[3]])
+  })
+
   it('paginates comments with tied timestamps after the cursor comment is deleted', async () => {
     const post = await service.createPost(ownerId, { title: 'Pagination', body: 'Comment cursor regression' })
     const suffix = randomUUID()
