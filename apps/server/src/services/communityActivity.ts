@@ -140,9 +140,13 @@ export function rollupKeyFor(event: CommunityActivityEvent, subjectId: string, a
     : `system:${event}:${subjectId}:${utcDay(at)}`
 }
 
+/** A rollup moves back to the top of the river at most this often; its count still rises with every event. */
+export const ACTIVITY_COOLDOWN_MINUTES = 60
+
 /**
  * Groups one server-verified event into its rollup row: one INSERT … ON DUPLICATE KEY UPDATE
- * increments eventCount and moves activityAt up, so 1,200 solves are one card, not 1,200 rows.
+ * increments eventCount, so 1,200 solves are one card, not 1,200 rows. activityAt (the river's order)
+ * moves up only when the last move is older than the cooldown, so a busy card cannot hold the top.
  */
 export async function recordActivity(input: {
   event: CommunityActivityEvent
@@ -163,7 +167,7 @@ export async function recordActivity(input: {
        0, 0, false, false, ${input.at}, ${input.at}, ${input.at})
     ON DUPLICATE KEY UPDATE
       eventCount = eventCount + 1,
-      activityAt = GREATEST(activityAt, VALUES(activityAt)),
+      activityAt = IF(VALUES(activityAt) >= activityAt + INTERVAL ${ACTIVITY_COOLDOWN_MINUTES} MINUTE, VALUES(activityAt), activityAt),
       updatedAt = VALUES(updatedAt)`
   if (!input.actorId) return
 
