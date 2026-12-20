@@ -11,6 +11,7 @@ vi.setConfig({ testTimeout: 20_000 })
 const challengeId = 'js-create-variable-004'
 const challenge = getChallenge(challengeId)!
 const userIds: string[] = []
+const usernames = new Set<string>()
 const service = new CommunityService()
 
 async function createUser(options: { isPublic?: boolean; autoShareSolutions?: boolean } = {}) {
@@ -26,7 +27,13 @@ async function createUser(options: { isPublic?: boolean; autoShareSolutions?: bo
     },
   })
   userIds.push(user.id)
+  if (user.username) usernames.add(user.username)
   return user
+}
+
+/** Only entries by this file's users, so a local database with other solutions does not change the counts. */
+function ours<T extends { author: { username: string | null } | null }>(items: T[]) {
+  return items.filter((entry) => entry.author?.username && usernames.has(entry.author.username))
 }
 
 describe('CommunityService', () => {
@@ -74,7 +81,7 @@ describe('CommunityService', () => {
 
   it('returns metadata without snapshots, supports idempotent likes, and hides private profiles', async () => {
     const page = await service.list({ kind: 'CHALLENGE_SOLUTION', curriculumId: challengeId }, likerId)
-    expect(page.items).toHaveLength(2)
+    expect(ours(page.items)).toHaveLength(2)
     expect(page.items.find((entry) => entry.id === entryId)).toMatchObject({
       id: entryId,
       matchesReference: true,
@@ -90,7 +97,7 @@ describe('CommunityService', () => {
     await expect(service.like(ownerId, entryId)).rejects.toMatchObject({ statusCode: 400 })
 
     await db.user.update({ where: { id: ownerId }, data: { isPublic: false } })
-    expect((await service.list({ kind: 'CHALLENGE_SOLUTION', curriculumId: challengeId })).items).toHaveLength(1)
+    expect(ours((await service.list({ kind: 'CHALLENGE_SOLUTION', curriculumId: challengeId })).items)).toHaveLength(1)
     await expect(service.getDetail(entryId)).rejects.toMatchObject({ statusCode: 404 })
     expect((await service.getDetail(entryId, ownerId)).isPublished).toBe(true)
     await db.user.update({ where: { id: ownerId }, data: { isPublic: true } })

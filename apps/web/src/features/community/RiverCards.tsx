@@ -152,7 +152,7 @@ function LikeButton({ entry, pending = false }: { entry: CommunityEntrySummary; 
       aria-label={`${entry.viewerHasLiked ? 'Unlike' : 'Like'}; ${entry.likeCount} likes`}
       title={disabledReason}
       disabled={Boolean(disabledReason) || like.isPending}
-      onClick={() => void like.mutateAsync({ entryId: entry.id, liked: !entry.viewerHasLiked })}
+      onClick={() => like.mutate({ entryId: entry.id, liked: !entry.viewerHasLiked })}
     >
       <span aria-hidden="true">♥</span> {compactCount(entry.likeCount)}
     </button>
