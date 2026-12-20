@@ -39,6 +39,9 @@ export function questionKeyProblems(question: InterviewQuestion): string[] {
 
 /** Snippet languages that don't tie an item to a programming language. */
 export const NEUTRAL_CODE_LANGUAGES = ['text', 'shell', 'bash', 'http', 'json', 'yaml', 'dockerfile'] as const
+/** Snippet languages that are dialects of an interview language: TSX is TypeScript with JSX. */
+const SNIPPET_DIALECTS: Record<string, string> = { tsx: 'typescript', ts: 'typescript', jsx: 'javascript', js: 'javascript' }
+const snippetLanguage = (language: string): string => SNIPPET_DIALECTS[language] ?? language
 
 /** Code that only makes sense with a technology: items showing it must carry that tag. */
 export const TECHNOLOGY_FINGERPRINTS: Record<string, RegExp> = {
@@ -192,7 +195,7 @@ export function runInterviewGate(): GateFinding[] {
       const child = items.get(followUp.itemId)
       if (child) for (const relevance of followUpProblems(item, child)) findings.push(error(child.id, 'Follow-ups must fit wherever their parent is asked', 'Align the follow-up tags with its parent', relevance))
     }
-    if (item.code && !(NEUTRAL_CODE_LANGUAGES as readonly string[]).includes(item.code.language) && !item.languages.includes(item.code.language)) {
+    if (item.code && !(NEUTRAL_CODE_LANGUAGES as readonly string[]).includes(item.code.language) && !item.languages.includes(snippetLanguage(item.code.language))) {
       findings.push(error(item.id, 'A code snippet ties an item to its language', `Add languages: [${item.code.language}] or change the snippet`, `snippet is ${item.code.language}; item languages are [${item.languages}]`))
     }
     for (const technology of missingTechnologyTags(item)) {

@@ -49,6 +49,7 @@ describe('React challenges', () => {
     const message = (source: string) => compile(source, { environment: 'dom', react: true }).diagnostics[0]?.learnerMessage
     expect(message('function Tag() { return <span class="price">1</span> }')).toBe('There is no property named class here. Did you mean className?')
     expect(message('function Box() { return <input onChange={(event) => event.target.valuee} /> }')).toBe('There is no property named valuee here. Did you mean value?')
+    expect(message('function L({ tasks }: { tasks: string[] }) { return <ul /> }\nconst x = <L tasks={[]} filter="late" />')).toBe("This component has no prop named filter. Add it to the component's props type, or remove it here.")
   })
 
   it('allows only React imports and no exports', () => {

@@ -15,6 +15,12 @@ const RULES: Array<{ codes: number[]; pattern: RegExp; explain: Translate }> = [
     explain: ([, property, suggestion]) => `There is no property named ${property} here. Did you mean ${suggestion}?`,
   },
   {
+    // A JSX attribute the component does not declare. IntrinsicAttributes marks a component's props.
+    codes: [2322],
+    pattern: /Property '(.+?)' does not exist on type 'IntrinsicAttributes\b/,
+    explain: ([, prop]) => `This component has no prop named ${prop}. Add it to the component's props type, or remove it here.`,
+  },
+  {
     codes: [2345],
     pattern: /^Argument of type '(.+?)' is not assignable to parameter of type '(.+?)'/,
     explain: ([, actual, expected]) => `This argument has the type ${actual}, but the function expects ${expected}.`,
