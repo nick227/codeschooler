@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { listKnowledgeLessons, listTracks } from '@code-trainer/learning-engine'
 import type { FastifyInstance } from 'fastify'
 import { db } from '@code-trainer/db'
 import { buildApp } from './app'
@@ -20,7 +21,13 @@ async function account(username: string, isPublic = true) {
 
 describe('profiles', () => {
   let app: FastifyInstance
-  beforeAll(async () => { app = await buildApp() })
+  // The first profile read loads the whole curriculum (about 2 s locally, over 5 s on CI); do it here,
+  // outside the 5 s test timeout.
+  beforeAll(async () => {
+    app = await buildApp()
+    listTracks()
+    listKnowledgeLessons()
+  }, 30_000)
   afterAll(async () => {
     await db.session.deleteMany({ where: { userId: { in: ids } } })
     await db.user.deleteMany({ where: { id: { in: ids } } })
