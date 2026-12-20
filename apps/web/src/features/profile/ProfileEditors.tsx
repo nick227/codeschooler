@@ -8,7 +8,7 @@ import { USERNAME_RE, USERNAME_RULES } from './username'
 export function Avatar({ avatarKey, name, large }: { avatarKey: string | null; name: string; large?: boolean }) {
   const preset = avatarFor(avatarKey)
   const colors = preset ?? avatarColorsFor(name)
-  const style = { background: `linear-gradient(135deg, ${colors.from}, ${colors.to})` }
+  const style = { background: colors.from }
   return (
     <div className={large ? 'profile-avatar-large' : 'profile-avatar-small'} style={style} aria-hidden="true">
       {preset ? preset.glyph : name.charAt(0).toUpperCase()}
@@ -25,7 +25,7 @@ export function AvatarPicker({ value, onPick, onClose, pending }: { value: strin
             key={preset.key}
             type="button"
             className={`avatar-option${preset.key === value ? ' is-selected' : ''}`}
-            style={{ background: `linear-gradient(135deg, ${preset.from}, ${preset.to})` }}
+            style={{ background: preset.from }}
             aria-label={preset.key}
             aria-pressed={preset.key === value}
             disabled={pending}

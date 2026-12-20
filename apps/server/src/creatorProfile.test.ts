@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import { db } from '@code-trainer/db'
-import { listTracks, listSectionsForTrack, LEGACY_CHALLENGE_ALIASES } from '@code-trainer/learning-engine'
+import { listTracks, listSectionsForTrack, listKnowledgeLessons, listProjects, LEGACY_CHALLENGE_ALIASES } from '@code-trainer/learning-engine'
 import { buildApp } from './app'
 
 vi.setConfig({ testTimeout: 20_000 })
@@ -21,6 +21,7 @@ describe('creator profiles', () => {
   let app: FastifyInstance
   beforeAll(async () => { app = await buildApp({ docs: false }) })
   afterAll(async () => {
+    await db.readingProgress.deleteMany({ where: { userId: { in: ids } } })
     await db.progress.deleteMany({ where: { userId: { in: ids } } })
     await db.session.deleteMany({ where: { userId: { in: ids } } })
     await db.user.deleteMany({ where: { id: { in: ids } } })
@@ -94,6 +95,21 @@ describe('creator profiles', () => {
     const profile = (await app.inject({ method: 'GET', url: `/users/${owner.username}` })).json().data
     const track = listTracks().find((track) => listSectionsForTrack(track.id).some((section) => section.lessons.some((lesson) => lesson.challenges.some((challenge) => challenge.id === currentId))))!
     const total = new Set(listSectionsForTrack(track.id).flatMap((section) => section.lessons.flatMap((lesson) => lesson.challenges.map((challenge) => challenge.id)))).size
+    expect(profile.learningProgress.challenges.completed).toBe(1)
+    expect(profile.learningProgress.projects).toEqual({ completed: 0, total: listProjects().filter((project) => project.application && project.milestones.length).length })
     expect(profile.curriculumProgress).toContainEqual({ id: track.id, title: track.title, sectionId: track.sectionIds[0], completed: 1, total })
   })
+  it('counts only current published lessons marked read, not visits or retired lessons', async () => {
+    const owner = await account()
+    const lessons = listKnowledgeLessons()
+    const now = new Date()
+    await db.readingProgress.createMany({ data: [
+      { userId: owner.id, lessonId: lessons[0]!.id, lessonRevision: 1, firstVisitedAt: now, lastVisitedAt: now, readAt: now },
+      { userId: owner.id, lessonId: lessons[1]!.id, lessonRevision: 1, firstVisitedAt: now, lastVisitedAt: now, visits: 3 },
+      { userId: owner.id, lessonId: 'retired-profile-lesson', lessonRevision: 1, firstVisitedAt: now, lastVisitedAt: now, readAt: now },
+    ] })
+    const response = await app.inject({ method: 'GET', url: `/users/${owner.username}` })
+    expect(response.json().data.learningProgress.knowledge).toEqual({ read: 1, total: lessons.length })
+  })
+
 })

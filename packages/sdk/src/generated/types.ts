@@ -1143,6 +1143,15 @@ export interface components {
         PublicProfile: {
             /** Format: date-time */
             createdAt: string;
+            learningProgress: {
+                challenges: components["schemas"]["ProfileCompletion"];
+                projects: components["schemas"]["ProfileCompletion"];
+                knowledge: {
+                    /** @description Current published lessons marked read; not assessed mastery. */
+                    read: number;
+                    total: number;
+                };
+            };
             shippedCount: number;
             curriculumProgress: {
                 id: string;
@@ -1172,6 +1181,10 @@ export interface components {
             stats: components["schemas"]["ProgressSummary"];
             awards: components["schemas"]["Award"][];
             activity: components["schemas"]["ProfileActivity"];
+        };
+        ProfileCompletion: {
+            completed: number;
+            total: number;
         };
         ProfileLinks: {
             github?: string;

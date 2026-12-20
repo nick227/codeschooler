@@ -13,7 +13,7 @@ export function AvatarPill({ avatarKey, name, size }: { avatarKey?: string | nul
   const preset = avatarFor(avatarKey)
   const colors = preset ?? avatarColorsFor(name)
   const style = {
-    background: `linear-gradient(135deg, ${colors.from}, ${colors.to})`,
+    background: colors.from,
     ...(preset ? { fontSize: Math.round((size ?? 26) * 0.55) } : size ? { fontSize: Math.max(10, Math.round(size * 0.42)) } : {}),
     ...(size ? { width: size, height: size } : {}),
   }

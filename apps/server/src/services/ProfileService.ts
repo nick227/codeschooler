@@ -1,5 +1,5 @@
 import { db } from '@code-trainer/db'
-import { computeStreaks, evaluateAwards, listSectionsForTrack, listTracks, listProjects } from '@code-trainer/learning-engine'
+import { computeStreaks, evaluateAwards, listSectionsForTrack, listTracks, listProjects, listKnowledgeLessons } from '@code-trainer/learning-engine'
 import { FollowService } from './FollowService'
 import { ProgressService } from './ProgressService'
 import { validateCreatorFields, type CreatorFields } from './profileFields'
@@ -125,8 +125,17 @@ export class ProfileService {
       const ids = new Set(listSectionsForTrack(track.id).flatMap((section) => section.lessons.flatMap((lesson) => lesson.challenges.map((challenge) => challenge.id))))
       return { id: track.id, title: track.title, sectionId: track.sectionIds[0] ?? '', completed: [...ids].filter((id) => completed.has(id)).length, total: ids.size }
     }).filter((track) => track.total > 0 && track.completed > 0)
-    const shippedCount = listProjects().filter((project) => project.application && project.milestones.length > 0
-      && project.milestones.every((milestone) => completed.has(milestone.challenge.id))).length
+    const challengeIds = new Set(listTracks().flatMap((track) => listSectionsForTrack(track.id)
+      .flatMap((section) => section.lessons.flatMap((lesson) => lesson.challenges.map((challenge) => challenge.id)))))
+    const projects = listProjects().filter((project) => project.application && project.milestones.length > 0)
+    const shippedCount = projects.filter((project) => project.milestones.every((milestone) => completed.has(milestone.challenge.id))).length
+    const knowledgeIds = new Set(listKnowledgeLessons().map((lesson) => lesson.id))
+    const reading = await db.readingProgress.findMany({ where: { userId: user.id, readAt: { not: null } }, select: { lessonId: true } })
+    const learningProgress = {
+      challenges: { completed: [...challengeIds].filter((id) => completed.has(id)).length, total: challengeIds.size },
+      projects: { completed: shippedCount, total: projects.length },
+      knowledge: { read: reading.filter((row) => knowledgeIds.has(row.lessonId)).length, total: knowledgeIds.size },
+    }
     const featured = user.featuredEntryId ? await db.communityEntry.findFirst({ where: {
       id: user.featuredEntryId, authorId: user.id, isPublished: true, isHidden: false, kind: { not: 'ACTIVITY' },
     }, select: { id: true } }) : null
@@ -139,6 +148,7 @@ export class ProfileService {
       featuredEntryId: featured?.id ?? null,
       createdAt: user.createdAt.toISOString(),
       curriculumProgress,
+      learningProgress,
       shippedCount,
       username: user.username as string,
       avatarKey: user.avatarKey,

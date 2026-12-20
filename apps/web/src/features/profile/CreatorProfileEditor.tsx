@@ -4,7 +4,7 @@ import { useUpdateProfile, type components } from '@code-trainer/sdk'
 import { AVATAR_PRESETS } from './avatars'
 
 type Profile = components['schemas']['PublicProfile']
-export const PROFILE_LINK_LABELS = { github: 'GitHub', youtube: 'YouTube', website: 'Website', x: 'X', support: 'Support / Patreon' } as const
+export const PROFILE_LINK_LABELS = { github: 'GitHub', youtube: 'YouTube', website: 'Website', x: 'X', support: 'Support' } as const
 
 export function CreatorProfileEditor({ profile, onClose }: { profile: Profile; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -47,9 +47,9 @@ export function CreatorProfileEditor({ profile, onClose }: { profile: Profile; o
         <fieldset disabled={update.isPending}>
           <label>Display name<input name="displayName" defaultValue={profile.displayName} required maxLength={80} autoComplete="name" /></label>
           <label>Username<input name="username" defaultValue={profile.username} required minLength={2} maxLength={20} pattern="[A-Za-z0-9_-]+" autoComplete="username" /><small>Your profile address: /{profile.username}</small></label>
-          <label>Headline<input name="headline" defaultValue={profile.headline ?? ''} maxLength={120} placeholder="What you build, explore, or teach" /></label>
+          <label>Headline<input name="headline" defaultValue={profile.headline ?? ''} maxLength={120} placeholder="Role or specialization" /></label>
           <label>About<textarea name="bio" defaultValue={profile.bio ?? ''} maxLength={1000} rows={4} /></label>
-          <label>Skills<input name="skills" defaultValue={profile.skills.join(', ')} placeholder="TypeScript, React, System Design" /><small>Up to six skills, separated by commas. These describe your interests and expertise.</small></label>
+          <label>Skills<input name="skills" defaultValue={profile.skills.join(', ')} placeholder="TypeScript, React, System Design" /><small>Up to six skills, separated by commas. </small></label>
           <label>Avatar<select name="avatarKey" defaultValue={profile.avatarKey ?? ''}><option value="">My initial</option>{AVATAR_PRESETS.map((avatar) => <option key={avatar.key} value={avatar.key}>{avatar.glyph} {avatar.key}</option>)}</select></label>
           <h3>Links</h3>
           {Object.entries(PROFILE_LINK_LABELS).map(([key, label]) => <label key={key}>{label}<input type="url" name={key} defaultValue={profile.links[key as keyof typeof PROFILE_LINK_LABELS] ?? ''} placeholder="https://" maxLength={2048} /></label>)}

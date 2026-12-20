@@ -292,7 +292,7 @@ function LargeCard({ entry, pending }: { entry: CommunityEntrySummary; pending: 
         </button>
         {isSolution ? (
           <button type="button" className="river-view-code" aria-expanded={showFullCode} onClick={() => setShowFullCode((value) => !value)}>
-            {showFullCode ? 'Hide code' : 'View code →'}
+            {showFullCode ? 'Hide code' : 'Code →'}
           </button>
         ) : null}
       </footer>

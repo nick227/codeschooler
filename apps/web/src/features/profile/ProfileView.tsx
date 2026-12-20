@@ -1,12 +1,10 @@
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError, useCreateCommunityPost, useUserProfile, type components } from '@code-trainer/sdk'
 import { Avatar } from './ProfileEditors'
-import { avatarFor } from './avatars'
-import { avatarColorsFor } from './AvatarPill'
-import { FollowControls } from './FollowControls'
+import { FollowControls, FollowCounts } from './FollowControls'
 import { CreatorProfileEditor, PROFILE_LINK_LABELS } from './CreatorProfileEditor'
-import { CreatorContent, FeaturedWork } from './CreatorContent'
+import { CreatorContent } from './CreatorContent'
 import { PostComposerModal } from '../community/PostComposerModal'
 import { detectMedia, stripMediaUrls } from '../community/riverFormat'
 import { MySharedSolutions } from '../community/MySharedSolutions'
@@ -31,11 +29,8 @@ function CreatorProfile({ profile: p }: { profile: Profile }) {
   const [postError, setPostError] = useState<string | null>(null)
   const [shareMessage, setShareMessage] = useState('')
   const create = useCreateCommunityPost()
-  const palette = avatarFor(p.avatarKey) ?? avatarColorsFor(p.username)
-  const cover = { '--creator-from': palette?.from ?? '#3157b7', '--creator-to': palette?.to ?? '#116b57' } as CSSProperties
-  const progress = p.stats.totalXp % 100
   const awards = p.awards.filter((award) => award.unlocked)
-  const links = Object.entries(p.links)
+  const links = Object.entries(p.links).filter(([key]) => key !== 'support')
   async function publish() {
     if (create.isPending) return
     setPostError(null)
@@ -52,46 +47,69 @@ function CreatorProfile({ profile: p }: { profile: Profile }) {
       else { await navigator.clipboard.writeText(url); setShareMessage('Profile link copied') }
     } catch (error) { if (!(error instanceof DOMException && error.name === 'AbortError')) setShareMessage('Could not share. Copy the address from your browser.') }
   }
-  const credibility = <><strong>Level {p.stats.level}</strong><span>{p.stats.completedChallengeCount} solved</span><span>{p.shippedCount} shipped</span><span>{p.activity.currentStreak}d streak</span></>
-  return <div className="creator-page" style={cover}>
+  const { challenges, projects, knowledge } = p.learningProgress
+  return <div className="creator-page">
     <header className="creator-hero">
       <div className="creator-cover" aria-hidden="true" />
       <div className="creator-identity">
         <div className="creator-avatar"><Avatar avatarKey={p.avatarKey} name={p.username} large /><span>Lv {p.stats.level}</span></div>
-        <div className="creator-identity-actions">
-          {p.isOwner ? <><button className="primary-button" onClick={() => setEditing(true)}>Edit profile</button><button className="secondary-button" onClick={() => setComposing(true)} disabled={!p.isPublic} title={!p.isPublic ? 'Make your profile public to post' : undefined}>Create post</button></> : null}
-          {p.isPublic ? <button type="button" className="creator-share" onClick={() => void share()}>Share profile ↗</button> : <span className="creator-private">Private profile</span>}
+        <div className="creator-header-row">
+          <div className="creator-name">
+            <h1>{p.displayName}</h1><span>@{p.username}</span>
+          </div>
+          <div className="creator-identity-actions">
+            {p.isOwner ? <><button className="primary-button" onClick={() => setEditing(true)}>Edit profile</button><button className="secondary-button" onClick={() => setComposing(true)} disabled={!p.isPublic} title={!p.isPublic ? 'Make your profile public to post' : undefined}>Post</button></> : <FollowControls username={p.username} followerCount={p.followerCount} followingCount={p.followingCount} isFollowing={p.isFollowing} isOwner={false} showCounts={false} />}
+            {p.links.support ? <a className="creator-support" href={p.links.support} target="_blank" rel="noopener noreferrer">Support ↗</a> : null}
+            {p.isPublic ? <button type="button" className="creator-share" onClick={() => void share()}>Share ↗</button> : <span className="creator-private">Private</span>}
+          </div>
         </div>
-        <div className="creator-name"><h1>{p.displayName}</h1><span>@{p.username}</span></div>
-        {p.headline ? <p className="creator-headline">{p.headline}</p> : p.isOwner ? <button className="creator-prompt" onClick={() => setEditing(true)}>Add a headline</button> : null}
+        {p.headline ? <p className="creator-headline">{p.headline}</p> : p.isOwner ? <button className="creator-prompt" onClick={() => setEditing(true)}>Add headline</button> : null}
         {p.skills.length ? <ul className="creator-skills" aria-label="Self-described skills">{p.skills.map((skill) => <li key={skill}>{skill}</li>)}</ul> : null}
-        <FollowControls username={p.username} followerCount={p.followerCount} followingCount={p.followingCount} isFollowing={p.isFollowing} isOwner={p.isOwner} />
-        {p.links.support ? <a className="creator-support" href={p.links.support} target="_blank" rel="noopener noreferrer">Support my work ↗</a> : null}
         {shareMessage ? <p role="status" className="creator-share-status">{shareMessage}</p> : null}
+      </div>
+      <div className="profile-summary" aria-label="Profile statistics">
+        <span><strong>{challenges.completed}</strong> Challenges</span>
+        <span><strong>{projects.completed}</strong> Projects</span>
+        <span><strong>{knowledge.read}/{knowledge.total}</strong> Knowledge <small>read</small></span>
+        <span><strong>Level {p.stats.level}</strong><small>{p.stats.totalXp.toLocaleString()} XP</small></span>
+        <FollowCounts followerCount={p.followerCount} followingCount={p.followingCount} />
       </div>
     </header>
 
+    <section className="profile-learning" aria-label="Progress">
+      <div className="creator-section-heading"><h2>Progress</h2><span>{p.activity.currentStreak} day streak</span></div>
+      <div className="profile-learning-columns">
+        <div>
+          <div className="profile-progress-label"><Link to="/learn">Challenges</Link><span>{challenges.completed} / {challenges.total}</span></div>
+          <progress max={Math.max(1, challenges.total)} value={challenges.completed} aria-label="Challenges completed" />
+          <p>{challenges.completed} of {challenges.total} completed</p>
+          {p.curriculumProgress.map((track) => <div className="profile-track" key={track.id}><Link to={`/learn/${track.id}/${track.sectionId}`}>{track.title}</Link><span>{track.completed} of {track.total} exercises completed</span><progress value={track.completed} max={track.total} aria-label={`${track.title}: ${track.completed} of ${track.total} exercises completed`} /></div>)}
+        </div>
+        <div>
+          <div className="profile-progress-label"><Link to="/projects">Projects</Link><span>{projects.completed} / {projects.total}</span></div>
+          <progress max={Math.max(1, projects.total)} value={projects.completed} aria-label="Projects completed" />
+          <p>{projects.completed} of {projects.total} completed</p>
+        </div>
+        <div>
+          <div className="profile-progress-label"><Link to="/knowledge">Knowledge</Link><span>{knowledge.read} / {knowledge.total}</span></div>
+          <progress max={Math.max(1, knowledge.total)} value={knowledge.read} aria-label="Knowledge lessons read" />
+          <p>{knowledge.read} of {knowledge.total} lessons marked read</p>
+        </div>
+      </div>
+    </section>
+
     <div className="creator-layout">
       <div className="creator-showcase">
-        {p.featuredEntryId ? <FeaturedWork entryId={p.featuredEntryId} owner={p.isOwner} /> : p.isOwner ? <p className="creator-curate-hint">Make this space yours. Choose “Feature on profile” on your best post or solution.</p> : null}
-        <CreatorContent username={p.username} section="media" featuredEntryId={p.featuredEntryId} owner={p.isOwner} />
         <CreatorContent username={p.username} section="created" featuredEntryId={p.featuredEntryId} owner={p.isOwner} />
-        <div className="creator-mobile-proof" aria-label="Progress summary">{credibility}</div>
+        <CreatorContent username={p.username} section="media" featuredEntryId={p.featuredEntryId} owner={p.isOwner} />
         <CreatorContent username={p.username} section="posts" featuredEntryId={p.featuredEntryId} owner={p.isOwner} />
-        {p.isOwner ? <div className="creator-post-invite"><p>Share what you’re working on.</p><button className="river-text-button" disabled={!p.isPublic} onClick={() => setComposing(true)}>Create a post →</button>{!p.isPublic ? <p>Make your profile public in Edit profile to publish.</p> : null}</div> : null}
+        {p.isOwner ? <div className="creator-post-invite"><button className="river-text-button" disabled={!p.isPublic} onClick={() => setComposing(true)}>Post</button>{!p.isPublic ? <p>Make your profile public in Edit profile to publish.</p> : null}</div> : null}
         {p.isOwner ? <details className="creator-manage"><summary>Manage shared solutions</summary><MySharedSolutions /></details> : null}
       </div>
       <aside className="creator-rail" aria-label="About and learning progress">
-        <section className="creator-progress">
-          <h2>Learning, in practice</h2>
-          <div className="creator-proof">{credibility}</div>
-          <div className="creator-xp"><span>{p.stats.totalXp.toLocaleString()} XP</span><span>{100 - progress} to level {p.stats.level + 1}</span></div>
-          <progress max={100} value={progress} aria-label={`Level ${p.stats.level} progress`} />
-        </section>
         {awards.length ? <section><h2>Milestones</h2><ul className="creator-awards">{awards.map((award) => <li key={award.id} title={award.description}><span aria-hidden="true">✓</span> {award.title}</li>)}</ul></section> : null}
-        {p.curriculumProgress.length ? <section className="creator-tracks"><h2>Curriculum progress</h2>{p.curriculumProgress.map((track) => <div key={track.id}><Link to={`/learn/${track.id}/${track.sectionId}`}>{track.title}</Link><span>{track.completed} of {track.total} exercises completed</span><progress value={track.completed} max={track.total} aria-label={`${track.title}: ${track.completed} of ${track.total} exercises completed`} /></div>)}</section> : null}
-        <section className="creator-about"><h2>About</h2>{p.bio ? <p>{p.bio}</p> : p.isOwner ? <button className="creator-prompt" onClick={() => setEditing(true)}>Tell people about yourself</button> : null}
-          {links.length ? <ul>{links.map(([key, url]) => <li key={key}><a href={url} target="_blank" rel="noopener noreferrer">{PROFILE_LINK_LABELS[key as keyof typeof PROFILE_LINK_LABELS]} <span aria-hidden="true">↗</span></a></li>)}</ul> : null}
+        <section className="creator-about"><h2>About</h2>{p.bio ? <p>{p.bio}</p> : p.isOwner ? <button className="creator-prompt" onClick={() => setEditing(true)}>Add bio</button> : null}
+          {links.length ? <><h3>Links</h3><ul className="creator-links">{links.map(([key, url]) => <li key={key}><a href={url} target="_blank" rel="noopener noreferrer">{PROFILE_LINK_LABELS[key as keyof typeof PROFILE_LINK_LABELS]} <span aria-hidden="true">↗</span></a></li>)}</ul></> : null}
           <p className="creator-joined">Joined {new Date(p.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</p>
         </section>
       </aside>

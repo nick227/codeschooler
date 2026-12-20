@@ -88,9 +88,21 @@ components:
       type: object
       additionalProperties: false
       description: Allowlist projection of a user. Never includes email, role, drafts, attempts or telemetry.
-      required: [username, displayName, headline, bio, skills, links, featuredEntryId, createdAt, shippedCount, curriculumProgress, avatarKey, isPublic, isOwner, followerCount, followingCount, isFollowing, stats, awards, activity]
+      required: [username, displayName, headline, bio, skills, links, featuredEntryId, createdAt, shippedCount, curriculumProgress, learningProgress, avatarKey, isPublic, isOwner, followerCount, followingCount, isFollowing, stats, awards, activity]
       properties:
         createdAt: { type: string, format: date-time }
+        learningProgress:
+          type: object
+          required: [challenges, projects, knowledge]
+          properties:
+            challenges: { $ref: '#/components/schemas/ProfileCompletion' }
+            projects: { $ref: '#/components/schemas/ProfileCompletion' }
+            knowledge:
+              type: object
+              required: [read, total]
+              properties:
+                read: { type: integer, minimum: 0, description: Current published lessons marked read; not assessed mastery. }
+                total: { type: integer, minimum: 0 }
         shippedCount: { type: integer, minimum: 0 }
         curriculumProgress:
           type: array
@@ -127,6 +139,13 @@ components:
           type: array
           items: { $ref: '#/components/schemas/Award' }
         activity: { $ref: '#/components/schemas/ProfileActivity' }
+
+    ProfileCompletion:
+      type: object
+      required: [completed, total]
+      properties:
+        completed: { type: integer, minimum: 0 }
+        total: { type: integer, minimum: 0 }
 
     ProfileLinks:
       type: object
