@@ -156,13 +156,16 @@ test.describe('Projects V2 workspace', () => {
     await page.locator('.project-inline-file', { hasText: /calculateTotal/ }).first().click()
     await expect(page.locator('.cm-content')).toBeFocused()
 
-    await page.getByRole('tab', { name: 'Reference', exact: true }).click()
+    await expect(page.getByRole('tablist', { name: 'Project guide sections' }).getByRole('tab')).toHaveText(['Problem', 'Hints', 'Solution', 'Community'])
+    await page.getByRole('tab', { name: 'Hints', exact: true }).click()
     await expect(page.locator('.project-reference-list .reference-item')).toHaveCount(fixture.project.references.length)
     await expect(page.locator('.project-reference-list')).toContainText(fixture.project.references[0]!.title)
     await page.locator('.project-reference-list .project-inline-file').first().click()
     await expect(page.locator('.cm-content')).toBeFocused()
 
-    await page.getByRole('tab', { name: 'Hints', exact: true }).click()
+    const referenceBox = await page.locator('.project-reference-list').boundingBox()
+    const hintsBox = await page.locator('.project-hints').boundingBox()
+    expect(hintsBox!.y).toBeGreaterThan(referenceBox!.y + referenceBox!.height)
     await expect(page.locator('.project-hint-group')).toHaveCount(fixture.project.milestones.length)
     await expect(page.locator('.project-hint')).toHaveCount(fixture.project.milestones.reduce((count, item) => count + item.hints.length, 0))
 
@@ -187,7 +190,7 @@ test.describe('Projects V2 workspace', () => {
     const problemTab = page.getByRole('tab', { name: 'Problem', exact: true })
     await problemTab.focus()
     await page.keyboard.press('ArrowRight')
-    await expect(page.getByRole('tab', { name: 'Reference', exact: true })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('tab', { name: 'Hints', exact: true })).toHaveAttribute('aria-selected', 'true')
   })
 })
 

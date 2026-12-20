@@ -28,7 +28,9 @@ import type { ContentRepository } from './repository'
 import { cumulativeSolutionFiles } from './projectApplications'
 import { YamlContentRepository } from './yaml-repository'
 
-export type ContentMode = 'learn' | 'projects' | 'interview' | 'knowledge'
+/** Runtime list of content modes; `architecture/platform.yaml` `modes` must match (pnpm architecture:check). */
+export const CONTENT_MODES = ['learn', 'projects', 'interview', 'knowledge'] as const
+export type ContentMode = (typeof CONTENT_MODES)[number]
 export interface PublicModeItem {
   id: string
   title: string

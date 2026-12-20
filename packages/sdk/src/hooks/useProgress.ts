@@ -25,6 +25,7 @@ export function useSubmitAttempt() {
     mutationFn: async (body: AttemptInput) => unwrap(await getApiClient().POST('/attempts', { body })).data,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['progress'] })
+      queryClient.invalidateQueries({ queryKey: ['community'] })
     },
   })
 }

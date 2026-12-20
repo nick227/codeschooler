@@ -38,8 +38,33 @@ function readYaml(relativePath: string): unknown {
   return parseYaml(raw)
 }
 
+// Directory policy
+//  - REQUIRED directories (tracks, sections, projects, knowledge/javascript) must exist:
+//    `listYamlFiles` lets ENOENT propagate so a misplaced/renamed directory fails loudly.
+//  - OPTIONAL directories return [] when absent via `listOptionalYamlFiles`. These are intentional:
+//      javascript/learn/leetcode  (the LeetCode section is synthesized only when problems exist)
+//      javascript/interview       (legacy location; problems migrated to learn/leetcode)
+//      knowledge/lessons          (knowledge lessons are additive)
+//    Likewise knowledge/subjects.yaml and knowledge/assets/assets.yaml are optional single files.
+// Only `*.yaml` is matched (never `.yml`), non-recursively, in sorted order so catalog order is deterministic.
 function listYamlFiles(relativeDir: string): string[] {
-  return readdirSync(join(CONTENT_ROOT, relativeDir)).filter((f) => f.endsWith('.yaml'))
+  return readdirSync(join(CONTENT_ROOT, relativeDir))
+    .filter((f) => f.endsWith('.yaml'))
+    .sort()
+}
+
+function isMissing(error: unknown): boolean {
+  return (error as NodeJS.ErrnoException).code === 'ENOENT'
+}
+
+/** Intentionally optional directory: absent means empty. Any other error still throws. */
+function listOptionalYamlFiles(relativeDir: string): string[] {
+  try {
+    return listYamlFiles(relativeDir)
+  } catch (error) {
+    if (isMissing(error)) return []
+    throw error
+  }
 }
 
 export function loadSkills(): Skill[] {
@@ -59,12 +84,7 @@ export function loadAllTracks(): Track[] {
 
 export function loadAllLeetCodeProblems(): InterviewProblem[] {
   const dir = 'javascript/learn/leetcode'
-  try {
-    return listYamlFiles(dir).map((file) => InterviewProblemSchema.parse(readYaml(`${dir}/${file}`)))
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
-    throw error
-  }
+  return listOptionalYamlFiles(dir).map((file) => InterviewProblemSchema.parse(readYaml(`${dir}/${file}`)))
 }
 
 export function loadAllSections(): Section[] {
@@ -84,21 +104,11 @@ export function loadAllProjects(): Project[] {
 
 export function loadAllInterviewProblems(): InterviewProblem[] {
   const dir = 'javascript/interview'
-  try {
-    return listYamlFiles(dir).map((file) => InterviewProblemSchema.parse(readYaml(`${dir}/${file}`)))
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
-    throw error
-  }
+  return listOptionalYamlFiles(dir).map((file) => InterviewProblemSchema.parse(readYaml(`${dir}/${file}`)))
 }
 
 export function loadAllKnowledgeLessons(): KnowledgeLesson[] {
-  try {
-    return listYamlFiles('knowledge/lessons').map((file) => KnowledgeLessonSchema.parse(readYaml(`knowledge/lessons/${file}`)))
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
-    throw error
-  }
+  return listOptionalYamlFiles('knowledge/lessons').map((file) => KnowledgeLessonSchema.parse(readYaml(`knowledge/lessons/${file}`)))
 }
 
 /** Subjects and topics: the library's structure and recommended reading order. */
@@ -106,7 +116,7 @@ export function loadKnowledgeLibrary(): KnowledgeLibrary {
   try {
     return KnowledgeLibrarySchema.parse(readYaml('knowledge/subjects.yaml'))
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { subjects: [] }
+    if (isMissing(error)) return { subjects: [] }
     throw error
   }
 }
@@ -116,7 +126,7 @@ export function loadKnowledgeAssets(): KnowledgeAsset[] {
   try {
     return KnowledgeAssetRegistrySchema.parse(readYaml('knowledge/assets/assets.yaml')).assets
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
+    if (isMissing(error)) return []
     throw error
   }
 }

@@ -15,6 +15,7 @@ import {
   type ProjectFileEntry,
 } from '@code-trainer/project-runtime'
 import { AuthoritativeEvaluationService, compileTypeScriptProject } from './AuthoritativeEvaluationService'
+import { autoPublishChallengeSolution, autoPublishProjectSolution } from './CommunityService'
 import { prepareProjectSource, type PreparedSource } from '@code-trainer/evaluators'
 
 const XP_PER_LEVEL = 100
@@ -167,6 +168,13 @@ export class ProgressService {
           verified: true,
         },
       })
+
+      if (passed) {
+        await autoPublishChallengeSolution(tx, userId, challenge.id, evaluationSource, attempt.createdAt)
+        if (input.projectFiles) {
+          await autoPublishProjectSolution(tx, userId, challenge.id, input.projectFiles, attempt.createdAt)
+        }
+      }
 
       let xpJustAwarded = 0
       // A completed retired copy of this challenge was already rewarded.

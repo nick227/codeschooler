@@ -34,9 +34,31 @@ _Avoid_: Check (UI label), evaluation, grading logic
 Recording an authenticated attempt and updating progress, XP, mastery, and evidence from authoritative **Judgment**.
 _Avoid_: Submit (UI label), Progress (the server ledger module), attempt lifecycle (client orchestration)
 
+**Attempt**:
+One learner's try at a **Challenge**, recorded for authoritative **Judgment** and progress accounting.
+_Avoid_: Community solution
+
 **Attempt lifecycle**:
 Client orchestration of fresh **Execution**, local **Judgment**, eligibility, and **Submission** calls. Does not own accounting rules.
 _Avoid_: Progress service (client), workspace controller (React adapter)
+
+## Community
+
+**Community entry**:
+A learner contribution managed in Community; it may be a **Community solution** or a **Community post**, and may be published or unpublished.
+_Avoid_: Attempt, draft
+
+**Community solution**:
+A snapshot of source files for a **Challenge** or Project that has passed server-authoritative **Judgment**.
+_Avoid_: Attempt, draft, reference solution
+
+**Community post**:
+A titled note shared directly in Community, separate from a **Community solution**.
+_Avoid_: submission
+
+**Community comment**:
+A learner's reply attached to a **Community entry**.
+_Avoid_: post
 
 ## UI labels (not domain synonyms)
 

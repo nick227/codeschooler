@@ -2,19 +2,26 @@ import { ProblemStatement } from '../../components/code'
 import { SolutionPanel } from './SolutionPanel'
 import { HintLadder } from './HintLadder'
 import { SkillsReference } from './SkillsReference'
+import { CommunityPanel } from '../community/CommunityPanel'
 import type { PublicChallenge, WorkspaceViewState } from './workspace.types'
+import type { CommunityEntrySummary } from '@code-trainer/sdk'
 
-export type RailTab = 'problem' | 'hints' | 'solution' | 'reference'
+import type { WorkspaceGuideTab } from './WorkspaceTabs'
+import { WorkspaceHintsPanel } from './WorkspaceHintsPanel'
+
+export type RailTab = WorkspaceGuideTab
 
 const EMPTY_SKILLS: string[] = []
 
-export function InstructionRail({ challenge, state, onHint, onReveal, tab, onLoad }: {
+export function InstructionRail({ challenge, state, onHint, onReveal, tab, onLoad, onSelectCommunityEntry, selectedCommunityEntryId }: {
   challenge: PublicChallenge
   state: WorkspaceViewState
   onHint: () => void
   onReveal: () => void
   tab: RailTab
   onLoad: (source: string) => void
+  onSelectCommunityEntry: (entry: CommunityEntrySummary) => void
+  selectedCommunityEntryId?: string
 }) {
   return (
     <aside className="instruction-rail" aria-label="Activity guide">
@@ -29,7 +36,11 @@ export function InstructionRail({ challenge, state, onHint, onReveal, tab, onLoa
           </div>
         )}
         {tab === 'hints' && (
-          <HintLadder state={state} onHint={onHint} />
+          <WorkspaceHintsPanel reference={
+            <SkillsReference references={challenge.references} skills={challenge.skills ?? EMPTY_SKILLS} headingLevel={3} />
+          }>
+            <HintLadder state={state} onHint={onHint} />
+          </WorkspaceHintsPanel>
         )}
         {tab === 'solution' && (
           <SolutionPanel
@@ -41,8 +52,12 @@ export function InstructionRail({ challenge, state, onHint, onReveal, tab, onLoa
             onLoad={onLoad}
           />
         )}
-        {tab === 'reference' && (
-          <SkillsReference references={challenge.references} skills={challenge.skills ?? EMPTY_SKILLS} />
+        {tab === 'community' && (
+          <CommunityPanel
+            challengeId={challenge.id}
+            onSelectEntry={onSelectCommunityEntry}
+            selectedEntryId={selectedCommunityEntryId}
+          />
         )}
       </div>
     </aside>

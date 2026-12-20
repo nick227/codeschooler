@@ -1,6 +1,7 @@
 import { PATTERN_NAMES } from './skills'
 
 const CATEGORY_NAMES: Record<string, string> = {
+  'javascript.introduction': 'Introduction',
   'javascript.fundamentals': 'Fundamentals',
   'javascript.collections': 'Collections',
   'javascript.control_flow': 'Control Flow',

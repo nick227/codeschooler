@@ -60,8 +60,9 @@ describe('Knowledge lesson API contract', () => {
     const ids = items.map((item) => item.id)
     const lessons = items.filter((item) => item.kind === 'lesson')
     expect(lessons.slice(0, 9).map((item) => item.id)).toEqual([
-      'http-methods-and-status', 'http-retries', 'http-status-classes', 'http-choosing-status', 'fetch-and-status',
-      'urls-queries-and-routing', 'query-strings', 'http-routes', 'route-order',
+      'intro-what-a-program-is', 'intro-input-process-output', 'intro-data-and-memory', 'intro-reading-before-writing',
+      'js-intro-where-it-runs', 'js-intro-statements-and-expressions', 'js-intro-syntax-as-grammar',
+      'js-intro-feedback-loop', 'js-intro-browser-page',
     ])
     // Every published module appears once, in library order.
     const library = knowledgeContent().library.subjects.flatMap((subject) => subject.topics.flatMap((topic) => topic.lessons))
@@ -76,8 +77,8 @@ describe('Knowledge lesson API contract', () => {
       'functions-concept-check', 'functions-scope-check', 'async-promises-check', 'loops-concept-check', 'loops-iteration-review']) {
       expect(ids).not.toContain(folded)
     }
-    expect(lessons[0]).toMatchObject({ level: 'beginner', lessonTopic: { id: 'http-messages', title: 'Requests and responses' } })
-    expect(lessons[0]!.sections!.map((section) => section.id)).toEqual(['methods'])
+    expect(lessons[0]).toMatchObject({ level: 'beginner', lessonTopic: { id: 'intro-programming', title: 'Programming Basics' } })
+    expect(lessons[0]!.sections!.map((section) => section.id)).toEqual(['instructions'])
   })
 
   it('keeps catalog metadata through the OpenAPI serializer', async () => {

@@ -48,6 +48,12 @@ jobs:
       - name: Validate curriculum
         run: pnpm content:lint && pnpm content:gate && pnpm test:content-authoring
 
+      - name: Check taxonomy drift
+        run: pnpm taxonomy:check
+
+      - name: Check platform manifest drift
+        run: pnpm architecture:check
+
       - name: Typecheck
         run: pnpm typecheck
 
@@ -66,11 +72,14 @@ jobs:
       - name: Test
         run: pnpm test
 
+      - name: Architecture regression
+        run: pnpm test:architecture
+
+      - name: Build
+        run: pnpm build
+
       - name: Install browser
         run: pnpm --filter web exec playwright install --with-deps chromium firefox
 
       - name: Browser tests
         run: pnpm test:e2e
-
-      - name: Build
-        run: pnpm build

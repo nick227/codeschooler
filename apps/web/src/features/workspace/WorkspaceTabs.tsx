@@ -1,5 +1,14 @@
 import type { KeyboardEvent } from 'react'
 
+export const WORKSPACE_GUIDE_TABS = [
+  { id: 'problem', label: 'Problem' },
+  { id: 'hints', label: 'Hints' },
+  { id: 'solution', label: 'Solution' },
+  { id: 'community', label: 'Community' },
+] as const
+
+export type WorkspaceGuideTab = (typeof WORKSPACE_GUIDE_TABS)[number]['id']
+
 export function workspaceTabKeys(event: KeyboardEvent<HTMLElement>) {
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
   const tabs = Array.from(event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [])

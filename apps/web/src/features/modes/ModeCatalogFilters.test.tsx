@@ -36,6 +36,7 @@ describe('ModeCatalogPage topics', () => {
         <MemoryRouter initialEntries={[initialEntry]}>
           <Routes>
             <Route path="/interview" element={<ModeCatalogPage mode="interview" />} />
+            <Route path="/knowledge" element={<ModeCatalogPage mode="knowledge" />} />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>
@@ -75,5 +76,34 @@ describe('ModeCatalogPage topics', () => {
     expect(await screen.findByText('3Sum')).toBeInTheDocument()
     expect(screen.getByText('Trapping Rain Water')).toBeInTheDocument()
     expect(screen.queryByText('Two Sum')).not.toBeInTheDocument()
+  })
+
+  it('pins Introduction before alphabetically sorted Knowledge subjects', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        data: {
+          mode: 'knowledge',
+          title: 'Knowledge',
+          items: [
+            { id: 'fundamentals', title: 'Variables', summary: 'Values and names', topic: 'javascript.fundamentals', kind: 'lesson' },
+            { id: 'introduction', title: 'What a program is', summary: 'Ordered instructions', topic: 'javascript.introduction', kind: 'lesson' },
+          ],
+        },
+      }),
+    }))
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}>
+        <MemoryRouter initialEntries={['/knowledge']}>
+          <Routes>
+            <Route path="/knowledge" element={<ModeCatalogPage mode="knowledge" />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    const nav = await screen.findByRole('navigation', { name: 'Subjects' })
+    const links = Array.from(nav.querySelectorAll('a')).map((link) => link.textContent)
+    expect(links[0]?.startsWith('Introduction')).toBe(true)
   })
 })

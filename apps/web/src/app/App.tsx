@@ -11,6 +11,7 @@ const LearnModuleCompletePage = lazy(() => import('../features/completion/LearnM
 const ModeModuleCompletePage = lazy(() => import('../features/completion/ModeModuleCompletePage').then((module) => ({ default: module.ModeModuleCompletePage })))
 const ProfilePage = lazy(() => import('../features/profile/ProfilePage').then((module) => ({ default: module.ProfilePage })))
 const ProfileView = lazy(() => import('../features/profile/ProfileView').then((module) => ({ default: module.ProfileView })))
+const CommunityPage = lazy(() => import('../features/community/CommunityPage').then((module) => ({ default: module.CommunityPage })))
 const ModeCatalogPage = lazy(() => import('../features/modes/ModeCatalogPage').then((module) => ({ default: module.ModeCatalogPage })))
 const ProjectsCatalogPage = lazy(() => import('../features/projects/ProjectsCatalogPage').then((module) => ({ default: module.ProjectsCatalogPage })))
 const ProjectIntroPage = lazy(() => import('../features/projects-v2/ProjectIntroPage').then((module) => ({ default: module.ProjectIntroPage })))
@@ -49,6 +50,7 @@ export function App() {
         <Route path="/learn/:trackId/:sectionId" element={<LearnCatalogPage />} />
         <Route path="/learn/:trackId/:sectionId/:challengeId" element={<ChallengeWorkspacePage />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/community" element={<CommunityPage />} />
         <Route path="/progress" element={<Navigate to="/profile" replace />} />
         <Route path="/projects" element={<ProjectsCatalogPage />} />
         <Route path="/projects/v2/:projectId" element={<ProjectIntroPage />} />

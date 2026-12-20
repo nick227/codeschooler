@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ApiError, useUpdateProfile, useUserProfile } from '@code-trainer/sdk'
 import { Avatar, AvatarPicker, InlineText } from './ProfileEditors'
+import { MySharedSolutions } from '../community/MySharedSolutions'
 
 const XP_PER_LEVEL = 100
 
@@ -77,6 +78,17 @@ export function ProfileView() {
                   onChange={(e) => void update.mutateAsync({ isPublic: !e.target.checked })}
                 />
                 <span>Make private</span>
+              </label>
+            ) : null}
+            {owner ? (
+              <label className="privacy-toggle">
+                <input
+                  type="checkbox"
+                  checked={p.autoShareSolutions ?? true}
+                  disabled={update.isPending}
+                  onChange={(e) => void update.mutateAsync({ autoShareSolutions: e.target.checked })}
+                />
+                <span>Automatically share verified Challenge and Project solutions when my profile is public</span>
               </label>
             ) : null}
           </div>
@@ -184,6 +196,7 @@ export function ProfileView() {
           </div>
         </section>
       ) : null}
+      {owner ? <MySharedSolutions /> : null}
     </div>
   )
 }

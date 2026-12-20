@@ -2,20 +2,14 @@ import { useState } from 'react'
 import { RichText } from '../../components/code'
 import { HintCard } from '../workspace/HintLadder'
 import { SkillsReference } from '../workspace/SkillsReference'
-import { WorkspaceTabs } from '../workspace/WorkspaceTabs'
+import { WorkspaceTabs, WORKSPACE_GUIDE_TABS, type WorkspaceGuideTab } from '../workspace/WorkspaceTabs'
+import { WorkspaceHintsPanel } from '../workspace/WorkspaceHintsPanel'
 import { PROJECT_GUIDES } from './projectGuides'
 import { findSymbolLocation } from './projectSymbols'
 import { ProjectSolutionGuide } from './ProjectSolutionGuide'
+import { CommunityPanel } from '../community/CommunityPanel'
+import type { CommunityEntrySummary } from '@code-trainer/sdk'
 import type { ProjectWorkspaceController } from './useProjectWorkspaceController'
-
-type ProjectGuideTab = 'problem' | 'reference' | 'hints' | 'solution'
-
-const PROJECT_GUIDE_TABS: ReadonlyArray<{ id: ProjectGuideTab; label: string }> = [
-  { id: 'problem', label: 'Problem' },
-  { id: 'reference', label: 'Reference' },
-  { id: 'hints', label: 'Hints' },
-  { id: 'solution', label: 'Solution' },
-]
 
 /** Authored prose through the shared RichText; inline references to VFS files or symbols open them. */
 export function ProjectText({ text, paths = [], files = [], focusPaths = [], onOpen }: {
@@ -45,13 +39,15 @@ export function ProjectText({ text, paths = [], files = [], focusPaths = [], onO
   )
 }
 
-export function ProjectGuidePanel({ controller, onOpen, onLoadSolution }: {
+export function ProjectGuidePanel({ controller, onOpen, onLoadSolution, onSelectCommunityEntry, selectedCommunityEntryId }: {
   controller: ProjectWorkspaceController
   onOpen: (path: string, line?: number) => void
   onLoadSolution?: () => void
+  onSelectCommunityEntry: (entry: CommunityEntrySummary) => void
+  selectedCommunityEntryId?: string
 }) {
   const { project, milestone, milestoneState, challenge } = controller
-  const [tab, setTab] = useState<ProjectGuideTab>('problem')
+  const [tab, setTab] = useState<WorkspaceGuideTab>('problem')
   const guide = PROJECT_GUIDES[project.id]
   const paragraphs = guide?.paragraphs ?? (challenge ? [challenge.instruction] : [])
   const requirements = guide?.requirements ?? milestone.requirements
@@ -67,14 +63,14 @@ export function ProjectGuidePanel({ controller, onOpen, onLoadSolution }: {
       onOpen={onOpen}
     />
   )
-  const openTab = (nextTab: ProjectGuideTab) => {
+  const openTab = (nextTab: WorkspaceGuideTab) => {
     if (nextTab === 'hints') controller.markHintsViewed()
     setTab(nextTab)
   }
 
   return (
     <aside className="project-guide" aria-label="Project guide">
-      <WorkspaceTabs id="project-guide" label="Project guide sections" tabs={PROJECT_GUIDE_TABS} selected={tab} onSelect={openTab} />
+      <WorkspaceTabs id="project-guide" label="Project guide sections" tabs={WORKSPACE_GUIDE_TABS} selected={tab} onSelect={openTab} />
       <div
         className={`project-guide__panel project-guide__panel--${tab}`}
         role="tabpanel"
@@ -104,29 +100,29 @@ export function ProjectGuidePanel({ controller, onOpen, onLoadSolution }: {
           </>
         )}
 
-        {tab === 'reference' && (
-          project.references.length > 0 ? (
-            <div className="project-reference-list">
-              <SkillsReference references={project.references} skills={[]} renderText={renderProjectText} headingLevel={3} />
-            </div>
-          ) : <p className="rail-empty">No references are available for this project yet.</p>
-        )}
-
         {tab === 'hints' && (
-          <div className="project-hints">
-            {project.milestones.map((item) => (
-              <section key={item.id} className="project-hint-group" aria-labelledby={`project-hints-${item.id}`}>
-                <h3 id={`project-hints-${item.id}`} className="project-guide__heading">{item.title}</h3>
-                {item.hints.length > 0 ? (
-                  <ol className="hint-list" aria-label={`${item.title} hints`}>
-                    {item.hints.map((hint) => (
-                      <HintCard key={hint.level} hint={hint} className="project-hint" renderText={renderProjectText} />
-                    ))}
-                  </ol>
-                ) : <p className="rail-empty">No hints are available for this milestone.</p>}
-              </section>
-            ))}
-          </div>
+          <WorkspaceHintsPanel reference={
+            project.references.length > 0 ? (
+              <div className="project-reference-list">
+                <SkillsReference references={project.references} skills={[]} renderText={renderProjectText} headingLevel={3} />
+              </div>
+            ) : <p className="rail-empty">No references are available for this project yet.</p>
+          }>
+            <div className="project-hints">
+              {project.milestones.map((item) => (
+                <section key={item.id} className="project-hint-group" aria-labelledby={`project-hints-${item.id}`}>
+                  <h3 id={`project-hints-${item.id}`} className="project-guide__heading">{item.title}</h3>
+                  {item.hints.length > 0 ? (
+                    <ol className="hint-list" aria-label={`${item.title} hints`}>
+                      {item.hints.map((hint) => (
+                        <HintCard key={hint.level} hint={hint} className="project-hint" renderText={renderProjectText} />
+                      ))}
+                    </ol>
+                  ) : <p className="rail-empty">No hints are available for this milestone.</p>}
+                </section>
+              ))}
+            </div>
+          </WorkspaceHintsPanel>
         )}
 
         {tab === 'solution' && (
@@ -142,6 +138,15 @@ export function ProjectGuidePanel({ controller, onOpen, onLoadSolution }: {
             }}
             onRestorePrevious={controller.restoreRecovery}
             hasRecovery={controller.hasRecovery}
+          />
+        )}
+
+        {tab === 'community' && (
+          <CommunityPanel
+            kind="PROJECT_SOLUTION"
+            curriculumId={project.id}
+            onSelectEntry={onSelectCommunityEntry}
+            selectedEntryId={selectedCommunityEntryId}
           />
         )}
       </div>

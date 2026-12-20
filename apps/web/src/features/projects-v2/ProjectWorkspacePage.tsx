@@ -1,8 +1,8 @@
 import { sfx } from '../../audio'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueries } from '@tanstack/react-query'
-import { useParams, useSearchParams } from 'react-router-dom'
-import { getApiClient, useProject } from '@code-trainer/sdk'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { getApiClient, useCommunityEntry, useProject, type CommunityEntrySummary } from '@code-trainer/sdk'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { useCompletionMap } from '../progress/useCompletionMap'
 import { usePaneResize } from '../workspace/usePaneResize'
@@ -20,6 +20,7 @@ import { ProjectGuidePanel } from './ProjectGuidePanel'
 import { ProjectPreviewPane } from './ProjectPreviewPane'
 import type { PublicProject } from './projectTypes'
 import { useProjectWorkspaceController, type ProjectWorkspaceController } from './useProjectWorkspaceController'
+import { CommunityComments } from '../community/CommunityComments'
 
 export function ProjectWorkspacePage() {
   const { projectId = '' } = useParams()
@@ -88,6 +89,22 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>('guide')
   const [output, setOutput] = useState<'results' | 'console' | null>(null)
   const [revealTarget, setRevealTarget] = useState<{ path: string; line: number; seq: number } | null>(null)
+  const [selectedCommunityEntry, setSelectedCommunityEntry] = useState<CommunityEntrySummary | null>(null)
+  const [activeCommunityPath, setActiveCommunityPath] = useState<string | null>(null)
+  const communityDetail = useCommunityEntry(selectedCommunityEntry?.id)
+  const communitySnapshot = communityDetail.data?.snapshot
+  const communityFiles = communitySnapshot && 'files' in communitySnapshot ? communitySnapshot.files : null
+  const communityEntryFile = communitySnapshot && 'entryFile' in communitySnapshot ? communitySnapshot.entryFile : null
+  const communityFile = communityFiles?.find((file) => file.path === activeCommunityPath)
+    ?? communityFiles?.find((file) => file.path === communityEntryFile)
+    ?? communityFiles?.[0]
+  const communityUsername = communityDetail.data?.author.username ?? selectedCommunityEntry?.author.username
+
+  const selectCommunityEntry = (entry: CommunityEntrySummary) => {
+    setSelectedCommunityEntry(entry)
+    setActiveCommunityPath(null)
+    setMobilePanel('code')
+  }
 
   // Auto-refresh is always on.
   useEffect(() => {
@@ -230,57 +247,124 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
             controller={controller}
             onLoadSolution={() => setMobilePanel('code')}
             onOpen={openInEditor}
+            onSelectCommunityEntry={selectCommunityEntry}
+            selectedCommunityEntryId={selectedCommunityEntry?.id}
           />
         </div>
         <Splitter label="Resize guide" resize={guide} min={280} max={720} />
         <section className="project-pane is-editor project-editor-column" aria-label="Code editor" id="project-pane-code" role="tabpanel">
-          <div className="project-editor-toolbar">
-            <button type="button" aria-expanded={filesOpen} aria-controls="project-files" onClick={() => filesOpen ? closeFiles() : setFilesOpen(true)}>
-              {filesOpen ? 'Close files' : 'Files'}
-            </button>
-            <span className="project-editor-path" title={snapshot.activePath}>{snapshot.activePath}</span>
-          </div>
-          <div className="project-files-drawer" id="project-files" hidden={!filesOpen}>
-            <ProjectFileExplorer
-              paths={controller.filePaths}
-              directories={controller.directories}
-              activePath={snapshot.activePath}
-              modifiedPaths={controller.modifiedPaths}
-              focusPaths={milestone.focusPaths}
-              starterPaths={controller.starterPaths}
-              onOpen={controller.openPath}
-              onCreate={controller.createEntry}
-              onRename={controller.renameEntry}
-              onDelete={controller.deleteEntry}
-              onResetFile={controller.resetFile}
-            />
-            <Splitter label="Resize files" resize={files} min={160} max={340} />
-          </div>
-          <ProjectEditorTabs
-            openPaths={snapshot.openPaths}
-            activePath={snapshot.activePath}
-            modifiedPaths={controller.modifiedPaths}
-            onSelect={controller.openPath}
-            onClose={controller.closePath}
-          />
-          <div className="editor-frame" role="tabpanel" id="project-source" aria-label={`Source for ${snapshot.activePath}`}>
-            <ProjectEditorSurface
-              path={snapshot.activePath}
-              source={controller.activeSource}
-              externalVersion={controller.fileVersion}
-              diagnostic={controller.diagnostic}
-              diagnostics={controller.diagnostics}
-              revealTarget={revealTarget}
-              onChange={controller.changeActiveFile}
-              onRun={() => { sfx.emit('project.run'); controller.run() }}
-              onCheck={() => { sfx.emit('project.submit'); void controller.check() }}
-            />
-          </div>
-          {controller.diagnostic ? (
-            <p className="project-diagnostic" role="status">
-              {snapshot.activePath}:{controller.diagnostic.line}:{controller.diagnostic.column} — {controller.diagnostic.message}
-            </p>
-          ) : null}
+          {selectedCommunityEntry ? (
+            <>
+              <header className="community-stage-toolbar">
+                {communityUsername
+                  ? <Link to={`/${communityUsername}`}>@{communityUsername}</Link>
+                  : <span>Learner</span>}
+                <button type="button" onClick={() => setSelectedCommunityEntry(null)}>Exit</button>
+              </header>
+              {communityDetail.isLoading ? <p className="community-stage-message" role="status">Loading solution…</p> : null}
+              {communityDetail.isError ? (
+                <div className="community-stage-message" role="alert">
+                  <p>This solution could not be loaded.</p>
+                  <button type="button" onClick={() => void communityDetail.refetch()}>Try again</button>
+                </div>
+              ) : null}
+              {!communityDetail.isLoading && !communityDetail.isError && communityFile ? (
+                <>
+                  <div className="project-editor-tabs" role="tablist" aria-label="Shared project files">
+                    {communityFiles?.map((file) => (
+                      <div key={file.path} className={`project-editor-tab${file.path === communityFile.path ? ' is-active' : ''}`} title={file.path}>
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-controls="project-source"
+                          aria-selected={file.path === communityFile.path}
+                          tabIndex={file.path === communityFile.path ? 0 : -1}
+                          onKeyDown={projectTabKeys}
+                          onClick={() => setActiveCommunityPath(file.path)}
+                        >
+                          {file.path}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="editor-frame" role="tabpanel" id="project-source" aria-label={`Source for ${communityFile.path}`}>
+                    <ProjectEditorSurface
+                      key={`community-${selectedCommunityEntry.id}`}
+                      path={communityFile.path}
+                      source={communityFile.content}
+                      externalVersion={0}
+                      diagnostic={null}
+                      onChange={() => {}}
+                      onRun={() => {}}
+                      onCheck={() => {}}
+                      readOnly
+                    />
+                  </div>
+                  <div className="community-stage-comments">
+                    <CommunityComments
+                      key={selectedCommunityEntry.id}
+                      entryId={selectedCommunityEntry.id}
+                      commentCount={communityDetail.data?.commentCount ?? selectedCommunityEntry.commentCount}
+                      initiallyOpen
+                    />
+                  </div>
+                </>
+              ) : null}
+              {!communityDetail.isLoading && !communityDetail.isError && !communityFile ? (
+                <p className="community-stage-message" role="alert">This entry has no project files.</p>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <div className="project-editor-toolbar">
+                <button type="button" aria-expanded={filesOpen} aria-controls="project-files" onClick={() => filesOpen ? closeFiles() : setFilesOpen(true)}>
+                  {filesOpen ? 'Close files' : 'Files'}
+                </button>
+                <span className="project-editor-path" title={snapshot.activePath}>{snapshot.activePath}</span>
+              </div>
+              <div className="project-files-drawer" id="project-files" hidden={!filesOpen}>
+                <ProjectFileExplorer
+                  paths={controller.filePaths}
+                  directories={controller.directories}
+                  activePath={snapshot.activePath}
+                  modifiedPaths={controller.modifiedPaths}
+                  focusPaths={milestone.focusPaths}
+                  starterPaths={controller.starterPaths}
+                  onOpen={controller.openPath}
+                  onCreate={controller.createEntry}
+                  onRename={controller.renameEntry}
+                  onDelete={controller.deleteEntry}
+                  onResetFile={controller.resetFile}
+                />
+                <Splitter label="Resize files" resize={files} min={160} max={340} />
+              </div>
+              <ProjectEditorTabs
+                openPaths={snapshot.openPaths}
+                activePath={snapshot.activePath}
+                modifiedPaths={controller.modifiedPaths}
+                onSelect={controller.openPath}
+                onClose={controller.closePath}
+              />
+              <div className="editor-frame" role="tabpanel" id="project-source" aria-label={`Source for ${snapshot.activePath}`}>
+                <ProjectEditorSurface
+                  path={snapshot.activePath}
+                  source={controller.activeSource}
+                  externalVersion={controller.fileVersion}
+                  diagnostic={controller.diagnostic}
+                  diagnostics={controller.diagnostics}
+                  revealTarget={revealTarget}
+                  onChange={controller.changeActiveFile}
+                  onRun={() => { sfx.emit('project.run'); controller.run() }}
+                  onCheck={() => { sfx.emit('project.submit'); void controller.check() }}
+                />
+              </div>
+              {controller.diagnostic ? (
+                <p className="project-diagnostic" role="status">
+                  {snapshot.activePath}:{controller.diagnostic.line}:{controller.diagnostic.column} — {controller.diagnostic.message}
+                </p>
+              ) : null}
+            </>
+          )}
         </section>
         <Splitter label="Resize preview" resize={preview} min={260} max={900} />
         <div className="project-pane is-preview" id="project-pane-preview" role="tabpanel" aria-label="Preview">
@@ -294,7 +378,7 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
           />
         </div>
       </main>
-      <div className="project-bottom">
+      {!selectedCommunityEntry ? <div className="project-bottom">
         <div className="project-output" hidden={!output}>
           <div className="workspace-splitter is-horizontal" role="separator" aria-orientation="horizontal" aria-label="Resize output" aria-valuemin={72} aria-valuemax={360} aria-valuenow={consolePane.size} tabIndex={0} onPointerDown={consolePane.onPointerDown} onKeyDown={consolePane.onKeyDown} />
           <div className="project-output-heading"><strong>{output === 'results' ? 'Results' : 'Console'}</strong><button type="button" className="text-button" onClick={closeOutput}>Close output</button></div>
@@ -333,7 +417,7 @@ function ProjectWorkspaceLayout({ controller }: { controller: ProjectWorkspaceCo
             </button>
           </div>
         </div>
-      </div>
+      </div> : null}
     </div>
   )
 }
