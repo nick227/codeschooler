@@ -462,7 +462,7 @@ export interface paths {
         get: operations["getCommunityEntry"];
         put?: never;
         post?: never;
-        delete?: never;
+        delete: operations["deleteCommunityEntry"];
         options?: never;
         head?: never;
         patch: operations["updateCommunityEntry"];
@@ -2056,6 +2056,8 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             author: components["schemas"]["CommunityEntryAuthor"] | null;
+            /** @description The profile a wall post was written on (isOwner: the viewer owns that profile); null for every other entry. */
+            target?: components["schemas"]["CommunityEntryAuthor"] | null;
         };
         CommunityAnnouncement: {
             id: string;
@@ -2090,6 +2092,8 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             author: components["schemas"]["CommunityEntryAuthor"] | null;
+            /** @description The profile a wall post was written on (isOwner: the viewer owns that profile); null for every other entry. */
+            target?: components["schemas"]["CommunityEntryAuthor"] | null;
             snapshot: components["schemas"]["CommunityEntrySnapshot"];
             body: string | null;
             /** Format: date-time */
@@ -2107,6 +2111,8 @@ export interface components {
         };
         /** @description A post needs text, media, or both. The title is optional. */
         CommunityPostInput: {
+            /** @description Write on this member's public profile (a wall post). Wall posts appear on that profile, not in the main feed. Your own username, or none, posts to your own profile. */
+            targetUsername?: string;
             title?: string;
             body?: string;
             media?: {
@@ -3848,7 +3854,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description A public profile is required to post */
+            /** @description Suspended caller; a feed post needs a public profile (a wall post does not); a wall post's target must be a public, active member */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4101,6 +4107,40 @@ export interface operations {
             };
         };
     };
+    deleteCommunityEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Post deleted with its likes and comments. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a post written by the caller or on the caller's profile */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     updateCommunityEntry: {
         parameters: {
             query?: never;
@@ -4223,7 +4263,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Public profile (or the owner's own view). Private profiles are 404 to everyone but the owner. */
+            /** @description Public profile (or the owner's own view). */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4234,7 +4274,14 @@ export interface operations {
                     };
                 };
             };
-            /** @description Not found or private */
+            /** @description The profile is private; only its owner may view it. The body names nothing beyond the requested username. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such member, or the account is suspended */
             404: {
                 headers: {
                     [name: string]: unknown;

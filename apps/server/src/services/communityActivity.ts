@@ -173,9 +173,9 @@ export async function recordActivity(input: {
 
   const actor = await client.user.findUnique({
     where: { id: input.actorId },
-    select: { username: true, isPublic: true, suspendedAt: true },
+    select: { username: true, suspendedAt: true },
   })
-  if (!actor?.username || !actor.isPublic || actor.suspendedAt) return
+  if (!actor?.username || actor.suspendedAt) return
   const row = await client.communityEntry.findUnique({ where: { rollupKey }, select: { id: true, meta: true } })
   if (!row) return
   const current = (row.meta ?? meta) as unknown as ActivityMeta

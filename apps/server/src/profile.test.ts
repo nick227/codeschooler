@@ -68,10 +68,12 @@ describe('profiles', () => {
     expect(data).not.toHaveProperty('autoShareSolutions')
   })
 
-  it('hides private profiles from visitors (404, same as missing) but not the owner', async () => {
+  it('tells visitors a profile is private (403, distinct from a missing 404) and shows it to the owner', async () => {
     const name = `priv-${tag}`
     const owner = await account(name, false)
-    expect((await app.inject({ method: 'GET', url: `/users/${name}` })).statusCode).toBe(404)
+    const visitor = await app.inject({ method: 'GET', url: `/users/${name}` })
+    expect(visitor.statusCode).toBe(403)
+    expect(visitor.json()).toEqual({ error: 'This profile is private' })
     expect((await app.inject({ method: 'GET', url: `/users/nobody-${tag}` })).statusCode).toBe(404)
     const own = await app.inject({ method: 'GET', url: `/users/${name}`, headers: owner.headers })
     expect(own.statusCode).toBe(200)

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ApiError, useCreateCommunityPost, useUpdateProfile, useUserProfile, type components } from '@code-trainer/sdk'
+import { ApiError, useCreateCommunityPost, useCurrentUser, useUpdateProfile, useUserProfile, type components } from '@code-trainer/sdk'
 import { FollowControls, FollowCounts } from './FollowControls'
 import { ProfileName, ProfileBio, ProfileAvatar, ProfileLinks } from './ProfileIdentity'
 import { CreatorContent } from './CreatorContent'
@@ -14,8 +14,13 @@ export function ProfileView() {
   const profile = useUserProfile(username)
   if (profile.isLoading) return <div className="creator-page"><p role="status">Loading profile…</p></div>
   if (profile.isError || !profile.data) {
-    const missing = profile.error instanceof ApiError && profile.error.status === 404
-    return <div className="creator-page"><header className="creator-hero"><h1>{missing ? 'Profile not found' : 'Could not load profile'}</h1><p>{missing ? 'This profile does not exist or is private.' : 'Please try again in a moment.'}</p><Link to="/">Home</Link></header></div>
+    const status = profile.error instanceof ApiError ? profile.error.status : undefined
+    const [heading, detail] = status === 403
+      ? [`@${username.toLowerCase()} keeps their profile private`, 'Their posts and comments still appear in Community.']
+      : status === 404
+        ? ['Profile not found', 'No member has this username.']
+        : ['Could not load profile', 'Please try again in a moment.']
+    return <div className="creator-page"><header className="creator-hero"><h1>{heading}</h1><p>{detail}</p><Link to="/community">Back to Community</Link></header></div>
   }
   return <ProfileHome key={profile.data.username} profile={profile.data} />
 }
@@ -25,6 +30,7 @@ function ProfileHome({ profile: p }: { profile: Profile }) {
   const [postError, setPostError] = useState<string | null>(null)
   const [privacyDraft, setPrivacyDraft] = useState<boolean | null>(null)
   const create = useCreateCommunityPost()
+  const me = useCurrentUser()
   const update = useUpdateProfile()
   const awards = p.awards.filter((award) => award.unlocked)
   const { challenges, projects, knowledge } = p.learningProgress
@@ -35,7 +41,12 @@ function ProfileHome({ profile: p }: { profile: Profile }) {
     setPostError(null)
     const media = detectMedia(draft)
     try {
-      await create.mutateAsync({ body: stripMediaUrls(draft, media), media: media.map(({ type, url }) => ({ type, url })) })
+      await create.mutateAsync({
+        body: stripMediaUrls(draft, media),
+        media: media.map(({ type, url }) => ({ type, url })),
+        // On someone else's profile this is a wall post: it appears here, not in the Community feed.
+        ...(p.isOwner ? {} : { targetUsername: p.username }),
+      })
       setDraft('')
     } catch (error) { setPostError(error instanceof Error ? error.message : 'Could not publish. Please try again.') }
   }
@@ -55,7 +66,7 @@ function ProfileHome({ profile: p }: { profile: Profile }) {
         {update.isError ? <p role="alert">Could not save privacy settings. Please try again.</p> : null}
       </div> : null}
     </header>
-    
+
     {awards.length ? <section className="profile-awards" aria-label="Awards">
       <div className="profile-awards-grid">{awards.map((award) => <article key={award.id}>
         <span className="profile-award-icon" aria-hidden="true">{award.icon}</span><div><h3>{award.title}</h3><p>{award.description}</p><span className="profile-award-status">Unlocked · +{award.xpBonus} XP</span></div>
@@ -79,10 +90,9 @@ function ProfileHome({ profile: p }: { profile: Profile }) {
 
     <CreatorContent username={p.username} section="media" />
     <div className="profile-river">
-      {p.isOwner && p.isPublic ? <PostComposerModal inline author={{ username: p.username, avatarKey: p.avatarKey }} value={draft} error={postError} onChange={setDraft} onSubmit={() => void publish()} onClose={() => {}} posting={create.isPending} /> : null}
+      {/* Anyone signed in can post here; a private profile only hides this page from others. */}
+      {me.data && (p.isOwner || p.isPublic) ? <PostComposerModal inline author={{ username: me.data.username, avatarKey: me.data.avatarKey }} placeholder={p.isOwner ? undefined : `Write on @${p.username}'s profile`} value={draft} error={postError} onChange={setDraft} onSubmit={() => void publish()} onClose={() => {}} posting={create.isPending} /> : null}
       <CreatorContent username={p.username} section="posts" />
     </div>
-
-
   </div>
 }

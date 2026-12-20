@@ -79,9 +79,9 @@ describe('CommunityService', () => {
     entryId = entries.find((entry) => entry.authorId === ownerId)!.id
   })
 
-  it('returns metadata without snapshots, supports idempotent likes, and hides private profiles', async () => {
+  it('returns metadata without snapshots, supports idempotent likes, and keeps private members\' entries visible', async () => {
     const page = await service.list({ kind: 'CHALLENGE_SOLUTION', curriculumId: challengeId }, likerId)
-    expect(ours(page.items)).toHaveLength(2)
+    expect(ours(page.items)).toHaveLength(3)
     expect(page.items.find((entry) => entry.id === entryId)).toMatchObject({
       id: entryId,
       matchesReference: true,
@@ -96,11 +96,15 @@ describe('CommunityService', () => {
     expect(await service.unlike(likerId, entryId)).toMatchObject({ likeCount: 0, viewerHasLiked: false })
     await expect(service.like(ownerId, entryId)).rejects.toMatchObject({ statusCode: 400 })
 
+    // A private profile hides only the profile page; suspension hides the member's entries.
     await db.user.update({ where: { id: ownerId }, data: { isPublic: false } })
-    expect(ours((await service.list({ kind: 'CHALLENGE_SOLUTION', curriculumId: challengeId })).items)).toHaveLength(1)
+    expect(ours((await service.list({ kind: 'CHALLENGE_SOLUTION', curriculumId: challengeId })).items)).toHaveLength(3)
+    expect((await service.getDetail(entryId)).id).toBe(entryId)
+    await db.user.update({ where: { id: ownerId }, data: { isPublic: true, suspendedAt: new Date() } })
+    expect(ours((await service.list({ kind: 'CHALLENGE_SOLUTION', curriculumId: challengeId })).items)).toHaveLength(2)
     await expect(service.getDetail(entryId)).rejects.toMatchObject({ statusCode: 404 })
     expect((await service.getDetail(entryId, ownerId)).isPublished).toBe(true)
-    await db.user.update({ where: { id: ownerId }, data: { isPublic: true } })
+    await db.user.update({ where: { id: ownerId }, data: { suspendedAt: null } })
   })
 
   it('uses stable keyset cursors for newest and most-liked ordering', async () => {
@@ -260,7 +264,9 @@ describe('CommunityService', () => {
     const post = await service.createPost(ownerId, { title: 'A useful debugging clue', body: 'Check the event target first.' })
     expect(post).toMatchObject({ kind: 'POST', title: 'A useful debugging clue', body: 'Check the event target first.' })
     expect((await service.list({ feed: true })).items.map((item) => item.id)).toContain(post.id)
-    await expect(service.createPost(privateId, { title: 'Private note', body: 'Not public' })).rejects.toMatchObject({ statusCode: 403 })
+    // Private members post to the feed too; only their profile page is hidden.
+    const privatePost = await service.createPost(privateId, { body: 'From a private profile' })
+    expect((await service.list({ feed: true })).items.map((item) => item.id)).toContain(privatePost.id)
 
     const first = await service.createComment(likerId, post.id, { body: 'That helped me too.' })
     expect((await service.getDetail(post.id)).commentCount).toBe(1)
@@ -302,7 +308,7 @@ describe('CommunityService', () => {
     }
   })
 
-  it('groups completions into one daily rollup with at most three recent public actors', async () => {
+  it('groups completions into one daily rollup with at most three recent active actors', async () => {
     const at = new Date('2026-12-19T09:00:00.000Z')
     const rollupKey = rollupKeyFor('challenge_solved', challengeId, at)
     await db.communityEntry.deleteMany({ where: { rollupKey } })
@@ -326,7 +332,8 @@ describe('CommunityService', () => {
           event: 'challenge_solved',
           count: 5,
           subject: { kind: 'challenge', id: challengeId, title: challenge.title },
-          actors: [actors[3], actors[2], actors[1]].map((actor) => ({ username: actor.username, avatarKey: null })),
+          // A private member is still named; their profile page is what stays hidden.
+          actors: [await db.user.findUniqueOrThrow({ where: { id: privateId } }), actors[3]!, actors[2]!].map((actor) => ({ username: actor.username, avatarKey: null })),
         },
       })
       expect((await service.list({ sort: 'top', kind: 'ACTIVITY' })).items).toHaveLength(0)

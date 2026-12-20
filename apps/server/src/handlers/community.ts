@@ -31,6 +31,11 @@ export async function updateCommunityEntry(request: any, reply: any) {
   })
 }
 
+export async function deleteCommunityEntry(request: any, reply: any) {
+  await communityService.deletePost(request.user.id, request.params.entryId)
+  return reply.code(204).send()
+}
+
 export async function likeCommunityEntry(request: any, reply: any) {
   return reply.send({ data: await communityService.like(request.user.id, request.params.entryId) })
 }

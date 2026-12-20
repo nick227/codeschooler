@@ -37,16 +37,36 @@ export interface CommunityListQuery {
   cursor?: string
 }
 
+/**
+ * A private profile hides only the profile page. What a member posts, shares or comments stays visible,
+ * under their name, while their account is active; system activity has no author.
+ */
+const ACTIVE_AUTHOR_WHERE = { suspendedAt: null }
 const PUBLIC_AUTHOR_WHERE = { isPublic: true, suspendedAt: null }
-/** Human entries need a public author; system activity has none. */
 const VISIBLE_AUTHOR_WHERE: Prisma.CommunityEntryWhereInput = {
-  OR: [{ authorId: null }, { author: PUBLIC_AUTHOR_WHERE }],
+  OR: [{ authorId: null }, { author: ACTIVE_AUTHOR_WHERE }],
 }
+/** A wall post is part of the profile it was written on, so it is shown only while that profile is public and active. */
+const VISIBLE_TARGET_WHERE: Prisma.CommunityEntryWhereInput = {
+  OR: [{ targetUserId: null }, { target: PUBLIC_AUTHOR_WHERE }],
+}
+/** Entries anyone may see, like and comment on. */
+const PUBLIC_ENTRY_WHERE: Prisma.CommunityEntryWhereInput = {
+  isPublished: true,
+  isHidden: false,
+  authorId: { not: null },
+  AND: [VISIBLE_AUTHOR_WHERE, VISIBLE_TARGET_WHERE],
+}
+const ENTRY_PEOPLE_SELECT = {
+  author: { select: { id: true, username: true, avatarKey: true } },
+  target: { select: { id: true, username: true, avatarKey: true } },
+} as const
 const MAX_POST_BODY = 10000
 const MAX_POST_MEDIA = 4
 const LINK_KINDS: ReadonlySet<string> = new Set(['challenge', 'project', 'knowledge'])
 
 export interface CommunityPostInput {
+  targetUsername?: string | null
   title?: string | null
   body?: string | null
   media?: Array<{ type: string; url: string }>
@@ -273,17 +293,21 @@ export class CommunityService {
     if (query.profileSection === 'media') sectionFilters.push({ kind: 'POST' }, hasVideo)
     if (query.profileSection === 'posts') sectionFilters.push({ kind: 'POST' }, { OR: [{ NOT: hasVideo }, { meta: { equals: Prisma.AnyNull } }, { meta: { path: '$.media', equals: Prisma.AnyNull } }] })
     if (sort === 'mine') sectionFilters.push({ authorId: viewerId })
+    // A profile shows what its owner shared plus the wall posts written on it; the main lists leave wall posts out.
+    sectionFilters.push(author
+      ? { OR: [{ authorId: author.id, targetUserId: null }, { targetUserId: author.id }] }
+      : sort === 'mine' ? {} : { targetUserId: null })
+    // The owner also sees their own private entries, but a wall post's author must still be visible.
+    sectionFilters.push(author && author.id === viewerId ? { OR: [{ authorId: viewerId }, VISIBLE_AUTHOR_WHERE] } : VISIBLE_AUTHOR_WHERE)
     const where: Prisma.CommunityEntryWhereInput = {
       AND: sectionFilters,
       isPublished: true,
       isHidden: false,
-      ...(author && author.id === viewerId ? {} : VISIBLE_AUTHOR_WHERE),
       ...(sort === 'top' || sort === 'comments' ? { NOT: { kind: 'ACTIVITY' } } : {}),
       ...(query.kind ? { kind: query.kind } : {}),
       ...(query.curriculumId ? { curriculumId: query.curriculumId } : {}),
       ...(query.matchesReference === undefined ? {} : { matchesReference: query.matchesReference }),
       ...(query.feed ? { showInFeed: true } : {}),
-      ...(author ? { authorId: author.id } : {}),
     }
     const limit = Math.max(1, Math.min(query.limit ?? 20, MAX_PAGE_SIZE))
     const cursor = query.cursor ? decodeEntryCursor(query.cursor, sort) : undefined
@@ -313,7 +337,7 @@ export class CommunityService {
         body: true,
         createdAt: true,
         snapshot: true,
-        author: { select: { id: true, username: true, avatarKey: true } },
+        ...ENTRY_PEOPLE_SELECT,
         likes: { where: { userId: viewerId ?? '' }, select: { userId: true } },
       },
     })
@@ -333,7 +357,7 @@ export class CommunityService {
     }
   }
 
-  /** One query for every sample actor on the page; private or suspended users drop out. */
+  /** One query for every sample actor on the page; suspended users drop out. */
   private async resolveActors(rows: Array<{ kind: CommunityEntryKind; meta: Prisma.JsonValue | null }>) {
     const ids = new Set<string>()
     for (const row of rows) {
@@ -342,7 +366,7 @@ export class CommunityService {
     }
     if (ids.size === 0) return new Map<string, { username: string; avatarKey: string | null }>()
     const users = await db.user.findMany({
-      where: { id: { in: [...ids] }, isPublic: true, suspendedAt: null, username: { not: null } },
+      where: { id: { in: [...ids] }, suspendedAt: null, username: { not: null } },
       select: { id: true, username: true, avatarKey: true },
     })
     return new Map(users.map((user) => [user.id, { username: user.username!, avatarKey: user.avatarKey }]))
@@ -372,7 +396,7 @@ export class CommunityService {
         body: true,
         meta: true,
         createdAt: true,
-        author: { select: { id: true, username: true, avatarKey: true } },
+        ...ENTRY_PEOPLE_SELECT,
       },
     })
     const hasMore = rows.length > limit
@@ -413,10 +437,19 @@ export class CommunityService {
     }
     const user = await db.user.findUnique({
       where: { id: userId },
-      select: { isPublic: true, suspendedAt: true },
+      select: { username: true, suspendedAt: true },
     })
-    if (!user || !user.isPublic || user.suspendedAt) {
-      throw { statusCode: 403, message: 'Make your profile public before posting to Community' }
+    if (!user || user.suspendedAt) throw { statusCode: 403, message: 'Account suspended' }
+    // A wall post: written by the caller on another member's public profile. Posting to your own name is an ordinary post.
+    // Private members post like anyone else; only their profile page is hidden.
+    const targetUsername = input.targetUsername?.trim().toLowerCase()
+    let targetUserId: string | null = null
+    if (targetUsername && targetUsername !== user.username) {
+      const target = await db.user.findUnique({ where: { username: targetUsername }, select: { id: true, isPublic: true, suspendedAt: true } })
+      if (!target || !target.isPublic || target.suspendedAt) {
+        throw { statusCode: 403, message: 'You can only post on public profiles' }
+      }
+      targetUserId = target.id
     }
 
     const meta: PostMeta = { ...(media.length ? { media } : {}), ...(link ? { link } : {}) }
@@ -424,12 +457,13 @@ export class CommunityService {
       data: {
         kind: 'POST',
         authorId: userId,
+        targetUserId,
         title: title || null,
         hasCustomTitle: Boolean(title),
         body: body || null,
         meta: Object.keys(meta).length ? (meta as unknown as Prisma.InputJsonObject) : Prisma.JsonNull,
         isPublished: true,
-        showInFeed: true,
+        showInFeed: !targetUserId,
       },
       select: { id: true },
     })
@@ -454,14 +488,16 @@ export class CommunityService {
         body: true,
         meta: true,
         createdAt: true,
-        author: { select: { id: true, username: true, avatarKey: true, isPublic: true, suspendedAt: true } },
+        author: { select: { id: true, username: true, avatarKey: true, suspendedAt: true } },
+        target: { select: { id: true, username: true, avatarKey: true, isPublic: true, suspendedAt: true } },
         likes: { where: { userId: viewerId ?? '' }, select: { userId: true } },
       },
     })
     if (!row) throw { statusCode: 404, message: 'Community entry not found' }
     const isOwner = Boolean(row.author && row.author.id === viewerId)
-    const authorHidden = row.author ? !row.author.isPublic || Boolean(row.author.suspendedAt) : false
-    if (!isOwner && (!row.isPublished || row.isHidden || authorHidden)) {
+    const authorHidden = Boolean(row.author?.suspendedAt)
+    const targetHidden = row.target ? !row.target.isPublic || Boolean(row.target.suspendedAt) : false
+    if (!isOwner && (!row.isPublished || row.isHidden || authorHidden || (targetHidden && row.target?.id !== viewerId))) {
       throw { statusCode: 404, message: 'Community entry not found' }
     }
     return {
@@ -479,17 +515,20 @@ export class CommunityService {
         id: true,
         isPublished: true,
         isHidden: true,
-        author: { select: { id: true, isPublic: true, suspendedAt: true } },
+        author: { select: { id: true, suspendedAt: true } },
+        target: { select: { id: true, isPublic: true, suspendedAt: true } },
       },
     })
     if (!entry) throw { statusCode: 404, message: 'Community entry not found' }
     const isOwner = Boolean(entry.author && entry.author.id === viewerId)
-    if (!isOwner && (!entry.isPublished || entry.isHidden || !entry.author?.isPublic || entry.author.suspendedAt)) {
+    const targetHidden = entry.target ? !entry.target.isPublic || Boolean(entry.target.suspendedAt) : false
+    const authorHidden = !entry.author || Boolean(entry.author.suspendedAt)
+    if (!isOwner && (!entry.isPublished || entry.isHidden || authorHidden || (targetHidden && entry.target?.id !== viewerId))) {
       throw { statusCode: 404, message: 'Community entry not found' }
     }
 
     const limit = Math.max(1, Math.min(query.limit ?? 20, MAX_PAGE_SIZE))
-    const where: Prisma.CommunityCommentWhereInput = { entryId, isHidden: false, OR: [{ author: PUBLIC_AUTHOR_WHERE }, ...(viewerId ? [{ authorId: viewerId }] : [])] }
+    const where: Prisma.CommunityCommentWhereInput = { entryId, isHidden: false, OR: [{ author: ACTIVE_AUTHOR_WHERE }, ...(viewerId ? [{ authorId: viewerId }] : [])] }
     const cursor = query.cursor ? decodeEntryCursor(query.cursor, 'recent') : undefined
     const rows = await db.communityComment.findMany({
       where: cursor ? { AND: [where, afterCommentCursor(cursor)] } : where,
@@ -499,7 +538,7 @@ export class CommunityService {
         id: true,
         body: true,
         createdAt: true,
-        author: { select: { id: true, username: true, avatarKey: true, isPublic: true } },
+        author: { select: { id: true, username: true, avatarKey: true } },
       },
     })
     const hasMore = rows.length > limit
@@ -517,12 +556,7 @@ export class CommunityService {
     if (!body || body.length > 4000) throw { statusCode: 400, message: 'Comment must be between 1 and 4000 characters' }
     return db.$transaction(async (tx) => {
       const entry = await tx.communityEntry.findFirst({
-        where: {
-          id: entryId,
-          isPublished: true,
-          isHidden: false,
-          author: PUBLIC_AUTHOR_WHERE,
-        },
+        where: { id: entryId, ...PUBLIC_ENTRY_WHERE },
         select: { id: true },
       })
       if (!entry) throw { statusCode: 404, message: 'Community entry not found' }
@@ -533,11 +567,11 @@ export class CommunityService {
           id: true,
           body: true,
           createdAt: true,
-          author: { select: { id: true, username: true, avatarKey: true, isPublic: true } },
+          author: { select: { id: true, username: true, avatarKey: true } },
         },
       })
       const updated = await tx.communityEntry.updateMany({
-        where: { id: entryId, isPublished: true, isHidden: false, author: PUBLIC_AUTHOR_WHERE },
+        where: { id: entryId, ...PUBLIC_ENTRY_WHERE },
         data: { commentCount: { increment: 1 } },
       })
       if (updated.count !== 1) throw { statusCode: 404, message: 'Community entry not found' }
@@ -551,7 +585,7 @@ export class CommunityService {
         where: {
           id: commentId,
           entryId,
-          OR: [{ authorId: userId }, { entry: { authorId: userId } }],
+          OR: [{ authorId: userId }, { entry: { authorId: userId } }, { entry: { targetUserId: userId } }],
         },
         select: { id: true },
       })
@@ -565,6 +599,14 @@ export class CommunityService {
       const entry = await tx.communityEntry.findUniqueOrThrow({ where: { id: entryId }, select: { commentCount: true } })
       return { commentCount: entry.commentCount }
     })
+  }
+
+  /** Deletes a post. Its author may delete it, and so may the member whose profile it was written on. */
+  async deletePost(userId: string, entryId: string) {
+    const deleted = await db.communityEntry.deleteMany({
+      where: { id: entryId, kind: 'POST', OR: [{ authorId: userId }, { targetUserId: userId }] },
+    })
+    if (deleted.count !== 1) throw { statusCode: 404, message: 'Community entry not found' }
   }
 
   async updateOwnedEntry(userId: string, entryId: string, patch: { title?: string | null; isPublished?: boolean }) {
@@ -581,7 +623,8 @@ export class CommunityService {
       if (title) {
         data.title = title
         data.hasCustomTitle = true
-        data.showInFeed = true
+        // Wall posts belong to the profile they were written on and never join the feed.
+        data.showInFeed = !existing.targetUserId
       } else {
         if (!existing.curriculumId || !['CHALLENGE_SOLUTION', 'PROJECT_SOLUTION'].includes(existing.kind)) {
           throw { statusCode: 400, message: 'This entry requires a title' }
@@ -604,12 +647,7 @@ export class CommunityService {
   async like(userId: string, entryId: string) {
     return db.$transaction(async (tx) => {
       const entry = await tx.communityEntry.findFirst({
-        where: {
-          id: entryId,
-          isPublished: true,
-          isHidden: false,
-          author: PUBLIC_AUTHOR_WHERE,
-        },
+        where: { id: entryId, ...PUBLIC_ENTRY_WHERE },
         select: { authorId: true },
       })
       if (!entry) throw { statusCode: 404, message: 'Community entry not found' }
@@ -621,7 +659,7 @@ export class CommunityService {
       })
       if (created.count) {
         const updated = await tx.communityEntry.updateMany({
-          where: { id: entryId, isPublished: true, isHidden: false, author: PUBLIC_AUTHOR_WHERE },
+          where: { id: entryId, ...PUBLIC_ENTRY_WHERE },
           data: { likeCount: { increment: 1 } },
         })
         if (updated.count !== 1) throw { statusCode: 404, message: 'Community entry not found' }
@@ -662,6 +700,7 @@ export class CommunityService {
     meta?: Prisma.JsonValue | null
     snapshot?: Prisma.JsonValue | null
     author: { id: string; username: string | null; avatarKey: string | null } | null
+    target?: { id: string; username: string | null; avatarKey: string | null } | null
     likes?: Array<{ userId: string }>
     isPublished?: boolean
     body?: string | null
@@ -687,6 +726,9 @@ export class CommunityService {
       activityAt: (row.activityAt ?? row.createdAt).toISOString(),
       author: row.author
         ? { username: row.author.username, avatarKey: row.author.avatarKey, isOwner: row.author.id === viewerId }
+        : null,
+      target: row.target
+        ? { username: row.target.username, avatarKey: row.target.avatarKey, isOwner: row.target.id === viewerId }
         : null,
       ...(row.snapshot === undefined ? {} : { codePreview: codePreview(row.kind, row.snapshot) }),
       media: postMeta?.media ?? [],
@@ -719,15 +761,15 @@ export class CommunityService {
     id: string
     body: string
     createdAt: Date
-    author: { id: string; username: string | null; avatarKey: string | null; isPublic: boolean }
+    author: { id: string; username: string | null; avatarKey: string | null }
   }, viewerId?: string) {
     return {
       id: row.id,
       body: row.body,
       createdAt: row.createdAt.toISOString(),
       author: {
-        username: row.author.isPublic ? row.author.username : null,
-        avatarKey: row.author.isPublic ? row.author.avatarKey : null,
+        username: row.author.username,
+        avatarKey: row.author.avatarKey,
         isOwner: row.author.id === viewerId,
       },
     }

@@ -180,6 +180,26 @@ describe('administrative operations over direct API requests', () => {
   })
 })
 
+describe('Community writes over direct API requests', () => {
+  // Posting, including on another member's profile, and deleting a post need a live, unsuspended account.
+  const writes = ['createCommunityPost', 'deleteCommunityEntry'].map((operationId) => operations.find((op) => op.operationId === operationId)!)
+
+  it('require a signed-in member', () => {
+    for (const op of writes) expect(op.roles, op.operationId).toEqual([])
+  })
+
+  it('refuse anonymous, expired, forged and suspended callers before any handler runs', async () => {
+    const expired = await account('LEARNER', { expired: true })
+    const suspended = await account('LEARNER', { suspended: true })
+    for (const op of writes) {
+      expect((await call(op)).statusCode, `${op.operationId} anonymous`).toBe(401)
+      expect((await call(op, expired)).statusCode, `${op.operationId} expired session`).toBe(401)
+      expect((await call(op, { cookie: 'token=forged' })).statusCode, `${op.operationId} forged cookie`).toBe(401)
+      expect((await call(op, suspended)).statusCode, `${op.operationId} suspended`).toBe(403)
+    }
+  })
+})
+
 describe('roles through ordinary account APIs', () => {
   it('cannot be chosen at registration', async () => {
     const email = `authz-${randomUUID()}@test.local`

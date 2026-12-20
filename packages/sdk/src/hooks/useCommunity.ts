@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData, type QueryClient, type QueryKey } from '@tanstack/react-query'
-import { getApiClient, unwrap } from '../client'
+import { ApiError, getApiClient, unwrap } from '../client'
 import type { components } from '../generated/types'
 
 type CommunityEntryKind = components['schemas']['CommunityEntryKind']
@@ -129,7 +129,10 @@ export function useCreateCommunityPost() {
         const query = queryKey[2] as CommunityEntryQuery | undefined
         const first = data?.pages[0]
         if (!data || !first || !query || (!query.feed && !query.authorUsername) || (query.sort && query.sort !== 'recent')) continue
-        if (query.authorUsername && query.authorUsername.toLowerCase() !== created.author?.username) continue
+        // A wall post lives on the profile it was written on, never in the feed.
+        if (query.feed && created.target) continue
+        const profile = created.target?.username ?? created.author?.username
+        if (query.authorUsername && query.authorUsername.toLowerCase() !== profile) continue
         if (query.kind && query.kind !== created.kind) continue
         if (query.curriculumId && query.curriculumId !== created.curriculumId) continue
         const section = (created.media ?? []).some((media) => media.type === 'youtube') ? 'media' : 'posts'
@@ -186,6 +189,29 @@ export function useDeleteCommunityComment() {
       void queryClient.invalidateQueries({ queryKey: ['community', 'comments', variables.entryId] })
       void queryClient.invalidateQueries({ queryKey: ['community', 'entry', variables.entryId] })
       patchCachedEntry(queryClient, variables.entryId, (entry) => ({ commentCount: Math.max(0, entry.commentCount + (-1)) }))
+    },
+  })
+}
+
+/** Deletes a post (its author, or the owner of the profile it was written on) and drops it from every cached list. */
+export function useDeleteCommunityEntry() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (entryId: string) => {
+      const { response } = await getApiClient().DELETE('/community/entries/{entryId}', { params: { path: { entryId } } })
+      if (!response.ok) throw new ApiError(response.status, 'The post could not be deleted.')
+    },
+    onSuccess: (_data, entryId) => {
+      for (const key of LIST_KEYS) {
+        for (const [queryKey, data] of queryClient.getQueriesData<InfiniteData<EntryPage>>({ queryKey: key })) {
+          if (!data?.pages) continue
+          queryClient.setQueryData<InfiniteData<EntryPage>>(queryKey, {
+            ...data,
+            pages: data.pages.map((page) => ({ ...page, items: page.items.filter((entry) => entry.id !== entryId) })),
+          })
+        }
+      }
+      queryClient.removeQueries({ queryKey: ['community', 'entry', entryId] })
     },
   })
 }
