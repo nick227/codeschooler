@@ -55,9 +55,14 @@ function ProfileHome({ profile: p }: { profile: Profile }) {
         {update.isError ? <p role="alert">Could not save privacy settings. Please try again.</p> : null}
       </div> : null}
     </header>
+    
+    {awards.length ? <section className="profile-awards" aria-label="Awards">
+      <div className="profile-awards-grid">{awards.map((award) => <article key={award.id}>
+        <span className="profile-award-icon" aria-hidden="true">{award.icon}</span><div><h3>{award.title}</h3><p>{award.description}</p><span className="profile-award-status">Unlocked · +{award.xpBonus} XP</span></div>
+      </article>)}</div>
+    </section> : null}
 
     <section className="profile-stats" aria-label="Stats">
-      <h2>Stats</h2>
       <div className="profile-stats-strip">
         <div><Link to="/learn">Challenges</Link><strong>{challenges.completed}<small> / {challenges.total}</small></strong><span>Completed</span></div>
         <div><Link to="/projects">Projects</Link><strong>{projects.completed}<small> / {projects.total}</small></strong><span>Completed</span></div>
@@ -78,12 +83,6 @@ function ProfileHome({ profile: p }: { profile: Profile }) {
       <CreatorContent username={p.username} section="posts" />
     </div>
 
-    {awards.length ? <section className="profile-awards" aria-label="Awards & Milestones">
-      <div className="creator-section-heading"><h2>Awards &amp; Milestones</h2><span>{awards.length} / {p.awards.length}</span></div>
-      <div className="profile-awards-grid">{awards.map((award) => <article key={award.id}>
-        <span className="profile-award-icon" aria-hidden="true">{award.icon}</span><div><h3>{award.title}</h3><p>{award.description}</p><span className="profile-award-status">Unlocked · +{award.xpBonus} XP</span></div>
-      </article>)}</div>
-    </section> : null}
 
   </div>
 }
