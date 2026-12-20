@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compactCount, parseCurriculumLink, parseYouTubeVideoId } from './riverFormat'
+import { compactCount, detectMedia, parseCurriculumLink, parseYouTubeVideoId, stripMediaUrls } from './riverFormat'
 
 describe('river formatting', () => {
   it('extracts YouTube ids from watch, short, embed and shorts links only', () => {
@@ -23,5 +23,16 @@ describe('river formatting', () => {
   it('compacts large counts', () => {
     expect(compactCount(999)).toBe('999')
     expect(compactCount(1204)).toBe('1.2K')
+  })
+
+  it('detects YouTube and https image links in typed order and strips them from the shipped text', () => {
+    const text = 'Look: https://youtu.be/dQw4w9WgXcQ, then https://img.example.test/a.PNG and http://img.example.test/b.png https://example.test/page'
+    const media = detectMedia(text)
+    expect(media).toEqual([
+      { type: 'youtube', url: 'https://youtu.be/dQw4w9WgXcQ', videoId: 'dQw4w9WgXcQ' },
+      { type: 'image', url: 'https://img.example.test/a.PNG' },
+    ])
+    expect(stripMediaUrls(text, media)).toBe('Look: , then  and http://img.example.test/b.png https://example.test/page')
+    expect(detectMedia('https://youtu.be/dQw4w9WgXcQ https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toHaveLength(1)
   })
 })

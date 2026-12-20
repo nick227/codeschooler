@@ -1,29 +1,91 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useCommunityEntries, useCurrentUser } from '@code-trainer/sdk'
+import {
+  useCommunityEntries,
+  useCreateCommunityPost,
+  useCurrentUser,
+  type CommunityEntrySummary,
+} from '@code-trainer/sdk'
 import { AvatarPill } from '../profile/AvatarPill'
 import { PostComposerModal } from './PostComposerModal'
 import { RiverEntry } from './RiverCards'
+import { detectMedia, stripMediaUrls } from './riverFormat'
+
+/** A post shown at the top of the river before the server has answered. */
+interface PendingPost {
+  tempId: string
+  entry: CommunityEntrySummary
+  /** Set once the server confirms; the local copy stays until the refetched river contains it. */
+  confirmedId?: string
+}
 
 export function CommunityPage() {
-  const [sort, setSort] = useState<'recent' | 'top'>('recent')
-  const [composer, setComposer] = useState<null | 'text' | 'video'>(null)
+  const [composerOpen, setComposerOpen] = useState(false)
+  const [draft, setDraft] = useState('')
+  const [composerError, setComposerError] = useState<string | null>(null)
+  const [pending, setPending] = useState<PendingPost[]>([])
   const currentUser = useCurrentUser()
-  const entries = useCommunityEntries({ feed: true, sort, limit: 20 })
+  const entries = useCommunityEntries({ feed: true, sort: 'recent', limit: 20 })
+  const createPost = useCreateCommunityPost()
   const items = entries.data?.pages.flatMap((page) => page.items) ?? []
   const user = currentUser.data
+  const fetchedIds = new Set(items.map((item) => item.id))
+  const localPosts = pending.filter((post) => !post.confirmedId || !fetchedIds.has(post.confirmedId))
+
+  async function publish() {
+    if (!user) return
+    const text = draft
+    const media = detectMedia(text)
+    const body = stripMediaUrls(text, media)
+    const now = new Date().toISOString()
+    const tempId = `pending-${Date.now()}`
+    const entry: CommunityEntrySummary = {
+      id: tempId,
+      kind: 'POST',
+      curriculumId: null,
+      title: null,
+      body: body || null,
+      hasCustomTitle: false,
+      matchesReference: false,
+      likeCount: 0,
+      commentCount: 0,
+      viewerHasLiked: false,
+      isPublished: true,
+      createdAt: now,
+      activityAt: now,
+      author: { username: user.username, avatarKey: user.avatarKey, isOwner: true },
+      media,
+      link: null,
+      activity: null,
+    }
+    setPending((posts) => [{ tempId, entry }, ...posts])
+    setDraft('')
+    setComposerError(null)
+    setComposerOpen(false)
+    try {
+      const created = await createPost.mutateAsync({
+        ...(body ? { body } : {}),
+        ...(media.length ? { media: media.map(({ type, url }) => ({ type, url })) } : {}),
+      })
+      setPending((posts) => posts.map((post) => post.tempId === tempId
+        ? { ...post, entry: { ...entry, ...created }, confirmedId: created.id }
+        : post))
+    } catch (reason) {
+      setPending((posts) => posts.filter((post) => post.tempId !== tempId))
+      setDraft(text)
+      setComposerError(reason instanceof Error ? reason.message : 'Your post could not be published')
+      setComposerOpen(true)
+    }
+  }
 
   return (
     <div className="river-page">
       <h1 className="sr-only">Community</h1>
       {user ? (
         <div className="river-composer-bar">
-          <AvatarPill avatarKey={user.avatarKey} name={user.displayName} size={32} />
-          <button type="button" className="river-composer-bar__prompt" onClick={() => setComposer('text')}>
-            What are you building?
-          </button>
-          <button type="button" className="river-composer-bar__icon" aria-label="Post a YouTube video" onClick={() => setComposer('video')}>
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="3" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor" /></svg>
+          <AvatarPill avatarKey={user.avatarKey} name={user.username ?? user.displayName} size={32} />
+          <button type="button" className="river-composer-bar__prompt" onClick={() => setComposerOpen(true)}>
+            {draft.trim() ? draft.trim().split('\n')[0] : 'What are you building?'}
           </button>
         </div>
       ) : (
@@ -32,14 +94,8 @@ export function CommunityPage() {
         </div>
       )}
 
-      <div className="river-controls">
-        <select className="river-sort" aria-label="Sort" value={sort} onChange={(event) => setSort(event.target.value as 'recent' | 'top')}>
-          <option value="recent">Newest</option>
-          <option value="top">Top</option>
-        </select>
-      </div>
-
       <section className="river-feed" aria-label="Community river" aria-busy={entries.isLoading}>
+        {localPosts.map((post) => <RiverEntry key={post.tempId} entry={post.entry} pending={!post.confirmedId} />)}
         {entries.isLoading ? (
           <>
             <div className="river-skeleton river-skeleton--small" />
@@ -53,7 +109,7 @@ export function CommunityPage() {
             <button type="button" className="river-text-button" onClick={() => void entries.refetch()}>Try again</button>
           </div>
         ) : null}
-        {!entries.isLoading && !entries.isError && items.length === 0 ? (
+        {!entries.isLoading && !entries.isError && items.length === 0 && localPosts.length === 0 ? (
           <div className="river-empty"><p>Nothing here yet. Be the first to post.</p></div>
         ) : null}
         {items.map((entry) => <RiverEntry key={entry.id} entry={entry} />)}
@@ -70,7 +126,16 @@ export function CommunityPage() {
         </button>
       ) : null}
 
-      {composer ? <PostComposerModal focusVideo={composer === 'video'} onClose={() => setComposer(null)} /> : null}
+      {composerOpen && user ? (
+        <PostComposerModal
+          author={{ username: user.username, avatarKey: user.avatarKey }}
+          value={draft}
+          error={composerError}
+          onChange={setDraft}
+          onSubmit={() => void publish()}
+          onClose={() => setComposerOpen(false)}
+        />
+      ) : null}
     </div>
   )
 }

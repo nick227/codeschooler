@@ -64,6 +64,20 @@ export function parseYouTubeVideoId(input: string): string | null {
   return id && YOUTUBE_ID.test(id) ? id : null
 }
 
+const IMAGE_PATH = /\.(?:png|jpe?g|gif|webp|avif)$/i
+
+/** A hot-linked image: an https URL whose path ends in an image extension; null otherwise. */
+export function normalizeImageUrl(input: string): string | null {
+  let url: URL
+  try {
+    url = new URL(input.trim())
+  } catch {
+    return null
+  }
+  if (url.protocol !== 'https:' || url.username || url.password || !IMAGE_PATH.test(url.pathname)) return null
+  return url.toString().length <= 2048 ? url.toString() : null
+}
+
 function trackIdForSection(sectionId: string): string | undefined {
   return listTracks().find((track) => track.sectionIds.includes(sectionId))?.id
 }
