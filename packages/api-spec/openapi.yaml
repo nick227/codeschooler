@@ -1266,6 +1266,116 @@ components:
         title: { type: string }
         href: { type: string, description: App route for the curriculum item. }
 
+    CurriculumLink:
+      type: object
+      additionalProperties: false
+      required: [kind, id, title, href, detail]
+      properties:
+        kind: { type: string, enum: [challenge, project, knowledge, interview] }
+        id: { type: string, maxLength: 128 }
+        title: { type: string }
+        href: { type: string, description: 'App route for the item.' }
+        detail: { type: string, nullable: true, description: 'One short supporting line such as the section, milestone count or reading time.' }
+
+    CommunityRails:
+      type: object
+      additionalProperties: false
+      required: [featured, members, prompt, code]
+      description: 'Public rail content; the same for every viewer.'
+      properties:
+        featured:
+          type: array
+          description: 'Active editorial picks from content/community/featured.yaml, in file order.'
+          items: { $ref: '#/components/schemas/CurriculumLink' }
+        members:
+          type: array
+          maxItems: 16
+          description: 'Public members ranked by completions and posts in the last 30 days; quiet members fill the rest.'
+          items:
+            type: object
+            additionalProperties: false
+            required: [username, avatarKey, stat]
+            properties:
+              username: { type: string }
+              avatarKey: { type: string, nullable: true }
+              stat: { type: string, nullable: true, description: 'One short stat such as 12 solved.' }
+        prompt:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [id, text, href]
+          description: 'One interview discussion question per UTC day.'
+          properties:
+            id: { type: string }
+            text: { type: string }
+            href: { type: string }
+        code:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [entryId, author, title, href, excerpt]
+          description: 'The most recent published challenge solution by a public author, as a short excerpt.'
+          properties:
+            entryId: { type: string }
+            author:
+              type: object
+              additionalProperties: false
+              required: [username, avatarKey]
+              properties:
+                username: { type: string }
+                avatarKey: { type: string, nullable: true }
+            title: { type: string }
+            href: { type: string, nullable: true }
+            excerpt: { type: string }
+
+    MyCommunityRails:
+      type: object
+      additionalProperties: false
+      required: [followedMembers, profile, continue, startHere, followingActivity]
+      properties:
+        followedMembers:
+          type: array
+          description: 'Usernames from the public members list that the viewer already follows.'
+          items: { type: string }
+        profile:
+          type: object
+          additionalProperties: false
+          required: [username, avatarKey, followerCount, followingCount]
+          properties:
+            username: { type: string, nullable: true }
+            avatarKey: { type: string, nullable: true }
+            followerCount: { type: integer, minimum: 0 }
+            followingCount: { type: integer, minimum: 0 }
+        continue:
+          type: array
+          maxItems: 3
+          description: 'Unfinished challenges and projects, most recent first.'
+          items: { $ref: '#/components/schemas/CurriculumLink' }
+        startHere:
+          description: 'When nothing is in progress: the first challenge in curriculum order the viewer has not completed.'
+          oneOf:
+            - { $ref: '#/components/schemas/CurriculumLink' }
+            - { type: 'null' }
+        followingActivity:
+          type: array
+          maxItems: 5
+          description: 'Recent feed posts by people the viewer follows.'
+          items:
+            type: object
+            additionalProperties: false
+            required: [entryId, author, text, createdAt]
+            properties:
+              entryId: { type: string }
+              author:
+                type: object
+                additionalProperties: false
+                required: [username, avatarKey]
+                properties:
+                  username: { type: string }
+                  avatarKey: { type: string, nullable: true }
+              text: { type: string, maxLength: 120 }
+              createdAt: { type: string, format: date-time }
+
     CommunityMedia:
       type: object
       additionalProperties: false
@@ -1328,6 +1438,11 @@ components:
           oneOf:
             - $ref: '#/components/schemas/CommunityActivity'
             - type: 'null'
+        announcement:
+          description: 'An official note from content/community/announcements.yaml; set only on announcement rows.'
+          oneOf:
+            - $ref: '#/components/schemas/CommunityAnnouncement'
+            - type: 'null'
         hasCustomTitle: { type: boolean }
         matchesReference: { type: boolean }
         likeCount: { type: integer, minimum: 0 }
@@ -1339,6 +1454,17 @@ components:
           oneOf:
             - $ref: '#/components/schemas/CommunityEntryAuthor'
             - type: 'null'
+
+    CommunityAnnouncement:
+      type: object
+      additionalProperties: false
+      required: [id, title, body, href, linkLabel]
+      properties:
+        id: { type: string }
+        title: { type: string, maxLength: 80 }
+        body: { type: string, maxLength: 280 }
+        href: { type: string, nullable: true, description: 'App route for the single link, or null for no link.' }
+        linkLabel: { type: string, maxLength: 24 }
 
     CommunityChallengeSnapshot:
       type: object
@@ -1403,6 +1529,11 @@ components:
         activity:
           oneOf:
             - $ref: '#/components/schemas/CommunityActivity'
+            - type: 'null'
+        announcement:
+          description: 'An official note from content/community/announcements.yaml; set only on announcement rows.'
+          oneOf:
+            - $ref: '#/components/schemas/CommunityAnnouncement'
             - type: 'null'
 
     CommunityEntryPage:
@@ -3399,6 +3530,39 @@ paths:
           description: Authentication required for mine sorting
         '404':
           description: Author profile not found or private
+
+  /community/rails:
+    get:
+      operationId: getCommunityRails
+      security: []
+      tags: [community]
+      responses:
+        '200':
+          description: 'Public rail content, cacheable for five minutes.'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CommunityRails' }
+
+  /community/me/rails:
+    get:
+      operationId: getMyCommunityRails
+      tags: [community]
+      responses:
+        '200':
+          description: "The signed-in viewer's rail."
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/MyCommunityRails' }
+        '401':
+          description: Unauthorized
 
   /community/entries/{entryId}/comments:
     get:

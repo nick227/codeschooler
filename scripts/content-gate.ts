@@ -7,6 +7,8 @@ import {
   runCoverageGate,
   runPedagogicalGate,
   runInterviewGate,
+  runCommunityFeaturedGate,
+  runCommunityAnnouncementsGate,
   type GateFinding,
 } from '@code-trainer/learning-engine'
 
@@ -52,6 +54,8 @@ function main() {
   }
 
   if (runStructural) findings.push(...runInterviewGate().filter((finding) => !only || finding.concern === only))
+  if (runStructural) findings.push(...runCommunityFeaturedGate())
+  if (runStructural) findings.push(...runCommunityAnnouncementsGate())
   if (runPedagogical) findings.push(...runPedagogicalGate(catalog))
   if (runCoverage) findings.push(...runCoverageGate(catalog))
 

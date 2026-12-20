@@ -18,6 +18,7 @@ import {
   type CommunityLinkKind,
   type CommunityMedia,
   type PostMeta,
+  isAnnouncementMeta,
 } from './communityActivity'
 
 const MAX_PAGE_SIZE = 50
@@ -665,7 +666,8 @@ export class CommunityService {
         : null,
       media: postMeta?.media ?? [],
       link,
-      activity: row.kind === 'ACTIVITY' ? this.toActivity(row, actors) : null,
+      activity: row.kind === 'ACTIVITY' && !isAnnouncementMeta(row.meta) ? this.toActivity(row, actors) : null,
+      announcement: row.kind === 'ACTIVITY' && isAnnouncementMeta(row.meta) ? row.meta.announcement : null,
       ...(row.isPublished === undefined ? {} : { isPublished: row.isPublished }),
     }
   }

@@ -2,11 +2,10 @@ import { randomUUID } from 'node:crypto'
 import { db, Prisma } from '@code-trainer/db'
 import {
   getChallengeContext,
-  getKnowledgeLesson,
-  getProject,
   getProjectMilestoneByChallenge,
   listKnowledgeLessons,
-  listTracks,
+  loadCommunityAnnouncements,
+  resolveCurriculumLink,
 } from '@code-trainer/learning-engine'
 
 export type CommunityLinkKind = 'challenge' | 'project' | 'knowledge'
@@ -39,6 +38,53 @@ export interface ActivityMeta {
 }
 
 export const MAX_SAMPLE_ACTORS = 3
+
+/** An official note from content/community/announcements.yaml, stored as an ACTIVITY row. */
+export interface AnnouncementMeta {
+  event: 'announcement'
+  announcement: { id: string; title: string; body: string; href: string | null; linkLabel: string }
+}
+
+export function isAnnouncementMeta(meta: unknown): meta is AnnouncementMeta {
+  return Boolean(meta && typeof meta === 'object' && (meta as { event?: unknown }).event === 'announcement')
+}
+
+const ANNOUNCEMENT_PREFIX = 'system:announcement:'
+
+/**
+ * Makes the river's announcement rows match announcements.yaml: new ids are posted at their publishedAt,
+ * edited ones are updated in place, removed ones are unpublished.
+ */
+export async function syncCommunityAnnouncements(items = loadCommunityAnnouncements()): Promise<void> {
+  for (const item of items) {
+    const at = new Date(`${item.publishedAt}T12:00:00Z`)
+    const meta: AnnouncementMeta = {
+      event: 'announcement',
+      announcement: { id: item.id, title: item.title, body: item.body, href: item.href ?? null, linkLabel: item.linkLabel ?? 'Open' },
+    }
+    await db.communityEntry.upsert({
+      where: { rollupKey: `${ANNOUNCEMENT_PREFIX}${item.id}` },
+      create: {
+        kind: 'ACTIVITY',
+        rollupKey: `${ANNOUNCEMENT_PREFIX}${item.id}`,
+        eventCount: 0,
+        meta: meta as unknown as Prisma.InputJsonValue,
+        isPublished: true,
+        showInFeed: true,
+        createdAt: at,
+        activityAt: at,
+      },
+      update: { meta: meta as unknown as Prisma.InputJsonValue, isPublished: true, createdAt: at, activityAt: at },
+    })
+  }
+  await db.communityEntry.updateMany({
+    where: {
+      rollupKey: { startsWith: ANNOUNCEMENT_PREFIX, notIn: items.map((item) => `${ANNOUNCEMENT_PREFIX}${item.id}`) },
+      isPublished: true,
+    },
+    data: { isPublished: false },
+  })
+}
 
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/
 
@@ -78,24 +124,10 @@ export function normalizeImageUrl(input: string): string | null {
   return url.toString().length <= 2048 ? url.toString() : null
 }
 
-function trackIdForSection(sectionId: string): string | undefined {
-  return listTracks().find((track) => track.sectionIds.includes(sectionId))?.id
-}
-
 /** Resolves a curriculum reference to a title and route; null when it no longer exists. */
 export function resolveCommunityLink(kind: CommunityLinkKind, id: string): CommunityLink | null {
-  if (kind === 'challenge') {
-    const context = getChallengeContext(id)
-    const trackId = context ? trackIdForSection(context.section.id) : undefined
-    if (!context || !trackId) return null
-    return { kind, id, title: context.challenge.title, href: `/learn/${trackId}/${context.section.id}/${id}` }
-  }
-  if (kind === 'project') {
-    const project = getProject(id)
-    return project ? { kind, id, title: project.title, href: `/projects/v2/${id}` } : null
-  }
-  const lesson = getKnowledgeLesson(id)
-  return lesson ? { kind, id, title: lesson.title, href: `/knowledge/lessons/${id}` } : null
+  const link = resolveCurriculumLink(kind, id)
+  return link ? { kind, id, title: link.title, href: link.href } : null
 }
 
 export function utcDay(at: Date): string {
@@ -177,9 +209,7 @@ export async function recordCompletionActivity(userId: string, challengeId: stri
  * river model: activityAt mirrors createdAt and uncustomised solutions live in rollups, not the feed.
  */
 export async function syncCommunityActivity(now = new Date()): Promise<{ published: number }> {
-  await db.$executeRaw`
-    UPDATE CommunityEntry SET activityAt = createdAt
-    WHERE kind <> 'ACTIVITY' AND activityAt <> createdAt`
+  await syncCommunityAnnouncements()
   await db.communityEntry.updateMany({
     where: { kind: { in: ['CHALLENGE_SOLUTION', 'PROJECT_SOLUTION'] }, hasCustomTitle: false, showInFeed: true },
     data: { showInFeed: false },

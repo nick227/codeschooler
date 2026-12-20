@@ -112,3 +112,60 @@ export function stripMediaUrls(text: string, media: DetectedMedia[]): string {
     .replace(/\n{3,}/g, '\n\n')
     .trim()
 }
+
+/** Breaks never open the river: the first comes after this many real entries. */
+export const BREAK_AFTER_FIRST = 3
+/** Real entries between two breaks. */
+export const BREAK_INTERVAL = 5
+/** At most this many breaks, however long the river gets. */
+export const MAX_BREAKS = 3
+
+/**
+ * How many real entries precede each break. A break needs at least one real entry after it,
+ * so a short river shows fewer breaks, or none.
+ */
+export function breakPositions(entryCount: number, breakCount: number): number[] {
+  const positions: number[] = []
+  for (let index = 0; index < Math.min(breakCount, MAX_BREAKS); index += 1) {
+    const position = BREAK_AFTER_FIRST + index * BREAK_INTERVAL
+    if (position >= entryCount) break
+    positions.push(position)
+  }
+  return positions
+}
+
+/** Languages offered for code in posts; the first five are highlighted, the rest shown as plain monospace. */
+export const CODE_LANGUAGES = ['js', 'ts', 'tsx', 'jsx', 'json', 'py', 'sql', 'html', 'css', 'sh'] as const
+export const HIGHLIGHTED_LANGUAGES: ReadonlySet<string> = new Set(['js', 'ts', 'tsx', 'jsx', 'json'])
+
+export type PostSegment = { type: 'text'; text: string } | { type: 'code'; language: string; source: string }
+
+const FENCE = /```([a-z0-9+#-]*)[ \t]*\n([\s\S]*?)\n?```/g
+
+/** Splits post text into prose and fenced code blocks, in order. */
+export function parsePostSegments(text: string): PostSegment[] {
+  const segments: PostSegment[] = []
+  let last = 0
+  for (const match of text.matchAll(FENCE)) {
+    const before = text.slice(last, match.index).replace(/^\n+|\n+$/g, '')
+    if (before) segments.push({ type: 'text', text: before })
+    segments.push({ type: 'code', language: match[1] || 'js', source: match[2] ?? '' })
+    last = (match.index ?? 0) + match[0].length
+  }
+  const after = text.slice(last).replace(/^\n+|\n+$/g, '')
+  if (after) segments.push({ type: 'text', text: after })
+  return segments
+}
+
+/** The composer edits one code block beside the prose; this splits a draft into the two. */
+export function splitDraftCode(draft: string): { text: string; code: { language: string; source: string } | null } {
+  const match = /\n*```([a-z0-9+#-]*)[ \t]*\n([\s\S]*?)\n?```\s*$/.exec(draft)
+  if (!match) return { text: draft, code: null }
+  return { text: draft.slice(0, match.index), code: { language: match[1] || 'js', source: match[2] ?? '' } }
+}
+
+export function joinDraftCode(text: string, code: { language: string; source: string } | null): string {
+  if (!code) return text
+  const prose = text.replace(/\s+$/, '')
+  return `${prose}${prose ? '\n\n' : ''}\`\`\`${code.language}\n${code.source}\n\`\`\``
+}

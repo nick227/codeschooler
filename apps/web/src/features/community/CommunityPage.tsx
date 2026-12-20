@@ -1,141 +1,153 @@
-import { useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
   useCommunityEntries,
+  useCommunityRails,
   useCreateCommunityPost,
   useCurrentUser,
+  useMyCommunityRails,
   type CommunityEntrySummary,
 } from '@code-trainer/sdk'
 import { AvatarPill } from '../profile/AvatarPill'
+import { CodeBreak, MembersShelf, MembersStrip, MIN_MEMBERS, PromptBreak, splitMembers } from './CommunityBreaks'
+import { FeaturedRail, PersonalRail } from './CommunityRails'
 import { PostComposerModal } from './PostComposerModal'
+import { useAutoLoad } from './useAutoLoad'
 import { RiverEntry } from './RiverCards'
-import { detectMedia, stripMediaUrls } from './riverFormat'
+import { breakPositions, detectMedia, joinDraftCode, splitDraftCode, stripMediaUrls } from './riverFormat'
 
-/** A post shown at the top of the river before the server has answered. */
-interface PendingPost {
-  tempId: string
-  entry: CommunityEntrySummary
-  /** Set once the server confirms; the local copy stays until the refetched river contains it. */
-  confirmedId?: string
-}
+/** Pages loaded automatically by scrolling before the Load more button takes over. */
+const AUTO_LOAD_PAGES = 5
 
 export function CommunityPage() {
   const [composerOpen, setComposerOpen] = useState(false)
   const [draft, setDraft] = useState('')
   const [composerError, setComposerError] = useState<string | null>(null)
-  const [pending, setPending] = useState<PendingPost[]>([])
+  // Posts this visitor published, shown at the top until the refetched river includes them.
+  const [posted, setPosted] = useState<CommunityEntrySummary[]>([])
   const currentUser = useCurrentUser()
   const entries = useCommunityEntries({ feed: true, sort: 'recent', limit: 20 })
   const createPost = useCreateCommunityPost()
-  const items = entries.data?.pages.flatMap((page) => page.items) ?? []
+  // A rollup that rose while paging can arrive twice; keep its first (newest) position.
+  const items = useMemo(() => {
+    const seen = new Set<string>()
+    return (entries.data?.pages.flatMap((page) => page.items) ?? []).filter((item) => !seen.has(item.id) && Boolean(seen.add(item.id)))
+  }, [entries.data])
+  const pageCount = entries.data?.pages.length ?? 0
+  // Scrolling loads the next page by itself for the first few pages; after that the button takes over,
+  // so the bottom of the page stays reachable. The button is always there for keyboards and screen readers.
+  const autoLoad = Boolean(entries.hasNextPage) && !entries.isFetchingNextPage && !entries.isFetchNextPageError && pageCount < AUTO_LOAD_PAGES
+  const sentinel = useAutoLoad<HTMLDivElement>(autoLoad, () => void entries.fetchNextPage())
   const user = currentUser.data
+  const rails = useCommunityRails()
+  const myRails = useMyCommunityRails(Boolean(user))
+  const members = splitMembers(rails.data?.members ?? [], user?.username)
+  const followedMembers = myRails.data?.followedMembers
+  const follow = useMemo(() => ({ signedIn: Boolean(user), followed: new Set(followedMembers ?? []) }), [user, followedMembers])
+  const shelfMembers = members.shelf
+  const breaks: ReactNode[] = [
+    rails.data?.prompt ? <PromptBreak key="break-prompt" prompt={rails.data.prompt} /> : null,
+    shelfMembers.length >= MIN_MEMBERS ? <MembersShelf key="break-shelf" members={shelfMembers} {...follow} /> : null,
+    rails.data?.code ? <CodeBreak key="break-code" code={rails.data.code} /> : null,
+  ].filter(Boolean)
+  const positions = breakPositions(items.length, breaks.length)
   const fetchedIds = new Set(items.map((item) => item.id))
-  const localPosts = pending.filter((post) => !post.confirmedId || !fetchedIds.has(post.confirmedId))
+  const localPosts = posted.filter((post) => !fetchedIds.has(post.id))
 
+  /** Publishes the draft; the post joins the river only once the server has accepted it. */
   async function publish() {
-    if (!user) return
-    const text = draft
+    if (!user || createPost.isPending) return
+    // Media comes from the prose only, so a URL inside a code block stays code.
+    const { text, code } = splitDraftCode(draft)
     const media = detectMedia(text)
-    const body = stripMediaUrls(text, media)
-    const now = new Date().toISOString()
-    const tempId = `pending-${Date.now()}`
-    const entry: CommunityEntrySummary = {
-      id: tempId,
-      kind: 'POST',
-      curriculumId: null,
-      title: null,
-      body: body || null,
-      hasCustomTitle: false,
-      matchesReference: false,
-      likeCount: 0,
-      commentCount: 0,
-      viewerHasLiked: false,
-      isPublished: true,
-      createdAt: now,
-      activityAt: now,
-      author: { username: user.username, avatarKey: user.avatarKey, isOwner: true },
-      media,
-      link: null,
-      activity: null,
-    }
-    setPending((posts) => [{ tempId, entry }, ...posts])
-    setDraft('')
+    const body = joinDraftCode(stripMediaUrls(text, media), code).trim()
     setComposerError(null)
-    setComposerOpen(false)
     try {
       const created = await createPost.mutateAsync({
         ...(body ? { body } : {}),
         ...(media.length ? { media: media.map(({ type, url }) => ({ type, url })) } : {}),
       })
-      setPending((posts) => posts.map((post) => post.tempId === tempId
-        ? { ...post, entry: { ...entry, ...created }, confirmedId: created.id }
-        : post))
+      setPosted((posts) => [created, ...posts])
+      setDraft('')
+      setComposerOpen(false)
     } catch (reason) {
-      setPending((posts) => posts.filter((post) => post.tempId !== tempId))
-      setDraft(text)
       setComposerError(reason instanceof Error ? reason.message : 'Your post could not be published')
-      setComposerOpen(true)
     }
   }
 
   return (
-    <div className="river-page">
-      <h1 className="sr-only">Community</h1>
-      {user ? (
-        <div className="river-composer-bar">
-          <AvatarPill avatarKey={user.avatarKey} name={user.username ?? user.displayName} size={32} />
-          <button type="button" className="river-composer-bar__prompt" onClick={() => setComposerOpen(true)}>
-            {draft.trim() ? draft.trim().split('\n')[0] : 'What are you building?'}
-          </button>
-        </div>
-      ) : (
-        <div className="river-composer-bar river-composer-bar--signed-out">
-          <p><Link to="/profile">Sign in</Link> to post.</p>
-        </div>
-      )}
-
-      <section className="river-feed" aria-label="Community river" aria-busy={entries.isLoading}>
-        {localPosts.map((post) => <RiverEntry key={post.tempId} entry={post.entry} pending={!post.confirmedId} />)}
-        {entries.isLoading ? (
-          <>
-            <div className="river-skeleton river-skeleton--small" />
-            <div className="river-skeleton river-skeleton--large" />
-            <div className="river-skeleton river-skeleton--small" />
-          </>
-        ) : null}
-        {entries.isError ? (
-          <div className="river-empty" role="alert">
-            <p>The river could not be loaded.</p>
-            <button type="button" className="river-text-button" onClick={() => void entries.refetch()}>Try again</button>
+    <div className="community-layout">
+      <div className="community-layout__left"><FeaturedRail /></div>
+      <div className="river-page">
+        <h1 className="sr-only">Community</h1>
+        {user ? (
+          <div className="river-composer-bar">
+            <AvatarPill avatarKey={user.avatarKey} name={user.username ?? user.displayName} size={32} />
+            <button type="button" className="river-composer-bar__prompt" onClick={() => setComposerOpen(true)}>
+              Post to the community
+            </button>
           </div>
-        ) : null}
-        {!entries.isLoading && !entries.isError && items.length === 0 && localPosts.length === 0 ? (
-          <div className="river-empty"><p>Nothing here yet. Be the first to post.</p></div>
-        ) : null}
-        {items.map((entry) => <RiverEntry key={entry.id} entry={entry} />)}
-      </section>
+        ) : (
+          <div className="river-composer-bar river-composer-bar--signed-out">
+            <p><Link to="/profile">Sign in</Link> to post.</p>
+          </div>
+        )}
 
-      {entries.hasNextPage ? (
-        <button
-          type="button"
-          className="river-more"
-          disabled={entries.isFetchingNextPage}
-          onClick={() => void entries.fetchNextPage()}
-        >
-          {entries.isFetchingNextPage ? 'Loading…' : 'Load more'}
-        </button>
-      ) : null}
+        <MembersStrip members={members.strip} {...follow} />
 
-      {composerOpen && user ? (
-        <PostComposerModal
-          author={{ username: user.username, avatarKey: user.avatarKey }}
-          value={draft}
-          error={composerError}
-          onChange={setDraft}
-          onSubmit={() => void publish()}
-          onClose={() => setComposerOpen(false)}
-        />
-      ) : null}
+        <section className="river-feed" aria-label="Community river" aria-busy={entries.isLoading}>
+          {localPosts.map((post) => <RiverEntry key={post.id} entry={post} />)}
+          {entries.isLoading ? (
+            <>
+              <div className="river-skeleton river-skeleton--small" />
+              <div className="river-skeleton river-skeleton--large" />
+              <div className="river-skeleton river-skeleton--small" />
+            </>
+          ) : null}
+          {entries.isError && items.length === 0 && localPosts.length === 0 ? (
+            <div className="river-empty" role="alert">
+              <p>The river could not be loaded.</p>
+              <button type="button" className="river-text-button" onClick={() => void entries.refetch()}>Try again</button>
+            </div>
+          ) : null}
+          {!entries.isLoading && !entries.isError && items.length === 0 && localPosts.length === 0 ? (
+            <div className="river-empty"><p>Nothing here yet. Be the first to post.</p></div>
+          ) : null}
+          {items.flatMap((entry, index) => {
+            const breakIndex = positions.indexOf(index + 1)
+            return breakIndex === -1 ? [<RiverEntry key={entry.id} entry={entry} />] : [<RiverEntry key={entry.id} entry={entry} />, breaks[breakIndex]]
+          })}
+        </section>
+
+        <div ref={sentinel} className="river-sentinel" aria-hidden="true" />
+        {entries.isFetchNextPageError ? (
+          <button type="button" className="river-more" onClick={() => void entries.fetchNextPage()}>
+            Couldn’t load more. Try again
+          </button>
+        ) : entries.hasNextPage ? (
+          <button
+            type="button"
+            className="river-more"
+            disabled={entries.isFetchingNextPage}
+            onClick={() => void entries.fetchNextPage()}
+          >
+            {entries.isFetchingNextPage ? 'Loading…' : 'Load more'}
+          </button>
+        ) : null}
+
+        {composerOpen && user ? (
+          <PostComposerModal
+            author={{ username: user.username, avatarKey: user.avatarKey }}
+            value={draft}
+            error={composerError}
+            posting={createPost.isPending}
+            onChange={setDraft}
+            onSubmit={() => void publish()}
+            onClose={() => setComposerOpen(false)}
+          />
+        ) : null}
+      </div>
+      <div className="community-layout__right"><PersonalRail /></div>
     </div>
   )
 }

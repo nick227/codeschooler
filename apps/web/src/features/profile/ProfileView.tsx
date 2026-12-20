@@ -115,6 +115,6 @@ function CreatorProfile({ profile: p }: { profile: Profile }) {
       </aside>
     </div>
     {editing ? <CreatorProfileEditor profile={p} onClose={() => setEditing(false)} /> : null}
-    {composing ? <PostComposerModal author={{ username: p.username, avatarKey: p.avatarKey }} value={draft} error={postError} onChange={setDraft} onSubmit={() => void publish()} onClose={() => setComposing(false)} pending={create.isPending} /> : null}
+    {composing ? <PostComposerModal author={{ username: p.username, avatarKey: p.avatarKey }} value={draft} error={postError} onChange={setDraft} onSubmit={() => void publish()} onClose={() => setComposing(false)} posting={create.isPending} /> : null}
   </div>
 }

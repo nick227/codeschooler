@@ -25,3 +25,4 @@ export type {
 } from '@code-trainer/content-schema'
 export * from './interview'
 export * from './knowledge'
+export * from './communityFeatured'
