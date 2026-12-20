@@ -70,3 +70,24 @@ Both entry points resolve their files from their own location, not the working d
 SIGTERM: started directly, Node is PID 1 in the container, and PID 1 ignores SIGTERM unless it is handled.
 Locally, run as PID 1 in a new PID namespace, the file server without a handler was still running 15 s after
 SIGTERM; with the handlers both servers exit in about 260 ms.
+
+## Changes measured on 2026-12-20
+
+| Change | Where measured | Before | After |
+|---|---|---|---|
+| #100 direct `node` start (server) | Production, idle memory | 202–214 MB | 169–177 MB |
+| #100 direct `node` start (web) | Production, idle memory | 54–59 MB | 19–21 MB |
+| #100 SIGTERM handlers | Local, PID 1 in a PID namespace | still running 15 s after SIGTERM | exits in ~260 ms |
+| #101 no freshness interval | Production browser, 30 idle minutes, visible tab | 5 requests | 0 requests |
+| #101 return to the tab | Production browser | 2 requests (`limit=1`, `/auth/me`) | unchanged |
+| #102 stable scrolling | Local unit tests | the last cards could move when a page loaded | shown cards never move |
+| #103 activity cooldown | Local database test | every event moved a rollup to the top | at most once per 60 minutes, same single statement |
+| #104 rediscovery | Local page test | — | one `sort=top` request only when the newest entry is over a day old; none otherwise |
+
+The direct start saved about 35–40 MB per service in production, less than the ~100 MB the pnpm process
+held when measured locally.
+
+Lazy-loading the TypeScript compiler was measured and dropped: in the production bundle it is loaded
+5 s after start, and loading content (on the first request and the startup sync) transpiles the
+TypeScript project with it, so a lazy import would only move the load to the first request and save
+nothing at idle.
