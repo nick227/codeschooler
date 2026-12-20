@@ -289,7 +289,7 @@ describe('CommunityPage', () => {
     expect(container.querySelector('iframe')?.getAttribute('src')).toContain('youtube-nocookie.com/embed/dQw4w9WgXcQ')
   })
 
-  it('renders pasted links into the live card, posts optimistically and keeps the post on top', async () => {
+  it('renders pasted links into the live card and adds the post to the river only after the server accepts it', async () => {
     let resolvePost: (value: Record<string, unknown>) => void = () => {}
     mocks.createPost.mockImplementation(() => new Promise((resolve) => { resolvePost = resolve }))
     const { container } = render(<MemoryRouter><CommunityPage /></MemoryRouter>)
@@ -303,6 +303,9 @@ describe('CommunityPage', () => {
     })
     expect(within(dialog).getByRole('button', { name: 'Play video' })).toBeInTheDocument()
     expect(dialog.querySelectorAll('.river-image')).toHaveLength(2)
+    // The draft stays in the composer: nothing behind it changes while typing.
+    expect(container.querySelector('.river-composer-bar__prompt')).toHaveTextContent('Post to the community')
+    expect(container.querySelector('.river-feed')).not.toHaveTextContent('Closures, explained')
 
     fireEvent.click(within(dialog).getAllByRole('button', { name: 'Remove image' })[1]!)
     expect(dialog.querySelectorAll('.river-image')).toHaveLength(1)
@@ -313,17 +316,16 @@ describe('CommunityPage', () => {
       body: 'Closures, explained',
       media: [{ type: 'youtube', url: 'https://youtu.be/dQw4w9WgXcQ' }, { type: 'image', url: 'https://img.example.test/a.png' }],
     })
-    expect(screen.queryByRole('dialog')).toBeNull()
-    const optimistic = container.querySelector('.river-card.is-pending')
-    expect(optimistic).toHaveTextContent('Closures, explained')
-    expect(optimistic).toHaveTextContent('Posting…')
+    expect(screen.getByRole('dialog', { name: 'New post' })).toBeInTheDocument()
+    expect(container.querySelector('.river-feed')).not.toHaveTextContent('Closures, explained')
 
     resolvePost({ ...base, id: 'post-9', kind: 'POST', body: 'Closures, explained', author: { username: 'learner', avatarKey: null, isOwner: true } })
-    await vi.waitFor(() => expect(container.querySelector('.river-card.is-pending')).toBeNull())
-    expect(container.querySelector('#entry-post-9')).toHaveTextContent('Closures, explained')
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(container.querySelector('.river-feed > :first-child')).toHaveTextContent('Closures, explained')
+    expect(container.querySelector('#entry-post-9')).toBeInTheDocument()
   })
 
-  it('removes the optimistic post and restores the draft when publishing fails', async () => {
+  it('keeps the draft in the open composer and adds nothing to the river when publishing fails', async () => {
     mocks.createPost.mockRejectedValue(new Error('Make your profile public before posting to Community'))
     const { container } = render(<MemoryRouter><CommunityPage /></MemoryRouter>)
     fireEvent.click(screen.getByRole('button', { name: 'Post to the community' }))
@@ -333,6 +335,6 @@ describe('CommunityPage', () => {
     const dialog = await screen.findByRole('dialog', { name: 'New post' })
     expect(within(dialog).getByRole('alert')).toHaveTextContent('Make your profile public')
     expect(within(dialog).getByLabelText<HTMLTextAreaElement>('Post text').value).toBe('Hello river')
-    expect(container.querySelector('.river-card.is-pending')).toBeNull()
+    expect(container.querySelector('.river-feed')).not.toHaveTextContent('Hello river')
   })
 })

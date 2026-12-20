@@ -15,19 +15,12 @@ import { PostComposerModal } from './PostComposerModal'
 import { RiverEntry } from './RiverCards'
 import { breakPositions, detectMedia, stripMediaUrls } from './riverFormat'
 
-/** A post shown at the top of the river before the server has answered. */
-interface PendingPost {
-  tempId: string
-  entry: CommunityEntrySummary
-  /** Set once the server confirms; the local copy stays until the refetched river contains it. */
-  confirmedId?: string
-}
-
 export function CommunityPage() {
   const [composerOpen, setComposerOpen] = useState(false)
   const [draft, setDraft] = useState('')
   const [composerError, setComposerError] = useState<string | null>(null)
-  const [pending, setPending] = useState<PendingPost[]>([])
+  // Posts this visitor published, shown at the top until the refetched river includes them.
+  const [posted, setPosted] = useState<CommunityEntrySummary[]>([])
   const currentUser = useCurrentUser()
   const entries = useCommunityEntries({ feed: true, sort: 'recent', limit: 20 })
   const createPost = useCreateCommunityPost()
@@ -46,51 +39,24 @@ export function CommunityPage() {
   ].filter(Boolean)
   const positions = breakPositions(items.length, breaks.length)
   const fetchedIds = new Set(items.map((item) => item.id))
-  const localPosts = pending.filter((post) => !post.confirmedId || !fetchedIds.has(post.confirmedId))
+  const localPosts = posted.filter((post) => !fetchedIds.has(post.id))
 
+  /** Publishes the draft; the post joins the river only once the server has accepted it. */
   async function publish() {
-    if (!user) return
-    const text = draft
-    const media = detectMedia(text)
-    const body = stripMediaUrls(text, media)
-    const now = new Date().toISOString()
-    const tempId = `pending-${Date.now()}`
-    const entry: CommunityEntrySummary = {
-      id: tempId,
-      kind: 'POST',
-      curriculumId: null,
-      title: null,
-      body: body || null,
-      hasCustomTitle: false,
-      matchesReference: false,
-      likeCount: 0,
-      commentCount: 0,
-      viewerHasLiked: false,
-      isPublished: true,
-      createdAt: now,
-      activityAt: now,
-      author: { username: user.username, avatarKey: user.avatarKey, isOwner: true },
-      media,
-      link: null,
-      activity: null,
-    }
-    setPending((posts) => [{ tempId, entry }, ...posts])
-    setDraft('')
+    if (!user || createPost.isPending) return
+    const media = detectMedia(draft)
+    const body = stripMediaUrls(draft, media)
     setComposerError(null)
-    setComposerOpen(false)
     try {
       const created = await createPost.mutateAsync({
         ...(body ? { body } : {}),
         ...(media.length ? { media: media.map(({ type, url }) => ({ type, url })) } : {}),
       })
-      setPending((posts) => posts.map((post) => post.tempId === tempId
-        ? { ...post, entry: { ...entry, ...created }, confirmedId: created.id }
-        : post))
+      setPosted((posts) => [created, ...posts])
+      setDraft('')
+      setComposerOpen(false)
     } catch (reason) {
-      setPending((posts) => posts.filter((post) => post.tempId !== tempId))
-      setDraft(text)
       setComposerError(reason instanceof Error ? reason.message : 'Your post could not be published')
-      setComposerOpen(true)
     }
   }
 
@@ -104,7 +70,7 @@ export function CommunityPage() {
           <div className="river-composer-bar">
             <AvatarPill avatarKey={user.avatarKey} name={user.username ?? user.displayName} size={32} />
             <button type="button" className="river-composer-bar__prompt" onClick={() => setComposerOpen(true)}>
-              {draft.trim() ? draft.trim().split('\n')[0] : 'Post to the community'}
+              Post to the community
             </button>
           </div>
         ) : (
@@ -114,7 +80,7 @@ export function CommunityPage() {
         )}
 
         <section className="river-feed" aria-label="Community river" aria-busy={entries.isLoading}>
-          {localPosts.map((post) => <RiverEntry key={post.tempId} entry={post.entry} pending={!post.confirmedId} />)}
+          {localPosts.map((post) => <RiverEntry key={post.id} entry={post} />)}
           {entries.isLoading ? (
             <>
               <div className="river-skeleton river-skeleton--small" />
@@ -157,6 +123,7 @@ export function CommunityPage() {
             author={{ username: user.username, avatarKey: user.avatarKey }}
             value={draft}
             error={composerError}
+            posting={createPost.isPending}
             onChange={setDraft}
             onSubmit={() => void publish()}
             onClose={() => setComposerOpen(false)}
