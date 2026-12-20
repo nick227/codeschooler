@@ -1959,6 +1959,14 @@ export interface components {
             avatarKey: string | null;
             isOwner: boolean;
         };
+        CommunityCodePreview: {
+            /** @description At most the first eight lines. */
+            source: string;
+            /** @description Lines in the whole file; more than eight means the preview is cut. */
+            lineCount: number;
+            /** @description The shown file for project solutions; null for challenges. */
+            path: string | null;
+        };
         CommunityEntrySummary: {
             id: string;
             kind: components["schemas"]["CommunityEntryKind"];
@@ -1971,6 +1979,8 @@ export interface components {
              * @description River ordering time; later than createdAt only for activity rollups.
              */
             activityAt: string;
+            /** @description The first lines of a shared solution's code, so river cards need no detail request; null for other kinds. */
+            codePreview?: components["schemas"]["CommunityCodePreview"] | null;
             media: components["schemas"]["CommunityMedia"][];
             link: components["schemas"]["CommunityLink"] | null;
             activity: components["schemas"]["CommunityActivity"] | null;

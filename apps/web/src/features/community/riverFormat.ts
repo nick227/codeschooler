@@ -169,3 +169,25 @@ export function joinDraftCode(text: string, code: { language: string; source: st
   const prose = text.replace(/\s+$/, '')
   return `${prose}${prose ? '\n\n' : ''}\`\`\`${code.language}\n${code.source}\n\`\`\``
 }
+
+/**
+ * Display order with variety: when the next entry would make a third in a row from the same author
+ * (or a third activity rollup), the nearest different entry within a few places moves up instead.
+ * Only the display changes; paging still follows the server's order.
+ */
+export function diversifyRiver<T extends { kind: string; author: { username: string | null } | null }>(items: T[], maxRun = 2, lookahead = 4): T[] {
+  const key = (item: T) => (item.kind === 'ACTIVITY' || !item.author?.username ? 'activity' : `@${item.author.username}`)
+  const pool = [...items]
+  const out: T[] = []
+  while (pool.length > 0) {
+    let pick = 0
+    const tail = out.slice(-maxRun)
+    const runKey = tail.length === maxRun && tail.every((item) => key(item) === key(tail[0]!)) ? key(tail[0]!) : null
+    if (runKey !== null && key(pool[0]!) === runKey) {
+      const alternative = pool.slice(1, lookahead + 1).findIndex((item) => key(item) !== runKey)
+      if (alternative !== -1) pick = alternative + 1
+    }
+    out.push(pool.splice(pick, 1)[0]!)
+  }
+  return out
+}
