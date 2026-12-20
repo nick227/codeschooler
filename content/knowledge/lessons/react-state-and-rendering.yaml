@@ -1,0 +1,62 @@
+id: react-state-and-rendering
+revision: 1
+status: published
+title: "State and re-rendering"
+summary: "State is a value React keeps between renders. Setting it makes React call the component again."
+objectives:
+  - "Use useState to store a value, explain why setting state re-renders a component, and update arrays and objects without mutating them."
+difficulty: intermediate
+technologies: ["React", "TypeScript"]
+skills: [react.state]
+prerequisites: [react-components-and-props]
+
+sections:
+  - id: main
+    title: "State and re-rendering"
+    blocks:
+      - kind: prose
+        text: |-
+          A component function runs every time React renders it. A local variable inside the function starts again from its initial value on each run. If a click handler changes that variable, the page does not update, because React does not know anything changed, and the next render would reset the variable anyway.
+
+          State solves both problems. State is a value that React stores for a component between renders. The `useState` hook returns the current value and a setter function. Calling the setter stores a new value and tells React to render the component again. A hook is a function whose name starts with `use` and that you call at the top level of a component.
+      - kind: example
+        title: "A counter"
+        code:
+          language: tsx
+          source: |-
+            import { useState } from 'react'
+
+            function Counter() {
+              const [count, setCount] = useState(0)
+              return (
+                <button onClick={() => setCount(count + 1)}>
+                  Clicks: {count}
+                </button>
+              )
+            }
+        walkthrough: |-
+          On the first render, count is 0 and the button reads "Clicks: 0". A click calls setCount(1). React renders Counter again, useState now returns 1, and React changes the button's text to "Clicks: 1". `onClick` receives a function to call later. Writing `onClick={setCount(count + 1)}` would call setCount during rendering instead.
+      - kind: prose
+        text: |-
+          Each render sees its own value of state. Inside one click handler, `count` keeps the value it had when the component rendered. If `count` is 0, calling `setCount(count + 1)` twice in the same handler sets 1 both times, so the count goes up by one, not two. When the new value depends on the previous one, pass an updater function: `setCount((current) => current + 1)`. React calls each updater with the latest value, in order.
+
+          React decides whether state changed by comparing the old and new values with `Object.is`. For arrays and objects, that compares references. If you change an array in place with `push` and pass the same array to the setter, React sees the same reference and may skip the render. Create a new array or object instead.
+      - kind: comparison
+        items:
+          - title: "Mutate, then set"
+            tone: client-error
+            summary: "items.push(newItem); setItems(items)"
+            points: ["Passes the same array reference", "React may skip the render", "Other code holding the array sees it change"]
+          - title: "Copy, then set"
+            tone: success
+            summary: "setItems([...items, newItem])"
+            points: ["Passes a new array with the old items and the new one", "React sees a new reference and re-renders", "The previous array stays unchanged"]
+
+reinforcement:
+  - react-state-local-004
+  - react-state-snapshot-005
+  - react-state-mutate-006
+
+related:
+  interview: [frameworks]
+  knowledge: [react-components-and-props, react-effects-and-cleanup]

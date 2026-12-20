@@ -1,5 +1,5 @@
 id: arch-observability
-revision: 1
+revision: 2
 status: published
 title: "Observability: logs, metrics and traces"
 summary: "Knowing what a running system is doing, and alerting on what users feel."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Observability is being able to answer questions about a running system from the outside. Logs record individual events with context. Metrics are numbers over time, such as request rate, error rate and response time (latency): cheap to store and ideal for dashboards and alerts. Traces follow one request across services, showing where its time went: 40 ms in the API, 900 ms waiting on the payment service. Each answers questions the others cannot.
+          Observability helps teams understand the behavior of a running system using evidence it emits. Logs, metrics and traces provide different views of that behavior.
 
-          Alert on symptoms users feel, such as a high error rate, slow checkout or a growing job queue, rather than on every CPU spike; alerts nobody acts on train people to ignore them. Track latency as percentiles: an average of 200 ms can hide that one request in a hundred takes 5 seconds (the p99), and those users notice. Define a target, such as 99.9% of checkout requests succeeding, and watch it.
+          Logs describe individual events with context such as a request ID, operation and result. Metrics aggregate measurements over time, such as request count, failure rate and latency. Traces connect operations belonging to one request across components, using spans to represent their duration and relationships. Avoid including passwords, tokens or unnecessary personal information in telemetry.
+
+          Consider a slow checkout. A metric shows that checkout latency increased after deployment. A trace shows the payment call took 900 ms while the API spent 40 ms on other work. Correlated logs may reveal the timeout or retry reason. This helps narrow the investigation instead of guessing which part to optimize. A single slow trace is not proof of the cause of every slow request; compare representative traces and metrics.
+
+          Latency percentiles describe the distribution: p99 is a value at or below which approximately 99% of measured requests completed. It can reveal slow requests hidden by the average. Evaluate it over a useful time window and sufficient sample size. Define a service-level objective, such as a target percentage of successful checkout requests, and alert on sustained deviations that require action. Resource metrics can help diagnose causes, and some resource alerts are worth setting before users are affected.
 
 reinforcement:
   - arch-obs-trace-019

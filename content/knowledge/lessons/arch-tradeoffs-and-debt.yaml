@@ -1,8 +1,8 @@
 id: arch-tradeoffs-and-debt
-revision: 1
+revision: 2
 status: published
 title: "Trade-offs, technical debt and overengineering"
-summary: "Every architectural choice has a cost, and both shortcuts and excess design have to be paid for."
+summary: "Compare alternatives against actual requirements, operational cost and future maintenance."
 objectives:
   - "Evaluate architectural options by their trade-offs and manage technical debt deliberately."
 difficulty: intermediate
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Every architectural choice is a trade-off. Microservices give up simplicity to gain independent scaling; a cache gives up freshness to gain speed; a queue gives up an immediate result to gain resilience. Before adopting an approach, state what it costs and which of your current problems it solves. An architecture built for millions of users and hundreds of teams solves problems that a booking app with a few thousand users and one team does not have.
+          An architectural decision should solve a problem at a cost the team can sustain. A cache can reduce read latency at the cost of another dependency and freshness concerns. A queue can shorten a request at the cost of delayed completion and retry management. Independent services may support separate teams and scaling needs at the cost of network failure handling and distributed operations.
 
-          Technical debt is the future cost of a shortcut: a hard-coded tax rate, a missing test, a module that grew too big. Taking on debt deliberately to meet a deadline can be the right decision, as long as it is recorded and fixed before it slows the team down. Overengineering is the opposite problem: abstractions, services and configuration built for imagined requirements, which make every real change slower. Prefer the simplest design that meets today's needs while keeping boundaries clean enough to change later.
+          Consider an internal booking tool used by 20 employees. Its current bottleneck is maintenance time, not traffic. Introducing several independent services and a cluster orchestrator may add deployment and monitoring work without addressing the problem. A single deployable application with clear modules and automated tests could be more useful. If usage changes, revisit the decision using measurements.
+
+          Technical debt is a design or implementation compromise that increases the cost or risk of future work. A team may ship fixed shipping rates temporarily instead of an administration interface. That is reasonable only if the rates meet current requirements and the risks are acceptable. Record the limitation, owner, planned replacement and conditions that make it urgent. Safety, security or data integrity requirements are not optional shortcuts.
+
+          Overengineering adds complexity for anticipated problems that do not yet justify it. Avoid both unnecessary abstraction and careless shortcuts. Compare alternatives against actual constraints, identify which choices are easy to reverse, and prefer clear boundaries that support realistic future changes.
 
 reinforcement:
   - arch-to-hype-025

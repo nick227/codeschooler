@@ -1,5 +1,5 @@
 id: arch-database-scaling
-revision: 1
+revision: 2
 status: published
 title: "Scaling the database"
 summary: "Read replicas, replication lag, and when partitioning becomes necessary."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Most applications read far more than they write. Read replicas are copies of the primary database that receive its changes and serve read queries, such as an analytics dashboard or product listings, while every write still goes to the primary. Replication is usually asynchronous, so a replica can lag behind by a fraction of a second or more under load.
+          Start database scaling by locating expensive queries, checking indexes, reducing unnecessary reads and measuring contention. Different techniques address different bottlenecks.
 
-          That lag causes a classic bug: a user saves their profile, the next page reads from a replica, and their change seems to have vanished. Read your own writes from the primary for a short time after a change, or route that user's reads there. Sharding, which splits data across several primaries by a key such as customer ID, handles write volume beyond one server, but it complicates queries across shards and is rarely needed before indexes, caching and replicas have been exhausted.
+          Read replicas copy changes from a primary database and can serve some read queries. This distributes read load, but writes still go through the primary in a typical single-primary configuration. Replication is frequently asynchronous. A replica can temporarily return an older version of a record even after a primary write succeeded.
+
+          Consider a customer updating a shipping address. If the confirmation page reads from a lagging replica, it may show the old address. When the workflow requires read-your-writes consistency, return the confirmed value from the write response or read from the primary. Advanced systems can route to a replica known to have applied the relevant write. A fixed delay or time window is only an approximation unless bounded replication lag is guaranteed.
+
+          Sharding partitions data across multiple database instances using a key such as customer ID. This can distribute write and storage load, but introduces routing, cross-shard query and transaction complexity. An uneven key distribution can leave one shard overloaded. Replicas are not a substitute for backups; they can replicate accidental deletes. Shard only after identifying a capacity constraint that simpler measures cannot address.
 
 reinforcement:
   - arch-db-lag-013

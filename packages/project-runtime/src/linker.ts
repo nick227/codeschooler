@@ -92,7 +92,7 @@ export function linkProjectModules(vfs: VirtualFileSystem, entryPath: string, op
       }
       source = `export default ${source.trim() ? source : 'null'};`
     }
-    const module = parseModule(path, source, builtins)
+    const module = parseModule(path, source, builtins, (candidate) => vfs.has(candidate))
     for (const item of module.imports) {
       checkBoundary(path, item.from, options)
       visit(item.from)
@@ -238,7 +238,7 @@ function checkBoundary(from: string, to: string, options: LinkOptions): void {
   }
 }
 
-function parseModule(path: string, source: string, builtins: Record<string, string>): ParsedModule {
+function parseModule(path: string, source: string, builtins: Record<string, string>, exists: (path: string) => boolean): ParsedModule {
   let ast: Program
   try {
     ast = acornParse(source, {
@@ -260,7 +260,7 @@ function parseModule(path: string, source: string, builtins: Record<string, stri
 
   for (const node of ast.body) {
     if (node.type === 'ImportDeclaration') {
-      const from = resolveSpecifier(path, String((node as ImportNode).source.value), builtins)
+      const from = resolveSpecifier(path, String((node as ImportNode).source.value), builtins, exists)
       const bindings: ImportBinding[] = []
       let namespace: string | undefined
       for (const specifier of (node as ImportNode).specifiers) {
@@ -332,7 +332,7 @@ function parseModule(path: string, source: string, builtins: Record<string, stri
   }
 }
 
-function resolveSpecifier(fromFile: string, specifier: string, builtins: Record<string, string>): string {
+function resolveSpecifier(fromFile: string, specifier: string, builtins: Record<string, string>, exists: (path: string) => boolean): string {
   if (Object.prototype.hasOwnProperty.call(builtins, specifier)) return specifier
   if (specifier === VIRTUAL_SERVER_SPECIFIER) {
     throw new ModuleResolutionError(`${fromFile} imports ${specifier}, but this project has no simulated server.`)
@@ -347,7 +347,14 @@ function resolveSpecifier(fromFile: string, specifier: string, builtins: Record<
   }
   const base = fromFile.startsWith('virtual:') ? '/index.js' : fromFile
   try {
-    return joinProjectPath(base, specifier)
+    const resolved = joinProjectPath(base, specifier)
+    // TypeScript modules are imported the way tsc expects: `./store.js` finds
+    // store.ts once it is compiled. A real .js file of that name wins.
+    if (resolved.endsWith('.js') && !exists(resolved)) {
+      const stem = resolved.slice(0, -3)
+      for (const typescript of [`${stem}.ts`, `${stem}.tsx`]) if (exists(typescript)) return typescript
+    }
+    return resolved
   } catch (error) {
     if (error instanceof PathError) throw new ModuleResolutionError(`${error.message} (${specifier} in ${fromFile})`)
     throw error

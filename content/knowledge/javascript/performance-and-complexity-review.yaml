@@ -9,7 +9,7 @@ questions:
   - id: perf-bigO-001
     revision: 1
     type: multiple-choice
-    prompt: "What is the time complexity of this function for an array of length n?"
+    prompt: "All n items passed to hasDuplicate are distinct. How does the comparison count grow as n increases?"
     code:
       language: javascript
       source: |-
@@ -28,28 +28,23 @@ questions:
       - {id: log, label: "O(n log n)"}
     answer:
       correctOptionIds: [n2]
-      explanation: >-
-        The inner loop starts at i + 1, so the total number of comparisons is about n²/2. Big-O drops
-        the constant, giving O(n²). Adding each item to a Set and checking it first gives O(n).
+      explanation: "With no duplicates, the function compares each item with every later item: n(n − 1)/2 comparisons. That gives O(n²) worst-case time. Finding a duplicate early can end the loop much sooner. A Set can avoid repeated scans, using expected O(n) time with a typical hash-based implementation."
       feedback:
-        n2: "Each element is compared with every later one: about n²/2 comparisons, which is O(n²)."
-        one: "There are two nested loops over the array. A `Set` would make it O(n), but this version is O(n²)."
-        log: "O(n log n) is typical of sorting. Two nested loops over the same array give O(n²)."
+        "n2": "The worst case performs one comparison for every distinct pair of positions."
+        "one": "The inner loop may scan many later items for each outer iteration."
+        "log": "The nested loops examine every distinct pair, not a logarithmic number of steps per item."
 
   - id: perf-set-002
     revision: 1
     type: true-false
-    prompt: "Removing duplicates with a `Set` in one pass does less work than checking `result.includes(x)` for every element."
+    prompt: "For a large array containing mostly distinct values, using a Set generally requires less work than checking result.includes(x) for every element."
     skills: [javascript.work_reduction]
     answer:
       value: true
-      explanation: >-
-        Checking result.includes(x) for each element repeats a scan every time, which is O(n²) overall.
-        A Set remembers what has already been seen in O(1) per check, so [...new Set(items)] removes
-        duplicates in O(n). Avoiding repeated work like this is the essence of work reduction.
+      explanation: "When many values are distinct, scanning the growing result array for every element can require O(n²) comparisons. A Set avoids those repeated scans. Typical hash-based implementations provide expected constant-time membership checks, giving expected O(n) total time; JavaScript requires average sublinear access rather than a guaranteed O(1)."
       feedback:
-        "true": "`includes` rescans the result for every element, O(n²) in total. A `Set` checks membership in O(1), so the pass is O(n)."
-        "false": "This one is true. `[...new Set(items)]` avoids the repeated scan, turning O(n²) work into O(n)."
+        "true": "A Set avoids repeatedly scanning the growing list of distinct values."
+        "false": "For large inputs with many distinct values, the repeated scans grow much faster than typical Set operations."
 
   - id: perf-memo-003
     revision: 1
@@ -62,11 +57,8 @@ questions:
       - {id: pure, label: "Pure and called again with the same arguments"}
     answer:
       correctOptionIds: [pure]
-      explanation: >-
-        Memoization stores results by argument, so it pays off only when the same arguments recur and
-        always give the same result. A recursive Fibonacci goes from exponential to O(n). A function
-        that reads the time or has side effects would return stale results from the cache.
+      explanation: "Memoization stores results by input so later calls can reuse them. It is useful when computation is expensive relative to lookup and repeated inputs produce a valid cached result. A function that reads changing data needs an invalidation strategy; a function with side effects should not skip those effects by returning a cached value."
       feedback:
-        pure: "A cached result is only valid if the same arguments always give the same answer, and it only pays off if they recur."
-        random: "If each input appears only once, the cache is never reused. It costs memory and saves nothing."
-        write: "A function that depends on the time returns different answers for the same arguments, so cached results go stale."
+        "pure": "Repeated expensive computations can reuse results when the function is deterministic and the cache is valid."
+        "random": "If each input is used once, storing its result consumes memory without avoiding a computation."
+        "write": "Time changes even when the arguments stay the same, so the cache can become stale."

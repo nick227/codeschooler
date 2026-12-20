@@ -179,12 +179,16 @@ export function validateCatalog(catalog: ContentCatalog): string[] {
           errors.push(`Challenge "${challenge.id}" repeats fixture name "${duplicateName}"`)
         }
 
+        // A TypeScript project fixture is identified by its files too: a
+        // mistake only in the types compiles to the same JavaScript.
+        const fixtureKey = (source: string, projectFiles?: Array<{ path: string; content: string }>) =>
+          projectFiles ? `${source.trim()}\n${JSON.stringify(projectFiles)}` : source.trim()
         const acceptedSources = new Set([
-          challenge.authoring.referenceSolution.trim(),
-          ...challenge.authoring.acceptedSolutions.map((fixture) => fixture.source.trim()),
+          fixtureKey(challenge.authoring.referenceSolution, challenge.authoring.referenceProjectFiles),
+          ...challenge.authoring.acceptedSolutions.map((fixture) => fixtureKey(fixture.source, fixture.projectFiles)),
         ])
         for (const rejected of challenge.authoring.rejectedSolutions) {
-          if (acceptedSources.has(rejected.source.trim())) {
+          if (acceptedSources.has(fixtureKey(rejected.source, rejected.projectFiles))) {
             errors.push(
               `Challenge "${challenge.id}" fixture "${rejected.name}" is both accepted and rejected`,
             )
@@ -437,24 +441,3 @@ export function loadAndValidateCatalog(): { catalog: ContentCatalog; errors: str
   }
   return { catalog, errors: validateCatalog(catalog) }
 }
-
-function main() {
-  const { catalog, errors } = loadAndValidateCatalog()
-  for (const error of errors) console.error(`✗ ${error}`)
-  if (errors.length > 0) {
-    console.error(`\n${errors.length} content error(s) found.`)
-    process.exitCode = 1
-    return
-  }
-
-  const challengeCount = catalog.sections.reduce(
-    (count, section) =>
-      count + section.lessons.reduce((lessonCount, lesson) => lessonCount + lesson.challenges.length, 0),
-    0,
-  )
-  console.log(
-    `✓ Content valid — ${catalog.skills.length} skills, ${catalog.tracks.length} track(s), ${challengeCount} Learn challenge(s), ${catalog.projects.length} project(s), ${catalog.interviewProblems.length} interview problem(s), ${catalog.quizSets.length} quiz set(s), ${catalog.knowledgeLessons?.length ?? 0} knowledge lesson(s), ${catalog.knowledgeAssets?.length ?? 0} knowledge asset(s)`,
-  )
-}
-
-if (require.main === module) main()

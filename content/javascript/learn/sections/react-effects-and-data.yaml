@@ -1,0 +1,3168 @@
+# Generated from a script during authoring (docs/40 MR R4); edit this file directly from now on.
+id: react-effects-and-data
+revision: 1
+title: React Effects and Data
+description: Run effects with cleanup, load and cancel data, lift state up, manage state with reducers, share it with context, and extract custom hooks.
+lessons:
+- id: react-effects-cleanup
+  revision: 1
+  title: Effects and Cleanup
+  summary: Start work outside React after rendering, and stop it when it is no longer needed.
+  challenges:
+  - id: react-eff-001
+    revision: 1
+    language: typescript
+    title: Time the Session
+    instruction: 'SessionTimer shows a paragraph that reads "Elapsed: 0s" and adds one second every second. Start an interval in an effect that runs once, and return a cleanup that clears it, so no timer keeps running after the component is removed.'
+    examples:
+    - input: Wait three seconds
+      output: 'Elapsed: 3s'
+    - input: Remove the component
+      output: No interval is left running
+    starterCode: |
+      import { useEffect, useState } from 'react'
+
+      function SessionTimer() {
+        const [elapsed, setElapsed] = useState(0)
+
+        // Start an interval that adds one second every 1000 ms,
+        // and stop it when the component is removed.
+
+        return <p>Elapsed: {elapsed}s</p>
+      }
+    skills:
+    - react.effects
+    references:
+    - title: useEffect and its dependency array
+      summary: useEffect runs a function after React updates the page. An empty dependency array runs it once, after the component first appears.
+      relevance: The interval should start once, not after every render.
+    - title: Cleanup functions
+      summary: A function returned from an effect runs when the component is removed, and before the effect runs again.
+      relevance: clearInterval in the cleanup stops the timer when the component goes away.
+    level: 12
+    difficultyScore: 32
+    tags:
+    - react
+    - effects
+    guidance: guided
+    checks:
+    - type: typeCheck
+      label: The code type-checks
+    - type: renders
+      label: The timer adds one second every second
+      component: SessionTimer
+      steps:
+      - expect:
+        - hasText:
+            role: paragraph
+            equals: 'Elapsed: 0s'
+      - wait: 3000
+      expect:
+      - hasText:
+          role: paragraph
+          equals: 'Elapsed: 3s'
+    - type: renders
+      label: Removing the timer stops its interval
+      component: SessionTimer
+      steps:
+      - wait: 1000
+      - unmount: true
+      expect:
+      - activeTimers: 0
+    hints:
+    - level: 1
+      message: Starting the interval belongs in an effect, because it reaches outside React. Rendering only describes the page.
+    - level: 2
+      message: Call setInterval inside useEffect with an empty dependency array. Use an updater function, so each tick adds one to the latest value instead of a value captured on the first render.
+    - level: 3
+      message: |
+        Fill in the effect:
+        ```tsx
+        useEffect(() => {
+          const id = setInterval(() => {
+            setElapsed((current) => ___)
+          }, 1000)
+          return () => ___
+        }, [])
+        ```
+    - level: 4
+      message: |
+        The empty array starts the interval once. The updater reads the latest count on every tick, and the cleanup stops the interval when the component is removed.
+
+        ```tsx
+        useEffect(() => {
+          const id = setInterval(() => {
+            setElapsed((current) => current + 1)
+          }, 1000)
+          return () => clearInterval(id)
+        }, [])
+        ```
+    reward:
+      xp: 30
+    requiresRun: false
+    runtime: &id001
+      environment: dom
+      timeoutMs: 4000
+      maxOutputBytes: 16384
+      capabilities:
+        network: false
+        storage: false
+        timers: true
+        dom: true
+      libraries:
+      - react
+    authoring:
+      referenceSolution: |
+        import { useEffect, useState } from 'react'
+
+        function SessionTimer() {
+          const [elapsed, setElapsed] = useState(0)
+
+          useEffect(() => {
+            const id = setInterval(() => {
+              setElapsed((current) => current + 1)
+            }, 1000)
+            return () => clearInterval(id)
+          }, [])
+
+          return <p>Elapsed: {elapsed}s</p>
+        }
+      acceptedSolutions:
+      - name: a named tick function and window timers
+        source: |
+          import { useEffect, useState } from 'react'
+
+          function SessionTimer() {
+            const [elapsed, setElapsed] = useState(0)
+
+            useEffect(() => {
+              function tick() {
+                setElapsed((current) => current + 1)
+              }
+              const id = window.setInterval(tick, 1000)
+              return () => window.clearInterval(id)
+            }, [])
+
+            return <p>Elapsed: {elapsed}s</p>
+          }
+      rejectedSolutions:
+      - name: the interval is never cleared
+        source: |
+          import { useEffect, useState } from 'react'
+
+          function SessionTimer() {
+            const [elapsed, setElapsed] = useState(0)
+
+            useEffect(() => {
+              setInterval(() => {
+                setElapsed((current) => current + 1)
+              }, 1000)
+            }, [])
+
+            return <p>Elapsed: {elapsed}s</p>
+          }
+      - name: the tick reads the first render's value
+        source: |
+          import { useEffect, useState } from 'react'
+
+          function SessionTimer() {
+            const [elapsed, setElapsed] = useState(0)
+
+            useEffect(() => {
+              const id = setInterval(() => {
+                setElapsed(elapsed + 1)
+              }, 1000)
+              return () => clearInterval(id)
+            }, [])
+
+            return <p>Elapsed: {elapsed}s</p>
+          }
+  - id: react-eff-002
+    revision: 1
+    language: typescript
+    title: Wait for a Pause in Typing
+    instruction: 'SearchBox has an input labelled "Search" and a paragraph. The paragraph should change only after the user stops typing for 300 ms, so a real search would not send a request for every keystroke. It reads "Type to search" until then, and "Results for: " followed by the text afterwards. In an effect that depends on the text, start a 300 ms timeout that stores the query, and clear it in the cleanup, so each keystroke restarts the wait.'
+    examples:
+    - input: Type "re", then "react" within 300 ms, then pause
+      output: 'Results for: react, with no "re" in between'
+    starterCode: |
+      import { useEffect, useState } from 'react'
+
+      function SearchBox() {
+        const [text, setText] = useState('')
+        const [query, setQuery] = useState('')
+
+        // When text changes, wait 300 ms, then copy it into query.
+        // A new keystroke within 300 ms should cancel the wait.
+
+        return (
+          <div>
+            <label htmlFor="search">Search</label>
+            <input id="search" value={text} onChange={(event) => setText(event.target.value)} />
+            <p>{query === '' ? 'Type to search' : `Results for: ${query}`}</p>
+          </div>
+        )
+      }
+    skills:
+    - react.effects
+    references:
+    - title: Effects that depend on a value
+      summary: Listing a value in the dependency array runs the effect again whenever that value changes.
+      relevance: Each change to the text starts a new wait.
+    - title: Cleanup before the next run
+      summary: React runs the previous cleanup before it runs the effect again with new dependencies.
+      relevance: Clearing the timeout in the cleanup cancels the wait for the old text, so only the last keystroke counts.
+    level: 12
+    difficultyScore: 38
+    tags:
+    - react
+    - effects
+    guidance: guided
+    checks:
+    - type: typeCheck
+      label: The code type-checks
+    - type: renders
+      label: Only the text after a 300 ms pause is searched
+      component: SearchBox
+      steps:
+      - type:
+          label: Search
+          value: re
+      - wait: 200
+      - type:
+          label: Search
+          value: react
+      - wait: 200
+      - expect:
+        - hasText:
+            role: paragraph
+            equals: Type to search
+      - wait: 100
+      expect:
+      - hasText:
+          role: paragraph
+          equals: 'Results for: react'
+    - type: renders
+      label: No timeout is left after the component is removed
+      component: SearchBox
+      steps:
+      - type:
+          label: Search
+          value: hooks
+      - wait: 100
+      - unmount: true
+      expect:
+      - activeTimers: 0
+    hints:
+    - level: 1
+      message: Each keystroke changes text. An effect that depends on text runs after every change, so it is the place to start the wait.
+    - level: 2
+      message: Start a setTimeout of 300 ms that calls setQuery with the text. Return a cleanup that clears it. React runs that cleanup when the text changes again, so the old wait never finishes.
+    - level: 3
+      message: |
+        Fill in the effect:
+        ```tsx
+        useEffect(() => {
+          const id = setTimeout(() => setQuery(___), 300)
+          return () => ___
+        }, [___])
+        ```
+    - level: 4
+      message: |
+        Every change to text cancels the previous timeout and starts a new one. Only a pause of 300 ms lets a timeout finish, which is called debouncing.
+
+        ```tsx
+        useEffect(() => {
+          const id = setTimeout(() => setQuery(text), 300)
+          return () => clearTimeout(id)
+        }, [text])
+        ```
+    reward:
+      xp: 35
+    requiresRun: false
+    runtime: *id001
+    authoring:
+      referenceSolution: |
+        import { useEffect, useState } from 'react'
+
+        function SearchBox() {
+          const [text, setText] = useState('')
+          const [query, setQuery] = useState('')
+
+          useEffect(() => {
+            const id = setTimeout(() => setQuery(text), 300)
+            return () => clearTimeout(id)
+          }, [text])
+
+          return (
+            <div>
+              <label htmlFor="search">Search</label>
+              <input id="search" value={text} onChange={(event) => setText(event.target.value)} />
+              <p>{query === '' ? 'Type to search' : `Results for: ${query}`}</p>
+            </div>
+          )
+        }
+      acceptedSolutions:
+      - name: the query is derived in one effect with a trimmed value
+        source: |
+          import { useEffect, useState } from 'react'
+
+          const DELAY_MS = 300
+
+          function SearchBox() {
+            const [text, setText] = useState('')
+            const [query, setQuery] = useState('')
+
+            useEffect(() => {
+              const timeout = window.setTimeout(() => {
+                setQuery(text.trim())
+              }, DELAY_MS)
+              return () => window.clearTimeout(timeout)
+            }, [text])
+
+            const message = query ? `Results for: ${query}` : 'Type to search'
+            return (
+              <div>
+                <label>
+                  Search
+                  <input value={text} onChange={(event) => setText(event.target.value)} />
+                </label>
+                <p>{message}</p>
+              </div>
+            )
+          }
+      rejectedSolutions:
+      - name: earlier timeouts are never cleared
+        source: |
+          import { useEffect, useState } from 'react'
+
+          function SearchBox() {
+            const [text, setText] = useState('')
+            const [query, setQuery] = useState('')
+
+            useEffect(() => {
+              setTimeout(() => setQuery(text), 300)
+            }, [text])
+
+            return (
+              <div>
+                <label htmlFor="search">Search</label>
+                <input id="search" value={text} onChange={(event) => setText(event.target.value)} />
+                <p>{query === '' ? 'Type to search' : `Results for: ${query}`}</p>
+              </div>
+            )
+          }
+      - name: the query updates on every keystroke
+        source: |
+          import { useState } from 'react'
+
+          function SearchBox() {
+            const [text, setText] = useState('')
+            return (
+              <div>
+                <label htmlFor="search">Search</label>
+                <input id="search" value={text} onChange={(event) => setText(event.target.value)} />
+                <p>{text === '' ? 'Type to search' : `Results for: ${text}`}</p>
+              </div>
+            )
+          }
+- id: react-fetching-data
+  revision: 1
+  title: Fetching Data
+  summary: Load data in an effect, show its progress, and cancel requests that are no longer needed.
+  challenges:
+  - id: react-eff-003
+    revision: 1
+    language: typescript
+    title: Load a Shipment
+    instruction: 'The provided fetchShipment(id) simulates a server: it resolves with a shipment after a short delay, or rejects when the id is unknown. Write ShipmentStatus, which takes an id. It shows a paragraph that reads "Loading…" while the request is in progress, then "Status: " followed by the shipment''s status. If the request fails, it reads "Could not load shipment". When the id changes, load the new shipment.'
+    examples:
+    - input: <ShipmentStatus id="s1" />
+      output: 'Loading…, then Status: In transit'
+    - input: <ShipmentStatus id="s9" />
+      output: Could not load shipment
+    starterCode: |
+      import { useEffect, useState } from 'react'
+
+      // Provided: a simulated server. Leave this part unchanged.
+      type Shipment = { id: string; status: string }
+
+      const SHIPMENTS: Record<string, { status: string; delayMs: number }> = {
+        s1: { status: 'In transit', delayMs: 300 },
+        s2: { status: 'Delivered', delayMs: 100 },
+      }
+
+      function fetchShipment(id: string, signal?: AbortSignal): Promise<Shipment> {
+        return new Promise((resolve, reject) => {
+          const record = SHIPMENTS[id]
+          const timer = setTimeout(() => {
+            if (record) resolve({ id, status: record.status })
+            else reject(new Error(`No shipment ${id}`))
+          }, record ? record.delayMs : 200)
+          signal?.addEventListener('abort', () => {
+            clearTimeout(timer)
+            reject(new DOMException('The request was cancelled.', 'AbortError'))
+          })
+        })
+      }
+      // End of the provided code.
+
+      function ShipmentStatus({ id }: { id: string }) {
+        // Load the shipment with fetchShipment(id) when the component appears
+        // and whenever id changes.
+        return <p>Loading…</p>
+      }
+    skills:
+    - react.effects
+    references:
+    - title: Loading data in an effect
+      summary: A request is a side effect, so it starts in useEffect. When it finishes, setting state shows the result.
+      relevance: The component renders "Loading…" first, and the effect replaces it with the status.
+    - title: Handling a failed request
+      summary: A rejected promise skips then and runs catch, where the component can show an error message.
+      relevance: An unknown id must show an error, not stay on "Loading…" forever.
+    level: 12
+    difficultyScore: 38
+    tags:
+    - react
+    - effects
+    - async
+    guidance: guided
+    checks:
+    - type: typeCheck
+      label: The code type-checks
+      typeTests: |
+        // @ts-expect-error id is required
+        const missing = <ShipmentStatus />
+    - type: renders
+      label: The status appears when the shipment loads
+      component: ShipmentStatus
+      props:
+        id: s1
+      steps:
+      - expect:
+        - hasText:
+            role: paragraph
+            equals: Loading…
+      - wait: 400
+      expect:
+      - hasText:
+          role: paragraph
+          equals: 'Status: In transit'
+    - type: renders
+      label: A failed request shows an error
+      component: ShipmentStatus
+      props:
+        id: s9
+      steps:
+      - wait: 400
+      expect:
+      - hasText:
+          role: paragraph
+          equals: Could not load shipment
+    - type: renders
+      label: A new id loads the new shipment
+      component: ShipmentStatus
+      props:
+        id: s1
+      steps:
+      - wait: 400
+      - rerender:
+          props:
+            id: s2
+      - wait: 400
+      expect:
+      - hasText:
+          role: paragraph
+          equals: 'Status: Delivered'
+    hints:
+    - level: 1
+      message: The component needs state for the message, and an effect that calls fetchShipment. The effect reads id, so id belongs in its dependency array.
+    - level: 2
+      message: Keep the message in state, starting at "Loading…". In the effect, call fetchShipment(id), set the status message in then, and set the error message in catch.
+    - level: 3
+      message: |
+        Fill in the effect:
+        ```tsx
+        const [message, setMessage] = useState('Loading…')
+
+        useEffect(() => {
+          fetchShipment(id)
+            .then((shipment) => setMessage(___))
+            .catch(() => setMessage(___))
+        }, [___])
+        ```
+    - level: 4
+      message: |
+        Listing id makes React load again when the id changes. Setting "Loading…" at the start of the effect shows that a new request is in progress.
+
+        ```tsx
+        useEffect(() => {
+          setMessage('Loading…')
+          fetchShipment(id)
+            .then((shipment) => setMessage(`Status: ${shipment.status}`))
+            .catch(() => setMessage('Could not load shipment'))
+        }, [id])
+        ```
+    reward:
+      xp: 35
+    requiresRun: false
+    runtime: *id001
+    authoring:
+      referenceSolution: |
+        import { useEffect, useState } from 'react'
+
+        // Provided: a simulated server. Leave this part unchanged.
+        type Shipment = { id: string; status: string }
+
+        const SHIPMENTS: Record<string, { status: string; delayMs: number }> = {
+          s1: { status: 'In transit', delayMs: 300 },
+          s2: { status: 'Delivered', delayMs: 100 },
+        }
+
+        function fetchShipment(id: string, signal?: AbortSignal): Promise<Shipment> {
+          return new Promise((resolve, reject) => {
+            const record = SHIPMENTS[id]
+            const timer = setTimeout(() => {
+              if (record) resolve({ id, status: record.status })
+              else reject(new Error(`No shipment ${id}`))
+            }, record ? record.delayMs : 200)
+            signal?.addEventListener('abort', () => {
+              clearTimeout(timer)
+              reject(new DOMException('The request was cancelled.', 'AbortError'))
+            })
+          })
+        }
+        // End of the provided code.
+
+        function ShipmentStatus({ id }: { id: string }) {
+          const [message, setMessage] = useState('Loading…')
+
+          useEffect(() => {
+            setMessage('Loading…')
+            fetchShipment(id)
+              .then((shipment) => setMessage(`Status: ${shipment.status}`))
+              .catch(() => setMessage('Could not load shipment'))
+          }, [id])
+
+          return <p>{message}</p>
+        }
+      acceptedSolutions:
+      - name: async function with try and catch
+        source: |
+          import { useEffect, useState } from 'react'
+
+          // Provided: a simulated server. Leave this part unchanged.
+          type Shipment = { id: string; status: string }
+
+          const SHIPMENTS: Record<string, { status: string; delayMs: number }> = {
+            s1: { status: 'In transit', delayMs: 300 },
+            s2: { status: 'Delivered', delayMs: 100 },
+          }
+
+          function fetchShipment(id: string, signal?: AbortSignal): Promise<Shipment> {
+            return new Promise((resolve, reject) => {
+              const record = SHIPMENTS[id]
+              const timer = setTimeout(() => {
+                if (record) resolve({ id, status: record.status })
+                else reject(new Error(`No shipment ${id}`))
+              }, record ? record.delayMs : 200)
+              signal?.addEventListener('abort', () => {
+                clearTimeout(timer)
+                reject(new DOMException('The request was cancelled.', 'AbortError'))
+              })
+            })
+          }
+          // End of the provided code.
+
+          function ShipmentStatus({ id }: { id: string }) {
+            const [message, setMessage] = useState('Loading…')
+
+            useEffect(() => {
+              async function load() {
+                setMessage('Loading…')
+                try {
+                  const shipment = await fetchShipment(id)
+                  setMessage(`Status: ${shipment.status}`)
+                } catch {
+                  setMessage('Could not load shipment')
+                }
+              }
+              void load()
+            }, [id])
+
+            return <p>{message}</p>
+          }
+      rejectedSolutions:
+      - name: the effect never runs again for a new id
+        source: |
+          import { useEffect, useState } from 'react'
+
+          // Provided: a simulated server. Leave this part unchanged.
+          type Shipment = { id: string; status: string }
+
+          const SHIPMENTS: Record<string, { status: string; delayMs: number }> = {
+            s1: { status: 'In transit', delayMs: 300 },
+            s2: { status: 'Delivered', delayMs: 100 },
+          }
+
+          function fetchShipment(id: string, signal?: AbortSignal): Promise<Shipment> {
+            return new Promise((resolve, reject) => {
+              const record = SHIPMENTS[id]
+              const timer = setTimeout(() => {
+                if (record) resolve({ id, status: record.status })
+                else reject(new Error(`No shipment ${id}`))
+              }, record ? record.delayMs : 200)
+              signal?.addEventListener('abort', () => {
+                clearTimeout(timer)
+                reject(new DOMException('The request was cancelled.', 'AbortError'))
+              })
+            })
+          }
+          // End of the provided code.
+
+          function ShipmentStatus({ id }: { id: string }) {
+            const [message, setMessage] = useState('Loading…')
+
+            useEffect(() => {
+              fetchShipment(id)
+                .then((shipment) => setMessage(`Status: ${shipment.status}`))
+                .catch(() => setMessage('Could not load shipment'))
+            }, [])
+
+            return <p>{message}</p>
+          }
+      - name: a failed request is not handled
+        source: |
+          import { useEffect, useState } from 'react'
+
+          // Provided: a simulated server. Leave this part unchanged.
+          type Shipment = { id: string; status: string }
+
+          const SHIPMENTS: Record<string, { status: string; delayMs: number }> = {
+            s1: { status: 'In transit', delayMs: 300 },
+            s2: { status: 'Delivered', delayMs: 100 },
+          }
+
+          function fetchShipment(id: string, signal?: AbortSignal): Promise<Shipment> {
+            return new Promise((resolve, reject) => {
+              const record = SHIPMENTS[id]
+              const timer = setTimeout(() => {
+                if (record) resolve({ id, status: record.status })
+                else reject(new Error(`No shipment ${id}`))
+              }, record ? record.delayMs : 200)
+              signal?.addEventListener('abort', () => {
+                clearTimeout(timer)
+                reject(new DOMException('The request was cancelled.', 'AbortError'))
+              })
+            })
+          }
+          // End of the provided code.
+
+          function ShipmentStatus({ id }: { id: string }) {
+            const [message, setMessage] = useState('Loading…')
+
+            useEffect(() => {
+              setMessage('Loading…')
+              fetchShipment(id).then((shipment) => setMessage(`Status: ${shipment.status}`), () => {})
+            }, [id])
+
+            return <p>{message}</p>
+          }
+  - id: react-eff-004
+    revision: 1
+    language: typescript
+    title: Cancel the Old Request
+    instruction: 'The first shipment takes 300 ms to load and the second takes 100 ms. If the id changes from s1 to s2 quickly, the slow answer for s1 arrives last and overwrites the status of s2. Create an AbortController in the effect, pass its signal to fetchShipment, and abort it in the cleanup. A cancelled request rejects with an AbortError: ignore it, so the page shows "Loading…" until the new shipment arrives, not an error.'
+    examples:
+    - input: Switch from s1 to s2 after 50 ms
+      output: 'Status: Delivered, and the request for s1 is cancelled'
+    starterCode: |
+      import { useEffect, useState } from 'react'
+
+      // Provided: a simulated server. Leave this part unchanged.
+      type Shipment = { id: string; status: string }
+
+      const SHIPMENTS: Record<string, { status: string; delayMs: number }> = {
+        s1: { status: 'In transit', delayMs: 300 },
+        s2: { status: 'Delivered', delayMs: 100 },
+      }
+
+      function fetchShipment(id: string, signal?: AbortSignal): Promise<Shipment> {
+        return new Promise((resolve, reject) => {
+          const record = SHIPMENTS[id]
+          const timer = setTimeout(() => {
+            if (record) resolve({ id, status: record.status })
+            else reject(new Error(`No shipment ${id}`))
+          }, record ? record.delayMs : 200)
+          signal?.addEventListener('abort', () => {
+            clearTimeout(timer)
+            reject(new DOMException('The request was cancelled.', 'AbortError'))
+          })
+        })
+      }
+      // End of the provided code.
+
+      function ShipmentStatus({ id }: { id: string }) {
+        const [message, setMessage] = useState('Loading…')
+
+        useEffect(() => {
+          setMessage('Loading…')
+          fetchShipment(id)
+            .then((shipment) => setMessage(`Status: ${shipment.status}`))
+            .catch(() => setMessage('Could not load shipment'))
+        }, [id])
+
+        return <p>{message}</p>
+      }
+    skills:
+    - react.effects
+    - react.state
+    references:
+    - title: AbortController
+      summary: An AbortController has a signal to pass to a request and an abort() method that cancels it. The cancelled request rejects with an error named AbortError.
+      relevance: Aborting in the cleanup cancels the request for the old id as soon as the id changes.
+    - title: Stale responses
+      summary: Requests can finish in a different order than they started. A response for an old value can arrive after the response for the current one.
+      relevance: Without cancelling, the slow response for s1 overwrites the status of s2.
+    level: 12
+    difficultyScore: 44
+    tags:
+    - react
+    - effects
+    - async
+    guidance: guided
+    evidence:
+      sequenceId: react-effects-v1
+      role: guided-practice
+    checks:
+    - type: typeCheck
+      label: The code type-checks
+    - type: renders
+      label: Switching ids shows the newest shipment, not a stale one
+      component: ShipmentStatus
+      props:
+        id: s1
+      steps:
+      - wait: 50
+      - rerender:
+          props:
+            id: s2
+      - wait: 500
+      expect:
+      - hasText:
+          role: paragraph
+          equals: 'Status: Delivered'
+    - type: renders
+      label: Switching ids cancels the old request without showing an error
+      component: ShipmentStatus
+      props:
+        id: s1
+      steps:
+      - wait: 50
+      - rerender:
+          props:
+            id: s2
+      - wait: 10
+      - expect:
+        - hasText:
+            role: paragraph
+            equals: Loading…
+      - wait: 140
+      expect:
+      - hasText:
+          role: paragraph
+          equals: 'Status: Delivered'
+      - activeTimers: 0
+    - type: renders
+      label: Removing the component cancels its request
+      component: ShipmentStatus
+      props:
+        id: s1
+      steps:
+      - wait: 50
+      - unmount: true
+      expect:
+      - activeTimers: 0
+    hints:
+    - level: 1
+      message: React runs the cleanup when the id changes and when the component is removed. That is the moment the old request stops being useful.
+    - level: 2
+      message: Create an AbortController at the start of the effect and pass controller.signal to fetchShipment. Return a cleanup that calls controller.abort(). In catch, set the error message only when the error is not an AbortError.
+    - level: 3
+      message: |
+        Fill in the cancellation:
+        ```tsx
+        useEffect(() => {
+          const controller = new AbortController()
+          fetchShipment(id, ___)
+            .then((shipment) => setMessage(`Status: ${shipment.status}`))
+            .catch((error) => {
+              if (error.name !== ___) setMessage('Could not load shipment')
+            })
+          return () => ___
+        }, [id])
+        ```
+    - level: 4
+      message: |
+        The cleanup aborts the old request, so its timer stops and its answer never arrives. Checking the error name keeps a cancellation from looking like a failure. This is the same rule the Delivery Tracker applies with dispose().
+
+        ```tsx
+        useEffect(() => {
+          const controller = new AbortController()
+          setMessage('Loading…')
+          fetchShipment(id, controller.signal)
+            .then((shipment) => setMessage(`Status: ${shipment.status}`))
+            .catch((error) => {
+              if (error.name !== 'AbortError') setMessage('Could not load shipment')
+            })
+          return () => controller.abort()
+        }, [id])
+        ```
+    reward:
+      xp: 45
+    requiresRun: false
+    runtime: *id001
+    authoring:
+      referenceSolution: |
+        import { useEffect, useState } from 'react'
+
+        // Provided: a simulated server. Leave this part unchanged.
+        type Shipment = { id: string; status: string }
+
+        const SHIPMENTS: Record<string, { status: string; delayMs: number }> = {
+          s1: { status: 'In transit', delayMs: 300 },
+          s2: { status: 'Delivered', delayMs: 100 },
+        }
+
+        function fetchShipment(id: string, signal?: AbortSignal): Promise<Shipment> {
+          return new Promise((resolve, reject) => {
+            const record = SHIPMENTS[id]
+            const timer = setTimeout(() => {
+              if (record) resolve({ id, status: record.status })
+              else reject(new Error(`No shipment ${id}`))
+            }, record ? record.delayMs : 200)
+            signal?.addEventListener('abort', () => {
+              clearTimeout(timer)
+              reject(new DOMException('The request was cancelled.', 'AbortError'))
+            })
+          })
+        }
+        // End of the provided code.
+
+        function ShipmentStatus({ id }: { id: string }) {
+          const [message, setMessage] = useState('Loading…')
+
+          useEffect(() => {
+            const controller = new AbortController()
+            setMessage('Loading…')
+            fetchShipment(id, controller.signal)
+              .then((shipment) => setMessage(`Status: ${shipment.status}`))
+              .catch((error) => {
+                if (error.name !== 'AbortError') setMessage('Could not load shipment')
+              })
+            return () => controller.abort()
+          }, [id])
+
+          return <p>{message}</p>
+        }
+      acceptedSolutions:
+      - name: async function that checks signal.aborted
+        source: |
+          import { useEffect, useState } from 'react'
+
+          // Provided: a simulated server. Leave this part unchanged.
+          type Shipment = { id: string; status: string }
+
+          const SHIPMENTS: Record<string, { status: string; delayMs: number }> = {
+            s1: { status: 'In transit', delayMs: 300 },
+            s2: { status: 'Delivered', delayMs: 100 },
+          }
+
+          function fetchShipment(id: string, signal?: AbortSignal): Promise<Shipment> {
+            return new Promise((resolve, reject) => {
+              const record = SHIPMENTS[id]
+              const timer = setTimeout(() => {
+                if (record) resolve({ id, status: record.status })
+                else reject(new Error(`No shipment ${id}`))
+              }, record ? record.delayMs : 200)
+              signal?.addEventListener('abort', () => {
+                clearTimeout(timer)
+                reject(new DOMException('The request was cancelled.', 'AbortError'))
+              })
+            })
+          }
+          // End of the provided code.
+
+          function ShipmentStatus({ id }: { id: string }) {
+            const [message, setMessage] = useState('Loading…')
+
+            useEffect(() => {
+              const controller = new AbortController()
+              async function load() {
+                setMessage('Loading…')
+                try {
+                  const shipment = await fetchShipment(id, controller.signal)
+                  setMessage(`Status: ${shipment.status}`)
+                } catch {
+                  if (!controller.signal.aborted) setMessage('Could not load shipment')
+                }
+              }
+              void load()
+              return () => controller.abort()
+            }, [id])
+
+            return <p>{message}</p>
+          }
+      rejectedSolutions:
+      - name: the old answer is ignored but the request keeps running
+        source: |
+          import { useEffect, useState } from 'react'
+
+          // Provided: a simulated server. Leave this part unchanged.
+          type Shipment = { id: string; status: string }
+
+          const SHIPMENTS: Record<string, { status: string; delayMs: number }> = {
+            s1: { status: 'In transit', delayMs: 300 },
+            s2: { status: 'Delivered', delayMs: 100 },
+          }
+
+          function fetchShipment(id: string, signal?: AbortSignal): Promise<Shipment> {
+            return new Promise((resolve, reject) => {
+              const record = SHIPMENTS[id]
+              const timer = setTimeout(() => {
+                if (record) resolve({ id, status: record.status })
+                else reject(new Error(`No shipment ${id}`))
+              }, record ? record.delayMs : 200)
+              signal?.addEventListener('abort', () => {
+                clearTimeout(timer)
+                reject(new DOMException('The request was cancelled.', 'AbortError'))
+              })
+            })
+          }
+          // End of the provided code.
+
+          function ShipmentStatus({ id }: { id: string }) {
+            const [message, setMessage] = useState('Loading…')
+
+            useEffect(() => {
+              let current = true
+              setMessage('Loading…')
+              fetchShipment(id)
+                .then((shipment) => {
+                  if (current) setMessage(`Status: ${shipment.status}`)
+                })
+                .catch(() => {
+                  if (current) setMessage('Could not load shipment')
+                })
+              return () => {
+                current = false
+              }
+            }, [id])
+
+            return <p>{message}</p>
+          }
+      - name: a cancelled request shows an error
+        source: |
+          import { useEffect, useState } from 'react'
+
+          // Provided: a simulated server. Leave this part unchanged.
+          type Shipment = { id: string; status: string }
+
+          const SHIPMENTS: Record<string, { status: string; delayMs: number }> = {
+            s1: { status: 'In transit', delayMs: 300 },
+            s2: { status: 'Delivered', delayMs: 100 },
+          }
+
+          function fetchShipment(id: string, signal?: AbortSignal): Promise<Shipment> {
+            return new Promise((resolve, reject) => {
+              const record = SHIPMENTS[id]
+              const timer = setTimeout(() => {
+                if (record) resolve({ id, status: record.status })
+                else reject(new Error(`No shipment ${id}`))
+              }, record ? record.delayMs : 200)
+              signal?.addEventListener('abort', () => {
+                clearTimeout(timer)
+                reject(new DOMException('The request was cancelled.', 'AbortError'))
+              })
+            })
+          }
+          // End of the provided code.
+
+          function ShipmentStatus({ id }: { id: string }) {
+            const [message, setMessage] = useState('Loading…')
+
+            useEffect(() => {
+              const controller = new AbortController()
+              setMessage('Loading…')
+              fetchShipment(id, controller.signal)
+                .then((shipment) => setMessage(`Status: ${shipment.status}`))
+                .catch(() => setMessage('Could not load shipment'))
+              return () => controller.abort()
+            }, [id])
+
+            return <p>{message}</p>
+          }
+      - name: nothing is cancelled
+        source: |
+          import { useEffect, useState } from 'react'
+
+          // Provided: a simulated server. Leave this part unchanged.
+          type Shipment = { id: string; status: string }
+
+          const SHIPMENTS: Record<string, { status: string; delayMs: number }> = {
+            s1: { status: 'In transit', delayMs: 300 },
+            s2: { status: 'Delivered', delayMs: 100 },
+          }
+
+          function fetchShipment(id: string, signal?: AbortSignal): Promise<Shipment> {
+            return new Promise((resolve, reject) => {
+              const record = SHIPMENTS[id]
+              const timer = setTimeout(() => {
+                if (record) resolve({ id, status: record.status })
+                else reject(new Error(`No shipment ${id}`))
+              }, record ? record.delayMs : 200)
+              signal?.addEventListener('abort', () => {
+                clearTimeout(timer)
+                reject(new DOMException('The request was cancelled.', 'AbortError'))
+              })
+            })
+          }
+          // End of the provided code.
+
+          function ShipmentStatus({ id }: { id: string }) {
+            const [message, setMessage] = useState('Loading…')
+
+            useEffect(() => {
+              setMessage('Loading…')
+              fetchShipment(id)
+                .then((shipment) => setMessage(`Status: ${shipment.status}`))
+                .catch(() => setMessage('Could not load shipment'))
+            }, [id])
+
+            return <p>{message}</p>
+          }
+- id: react-lifting-state
+  revision: 1
+  title: Lifting State Up
+  summary: Keep shared values in the closest common parent, and let children report changes.
+  challenges:
+  - id: react-eff-005
+    revision: 1
+    language: typescript
+    title: Share the Filter
+    instruction: Clicking a filter button highlights it, but the task list never changes, because FilterButtons and TaskList each keep their own filter. Move the filter state up into TaskPage, their closest common parent. Pass the filter and an onChange function to FilterButtons, and pass the filter to TaskList as a prop. Both children then show the same filter.
+    examples:
+    - input: Click "done"
+      output: Only Review PR is listed, and the done button is pressed
+    starterCode: |
+      import { useState } from 'react'
+
+      type Task = { id: string; title: string; done: boolean }
+      type Filter = 'all' | 'open' | 'done'
+
+      function FilterButtons() {
+        const [filter, setFilter] = useState<Filter>('all')
+        return (
+          <div>
+            {(['all', 'open', 'done'] as const).map((option) => (
+              <button key={option} aria-pressed={filter === option} onClick={() => setFilter(option)}>
+                {option}
+              </button>
+            ))}
+          </div>
+        )
+      }
+
+      function TaskList({ tasks }: { tasks: Task[] }) {
+        const [filter] = useState<Filter>('all')
+        const visible = tasks.filter((task) => filter === 'all' || (filter === 'done') === task.done)
+        return <ul>{visible.map((task) => <li key={task.id}>{task.title}</li>)}</ul>
+      }
+
+      function TaskPage({ tasks }: { tasks: Task[] }) {
+        return (
+          <div>
+            <FilterButtons />
+            <TaskList tasks={tasks} />
+          </div>
+        )
+      }
+    skills:
+    - react.state
+    references:
+    - title: Lifting state up
+      summary: When two components need the same changing value, keep it in their closest common parent and pass it down as props.
+      relevance: TaskPage owns the filter, so the buttons and the list always agree.
+    - title: Passing functions as props
+      summary: A child changes its parent's state by calling a function the parent passes down.
+      relevance: FilterButtons calls onChange instead of keeping a filter of its own.
+    level: 12
+    difficultyScore: 40
+    tags:
+    - react
+    - state
+    guidance: guided
+    checks:
+    - type: typeCheck
+      label: The code type-checks, and filters are limited to the three options
+      typeTests: |
+        // @ts-expect-error FilterButtons needs onChange
+        const noHandler = <FilterButtons filter="all" />
+        // @ts-expect-error late is not a filter
+        const unknown = <TaskList tasks={[]} filter="late" />
+        const ok = <TaskList tasks={[]} filter="open" />
+    - type: renders
+      label: Choosing done shows only finished tasks
+      component: TaskPage
+      props:
+        tasks: &id002
+        - id: t1
+          title: Write tests
+          done: false
+        - id: t2
+          title: Review PR
+          done: true
+        - id: t3
+          title: Ship it
+          done: false
+      steps:
+      - click:
+          role: button
+          name: done
+      expect:
+      - count:
+          role: listitem
+          equals: 1
+      - hasText:
+          role: listitem
+          equals: Review PR
+      - hasAttribute:
+          role: button
+          name: done
+          attribute: aria-pressed
+          equals: 'true'
+    - type: renders
+      label: Choosing open, then all, updates the list each time
+      component: TaskPage
+      props:
+        tasks: *id002
+      steps:
+      - click:
+          role: button
+          name: open
+      - expect:
+        - count:
+            role: listitem
+            equals: 2
+      - click:
+          role: button
+          name: all
+      expect:
+      - count:
+          role: listitem
+          equals: 3
+    hints:
+    - level: 1
+      message: The list reads its own filter, which never changes. Two components that must agree cannot each own the value.
+    - level: 2
+      message: Keep one filter in TaskPage with useState. Give FilterButtons filter and onChange props, and give TaskList a filter prop. Remove the useState calls from both children.
+    - level: 3
+      message: |
+        Fill in the parent:
+        ```tsx
+        function TaskPage({ tasks }: { tasks: Task[] }) {
+          const [filter, setFilter] = useState<Filter>(___)
+          return (
+            <div>
+              <FilterButtons filter={___} onChange={___} />
+              <TaskList tasks={tasks} filter={___} />
+            </div>
+          )
+        }
+        ```
+    - level: 4
+      message: |
+        The parent owns the state and passes it down. The buttons report a choice through onChange, and the list reads the same value, so they cannot disagree.
+
+        ```tsx
+        function FilterButtons({ filter, onChange }: { filter: Filter; onChange: (filter: Filter) => void }) {
+          return (
+            <div>
+              {(['all', 'open', 'done'] as const).map((option) => (
+                <button key={option} aria-pressed={filter === option} onClick={() => onChange(option)}>
+                  {option}
+                </button>
+              ))}
+            </div>
+          )
+        }
+
+        function TaskList({ tasks, filter }: { tasks: Task[]; filter: Filter }) {
+          const visible = tasks.filter((task) => filter === 'all' || (filter === 'done') === task.done)
+          return <ul>{visible.map((task) => <li key={task.id}>{task.title}</li>)}</ul>
+        }
+
+        function TaskPage({ tasks }: { tasks: Task[] }) {
+          const [filter, setFilter] = useState<Filter>('all')
+          return (
+            <div>
+              <FilterButtons filter={filter} onChange={setFilter} />
+              <TaskList tasks={tasks} filter={filter} />
+            </div>
+          )
+        }
+        ```
+    reward:
+      xp: 35
+    requiresRun: false
+    runtime: *id001
+    authoring:
+      referenceSolution: |
+        import { useState } from 'react'
+
+        type Task = { id: string; title: string; done: boolean }
+        type Filter = 'all' | 'open' | 'done'
+
+        function FilterButtons({ filter, onChange }: { filter: Filter; onChange: (filter: Filter) => void }) {
+          return (
+            <div>
+              {(['all', 'open', 'done'] as const).map((option) => (
+                <button key={option} aria-pressed={filter === option} onClick={() => onChange(option)}>
+                  {option}
+                </button>
+              ))}
+            </div>
+          )
+        }
+
+        function TaskList({ tasks, filter }: { tasks: Task[]; filter: Filter }) {
+          const visible = tasks.filter((task) => filter === 'all' || (filter === 'done') === task.done)
+          return <ul>{visible.map((task) => <li key={task.id}>{task.title}</li>)}</ul>
+        }
+
+        function TaskPage({ tasks }: { tasks: Task[] }) {
+          const [filter, setFilter] = useState<Filter>('all')
+          return (
+            <div>
+              <FilterButtons filter={filter} onChange={setFilter} />
+              <TaskList tasks={tasks} filter={filter} />
+            </div>
+          )
+        }
+      acceptedSolutions:
+      - name: a matches helper and named props types
+        source: |
+          import { useState } from 'react'
+
+          type Task = { id: string; title: string; done: boolean }
+          type Filter = 'all' | 'open' | 'done'
+          const FILTERS: Filter[] = ['all', 'open', 'done']
+
+          interface FilterButtonsProps {
+            filter: Filter
+            onChange: (next: Filter) => void
+          }
+
+          function FilterButtons({ filter, onChange }: FilterButtonsProps) {
+            return (
+              <div>
+                {FILTERS.map((option) => (
+                  <button key={option} aria-pressed={option === filter} onClick={() => onChange(option)}>
+                    {option}
+                  </button>
+                ))}
+              </div>
+            )
+          }
+
+          function matches(task: Task, filter: Filter): boolean {
+            if (filter === 'open') return !task.done
+            if (filter === 'done') return task.done
+            return true
+          }
+
+          function TaskList({ tasks, filter }: { tasks: readonly Task[]; filter: Filter }) {
+            return (
+              <ul>
+                {tasks.filter((task) => matches(task, filter)).map((task) => (
+                  <li key={task.id}>{task.title}</li>
+                ))}
+              </ul>
+            )
+          }
+
+          function TaskPage({ tasks }: { tasks: Task[] }) {
+            const [filter, setFilter] = useState<Filter>('all')
+            return (
+              <div>
+                <FilterButtons filter={filter} onChange={setFilter} />
+                <TaskList tasks={tasks} filter={filter} />
+              </div>
+            )
+          }
+      rejectedSolutions:
+      - name: each child keeps its own filter
+        source: |
+          import { useState } from 'react'
+
+          type Task = { id: string; title: string; done: boolean }
+          type Filter = 'all' | 'open' | 'done'
+
+          function FilterButtons() {
+            const [filter, setFilter] = useState<Filter>('all')
+            return (
+              <div>
+                {(['all', 'open', 'done'] as const).map((option) => (
+                  <button key={option} aria-pressed={filter === option} onClick={() => setFilter(option)}>
+                    {option}
+                  </button>
+                ))}
+              </div>
+            )
+          }
+
+          function TaskList({ tasks }: { tasks: Task[] }) {
+            const [filter] = useState<Filter>('all')
+            const visible = tasks.filter((task) => filter === 'all' || (filter === 'done') === task.done)
+            return <ul>{visible.map((task) => <li key={task.id}>{task.title}</li>)}</ul>
+          }
+
+          function TaskPage({ tasks }: { tasks: Task[] }) {
+            return (
+              <div>
+                <FilterButtons />
+                <TaskList tasks={tasks} />
+              </div>
+            )
+          }
+  - id: react-eff-006
+    revision: 1
+    language: typescript
+    title: Let the Parent Own the Value
+    instruction: 'OrderForm keeps the quantity and passes it to QuantityField. QuantityField copies the value into its own state when it first renders, so when Reset sets the quantity back to 1, the field keeps showing the old number while the total changes. Remove the copy: QuantityField should display the value prop and report changes through onChange, so the parent is the only owner of the quantity.'
+    examples:
+    - input: Type 5, then click Reset
+      output: The field shows 1 and the total is $10.00
+    starterCode: |
+      import { useState } from 'react'
+
+      const UNIT_CENTS = 1000
+
+      function QuantityField({ value, onChange }: { value: number; onChange: (quantity: number) => void }) {
+        const [text, setText] = useState(String(value))
+        return (
+          <div>
+            <label htmlFor="quantity">Quantity</label>
+            <input
+              id="quantity"
+              value={text}
+              onChange={(event) => {
+                setText(event.target.value)
+                onChange(Number(event.target.value))
+              }}
+            />
+          </div>
+        )
+      }
+
+      function OrderForm() {
+        const [quantity, setQuantity] = useState(1)
+        return (
+          <div>
+            <QuantityField value={quantity} onChange={setQuantity} />
+            <p>Total: ${((quantity * UNIT_CENTS) / 100).toFixed(2)}</p>
+            <button onClick={() => setQuantity(1)}>Reset</button>
+          </div>
+        )
+      }
+    skills:
+    - react.state
+    references:
+    - title: Copying props into state
+      summary: useState(prop) uses the prop only as the starting value. Later changes to the prop do not update that state.
+      relevance: The field's copy goes stale as soon as the parent changes the quantity.
+    - title: Controlled components
+      summary: A component that shows a value from props and reports edits through a callback is controlled by its parent.
+      relevance: With no copy, Reset changes the one value the field displays.
+    level: 12
+    difficultyScore: 40
+    tags:
+    - react
+    - state
+    - forms
+    guidance: guided
+    checks:
+    - type: typeCheck
+      label: The code type-checks, and onChange receives a number
+      typeTests: |
+        // @ts-expect-error the quantity is reported as a number
+        const textHandler = <QuantityField value={1} onChange={(quantity: string) => {}} />
+    - type: renders
+      label: Typing updates the total
+      component: OrderForm
+      steps:
+      - type:
+          label: Quantity
+          value: '5'
+      expect:
+      - hasText:
+          role: paragraph
+          equals: 'Total: $50.00'
+    - type: renders
+      label: Reset puts the field and the total back to one
+      component: OrderForm
+      steps:
+      - type:
+          label: Quantity
+          value: '5'
+      - click:
+          role: button
+          name: Reset
+      expect:
+      - hasValue:
+          label: Quantity
+          equals: '1'
+      - hasText:
+          role: paragraph
+          equals: 'Total: $10.00'
+    - type: renders
+      label: QuantityField reports each change as a number
+      component: QuantityField
+      props:
+        value: 1
+        onChange:
+          $spy: onChange
+      steps:
+      - type:
+          label: Quantity
+          value: '3'
+      expect:
+      - called:
+          spy: onChange
+          calls:
+          - - 3
+    hints:
+    - level: 1
+      message: Reset changes the parent's quantity, and the total follows. The field does not, because it shows its own copy, which only took the value once.
+    - level: 2
+      message: Delete the text state in QuantityField. Set the input's value from the value prop, and call onChange with the number the user typed.
+    - level: 3
+      message: |
+        Fill in the field:
+        ```tsx
+        function QuantityField({ value, onChange }: { value: number; onChange: (quantity: number) => void }) {
+          return (
+            <div>
+              <label htmlFor="quantity">Quantity</label>
+              <input id="quantity" value={___} onChange={(event) => onChange(___)} />
+            </div>
+          )
+        }
+        ```
+    - level: 4
+      message: |
+        The field now has no state of its own. It always shows what the parent holds, so Reset updates it along with the total.
+
+        ```tsx
+        function QuantityField({ value, onChange }: { value: number; onChange: (quantity: number) => void }) {
+          return (
+            <div>
+              <label htmlFor="quantity">Quantity</label>
+              <input id="quantity" value={String(value)} onChange={(event) => onChange(Number(event.target.value))} />
+            </div>
+          )
+        }
+        ```
+    reward:
+      xp: 35
+    requiresRun: false
+    runtime: *id001
+    authoring:
+      referenceSolution: |
+        import { useState } from 'react'
+
+        const UNIT_CENTS = 1000
+
+        function QuantityField({ value, onChange }: { value: number; onChange: (quantity: number) => void }) {
+          return (
+            <div>
+              <label htmlFor="quantity">Quantity</label>
+              <input id="quantity" value={String(value)} onChange={(event) => onChange(Number(event.target.value))} />
+            </div>
+          )
+        }
+
+        function OrderForm() {
+          const [quantity, setQuantity] = useState(1)
+          return (
+            <div>
+              <QuantityField value={quantity} onChange={setQuantity} />
+              <p>Total: ${((quantity * UNIT_CENTS) / 100).toFixed(2)}</p>
+              <button onClick={() => setQuantity(1)}>Reset</button>
+            </div>
+          )
+        }
+      acceptedSolutions:
+      - name: a number input with valueAsNumber
+        source: |
+          import { useState } from 'react'
+
+          const UNIT_CENTS = 1000
+
+          type QuantityFieldProps = { value: number; onChange: (quantity: number) => void }
+
+          function QuantityField({ value, onChange }: QuantityFieldProps) {
+            return (
+              <div>
+                <label>
+                  Quantity
+                  <input value={value} onChange={(event) => onChange(Number(event.target.value) || 0)} />
+                </label>
+              </div>
+            )
+          }
+
+          function OrderForm() {
+            const [quantity, setQuantity] = useState(1)
+            const total = (quantity * UNIT_CENTS) / 100
+            return (
+              <div>
+                <QuantityField value={quantity} onChange={setQuantity} />
+                <p>Total: ${total.toFixed(2)}</p>
+                <button onClick={() => setQuantity(1)}>Reset</button>
+              </div>
+            )
+          }
+      rejectedSolutions:
+      - name: the field copies the value into its own state
+        source: |
+          import { useState } from 'react'
+
+          const UNIT_CENTS = 1000
+
+          function QuantityField({ value, onChange }: { value: number; onChange: (quantity: number) => void }) {
+            const [text, setText] = useState(String(value))
+            return (
+              <div>
+                <label htmlFor="quantity">Quantity</label>
+                <input
+                  id="quantity"
+                  value={text}
+                  onChange={(event) => {
+                    setText(event.target.value)
+                    onChange(Number(event.target.value))
+                  }}
+                />
+              </div>
+            )
+          }
+
+          function OrderForm() {
+            const [quantity, setQuantity] = useState(1)
+            return (
+              <div>
+                <QuantityField value={quantity} onChange={setQuantity} />
+                <p>Total: ${((quantity * UNIT_CENTS) / 100).toFixed(2)}</p>
+                <button onClick={() => setQuantity(1)}>Reset</button>
+              </div>
+            )
+          }
+      - name: the field reports text instead of a number
+        source: |
+          import { useState } from 'react'
+
+          const UNIT_CENTS = 1000
+
+          function QuantityField({ value, onChange }: { value: number; onChange: (quantity: any) => void }) {
+            return (
+              <div>
+                <label htmlFor="quantity">Quantity</label>
+                <input id="quantity" value={String(value)} onChange={(event) => onChange(event.target.value)} />
+              </div>
+            )
+          }
+
+          function OrderForm() {
+            const [quantity, setQuantity] = useState(1)
+            return (
+              <div>
+                <QuantityField value={quantity} onChange={setQuantity} />
+                <p>Total: ${((quantity * UNIT_CENTS) / 100).toFixed(2)}</p>
+                <button onClick={() => setQuantity(1)}>Reset</button>
+              </div>
+            )
+          }
+- id: react-reducers
+  revision: 1
+  title: Reducers
+  summary: Move state changes into one function that handles every action.
+  challenges:
+  - id: react-eff-007
+    revision: 1
+    language: typescript
+    title: Manage a Cart with a Reducer
+    instruction: 'Define a CartAction union with three actions: { type: "add", item } for a Product, { type: "remove", id }, and { type: "clear" }. Write cartReducer(items, action), which returns the next array of cart items without changing the one it receives. Adding a product already in the cart increases its quantity. Removing decreases the quantity, and drops the item when it reaches 0. Clear returns an empty array. The provided Cart component uses your reducer with useReducer.'
+    examples:
+    - input: 'cartReducer([], { type: "add", item: TEA })'
+      output: '[{ id: "tea", name: "Tea", cents: 300, quantity: 1 }]'
+    - input: Click Add Tea twice and Add Cake once
+      output: 3 items · $10.50
+    starterCode: |
+      import { useReducer } from 'react'
+
+      type Product = { id: string; name: string; cents: number }
+      type CartItem = Product & { quantity: number }
+
+      const TEA: Product = { id: 'tea', name: 'Tea', cents: 300 }
+      const CAKE: Product = { id: 'cake', name: 'Cake', cents: 450 }
+
+      // Describe the three actions.
+      type CartAction = { type: string }
+
+      function cartReducer(items: CartItem[], action: CartAction): CartItem[] {
+        // Return the next cart for each action, without changing items.
+        return items
+      }
+
+      function Cart() {
+        const [items, dispatch] = useReducer(cartReducer, [])
+        const count = items.reduce((sum, item) => sum + item.quantity, 0)
+        const cents = items.reduce((sum, item) => sum + item.quantity * item.cents, 0)
+        return (
+          <div>
+            <button onClick={() => dispatch({ type: 'add', item: TEA })}>Add Tea</button>
+            <button onClick={() => dispatch({ type: 'add', item: CAKE })}>Add Cake</button>
+            <button onClick={() => dispatch({ type: 'remove', id: TEA.id })}>Remove Tea</button>
+            <button onClick={() => dispatch({ type: 'clear' })}>Clear</button>
+            <p>{count} items · ${(cents / 100).toFixed(2)}</p>
+          </div>
+        )
+      }
+    skills:
+    - react.state
+    references:
+    - title: useReducer
+      summary: useReducer keeps state like useState, but every change goes through one reducer function that takes the current state and an action and returns the next state.
+      relevance: All the cart rules live in cartReducer, and the buttons only describe what happened.
+    - title: Discriminated unions for actions
+      summary: A union of object types that share a type property lets TypeScript check each action's fields and every case in a switch.
+      relevance: A remove action must carry an id, and an unknown action type is a compile error.
+    level: 12
+    difficultyScore: 46
+    tags:
+    - react
+    - state
+    guidance: guided
+    checks:
+    - type: typeCheck
+      label: The code type-checks, and only the three actions are allowed
+      typeTests: |
+        // @ts-expect-error empty is not an action
+        cartReducer([], { type: 'empty' })
+        // @ts-expect-error remove needs an id
+        cartReducer([], { type: 'remove' })
+    - type: functionReturns
+      label: Adding a new product puts it in the cart once
+      name: cartReducer
+      args:
+      - []
+      - type: add
+        item: &id003
+          id: tea
+          name: Tea
+          cents: 300
+      value:
+      - id: tea
+        name: Tea
+        cents: 300
+        quantity: 1
+    - type: functionReturns
+      label: Adding it again increases its quantity
+      name: cartReducer
+      args:
+      - - id: tea
+          name: Tea
+          cents: 300
+          quantity: 1
+      - type: add
+        item: *id003
+      value:
+      - id: tea
+        name: Tea
+        cents: 300
+        quantity: 2
+    - type: functionReturns
+      label: Removing the last one drops the item
+      name: cartReducer
+      args:
+      - - id: tea
+          name: Tea
+          cents: 300
+          quantity: 1
+      - type: remove
+        id: tea
+      value: []
+    - type: renders
+      label: The cart updates its count and total
+      component: Cart
+      steps:
+      - click:
+          role: button
+          name: Add Tea
+      - click:
+          role: button
+          name: Add Tea
+      - click:
+          role: button
+          name: Add Cake
+      - expect:
+        - hasText:
+            role: paragraph
+            equals: 3 items · $10.50
+      - click:
+          role: button
+          name: Remove Tea
+      expect:
+      - hasText:
+          role: paragraph
+          equals: 2 items · $7.50
+    - type: renders
+      label: Clear empties the cart
+      component: Cart
+      steps:
+      - click:
+          role: button
+          name: Add Cake
+      - click:
+          role: button
+          name: Clear
+      expect:
+      - hasText:
+          role: paragraph
+          equals: 0 items · $0.00
+    hints:
+    - level: 1
+      message: Start with the type. Each action is an object with a different type string, and only some carry extra fields.
+    - level: 2
+      message: 'Switch on action.type. For add, return a new array: either the old items plus the product with quantity 1, or the items mapped with one quantity increased. For remove, map and then filter out quantities of 0.'
+    - level: 3
+      message: |
+        Fill in the action type and the add case:
+        ```tsx
+        type CartAction =
+          | { type: 'add'; item: ___ }
+          | { type: 'remove'; id: ___ }
+          | { type: 'clear' }
+
+        case 'add': {
+          const existing = items.find((item) => item.id === action.item.id)
+          if (!existing) return [...items, { ...action.item, quantity: ___ }]
+          return items.map((item) => (item.id === action.item.id ? { ...item, quantity: ___ } : item))
+        }
+        ```
+    - level: 4
+      message: |
+        Every case returns a new array, so useReducer sees a change and React renders the new totals. The switch covers all three actions, so TypeScript knows every path returns.
+
+        ```tsx
+        type CartAction =
+          | { type: 'add'; item: Product }
+          | { type: 'remove'; id: string }
+          | { type: 'clear' }
+
+        function cartReducer(items: CartItem[], action: CartAction): CartItem[] {
+          switch (action.type) {
+            case 'add': {
+              const existing = items.find((item) => item.id === action.item.id)
+              if (!existing) return [...items, { ...action.item, quantity: 1 }]
+              return items.map((item) => (item.id === action.item.id ? { ...item, quantity: item.quantity + 1 } : item))
+            }
+            case 'remove':
+              return items
+                .map((item) => (item.id === action.id ? { ...item, quantity: item.quantity - 1 } : item))
+                .filter((item) => item.quantity > 0)
+            case 'clear':
+              return []
+          }
+        }
+        ```
+    reward:
+      xp: 45
+    requiresRun: false
+    runtime: *id001
+    authoring:
+      referenceSolution: |
+        import { useReducer } from 'react'
+
+        type Product = { id: string; name: string; cents: number }
+        type CartItem = Product & { quantity: number }
+
+        const TEA: Product = { id: 'tea', name: 'Tea', cents: 300 }
+        const CAKE: Product = { id: 'cake', name: 'Cake', cents: 450 }
+
+        type CartAction =
+          | { type: 'add'; item: Product }
+          | { type: 'remove'; id: string }
+          | { type: 'clear' }
+
+        function cartReducer(items: CartItem[], action: CartAction): CartItem[] {
+          switch (action.type) {
+            case 'add': {
+              const existing = items.find((item) => item.id === action.item.id)
+              if (!existing) return [...items, { ...action.item, quantity: 1 }]
+              return items.map((item) => (item.id === action.item.id ? { ...item, quantity: item.quantity + 1 } : item))
+            }
+            case 'remove':
+              return items
+                .map((item) => (item.id === action.id ? { ...item, quantity: item.quantity - 1 } : item))
+                .filter((item) => item.quantity > 0)
+            case 'clear':
+              return []
+          }
+        }
+
+        function Cart() {
+          const [items, dispatch] = useReducer(cartReducer, [])
+          const count = items.reduce((sum, item) => sum + item.quantity, 0)
+          const cents = items.reduce((sum, item) => sum + item.quantity * item.cents, 0)
+          return (
+            <div>
+              <button onClick={() => dispatch({ type: 'add', item: TEA })}>Add Tea</button>
+              <button onClick={() => dispatch({ type: 'add', item: CAKE })}>Add Cake</button>
+              <button onClick={() => dispatch({ type: 'remove', id: TEA.id })}>Remove Tea</button>
+              <button onClick={() => dispatch({ type: 'clear' })}>Clear</button>
+              <p>{count} items · ${(cents / 100).toFixed(2)}</p>
+            </div>
+          )
+        }
+      acceptedSolutions:
+      - name: one map per case and an exhaustive default
+        source: |
+          import { useReducer } from 'react'
+
+          type Product = { id: string; name: string; cents: number }
+          type CartItem = Product & { quantity: number }
+
+          const TEA: Product = { id: 'tea', name: 'Tea', cents: 300 }
+          const CAKE: Product = { id: 'cake', name: 'Cake', cents: 450 }
+
+          type CartAction =
+            | { type: 'add'; item: Product }
+            | { type: 'remove'; id: string }
+            | { type: 'clear' }
+
+          function changeQuantity(items: CartItem[], id: string, by: number): CartItem[] {
+            return items.map((item) => (item.id === id ? { ...item, quantity: item.quantity + by } : item)).filter((item) => item.quantity > 0)
+          }
+
+          function cartReducer(items: CartItem[], action: CartAction): CartItem[] {
+            switch (action.type) {
+              case 'add':
+                return items.some((item) => item.id === action.item.id)
+                  ? changeQuantity(items, action.item.id, 1)
+                  : [...items, { ...action.item, quantity: 1 }]
+              case 'remove':
+                return changeQuantity(items, action.id, -1)
+              case 'clear':
+                return []
+              default: {
+                const unhandled: never = action
+                return unhandled
+              }
+            }
+          }
+
+          function Cart() {
+            const [items, dispatch] = useReducer(cartReducer, [])
+            const count = items.reduce((sum, item) => sum + item.quantity, 0)
+            const cents = items.reduce((sum, item) => sum + item.quantity * item.cents, 0)
+            return (
+              <div>
+                <button onClick={() => dispatch({ type: 'add', item: TEA })}>Add Tea</button>
+                <button onClick={() => dispatch({ type: 'add', item: CAKE })}>Add Cake</button>
+                <button onClick={() => dispatch({ type: 'remove', id: TEA.id })}>Remove Tea</button>
+                <button onClick={() => dispatch({ type: 'clear' })}>Clear</button>
+                <p>{count} items · ${(cents / 100).toFixed(2)}</p>
+              </div>
+            )
+          }
+      rejectedSolutions:
+      - name: the reducer changes the array it receives
+        source: |
+          import { useReducer } from 'react'
+
+          type Product = { id: string; name: string; cents: number }
+          type CartItem = Product & { quantity: number }
+
+          const TEA: Product = { id: 'tea', name: 'Tea', cents: 300 }
+          const CAKE: Product = { id: 'cake', name: 'Cake', cents: 450 }
+
+          type CartAction =
+            | { type: 'add'; item: Product }
+            | { type: 'remove'; id: string }
+            | { type: 'clear' }
+
+          function cartReducer(items: CartItem[], action: CartAction): CartItem[] {
+            switch (action.type) {
+              case 'add': {
+                const existing = items.find((item) => item.id === action.item.id)
+                if (existing) existing.quantity += 1
+                else items.push({ ...action.item, quantity: 1 })
+                return items
+              }
+              case 'remove': {
+                const index = items.findIndex((item) => item.id === action.id)
+                if (index >= 0) {
+                  items[index]!.quantity -= 1
+                  if (items[index]!.quantity === 0) items.splice(index, 1)
+                }
+                return items
+              }
+              case 'clear':
+                items.length = 0
+                return items
+            }
+          }
+
+          function Cart() {
+            const [items, dispatch] = useReducer(cartReducer, [])
+            const count = items.reduce((sum, item) => sum + item.quantity, 0)
+            const cents = items.reduce((sum, item) => sum + item.quantity * item.cents, 0)
+            return (
+              <div>
+                <button onClick={() => dispatch({ type: 'add', item: TEA })}>Add Tea</button>
+                <button onClick={() => dispatch({ type: 'add', item: CAKE })}>Add Cake</button>
+                <button onClick={() => dispatch({ type: 'remove', id: TEA.id })}>Remove Tea</button>
+                <button onClick={() => dispatch({ type: 'clear' })}>Clear</button>
+                <p>{count} items · ${(cents / 100).toFixed(2)}</p>
+              </div>
+            )
+          }
+      - name: removing leaves items with quantity 0
+        source: |
+          import { useReducer } from 'react'
+
+          type Product = { id: string; name: string; cents: number }
+          type CartItem = Product & { quantity: number }
+
+          const TEA: Product = { id: 'tea', name: 'Tea', cents: 300 }
+          const CAKE: Product = { id: 'cake', name: 'Cake', cents: 450 }
+
+          type CartAction =
+            | { type: 'add'; item: Product }
+            | { type: 'remove'; id: string }
+            | { type: 'clear' }
+
+          function cartReducer(items: CartItem[], action: CartAction): CartItem[] {
+            switch (action.type) {
+              case 'add': {
+                const existing = items.find((item) => item.id === action.item.id)
+                if (!existing) return [...items, { ...action.item, quantity: 1 }]
+                return items.map((item) => (item.id === action.item.id ? { ...item, quantity: item.quantity + 1 } : item))
+              }
+              case 'remove':
+                return items.map((item) => (item.id === action.id ? { ...item, quantity: Math.max(0, item.quantity - 1) } : item))
+              case 'clear':
+                return []
+            }
+          }
+
+          function Cart() {
+            const [items, dispatch] = useReducer(cartReducer, [])
+            const count = items.reduce((sum, item) => sum + item.quantity, 0)
+            const cents = items.reduce((sum, item) => sum + item.quantity * item.cents, 0)
+            return (
+              <div>
+                <button onClick={() => dispatch({ type: 'add', item: TEA })}>Add Tea</button>
+                <button onClick={() => dispatch({ type: 'add', item: CAKE })}>Add Cake</button>
+                <button onClick={() => dispatch({ type: 'remove', id: TEA.id })}>Remove Tea</button>
+                <button onClick={() => dispatch({ type: 'clear' })}>Clear</button>
+                <p>{count} items · ${(cents / 100).toFixed(2)}</p>
+              </div>
+            )
+          }
+- id: react-context-hooks
+  revision: 1
+  title: Context and Custom Hooks
+  summary: Share a value with a whole tree, and reuse stateful logic between components.
+  challenges:
+  - id: react-eff-008
+    revision: 1
+    language: typescript
+    title: Share the Signed-in User
+    instruction: Header passes user to AccountBadge only so AccountBadge can read it. Replace this with context. Create UserContext with createContext, holding a User or null and defaulting to null. App provides the user with UserContext.Provider. AccountBadge reads it with useContext and shows "Signed in as " followed by the name, or "Not signed in". Header and AccountBadge no longer take a user prop.
+    examples:
+    - input: '<App user={{ name: "Ada" }} />'
+      output: Signed in as Ada
+    - input: <App user={null} />
+      output: Not signed in
+    starterCode: |
+      import { createContext, useContext } from 'react'
+
+      type User = { name: string }
+
+      function AccountBadge({ user }: { user: User | null }) {
+        return <p>{user ? `Signed in as ${user.name}` : 'Not signed in'}</p>
+      }
+
+      function Header({ user }: { user: User | null }) {
+        return (
+          <nav>
+            <AccountBadge user={user} />
+          </nav>
+        )
+      }
+
+      function App({ user }: { user: User | null }) {
+        return <Header user={user} />
+      }
+    skills:
+    - react.state
+    references:
+    - title: Context
+      summary: createContext makes a value that any component below its Provider can read with useContext, without passing it through every component in between.
+      relevance: Header no longer needs to know about the user at all.
+    - title: Context defaults
+      summary: A component with no Provider above it reads the default value given to createContext.
+      relevance: With a default of null, AccountBadge shows "Not signed in" when nothing provides a user.
+    level: 12
+    difficultyScore: 42
+    tags:
+    - react
+    - state
+    guidance: guided
+    checks:
+    - type: typeCheck
+      label: The code type-checks, and Header no longer takes a user
+      typeTests: |
+        // @ts-expect-error Header reads the user from context now
+        const drilled = <Header user={{ name: 'Ada' }} />
+        // @ts-expect-error App still needs a user, or null
+        const missing = <App />
+    - type: renders
+      label: A signed-in user is shown through context
+      component: App
+      props:
+        user:
+          name: Ada
+      expect:
+      - hasText:
+          role: paragraph
+          equals: Signed in as Ada
+    - type: renders
+      label: No user shows Not signed in
+      component: App
+      props:
+        user: null
+      expect:
+      - hasText:
+          role: paragraph
+          equals: Not signed in
+    - type: renders
+      label: Without a provider, the badge uses the default
+      component: AccountBadge
+      expect:
+      - hasText:
+          role: paragraph
+          equals: Not signed in
+    hints:
+    - level: 1
+      message: The user travels through Header only to reach AccountBadge. Context lets AccountBadge read it directly from App.
+    - level: 2
+      message: Create the context outside the components with createContext<User | null>(null). Wrap Header in UserContext.Provider inside App, and call useContext(UserContext) in AccountBadge. Remove the user props from Header and AccountBadge.
+    - level: 3
+      message: |
+        Fill in the context:
+        ```tsx
+        const UserContext = createContext<___>(null)
+
+        function AccountBadge() {
+          const user = useContext(___)
+          return <p>{user ? `Signed in as ${user.name}` : 'Not signed in'}</p>
+        }
+
+        function App({ user }: { user: User | null }) {
+          return (
+            <UserContext.Provider value={___}>
+              <Header />
+            </UserContext.Provider>
+          )
+        }
+        ```
+    - level: 4
+      message: |
+        App provides the user once, and any component inside the Provider can read it. Header passes nothing along, so adding more components that need the user does not change it.
+
+        ```tsx
+        const UserContext = createContext<User | null>(null)
+
+        function AccountBadge() {
+          const user = useContext(UserContext)
+          return <p>{user ? `Signed in as ${user.name}` : 'Not signed in'}</p>
+        }
+
+        function Header() {
+          return (
+            <nav>
+              <AccountBadge />
+            </nav>
+          )
+        }
+
+        function App({ user }: { user: User | null }) {
+          return (
+            <UserContext.Provider value={user}>
+              <Header />
+            </UserContext.Provider>
+          )
+        }
+        ```
+    reward:
+      xp: 35
+    requiresRun: false
+    runtime: *id001
+    authoring:
+      referenceSolution: |
+        import { createContext, useContext } from 'react'
+
+        type User = { name: string }
+
+        const UserContext = createContext<User | null>(null)
+
+        function AccountBadge() {
+          const user = useContext(UserContext)
+          return <p>{user ? `Signed in as ${user.name}` : 'Not signed in'}</p>
+        }
+
+        function Header() {
+          return (
+            <nav>
+              <AccountBadge />
+            </nav>
+          )
+        }
+
+        function App({ user }: { user: User | null }) {
+          return (
+            <UserContext.Provider value={user}>
+              <Header />
+            </UserContext.Provider>
+          )
+        }
+      acceptedSolutions:
+      - name: a useUser hook around the context
+        source: |
+          import { createContext, useContext, type ReactNode } from 'react'
+
+          interface User {
+            name: string
+          }
+
+          const UserContext = createContext<User | null>(null)
+
+          function useUser(): User | null {
+            return useContext(UserContext)
+          }
+
+          function UserProvider({ user, children }: { user: User | null; children: ReactNode }) {
+            return <UserContext.Provider value={user}>{children}</UserContext.Provider>
+          }
+
+          function AccountBadge() {
+            const user = useUser()
+            return <p>{user === null ? 'Not signed in' : `Signed in as ${user.name}`}</p>
+          }
+
+          function Header() {
+            return (
+              <nav>
+                <AccountBadge />
+              </nav>
+            )
+          }
+
+          function App({ user }: { user: User | null }) {
+            return (
+              <UserProvider user={user}>
+                <Header />
+              </UserProvider>
+            )
+          }
+      rejectedSolutions:
+      - name: the user is still passed through Header
+        source: |
+          import { createContext, useContext } from 'react'
+
+          type User = { name: string }
+
+          function AccountBadge({ user }: { user: User | null }) {
+            return <p>{user ? `Signed in as ${user.name}` : 'Not signed in'}</p>
+          }
+
+          function Header({ user }: { user: User | null }) {
+            return (
+              <nav>
+                <AccountBadge user={user} />
+              </nav>
+            )
+          }
+
+          function App({ user }: { user: User | null }) {
+            return <Header user={user} />
+          }
+      - name: App never provides the user
+        source: |
+          import { createContext, useContext } from 'react'
+
+          type User = { name: string }
+
+          const UserContext = createContext<User | null>(null)
+
+          function AccountBadge() {
+            const user = useContext(UserContext)
+            return <p>{user ? `Signed in as ${user.name}` : 'Not signed in'}</p>
+          }
+
+          function Header() {
+            return (
+              <nav>
+                <AccountBadge />
+              </nav>
+            )
+          }
+
+          function App({ user }: { user: User | null }) {
+            return <Header />
+          }
+  - id: react-eff-009
+    revision: 1
+    language: typescript
+    title: Extract a Custom Hook
+    instruction: 'SearchBox and DraftSaver repeat the same effect: wait for a pause, then copy a value. Move that logic into a custom hook, useDebouncedValue(value, delayMs), which returns the value once it has stayed the same for delayMs. Make it generic, so it returns the same type it receives. Then use it in both components: SearchBox waits 300 ms and DraftSaver waits 500 ms.'
+    examples:
+    - input: Type "notes" in the draft and pause for 500 ms
+      output: 'Saved: notes'
+    - input: useDebouncedValue(5, 100)
+      output: a number
+    starterCode: |
+      import { useEffect, useState } from 'react'
+
+      function SearchBox() {
+        const [text, setText] = useState('')
+        const [query, setQuery] = useState('')
+        useEffect(() => {
+          const id = setTimeout(() => setQuery(text), 300)
+          return () => clearTimeout(id)
+        }, [text])
+        return (
+          <div>
+            <label htmlFor="search">Search</label>
+            <input id="search" value={text} onChange={(event) => setText(event.target.value)} />
+            <p>{query === '' ? 'Type to search' : `Results for: ${query}`}</p>
+          </div>
+        )
+      }
+
+      function DraftSaver() {
+        const [draft, setDraft] = useState('')
+        const [saved, setSaved] = useState('')
+        useEffect(() => {
+          const id = setTimeout(() => setSaved(draft), 500)
+          return () => clearTimeout(id)
+        }, [draft])
+        return (
+          <div>
+            <label htmlFor="draft">Draft</label>
+            <input id="draft" value={draft} onChange={(event) => setDraft(event.target.value)} />
+            <p>{saved === '' ? 'Nothing saved yet' : `Saved: ${saved}`}</p>
+          </div>
+        )
+      }
+    skills:
+    - react.effects
+    references:
+    - title: Custom hooks
+      summary: A function whose name starts with use can call other hooks. Each component that calls it gets its own state and effects.
+      relevance: Both components share the debounce logic, but each keeps its own value and timeout.
+    - title: Generic functions
+      summary: A type parameter such as T lets a function accept any type and promise to return the same one.
+      relevance: useDebouncedValue(text, 300) returns a string, and useDebouncedValue(5, 100) returns a number.
+    level: 12
+    difficultyScore: 44
+    tags:
+    - react
+    - effects
+    guidance: guided
+    checks:
+    - type: typeCheck
+      label: The code type-checks, and the hook returns the type it receives
+      typeTests: |
+        function Probe() {
+          const count: number = useDebouncedValue(5, 100)
+          // @ts-expect-error a number stays a number
+          const text: string = useDebouncedValue(5, 100)
+          // @ts-expect-error the delay is a number of milliseconds
+          const late = useDebouncedValue('a', '100')
+          return null
+        }
+    - type: renders
+      label: SearchBox waits for a 300 ms pause
+      component: SearchBox
+      steps:
+      - type:
+          label: Search
+          value: re
+      - wait: 200
+      - type:
+          label: Search
+          value: react
+      - wait: 200
+      - expect:
+        - hasText:
+            role: paragraph
+            equals: Type to search
+      - wait: 100
+      expect:
+      - hasText:
+          role: paragraph
+          equals: 'Results for: react'
+    - type: renders
+      label: DraftSaver waits for a 500 ms pause
+      component: DraftSaver
+      steps:
+      - type:
+          label: Draft
+          value: notes
+      - wait: 300
+      - expect:
+        - hasText:
+            role: paragraph
+            equals: Nothing saved yet
+      - wait: 200
+      expect:
+      - hasText:
+          role: paragraph
+          equals: 'Saved: notes'
+    - type: renders
+      label: No timeout is left after the component is removed
+      component: DraftSaver
+      steps:
+      - type:
+          label: Draft
+          value: notes
+      - wait: 100
+      - unmount: true
+      expect:
+      - activeTimers: 0
+    hints:
+    - level: 1
+      message: The two effects differ only in the value they watch and the delay. Those become the hook's parameters.
+    - level: 2
+      message: 'Write function useDebouncedValue<T>(value: T, delayMs: number): T. Inside, keep the debounced value in state and run the same timeout effect, depending on value and delayMs. Return the debounced value, then replace each component''s state and effect with one call.'
+    - level: 3
+      message: |
+        Fill in the hook:
+        ```tsx
+        function useDebouncedValue<T>(value: T, delayMs: number): T {
+          const [debounced, setDebounced] = useState(___)
+          useEffect(() => {
+            const id = setTimeout(() => setDebounced(___), delayMs)
+            return () => clearTimeout(id)
+          }, [___, ___])
+          return debounced
+        }
+        ```
+    - level: 4
+      message: |
+        The hook owns the state and the effect, and each component calls it with its own value and delay. The cleanup still runs on every change and when the component is removed.
+
+        ```tsx
+        function useDebouncedValue<T>(value: T, delayMs: number): T {
+          const [debounced, setDebounced] = useState(value)
+          useEffect(() => {
+            const id = setTimeout(() => setDebounced(value), delayMs)
+            return () => clearTimeout(id)
+          }, [value, delayMs])
+          return debounced
+        }
+
+        // In SearchBox:
+        const query = useDebouncedValue(text, 300)
+        // In DraftSaver:
+        const saved = useDebouncedValue(draft, 500)
+        ```
+    reward:
+      xp: 35
+    requiresRun: false
+    runtime: *id001
+    authoring:
+      referenceSolution: |
+        import { useEffect, useState } from 'react'
+
+        function useDebouncedValue<T>(value: T, delayMs: number): T {
+          const [debounced, setDebounced] = useState(value)
+          useEffect(() => {
+            const id = setTimeout(() => setDebounced(value), delayMs)
+            return () => clearTimeout(id)
+          }, [value, delayMs])
+          return debounced
+        }
+
+        function SearchBox() {
+          const [text, setText] = useState('')
+          const query = useDebouncedValue(text, 300)
+          return (
+            <div>
+              <label htmlFor="search">Search</label>
+              <input id="search" value={text} onChange={(event) => setText(event.target.value)} />
+              <p>{query === '' ? 'Type to search' : `Results for: ${query}`}</p>
+            </div>
+          )
+        }
+
+        function DraftSaver() {
+          const [draft, setDraft] = useState('')
+          const saved = useDebouncedValue(draft, 500)
+          return (
+            <div>
+              <label htmlFor="draft">Draft</label>
+              <input id="draft" value={draft} onChange={(event) => setDraft(event.target.value)} />
+              <p>{saved === '' ? 'Nothing saved yet' : `Saved: ${saved}`}</p>
+            </div>
+          )
+        }
+      acceptedSolutions:
+      - name: window timers and an arrow function hook
+        source: |
+          import { useEffect, useState } from 'react'
+
+          const useDebouncedValue = <T,>(value: T, delayMs: number): T => {
+            const [current, setCurrent] = useState<T>(value)
+            useEffect(() => {
+              const timeout = window.setTimeout(() => setCurrent(value), delayMs)
+              return () => window.clearTimeout(timeout)
+            }, [value, delayMs])
+            return current
+          }
+
+          function SearchBox() {
+            const [text, setText] = useState('')
+            const query = useDebouncedValue(text, 300)
+            return (
+              <div>
+                <label htmlFor="search">Search</label>
+                <input id="search" value={text} onChange={(event) => setText(event.target.value)} />
+                <p>{query === '' ? 'Type to search' : `Results for: ${query}`}</p>
+              </div>
+            )
+          }
+
+          function DraftSaver() {
+            const [draft, setDraft] = useState('')
+            const saved = useDebouncedValue(draft, 500)
+            return (
+              <div>
+                <label htmlFor="draft">Draft</label>
+                <input id="draft" value={draft} onChange={(event) => setDraft(event.target.value)} />
+                <p>{saved === '' ? 'Nothing saved yet' : `Saved: ${saved}`}</p>
+              </div>
+            )
+          }
+      rejectedSolutions:
+      - name: the hook never clears its timeout
+        source: |
+          import { useEffect, useState } from 'react'
+
+          function useDebouncedValue<T>(value: T, delayMs: number): T {
+            const [debounced, setDebounced] = useState(value)
+            useEffect(() => {
+              setTimeout(() => setDebounced(value), delayMs)
+            }, [value, delayMs])
+            return debounced
+          }
+
+          function SearchBox() {
+            const [text, setText] = useState('')
+            const query = useDebouncedValue(text, 300)
+            return (
+              <div>
+                <label htmlFor="search">Search</label>
+                <input id="search" value={text} onChange={(event) => setText(event.target.value)} />
+                <p>{query === '' ? 'Type to search' : `Results for: ${query}`}</p>
+              </div>
+            )
+          }
+
+          function DraftSaver() {
+            const [draft, setDraft] = useState('')
+            const saved = useDebouncedValue(draft, 500)
+            return (
+              <div>
+                <label htmlFor="draft">Draft</label>
+                <input id="draft" value={draft} onChange={(event) => setDraft(event.target.value)} />
+                <p>{saved === '' ? 'Nothing saved yet' : `Saved: ${saved}`}</p>
+              </div>
+            )
+          }
+      - name: the hook returns any
+        source: |
+          import { useEffect, useState } from 'react'
+
+          function useDebouncedValue(value: any, delayMs: number): any {
+            const [debounced, setDebounced] = useState(value)
+            useEffect(() => {
+              const id = setTimeout(() => setDebounced(value), delayMs)
+              return () => clearTimeout(id)
+            }, [value, delayMs])
+            return debounced
+          }
+
+          function SearchBox() {
+            const [text, setText] = useState('')
+            const query = useDebouncedValue(text, 300)
+            return (
+              <div>
+                <label htmlFor="search">Search</label>
+                <input id="search" value={text} onChange={(event) => setText(event.target.value)} />
+                <p>{query === '' ? 'Type to search' : `Results for: ${query}`}</p>
+              </div>
+            )
+          }
+
+          function DraftSaver() {
+            const [draft, setDraft] = useState('')
+            const saved = useDebouncedValue(draft, 500)
+            return (
+              <div>
+                <label htmlFor="draft">Draft</label>
+                <input id="draft" value={draft} onChange={(event) => setDraft(event.target.value)} />
+                <p>{saved === '' ? 'Nothing saved yet' : `Saved: ${saved}`}</p>
+              </div>
+            )
+          }
+- id: react-effects-transfer
+  revision: 1
+  title: Independent Practice
+  summary: Combine debouncing, cancellation and status state in one search.
+  challenges:
+  - id: react-transfer-effects-010
+    revision: 1
+    language: typescript
+    title: Order Search
+    instruction: 'The provided searchOrders(query, signal) simulates a server. It finds orders whose customer name contains the query, takes longer for queries shorter than three characters, and rejects for the query "error". Write OrderSearch: an input labelled "Search orders", and below it a paragraph or a list. Search 300 ms after the user stops typing, using the trimmed text. While no text is entered, show "Type to search". While a request is in progress, show "Searching…". Show each result as a list item such as "#1042 · Ada · $25.00", or "No orders found" when nothing matches, or "Search failed" when the request fails. When the query changes, cancel the request for the old query.'
+    examples:
+    - input: Type "grace" and pause
+      output: '#1044 · Grace · $99.00'
+    - input: Type "ad", pause, then type "adam" before the first answer arrives
+      output: 'Only #1043 · Adam · $12.50, and the request for "ad" is cancelled'
+    starterCode: |
+      import { useEffect, useState } from 'react'
+
+      // Provided: a simulated server. Leave this part unchanged.
+      type Order = { id: number; customer: string; cents: number }
+
+      const ORDERS: Order[] = [
+        { id: 1042, customer: 'Ada', cents: 2500 },
+        { id: 1043, customer: 'Adam', cents: 1250 },
+        { id: 1044, customer: 'Grace', cents: 9900 },
+      ]
+
+      function searchOrders(query: string, signal?: AbortSignal): Promise<Order[]> {
+        return new Promise((resolve, reject) => {
+          // Short queries match more orders, so the server takes longer to answer them.
+          const delayMs = query.length < 3 ? 600 : 100
+          const timer = setTimeout(() => {
+            if (query === 'error') reject(new Error('Server error'))
+            else resolve(ORDERS.filter((order) => order.customer.toLowerCase().includes(query.toLowerCase())))
+          }, delayMs)
+          signal?.addEventListener('abort', () => {
+            clearTimeout(timer)
+            reject(new DOMException('The request was cancelled.', 'AbortError'))
+          })
+        })
+      }
+      // End of the provided code.
+
+      function OrderSearch() {
+        // Wait for a 300 ms pause in typing, search with cancellation, and show one status.
+        // Messages: 'Type to search', 'Searching…', 'No orders found', 'Search failed'
+        // Each order as a list item: #1042 · Ada · $25.00
+        return null
+      }
+    skills:
+    - react.effects
+    - react.state
+    references:
+    - title: Separating waiting from loading
+      summary: One effect can turn fast-changing text into a settled query, and a second effect can load data whenever the query changes.
+      relevance: The debounce and the request each have their own effect and their own cleanup.
+    - title: One state value for one status
+      summary: A union such as idle, loading, done or failed keeps a component in exactly one status at a time.
+      relevance: The component can never show "Searching…" and a list at once.
+    level: 12
+    difficultyScore: 52
+    tags:
+    - react
+    - effects
+    - async
+    guidance: independent
+    evidence:
+      sequenceId: react-effects-v1
+      role: transfer
+    checks:
+    - type: typeCheck
+      label: The code type-checks
+    - type: renders
+      label: A search waits for a pause, then shows matching orders
+      component: OrderSearch
+      steps:
+      - expect:
+        - hasText:
+            role: paragraph
+            equals: Type to search
+      - type:
+          label: Search orders
+          value: grace
+      - wait: 300
+      - expect:
+        - hasText:
+            role: paragraph
+            equals: Searching…
+      - wait: 100
+      expect:
+      - count:
+          role: listitem
+          equals: 1
+      - hasText:
+          role: listitem
+          equals: '#1044 · Grace · $99.00'
+    - type: renders
+      label: A newer query cancels the older request
+      component: OrderSearch
+      steps:
+      - type:
+          label: Search orders
+          value: ad
+      - wait: 300
+      - type:
+          label: Search orders
+          value: adam
+      - wait: 800
+      expect:
+      - count:
+          role: listitem
+          equals: 1
+      - hasText:
+          role: listitem
+          equals: '#1043 · Adam · $12.50'
+      - activeTimers: 0
+    - type: renders
+      label: No matches and failures have their own messages
+      component: OrderSearch
+      steps:
+      - type:
+          label: Search orders
+          value: zzz
+      - wait: 400
+      - expect:
+        - hasText:
+            role: paragraph
+            equals: No orders found
+      - type:
+          label: Search orders
+          value: error
+      - wait: 400
+      expect:
+      - hasText:
+          role: paragraph
+          equals: Search failed
+    - type: renders
+      label: Removing the search cancels its work
+      component: OrderSearch
+      steps:
+      - type:
+          label: Search orders
+          value: ad
+      - wait: 350
+      - unmount: true
+      expect:
+      - activeTimers: 0
+    hints:
+    - level: 1
+      message: Split the work in two. First turn the text into a query that only changes after a pause. Then load orders whenever the query changes.
+    - level: 2
+      message: Keep text, query and one status value in state. A first effect sets the query 300 ms after the text changes. A second effect, depending on the query, creates an AbortController, calls searchOrders with its signal, sets the status from the result, and aborts in its cleanup.
+    - level: 3
+      message: |
+        Fill in the request effect:
+        ```tsx
+        useEffect(() => {
+          if (query === '') {
+            setState({ status: 'idle' })
+            return
+          }
+          const controller = new AbortController()
+          setState({ status: ___ })
+          searchOrders(query, controller.signal)
+            .then((orders) => setState({ status: 'done', orders }))
+            .catch((error) => {
+              if (error.name !== ___) setState({ status: 'failed' })
+            })
+          return () => ___
+        }, [query])
+        ```
+    - level: 4
+      message: |
+        The debounce effect decides when to search, and the request effect decides what is shown. Aborting in the cleanup cancels the slow request for "ad" as soon as the query becomes "adam", so its answer can never replace the newer one.
+
+        ```tsx
+        type SearchState =
+          | { status: 'idle' }
+          | { status: 'loading' }
+          | { status: 'done'; orders: Order[] }
+          | { status: 'failed' }
+
+        const [text, setText] = useState('')
+        const [query, setQuery] = useState('')
+        const [state, setState] = useState<SearchState>({ status: 'idle' })
+
+        useEffect(() => {
+          const id = setTimeout(() => setQuery(text.trim()), 300)
+          return () => clearTimeout(id)
+        }, [text])
+
+        useEffect(() => {
+          if (query === '') {
+            setState({ status: 'idle' })
+            return
+          }
+          const controller = new AbortController()
+          setState({ status: 'loading' })
+          searchOrders(query, controller.signal)
+            .then((orders) => setState({ status: 'done', orders }))
+            .catch((error) => {
+              if (error.name !== 'AbortError') setState({ status: 'failed' })
+            })
+          return () => controller.abort()
+        }, [query])
+        ```
+
+        Render one paragraph per status, and a list item per order when the search is done.
+    reward:
+      xp: 60
+    requiresRun: false
+    runtime: *id001
+    authoring:
+      referenceSolution: |
+        import { useEffect, useState } from 'react'
+
+        // Provided: a simulated server. Leave this part unchanged.
+        type Order = { id: number; customer: string; cents: number }
+
+        const ORDERS: Order[] = [
+          { id: 1042, customer: 'Ada', cents: 2500 },
+          { id: 1043, customer: 'Adam', cents: 1250 },
+          { id: 1044, customer: 'Grace', cents: 9900 },
+        ]
+
+        function searchOrders(query: string, signal?: AbortSignal): Promise<Order[]> {
+          return new Promise((resolve, reject) => {
+            // Short queries match more orders, so the server takes longer to answer them.
+            const delayMs = query.length < 3 ? 600 : 100
+            const timer = setTimeout(() => {
+              if (query === 'error') reject(new Error('Server error'))
+              else resolve(ORDERS.filter((order) => order.customer.toLowerCase().includes(query.toLowerCase())))
+            }, delayMs)
+            signal?.addEventListener('abort', () => {
+              clearTimeout(timer)
+              reject(new DOMException('The request was cancelled.', 'AbortError'))
+            })
+          })
+        }
+        // End of the provided code.
+
+        type SearchState =
+          | { status: 'idle' }
+          | { status: 'loading' }
+          | { status: 'done'; orders: Order[] }
+          | { status: 'failed' }
+
+        function OrderSearch() {
+          const [text, setText] = useState('')
+          const [query, setQuery] = useState('')
+          const [state, setState] = useState<SearchState>({ status: 'idle' })
+
+          useEffect(() => {
+            const id = setTimeout(() => setQuery(text.trim()), 300)
+            return () => clearTimeout(id)
+          }, [text])
+
+          useEffect(() => {
+            if (query === '') {
+              setState({ status: 'idle' })
+              return
+            }
+            const controller = new AbortController()
+            setState({ status: 'loading' })
+            searchOrders(query, controller.signal)
+              .then((orders) => setState({ status: 'done', orders }))
+              .catch((error) => {
+                if (error.name !== 'AbortError') setState({ status: 'failed' })
+              })
+            return () => controller.abort()
+          }, [query])
+
+          return (
+            <div>
+              <label htmlFor="orders">Search orders</label>
+              <input id="orders" value={text} onChange={(event) => setText(event.target.value)} />
+              {state.status === 'idle' && <p>Type to search</p>}
+              {state.status === 'loading' && <p>Searching…</p>}
+              {state.status === 'failed' && <p>Search failed</p>}
+              {state.status === 'done' && state.orders.length === 0 && <p>No orders found</p>}
+              {state.status === 'done' && state.orders.length > 0 && (
+                <ul>
+                  {state.orders.map((order) => (
+                    <li key={order.id}>#{order.id} · {order.customer} · ${(order.cents / 100).toFixed(2)}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )
+        }
+      acceptedSolutions:
+      - name: a reducer and a debounce hook
+        source: |
+          import { useEffect, useReducer, useState } from 'react'
+
+          // Provided: a simulated server. Leave this part unchanged.
+          type Order = { id: number; customer: string; cents: number }
+
+          const ORDERS: Order[] = [
+            { id: 1042, customer: 'Ada', cents: 2500 },
+            { id: 1043, customer: 'Adam', cents: 1250 },
+            { id: 1044, customer: 'Grace', cents: 9900 },
+          ]
+
+          function searchOrders(query: string, signal?: AbortSignal): Promise<Order[]> {
+            return new Promise((resolve, reject) => {
+              // Short queries match more orders, so the server takes longer to answer them.
+              const delayMs = query.length < 3 ? 600 : 100
+              const timer = setTimeout(() => {
+                if (query === 'error') reject(new Error('Server error'))
+                else resolve(ORDERS.filter((order) => order.customer.toLowerCase().includes(query.toLowerCase())))
+              }, delayMs)
+              signal?.addEventListener('abort', () => {
+                clearTimeout(timer)
+                reject(new DOMException('The request was cancelled.', 'AbortError'))
+              })
+            })
+          }
+          // End of the provided code.
+
+          type SearchState =
+            | { status: 'idle' }
+            | { status: 'loading' }
+            | { status: 'done'; orders: Order[] }
+            | { status: 'failed' }
+
+          type SearchAction =
+            | { type: 'reset' }
+            | { type: 'start' }
+            | { type: 'success'; orders: Order[] }
+            | { type: 'failure' }
+
+          function searchReducer(_state: SearchState, action: SearchAction): SearchState {
+            switch (action.type) {
+              case 'reset': return { status: 'idle' }
+              case 'start': return { status: 'loading' }
+              case 'success': return { status: 'done', orders: action.orders }
+              case 'failure': return { status: 'failed' }
+            }
+          }
+
+          function useDebouncedValue<T>(value: T, delayMs: number): T {
+            const [debounced, setDebounced] = useState(value)
+            useEffect(() => {
+              const id = setTimeout(() => setDebounced(value), delayMs)
+              return () => clearTimeout(id)
+            }, [value, delayMs])
+            return debounced
+          }
+
+          function formatOrder(order: Order): string {
+            return `#${order.id} · ${order.customer} · $${(order.cents / 100).toFixed(2)}`
+          }
+
+          function OrderSearch() {
+            const [text, setText] = useState('')
+            const query = useDebouncedValue(text.trim(), 300)
+            const [state, dispatch] = useReducer(searchReducer, { status: 'idle' })
+
+            useEffect(() => {
+              if (!query) {
+                dispatch({ type: 'reset' })
+                return
+              }
+              const controller = new AbortController()
+              dispatch({ type: 'start' })
+              searchOrders(query, controller.signal).then(
+                (orders) => dispatch({ type: 'success', orders }),
+                () => {
+                  if (!controller.signal.aborted) dispatch({ type: 'failure' })
+                },
+              )
+              return () => controller.abort()
+            }, [query])
+
+            let body
+            switch (state.status) {
+              case 'idle': body = <p>Type to search</p>; break
+              case 'loading': body = <p>Searching…</p>; break
+              case 'failed': body = <p>Search failed</p>; break
+              case 'done':
+                body = state.orders.length === 0
+                  ? <p>No orders found</p>
+                  : <ul>{state.orders.map((order) => <li key={order.id}>{formatOrder(order)}</li>)}</ul>
+            }
+
+            return (
+              <div>
+                <label>
+                  Search orders
+                  <input value={text} onChange={(event) => setText(event.target.value)} />
+                </label>
+                {body}
+              </div>
+            )
+          }
+      rejectedSolutions:
+      - name: the old request is never cancelled
+        source: |
+          import { useEffect, useState } from 'react'
+
+          // Provided: a simulated server. Leave this part unchanged.
+          type Order = { id: number; customer: string; cents: number }
+
+          const ORDERS: Order[] = [
+            { id: 1042, customer: 'Ada', cents: 2500 },
+            { id: 1043, customer: 'Adam', cents: 1250 },
+            { id: 1044, customer: 'Grace', cents: 9900 },
+          ]
+
+          function searchOrders(query: string, signal?: AbortSignal): Promise<Order[]> {
+            return new Promise((resolve, reject) => {
+              // Short queries match more orders, so the server takes longer to answer them.
+              const delayMs = query.length < 3 ? 600 : 100
+              const timer = setTimeout(() => {
+                if (query === 'error') reject(new Error('Server error'))
+                else resolve(ORDERS.filter((order) => order.customer.toLowerCase().includes(query.toLowerCase())))
+              }, delayMs)
+              signal?.addEventListener('abort', () => {
+                clearTimeout(timer)
+                reject(new DOMException('The request was cancelled.', 'AbortError'))
+              })
+            })
+          }
+          // End of the provided code.
+
+          type SearchState =
+            | { status: 'idle' }
+            | { status: 'loading' }
+            | { status: 'done'; orders: Order[] }
+            | { status: 'failed' }
+
+          function OrderSearch() {
+            const [text, setText] = useState('')
+            const [query, setQuery] = useState('')
+            const [state, setState] = useState<SearchState>({ status: 'idle' })
+
+            useEffect(() => {
+              const id = setTimeout(() => setQuery(text.trim()), 300)
+              return () => clearTimeout(id)
+            }, [text])
+
+            useEffect(() => {
+              if (query === '') {
+                setState({ status: 'idle' })
+                return
+              }
+              setState({ status: 'loading' })
+              searchOrders(query)
+                .then((orders) => setState({ status: 'done', orders }))
+                .catch(() => setState({ status: 'failed' }))
+            }, [query])
+
+            return (
+              <div>
+                <label htmlFor="orders">Search orders</label>
+                <input id="orders" value={text} onChange={(event) => setText(event.target.value)} />
+                {state.status === 'idle' && <p>Type to search</p>}
+                {state.status === 'loading' && <p>Searching…</p>}
+                {state.status === 'failed' && <p>Search failed</p>}
+                {state.status === 'done' && state.orders.length === 0 && <p>No orders found</p>}
+                {state.status === 'done' && state.orders.length > 0 && (
+                  <ul>
+                    {state.orders.map((order) => (
+                      <li key={order.id}>#{order.id} · {order.customer} · ${(order.cents / 100).toFixed(2)}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )
+          }
+      - name: every keystroke starts a search
+        source: |
+          import { useEffect, useState } from 'react'
+
+          // Provided: a simulated server. Leave this part unchanged.
+          type Order = { id: number; customer: string; cents: number }
+
+          const ORDERS: Order[] = [
+            { id: 1042, customer: 'Ada', cents: 2500 },
+            { id: 1043, customer: 'Adam', cents: 1250 },
+            { id: 1044, customer: 'Grace', cents: 9900 },
+          ]
+
+          function searchOrders(query: string, signal?: AbortSignal): Promise<Order[]> {
+            return new Promise((resolve, reject) => {
+              // Short queries match more orders, so the server takes longer to answer them.
+              const delayMs = query.length < 3 ? 600 : 100
+              const timer = setTimeout(() => {
+                if (query === 'error') reject(new Error('Server error'))
+                else resolve(ORDERS.filter((order) => order.customer.toLowerCase().includes(query.toLowerCase())))
+              }, delayMs)
+              signal?.addEventListener('abort', () => {
+                clearTimeout(timer)
+                reject(new DOMException('The request was cancelled.', 'AbortError'))
+              })
+            })
+          }
+          // End of the provided code.
+
+          type SearchState =
+            | { status: 'idle' }
+            | { status: 'loading' }
+            | { status: 'done'; orders: Order[] }
+            | { status: 'failed' }
+
+          function OrderSearch() {
+            const [text, setText] = useState('')
+            const [query, setQuery] = useState('')
+            const [state, setState] = useState<SearchState>({ status: 'idle' })
+
+            useEffect(() => {
+              setQuery(text.trim())
+            }, [text])
+
+            useEffect(() => {
+              if (query === '') {
+                setState({ status: 'idle' })
+                return
+              }
+              const controller = new AbortController()
+              setState({ status: 'loading' })
+              searchOrders(query, controller.signal)
+                .then((orders) => setState({ status: 'done', orders }))
+                .catch((error) => {
+                  if (error.name !== 'AbortError') setState({ status: 'failed' })
+                })
+              return () => controller.abort()
+            }, [query])
+
+            return (
+              <div>
+                <label htmlFor="orders">Search orders</label>
+                <input id="orders" value={text} onChange={(event) => setText(event.target.value)} />
+                {state.status === 'idle' && <p>Type to search</p>}
+                {state.status === 'loading' && <p>Searching…</p>}
+                {state.status === 'failed' && <p>Search failed</p>}
+                {state.status === 'done' && state.orders.length === 0 && <p>No orders found</p>}
+                {state.status === 'done' && state.orders.length > 0 && (
+                  <ul>
+                    {state.orders.map((order) => (
+                      <li key={order.id}>#{order.id} · {order.customer} · ${(order.cents / 100).toFixed(2)}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )
+          }
+      - name: an empty result shows an empty list
+        source: |
+          import { useEffect, useState } from 'react'
+
+          // Provided: a simulated server. Leave this part unchanged.
+          type Order = { id: number; customer: string; cents: number }
+
+          const ORDERS: Order[] = [
+            { id: 1042, customer: 'Ada', cents: 2500 },
+            { id: 1043, customer: 'Adam', cents: 1250 },
+            { id: 1044, customer: 'Grace', cents: 9900 },
+          ]
+
+          function searchOrders(query: string, signal?: AbortSignal): Promise<Order[]> {
+            return new Promise((resolve, reject) => {
+              // Short queries match more orders, so the server takes longer to answer them.
+              const delayMs = query.length < 3 ? 600 : 100
+              const timer = setTimeout(() => {
+                if (query === 'error') reject(new Error('Server error'))
+                else resolve(ORDERS.filter((order) => order.customer.toLowerCase().includes(query.toLowerCase())))
+              }, delayMs)
+              signal?.addEventListener('abort', () => {
+                clearTimeout(timer)
+                reject(new DOMException('The request was cancelled.', 'AbortError'))
+              })
+            })
+          }
+          // End of the provided code.
+
+          type SearchState =
+            | { status: 'idle' }
+            | { status: 'loading' }
+            | { status: 'done'; orders: Order[] }
+            | { status: 'failed' }
+
+          function OrderSearch() {
+            const [text, setText] = useState('')
+            const [query, setQuery] = useState('')
+            const [state, setState] = useState<SearchState>({ status: 'idle' })
+
+            useEffect(() => {
+              const id = setTimeout(() => setQuery(text.trim()), 300)
+              return () => clearTimeout(id)
+            }, [text])
+
+            useEffect(() => {
+              if (query === '') {
+                setState({ status: 'idle' })
+                return
+              }
+              const controller = new AbortController()
+              setState({ status: 'loading' })
+              searchOrders(query, controller.signal)
+                .then((orders) => setState({ status: 'done', orders }))
+                .catch((error) => {
+                  if (error.name !== 'AbortError') setState({ status: 'failed' })
+                })
+              return () => controller.abort()
+            }, [query])
+
+            return (
+              <div>
+                <label htmlFor="orders">Search orders</label>
+                <input id="orders" value={text} onChange={(event) => setText(event.target.value)} />
+                {state.status === 'idle' && <p>Type to search</p>}
+                {state.status === 'loading' && <p>Searching…</p>}
+                {state.status === 'failed' && <p>Search failed</p>}
+                {state.status === 'done' && (
+                  <ul>
+                    {state.orders.map((order) => (
+                      <li key={order.id}>#{order.id} · {order.customer} · ${(order.cents / 100).toFixed(2)}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )
+          }

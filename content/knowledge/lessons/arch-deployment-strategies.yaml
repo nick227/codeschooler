@@ -1,5 +1,5 @@
 id: arch-deployment-strategies
-revision: 1
+revision: 2
 status: published
 title: "Deployment strategies"
 summary: "Rolling, blue-green and canary releases, feature flags, and database changes that do not break old code."
@@ -16,9 +16,15 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A release is the first time a change meets real traffic, so limit how many users a bad release can affect. A rolling deployment replaces servers a few at a time. A blue-green deployment runs the new version next to the old one and switches all traffic at once, so rolling back is switching back. A canary release sends a small share of traffic, such as 5%, to the new version and watches the error rate before going further. Feature flags separate deploying code from releasing a feature: the code ships switched off, then is turned on for staff, then for a percentage of users.
+          Deployment introduces a software version into an environment; release makes its behavior available to users. A rollout strategy controls exposure and how the team responds if the version is unhealthy.
 
-          During any rollout, old and new versions run at the same time, so database changes must work with both. Use expand-and-contract: first add the new column without removing the old one and deploy code that writes both, then backfill, switch reads to the new column, and only remove the old column in a later release. Dropping or renaming a column in the same deploy that stops using it breaks the instances still running the old code.
+          A rolling deployment replaces instances gradually. A blue-green deployment keeps two environments available and switches routing from one to the other. A canary sends a small portion of representative traffic to the new version, monitors selected measurements and expands or stops the rollout based on acceptance criteria. These strategies reduce exposure but do not prove correctness. A rare failure or shared data change may affect more than the initial group.
+
+          Feature flags can separate release from deployment by keeping code inactive until enabled for a group. Flags must not substitute for authorization, and disabling one does not undo database writes already performed. Remove obsolete flags once the rollout is complete. Rollback is only reliable if state and external side effects remain compatible with the earlier version.
+
+          For example, renaming a column during a rolling deployment can break instances still reading the old name. Use expand-and-contract: add the new column without removing the old one, deploy compatible writers, and backfill existing data. During the transition, ensure old writers cannot leave the new column inconsistent. Verify the backfill and dual-write behavior, switch reads to the new column, and remove the old one only after incompatible code and rollback dependencies have been retired.
+
+          Before deploying, define health checks, rollback criteria and ownership. After deployment, verify actual behavior instead of relying solely on the fact that processes started.
 
 reinforcement:
   - arch-deploy-canary-022

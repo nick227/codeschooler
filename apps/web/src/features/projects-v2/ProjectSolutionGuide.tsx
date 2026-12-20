@@ -16,6 +16,7 @@ type CopyState = { path: string; status: 'copied' | 'error' }
 function languageForPath(path: string): string | undefined {
   const extension = path.split('.').pop()?.toLowerCase()
   if (extension === 'js' || extension === 'mjs' || extension === 'cjs') return 'javascript'
+  if (extension === 'ts' || extension === 'mts' || extension === 'tsx') return 'typescript'
   if (extension === 'html' || extension === 'css' || extension === 'json') return extension
   return undefined
 }

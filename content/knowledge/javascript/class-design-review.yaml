@@ -22,7 +22,7 @@ questions:
         policy is a new object, not a new class. Subclassing multiplies classes for every combination,
         and a global forces every user to share one policy.
       feedback:
-        policy: "Right. Each instance can use a different policy without changing the User class."
+        policy: "Each instance can use a different policy without changing the User class."
         subclass: "This adds a class for every policy, and combining two policies would need yet another subclass."
         global: "A shared variable gives every user the same policy, so instances cannot choose independently."
   - id: cls-design-injection-002
@@ -41,7 +41,7 @@ questions:
         returns the same time and assert the exact result. Waiting on the real clock makes the test slow and
         flaky, and deleting the field changes what the service does instead of testing it.
       feedback:
-        clock: "Right. The test controls the time input and can compare the output exactly."
+        clock: "The test controls the time input and can compare the output exactly."
         wait: "The real time is different on every run, so this test would pass or fail by chance."
         skip: "Removing the field changes the service's contract rather than making it testable."
   - id: cls-design-lifecycle-003
@@ -74,14 +74,11 @@ questions:
       - {id: "async", label: "Each callback then runs asynchronously"}
     answer:
       correctOptionIds: ["stable"]
-      explanation: >-
-        If a listener unsubscribes during notification, removing it from the array being looped over shifts the
-        later listeners down one index, so the loop skips the next one. Looping over a copy keeps the current
-        notification stable. Copying does not block unsubscribing, and it does not change when callbacks run.
+      explanation: "Deleting a listener from the array while iterating can shift later entries and skip a callback. A snapshot keeps the current delivery order independent of mutations to the original array. Decide whether a listener removed during delivery should still receive the current notification; a snapshot alone will still include it."
       feedback:
-        stable: "Right. The copy is fixed for this notification, so removals only affect the next one."
-        lock: "Unsubscribing still works. It changes the original array, which the next notification uses."
-        async: "Copying an array is synchronous. It does not change how or when callbacks are scheduled."
+        "stable": "A copy avoids index shifts while this notification is being delivered."
+        "lock": "Unsubscribing changes the original list; define whether it also cancels a callback already in the snapshot."
+        "async": "Array copying does not change the scheduling or timing of callbacks."
   - id: cls-design-cancel-005
     revision: 1
     type: multiple-choice

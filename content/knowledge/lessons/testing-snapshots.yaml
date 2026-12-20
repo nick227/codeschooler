@@ -1,5 +1,5 @@
 id: testing-snapshots
-revision: 1
+revision: 2
 status: published
 title: "Snapshot tests"
 summary: "What snapshot tests catch, why large snapshots get approved without reading, and better alternatives."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A snapshot test saves a component's rendered output, or any value, to a file and fails if it changes. It takes one line to write, which is the appeal. The problem is large snapshots: when a 300-line snapshot changes, reviewers cannot tell whether the change is correct, so they update it without reading, and the test stops protecting anything.
+          A snapshot assertion compares the current output with an approved saved representation. The output may be a serialized object, formatted string or rendered markup. When a difference appears, the test fails until the output or the approved snapshot changes. The first snapshot must be reviewed too; recording existing behavior does not prove that it is correct.
 
-          Snapshots work well for small, stable output where any change deserves a look: a formatted error message, the shape of an API response, generated SQL. For components, explicit assertions on what matters, such as the visible price and the disabled state of the button, are clearer and fail with a meaningful message. If you use snapshots, keep them small and inline, and treat every update as something to review.
+          Use a snapshot when reviewers can understand the entire relevant difference. A short formatted invoice summary or error message with a stable contract may be suitable. Large markup snapshots can include changes to generated IDs or incidental structure, making it difficult to distinguish a defect from a harmless change.
+
+          For a cart, explicit assertions on the displayed total and whether checkout is enabled describe the behavior more directly. A snapshot of the entire page can miss the reason the total matters even if a changed string appears in the diff. Use focused assertions when a rule can be stated precisely.
+
+          Make snapshot output deterministic by controlling time, random values and data where relevant. Review every update as a change to the expected behavior; never regenerate snapshots only to turn CI green. Visual screenshot comparisons are a separate technique for detecting rendering changes and also require review.
 
 reinforcement:
   - testing-snap-problem-019

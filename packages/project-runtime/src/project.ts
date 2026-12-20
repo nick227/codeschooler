@@ -1,3 +1,4 @@
+import { reactLinkerModules } from '@code-trainer/language-react/modules'
 import { virtualCssSource } from './cssChecks'
 import { PROJECT_LIMITS } from './limits'
 import { linkProjectModules, type LinkResult } from './linker'
@@ -14,6 +15,8 @@ export interface ProjectRuntimeCapabilities {
   storage: false | 'local'
   timers: boolean
   network: false | string[]
+  /** Libraries the runtime provides as modules, such as React (docs/40). */
+  libraries?: Array<'react'>
 }
 
 /** The runtime-facing part of an application project definition. */
@@ -83,6 +86,8 @@ export function resolveProjectEvaluationSource(
   if (definition.capabilities.timers) {
     builtins[VIRTUAL_TIMERS_SPECIFIER] = VIRTUAL_TIMERS_SOURCE
   }
+  // React is loaded before the linked script by the evaluation host.
+  Object.assign(builtins, libraryLinkerModules(definition.capabilities.libraries))
   const linked = linkProjectModules(vfs, evaluatePath, {
     builtins,
     virtualApi: definition.capabilities.virtualApi,
@@ -90,6 +95,15 @@ export function resolveProjectEvaluationSource(
     connectOptions: { log: false },
   })
   return { source: linked.source, entryPath: linked.entryPath, modulePaths: linked.modulePaths, lineMap: linked.lineMap }
+}
+
+/**
+ * Linker modules for the libraries an application opts into, keyed by the
+ * bare specifier learners import ('react', 'react-dom/client', …). The
+ * evaluation host and the preview load the libraries themselves first.
+ */
+export function libraryLinkerModules(libraries: readonly 'react'[] = []): Record<string, string> {
+  return libraries.includes('react') ? reactLinkerModules() : {}
 }
 
 /** Harness-only view of learner markup/data files (`virtual:project`). */

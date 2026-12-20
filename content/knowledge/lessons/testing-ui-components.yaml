@@ -1,5 +1,5 @@
 id: testing-ui-components
-revision: 1
+revision: 2
 status: published
 title: "Testing UI components"
 summary: "Testing what the user sees and does, with queries by role and simulated interactions."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Test a component the way a user uses it: render it, find elements by their role and label, interact, and check what appears. Testing Library encourages this with queries such as `getByRole("button", { name: "Add to cart" })` and `getByLabelText("Email")`. Tests written this way survive refactors of internal state and markup, and they double as a basic accessibility check, because a button with no accessible name cannot be found.
+          Component tests should verify the behavior a user can observe. A cart component can be rendered with a known list of items. Find its checkout button by its role and accessible name, interact with it, then check whether the expected result appears. A test that reads a private isOpen state variable does not establish that the menu is actually visible.
 
-          Simulate real interactions with `userEvent` (typing, clicking, tabbing) rather than calling handlers directly, and wait for asynchronous updates with `findBy` queries instead of fixed delays. Avoid asserting on internal state, CSS class names or component instances; assert on visible text, enabled and disabled states, and what was sent to mocked services.
+          Testing Library provides getByRole for elements expected to exist immediately, queryByRole for checking absence and findByRole for an element that may appear asynchronously. Prefer semantic roles and associated labels when the element has them. Use a stable test ID when no suitable user-facing locator exists. Semantic queries encourage accessible markup but do not replace accessibility audits or keyboard and screen-reader testing.
+
+          With modern user-event, create an instance using userEvent.setup() and await actions such as user.click(button). For asynchronous UI changes, await a findBy query or use waitFor with an assertion that can be retried. Avoid fixed waits and assert the output, including any necessary enabled, disabled or error state.
+
+          Component tests can verify interactions and DOM changes quickly. They may run in a simulated DOM that does not implement real layout, navigation or all browser behaviors. Cover those risks with real-browser tests where needed.
 
 reinforcement:
   - testing-ui-query-010

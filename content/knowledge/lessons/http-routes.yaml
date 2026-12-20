@@ -1,5 +1,5 @@
 id: http-routes
-revision: 1
+revision: 2
 status: published
 title: "Routes: a method and a path"
 summary: "How a server router picks a handler, and when to answer 404 or 405."
@@ -15,9 +15,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          On the server, a router is the table that decides which function handles a request. Each entry pairs a method with a path, because the same path means different things under different methods: `GET /users` lists users while `POST /users` creates one. The path names the resource and the method names the operation.
+          A server router selects a handler for a request, typically using its HTTP method and path. GET /users retrieves a collection, while POST /users can create a user. Both use the same path but perform different operations.
 
-          When no route matches, two answers tell the client different things. `404 Not Found` means no route has this path at all. `405 Method Not Allowed` means the path exists but not for this method; the response lists the methods that do work in an `Allow` header.
+          A route pattern such as /users/:id lets the router match a particular user ID and pass it to the handler. The handler validates the ID, checks permissions and retrieves the requested record. Matching a route does not guarantee that the requested resource exists.
+
+          A 404 Not Found response can mean no route matches or that a matched handler could not find the requested resource. For a known target that does not support the requested method, 405 Method Not Allowed is the appropriate HTTP status; include the supported methods in the Allow header. Some frameworks require explicitly configuring this behavior.
+
+          Use consistent route names, validate parameters and treat the router as dispatch logic rather than a security boundary. An authenticated endpoint still checks that the particular user has permission to access the requested record.
       - kind: table
         caption: "A route table for one resource. The path names it; the method picks the operation."
         columns: ["Method", "Path", "Handler"]

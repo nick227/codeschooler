@@ -1,5 +1,5 @@
 id: arch-layers
-revision: 1
+revision: 2
 status: published
 title: "Services, repositories and contracts"
 summary: "Who owns business rules, who owns storage, and checking data where it enters."
@@ -16,15 +16,21 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A common way to organise application code is in layers. A repository hides how data is stored, whether SQL, an HTTP API or an in-memory array, behind methods such as `findById` and `save`. A service runs a workflow and its business rules, such as checking stock, applying prices and recording the order, and calls the repository for storage. Formatting for the screen belongs to neither. Each layer can then be tested with fakes of the others.
+          Application layers separate responsibilities so that a change to the interface, business rules or storage does not require rewriting unrelated code. A common arrangement is presentation, service and repository. Not every application needs three separate layers.
 
-          Wherever data crosses into your system, check it against the contract you expect: the right keys and the right types. `{ price: "9.99" }` has the expected key but a string value, and `"9.99" + 1` is `"9.991"`. Catching that at the boundary is far cheaper than tracing a wrong total back from a report.
+          Consider an order endpoint. The presentation or HTTP handler reads the request, validates its input, identifies the caller and translates the result into an HTTP response. The service coordinates the order workflow: it checks authorization and business rules, calculates the price and records the order. The repository handles database operations through methods such as findById and save. This lets a test call the service with a controlled repository rather than a real database.
+
+          The order must not oversell inventory. Checking stock and updating it in two independent database calls can race when two customers order the final item. The service coordinates the workflow, but the repository or database must support an appropriate transaction or atomic update to enforce the rule. A layer boundary must preserve the correctness guarantees the workflow needs.
+
+          A contract specifies what an operation accepts, returns and reports on failure. At an external boundary, validate types as well as required keys. If a numeric price is expected, the string "9.99" is invalid unless the contract explicitly permits conversion. In JavaScript, adding 1 to that string gives "9.991". Validate the incoming data before performing calculations.
+
+          Keep layers where they make reasoning easier. A read-only endpoint that retrieves a single record may have no separate business workflow. Add a service when there are rules or coordination that warrant it.
       - kind: table
-        columns: ["Layer", "Owns", "Knows nothing about"]
+        columns: ["Layer", "Primary responsibility", "Typically delegates"]
         rows:
-          - ["Presentation", "Formatting and user interaction", "Storage"]
-          - ["Service", "Workflows and business rules", "SQL, HTTP, display formats"]
-          - ["Repository", "Reading and writing data", "Business rules"]
+          - ["Presentation", "Request or UI handling and formatting", "Business workflow and storage"]
+          - ["Service", "Workflow and business rules", "Storage operations and display formatting"]
+          - ["Repository", "Reading and writing data", "Workflow decisions"]
 
 reinforcement:
   - comp2-service-004

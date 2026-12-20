@@ -1,0 +1,68 @@
+id: react-components-and-props
+revision: 1
+status: published
+title: "Components and props"
+summary: "A component is a function that returns a description of part of the page. Props are its inputs."
+objectives:
+  - "Write a React component in TSX, pass it typed props, and explain how React turns its output into elements on the page."
+difficulty: intermediate
+technologies: ["React", "TypeScript", "JSX"]
+skills: [react.components]
+prerequisites: [ts-object-types, dom-creating-elements]
+
+sections:
+  - id: main
+    title: "Components and props"
+    blocks:
+      - kind: prose
+        text: |-
+          Building a page with DOM calls means writing every step yourself: create an element, set its text, append it, and later find it again to change it. As a page grows, that code becomes hard to follow, because the steps that build the page are mixed with the steps that update it.
+
+          React takes a different approach. You describe what a part of the page should contain, and React creates and updates the DOM elements to match. A component is a function that returns this description. React calls the function and places the result on the page.
+      - kind: example
+        title: "A component with props"
+        code:
+          language: tsx
+          source: |-
+            interface PriceTagProps {
+              label: string
+              cents: number
+            }
+
+            function PriceTag({ label, cents }: PriceTagProps) {
+              return (
+                <p className="price">
+                  {label}: ${(cents / 100).toFixed(2)}
+                </p>
+              )
+            }
+
+            function Basket() {
+              return (
+                <section>
+                  <PriceTag label="Coffee" cents={450} />
+                  <PriceTag label="Bagel" cents={325} />
+                </section>
+              )
+            }
+        walkthrough: |-
+          PriceTag receives one object, its props, and destructures label and cents from it. The interface tells TypeScript which props a caller must pass. Basket uses PriceTag twice with different props, so the page shows "Coffee: $4.50" and "Bagel: $3.25". Writing `<PriceTag label="Coffee" />` without cents is a type error.
+      - kind: prose
+        text: |-
+          The HTML-like syntax is JSX. It is not HTML: the compiler turns each tag into a function call that creates a plain object describing an element. Curly braces insert any JavaScript expression, such as `{label}` or a calculation. Attributes use JavaScript property names, so you write `className` instead of `class`, and a number prop is written in braces, such as `cents={450}`.
+
+          A tag that starts with a lowercase letter, such as `<p>`, is a DOM element. A tag that starts with a capital letter, such as `<PriceTag>`, is a component. React calls that component with the tag's attributes as its props. Name every component with a capital letter; a component named `priceTag` would be treated as an unknown HTML tag.
+
+          Props flow one way, from parent to child. A component reads its props but does not change them. When a parent passes new props, React calls the child again and updates the page to match the new output. A component that needs to remember and change a value uses state, which the next module covers.
+      - kind: prose
+        text: |-
+          A component should return the same description for the same props. It should not start a request, set a timer or change variables outside itself while it builds that description. React may call a component many times, so side effects inside it would repeat. React runs side effects in a separate place, which the Effects and cleanup module covers.
+
+reinforcement:
+  - react-comp-jsx-001
+  - react-comp-capital-002
+  - react-comp-props-003
+
+related:
+  interview: [frameworks]
+  knowledge: [react-state-and-rendering]

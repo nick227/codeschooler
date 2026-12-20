@@ -1,5 +1,5 @@
 id: sql-join-pitfalls
-revision: 1
+revision: 2
 status: published
 title: "Join pitfalls: double counting and lost rows"
 summary: "Why totals inflate after a join, and how a WHERE clause can undo a LEFT JOIN."
@@ -35,7 +35,7 @@ sections:
             FROM orders
             JOIN order_items ON order_items.order_id = orders.id;
         walkthrough: |-
-          The result is 180 for this example, because the value 60 appears three times. If you need revenue from order totals, sum the orders table directly or aggregate the relevant order IDs before summing. If item totals represent the desired revenue, summing item totals gives 60.
+          The result is 180 for this example, because the value 60 appears three times. If you need revenue from order totals, sum the orders table directly or first select one row per qualifying order, then sum those order totals. If item totals represent the desired revenue, summing item totals gives 60.
       - kind: prose
         text: |-
           For counts, COUNT(DISTINCT orders.id) counts each matching order ID only once. It does not count orders excluded by the join. Do not use SUM(DISTINCT orders.total) to solve the repeated-row problem, because different orders can have the same total.
@@ -63,6 +63,8 @@ sections:
         caption: "Both customers remain in the corrected query result."
       - kind: prose
         text: |-
+          If a report filters orders by matching items, use EXISTS to select orders without repeating them. If it combines item totals with order totals, aggregate items to one row per order before joining. Check the intended definition of revenue, since discounts or shipping can make order and item totals differ.
+
           When reviewing a join, first identify what one result row represents. Then decide which values should be counted or summed. For an outer join, distinguish conditions that determine a match from conditions that remove result rows.
 
 reinforcement:

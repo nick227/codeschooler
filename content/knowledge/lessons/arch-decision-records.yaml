@@ -1,5 +1,5 @@
 id: arch-decision-records
-revision: 1
+revision: 2
 status: published
 title: "Making and recording decisions"
 summary: "Matching effort to how reversible a decision is, and writing down why."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Decisions differ in how hard they are to undo. A date-formatting library is easy to replace if it disappoints. The primary database, the way money is stored, or a public API contract is expensive to change once real data and clients depend on it. Match the effort to the risk: decide quickly when a choice is easy to reverse, and analyse, prototype and review the few that are not.
+          Architecture decisions vary in cost and reversibility. Changing a local formatting function may affect one feature. Changing how monetary values are stored can require migrating existing data, updating public contracts and coordinating releases. Allocate investigation and review according to the likely consequences, not the popularity of a technology.
 
-          Record significant decisions in an Architecture Decision Record (ADR): a short document stating the context, the options considered, the decision and its consequences. A year later, a new teammate asking "why do we use a queue here?" finds the reasoning, including what was rejected and why. When circumstances change, write a new ADR that replaces the old one, so the history of the reasoning is kept.
+          An Architecture Decision Record (ADR) is a short document explaining a significant decision. It records the context and constraints, alternatives considered, decision, and consequences. Include the status and date so readers know whether it is proposed, accepted or superseded. A decision record is not a substitute for implementation documentation or tests.
+
+          For example, a team deciding how to send order confirmation emails could record that checkout currently waits for an unreliable provider. Alternatives are a synchronous call with a timeout or a durable queued job. The team chooses a queue because the receipt is not needed to complete checkout. Consequences include delayed delivery, worker monitoring, duplicate handling and a transactional outbox to prevent lost jobs.
+
+          State the conditions that would justify revisiting the decision. If receipts later become legally required before an order can be completed, the workflow contract changes. Write a new ADR that supersedes the old one, keeping the earlier context available. The goal is to preserve reasoning so future engineers can evaluate a decision, not prevent them from changing it.
 
 reinforcement:
   - arch-adr-door-028

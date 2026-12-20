@@ -17,10 +17,10 @@ questions:
       - {id: "src", label: "`src/`"}
     answer:
       correctOptionIds: ["nm"]
-      explanation: "node_modules is large, machine-specific and fully reproducible from the lockfile, so it is ignored, while the lockfile itself is committed."
+      explanation: "Keep node_modules out of Git because it contains installed dependencies, including platform-specific files. Commit the dependency manifest and lockfile, then install using a compatible runtime and package-manager configuration."
       feedback:
-        "lock": "The lockfile should be committed so every install matches."
-        "nm": "Right. Dependencies are reinstalled from package.json and the lockfile."
+        "lock": "Commit the lockfile to record dependency resolutions."
+        "nm": "Dependencies are reinstalled from package.json and the lockfile."
         "src": "Your source code is what the repository is for."
   - id: tool-ignore-leak-002
     revision: 1
@@ -33,11 +33,11 @@ questions:
       - {id: "rotate", label: "Revoke the key and issue a new one immediately"}
     answer:
       correctOptionIds: ["rotate"]
-      explanation: "Committed secrets persist in history and are found quickly by scanners. Revoking the key is the only reliable fix; cleaning history comes after."
+      explanation: "Deleting a secret in a later commit does not invalidate copies of it. Treat the key as compromised: revoke it, issue and deploy a replacement securely, and investigate potentially unauthorized use. Clean affected history with coordination if needed, but do not rely on history cleanup to revoke access."
       feedback:
         "done": "The key is still in the history, which anyone with access can read."
         "private": "The key may already have been copied; hiding it does not undo that."
-        "rotate": "Right. Assume the leaked key is compromised."
+        "rotate": "Assume the leaked key is compromised."
   - id: tool-ignore-tracked-003
     revision: 1
     type: true-false
@@ -45,10 +45,10 @@ questions:
     skills: [javascript.git_workflow]
     answer:
       value: false
-      explanation: ".gitignore only stops untracked files from being added. A tracked file must be removed from the index with git rm --cached before the ignore rule applies."
+      explanation: "Ignore rules normally prevent untracked files from being added. They do not remove tracked files from the index. Use git rm --cached on the specific file and commit the removal if it should no longer be tracked; the working copy remains. Rotate leaked credentials separately."
       feedback:
-        "true": "This one is false. Tracked files stay tracked."
-        "false": "Right. Use git rm --cached first."
+        "true": "Tracked files stay tracked."
+        "false": "Use git rm --cached first."
   - id: tool-scripts-why-004
     revision: 1
     type: multiple-choice
@@ -60,9 +60,9 @@ questions:
       - {id: "required", label: "Vitest only works when started by npm"}
     answer:
       correctOptionIds: ["same"]
-      explanation: "Scripts give each command a stable name and resolve tools from node_modules/.bin, so local machines and CI use identical versions."
+      explanation: "A package script gives the team one documented entry point and makes locally installed executables available. Commit the dependency manifest and lockfile and use consistent runtime and installation settings in CI. The script alone does not guarantee identical tool versions."
       feedback:
-        "same": "Right. One name, one version, everywhere."
+        "same": "The script standardizes the invocation; the lockfile and install settings control the resolved version."
         "faster": "npm adds no speed; it adds consistency."
         "required": "Vitest can run directly; the script standardises how."
   - id: tool-scripts-npx-005
@@ -76,11 +76,11 @@ questions:
       - {id: "local", label: "Runs the project's locally installed ESLint"}
     answer:
       correctOptionIds: ["local"]
-      explanation: "npx looks for the command in the project's node_modules/.bin first, so it uses the version the project depends on."
+      explanation: "With ESLint installed locally, npx normally runs that installation. If a requested package is absent, modern npm may offer to download it into its cache before running it. For repeatable checks, install the locked dependencies first and use a committed script."
       feedback:
-        "global": "npx does not install globally."
+        "global": "A missing package may be fetched into npm's cache rather than installed globally."
         "error": "npx runs package binaries directly, without a script."
-        "local": "Right. npx prefers the local binary."
+        "local": "The locally installed executable is preferred in this example."
   - id: tool-scripts-pre-006
     revision: 1
     type: true-false
@@ -90,8 +90,8 @@ questions:
       value: true
       explanation: "npm runs pre and post scripts around the matching script, which is useful for steps such as building or generating code before tests."
       feedback:
-        "true": "Right. pre and post hooks run automatically."
-        "false": "This one is true. pretest runs before test."
+        "true": "Pre and post hooks run automatically."
+        "false": "Pretest runs before test."
   - id: tool-node-mismatch-007
     revision: 1
     type: multiple-choice
@@ -103,9 +103,9 @@ questions:
       - {id: "import", label: "toSorted must be imported from a package"}
     answer:
       correctOptionIds: ["old"]
-      explanation: "Built-in methods arrive in specific Node versions. When environments run different versions, code that relies on newer features fails on the older one."
+      explanation: "Compare the Node versions and the full error in both environments. toSorted is a built-in method that older runtimes may lack. Pin a supported version in development and CI or use a compatible implementation if supporting an older runtime is required."
       feedback:
-        "old": "Right. Pin the same version in CI as locally."
+        "old": "Pin the same version in CI as locally."
         "cache": "A missing language method points to the runtime version."
         "import": "It is built into recent versions of JavaScript."
   - id: tool-node-record-008
@@ -119,11 +119,11 @@ questions:
       - {id: "latest", label: "Always use the latest release, so no record is needed"}
     answer:
       correctOptionIds: ["file"]
-      explanation: "Version files let version managers switch automatically, and the engines field warns when someone installs with an unsupported version."
+      explanation: "Record the supported version range in package.json engines and a selected development version in a version-manager file. Configure the version manager and explicitly set the version in CI and deployment. npm generally treats engines as a warning unless stricter enforcement is enabled."
       feedback:
-        "readme": "Messages are forgotten and not read by tools."
-        "file": "Right. Tools and people can both read it."
-        "latest": "\"Latest\" changes over time, so machines drift apart."
+        "readme": "A chat message is not versioned with the project and cannot configure tools."
+        "file": "The files document supported versions and give tools a way to select or check them."
+        "latest": "The latest release changes over time, which makes environments inconsistent."
   - id: tool-node-lts-009
     revision: 1
     type: true-false
@@ -131,10 +131,10 @@ questions:
     skills: [javascript.build_tooling]
     answer:
       value: true
-      explanation: "LTS releases receive security and bug fixes for an extended period, so production systems stay supported without frequent major upgrades."
+      explanation: "Choose a currently supported LTS release for production unless the application has an explicit reason to use another version. Keep patch releases current, check dependency compatibility and plan the move to a supported release before end of life."
       feedback:
-        "true": "Right. LTS releases are supported longer."
-        "false": "This one is true. Prefer LTS in production."
+        "true": "LTS releases are supported longer."
+        "false": "Prefer LTS in production."
   - id: tool-upd-major-010
     revision: 1
     type: multiple-choice
@@ -146,27 +146,27 @@ questions:
       - {id: "read", label: "Read the changelog, upgrade on a branch, run the tests"}
     answer:
       correctOptionIds: ["read"]
-      explanation: "Under semantic versioning a major version may break existing code. The changelog lists what changed, and the test suite confirms whether you are affected."
+      explanation: "Read the release notes and migration guide, update the dependency on a branch, review lockfile changes, and test the affected behavior. Build and exercise a representative deployment before releasing. Major versions may change APIs, defaults or runtime requirements."
       feedback:
         "force": "Forced fixes can install breaking versions without review."
         "never": "Staying behind accumulates security issues and bigger upgrades later."
-        "read": "Right. Major versions may change behaviour."
+        "read": "Major versions may change behaviour."
   - id: tool-upd-audit-011
     revision: 1
     type: multiple-choice
     prompt: "`npm audit` reports a high-severity issue in a package used only by your test runner, which never handles user input. How should you treat it?"
     skills: [javascript.package_management, javascript.web_security]
     options:
-      - {id: "assess", label: "Assess it as lower risk, and update when a fix is available"}
-      - {id: "panic", label: "Stop all deployments until it is fixed"}
-      - {id: "ignore", label: "Disable npm audit permanently"}
+      - {id: "assess", label: "Assess CI and development exposure; prioritize a fix"}
+      - {id: "panic", label: "Stop every deployment until the advisory is resolved"}
+      - {id: "ignore", label: "Disable audits because the package is development-only"}
     answer:
       correctOptionIds: ["assess"]
-      explanation: "Audit reports are a starting point. Whether a vulnerability matters depends on whether the vulnerable code runs in production and handles untrusted input."
+      explanation: "A severity rating describes the vulnerability, not the complete risk to your project. Check the advisory, affected versions, exploit prerequisites and where the code runs, including CI access to credentials or untrusted repository content. Assess exposure and apply an appropriate fix or mitigation; development-only does not establish safety."
       feedback:
-        "assess": "Right. Severity depends on how the package is used."
-        "panic": "Development-only tools that never handle user input are rarely an immediate production risk."
-        "ignore": "Turning off audits hides real issues in runtime packages too."
+        "assess": "Check both production and development or CI exposure before deciding how urgently to patch."
+        "panic": "Assess actual exploit conditions first; deployments may need to be paused if the risk warrants it."
+        "ignore": "Disabling audits conceals evidence needed for future risk decisions."
   - id: tool-upd-small-012
     revision: 1
     type: true-false
@@ -176,8 +176,8 @@ questions:
       value: true
       explanation: "Small updates change little at a time, so problems are easy to trace. Large jumps combine many breaking changes and are much harder to debug."
       feedback:
-        "true": "Right. Small, regular updates are easier."
-        "false": "This one is true. Big-bang upgrades are painful."
+        "true": "Small, regular updates are easier."
+        "false": "Big-bang upgrades are painful."
   - id: tool-lint-job-013
     revision: 1
     type: multiple-choice
@@ -189,10 +189,10 @@ questions:
       - {id: "logic", label: "A discount that is calculated with the wrong business rule"}
     answer:
       correctOptionIds: ["unused"]
-      explanation: "Linters analyse code statically for suspicious patterns such as unused variables or missing awaits. They cannot judge whether business logic is correct."
+      explanation: "A linter checks configured rules without running the application. Unused variables are a common example; some type-aware rules also detect unhandled promises. Formatting is usually handled by a formatter, and business rules need tests and review."
       feedback:
         "indent": "Formatting is the formatter's job."
-        "unused": "Right. Linters flag patterns that often indicate bugs."
+        "unused": "Linters flag patterns that often indicate bugs."
         "logic": "Business rules need tests; a linter cannot know your intent."
   - id: tool-lint-auto-014
     revision: 1
@@ -209,7 +209,7 @@ questions:
       feedback:
         "guide": "Documents still have to be applied and argued over by hand."
         "lead": "That keeps the debate going case by case."
-        "fmt": "Right. Style becomes automatic and not up for debate."
+        "fmt": "Style becomes automatic and not up for debate."
   - id: tool-lint-disable-015
     revision: 1
     type: true-false
@@ -217,10 +217,10 @@ questions:
     skills: [javascript.build_tooling]
     answer:
       value: false
-      explanation: "Rules usually point at real risks. A disable comment without a reason hides the decision from the next reader, who cannot tell whether it was deliberate."
+      explanation: "Suppress a rule only when the code has a justified exception. Limit the suppression to the relevant line or rule, record why the exception is safe, and add tests when they clarify the behavior. If the rule is consistently inappropriate, review its configuration."
       feedback:
-        "true": "This one is false. Explain why a rule is disabled."
-        "false": "Right. Document the reason."
+        "true": "Explain why a rule is disabled."
+        "false": "Document the reason."
   - id: tool-build-hash-016
     revision: 1
     type: multiple-choice
@@ -232,9 +232,9 @@ questions:
       - {id: "size", label: "To make the files smaller"}
     answer:
       correctOptionIds: ["hash"]
-      explanation: "Content-hashed names change whenever the content changes, so a long cache lifetime is safe: an updated file is always requested under its new name."
+      explanation: "A content hash gives changed assets a new URL, so versioned files can use long cache lifetimes. HTML or the entry manifest must be refreshed as appropriate so it references the correct filenames. Keep older assets available during rolling deployments when existing pages may still request them."
       feedback:
-        "hash": "Right. A new build produces a new name."
+        "hash": "The URL changes when the asset content changes; an unchanged asset can retain its URL."
         "secure": "Hashes in names do not hide anything."
         "size": "The name does not affect the file size."
   - id: tool-build-prod-017
@@ -248,10 +248,10 @@ questions:
       - {id: "nothing", label: "Nothing; dev and production builds are identical"}
     answer:
       correctOptionIds: ["prod"]
-      explanation: "Production builds minify, bundle and remove unused code, which can expose problems the dev server never shows. Previewing the built output catches them early."
+      explanation: "Build and serve the actual production output with representative configuration. Bundling, minification, environment substitution and asset paths can differ from development. Test routing, asset loading and important flows, while keeping production credentials out of local tests."
       feedback:
         "dev": "The dev server skips the optimisations that production applies."
-        "prod": "Right. That runs the same optimised code users get."
+        "prod": "That runs the same optimised code users get."
         "nothing": "They differ in minification, bundling and environment settings."
   - id: tool-build-ts-018
     revision: 1
@@ -262,8 +262,8 @@ questions:
       value: false
       explanation: "Browsers run JavaScript. TypeScript must be compiled to JavaScript first, which build tools and dev servers do automatically."
       feedback:
-        "true": "This one is false. TypeScript is compiled first."
-        "false": "Right. A compile step turns it into JavaScript."
+        "true": "TypeScript is compiled first."
+        "false": "A compile step turns it into JavaScript."
   - id: tool-ci-why-019
     revision: 1
     type: multiple-choice
@@ -275,11 +275,11 @@ questions:
       - {id: "laptop", label: "Giving everyone the same laptop"}
     answer:
       correctOptionIds: ["ci"]
-      explanation: "CI runs the same checks on a clean environment for every change, and branch protection stops merges until they pass."
+      explanation: "Run the required checks for each proposed change in a clean, configured CI environment. Enforce those checks before merge using repository protections. This catches many integration problems, but CI only proves the conditions and behavior its checks cover."
       feedback:
         "review": "Reviewers cannot run every check by eye."
-        "ci": "Right. The checks run on a clean machine before the merge."
-        "laptop": "Local setups still drift; a clean CI run is the reliable check."
+        "ci": "The checks run on a clean machine before the merge."
+        "laptop": "Identical hardware would not guarantee identical dependencies or prevent regressions."
   - id: tool-ci-order-020
     revision: 1
     type: multiple-choice
@@ -291,9 +291,9 @@ questions:
       - {id: "nightly", label: "Run all checks only once a night"}
     answer:
       correctOptionIds: ["lint"]
-      explanation: "Ordering checks from fastest to slowest, or running them in parallel, gives developers quick feedback on simple mistakes."
+      explanation: "Run cheap independent checks early or in parallel so simple failures are visible quickly. Keep the slower end-to-end coverage and respect dependencies between build, database and test steps. Parallel jobs can reduce elapsed time but use more runner resources."
       feedback:
-        "lint": "Right. Cheap failures are reported within a minute."
+        "lint": "Cheap failures are reported within a minute."
         "drop": "It still provides valuable coverage."
         "nightly": "Problems would be found hours after they are introduced."
   - id: tool-ci-flaky-021
@@ -303,10 +303,10 @@ questions:
     skills: [javascript.build_tooling]
     answer:
       value: false
-      explanation: "Habitual reruns hide real failures and erode trust in CI. Flaky tests should be fixed or quarantined promptly."
+      explanation: "A rerun can help determine whether a failure is intermittent, but a passing retry does not explain the first failure. Capture diagnostics, reproduce under relevant conditions and fix the cause. If temporary quarantine is necessary, explicitly track the missing coverage, owner and restoration plan."
       feedback:
-        "true": "This one is false. Fix flaky tests instead."
-        "false": "Right. Reruns hide real failures."
+        "true": "Repeated retries can conceal regressions as well as test instability."
+        "false": "Investigate the failure and preserve meaningful test coverage."
   - id: tool-term-exit-022
     revision: 1
     type: multiple-choice
@@ -318,7 +318,7 @@ questions:
       - {id: "pass", label: "Only if the tests exit with code 0"}
     answer:
       correctOptionIds: ["pass"]
-      explanation: "&& chains on success: a non-zero exit code from the tests stops the chain, so a failing build is never deployed."
+      explanation: "In a shell supporting &&, the next command runs only if the preceding command exits with status zero. Ensure the test command actually propagates failures as nonzero exits. This condition does not replace deployment gates or other required checks."
       feedback:
         "always": "That is what `;` does; `&&` checks the result."
         "fail": "That would be `||`."
@@ -334,19 +334,19 @@ questions:
       - {id: "node", label: "Node only runs from the project root"}
     answer:
       correctOptionIds: ["rel"]
-      explanation: "A relative path is joined to the current working directory, so the same command refers to different files depending on where it is run."
+      explanation: "The shell starts Node with the current working directory. Node resolves the relative script path from that directory, so inside src it looks for src/scripts/seed.js. Run from the project root or use an appropriate relative or absolute path."
       feedback:
-        "rel": "Right. From src/, the path points to src/scripts/seed.js."
-        "perm": "Permissions do not change with your current directory."
+        "rel": "From src/, the path points to src/scripts/seed.js."
+        "perm": "The specific error is consistent with a different resolved path; inspect the path before changing permissions."
         "node": "Node runs anywhere; the path is the problem."
   - id: tool-term-errors-024
     revision: 1
     type: true-false
-    prompt: "When a long command fails, the most useful error is usually near the end of its output."
+    prompt: "When a long command fails, the final lines are a useful starting point, but you may need to trace back to an earlier error."
     skills: [javascript.build_tooling]
     answer:
       value: true
-      explanation: "Tools print progress as they go and report the failure last, just before exiting. Scrolling to the end, or the first error above it, finds the cause fastest."
+      explanation: "The final lines often contain an exit status or summary, which is a useful starting point. Trace back to the specific failing command and its first relevant diagnostic. A final error can be a consequence of an earlier failure, especially in parallel builds."
       feedback:
-        "true": "Right. Read the end of the output first."
-        "false": "This one is true. The error usually comes last."
+        "true": "Use the final summary to locate the failed step, then look for its underlying error."
+        "false": "Starting at the end is useful; treating the last line as the cause is not."

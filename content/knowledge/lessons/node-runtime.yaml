@@ -1,5 +1,5 @@
 id: node-runtime
-revision: 1
+revision: 2
 status: published
 title: "How Node.js runs a server"
 summary: "JavaScript outside the browser: one thread serving many requests, and what blocks it."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Node.js runs JavaScript outside the browser, with access to files, the network and environment variables but no DOM. A Node web server handles many requests on a single thread using the same event loop as the browser: while one request waits for the database, the thread serves others. That is why Node handles thousands of simultaneous connections that spend most of their time waiting on I/O.
+          Node.js runs JavaScript outside the browser. It provides APIs for files, networking and the operating system, but does not provide a page's DOM by default. A web server normally runs its JavaScript handlers on one event-loop thread. The operating system handles network I/O, and Node uses a worker pool for some operations such as file reads.
 
-          It also means CPU-heavy work in a request handler, such as resizing images, parsing a huge file with synchronous calls or a slow loop, blocks every other request until it finishes. Use the asynchronous APIs (`fs.promises.readFile`, not `readFileSync`, inside handlers), move heavy computation to worker threads or a background job queue, and stream large files instead of loading them into memory.
+          Consider an order API. While one handler awaits a database query, the event loop can run another handler. When the query completes, Node schedules the first handler to resume. This allows many requests to make progress without assigning a JavaScript thread to each request.
+
+          A synchronous four-second PDF calculation prevents other handlers on that event loop from running for four seconds. Adding async to the function does not move the calculation to another thread. Use asynchronous I/O APIs for waiting on external resources; use worker threads or a separate job processor for substantial CPU work. For example, accept an export job, return a job ID, and let the user download the result when it is ready.
+
+          Use bounded concurrency and measure request latency and event-loop delay under realistic traffic. Async I/O helps with waiting, but database capacity, memory and CPU still limit throughput.
 
 reinforcement:
   - node-block-001

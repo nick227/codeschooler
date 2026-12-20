@@ -1,5 +1,5 @@
 id: backend-webhooks
-revision: 1
+revision: 2
 status: published
 title: "Receiving webhooks"
 summary: "Verifying signatures, responding quickly and handling duplicate deliveries."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A webhook is an HTTP request that another service sends to you when something happens: Stripe reports a payment, GitHub reports a push. Your endpoint is public, so anyone could call it with fake events. Verify each request's signature with the provider's shared secret, using the raw request body exactly as received, and reject anything that fails.
+          A webhook is an HTTP request that another service sends when an event occurs. For example, a payment provider notifies an order service that payment has succeeded. A public webhook URL can receive forged requests, so verify the provider's signature before trusting the event. Follow the provider's specification, using the exact raw body where required and checking any signed timestamp or replay protection.
 
-          Providers expect a quick `2xx` and retry if they do not get one, so acknowledge fast and do slow work in a background job. Because of retries, the same event can arrive more than once, and occasionally out of order. Record processed event IDs and skip repeats, so a duplicate `payment_succeeded` does not ship an order twice. Log every event so you can replay or investigate later.
+          Providers often retry unsuccessful deliveries or requests that time out. After verification and basic validation, durably record the event or enqueue it in a reliable store before returning a successful 2xx response. Do not acknowledge an event that exists only in process memory. A worker can then handle slower work, such as updating an order or sending a receipt.
+
+          The same event may arrive twice. Enforce a unique provider event identifier in durable storage, and coordinate deduplication with the business update in a transaction where possible. For external effects, use a stable idempotency key or another mechanism that prevents duplicate actions during retries. Checking an in-memory Set alone is not sufficient across replicas or crashes.
+
+          Events may arrive out of order or describe a resource that has since changed. Check the current state or reconcile with the provider when ordering matters. Record event IDs, types, processing status and failures without logging sensitive payloads or signing secrets.
 
 reinforcement:
   - be-hook-verify-016

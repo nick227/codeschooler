@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCommunityEntry, type CommunityEntrySummary } from '@code-trainer/sdk'
 import { MAX_GUIDED_HINT_LEVEL, SOLUTION_HINT_LEVEL } from '../../utils/hintFormatting'
@@ -14,6 +14,7 @@ import { usePaneResize } from './usePaneResize'
 import { useWorkspaceController } from './useWorkspaceController'
 import { WorkspaceActionDock } from './WorkspaceActionDock'
 import { WorkspaceHeader } from './WorkspaceHeader'
+import { challengeLanguage, toEditorDiagnostic, usesReact } from './languageTools'
 import type { PublicChallenge } from './workspace.types'
 import { CommunityComments } from '../community/CommunityComments'
 
@@ -75,6 +76,12 @@ export function ChallengeWorkspace({
   }, [state.submission, state.phase, state.evaluation.status])
 
   const invalidDiagnostic = state.observation.state === 'invalid' ? state.observation.diagnostic : undefined
+  const language = challengeLanguage(challenge)
+  const react = usesReact(challenge)
+  const typeErrors = useMemo(
+    () => state.typeDiagnostics?.filter((diagnostic) => !diagnostic.inTypeTests).map(toEditorDiagnostic),
+    [state.typeDiagnostics],
+  )
 
   return (
     <div className="workspace-page learn-workspace">
@@ -126,12 +133,14 @@ export function ChallengeWorkspace({
               {!communityDetail.isLoading && !communityDetail.isError && typeof communitySource === 'string' ? (
                 <>
                   <div className="file-tabbar">
-                    <span className="file-tab"><i aria-hidden="true">JS</i> main.js</span>
+                    <span className="file-tab">{react ? <><i aria-hidden="true">TSX</i> App.tsx</> : language === 'typescript' ? <><i aria-hidden="true">TS</i> main.ts</> : <><i aria-hidden="true">JS</i> main.js</>}</span>
                   </div>
                   <div className="editor-frame">
                     <EditorSurface
                       key={`community-${selectedCommunityEntry.id}`}
                       source={communitySource}
+                      language={language}
+                      jsx={react}
                       readOnly
                       onChange={() => {}}
                       onRun={() => {}}
@@ -155,7 +164,7 @@ export function ChallengeWorkspace({
           ) : (
             <>
               <div className="file-tabbar">
-                <span className="file-tab"><i aria-hidden="true">JS</i> main.js</span>
+                <span className="file-tab">{react ? <><i aria-hidden="true">TSX</i> App.tsx</> : language === 'typescript' ? <><i aria-hidden="true">TS</i> main.ts</> : <><i aria-hidden="true">JS</i> main.js</>}</span>
               </div>
               {invalidDiagnostic && (
                 <div className="editor-diagnostic-strip" role="status" aria-live="polite">
@@ -167,6 +176,9 @@ export function ChallengeWorkspace({
                   ref={editor}
                   source={state.source}
                   diagnostic={invalidDiagnostic}
+                  diagnostics={typeErrors}
+                  language={language}
+                  jsx={react}
                   onChange={controller.changeSource}
                   onRun={() => {
                     if (state.phase === 'running' || state.phase === 'checking') return

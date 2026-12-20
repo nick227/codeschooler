@@ -1,5 +1,5 @@
 id: fetch-and-status
-revision: 1
+revision: 2
 status: published
 title: "Handling responses with fetch"
 summary: "Why fetch resolves on 404 and 500, and what a page should show when a request fails."
@@ -15,27 +15,42 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          `fetch` reports two kinds of failure in two different ways. If no response arrives at all, because the network is down or the request was blocked, the promise rejects and your `catch` runs. If any response arrives, including 404 and 500, the promise resolves: the status is on `response.status`, and `response.ok` is true only for 200 through 299.
+          The Fetch API distinguishes an HTTP response from a failure to complete the fetch operation. An HTTP error response such as 404 or 500 normally resolves the fetch promise with a Response. Check response.ok, which is true for statuses 200 through 299, or inspect response.status when particular statuses need different handling.
 
-          So client code needs both checks, and a page that loads data has three honest states: loading while it waits, the data once a 2xx body has been read, and an error the user can act on, such as a message with a Try again button. Never show an empty list or a success message for a request that failed.
+          The fetch promise can reject because of a network problem, a blocked request, cancellation or other fetch errors. Reading the response body is another asynchronous operation. It may fail even after fetch resolves, for example when a JSON response contains malformed data. A successful status also does not guarantee that a body exists; 204 responses have no content.
+
+          A list page should distinguish a loading state, a successful response containing data (including an empty list), and an error. If the request fails, do not show an empty-state message implying the user has no orders. Offer a useful error and a way to recover. Cancelled requests may need no error message when a user has already navigated away.
+
+          The example uses an injected fetch function so it can be tested with a controlled response. A real application can pass the browser's fetch and render the returned status as appropriate.
       - kind: example
-        title: "Two checks, three outcomes"
+        title: "Handle HTTP and fetch errors separately"
         code:
           language: javascript
           source: |-
-            async function loadOrders() {
+            async function loadOrders(request) {
               try {
-                const response = await fetch('/api/orders')
+                const response = await request('/api/orders')
                 if (!response.ok) return `Could not load orders (status ${response.status})`
                 const orders = await response.json()
+                if (!Array.isArray(orders)) return 'Unexpected orders data'
                 return `${orders.length} orders`
               } catch {
-                return 'You appear to be offline'
+                return 'Unable to load orders'
               }
             }
+            const failed = async () => ({ ok: false, status: 500 })
+            const empty = async () => ({ ok: true, json: async () => [] })
+            async function demo() {
+              console.log(await loadOrders(failed))
+              console.log(await loadOrders(empty))
+            }
+            demo()
+        output: |-
+          Could not load orders (status 500)
+          0 orders
         walkthrough: >-
-          A 500 does not reach `catch`: the request completed, so the `response.ok` check is what
-          catches it. Only a failed connection throws.
+          The failed request returns a status message without reading a body. An empty successful
+          array produces a distinct result. A rejected request or failed JSON read reaches catch.
 
 reinforcement:
   - http-fetch-reject-006

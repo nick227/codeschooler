@@ -1,5 +1,5 @@
 id: testing-test-data
-revision: 1
+revision: 2
 status: published
 title: "Test data that stays readable"
 summary: "Factories with sensible defaults, so each test shows only what matters to it."
@@ -16,9 +16,35 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Tests that build large objects by hand hide the one field that matters among twenty that do not, and every test breaks when a required field is added. A factory function returns a valid object with sensible defaults and accepts overrides: `makeOrder({ status: "refunded" })`. The test then shows only the detail it is about, and adding a new field means updating one factory.
+          A test should make the relevant inputs apparent. If a cancellation rule depends on an order's status, a factory can construct a valid order with sensible defaults and let the test override status. This avoids repeating unrelated customer, address and payment fields in every test.
 
-          Give each test its own data. A shared fixture object that one test modifies changes the starting point for the next, which causes failures that depend on test order. Create fresh data in each test or in `beforeEach`, and use unique values, such as generated emails, when tests share a database.
+          Keep important values explicit. A tax test should show the price, tax rate and expected result rather than hiding them inside default data. A factory can provide the other required fields. Validate or build defaults that resemble production records, because unrealistic fixtures may bypass the behavior being tested.
+
+          Create fresh objects for each test. An object spread makes a shallow copy, so nested arrays or objects can still be shared if the factory reuses them. Construct nested values inside the factory or copy them deliberately. A test that empties its cart must not change the starting data for another test.
+
+          For integration tests, use isolated records with unique identifiers and clean up using an appropriate strategy such as a transaction rollback or dedicated test database. Do not rely on the order of tests. Avoid production data and credentials in ordinary test environments.
+
+      - kind: example
+        title: "Make independent carts"
+        code:
+          language: javascript
+          source: |-
+            function makeCart(overrides = {}) {
+              return { status: "open", items: [], ...overrides }
+            }
+            const first = makeCart()
+            const second = makeCart()
+            first.items.push({ productId: 12, priceCents: 800 })
+            const paid = makeCart({ status: "paid" })
+            console.log(first.items.length)
+            console.log(second.items.length)
+            console.log(paid.status)
+        output: |-
+          1
+          0
+          paid
+        walkthrough: >-
+          Each invocation creates a new default items array. The status override makes the relevant input explicit. If the caller provides an array in overrides, it is still passed by reference; copy that array when isolation requires it.
 
 reinforcement:
   - testing-data-factory-004

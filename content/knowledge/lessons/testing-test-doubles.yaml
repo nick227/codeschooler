@@ -1,5 +1,5 @@
 id: testing-test-doubles
-revision: 1
+revision: 2
 status: published
 title: "Stubs, spies and fakes"
 summary: "The different kinds of stand-in objects, and choosing the simplest one that works."
@@ -16,9 +16,36 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A test double stands in for a real dependency. A stub returns canned answers: a `getExchangeRate` that always returns 1.1, so a price test does not call a real API. A spy records how it was called, so you can check that `sendEmail` was called once with the customer's address. A fake is a simple working implementation, such as an in-memory repository backed by a `Map` instead of a database.
+          A test double stands in for a dependency during a test. The type of double depends on what the test needs to observe. A stub supplies a predetermined response, such as a shipping API that returns a 499-cent quote. A spy records calls and arguments, such as which address received an order confirmation. A fake implements a simplified working version of the dependency, such as a repository that stores and retrieves orders using a Map.
 
-          Use the simplest double that lets you check the behaviour you care about. Assert on results where you can, and use spies for effects that have no return value, such as sending email or logging an audit event. Fakes are worth writing for dependencies used across many tests, because they behave realistically without hand-written answers in every test.
+          Use the simplest double that supports the test's purpose. For a price calculation, a stub lets the test choose a rate and assert the resulting price. For a notification, a spy can verify the address and whether a receipt was requested once. For a service that saves and loads orders repeatedly, a fake repository may be clearer than configuring several stubs.
+
+          A fake is not necessarily equivalent to production. An in-memory repository may omit uniqueness constraints, transactions, serialization or concurrency behavior. Test those properties using the real database in a separate integration test. Make doubles honor the actual dependency's interface, including returned promises and failures.
+
+          Prefer assertions on observable results. Verify interaction details when they are part of a contract, such as sending one notification, rather than checking the exact sequence of private helper calls.
+
+      - kind: example
+        title: "Observe whether a notification was requested"
+        code:
+          language: javascript
+          source: |-
+            function confirmOrder(order, notify) {
+              if (order.items.length === 0) return false
+              notify(order.email)
+              return true
+            }
+            const calls = []
+            const notify = email => calls.push(email)
+            confirmOrder({ items: [], email: "empty@example.test" }, notify)
+            confirmOrder({ items: [12], email: "buyer@example.test" }, notify)
+            if (calls.length !== 1 || calls[0] !== "buyer@example.test") {
+              throw new Error("Unexpected notification")
+            }
+            console.log(calls[0])
+        output: |-
+          buyer@example.test
+        walkthrough: >-
+          The hand-written spy records a notification request rather than sending an email. The assertion checks the observable interaction. A separate integration test is needed to verify the actual notification delivery contract.
 
 reinforcement:
   - testing-dbl-spy-001

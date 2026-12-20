@@ -1,0 +1,1319 @@
+id: typescript-modelling
+revision: 1
+title: TypeScript Modelling
+description: Write generic functions, derive types from others, model states as discriminated unions and validate data the compiler cannot see.
+lessons:
+  - id: ts-generic-functions
+    revision: 1
+    title: Generic Functions
+    summary: Write one function that keeps the caller's types instead of losing them to any.
+    challenges:
+      - id: ts-mod-001
+        revision: 1
+        language: typescript
+        title: "Keep the Element Type"
+        instruction: "firstOr(items, fallback) returns the first item, or the fallback when the array is empty. It uses any, so callers lose their types. Make it generic: the items and the fallback share one type parameter, and the result has that type too."
+        examples:
+          - input: "firstOr([3, 4], 0)"
+            output: "3"
+          - input: "firstOr([], \"none\")"
+            output: "\"none\""
+        starterCode: |
+          function firstOr(items: any[], fallback: any): any {
+            return items.length > 0 ? items[0] : fallback
+          }
+        skills: [typescript.generics]
+        references:
+          - title: "Type parameters"
+            summary: "A type parameter is a placeholder that each call fills in, usually by inference from the arguments."
+            relevance: "With one parameter for the items and the fallback, a number array gives a number result."
+          - title: "Generics versus any"
+            summary: "any accepts everything and returns something unchecked; a generic accepts everything but remembers what it was given."
+            relevance: "That is why the generic version can still reject a fallback of the wrong type."
+        level: 12
+        difficultyScore: 40
+        tags: [typescript, generics]
+        guidance: guided
+        checks:
+          - type: typeCheck
+            label: "The code type-checks, and firstOr keeps the element type"
+            typeTests: |
+              const count: number = firstOr([3, 4], 0)
+              const label: string = firstOr(['a'], 'none')
+              // @ts-expect-error the result of a number array is not a string
+              const wrong: string = firstOr([1, 2], 0)
+              // @ts-expect-error the fallback must match the items
+              firstOr([1, 2], 'none')
+          - {"type":"functionReturns","name":"firstOr","args":[[3,4],0],"value":3}
+          - {"type":"functionReturns","name":"firstOr","args":[[],"none"],"value":"none"}
+        hints:
+          - level: 1
+            message: "The function works, but every caller gets any back, so a mistake such as storing a number in a string variable goes unnoticed. The fix is in the signature, not the body."
+          - level: 2
+            message: "Add a type parameter in angle brackets after the function name. Use it for the element type of items, for the fallback and for the return type, so all three must agree."
+          - level: 3
+            message: |
+              Complete the signature:
+              ```ts
+              function firstOr<___>(items: T[], fallback: ___): ___ {
+              ```
+          - level: 4
+            message: |
+              One type parameter ties the items, the fallback and the result together. TypeScript infers it from the call, so a number array gives a number, and a string fallback for number items is an error.
+
+              ```ts
+              function firstOr<T>(items: T[], fallback: T): T {
+                return items.length > 0 ? items[0] : fallback
+              }
+              ```
+        reward: {xp: 40}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            function firstOr<T>(items: T[], fallback: T): T {
+              return items.length > 0 ? items[0] : fallback
+            }
+          acceptedSolutions:
+            - name: readonly array and nullish coalescing on the index
+              source: |
+                function firstOr<Item>(items: readonly Item[], fallback: Item): Item {
+                  return items.length === 0 ? fallback : items[0]
+                }
+          rejectedSolutions:
+            - name: "unknown loses the type for callers"
+              source: |
+                function firstOr(items: unknown[], fallback: unknown): unknown {
+                  return items.length > 0 ? items[0] : fallback
+                }
+
+      - id: ts-mod-002
+        revision: 1
+        language: typescript
+        title: "Group Items by a Key"
+        instruction: "groupBy(items, keyOf) puts each item into a list under the key that keyOf returns for it. Type it generically, so keyOf receives the real item type and a typo in a property name is a type error. demoGroups uses it on a list of people; keep it as written."
+        examples:
+          - input: "demoGroups()"
+            output: "{\"blue\":[\"Ada\",\"Cy\"],\"red\":[\"Bo\"]}"
+        starterCode: |
+          function groupBy(items: any[], keyOf: (item: any) => string): Record<string, any[]> {
+            const groups: Record<string, any[]> = {}
+            for (const item of items) {
+              const key = keyOf(item)
+              groups[key] = [...(groups[key] ?? []), item]
+            }
+            return groups
+          }
+
+          const people = [
+            { name: 'Ada', team: 'blue' },
+            { name: 'Bo', team: 'red' },
+            { name: 'Cy', team: 'blue' },
+          ]
+
+          function demoGroups() {
+            const byTeam = groupBy(people, (person) => person.team)
+            return {
+              blue: (byTeam.blue ?? []).map((person) => person.name),
+              red: (byTeam.red ?? []).map((person) => person.name),
+            }
+          }
+        skills: [typescript.generics]
+        references:
+          - title: "Generic callbacks"
+            summary: "When a callback parameter uses the function's type parameter, TypeScript gives the callback the caller's item type."
+            relevance: "keyOf then knows each person has name and team, so a misspelled property is caught."
+          - title: "Record types"
+            summary: "Record with a key type and a value type describes an object used as a dictionary."
+            relevance: "The result maps each key to a list of the original items, not a list of any."
+        level: 12
+        difficultyScore: 42
+        tags: [typescript, generics]
+        guidance: guided
+        checks:
+          - type: typeCheck
+            label: "The code type-checks, and keyOf receives the item type"
+            typeTests: |
+              const grouped = groupBy([{ name: 'Ada', age: 36 }], (person) => person.name)
+              const ages: number[] = (grouped.Ada ?? []).map((person) => person.age)
+              // @ts-expect-error the items have no team property
+              groupBy([{ name: 'Ada' }], (person) => person.team)
+          - {"type":"functionReturns","name":"demoGroups","args":[],"value":{"blue":["Ada","Cy"],"red":["Bo"]}}
+        hints:
+          - level: 1
+            message: "Look at what keyOf receives: any. A callback that reads a property that does not exist still compiles, so the type tests cannot get their expected error."
+          - level: 2
+            message: "Add a type parameter for the item. Use it for the items array, for the keyOf parameter and for the lists inside the result, and use it for the local groups object too."
+          - level: 3
+            message: |
+              Complete the generic signature:
+              ```ts
+              function groupBy<T>(items: ___[], keyOf: (item: ___) => string): Record<string, ___[]> {
+                const groups: Record<string, T[]> = {}
+              ```
+          - level: 4
+            message: |
+              The type parameter flows from the items into keyOf and into the result, so each callback sees the real item type and the groups hold real items.
+
+              ```ts
+              function groupBy<T>(items: T[], keyOf: (item: T) => string): Record<string, T[]> {
+                const groups: Record<string, T[]> = {}
+                for (const item of items) {
+                  const key = keyOf(item)
+                  groups[key] = [...(groups[key] ?? []), item]
+                }
+                return groups
+              }
+              ```
+        reward: {xp: 42}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            function groupBy<T>(items: T[], keyOf: (item: T) => string): Record<string, T[]> {
+              const groups: Record<string, T[]> = {}
+              for (const item of items) {
+                const key = keyOf(item)
+                groups[key] = [...(groups[key] ?? []), item]
+              }
+              return groups
+            }
+
+            const people = [
+              { name: 'Ada', team: 'blue' },
+              { name: 'Bo', team: 'red' },
+              { name: 'Cy', team: 'blue' },
+            ]
+
+            function demoGroups() {
+              const byTeam = groupBy(people, (person) => person.team)
+              return {
+                blue: (byTeam.blue ?? []).map((person) => person.name),
+                red: (byTeam.red ?? []).map((person) => person.name),
+              }
+            }
+          acceptedSolutions:
+            - name: reduce into a record
+              source: |
+                function groupBy<Item>(items: readonly Item[], keyOf: (item: Item) => string): Record<string, Item[]> {
+                  return items.reduce<Record<string, Item[]>>((groups, item) => {
+                    const key = keyOf(item)
+                    ;(groups[key] ??= []).push(item)
+                    return groups
+                  }, {})
+                }
+
+                const people = [
+                  { name: 'Ada', team: 'blue' },
+                  { name: 'Bo', team: 'red' },
+                  { name: 'Cy', team: 'blue' },
+                ]
+
+                function demoGroups() {
+                  const byTeam = groupBy(people, (person) => person.team)
+                  return {
+                    blue: (byTeam.blue ?? []).map((person) => person.name),
+                    red: (byTeam.red ?? []).map((person) => person.name),
+                  }
+                }
+          rejectedSolutions:
+            - name: "generic items but an any callback"
+              source: |
+                function groupBy<T>(items: T[], keyOf: (item: any) => string): Record<string, T[]> {
+                  const groups: Record<string, T[]> = {}
+                  for (const item of items) {
+                    const key = keyOf(item)
+                    groups[key] = [...(groups[key] ?? []), item]
+                  }
+                  return groups
+                }
+
+                const people = [
+                  { name: 'Ada', team: 'blue' },
+                  { name: 'Bo', team: 'red' },
+                  { name: 'Cy', team: 'blue' },
+                ]
+
+                function demoGroups() {
+                  const byTeam = groupBy(people, (person) => person.team)
+                  return {
+                    blue: (byTeam.blue ?? []).map((person) => person.name),
+                    red: (byTeam.red ?? []).map((person) => person.name),
+                  }
+                }
+
+  - id: ts-generic-constraints
+    revision: 1
+    title: Constraints and Keys
+    summary: Limit what a type parameter accepts, and look up property types by key.
+    challenges:
+      - id: ts-mod-003
+        revision: 1
+        language: typescript
+        title: "Constrain to Things with a Length"
+        instruction: "longest(a, b) returns whichever argument is longer, or a when they are the same length. It should work for strings, arrays and anything else with a numeric length, and return the same type it was given. Values without a length, such as numbers, must be a type error."
+        examples:
+          - input: "longest(\"ab\", \"c\")"
+            output: "\"ab\""
+          - input: "longest([1], [2, 3])"
+            output: "[2, 3]"
+        starterCode: |
+          function longest<T>(a: T, b: T): T {
+            return b.length > a.length ? b : a
+          }
+        skills: [typescript.generics]
+        references:
+          - title: "Generic constraints"
+            summary: "extends after a type parameter limits it to types that have at least the listed properties."
+            relevance: "Constraining to an object with a numeric length allows strings and arrays but rejects numbers."
+          - title: "Keeping the caller's type"
+            summary: "A constrained type parameter still stands for the exact type passed in, not only for the constraint."
+            relevance: "Calling with two arrays of numbers returns an array of numbers, not just something with a length."
+        level: 12
+        difficultyScore: 42
+        tags: [typescript, generics]
+        guidance: guided
+        checks:
+          - type: typeCheck
+            label: "The code type-checks, and only values with a length are accepted"
+            typeTests: |
+              const word: string = longest('ab', 'c')
+              const list: number[] = longest([1], [2, 3])
+              // @ts-expect-error numbers have no length
+              longest(1, 2)
+          - {"type":"functionReturns","name":"longest","args":["ab","c"],"value":"ab"}
+          - {"type":"functionReturns","name":"longest","args":[[1],[2,3]],"value":[2,3]}
+          - {"type":"functionReturns","name":"longest","args":["ab","cd"],"value":"ab"}
+        hints:
+          - level: 1
+            message: "The compiler says length does not exist on T. It is right: T could be anything, including a number. Tell it which kinds of values T may be."
+          - level: 2
+            message: "Add a constraint after the type parameter that requires an object with a numeric length property. Strings and arrays both meet it, and T still keeps the exact type of each call."
+          - level: 3
+            message: |
+              Complete the constraint:
+              ```ts
+              function longest<T extends { ___: number }>(a: T, b: T): T {
+              ```
+          - level: 4
+            message: |
+              The constraint promises that every T has a numeric length, so the comparison type-checks. Because T is still the caller's own type, two strings give back a string.
+
+              ```ts
+              function longest<T extends { length: number }>(a: T, b: T): T {
+                return b.length > a.length ? b : a
+              }
+              ```
+        reward: {xp: 42}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            function longest<T extends { length: number }>(a: T, b: T): T {
+              return b.length > a.length ? b : a
+            }
+          acceptedSolutions:
+            - name: named constraint type
+              source: |
+                type HasLength = { readonly length: number }
+
+                function longest<Item extends HasLength>(a: Item, b: Item): Item {
+                  if (b.length > a.length) return b
+                  return a
+                }
+          rejectedSolutions:
+            - name: "constraint to strings rejects arrays"
+              source: |
+                function longest<T extends string>(a: T, b: T): T {
+                  return b.length > a.length ? b : a
+                }
+
+      - id: ts-mod-004
+        revision: 1
+        language: typescript
+        title: "Pluck a Property by Key"
+        instruction: "pluck(items, key) returns the value of one property from every item. Type the key so it must be a property of the items, and type the result so plucking a string property gives an array of strings and plucking a number property gives an array of numbers."
+        examples:
+          - input: "pluck([{ name: \"Ada\", age: 36 }, { name: \"Bo\", age: 41 }], \"name\")"
+            output: "[\"Ada\", \"Bo\"]"
+        starterCode: |
+          function pluck<T>(items: T[], key: string) {
+            return items.map((item) => item[key])
+          }
+        skills: [typescript.generics]
+        references:
+          - title: "keyof"
+            summary: "keyof T is the union of T's property names."
+            relevance: "A key parameter typed with keyof rejects names the items do not have."
+          - title: "Indexed access types"
+            summary: "T[K] is the type of property K on T."
+            relevance: "With a second type parameter for the key, the result is an array of exactly that property's type."
+        level: 12
+        difficultyScore: 45
+        tags: [typescript, generics]
+        guidance: guided
+        checks:
+          - type: typeCheck
+            label: "The code type-checks, and the key and result are precise"
+            typeTests: |
+              const team = [{ name: 'Ada', age: 36 }]
+              const names: string[] = pluck(team, 'name')
+              const ages: number[] = pluck(team, 'age')
+              // @ts-expect-error the items have no email property
+              pluck(team, 'email')
+          - {"type":"functionReturns","name":"pluck","args":[[{"name":"Ada","age":36},{"name":"Bo","age":41}],"name"],"value":["Ada","Bo"]}
+          - {"type":"functionReturns","name":"pluck","args":[[{"name":"Ada","age":36}],"age"],"value":[36]}
+        hints:
+          - level: 1
+            message: "Indexing an item with any string is an error, because T may not have that property. The key needs a type that only allows T's own property names."
+          - level: 2
+            message: "Add a second type parameter for the key, constrained to the property names of T. Then the result is an array of the type of that one property, written with an indexed access."
+          - level: 3
+            message: |
+              Complete the second type parameter and the return type:
+              ```ts
+              function pluck<T, K extends ___ T>(items: T[], key: K): T[___][] {
+              ```
+          - level: 4
+            message: |
+              K is limited to T's property names, so an unknown key is rejected. T[K] is the type of that property, so plucking name gives strings and plucking age gives numbers.
+
+              ```ts
+              function pluck<T, K extends keyof T>(items: T[], key: K): T[K][] {
+                return items.map((item) => item[key])
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            function pluck<T, K extends keyof T>(items: T[], key: K): T[K][] {
+              return items.map((item) => item[key])
+            }
+          acceptedSolutions:
+            - name: readonly items and an explicit loop
+              source: |
+                function pluck<Item, Key extends keyof Item>(items: readonly Item[], key: Key): Array<Item[Key]> {
+                  const values: Array<Item[Key]> = []
+                  for (const item of items) values.push(item[key])
+                  return values
+                }
+          rejectedSolutions:
+            - name: "keyof without a key parameter mixes the property types"
+              source: |
+                function pluck<T>(items: T[], key: keyof T): T[keyof T][] {
+                  return items.map((item) => item[key])
+                }
+
+  - id: ts-deriving-types
+    revision: 1
+    title: Deriving Types
+    summary: Build new types from existing ones, and remember that types disappear at runtime.
+    challenges:
+      - id: ts-mod-005
+        revision: 1
+        language: typescript
+        title: "Accept Partial Updates"
+        instruction: "updateSettings(current, changes) returns new settings with the changes applied. Callers should pass only the fields they change, but each field must keep its type, and unknown fields must be rejected. Derive the type of changes from Settings instead of writing a new type by hand."
+        examples:
+          - input: "updateSettings({ theme: \"light\", fontSize: 14, autosave: true }, { fontSize: 16 })"
+            output: "{ theme: \"light\", fontSize: 16, autosave: true }"
+        starterCode: |
+          type Settings = { theme: 'light' | 'dark'; fontSize: number; autosave: boolean }
+
+          function updateSettings(current: Settings, changes: Settings): Settings {
+            return { ...current, ...changes }
+          }
+        skills: [typescript.generics, typescript.types]
+        references:
+          - title: "Partial"
+            summary: "Partial of a type makes every property optional while keeping each property's type."
+            relevance: "Changes may list only fontSize, but a fontSize must still be a number."
+          - title: "Deriving instead of copying"
+            summary: "A derived type updates automatically when the original type changes."
+            relevance: "Adding a setting to Settings makes it updatable with no second edit."
+        level: 12
+        difficultyScore: 40
+        tags: [typescript, utility-types]
+        guidance: guided
+        checks:
+          - type: typeCheck
+            label: "The code type-checks, and changes are partial but still typed"
+            typeTests: |
+              const defaults: Settings = { theme: 'light', fontSize: 14, autosave: true }
+              updateSettings(defaults, { fontSize: 16 })
+              updateSettings(defaults, {})
+              // @ts-expect-error fontSize must be a number
+              updateSettings(defaults, { fontSize: '16' })
+              // @ts-expect-error colour is not a setting
+              updateSettings(defaults, { colour: 'red' })
+          - {"type":"functionReturns","name":"updateSettings","args":[{"theme":"light","fontSize":14,"autosave":true},{"fontSize":16}],"value":{"theme":"light","fontSize":16,"autosave":true}}
+          - {"type":"functionReturns","name":"updateSettings","args":[{"theme":"light","fontSize":14,"autosave":true},{"theme":"dark","autosave":false}],"value":{"theme":"dark","fontSize":14,"autosave":false}}
+        hints:
+          - level: 1
+            message: "Passing only a font size is a type error, because changes currently requires every setting. The type of changes should allow any subset of the settings."
+          - level: 2
+            message: "Use the built-in Partial utility type around Settings for the changes parameter. It makes every property optional and keeps the type of each one."
+          - level: 3
+            message: |
+              Complete the parameter type:
+              ```ts
+              function updateSettings(current: Settings, changes: ___<Settings>): Settings {
+              ```
+          - level: 4
+            message: |
+              Partial derives the type from Settings, so changes may list any subset of fields, each field keeps its type, and unknown fields are still rejected.
+
+              ```ts
+              function updateSettings(current: Settings, changes: Partial<Settings>): Settings {
+                return { ...current, ...changes }
+              }
+              ```
+        reward: {xp: 40}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            type Settings = { theme: 'light' | 'dark'; fontSize: number; autosave: boolean }
+
+            function updateSettings(current: Settings, changes: Partial<Settings>): Settings {
+              return { ...current, ...changes }
+            }
+          acceptedSolutions:
+            - name: named derived type and Object.assign
+              source: |
+                type Settings = { theme: 'light' | 'dark'; fontSize: number; autosave: boolean }
+                type SettingsChanges = Partial<Settings>
+
+                function updateSettings(current: Settings, changes: SettingsChanges): Settings {
+                  return Object.assign({}, current, changes)
+                }
+          rejectedSolutions:
+            - name: "object type accepts any properties"
+              source: |
+                type Settings = { theme: 'light' | 'dark'; fontSize: number; autosave: boolean }
+
+                function updateSettings(current: Settings, changes: object): Settings {
+                  return { ...current, ...changes }
+                }
+
+      - id: ts-mod-006
+        revision: 1
+        language: typescript
+        title: "Types Do Not Remove Data"
+        instruction: "toPublic(user) returns a user that is safe to send to the browser. Derive PublicUser from User without the passwordHash property, and make toPublic return an object that really has no passwordHash. A type annotation alone does not remove a property at runtime."
+        examples:
+          - input: "toPublic({ id: 1, name: \"Ada\", email: \"ada@example.com\", passwordHash: \"x1\" })"
+            output: "{ id: 1, name: \"Ada\", email: \"ada@example.com\" }"
+        starterCode: |
+          type User = { id: number; name: string; email: string; passwordHash: string }
+          type PublicUser = User
+
+          function toPublic(user: User): PublicUser {
+            return user
+          }
+        skills: [typescript.generics, typescript.types]
+        references:
+          - title: "Omit"
+            summary: "Omit of a type and a property name builds the same type without that property."
+            relevance: "PublicUser should be User without passwordHash, derived rather than retyped."
+          - title: "Type erasure"
+            summary: "Types are removed when TypeScript compiles to JavaScript, so they never change values at runtime."
+            relevance: "Returning the whole user as a PublicUser compiles, but the hash is still in the object."
+        level: 12
+        difficultyScore: 44
+        tags: [typescript, utility-types]
+        guidance: guided
+        checks:
+          - type: typeCheck
+            label: "The code type-checks, and PublicUser has no passwordHash"
+            typeTests: |
+              const user: User = { id: 1, name: 'Ada', email: 'ada@example.com', passwordHash: 'x1' }
+              const shown: PublicUser = toPublic(user)
+              // @ts-expect-error a public user has no passwordHash
+              toPublic(user).passwordHash
+          - {"type":"functionReturns","name":"toPublic","args":[{"id":1,"name":"Ada","email":"ada@example.com","passwordHash":"x1"}],"value":{"id":1,"name":"Ada","email":"ada@example.com"}}
+        hints:
+          - level: 1
+            message: "Two things are wrong. PublicUser still includes the hash, and even with a better type the function returns the original object, which still carries the hash at runtime."
+          - level: 2
+            message: "Derive PublicUser with the Omit utility type. Then build the returned object without the hash, for example by destructuring the hash out and returning the rest."
+          - level: 3
+            message: |
+              Complete the derived type and the destructuring:
+              ```ts
+              type PublicUser = ___<User, 'passwordHash'>
+              const { passwordHash, ...rest } = ___
+              ```
+          - level: 4
+            message: |
+              Omit removes the property from the type, and the rest pattern removes it from the value. Both are needed, because types never change data at runtime.
+
+              ```ts
+              type PublicUser = Omit<User, 'passwordHash'>
+
+              function toPublic(user: User): PublicUser {
+                const { passwordHash, ...rest } = user
+                return rest
+              }
+              ```
+        reward: {xp: 44}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            type User = { id: number; name: string; email: string; passwordHash: string }
+            type PublicUser = Omit<User, 'passwordHash'>
+
+            function toPublic(user: User): PublicUser {
+              const { passwordHash, ...rest } = user
+              return rest
+            }
+          acceptedSolutions:
+            - name: Pick and an explicit object
+              source: |
+                type User = { id: number; name: string; email: string; passwordHash: string }
+                type PublicUser = Pick<User, 'id' | 'name' | 'email'>
+
+                function toPublic(user: User): PublicUser {
+                  return { id: user.id, name: user.name, email: user.email }
+                }
+          rejectedSolutions:
+            - name: "the type hides the hash but the object still has it"
+              source: |
+                type User = { id: number; name: string; email: string; passwordHash: string }
+                type PublicUser = Omit<User, 'passwordHash'>
+
+                function toPublic(user: User): PublicUser {
+                  return user
+                }
+
+  - id: ts-discriminated-unions
+    revision: 1
+    title: Discriminated Unions
+    summary: Model each state with its own shape and a shared tag, then switch on the tag.
+    challenges:
+      - id: ts-mod-007
+        revision: 1
+        language: typescript
+        title: "Describe Every Payment"
+        instruction: "A payment is a card, a bank transfer or a voucher, and each kind has its own field. Write describePayment(payment), which returns \"Card ending 4242\", \"Bank transfer to\" followed by the IBAN, or \"Voucher\" followed by the code. Switch on kind, so TypeScript knows which field exists in each case."
+        examples:
+          - input: "describePayment({ kind: \"card\", last4: \"4242\" })"
+            output: "\"Card ending 4242\""
+          - input: "describePayment({ kind: \"voucher\", code: \"SPRING\" })"
+            output: "\"Voucher SPRING\""
+        starterCode: |
+          type Payment =
+            | { kind: 'card'; last4: string }
+            | { kind: 'bank'; iban: string }
+            | { kind: 'voucher'; code: string }
+
+          function describePayment(payment: Payment): string {
+            return 'Card ending ' + payment.last4
+          }
+        skills: [typescript.narrowing]
+        references:
+          - title: "Discriminated unions"
+            summary: "Each member of the union has a literal tag property with a different value."
+            relevance: "Checking kind tells TypeScript which payment shape you have."
+          - title: "Exhaustiveness"
+            summary: "Assigning the value to never in a default case makes the compiler report any member you forgot."
+            relevance: "If a new payment kind is added later, the switch stops compiling until it is handled."
+        level: 12
+        difficultyScore: 42
+        tags: [typescript, narrowing]
+        guidance: guided
+        checks:
+          - type: typeCheck
+          - {"type":"functionReturns","name":"describePayment","args":[{"kind":"card","last4":"4242"}],"value":"Card ending 4242"}
+          - {"type":"functionReturns","name":"describePayment","args":[{"kind":"bank","iban":"GB00 1234"}],"value":"Bank transfer to GB00 1234"}
+          - {"type":"functionReturns","name":"describePayment","args":[{"kind":"voucher","code":"SPRING"}],"value":"Voucher SPRING"}
+        hints:
+          - level: 1
+            message: "The compiler says last4 does not exist on every payment. Only cards have it. You need to find out which kind of payment arrived before reading its own field."
+          - level: 2
+            message: "Switch on payment.kind with a case for each of the three kinds. Inside each case TypeScript narrows the payment to that shape, so its own field is available."
+          - level: 3
+            message: |
+              Complete the switch:
+              ```ts
+              switch (payment.kind) {
+                case 'card': return 'Card ending ' + payment.___
+                case 'bank': return 'Bank transfer to ' + payment.___
+                case ___: return 'Voucher ' + payment.code
+              }
+              ```
+          - level: 4
+            message: |
+              Each case narrows the union to one shape, so the matching field type-checks. Once all three kinds are covered, TypeScript knows the switch always returns.
+
+              ```ts
+              function describePayment(payment: Payment): string {
+                switch (payment.kind) {
+                  case 'card': return 'Card ending ' + payment.last4
+                  case 'bank': return 'Bank transfer to ' + payment.iban
+                  case 'voucher': return 'Voucher ' + payment.code
+                }
+              }
+              ```
+        reward: {xp: 42}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            type Payment =
+              | { kind: 'card'; last4: string }
+              | { kind: 'bank'; iban: string }
+              | { kind: 'voucher'; code: string }
+
+            function describePayment(payment: Payment): string {
+              switch (payment.kind) {
+                case 'card': return 'Card ending ' + payment.last4
+                case 'bank': return 'Bank transfer to ' + payment.iban
+                case 'voucher': return 'Voucher ' + payment.code
+              }
+            }
+          acceptedSolutions:
+            - name: if statements with a never check
+              source: |
+                type Payment =
+                  | { kind: 'card'; last4: string }
+                  | { kind: 'bank'; iban: string }
+                  | { kind: 'voucher'; code: string }
+
+                function describePayment(payment: Payment): string {
+                  if (payment.kind === 'card') return `Card ending ${payment.last4}`
+                  if (payment.kind === 'bank') return `Bank transfer to ${payment.iban}`
+                  if (payment.kind === 'voucher') return `Voucher ${payment.code}`
+                  const unexpected: never = payment
+                  return unexpected
+                }
+          rejectedSolutions:
+            - name: "default branch swallows the voucher case"
+              source: |
+                type Payment =
+                  | { kind: 'card'; last4: string }
+                  | { kind: 'bank'; iban: string }
+                  | { kind: 'voucher'; code: string }
+
+                function describePayment(payment: Payment): string {
+                  switch (payment.kind) {
+                    case 'card': return 'Card ending ' + payment.last4
+                    case 'bank': return 'Bank transfer to ' + payment.iban
+                    default: return 'Payment'
+                  }
+                }
+
+      - id: ts-mod-008
+        revision: 1
+        language: typescript
+        title: "Model a Result Type"
+        instruction: "Replace the loose Result type with a generic discriminated union: a success has ok set to true and a value, a failure has ok set to false and an error message. Then write unwrapOr(result, fallback), which returns the value of a success and the fallback for a failure. A successful value of 0 or an empty string is still a value."
+        examples:
+          - input: "unwrapOr({ ok: true, value: 2 }, 0)"
+            output: "2"
+          - input: "unwrapOr({ ok: false, error: \"offline\" }, 0)"
+            output: "0"
+        starterCode: |
+          type Result<T> = { ok: boolean; value?: T; error?: string }
+
+          function unwrapOr<T>(result: Result<T>, fallback: T): T {
+            return result.value
+          }
+        skills: [typescript.generics, typescript.narrowing]
+        references:
+          - title: "Generic type aliases"
+            summary: "A type alias can take type parameters, so one Result definition works for any value type."
+            relevance: "A Result of number and a Result of string share the same shape and the same helper."
+          - title: "Boolean tags"
+            summary: "A literal true or false property works as a discriminant just like a string tag."
+            relevance: "Checking ok narrows to the member that has value, without a truthiness check on the value."
+        level: 12
+        difficultyScore: 45
+        tags: [typescript, generics, narrowing]
+        guidance: guided
+        evidence:
+          sequenceId: ts-modelling-v1
+          role: guided-practice
+        checks:
+          - type: typeCheck
+            label: "The code type-checks, and Result allows only valid shapes"
+            typeTests: |
+              const count: number = unwrapOr({ ok: true, value: 2 }, 0)
+              const failed: Result<string> = { ok: false, error: 'offline' }
+              const label: string = unwrapOr(failed, 'none')
+              // @ts-expect-error a success has a value, not an error
+              const mixed: Result<number> = { ok: true, error: 'offline' }
+              // @ts-expect-error the fallback must match the value type
+              unwrapOr({ ok: true, value: 2 }, 'zero')
+          - {"type":"functionReturns","name":"unwrapOr","args":[{"ok":true,"value":2},0],"value":2}
+          - {"type":"functionReturns","name":"unwrapOr","args":[{"ok":false,"error":"offline"},0],"value":0}
+          - {"type":"functionReturns","name":"unwrapOr","args":[{"ok":true,"value":0},5],"value":0}
+        hints:
+          - level: 1
+            message: "With optional value and error, the type allows nonsense such as a success with an error, and value may be undefined. Describe the two real cases separately instead."
+          - level: 2
+            message: "Write Result as a union of two object types: one with ok as the literal true and a value of type T, one with ok as the literal false and an error string. Then check ok in unwrapOr."
+          - level: 3
+            message: |
+              Complete the union and the check:
+              ```ts
+              type Result<T> = { ok: ___; value: T } | { ok: ___; error: string }
+              return result.ok ? result.___ : fallback
+              ```
+          - level: 4
+            message: |
+              The literal ok values make Result a discriminated union. Checking ok narrows to the success member, so value is a T, and a value of 0 is returned because nothing checks its truthiness.
+
+              ```ts
+              type Result<T> = { ok: true; value: T } | { ok: false; error: string }
+
+              function unwrapOr<T>(result: Result<T>, fallback: T): T {
+                return result.ok ? result.value : fallback
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            type Result<T> = { ok: true; value: T } | { ok: false; error: string }
+
+            function unwrapOr<T>(result: Result<T>, fallback: T): T {
+              return result.ok ? result.value : fallback
+            }
+          acceptedSolutions:
+            - name: named members and an if statement
+              source: |
+                type Success<T> = { ok: true; value: T }
+                type Failure = { ok: false; error: string }
+                type Result<T> = Success<T> | Failure
+
+                function unwrapOr<T>(result: Result<T>, fallback: T): T {
+                  if (!result.ok) return fallback
+                  return result.value
+                }
+          rejectedSolutions:
+            - name: "truthiness check drops a value of zero"
+              source: |
+                type Result<T> = { ok: true; value: T } | { ok: false; error: string }
+
+                function unwrapOr<T>(result: Result<T>, fallback: T): T {
+                  if (result.ok && result.value) return result.value
+                  return fallback
+                }
+
+  - id: ts-unknown-data
+    revision: 1
+    title: Validating Outside Data
+    summary: Treat data from outside the program as unknown and check it before use.
+    challenges:
+      - id: ts-mod-009
+        revision: 1
+        language: typescript
+        title: "Parse an Unknown Order"
+        instruction: "parseOrder(json) reads an order from JSON text. JSON.parse returns any, so the starter compiles even though it trusts whatever arrives. Store the parsed value as unknown and return an Order only when it is an object with a string id and a number quantity. Return null for anything else."
+        examples:
+          - input: "parseOrder('{\"id\":\"a1\",\"quantity\":2}')"
+            output: "{ id: \"a1\", quantity: 2 }"
+          - input: "parseOrder('{\"id\":\"a1\",\"quantity\":\"2\"}')"
+            output: "null"
+        starterCode: |
+          type Order = { id: string; quantity: number }
+
+          function parseOrder(json: string): Order | null {
+            return JSON.parse(json)
+          }
+        skills: [typescript.narrowing]
+        references:
+          - title: "unknown versus any"
+            summary: "unknown accepts any value, like any, but nothing can be done with it until it is narrowed."
+            relevance: "Typing the parsed value as unknown makes the compiler insist on the checks."
+          - title: "Narrowing objects with in"
+            summary: "After checking that a value is a non-null object, an in check proves a property exists and typeof checks its type."
+            relevance: "Together they confirm id is a string and quantity is a number before the value is used as an Order."
+        level: 12
+        difficultyScore: 45
+        tags: [typescript, narrowing, validation]
+        guidance: guided
+        checks:
+          - type: typeCheck
+          - {"type":"functionReturns","name":"parseOrder","args":["{\"id\":\"a1\",\"quantity\":2}"],"value":{"id":"a1","quantity":2}}
+          - {"type":"functionReturns","name":"parseOrder","args":["{\"id\":\"a1\",\"quantity\":\"2\"}"],"value":null}
+          - {"type":"functionReturns","name":"parseOrder","args":["{\"id\":\"a1\"}"],"value":null}
+          - {"type":"functionReturns","name":"parseOrder","args":["null"],"value":null}
+        hints:
+          - level: 1
+            message: "The starter compiles because JSON.parse returns any, which switches checking off. Nothing confirms the data looks like an order, so bad data passes straight through."
+          - level: 2
+            message: "Annotate the parsed value as unknown. Then check that it is a non-null object, that it has id and quantity, and that each property has the right type, before returning it."
+          - level: 3
+            message: |
+              Complete the checks:
+              ```ts
+              const data: unknown = JSON.parse(json)
+              if (typeof data !== 'object' || data === ___) return null
+              if (!('id' in data) || typeof data.id !== ___) return null
+              ```
+          - level: 4
+            message: |
+              With unknown, each check narrows the value further, and the compiler only accepts the final object once id and quantity are proven to have the right types.
+
+              ```ts
+              function parseOrder(json: string): Order | null {
+                const data: unknown = JSON.parse(json)
+                if (typeof data !== 'object' || data === null) return null
+                if (!('id' in data) || typeof data.id !== 'string') return null
+                if (!('quantity' in data) || typeof data.quantity !== 'number') return null
+                return { id: data.id, quantity: data.quantity }
+              }
+              ```
+        reward: {xp: 45}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            type Order = { id: string; quantity: number }
+
+            function parseOrder(json: string): Order | null {
+              const data: unknown = JSON.parse(json)
+              if (typeof data !== 'object' || data === null) return null
+              if (!('id' in data) || typeof data.id !== 'string') return null
+              if (!('quantity' in data) || typeof data.quantity !== 'number') return null
+              return { id: data.id, quantity: data.quantity }
+            }
+          acceptedSolutions:
+            - name: type guard function
+              source: |
+                type Order = { id: string; quantity: number }
+
+                function isOrder(value: unknown): value is Order {
+                  return typeof value === 'object' && value !== null
+                    && 'id' in value && typeof value.id === 'string'
+                    && 'quantity' in value && typeof value.quantity === 'number'
+                }
+
+                function parseOrder(json: string): Order | null {
+                  const data: unknown = JSON.parse(json)
+                  return isOrder(data) ? { id: data.id, quantity: data.quantity } : null
+                }
+          rejectedSolutions:
+            - name: "truthiness checks accept a quantity written as text"
+              source: |
+                type Order = { id: string; quantity: number }
+
+                function parseOrder(json: string): Order | null {
+                  const data = JSON.parse(json)
+                  if (data && data.id && data.quantity) return { id: data.id, quantity: data.quantity }
+                  return null
+                }
+
+      - id: ts-mod-010
+        revision: 1
+        language: typescript
+        title: "Narrow a Caught Error"
+        instruction: "In strict TypeScript, a caught error has the type unknown, because anything can be thrown. Write errorMessage(error), which returns the message of an Error, the text itself when a string was thrown, and \"Unknown error\" for anything else. demoErrors throws three different values; keep it as written."
+        examples:
+          - input: "demoErrors()"
+            output: "[\"Disk full\", \"timeout\", \"Unknown error\"]"
+        starterCode: |
+          function errorMessage(error: unknown): string {
+            return error.message
+          }
+
+          function demoErrors(): string[] {
+            const thrown: unknown[] = [new Error('Disk full'), 'timeout', 42]
+            return thrown.map((value) => {
+              try {
+                throw value
+              } catch (error) {
+                return errorMessage(error)
+              }
+            })
+          }
+        skills: [typescript.narrowing]
+        references:
+          - title: "Catch variables are unknown"
+            summary: "With strict settings, the variable in a catch clause has the type unknown."
+            relevance: "Reading message directly is an error until the value is known to be an Error."
+          - title: "instanceof narrowing"
+            summary: "An instanceof check narrows a value to that class inside the branch."
+            relevance: "After checking for Error, message is available and typed as a string."
+        level: 12
+        difficultyScore: 42
+        tags: [typescript, narrowing, errors]
+        guidance: guided
+        checks:
+          - type: typeCheck
+          - {"type":"functionReturns","name":"demoErrors","args":[],"value":["Disk full","timeout","Unknown error"]}
+        hints:
+          - level: 1
+            message: "The compiler refuses to read message from an unknown value. It is right to: the second thrown value is a plain string and the third is a number, and neither has a message."
+          - level: 2
+            message: "Check with instanceof whether the value is an Error and return its message. Then check typeof for a string and return it. Return the fallback text for everything else."
+          - level: 3
+            message: |
+              Complete the two checks:
+              ```ts
+              if (error instanceof ___) return error.message
+              if (typeof error === ___) return error
+              return 'Unknown error'
+              ```
+          - level: 4
+            message: |
+              Each check narrows the unknown value: instanceof proves it is an Error, so message is a string, and typeof proves it is a string. Anything else falls through to the fallback.
+
+              ```ts
+              function errorMessage(error: unknown): string {
+                if (error instanceof Error) return error.message
+                if (typeof error === 'string') return error
+                return 'Unknown error'
+              }
+              ```
+        reward: {xp: 42}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            function errorMessage(error: unknown): string {
+              if (error instanceof Error) return error.message
+              if (typeof error === 'string') return error
+              return 'Unknown error'
+            }
+
+            function demoErrors(): string[] {
+              const thrown: unknown[] = [new Error('Disk full'), 'timeout', 42]
+              return thrown.map((value) => {
+                try {
+                  throw value
+                } catch (error) {
+                  return errorMessage(error)
+                }
+              })
+            }
+          acceptedSolutions:
+            - name: switch on typeof with an instanceof check
+              source: |
+                function errorMessage(error: unknown): string {
+                  switch (typeof error) {
+                    case 'string': return error
+                    case 'object': return error instanceof Error ? error.message : 'Unknown error'
+                    default: return 'Unknown error'
+                  }
+                }
+
+                function demoErrors(): string[] {
+                  const thrown: unknown[] = [new Error('Disk full'), 'timeout', 42]
+                  return thrown.map((value) => {
+                    try {
+                      throw value
+                    } catch (error) {
+                      return errorMessage(error)
+                    }
+                  })
+                }
+          rejectedSolutions:
+            - name: "assertion to Error loses thrown strings"
+              source: |
+                function errorMessage(error: unknown): string {
+                  return (error as Error).message ?? 'Unknown error'
+                }
+
+                function demoErrors(): string[] {
+                  const thrown: unknown[] = [new Error('Disk full'), 'timeout', 42]
+                  return thrown.map((value) => {
+                    try {
+                      throw value
+                    } catch (error) {
+                      return errorMessage(error)
+                    }
+                  })
+                }
+
+  - id: ts-modelling-transfer
+    revision: 1
+    title: Independent Practice
+    summary: Combine generics, discriminated unions and validation of outside data.
+    challenges:
+      - id: ts-transfer-modelling-011
+        revision: 1
+        language: typescript
+        title: "Inventory Events"
+        instruction: "Stock changes arrive as JSON: an added event and a removed event each have a sku and a quantity, and a renamed event has a sku and a name. Define InventoryEvent as a discriminated union on type. Write a generic sumBy(items, keyOf, amountOf) that totals amountOf for each key. Then write stockLevels(json): parse the JSON as unknown, keep only the entries that are valid events, and use sumBy to add added quantities and subtract removed ones per sku. Renamed events do not change stock, and skus with only renamed events do not appear."
+        examples:
+          - input: "stockLevels('[{\"type\":\"added\",\"sku\":\"pen\",\"quantity\":5},{\"type\":\"removed\",\"sku\":\"pen\",\"quantity\":2}]')"
+            output: "{ pen: 3 }"
+        starterCode: |
+          // Describe the three kinds of event.
+          type InventoryEvent = unknown
+
+          function sumBy(items, keyOf, amountOf) {
+            // Total amountOf(item) for each keyOf(item).
+          }
+
+          function stockLevels(json: string): Record<string, number> {
+            // Parse, keep valid events, then total the stock changes.
+            return {}
+          }
+        skills: [typescript.generics, typescript.narrowing]
+        references:
+          - title: "Generic helpers with callbacks"
+            summary: "A type parameter shared by the items and the callbacks gives each callback the real item type."
+            relevance: "sumBy works for events here and for any other list, with checked callbacks."
+          - title: "Validating unknown input into a union"
+            summary: "Check the tag first, then the fields that member requires, before treating a value as part of the union."
+            relevance: "Invalid entries, such as an added event without a quantity, are skipped instead of corrupting the totals."
+        level: 12
+        difficultyScore: 52
+        tags: [typescript, generics, narrowing]
+        guidance: independent
+        evidence:
+          sequenceId: ts-modelling-v1
+          role: transfer
+        checks:
+          - type: typeCheck
+            label: "The code type-checks, and sumBy keeps its callbacks typed"
+            typeTests: |
+              const totals: Record<string, number> = sumBy([{ team: 'a', score: 2 }], (row) => row.team, (row) => row.score)
+              // @ts-expect-error the rows have no name property
+              sumBy([{ team: 'a', score: 2 }], (row) => row.name, (row) => row.score)
+              const renamed: InventoryEvent = { type: 'renamed', sku: 'pen', name: 'Blue pen' }
+              // @ts-expect-error a renamed event has no quantity
+              const wrong: InventoryEvent = { type: 'renamed', sku: 'pen', quantity: 2 }
+          - {"type":"functionReturns","name":"stockLevels","args":["[{\"type\":\"added\",\"sku\":\"pen\",\"quantity\":5},{\"type\":\"removed\",\"sku\":\"pen\",\"quantity\":2}]"],"value":{"pen":3}}
+          - {"type":"functionReturns","name":"stockLevels","args":["[{\"type\":\"added\",\"sku\":\"pen\",\"quantity\":5},{\"type\":\"renamed\",\"sku\":\"pen\",\"name\":\"Blue pen\"},{\"type\":\"added\",\"sku\":\"ink\",\"quantity\":\"3\"},{\"type\":\"added\",\"sku\":\"cap\"},{\"type\":\"added\",\"sku\":\"ink\",\"quantity\":4}]"],"value":{"pen":5,"ink":4}}
+          - {"type":"functionReturns","name":"stockLevels","args":["{\"type\":\"added\"}"],"value":{}}
+          - {"type":"functionReturns","name":"stockLevels","args":["[{\"type\":\"renamed\",\"sku\":\"cap\",\"name\":\"Cap\"}]"],"value":{}}
+        hints:
+          - level: 1
+            message: "Work in three steps: describe the events, write the generic helper, then validate the input. Each step has its own type tests or checks, so you can confirm them one at a time."
+          - level: 2
+            message: "Validate each unknown entry by checking it is an object, reading its type tag, and then checking the fields that tag requires. Pass only the added and removed events to sumBy, with removed quantities made negative."
+          - level: 3
+            message: |
+              Complete the helper and the call:
+              ```ts
+              function sumBy<T>(items: readonly T[], keyOf: (item: T) => string, amountOf: (item: ___) => number): Record<string, number> {
+              const changes = events.filter((event) => event.type !== ___)
+              return sumBy(changes, (event) => event.sku, (event) => event.type === 'added' ? event.quantity : -event.___)
+              ```
+          - level: 4
+            message: |
+              The union makes each event shape explicit, the validator narrows unknown entries into it, and the generic helper totals any list. Filtering out renamed events lets TypeScript see that every remaining event has a quantity.
+
+              ```ts
+              type InventoryEvent =
+                | { type: 'added'; sku: string; quantity: number }
+                | { type: 'removed'; sku: string; quantity: number }
+                | { type: 'renamed'; sku: string; name: string }
+
+              type StockChange = Exclude<InventoryEvent, { type: 'renamed' }>
+
+              function sumBy<T>(items: readonly T[], keyOf: (item: T) => string, amountOf: (item: T) => number): Record<string, number> {
+                const totals: Record<string, number> = {}
+                for (const item of items) {
+                  const key = keyOf(item)
+                  totals[key] = (totals[key] ?? 0) + amountOf(item)
+                }
+                return totals
+              }
+
+              function toEvent(value: unknown): InventoryEvent | null {
+                if (typeof value !== 'object' || value === null) return null
+                if (!('sku' in value) || typeof value.sku !== 'string' || !('type' in value)) return null
+                if ((value.type === 'added' || value.type === 'removed') && 'quantity' in value && typeof value.quantity === 'number') {
+                  return { type: value.type, sku: value.sku, quantity: value.quantity }
+                }
+                if (value.type === 'renamed' && 'name' in value && typeof value.name === 'string') {
+                  return { type: 'renamed', sku: value.sku, name: value.name }
+                }
+                return null
+              }
+
+              function stockLevels(json: string): Record<string, number> {
+                const data: unknown = JSON.parse(json)
+                if (!Array.isArray(data)) return {}
+                const changes = data.map(toEvent).filter((event): event is StockChange => event !== null && event.type !== 'renamed')
+                return sumBy(changes, (event) => event.sku, (event) => (event.type === 'added' ? event.quantity : -event.quantity))
+              }
+              ```
+        reward: {xp: 52}
+        requiresRun: false
+        runtime:
+          environment: worker
+          timeoutMs: 2000
+          maxOutputBytes: 16384
+          capabilities: {network: false, storage: false, timers: false, dom: false}
+        authoring:
+          referenceSolution: |
+            type InventoryEvent =
+              | { type: 'added'; sku: string; quantity: number }
+              | { type: 'removed'; sku: string; quantity: number }
+              | { type: 'renamed'; sku: string; name: string }
+
+            type StockChange = Exclude<InventoryEvent, { type: 'renamed' }>
+
+            function sumBy<T>(items: readonly T[], keyOf: (item: T) => string, amountOf: (item: T) => number): Record<string, number> {
+              const totals: Record<string, number> = {}
+              for (const item of items) {
+                const key = keyOf(item)
+                totals[key] = (totals[key] ?? 0) + amountOf(item)
+              }
+              return totals
+            }
+
+            function toEvent(value: unknown): InventoryEvent | null {
+              if (typeof value !== 'object' || value === null) return null
+              if (!('sku' in value) || typeof value.sku !== 'string' || !('type' in value)) return null
+              if ((value.type === 'added' || value.type === 'removed') && 'quantity' in value && typeof value.quantity === 'number') {
+                return { type: value.type, sku: value.sku, quantity: value.quantity }
+              }
+              if (value.type === 'renamed' && 'name' in value && typeof value.name === 'string') {
+                return { type: 'renamed', sku: value.sku, name: value.name }
+              }
+              return null
+            }
+
+            function stockLevels(json: string): Record<string, number> {
+              const data: unknown = JSON.parse(json)
+              if (!Array.isArray(data)) return {}
+              const changes = data.map(toEvent).filter((event): event is StockChange => event !== null && event.type !== 'renamed')
+              return sumBy(changes, (event) => event.sku, (event) => (event.type === 'added' ? event.quantity : -event.quantity))
+            }
+          acceptedSolutions:
+            - name: loop with a switch on the tag
+              source: |
+                type Added = { type: 'added'; sku: string; quantity: number }
+                type Removed = { type: 'removed'; sku: string; quantity: number }
+                type Renamed = { type: 'renamed'; sku: string; name: string }
+                type InventoryEvent = Added | Removed | Renamed
+
+                function sumBy<Item>(items: readonly Item[], keyOf: (item: Item) => string, amountOf: (item: Item) => number): Record<string, number> {
+                  return items.reduce<Record<string, number>>((totals, item) => {
+                    const key = keyOf(item)
+                    totals[key] = (totals[key] ?? 0) + amountOf(item)
+                    return totals
+                  }, {})
+                }
+
+                function stockLevels(json: string): Record<string, number> {
+                  const data: unknown = JSON.parse(json)
+                  const changes: Array<Added | Removed> = []
+                  if (!Array.isArray(data)) return {}
+                  for (const entry of data as unknown[]) {
+                    if (typeof entry !== 'object' || entry === null || !('type' in entry) || !('sku' in entry)) continue
+                    if (typeof entry.sku !== 'string') continue
+                    switch (entry.type) {
+                      case 'added':
+                      case 'removed':
+                        if ('quantity' in entry && typeof entry.quantity === 'number') {
+                          changes.push({ type: entry.type, sku: entry.sku, quantity: entry.quantity })
+                        }
+                        break
+                      default:
+                        break
+                    }
+                  }
+                  return sumBy(changes, (change) => change.sku, (change) => (change.type === 'added' ? change.quantity : -change.quantity))
+                }
+          rejectedSolutions:
+            - name: "trusting JSON.parse counts a quantity written as text"
+              source: |
+                type InventoryEvent =
+                  | { type: 'added'; sku: string; quantity: number }
+                  | { type: 'removed'; sku: string; quantity: number }
+                  | { type: 'renamed'; sku: string; name: string }
+
+                function sumBy<T>(items: readonly T[], keyOf: (item: T) => string, amountOf: (item: T) => number): Record<string, number> {
+                  const totals: Record<string, number> = {}
+                  for (const item of items) {
+                    const key = keyOf(item)
+                    totals[key] = (totals[key] ?? 0) + amountOf(item)
+                  }
+                  return totals
+                }
+
+                function stockLevels(json: string): Record<string, number> {
+                  const events: InventoryEvent[] = JSON.parse(json)
+                  if (!Array.isArray(events)) return {}
+                  const changes = events.filter((event) => event.type !== 'renamed') as Array<{ type: 'added' | 'removed'; sku: string; quantity: number }>
+                  return sumBy(changes, (event) => event.sku, (event) => (event.type === 'added' ? event.quantity : -event.quantity))
+                }
+            - name: "an any callback in sumBy"
+              source: |
+                type InventoryEvent =
+                  | { type: 'added'; sku: string; quantity: number }
+                  | { type: 'removed'; sku: string; quantity: number }
+                  | { type: 'renamed'; sku: string; name: string }
+
+                type StockChange = Exclude<InventoryEvent, { type: 'renamed' }>
+
+                function sumBy<T>(items: readonly T[], keyOf: (item: any) => string, amountOf: (item: T) => number): Record<string, number> {
+                  const totals: Record<string, number> = {}
+                  for (const item of items) {
+                    const key = keyOf(item)
+                    totals[key] = (totals[key] ?? 0) + amountOf(item)
+                  }
+                  return totals
+                }
+
+                function toEvent(value: unknown): InventoryEvent | null {
+                  if (typeof value !== 'object' || value === null) return null
+                  if (!('sku' in value) || typeof value.sku !== 'string' || !('type' in value)) return null
+                  if ((value.type === 'added' || value.type === 'removed') && 'quantity' in value && typeof value.quantity === 'number') {
+                    return { type: value.type, sku: value.sku, quantity: value.quantity }
+                  }
+                  if (value.type === 'renamed' && 'name' in value && typeof value.name === 'string') {
+                    return { type: 'renamed', sku: value.sku, name: value.name }
+                  }
+                  return null
+                }
+
+                function stockLevels(json: string): Record<string, number> {
+                  const data: unknown = JSON.parse(json)
+                  if (!Array.isArray(data)) return {}
+                  const changes = data.map(toEvent).filter((event): event is StockChange => event !== null && event.type !== 'renamed')
+                  return sumBy(changes, (event) => event.sku, (event) => (event.type === 'added' ? event.quantity : -event.quantity))
+                }

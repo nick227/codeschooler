@@ -1,5 +1,5 @@
 id: practices-reporting-failure
-revision: 1
+revision: 2
 status: published
 title: "Reporting failure clearly"
 summary: "Result objects for expected failures, and translating low-level errors into useful ones."
@@ -16,17 +16,22 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Some failures are part of normal operation: invalid input, a record that does not exist, a declined payment. Returning `{ ok: false, error }` for these makes the failure part of the function's contract. The caller checks `result.ok` and decides what to show, and the possibility of failure is visible in the return type instead of hidden in an exception. Keep throwing for bugs and broken assumptions, which nothing should quietly handle.
+          A function should make failure visible to its caller. For an expected outcome such as an invalid quantity, a result object can contain either { ok: true, value } or { ok: false, error }. A caller checks ok before using value, then chooses how to present the error. A typed discriminated union can help TypeScript enforce this branching when the result is used correctly, but a result object alone cannot force callers to inspect it.
 
-          When a low-level failure must travel up, translate it. "ENOENT: no such file or directory" means little to the code that asked for settings. Catch it and throw `new Error("Config file missing", { cause: error })`: the new message names the real problem, and `cause` keeps the original for whoever has to debug it.
+          Exceptions are another valid failure mechanism. They are useful when an operation cannot continue or a failure must propagate through several layers. Do not swallow an exception simply to prevent a crash; catch it at a layer that can recover, add useful context or report it appropriately. Choose a consistent contract so callers know whether to check a result or handle a thrown error.
+
+          When translating an error, distinguish the actual failure. If reading a configuration file produces an ENOENT error, which means the file was not found, wrap that specific case with new Error("Config file missing", { cause: error }). Other failures such as permission errors should not be mislabeled as missing files. Preserve the original error for diagnostics.
+
+          In an API, translate internal failures into a safe response and log relevant redacted details with a correlation ID. Do not return stack traces or secrets to users. A successful HTTP status must not accidentally represent a failed operation; choose the response based on the operation's contract.
+
       - kind: example
         title: "An expected failure as a value"
         code:
           language: javascript
           source: |-
             function parseQuantity(text) {
-              const n = Number(text)
-              if (!Number.isInteger(n) || n < 1) {
+              const n = typeof text === "string" && /^[0-9]+$/.test(text.trim()) ? Number(text) : NaN
+              if (!Number.isSafeInteger(n) || n < 1) {
                 return { ok: false, error: "Quantity must be a whole number above 0" }
               }
               return { ok: true, value: n }

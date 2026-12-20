@@ -1,5 +1,5 @@
 id: arch-rest-design
-revision: 1
+revision: 2
 status: published
 title: "Designing REST APIs"
 summary: "Resources, consistent responses, pagination and evolving an API without breaking clients."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A REST API models resources as nouns and uses HTTP methods as verbs: `GET /bookings`, `POST /bookings`, `PATCH /bookings/42`, `GET /venues/7/bookings` for a relationship. Consistency matters more than any particular style: the same error format, date format (ISO 8601 in UTC) and naming everywhere. Lists must be paginated from the start, because an endpoint returning every record works in development and times out in production; cursor pagination (`?after=…&limit=50`) stays correct while rows are being added.
+          A REST-style HTTP API exposes resources with consistent identifiers and uses HTTP methods according to their semantics. A booking service can use GET /bookings to list bookings, POST /bookings to create one, and PATCH /bookings/42 to change selected fields of booking 42. The server validates input and checks access rights regardless of the route shape.
 
-          Clients depend on your responses, so change them compatibly. Adding a field is safe; removing or renaming one, or changing its type, breaks clients. When a breaking change is unavoidable, add the new field alongside the old one, or publish a new version (`/v2/…`), and retire the old one after clients have moved. Return the created resource and a `201` from a POST, so the client does not need a second request.
+          Design list endpoints with bounded responses. Suppose an activity endpoint has four million events. Returning all rows uses excessive database, network and client resources. A request such as GET /events?limit=50 can return up to 50 records and a cursor indicating how to request the next page. Cursor pagination requires a stable ordering and a unique tie-breaker such as (createdAt, id); it reduces duplicate or skipped rows caused by offset shifts, but does not guarantee a consistent snapshot if records change between requests.
+
+          Use predictable response formats. Document error codes and provide a consistent way to represent validation errors. Use unambiguous timestamp formats with an offset or UTC where appropriate. Return 201 Created when a resource has been created, with a Location header or a useful representation when the contract calls for it. An asynchronous operation that has only been accepted may return 202 instead.
+
+          Plan compatibility for existing clients. Renaming, removing or changing a field's type can break them. Adding an optional field is usually compatible if clients tolerate unknown fields. Strict schemas or new required request inputs can make even additive changes breaking. Where necessary, support both representations during a migration or version the API and communicate a retirement plan.
 
 reinforcement:
   - arch-rest-paginate-013

@@ -29,10 +29,10 @@ questions:
       - {id: "both", label: "[ 'a@x.io', 'b@x.io' ]"}
     answer:
       correctOptionIds: ["one"]
-      explanation: "The spy records every call it receives. Checking its contents verifies the side effect, here that only the non-empty cart sent a receipt."
+      explanation: "The empty cart returns before notify runs. The second checkout calls the supplied function, which appends its email to sent. The array records the requested effect without delivering an email."
       feedback:
         "none": "The second cart has an item, so one email is recorded."
-        "one": "Right. The empty cart returns early; the second sends one email."
+        "one": "Only the second checkout reaches notify and records its address."
         "both": "The empty cart returns before notifying."
   - id: testing-dbl-which-002
     revision: 1
@@ -45,11 +45,11 @@ questions:
       - {id: "fake", label: "A fake repository that stores orders in a `Map`"}
     answer:
       correctOptionIds: ["fake"]
-      explanation: "A fake implements the same interface with simple in-memory storage, so saves and lookups behave realistically across many tests."
+      explanation: "A Map-backed fake can provide consistent save and lookup behavior for several tests without touching a real database. Make it honor the dependency's promise and error contract. Use an isolated real test database for constraints, transactions and other persistence behavior the fake cannot reproduce."
       feedback:
-        "stub": "Repeating canned values in every test is brittle and verbose."
-        "real": "Tests must never depend on production data."
-        "fake": "Right. It behaves like the real one, without a database."
+        "stub": "Stubs work for simple canned responses; a working fake is convenient for repeated save and lookup scenarios."
+        "real": "Use a dedicated test database for persistence integration tests, not production."
+        "fake": "The fake supports repeatable save and lookup behavior without a database."
   - id: testing-dbl-results-003
     revision: 1
     type: true-false
@@ -57,10 +57,10 @@ questions:
     skills: [javascript.assertions, javascript.mocks]
     answer:
       value: true
-      explanation: "Return values describe behaviour directly, while spies on internal calls tie the test to one implementation and break on harmless refactors."
+      explanation: "A result assertion checks the contract the caller depends on. A helper-call count can fail after a refactor even when results are correct. Spy on an interaction when that interaction is itself required, such as sending one receipt."
       feedback:
-        "true": "Right. Prefer asserting on results."
-        "false": "This one is true. Spy only on effects without results."
+        "true": "Assert the returned value; verify calls when the interaction is part of the contract."
+        "false": "Private calls can change without changing the observable result."
   - id: testing-data-factory-004
     revision: 1
     type: predict-output
@@ -85,10 +85,10 @@ questions:
       - {id: "und", label: "admin undefined"}
     answer:
       correctOptionIds: ["admin"]
-      explanation: "Spreading overrides after the defaults replaces only the fields a test cares about, keeping the rest valid and out of the way."
+      explanation: "The override object is spread after the defaults, so role becomes admin while verified remains true. Factories make tests clearer by exposing relevant setup and supplying defaults for unrelated fields. Create fresh nested values too when fixtures contain mutable objects or arrays."
       feedback:
         "member": "The override comes after the defaults, so it wins."
-        "admin": "Right. The role is overridden; other defaults remain."
+        "admin": "Only role is replaced; verified remains true."
         "und": "The spread keeps every default that was not overridden."
   - id: testing-data-shared-005
     revision: 1
@@ -101,10 +101,10 @@ questions:
       - {id: "runner", label: "The test runner has a bug"}
     answer:
       correctOptionIds: ["order"]
-      explanation: "A mutated shared fixture carries changes from one test into the next. Creating fresh data per test removes the hidden dependency."
+      explanation: "The test changes the shared cart object, so another test can observe its empty items. Build a fresh cart and fresh nested values for each test, and clean up any persistent records. Then run the tests alone, together and in a different order to verify independence."
       feedback:
-        "order": "Right. Each test should create its own data."
-        "slow": "Speed does not change the results."
+        "order": "Construct independent cart objects and nested arrays for each test."
+        "slow": "Parallel tests can reveal shared-state bugs, but the assignment explains the observed change."
         "runner": "The shared mutable object explains the behaviour fully."
   - id: testing-data-visible-006
     revision: 1
@@ -113,10 +113,10 @@ questions:
     skills: [javascript.assertions]
     answer:
       value: true
-      explanation: "When only the relevant fields are visible, a reader can see why the expected result follows, and unrelated changes do not break the test."
+      explanation: "When a test explicitly shows a discounted price and expected total, a reader can check the arithmetic. A factory can fill unrelated required fields without hiding the inputs that determine the assertion."
       feedback:
-        "true": "Right. Highlight what matters."
-        "false": "This one is true. Factories hide irrelevant fields."
+        "true": "Keep values that determine the expected result explicit."
+        "false": "Defaults can remove irrelevant setup, not the important inputs."
   - id: testing-tdd-order-007
     revision: 1
     type: multiple-choice
@@ -128,10 +128,10 @@ questions:
       - {id: "refactor", label: "Refactor first, then write a test, then the code"}
     answer:
       correctOptionIds: ["rgr"]
-      explanation: "Each cycle starts with a failing test that defines the next behaviour, adds just enough code to pass, and then improves the design safely."
+      explanation: "Write a test for a specific missing requirement and see it fail for the intended reason. Implement that behavior and run the relevant tests until they pass. Then refactor without changing observable behavior, re-running the tests to confirm the contract remains intact."
       feedback:
         "wrong": "That is testing after the fact, not test-driven."
-        "rgr": "Right. Red, green, refactor."
+        "rgr": "Confirm failure for the intended reason before implementing, then refactor with passing tests."
         "refactor": "Refactoring needs passing tests to be safe."
   - id: testing-tdd-green-008
     revision: 1
@@ -144,11 +144,11 @@ questions:
       - {id: "none", label: "None; just change the test until it passes"}
     answer:
       correctOptionIds: ["simplest"]
-      explanation: "Writing only what the current test demands keeps each step small and ensures every piece of behaviour is covered by a test that once failed."
+      explanation: "Implement the smallest reasonable solution to the current requirement while preserving existing behavior. For shipping rules, cover the current threshold case before introducing additional requirements. Avoid hardcoding a test-specific result that would violate the actual business rule."
       feedback:
         "all": "Future cases get their own failing tests first."
-        "simplest": "Right. Later tests drive the rest."
-        "none": "Changing the test to pass defeats its purpose."
+        "simplest": "Meet the current requirement while keeping existing tests passing."
+        "none": "Correct a mistaken test if necessary, but do not change a valid expectation to hide missing behavior."
   - id: testing-tdd-fit-009
     revision: 1
     type: true-false
@@ -156,10 +156,10 @@ questions:
     skills: [javascript.assertions]
     answer:
       value: true
-      explanation: "Clear rules translate directly into test cases, so writing them first is natural and quickly reveals missing cases."
+      explanation: "Known inputs and outputs make a requirement testable before implementation. For a shipping threshold, the test can specify exact expected charges at the boundary."
       feedback:
-        "true": "Right. Clear rules suit TDD."
-        "false": "This one is true. TDD works best with well-defined rules."
+        "true": "Deterministic rules can be expressed as concrete test cases."
+        "false": "Pricing and validation have explicit outputs that can guide implementation."
   - id: testing-ui-query-010
     revision: 1
     type: multiple-choice
@@ -171,11 +171,11 @@ questions:
       - {id: "role", label: "`getByRole(\"button\", { name: \"Place order\" })`"}
     answer:
       correctOptionIds: ["role"]
-      explanation: "Role and accessible-name queries match how people find controls, so tests break only when the visible behaviour changes."
+      explanation: "Query the submit button by role and accessible name, such as getByRole(\"button\", { name: \"Place order\" }). This finds the semantic control rather than its styling. It encourages accessible markup but does not replace keyboard, focus or other accessibility tests."
       feedback:
         "class": "A class name can change without any visible difference."
-        "testid": "Test IDs work but say nothing about what users perceive."
-        "role": "Right. It finds the button the way users and screen readers do."
+        "testid": "Test IDs are a fallback when suitable user-facing locators are unavailable."
+        "role": "Locate the actual button by its accessible name and role."
   - id: testing-ui-state-011
     revision: 1
     type: multiple-choice
@@ -187,9 +187,9 @@ questions:
       - {id: "handler", label: "That the click handler function exists"}
     answer:
       correctOptionIds: ["visible"]
-      explanation: "Users see menus, not state variables. Asserting on visible output lets the component change its implementation without breaking the test."
+      explanation: "The state may become true while rendering is broken. Checking visible menu items verifies that the interaction produced the expected user-facing effect, without depending on the component's internal representation."
       feedback:
-        "visible": "Right. That is what the user experiences."
+        "visible": "The visible menu demonstrates that the click changed the UI as intended."
         "render": "Render counts are internal details."
         "handler": "Its existence does not prove the menu opens."
   - id: testing-ui-wait-012
@@ -199,10 +199,10 @@ questions:
     skills: [javascript.assertions, javascript.async_await]
     answer:
       value: true
-      explanation: "findBy retries until the element appears or a timeout passes, so it is as fast as possible and does not fail on a slow machine."
+      explanation: "An awaited findBy query retries until a matching element exists or the timeout expires. It avoids guessing how long a response takes. If the requirement is visibility, enabled state or a particular value, assert that condition too rather than stopping at element presence."
       feedback:
-        "true": "Right. Wait for the condition, not a duration."
-        "false": "This one is true. Fixed delays are slow and flaky."
+        "true": "Await the query and verify the user-visible condition that matters."
+        "false": "A fixed delay can be too short on a slow run or waste time on a fast one."
   - id: testing-net-level-013
     revision: 1
     type: multiple-choice
@@ -214,9 +214,9 @@ questions:
       - {id: "nocode", label: "It removes the need to test error cases"}
     answer:
       correctOptionIds: ["real"]
-      explanation: "Replacing your own function skips the code most likely to have bugs. Intercepting HTTP keeps that code under test while controlling the server's answers."
+      explanation: "An HTTP-boundary mock allows the application's URL construction, headers, request handling and parsing to run against controlled responses. Replacing fetchOrders would bypass that code. Assert the important request details and separately test the real backend contract; the mock is not proof of compatibility."
       feedback:
-        "real": "Right. Only the server is simulated."
+        "real": "The application code runs against controlled HTTP responses."
         "fast": "The code still runs; only the responses are simulated."
         "nocode": "Network mocks make error cases easier to test, not unnecessary."
   - id: testing-net-cases-014
@@ -230,22 +230,22 @@ questions:
       - {id: "many", label: "Success responses with 3, 30 and 300 orders"}
     answer:
       correctOptionIds: ["full"]
-      explanation: "Each response type leads to a different state in the interface. Testing them all catches missing error messages and broken empty states."
+      explanation: "Check normal data, a successful empty list, a server error and a transport failure. They should produce different UI states, not all appear as an empty list. Where relevant, test loading, malformed responses, retry behavior and stale responses using controlled inputs."
       feedback:
         "happy": "That covers only the path most likely to work already."
-        "full": "Right. Each produces a different screen."
+        "full": "Each outcome exercises a different part of the rendering or error handling."
         "many": "Varying size alone misses empty and error states."
   - id: testing-net-unhandled-015
     revision: 1
     type: true-false
-    prompt: "Tests should fail when code makes a request that has no mock handler."
+    prompt: "In a controlled network-mock suite, unexpected API requests without mock handlers should fail instead of silently using the real network."
     skills: [javascript.mocks]
     answer:
       value: true
-      explanation: "An unhandled request is usually a bug in the code or the test, and letting it reach the real network makes tests slow and unpredictable."
+      explanation: "Unexpected requests in a controlled network-mock suite may reveal a wrong URL or missing test fixture. Configure them to fail, and explicitly allow any intended exceptions. This prevents accidental service calls and keeps tests independent of external availability."
       feedback:
-        "true": "Right. Unhandled requests should be loud."
-        "false": "This one is true. Fail on unexpected requests."
+        "true": "Configure unexpected mocked requests to fail and declare intentional exceptions."
+        "false": "Uncontrolled requests make isolated tests dependent on external state."
   - id: testing-e2e-wait-016
     revision: 1
     type: multiple-choice
@@ -257,10 +257,10 @@ questions:
       - {id: "short", label: "The timeout should be 10 seconds to be safe"}
     answer:
       correctOptionIds: ["wait"]
-      explanation: "Fixed sleeps are either too short, causing flaky failures, or too long, slowing the suite. Waiting for a visible condition is both faster and reliable."
+      explanation: "A fixed three-second wait can be too short on a slow run or waste time when the result arrives early. Use a retrying assertion for the confirmation, with a suitable timeout. If the test still fails, inspect the trace and server response; increasing a sleep is not a diagnosis."
       feedback:
         "fine": "On a slow CI machine it may not be, and on a fast one it wastes time."
-        "wait": "Right. Wait for the condition, not the clock."
+        "wait": "Use a retrying assertion for the expected confirmation."
         "short": "Longer sleeps slow every run and can still be too short."
   - id: testing-e2e-data-017
     revision: 1
@@ -273,11 +273,11 @@ questions:
       - {id: "own", label: "Have the edit test create its own user through the API first"}
     answer:
       correctOptionIds: ["own"]
-      explanation: "Independent tests can run alone, in any order and in parallel. Creating data through the API is quick and keeps the test focused on what it checks."
+      explanation: "Arrange a unique test user through an isolated test API or fixture, then exercise profile editing. Reset or clean up that data and avoid production accounts. The test can then run alone, after another test or in parallel, without depending on sign-up having run first."
       feedback:
         "order": "Ordered tests cannot run alone or in parallel."
         "merge": "Long tests are harder to diagnose when they fail."
-        "own": "Right. Each test sets up what it needs."
+        "own": "Create isolated test data as part of the edit-profile setup."
   - id: testing-e2e-many-018
     revision: 1
     type: true-false
@@ -285,10 +285,10 @@ questions:
     skills: [javascript.assertions]
     answer:
       value: false
-      explanation: "End-to-end tests are slow and costly to maintain. Keep them for critical journeys and cover edge cases with unit and integration tests."
+      explanation: "Use end-to-end tests for critical journeys and behavior that needs a real browser. Exercise detailed pricing boundaries and API validation with focused unit or integration tests when those levels can detect the risk. Choose the test mix based on behavior and failure cost, not a universal ratio."
       feedback:
-        "true": "This one is false. Cover edge cases at lower levels."
-        "false": "Right. Reserve end-to-end tests for key journeys."
+        "true": "Use the lowest test level that exercises the actual risk."
+        "false": "Keep full journeys for cross-component and browser behavior."
   - id: testing-snap-problem-019
     revision: 1
     type: multiple-choice
@@ -300,10 +300,10 @@ questions:
       - {id: "break", label: "Snapshots cannot be updated after creation"}
     answer:
       correctOptionIds: ["approve"]
-      explanation: "Nobody can meaningfully review hundreds of changed lines of markup, so large snapshot updates are usually accepted as-is, bugs included."
+      explanation: "A large snapshot diff can contain both meaningful behavior changes and incidental markup changes. A reviewer may accept a regression by regenerating the snapshot without verifying the requirement. Prefer focused assertions or smaller stable snapshots and review changes deliberately."
       feedback:
-        "approve": "Right. Large snapshots get approved without reading."
-        "slow": "Size slows tests slightly; the real cost is unread changes."
+        "approve": "Review expected behavior rather than approving a large generated diff automatically."
+        "slow": "Reviewability is the main risk; runtime cost depends on the test."
         "break": "They are easy to update, which is part of the problem."
   - id: testing-snap-fit-020
     revision: 1
@@ -316,11 +316,11 @@ questions:
       - {id: "random", label: "A component that shows the current time"}
     answer:
       correctOptionIds: ["msg"]
-      explanation: "Snapshots suit small outputs that rarely change, where a reviewer can read the difference and decide whether it was intended."
+      explanation: "A short stable validation message has a readable diff that can be checked against its contract. A full page or changing clock output is harder to review or requires controlling irrelevant variation."
       feedback:
         "page": "Too large to review meaningfully when it changes."
-        "msg": "Right. Small, stable output where any change matters."
-        "random": "Its output changes on every run."
+        "msg": "A small deterministic output is easy to review when it changes."
+        "random": "Control the clock if time output itself is the behavior being tested."
   - id: testing-snap-explicit-021
     revision: 1
     type: true-false
@@ -328,7 +328,7 @@ questions:
     skills: [javascript.assertions]
     answer:
       value: true
-      explanation: "An explicit assertion names the expected behaviour, so a failure says exactly what broke. A snapshot diff shows changed markup and leaves the reader to work out why."
+      explanation: "An explicit total assertion points to the cart-price rule and reports the mismatched value. A large HTML diff may show a changed string without identifying the reason it matters."
       feedback:
-        "true": "Right. Explicit assertions explain failures."
-        "false": "This one is true. Assertions state intent."
+        "true": "The assertion identifies the expected total directly."
+        "false": "A focused check explains the specific behavior that changed."

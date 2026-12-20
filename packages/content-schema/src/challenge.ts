@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { ChallengeCheckSchema } from './check'
+import { ProjectFileSchema } from './projectApplication'
 
 // docs/11-challenge-authoring-standard.md
 export const GuidancePolicySchema = z.enum(['guided', 'supported', 'independent'])
@@ -23,6 +24,12 @@ export type RewardSpec = z.infer<typeof RewardSpecSchema>
 export const SolutionFixtureSchema = z.object({
   name: z.string().min(1),
   source: z.string().min(1),
+  /**
+   * Set by the loader, never authored: the project files (learner and check
+   * files) that `source` was linked from. TypeScript projects are type-checked
+   * from these, because `source` is already compiled JavaScript.
+   */
+  projectFiles: z.array(ProjectFileSchema).optional(),
 })
 export type SolutionFixture = z.infer<typeof SolutionFixtureSchema>
 
@@ -30,6 +37,8 @@ export type SolutionFixture = z.infer<typeof SolutionFixtureSchema>
 // These fixtures power the publishing gate; they are not learner-facing data.
 export const ChallengeAuthoringSchema = z.object({
   referenceSolution: z.string().min(1),
+  /** Set by the loader for project milestones; see SolutionFixture.projectFiles. */
+  referenceProjectFiles: z.array(ProjectFileSchema).optional(),
   acceptedSolutions: z.array(SolutionFixtureSchema).min(1),
   rejectedSolutions: z.array(SolutionFixtureSchema).min(1),
 })
@@ -51,6 +60,9 @@ export const RuntimeManifestSchema = z.object({
   timeoutMs: z.number().int().min(100).max(10_000),
   maxOutputBytes: z.number().int().min(256).max(1_048_576),
   capabilities: RuntimeCapabilitiesSchema,
+  // Libraries the runtime loads before the learner's code (docs/40). React
+  // needs the DOM and the deterministic clock, which validation checks.
+  libraries: z.array(z.enum(['react'])).min(1).max(1).optional(),
 })
 export type RuntimeManifest = z.infer<typeof RuntimeManifestSchema>
 
@@ -75,10 +87,14 @@ export const ChallengeExampleSchema = z.object({
 }).strict()
 export type ChallengeExample = z.infer<typeof ChallengeExampleSchema>
 
+/** Languages a Challenge can be written in. TypeScript is compiled to JavaScript before it runs (docs/39). */
+export const ChallengeLanguageSchema = z.enum(['javascript', 'typescript'])
+export type ChallengeLanguage = z.infer<typeof ChallengeLanguageSchema>
+
 export const ChallengeSchema = z.object({
   id: z.string().min(1),
   revision: z.number().int().positive(),
-  language: z.literal('javascript'),
+  language: ChallengeLanguageSchema,
   title: z.string().min(1),
   instruction: z.string().min(1),
   examples: z.array(ChallengeExampleSchema).min(1).optional(),

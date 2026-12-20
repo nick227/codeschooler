@@ -1,5 +1,5 @@
 id: practices-refactoring-safely
-revision: 1
+revision: 2
 status: published
 title: "Refactoring safely"
 summary: "Changing structure without changing behaviour, in small steps protected by tests."
@@ -16,9 +16,36 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Refactoring means improving the structure of code without changing what it does: renaming, extracting a function, splitting a module. The safety net is a set of tests that pass before and after. If the code has none, first write a few tests that capture its current behaviour, even odd behaviour, so you notice if anything changes.
+          Refactoring improves the structure of existing code while preserving its observable behavior. Renaming a variable, extracting a pricing function or separating a dependency may help future changes without changing what a customer receives. Changing the discount formula is a behavior change, even if it occurs during a refactor.
 
-          Work in small steps and run the tests after each one; when something breaks, the cause is the last small change. Keep refactoring and behaviour changes in separate commits, or separate pull requests, so reviewers can check "nothing changed" and "this changed" independently. Editors' automated refactorings, such as rename symbol and extract function, are safer than manual edits.
+          Before changing a poorly tested module, identify what its callers depend on. Add characterization tests that capture representative current behavior, including boundary cases and important errors. If you discover an existing defect, distinguish the behavior you intend to preserve from the behavior you intend to correct. Do not permanently enshrine a known security or correctness bug as an intended requirement.
+
+          Make small coherent changes, and run relevant tests after each change. A rename performed with an editor's symbol-aware tool can reduce missed references, although dynamic property access or external consumers may require extra review. Follow with the wider suite and relevant integration checks.
+
+          Keep structural changes and business-rule changes in separate commits or PRs when practical. Reviewers can then distinguish behavior preservation from new requirements, and the history is easier to investigate. Passing tests provide evidence for covered cases, not proof of complete equivalence. Check performance or compatibility when those are part of the contract.
+
+      - kind: example
+        title: "Verify behavior before and after extraction"
+        code:
+          language: javascript
+          source: |-
+            function original(subtotalCents) {
+              return subtotalCents >= 5000 ? 0 : 499
+            }
+            const FREE_SHIPPING_THRESHOLD_CENTS = 5000
+            function refactored(subtotalCents) {
+              return subtotalCents >= FREE_SHIPPING_THRESHOLD_CENTS ? 0 : 499
+            }
+            for (const input of [0, 4999, 5000, 5001]) {
+              if (original(input) !== refactored(input)) {
+                throw new Error("Behavior changed at " + input)
+              }
+            }
+            console.log("All four cases agree")
+        output: |-
+          All four cases agree
+        walkthrough: >-
+          The extraction names the threshold without changing the rule. Comparing representative boundary cases helps detect a regression, but agreement on four inputs is not proof of equivalence for every possible input.
 
 reinforcement:
   - pr-ref-first-025

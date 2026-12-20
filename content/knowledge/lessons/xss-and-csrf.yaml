@@ -1,5 +1,5 @@
 id: xss-and-csrf
-revision: 1
+revision: 2
 status: published
 title: "XSS and CSRF"
 summary: "The two classic browser attacks: running script in your page, and borrowing your user's cookies."
@@ -16,19 +16,23 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Cross-site scripting (XSS) means an attacker's script runs inside your page, usually because user input was inserted as HTML. That script has your page's full powers: it can call your API with the user's session and read every response, so `HttpOnly` cookies limit the damage but do not contain it. Prevent XSS by inserting text with `textContent` or a framework's escaping, and add a Content Security Policy such as `script-src 'self'`, which refuses inline and foreign scripts even if markup slips through.
+          Cross-site scripting (XSS) occurs when untrusted content is interpreted as executable script in an application's origin. A script running in the application's origin can read accessible page data and send requests using the user's session. HttpOnly prevents direct JavaScript access to a session cookie but does not stop such requests.
 
-          Cross-site request forgery (CSRF) needs no script on your site. A page elsewhere submits a hidden form to your URL, the browser attaches your user's cookies, and your server sees an ordinary signed-in request. Switching to POST does not help, since forms can post anywhere. `SameSite` cookies, a CSRF token the attacker cannot read, or checking the `Origin` header stops it.
+          Prevent XSS by choosing safe output operations for the context. Insert plain text with textContent or the framework's normal escaping. When a feature intentionally displays user-supplied HTML, sanitize it with a maintained library configured for the intended content. Do not assume one kind of escaping works for every context, such as HTML, URLs and JavaScript. A restrictive Content Security Policy (CSP) is an additional defense that limits script execution; it does not replace safe output handling.
+
+          Cross-site request forgery (CSRF) occurs when a hostile site causes the user's browser to submit an unwanted request with credentials automatically attached by the browser. The attacker need not read those credentials or the response. Using POST for changes is correct HTTP design, but POST alone does not prevent CSRF.
+
+          Use framework-supported CSRF protection for cookie-authenticated state-changing operations, validate tokens or request origins as appropriate for the deployment, and set suitable SameSite cookie attributes. Keep GET operations read-only in their intended effect. XSS can defeat many CSRF defenses by acting from within the application's origin, so protect against both classes rather than selecting only one.
       - kind: comparison
         items:
           - title: "XSS"
             tone: client-error
             summary: "Attacker code runs in your origin."
-            points: ["Cause: user input rendered as HTML", "Can act and read as the user", "Defences: escaping, textContent, CSP"]
+            points: ["Cause: user input rendered as HTML", "Can act with session and read accessible responses", "Defences: escaping, textContent, CSP"]
           - title: "CSRF"
             tone: redirect
             summary: "Another site sends requests with your cookies."
-            points: ["Cause: cookies attached automatically", "Can act, but cannot read responses", "Defences: SameSite, CSRF tokens, Origin checks"]
+            points: ["Cause: cookies attached automatically", "Can trigger actions without reading the response", "Defences: validated CSRF tokens or origin checks, SameSite"]
 
 reinforcement:
   - web-csrf-attack-013

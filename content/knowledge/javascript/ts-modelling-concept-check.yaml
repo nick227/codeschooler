@@ -1,0 +1,93 @@
+id: ts-modelling-concept-check
+revision: 1
+category: typescript.fundamentals
+title: "TypeScript Modelling Concept Check"
+description: "Check generics, constraints, discriminated unions and validation of unknown data after guided and independent practice."
+mode: checkpoint
+purpose: concept-check
+evidenceSequenceId: ts-modelling-v1
+questions:
+  - id: ts-mod-generic-001
+    revision: 1
+    type: multiple-choice
+    prompt: "Both identityAny, which takes and returns any, and the generic identity, which takes and returns T, accept every argument. What does the generic version give its callers that the any version does not?"
+    skills: [typescript.generics]
+    options:
+      - {id: "keeps-type", label: "The result has the same type as the argument"}
+      - {id: "runtime-check", label: "A runtime check that the argument has the right type"}
+      - {id: "nothing", label: "Nothing, because both accept every argument"}
+    answer:
+      correctOptionIds: ["keeps-type"]
+      explanation: "In a call such as `identity(42)`, TypeScript infers a type argument from the input. Returning T preserves the relationship between the input and output types, so callers keep useful type information. Returning any discards that information. Neither signature adds runtime validation."
+      feedback:
+        keeps-type: "Returning T preserves the input-output type relationship; returning any does not."
+        runtime-check: "Generics exist only at compile time. No check happens when the code runs."
+        nothing: "They accept the same arguments, but only the generic tells callers what comes back."
+
+  - id: ts-mod-constraint-002
+    revision: 1
+    type: multiple-choice
+    prompt: "A generic function reads value.length, and the compiler reports that length does not exist on T. What is the right fix?"
+    skills: [typescript.generics]
+    options:
+      - {id: "any", label: "Change the parameter type to any"}
+      - {id: "assert", label: "Assert that value is a string before reading it"}
+      - {id: "constrain", label: "Constrain T to types with a numeric length"}
+    answer:
+      correctOptionIds: ["constrain"]
+      explanation: "A constraint such as T extends { length: number } requires the property used by the function while keeping the caller’s particular type. Strings and arrays both satisfy that structural requirement. A type assertion merely changes the compiler’s view of a value; it does not verify that the length exists at runtime."
+      feedback:
+        "constrain": "The constraint describes the required property while preserving the caller’s type information."
+        "any": "Any permits unchecked access and discards the useful constraint."
+        "assert": "An assertion can bypass checking rather than guarantee the input has a numeric length. It also misrepresents non-string inputs."
+
+  - id: ts-mod-tag-003
+    revision: 1
+    type: multiple-choice
+    prompt: "Payment is a union of card, bank and voucher objects, and each has a different literal kind. After checking that kind is \"bank\", what does TypeScript know?"
+    skills: [typescript.narrowing]
+    options:
+      - {id: "still-union", label: "Nothing more, because kind is just a string property"}
+      - {id: "bank-shape", label: "The payment is the bank member, so its iban is available"}
+      - {id: "runtime-only", label: "Only that the check passed at runtime"}
+    answer:
+      correctOptionIds: ["bank-shape"]
+      explanation: "Each member has a distinct literal kind. In the branch `payment.kind === \"bank\"`, TypeScript narrows payment to the bank member and permits access to iban. This lets different payment methods have their own required fields. Validate incoming payment data separately; a declared union does not validate a request."
+      feedback:
+        bank-shape: "The literal kind selects the bank member, making its own fields available."
+        still-union: "kind is a literal type in each member, which is exactly what lets TypeScript narrow."
+        runtime-only: "The same check also narrows the type at compile time inside that branch."
+
+  - id: ts-mod-unknown-004
+    revision: 1
+    type: multiple-choice
+    prompt: "JSON.parse returns any. Why store its result in a variable typed unknown before using it?"
+    skills: [typescript.narrowing]
+    options:
+      - {id: "validates", label: "unknown makes JSON.parse reject invalid data"}
+      - {id: "faster", label: "unknown values are parsed more efficiently"}
+      - {id: "forces-checks", label: "The compiler then requires checks before the data is used"}
+    answer:
+      correctOptionIds: ["forces-checks"]
+      explanation: "Assigning JSON.parse output to unknown prevents unchecked property access. Narrow the value using appropriate runtime checks: for an object, check that it is non-null and has the required properties with the expected types. This annotation neither changes JSON.parse nor validates the data by itself."
+      feedback:
+        "forces-checks": "The compiler requires evidence before using properties whose existence and type are not yet known."
+        "validates": "JSON.parse checks JSON syntax, not the application’s expected data shape."
+        "faster": "The annotation is erased and does not speed up parsing."
+
+  - id: ts-mod-erasure-005
+    revision: 1
+    type: multiple-choice
+    prompt: "toPublic returns its User argument unchanged, but declares the return type as User without passwordHash. What does the returned object contain at runtime?"
+    skills: [typescript.generics, typescript.narrowing]
+    options:
+      - {id: "still-has-hash", label: "Every User property, including passwordHash"}
+      - {id: "hash-removed", label: "Every property except passwordHash"}
+      - {id: "error", label: "Nothing, because returning a User there is a type error"}
+    answer:
+      correctOptionIds: ["still-has-hash"]
+      explanation: "The original object is returned, including passwordHash. Structural assignability permits an existing User with extra fields to satisfy a narrower return type, and the annotation does not remove properties at runtime. For a public response, define an allowlist (for example, a Pick type) and construct a new object containing only those fields."
+      feedback:
+        still-has-hash: "Construct a new object with only explicitly allowed public fields; the return type cannot filter data."
+        hash-removed: "The type hides the property from callers, but the object still carries it."
+        error: "A User has every property the narrower type needs, so returning it compiles."

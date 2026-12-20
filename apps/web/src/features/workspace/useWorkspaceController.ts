@@ -1,7 +1,7 @@
 import { sfx } from '../../audio'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { checkChallenge } from '@code-trainer/evaluators'
-import { DEFAULT_RUNTIME_MANIFEST, observeSource, parse } from '@code-trainer/language-javascript'
+import { DEFAULT_RUNTIME_MANIFEST, type Diagnostic } from '@code-trainer/language-javascript'
 import { useAssistantHint, useCurrentUser, useSubmitAttempt } from '@code-trainer/sdk'
 import {
   allChecksPassed,
@@ -14,10 +14,13 @@ import {
   transferSuccessEvidence,
 } from './attemptLifecycle'
 import { hintErrorMessage, upsertRevealedHint } from './hintState'
+import { challengeLanguage, checkContextFor, compileInBrowser, observeLanguageSource, parseSource, typeScriptSyntaxError, usesReact } from './languageTools'
 import { localDraftRepository } from './persistence/LocalDraftRepository'
 import { localTelemetryRepository } from './persistence/LocalTelemetryRepository'
 import { requiresRun, responseForDiagnostic, responseForOutcomes } from './teachingPolicy'
 import type { EvaluationState, PublicChallenge, TeachingResponse, WorkspaceViewState } from './workspace.types'
+
+const GENERIC_SYNTAX_ERROR: Diagnostic = { message: 'This code has a syntax error.', raw: 'SyntaxError', line: 1, column: 1, severity: 'error' }
 
 function initialSource(challenge: PublicChallenge): string {
   const draft = localDraftRepository.load(challenge.id)
@@ -26,6 +29,7 @@ function initialSource(challenge: PublicChallenge): string {
 
 export function useWorkspaceController(challenge: PublicChallenge) {
   const runtime = challenge.runtime ?? DEFAULT_RUNTIME_MANIFEST
+  const language = challengeLanguage(challenge)
   const telemetryContext = useRef({ attemptId: localTelemetryRepository.newAttemptId(), challengeId: challenge.id, challengeRevision: challenge.revision ?? 1 })
   const startedAt = useRef(Date.now())
   const versionRef = useRef(0)
@@ -45,8 +49,8 @@ export function useWorkspaceController(challenge: PublicChallenge) {
     phase: 'editing',
     source: sourceRef.current,
     sourceVersion: 0,
-    parseResult: parse(sourceRef.current),
-    observation: observeSource(sourceRef.current),
+    parseResult: parseSource(sourceRef.current, language),
+    observation: observeLanguageSource(sourceRef.current, language),
     outcomes: [],
     evaluation: { status: 'idle', seq: 0 },
     runtime: { visible: false, status: 'idle' },
@@ -93,8 +97,8 @@ export function useWorkspaceController(challenge: PublicChallenge) {
   const changeSource = useCallback((source: string) => {
     const sourceVersion = ++versionRef.current
     sourceRef.current = source
-    const parseResult = parse(source)
-    const observation = observeSource(source)
+    const parseResult = parseSource(source, language)
+    const observation = observeLanguageSource(source, language)
     setState((current) => ({
       ...current,
       phase: 'editing',
@@ -106,7 +110,22 @@ export function useWorkspaceController(challenge: PublicChallenge) {
       teaching: undefined,
       saveStatus: 'idle',
     }))
-  }, [])
+  }, [language])
+
+  useEffect(() => {
+    if (language !== 'typescript') return
+    const version = state.sourceVersion
+    const source = state.source
+    const timer = setTimeout(() => {
+      void compileInBrowser(source, { environment: runtime.environment === 'dom' ? 'dom' : 'worker', react: usesReact(challenge) })
+        .then((result) => {
+          if (versionRef.current !== version) return
+          setState((current) => ({ ...current, typeDiagnostics: result.diagnostics }))
+        })
+        .catch(() => { /* the next Run or Submit reports compiler failures */ })
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [challenge, language, runtime.environment, state.source, state.sourceVersion])
 
   const recordMisconception = useCallback((response: TeachingResponse | undefined) => {
     if (!response || (response.kind !== 'diagnostic' && response.kind !== 'hint')) return
@@ -164,34 +183,37 @@ export function useWorkspaceController(challenge: PublicChallenge) {
     try { localDraftRepository.save(challenge.id, challenge.revision ?? 1, sourceRef.current) } catch { /* shown by regular autosave */ }
   }, [challenge.id, challenge.revision])
 
+  const showSyntaxBlock = useCallback((action: 'run' | 'submit', source: string, version: number, diagnostic: Diagnostic) => {
+    const seq = ++evalSeqRef.current
+    const evalState: EvaluationState = { status: 'blocked-syntax', action, sourceVersion: version, diagnostic, seq }
+    lastSettledEvalRef.current = evalState
+    const teaching = responseForDiagnostic(source, diagnostic)
+    recordMisconception(teaching)
+    setState((current) => ({
+      ...current,
+      phase: 'feedback',
+      parseResult: { valid: false, diagnostic },
+      evaluation: evalState,
+      submission: {
+        kind: 'blocked',
+        title: action === 'run' ? 'Syntax error prevented your code from running' : 'Syntax error prevented submission',
+        detail: `Line ${diagnostic.line}, column ${diagnostic.column}: ${diagnostic.message}`,
+        seq,
+      },
+      runtime: { visible: true, status: 'syntax-error', diagnostic, sourceVersion: version },
+      teaching,
+    }))
+  }, [recordMisconception])
+
   const run = useCallback(async () => {
     runCount.current += 1
     persistBeforeAction()
     const source = sourceRef.current
     const version = versionRef.current
-    const parsed = parse(source)
+    const parsed = parseSource(source, language)
     if (!parsed.valid) {
-      const seq = ++evalSeqRef.current
-      const diagnostic = parsed.diagnostic ?? { message: 'This code has a syntax error.', raw: 'SyntaxError', line: 1, column: 1, severity: 'error' as const }
       localTelemetryRepository.record(telemetryContext.current, { name: 'run', data: { runCount: runCount.current, succeeded: false } })
-      const evalState: EvaluationState = { status: 'blocked-syntax', action: 'run', sourceVersion: version, diagnostic, seq }
-      lastSettledEvalRef.current = evalState
-      const teaching = responseForDiagnostic(source, diagnostic)
-      recordMisconception(teaching)
-      setState((current) => ({
-        ...current,
-        phase: 'feedback',
-        parseResult: parsed,
-        evaluation: evalState,
-        submission: {
-          kind: 'blocked',
-          title: 'Syntax error prevented your code from running',
-          detail: `Line ${diagnostic.line}, column ${diagnostic.column}: ${diagnostic.message}`,
-          seq,
-        },
-        runtime: { visible: true, status: 'syntax-error', diagnostic, sourceVersion: version },
-        teaching,
-      }))
+      showSyntaxBlock('run', source, version, parsed.diagnostic ?? GENERIC_SYNTAX_ERROR)
       return
     }
 
@@ -206,9 +228,16 @@ export function useWorkspaceController(challenge: PublicChallenge) {
     const checked = await checkChallenge(source, challenge as never, {
       lastSuccessfulRunSource: source,
       executionOptions,
+      ...checkContextFor(language, challenge),
     })
-    localTelemetryRepository.record(telemetryContext.current, { name: 'run', data: { runCount: runCount.current, succeeded: checked.execution.success } })
+    const typeSyntaxError = typeScriptSyntaxError(checked.typeDiagnostics)
+    localTelemetryRepository.record(telemetryContext.current, { name: 'run', data: { runCount: runCount.current, succeeded: checked.execution.success && !typeSyntaxError } })
     if (versionRef.current !== version) return
+    if (checked.typeDiagnostics) setState((current) => ({ ...current, typeDiagnostics: checked.typeDiagnostics }))
+    if (typeSyntaxError) {
+      showSyntaxBlock('run', source, version, typeSyntaxError)
+      return
+    }
 
     const seq = ++evalSeqRef.current
     if (!checked.execution.success) {
@@ -278,36 +307,17 @@ export function useWorkspaceController(challenge: PublicChallenge) {
         message: checked.checksPassed ? 'All tests pass locally. Submit when ready.' : passedSummary,
       },
     }))
-  }, [challenge, persistBeforeAction, recordMisconception, runtime])
+  }, [challenge, language, persistBeforeAction, recordMisconception, runtime, showSyntaxBlock])
 
   const check = useCallback(async () => {
     checkAttempts.current += 1
     persistBeforeAction()
     const checkedSource = sourceRef.current
     const checkedVersion = versionRef.current
-    const parsed = parse(checkedSource)
+    const parsed = parseSource(checkedSource, language)
     if (!parsed.valid) {
-      const seq = ++evalSeqRef.current
-      const diagnostic = parsed.diagnostic ?? { message: 'This code has a syntax error.', raw: 'SyntaxError', line: 1, column: 1, severity: 'error' as const }
       localTelemetryRepository.record(telemetryContext.current, { name: 'check_attempt', data: { attemptCount: checkAttempts.current, checksPassed: 0, checksTotal: Math.max(1, challenge.checks.length) } })
-      const evalState: EvaluationState = { status: 'blocked-syntax', action: 'submit', sourceVersion: checkedVersion, diagnostic, seq }
-      lastSettledEvalRef.current = evalState
-      const teaching = responseForDiagnostic(checkedSource, diagnostic)
-      recordMisconception(teaching)
-      setState((current) => ({
-        ...current,
-        phase: 'feedback',
-        parseResult: parsed,
-        evaluation: evalState,
-        submission: {
-          kind: 'blocked',
-          title: 'Syntax error prevented submission',
-          detail: `Line ${diagnostic.line}, column ${diagnostic.column}: ${diagnostic.message}`,
-          seq,
-        },
-        runtime: { visible: true, status: 'syntax-error', diagnostic, sourceVersion: checkedVersion },
-        teaching,
-      }))
+      showSyntaxBlock('submit', checkedSource, checkedVersion, parsed.diagnostic ?? GENERIC_SYNTAX_ERROR)
       return
     }
 
@@ -321,7 +331,14 @@ export function useWorkspaceController(challenge: PublicChallenge) {
     const checked = await checkChallenge(checkedSource, challenge as never, {
       lastSuccessfulRunSource: hadFreshRun ? checkedSource : undefined,
       executionOptions: { timeoutMs: runtime.timeoutMs, maxOutputBytes: runtime.maxOutputBytes, capabilities: runtime.capabilities },
+      ...checkContextFor(language, challenge),
     })
+    const typeSyntaxError = typeScriptSyntaxError(checked.typeDiagnostics)
+    if (typeSyntaxError) {
+      localTelemetryRepository.record(telemetryContext.current, { name: 'check_attempt', data: { attemptCount: checkAttempts.current, checksPassed: 0, checksTotal: Math.max(1, challenge.checks.length) } })
+      if (versionRef.current === checkedVersion) showSyntaxBlock('submit', checkedSource, checkedVersion, typeSyntaxError)
+      return
+    }
     localTelemetryRepository.record(telemetryContext.current, { name: 'check_attempt', data: { attemptCount: checkAttempts.current, checksPassed: checked.outcomes.filter((outcome) => outcome.passed).length, checksTotal: Math.max(1, challenge.checks.length) } })
     checked.outcomes.forEach((outcome, index) => {
       if (outcome.passed) return
@@ -550,7 +567,7 @@ export function useWorkspaceController(challenge: PublicChallenge) {
         teaching: { key: 'challenge.complete', kind: 'complete', message: `You completed ${challenge.title}.` },
       }
     })
-  }, [challenge, currentUser.data, isTransfer, persistBeforeAction, recordMisconception, runtime, state.hintLevel, state.hintsUsed, submitAttempt])
+  }, [challenge, currentUser.data, isTransfer, language, persistBeforeAction, recordMisconception, runtime, showSyntaxBlock, state.hintLevel, state.hintsUsed, submitAttempt])
 
   const requestHint = useCallback(async (reveal = false) => {
     const isComplete = () => phaseRef.current === 'complete'

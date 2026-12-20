@@ -9,7 +9,7 @@ questions:
   - id: comp-boundary-001
     revision: 1
     type: multiple-choice
-    prompt: "A counter module keeps its count private and exposes only `get()` and `inc()`. What does that small public API buy you?"
+    prompt: "A counter module keeps its count private and exposes only `get()` and `inc()`. What design principle does that demonstrate?"
     skills: [javascript.modules_boundaries]
     options:
       - {id: sorting, label: "Inheritance from a shared base Counter class"}
@@ -17,10 +17,7 @@ questions:
       - {id: boundary, label: "A module boundary with a small public API"}
     answer:
       correctOptionIds: [boundary]
-      explanation: >-
-        Exposing only get and inc means the internal representation can change, from a number to a Map
-        of counts for example, without breaking callers. Every extra exposed detail becomes something
-        other code may rely on.
+      explanation: "The module keeps count private and provides get and inc as its public contract. Callers can use the behavior without depending on how the count is stored. Internal changes are safe for callers only if the published behavior remains compatible."
       feedback:
         boundary: "Callers depend only on `get` and `inc`, so the internal representation can change without breaking them."
         sorting: "No class or inheritance is involved. The point is hiding the state behind a small API."
@@ -33,18 +30,15 @@ questions:
     skills: [javascript.separation_of_concerns]
     answer:
       value: true
-      explanation: >-
-        calculateTotal(cart) should return a number, and formatting it as "$12.50" belongs in the
-        presentation layer. The calculation can then be tested without UI code and reused for emails or
-        reports, each with its own formatting.
+      explanation: "Keep the calculated amount separate from its formatted display string. The pricing function can return an integer amount in minor units or another suitable exact representation, and presentation code formats it with currency and locale. This lets calculations be verified without UI or locale formatting."
       feedback:
-        "true": "The calculation can be tested without any UI and reused for emails or reports, each formatting the number its own way."
-        "false": "This one is true. Keeping the number separate from its display format lets each part change and be tested on its own."
+        "true": "Separate the calculated amount from its display formatting; test the calculation directly."
+        "false": "Keeping the number separate from its display format lets each part change and be tested on its own."
 
   - id: comp-events-003
     revision: 1
     type: multiple-choice
-    prompt: "What does `bus.emit(\"order:placed\", order)` gain over calling the email, analytics and inventory code directly?"
+    prompt: "What is the design benefit of emitting an order event for independent reactions rather than directly calling each listener?"
     skills: [javascript.event_driven]
     options:
       - {id: merged, label: "Guaranteed to run in the order they were written"}
@@ -52,14 +46,11 @@ questions:
       - {id: sync-only, label: "Able to return values directly to the publisher"}
     answer:
       correctOptionIds: [decoupled]
-      explanation: >-
-        bus.emit("order:placed", order) lets you add email, analytics or inventory listeners without
-        changing the code that places orders. The trade-off is that the flow is harder to follow,
-        because nothing at the emitting line shows what will react.
+      explanation: "An order publisher can announce a documented event without directly calling each independent consumer, such as receipt or analytics processing. This reduces direct dependencies but adds event-contract, failure and tracing concerns. Do not assume an in-process event bus provides durable delivery or use independent reactions to enforce critical atomic invariants."
       feedback:
         decoupled: "The code placing orders does not know who listens, so new reactions can be added without touching it."
-        merged: "An event bus does not guarantee a meaningful order between listeners, and the order should not matter."
-        sync-only: "Listeners do not return values to the publisher. That one-way flow is what keeps the two sides separate."
+        merged: "Ordering depends on the event bus implementation. Independent reactions should not rely on undocumented ordering."
+        sync-only: "An event bus typically reports an event rather than collecting synchronous results for the publisher."
 
   - id: comp-adapter-004
     revision: 1
@@ -72,11 +63,8 @@ questions:
       - {id: shapes, label: "An external API's data shape differs from what your code expects"}
     answer:
       correctOptionIds: [shapes]
-      explanation: >-
-        An adapter translates at the boundary, for example toUser(apiUser) => ({ name: apiUser.user_name
-        }), so the rest of the code depends only on your own types. When the provider changes its
-        format, only the adapter needs to change.
+      explanation: "An adapter translates an external interface or data shape into the application's own contract. Validate the incoming data and translate errors as needed at the boundary. If a provider changes while preserving the required capabilities, the adapter can absorb those differences; otherwise the application may also need to change."
       feedback:
-        shapes: "An adapter translates someone else's shape into yours at the boundary, so only the adapter changes when theirs does."
+        shapes: "Translate and validate the vendor's data at the application boundary."
         dfs: "If the shapes already match, there is nothing to translate. An adapter adds a layer for no benefit."
         xp: "Adding behaviour to existing code is a wrapper or decorator. An adapter changes the shape of data or an interface."

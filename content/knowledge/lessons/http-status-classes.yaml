@@ -1,5 +1,5 @@
 id: http-status-classes
-revision: 1
+revision: 2
 status: published
 title: "Status code classes"
 summary: "What the first digit of a status code tells the client."
@@ -15,15 +15,17 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Every response starts with a three-digit status code, and the first digit groups the codes into five classes. A client that understands only the class still makes the right broad decision: use the body, follow a redirect, fix the request, or wait and try again.
+          An HTTP status code is a three-digit number in the response that describes how the server handled the request. Its first digit identifies a broad category. A 200 indicates success, while 404 indicates that the server did not find the requested resource or does not disclose it.
 
-          The distinction that matters most is 4xx against 5xx. A 4xx code says the request itself is the problem, so sending it again unchanged fails the same way. A 5xx code says the server failed while the request may have been fine, so the same request can succeed later. Automatic retries belong to 5xx and network failures, never to 4xx.
+          Status categories guide client behavior, but the specific code and request matter. A 204 indicates success without a response body. A 304 tells a client validating a cached representation that it can reuse the existing response; it is not a redirect to another URL. A 401 may require valid credentials. A 429 may require waiting before trying again.
+
+          A 4xx response usually means the request needs correction or a change in circumstances before it can succeed. Retrying a validation error unchanged is rarely helpful. A 5xx response means the server failed to fulfill the request. Some failures are temporary, but automatically repeating a non-idempotent request can duplicate work. Determine whether a retry is appropriate using the specific status and the operation's contract.
       - kind: bands
         bands:
           - {label: "1xx", title: "Informational", description: "Received and still being handled.", examples: ["101 Switching Protocols"], tone: info}
-          - {label: "2xx", title: "Success", description: "It worked. Use the body, if there is one.", examples: ["200 OK", "201 Created", "204 No Content"], tone: success}
-          - {label: "3xx", title: "Redirection", description: "Look elsewhere. The Location header says where.", examples: ["301 Moved Permanently", "304 Not Modified"], tone: redirect}
-          - {label: "4xx", title: "Client error", description: "The request was wrong. Change it first.", examples: ["400 Bad Request", "404 Not Found"], tone: client-error}
+          - {label: "2xx", title: "Success", description: "The request was successful. The status determines whether content is present.", examples: ["200 OK", "201 Created", "204 No Content"], tone: success}
+          - {label: "3xx", title: "Redirection", description: "Further handling may be needed, such as following a redirect or reusing a validated cache.", examples: ["301 Moved Permanently", "304 Not Modified"], tone: redirect}
+          - {label: "4xx", title: "Client error", description: "Check the specific error and whether credentials, input or timing need to change.", examples: ["400 Bad Request", "404 Not Found"], tone: client-error}
           - {label: "5xx", title: "Server error", description: "The server failed. Retrying later may work.", examples: ["500 Internal Server Error", "503 Service Unavailable"], tone: server-error}
 
 reinforcement:

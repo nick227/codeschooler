@@ -1,11 +1,11 @@
 id: http-methods-and-status
 # Revision 2: the long "HTTP methods and status codes" lesson was split into focused modules.
-revision: 2
+revision: 3
 status: published
 title: "HTTP methods"
-summary: "What each request method means, and why only GET is safe."
+summary: "What each request method means, and what safe methods mean."
 objectives:
-  - "Choose a method by what a request does, and know why only `GET` is safe."
+  - "Choose a method by what a request does, and distinguish safe methods from methods that request a change."
 difficulty: beginner
 technologies: ["HTTP"]
 skills: [javascript.http_methods]
@@ -16,11 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Every HTTP request starts with a method that states what the client wants to do. `GET` reads. `POST` creates something or triggers an action. `PUT` replaces a resource with the complete version in the body, `PATCH` changes some of its fields, and `DELETE` removes it.
+          An HTTP method describes the operation the client is requesting. A profile page uses GET to retrieve a user's public profile. When a permitted user edits their profile, the application may send PATCH to change selected fields. The server uses the method together with the target URL to determine how to handle the request.
 
-          A safe method promises not to change anything on the server. Only `GET` (and its body-less sibling `HEAD`) is safe, which is why browsers prefetch links, search engines follow them and caches store their responses without asking anyone.
+          HTTP defines certain methods as safe. This means the client is requesting a read-only operation, not a change to application state. GET, HEAD, OPTIONS and TRACE have safe semantics. Servers may still perform incidental work such as access logging or collecting metrics. HEAD is like GET without the response body; it can retrieve metadata without downloading the representation.
 
-          That promise is why the choice matters. If a link that deletes a post is a plain `GET`, a search engine crawling your site will delete it. Choose the method by what the request does, not by whether it happens to carry data.
+          Do not make GET perform an action such as deleting a record. A browser, crawler or link preview may request the URL without a person intending to delete anything. Use a method that represents the requested change, and enforce permissions on the server. Unsafe methods do not automatically protect the application from unauthorized requests.
+
+          POST submits data for processing, such as creating an order or starting a job. PUT requests replacement of a resource's state at the target URL, while PATCH applies a partial modification according to the API's contract. DELETE requests removal of the resource's association with its URL. The table covers five common methods.
       - kind: table
         columns: ["Method", "Typical use", "Safe"]
         rows:

@@ -131,11 +131,11 @@ questions:
       - {id: "reverse", label: "Loop over the invoices in reverse order instead"}
     answer:
       correctOptionIds: ["map"]
-      explanation: "Nested loops over two large lists cost about 400 million comparisons here. A Map lookup replaces the inner loop with a single step per payment."
+      explanation: "If invoices have unique IDs, build a Map keyed by invoice ID once, then look up each payment using its invoice ID. A repeated full scan could require 400 million comparisons. A Map avoids repeated scans and uses additional memory. Typical hash-based implementations provide fast average-case access."
       feedback:
-        "map": "Right. One pass to build the map, one pass to match: about 40,000 steps."
-        "break": "That helps a little, but the work still grows with payments \u00d7 invoices."
-        "reverse": "The direction does not change how many comparisons are made."
+        "map": "Build the invoice index once and reuse it for every payment."
+        "break": "Stopping after a match reduces some scans, but searching can still scale with both list sizes."
+        "reverse": "Traversal direction does not remove the need to search for each payment."
   - id: cf-obo-lte-007
     revision: 1
     type: predict-output
@@ -232,22 +232,22 @@ questions:
       - {id: "delete", label: "`delete coupons[i]` inside the loop"}
     answer:
       correctOptionIds: ["filter"]
-      explanation: "filter visits every item once and returns a new array of the ones to keep, so no index shifting can cause items to be missed."
+      explanation: "If callers need a new list rather than a mutation of the original, filter expresses which coupons to retain. It builds a new array from existing elements that pass the predicate, without removing items from the source during iteration."
       feedback:
-        "filter": "Right. It builds a new array and cannot skip items."
-        "splice": "Changing the count removes more items, not the right ones."
-        "delete": "`delete` leaves an empty hole in the array; its length does not change."
+        "filter": "This keeps each unexpired coupon in a new array without shifting source indexes."
+        "splice": "A larger removal count could remove a valid coupon and still shift indexes."
+        "delete": "Deleting an array property leaves a hole rather than reducing the array length."
   - id: cf-mut-backward-012
     revision: 1
     type: true-false
-    prompt: "Looping from the last index down to 0 lets you remove items in place without skipping any."
+    prompt: "When removing only the current array element with splice, iterating from the last index toward zero avoids skipping unprocessed elements."
     skills: [javascript.loops]
     answer:
       value: true
-      explanation: "Removing an item only shifts the items after it, which a backward loop has already visited, so every remaining item is still checked."
+      explanation: "When removing only the current item with splice, elements after it move left. A backward traversal has already processed those elements; the unprocessed lower indexes are unchanged. Other mutations can still require careful index handling."
       feedback:
-        "true": "Right. Backward loops are safe for in-place removal."
-        "false": "This one is true. A backward loop only shifts items it has already seen."
+        "true": "Removing the current item leaves the lower indexes, which remain to be visited, unchanged."
+        "false": "A backward loop avoids skipping the next unprocessed item when removing the current item."
   - id: cf-search-max-013
     revision: 1
     type: predict-output
@@ -268,11 +268,11 @@ questions:
       - {id: "minus7", label: "-7"}
     answer:
       correctOptionIds: ["zero"]
-      explanation: "The starting value 0 is larger than every change, so it is never replaced and the result is a value not in the list. Start from -Infinity or changes[0]."
+      explanation: "All three changes are negative, so none is greater than the initial value 0. The loop incorrectly prints 0, which is not in the array. For nonempty numeric input, initialize largest from the first item or use -Infinity. Decide separately how to handle an empty array."
       feedback:
-        "zero": "Right. No change is above 0, so the starting value is never replaced."
-        "minus1": "That would be correct with `let largest = -Infinity` or the first item."
-        "minus7": "The loop looks for the largest value, and -7 is the smallest."
+        "zero": "The initial value is never replaced because no entry is greater than zero."
+        "minus1": "The actual maximum is -1, but the incorrect initial value prevents the loop from finding it."
+        "minus7": "The loop compares with >, so it seeks the largest value rather than the smallest."
   - id: cf-search-first-014
     revision: 1
     type: predict-output
@@ -374,11 +374,11 @@ questions:
       - {id: "error", label: "TypeError"}
     answer:
       correctOptionIds: ["several"]
-      explanation: "switch compares with strict equality, so \"1\" does not match case 1. Convert input first with Number(qty)."
+      explanation: "Switch compares the input against cases using strict equality. The string \"1\" does not match the number 1, so default runs. If a quantity should be a number, convert the text and check the result before branching; alternatively use string cases for known string inputs."
       feedback:
-        "one": "switch uses ===, and the string \"1\" is not the number 1."
-        "several": "Right. No case matches strictly, so default runs."
-        "error": "Comparing different types is allowed; it simply does not match."
+        "one": "The number case cannot match the string \"1\" without conversion."
+        "several": "No numeric case matches this string, so the default block prints this text."
+        "error": "A different type does not throw during strict comparison; it fails to match."
   - id: cf-switch-lookup-018
     revision: 1
     type: multiple-choice
@@ -390,11 +390,11 @@ questions:
       - {id: "loop", label: "A loop over an array of all the statuses"}
     answer:
       correctOptionIds: ["obj"]
-      explanation: "When each case only maps a value to a value, a lookup object holds the same information as data, and adding a status is one line."
+      explanation: "When each branch only maps a known status to a label, the mapping can be represented as data instead of separate branches. An object or Map supports direct lookup. For externally supplied status values, validate the key or use Map.get with a fallback so inherited object properties are not accidentally accepted."
       feedback:
-        "obj": "Right. `labels[status] ?? \"Unknown\"` replaces the whole switch."
-        "ifs": "That is longer than the switch, not simpler."
-        "loop": "A loop searches; an object looks the label up directly."
+        "obj": "A mapping expresses one label per status. Use a Map or an own-property check for untrusted keys."
+        "ifs": "That repeats the same sequence of conditional branches rather than storing the mapping as data."
+        "loop": "A scan is unnecessary when a lookup structure already maps status to label."
   - id: cf-cond-nullish-019
     revision: 1
     type: predict-output
@@ -435,11 +435,11 @@ questions:
       - {id: "err", label: "TypeError: Cannot read properties of null (reading 'address')"}
     answer:
       correctOptionIds: ["na"]
-      explanation: "Optional chaining returns undefined as soon as it meets null or undefined, instead of throwing, and ?? turns that into a readable fallback."
+      explanation: "The value order.customer is null. The first optional property access returns undefined without evaluating the remaining optional chain. The nullish coalescing operator then supplies \"No address\". Optional chaining protects the marked access, not every possible error in the expression."
       feedback:
-        "na": "Right. `?.` stops at null and returns undefined, and `??` supplies the fallback."
-        "und": "`??` replaces the undefined with the fallback text."
-        "err": "`?.` checks for null before reading `address`, so nothing throws."
+        "na": "The optional chain short-circuits at the null customer, and ?? supplies the fallback."
+        "und": "The chain produces undefined, but the final ?? replaces it."
+        "err": "The optional access checks the customer before attempting to read address."
   - id: cf-cond-ternary-021
     revision: 1
     type: predict-output
@@ -456,11 +456,11 @@ questions:
       - {id: "bool", label: "1 true"}
     answer:
       correctOptionIds: ["one"]
-      explanation: "condition ? a : b evaluates to a when the condition is true and b otherwise, which makes it useful inside template strings."
+      explanation: "The conditional expression evaluates only the branch selected by the condition. Here count === 1 is true, so the template literal inserts \"item\" after the count. The result is the string \"1 item\"."
       feedback:
-        "one": "Right. The condition is true, so the first value is used."
-        "many": "The ternary picks \"item\" when the condition is true."
-        "bool": "A ternary returns one of its two values, not the condition itself."
+        "one": "The singular label is selected because the count equals one."
+        "many": "The plural label is selected only when count === 1 is false."
+        "bool": "The selected value is a label string, not the result of the condition."
   - id: cf-guard-refactor-022
     revision: 1
     type: multiple-choice
@@ -566,11 +566,11 @@ questions:
       - {id: "rev", label: "data, then cleanup"}
     answer:
       correctOptionIds: ["both"]
-      explanation: "A return inside try is held while finally runs, then the value is returned. That guarantees cleanup on every path."
+      explanation: "The return value \"data\" is determined inside try, but JavaScript executes finally before returning to the caller. Here finally prints \"cleanup\" and completes normally, so the caller prints \"data\". A return or throw inside finally could override the pending return; avoid control flow that hides the original result."
       feedback:
-        "both": "Right. finally runs before the function actually returns its value."
-        "data": "`finally` runs even when `try` returns."
-        "rev": "The cleanup runs inside `load`, before the caller logs the result."
+        "both": "Cleanup runs before the caller receives and logs the returned value."
+        "data": "A return from try still runs the finally block first."
+        "rev": "The caller cannot log the return value until finally completes."
   - id: cf-try-swallow-027
     revision: 1
     type: true-false
@@ -624,11 +624,11 @@ questions:
       - {id: "async", label: "It is missing an `await`"}
     answer:
       correctOptionIds: ["base"]
-      explanation: "Each call adds a frame to the call stack. Without a stopping condition that is always reached, the frames pile up until JavaScript gives up."
+      explanation: "Each active recursive call occupies stack space. Check that the function has a reachable stopping condition and that each call moves toward it. Even correctly terminating recursion can exhaust the stack if the input is deeply nested; use iteration or an explicit stack when appropriate."
       feedback:
-        "base": "Right. The calls never stop, so the call stack fills up."
-        "big": "Breadth does not matter; each level adds only one call at a time."
-        "async": "This error comes from unbounded nesting of calls, not from promises."
+        "base": "A missing or unreachable stopping condition can keep adding calls until the stack limit is reached."
+        "big": "There is no universal 100-item limit. Active recursion depth, not the total number of items alone, determines stack use."
+        "async": "A missing await can cause other bugs, but this error indicates excessive nested calls."
   - id: cf-rec-flat-030
     revision: 1
     type: true-false
@@ -636,7 +636,7 @@ questions:
     skills: [javascript.algorithms_recursion, javascript.loops]
     answer:
       value: false
-      explanation: "A flat list has no nesting, so a loop or reduce is simpler and cannot overflow the stack. Recursion fits tree-shaped data."
+      explanation: "A loop or reduce expresses a sum over a flat array without creating a new nested function call for each element. Recursion is useful when the problem naturally contains smaller instances of itself, such as processing a tree. Very deep recursion can exceed the call stack limit."
       feedback:
-        "true": "This one is false. Use recursion for nested data."
-        "false": "Right. Loops suit flat lists."
+        "true": "A recursive sum adds call-stack overhead without needing the structure of recursion."
+        "false": "A loop fits the flat array and does not grow the call stack with the number of elements."

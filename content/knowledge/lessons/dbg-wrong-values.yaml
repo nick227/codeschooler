@@ -1,5 +1,5 @@
 id: dbg-wrong-values
-revision: 1
+revision: 2
 status: published
 title: "NaN, string concatenation and other wrong values"
 summary: "Tracing values that are the wrong type back to where they went wrong."
@@ -16,9 +16,33 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Some bugs do not crash; they produce wrong values. A total of `"19.995"` instead of `24.99` means a string reached `+`, which concatenates; numbers from form fields, query strings and some APIs arrive as strings. `NaN` spreads through every calculation it touches, so a single `Number("")` or `undefined * 2` turns a whole report into NaN. And `undefined` printed in a template points to a misspelled property name.
+          Some bugs produce wrong output without throwing an exception. If a form supplies the string "19.99" and shipping is the number 5, the + operator produces "19.995" rather than the intended numeric sum. JavaScript concatenates when a string participates in that operation. Read the actual value and typeof value before blaming the arithmetic.
 
-          Work backwards from the wrong value. Log `typeof` at each step, or watch the variable in the debugger, until you find the first place it has the wrong type. Then fix it where the data enters the program, converting and validating once, instead of patching it at every place it is used. `Number.isNaN(x)` is the reliable check, since `NaN === NaN` is false.
+          Other inputs can lead to NaN, the special numeric value indicating an invalid numeric result. For example, Number("abc") and undefined * 2 produce NaN. Number("") and Number("   ") produce zero, not NaN. This is why conversion alone is not validation: an empty required input can silently become a valid-looking number.
+
+          Trace the first incorrect value backward through the data flow. Check the raw form or API input, then the conversion and calculation. Validate the permitted format and range at the input boundary. Number.isNaN(value) detects the numeric NaN value; Number.isFinite(value) is useful after conversion when the result must be a finite number. A strict comparison with NaN always returns false.
+
+          For money, use an explicit representation such as integer minor units with bounds, or an appropriate decimal library rather than relying on binary floating-point arithmetic for exact monetary amounts. If a template displays undefined, inspect the object shape and property name; the cause could be a missing field, not just a typo.
+
+      - kind: example
+        title: "Trace a numeric conversion"
+        code:
+          language: javascript
+          source: |-
+            const raw = "19.99"
+            console.log(typeof raw, raw + 5)
+            console.log(Number(""), Number.isNaN(Number("abc")))
+            const parsed = Number(raw)
+            if (raw.trim() === "" || !Number.isFinite(parsed)) {
+              throw new Error("Invalid numeric input")
+            }
+            console.log(typeof parsed, parsed + 5)
+        output: |-
+          string 19.995
+          0 true
+          number 24.99
+        walkthrough: >-
+          The first result is text concatenation. The second line shows why checking only NaN is insufficient for required input: an empty string becomes zero. The final line illustrates numeric conversion; production money calculations need an explicit exact representation.
 
 reinforcement:
   - dbg-wrong-concat-007

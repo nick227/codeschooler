@@ -1,5 +1,5 @@
 id: sql-group-by
-revision: 1
+revision: 2
 status: published
 title: "Aggregates and GROUP BY"
 summary: "Counting, summing and averaging rows, per group and with conditions."
@@ -16,9 +16,28 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Aggregate functions turn many rows into one value: `COUNT(*)`, `SUM(total)`, `AVG(total)`, `MIN` and `MAX`. `GROUP BY` produces one result row per group, so `SELECT customer_id, COUNT(*) AS orders, SUM(total) AS spent FROM orders GROUP BY customer_id` gives each customer's order count and spend. Every selected column must be either grouped or aggregated; otherwise the database cannot know which row's value to show.
+          Aggregate functions summarize rows: COUNT counts records, SUM adds amounts, AVG computes an average and MIN or MAX finds an extreme value. GROUP BY separates the input into groups, producing one result row per group. A report grouped by customer_id can show each purchasing customer's order count and spending.
 
-          `WHERE` filters rows before grouping; `HAVING` filters groups after aggregating. "Customers who spent over $500 in 2026" needs both: `WHERE created_at >= '2026-01-01'` to pick the orders, then `HAVING SUM(total) > 500` to keep the big spenders. Note that `COUNT(*)` counts rows while `COUNT(coupon_code)` counts only rows where that column is not NULL.
+          WHERE filters input rows before aggregation. HAVING filters groups after aggregation. To report customers who spent over 500 during 2026, first restrict orders to that year, then group by customer and apply HAVING SUM(total) > 500. Assume the amounts are in the same currency, and define which order statuses contribute to revenue.
+
+          COUNT(*) counts rows; COUNT(coupon_code) counts only non-NULL coupon values. SUM and AVG also ignore NULL inputs, and SUM over no rows returns NULL rather than zero. In a left join, COUNT(orders.id) counts matching orders, while COUNT(*) also counts the placeholder row for a customer without orders.
+
+          For portable queries, group each selected non-aggregate column unless it is functionally dependent on the grouped key and your engine supports that rule. Do not select arbitrary fields from a group. Determine what one result row should represent before choosing the grouping columns.
+
+      - kind: example
+        title: "Find high-spending customers in 2026"
+        code:
+          language: sql
+          source: |-
+            SELECT customer_id, COUNT(*) AS order_count, SUM(total) AS spent
+            FROM orders
+            WHERE created_at >= '2026-01-01'
+              AND created_at < '2027-01-01'
+            GROUP BY customer_id
+            HAVING SUM(total) > 500
+            ORDER BY customer_id;
+        walkthrough: >-
+          If customer 1 has two qualifying orders of 300 and 250, that group has order_count 2 and spent 550. Customer 2 with a qualifying order of 100 is excluded. An order in 2027 is not included.
 
 reinforcement:
   - sql-group-having-004

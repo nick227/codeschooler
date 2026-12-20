@@ -39,6 +39,9 @@ export function questionKeyProblems(question: InterviewQuestion): string[] {
 
 /** Snippet languages that don't tie an item to a programming language. */
 export const NEUTRAL_CODE_LANGUAGES = ['text', 'shell', 'bash', 'http', 'json', 'yaml', 'dockerfile'] as const
+/** Snippet languages that are dialects of an interview language: TSX is TypeScript with JSX. */
+const SNIPPET_DIALECTS: Record<string, string> = { tsx: 'typescript', ts: 'typescript', jsx: 'javascript', js: 'javascript' }
+const snippetLanguage = (language: string): string => SNIPPET_DIALECTS[language] ?? language
 
 /** Code that only makes sense with a technology: items showing it must carry that tag. */
 export const TECHNOLOGY_FINGERPRINTS: Record<string, RegExp> = {
@@ -173,7 +176,13 @@ export function runInterviewGate(): GateFinding[] {
     for (const language of item.languages) if (!languages.has(language)) findings.push(error(item.id, 'Item languages must exist in taxonomy.yaml', 'Fix the tag', language))
     for (const technology of item.technologies) if (!technologies.has(technology)) findings.push(error(item.id, 'Item technologies must exist in taxonomy.yaml', 'Fix the tag', technology))
     if (item.format === 'coding' && !item.languages.some((language) => languages.get(language)?.executable)) {
-      findings.push(error(item.id, 'Coding items need an executable language', 'Only JavaScript runs today; make it a choice or short-response item'))
+      findings.push(error(item.id, 'Coding items need an executable language', 'Only JavaScript and TypeScript run today; make it a choice or short-response item'))
+    }
+    if (item.source === 'learn' && item.challengeId) {
+      const language = getChallenge(item.challengeId)?.language ?? 'javascript'
+      if (!item.languages.includes(language)) {
+        findings.push(error(item.id, 'Live coding items are tagged with their challenge language', `Add languages: [${language}] to the include`, `the challenge is written in ${language}`))
+      }
     }
     const questions = [item.question, ...(item.stages ?? []).map((stage) => stage.question)].filter(Boolean) as InterviewQuestion[]
     for (const question of questions) for (const problem of questionKeyProblems(question)) findings.push(error(item.id, 'Question answer keys must be consistent', 'Fix the options or answer', problem))
@@ -186,7 +195,7 @@ export function runInterviewGate(): GateFinding[] {
       const child = items.get(followUp.itemId)
       if (child) for (const relevance of followUpProblems(item, child)) findings.push(error(child.id, 'Follow-ups must fit wherever their parent is asked', 'Align the follow-up tags with its parent', relevance))
     }
-    if (item.code && !(NEUTRAL_CODE_LANGUAGES as readonly string[]).includes(item.code.language) && !item.languages.includes(item.code.language)) {
+    if (item.code && !(NEUTRAL_CODE_LANGUAGES as readonly string[]).includes(item.code.language) && !item.languages.includes(snippetLanguage(item.code.language))) {
       findings.push(error(item.id, 'A code snippet ties an item to its language', `Add languages: [${item.code.language}] or change the snippet`, `snippet is ${item.code.language}; item languages are [${item.languages}]`))
     }
     for (const technology of missingTechnologyTags(item)) {

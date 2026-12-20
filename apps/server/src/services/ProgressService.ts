@@ -14,8 +14,9 @@ import {
   resolveProjectEvaluationSource,
   type ProjectFileEntry,
 } from '@code-trainer/project-runtime'
-import { AuthoritativeEvaluationService } from './AuthoritativeEvaluationService'
+import { AuthoritativeEvaluationService, compileTypeScriptProject } from './AuthoritativeEvaluationService'
 import { autoPublishChallengeSolution, autoPublishProjectSolution } from './CommunityService'
+import { prepareProjectSource, type PreparedSource } from '@code-trainer/evaluators'
 
 const XP_PER_LEVEL = 100
 const GUIDED_PRACTICE_STEP = 0.15
@@ -60,11 +61,35 @@ export function resolveEvaluationInput(input: AttemptInput): { source: string; l
   try {
     source = resolveProjectEvaluationSource(definition, milestoneEvaluatePath(owner.project, owner.milestone), input.projectFiles).source
   } catch (error) {
-    // Learner mistakes (syntax errors, missing imports) are a failed attempt, not a bad request.
-    const message = error instanceof Error ? error.message : String(error)
-    source = `throw new Error(${JSON.stringify(message)});`
+    source = failedLinkSource(error)
   }
   return { source, lastSuccessfulRunSource: source }
+}
+
+/** Learner mistakes (syntax errors, missing imports) are a failed attempt, not a bad request. */
+function failedLinkSource(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error)
+  return `throw new Error(${JSON.stringify(message)});`
+}
+
+/**
+ * resolveEvaluationInput, plus the TypeScript step: a TypeScript project's
+ * files are type-checked and compiled in Node before they are linked, and
+ * the compiler's results go to Judgment with the linked source.
+ */
+export async function prepareEvaluationInput(input: AttemptInput): Promise<{ source: string; lastSuccessfulRunSource?: string; prepared?: PreparedSource }> {
+  const resolved = resolveEvaluationInput(input)
+  const owner = getProjectMilestoneByChallenge(input.challengeId)
+  const challenge = getChallenge(input.challengeId)
+  const definition = owner ? projectRuntimeDefinition(owner.project) : null
+  if (!owner || !definition || !input.projectFiles || challenge?.language !== 'typescript') return resolved
+  let prepared: PreparedSource
+  try {
+    prepared = await prepareProjectSource(definition, milestoneEvaluatePath(owner.project, owner.milestone), input.projectFiles, challenge, compileTypeScriptProject)
+  } catch (error) {
+    prepared = { source: failedLinkSource(error) }
+  }
+  return { source: prepared.source, lastSuccessfulRunSource: prepared.source, prepared }
 }
 
 export type EvidenceKind = 'PRACTICE' | 'TRANSFER' | 'CONCEPT_CHECK'
@@ -86,8 +111,8 @@ export class ProgressService {
     // server-side isolate can decide passed/check counts and unlock rewards.
     // Projects V2: when projectFiles are present, re-link on the server and
     // evaluate that graph — never trust the client-linked source string alone.
-    const { source: evaluationSource, lastSuccessfulRunSource } = resolveEvaluationInput(input)
-    const authoritative = await this.evaluator.check(evaluationSource, challenge, lastSuccessfulRunSource)
+    const { source: evaluationSource, lastSuccessfulRunSource, prepared } = await prepareEvaluationInput(input)
+    const authoritative = await this.evaluator.check(evaluationSource, challenge, lastSuccessfulRunSource, prepared)
     const checksTotal = challenge.checks.length
     const checksPassed = authoritative.outcomes.filter((outcome) => outcome.passed).length
     const passed = authoritative.complete

@@ -1,4 +1,5 @@
 import { normalizeProjectPath } from './paths'
+import { reactLinkerModules } from '@code-trainer/language-react/modules'
 import { linkProjectModules, type LinkResult } from './linker'
 import type { VirtualFileSystem } from './vfs'
 
@@ -19,6 +20,11 @@ export interface PreviewDocumentOptions {
    * accept console output only from the preview it created.
    */
   bridgeToken?: string
+  /**
+   * React (docs/40): the bootstrap script, loaded before the linked script.
+   * React's modules are provided to the linker when it is set.
+   */
+  reactPrelude?: string
 }
 
 export interface PreviewBuildResult {
@@ -57,6 +63,7 @@ export function buildPreview(vfs: VirtualFileSystem, options: PreviewDocumentOpt
       serverEntry: options.serverEntryPath,
       connectOptions: { latencyMs: options.latencyMs ?? 0 },
       exposeEntryExports: false,
+      ...(options.reactPrelude ? { builtins: reactLinkerModules() } : {}),
     })
   } catch (error) {
     linkError = error instanceof Error ? error.message : String(error)
@@ -85,7 +92,7 @@ ${bridge}
 </head>
 <body>
 ${body}
-<script>
+${options.reactPrelude ? `<script>\n${escapeScript(options.reactPrelude)}\n</script>\n` : ''}<script>
 `
   const script = linked ? escapeScript(linked.source) : ''
   const scriptStartLine = countLines(head) // first line of linked source in the document

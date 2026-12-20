@@ -1,10 +1,10 @@
 id: practices-money-and-floats
-revision: 1
+revision: 2
 status: published
 title: "Money and floating-point numbers"
 summary: "Why 0.1 + 0.2 is not 0.3, and how to store and calculate money safely."
 objectives:
-  - "Store and calculate money in whole cents and round only for display."
+  - "Represent monetary amounts exactly and apply explicit rounding rules."
 difficulty: intermediate
 technologies: ["JavaScript"]
 skills: [javascript.numbers, javascript.data_normalization]
@@ -16,9 +16,34 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          JavaScript numbers are binary floating-point, which cannot store most decimal fractions exactly. `0.1 + 0.2` is `0.30000000000000004`, and errors like that accumulate when totals, discounts and taxes are combined. For money, the standard fix is to work in the smallest unit as whole numbers: store $19.99 as `1999` cents, add and multiply integers, and convert to dollars only when displaying.
+          JavaScript Number uses binary floating-point. Many decimal fractions cannot be represented exactly, so 0.1 + 0.2 produces 0.30000000000000004 rather than exactly 0.3. This matters when a calculation must agree with stored amounts, accounting records or an external payment service.
 
-          Round deliberately, once, at a defined step such as each line's tax, using `Math.round`, and format for display with `Intl.NumberFormat`. Do not compare money with `===` after floating-point arithmetic, and do not trust `toFixed` for rounding rules: `(1.005).toFixed(2)` gives `"1.00"` because 1.005 is stored as slightly less than 1.005.
+          For currencies with two decimal places, integer cents can represent amounts exactly: 19.99 dollars is 1999 cents. Addition and multiplication by whole quantities remain exact while every intermediate result is within JavaScript's safe integer range. Validate that range with Number.isSafeInteger. Other currencies may have different minor-unit scales. For large amounts or decimal calculations, use a suitable decimal library, fixed-point database type or carefully designed integer representation.
+
+          Rates and allocations can create fractions of a minor unit even when prices are stored as integers. Define the required rounding policy and where it applies, for example at each invoice line or once on the total. Those choices may produce different results. Do not use Math.round or toFixed as a universal rule for taxes, refunds and discounts; the required treatment of ties and negative amounts depends on the domain. Use explicit exact arithmetic or a well-tested decimal library for these calculations.
+
+          Store the amount together with its currency and never add different currencies without a defined conversion. Format the final amount for the user with Intl.NumberFormat or an appropriate decimal formatter. The formatting step does not correct earlier calculation errors.
+
+      - kind: example
+        title: "Add exact minor-unit amounts"
+        code:
+          language: javascript
+          source: |-
+            const pricesCents = [1999, 501, 250]
+            const totalCents = pricesCents.reduce((total, price) => {
+              const next = total + price
+              if (!Number.isSafeInteger(price) || !Number.isSafeInteger(next)) {
+                throw new Error("Amount outside safe integer range")
+              }
+              return next
+            }, 0)
+            console.log(totalCents)
+            console.log((totalCents / 100).toFixed(2))
+        output: |-
+          2750
+          27.50
+        walkthrough: >-
+          All values and intermediate sums remain safe integers. The last line formats this small USD example; it is not a general-purpose monetary rounding algorithm. Rates, fractional amounts and large values require an explicit arithmetic policy.
 
 reinforcement:
   - pr-float-sum-019

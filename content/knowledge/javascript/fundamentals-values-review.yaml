@@ -71,11 +71,11 @@ questions:
       - {id: "all", label: "[ 'light', 'light', 'light', 'light' ]"}
     answer:
       correctOptionIds: ["alt"]
-      explanation: "The remainder after dividing by 2 is 0 for even numbers and 1 for odd ones, which makes % the standard tool for alternating patterns."
+      explanation: "For the nonnegative indexes shown, even numbers leave remainder zero when divided by two and odd numbers leave remainder one. The condition selects \"light\" at 0 and 2 and \"dark\" at 1 and 3. Negative odd integers can produce remainder -1, so checking for zero is the reliable even-number test."
       feedback:
-        "alt": "Right. Even indexes have remainder 0."
-        "rev": "0 % 2 is 0, so the first row is light."
-        "all": "Odd indexes leave a remainder of 1."
+        "alt": "Indexes 0 and 2 satisfy the even-number test; indexes 1 and 3 do not."
+        "rev": "Index 0 has remainder zero, so the first shade is light."
+        "all": "Odd indexes fail the zero-remainder test and select dark."
   - id: fund-tpl-basic-004
     revision: 1
     type: predict-output
@@ -115,11 +115,11 @@ questions:
       - {id: "error", label: "Welcome, [object Object]!, then TypeError"}
     answer:
       correctOptionIds: ["right"]
-      explanation: "An object converts to \"[object Object]\" and a misspelled property is undefined. Both appear in the output, which makes them easy to spot."
+      explanation: "Interpolating this ordinary object uses its default string representation, \"[object Object]\". The misspelled property nmae does not exist and produces undefined, which is also converted to text. Use user.name to insert the intended name and validate required properties before formatting."
       feedback:
-        "right": "Right. Objects and missing properties both show up in the text."
-        "names": "The first inserts the whole object, and the second has a typo."
-        "error": "A misspelled property is undefined; it does not throw."
+        "right": "The first expression inserts the whole object as text; the second inserts undefined."
+        "names": "Neither expression accesses user.name, the actual property containing Ada."
+        "error": "Reading a missing property from this existing object returns undefined; it does not throw."
   - id: fund-tpl-multi-006
     revision: 1
     type: true-false
@@ -147,11 +147,11 @@ questions:
       - {id: "nan", label: "NaN NaN"}
     answer:
       correctOptionIds: ["right"]
-      explanation: "Number converts the entire string or gives NaN. parseInt reads digits from the start and stops at the first non-digit."
+      explanation: "Number tries to convert the whole string to a numeric value; the suffix px makes this conversion invalid. parseInt with radix 10 reads a decimal integer prefix and stops at p. Partial parsing is useful for some formats but is not full input validation."
       feedback:
-        "right": "Right. Number needs the whole string to be numeric; parseInt stops at \"p\"."
-        "both": "Number rejects the whole string because of \"px\"."
-        "nan": "parseInt reads the leading digits and ignores the rest."
+        "right": "Number rejects the suffix, while parseInt reads the leading decimal digits 12."
+        "both": "Number does not accept arbitrary trailing characters."
+        "nan": "parseInt can succeed when the string begins with valid digits, even if trailing text is present."
   - id: fund-conv-empty-008
     revision: 1
     type: predict-output
@@ -168,11 +168,11 @@ questions:
       - {id: "und", label: "undefined false"}
     answer:
       correctOptionIds: ["zero"]
-      explanation: "Number converts an empty string to 0, so a blank field looks like a deliberate zero. Check for an empty string before converting when that matters."
+      explanation: "Number converts an empty or whitespace-only string to zero, which can make a missing quantity look valid. Check trimmed text for absence before conversion, then check that the result is finite and within the allowed range. Number.isNaN(0) returns false."
       feedback:
-        "nan": "An empty string converts to 0, not NaN."
-        "zero": "Right. Number(\"\") is 0, which can hide a missing value."
-        "und": "Number always returns a number."
+        "nan": "The numeric conversion of empty text is zero rather than NaN."
+        "zero": "The conversion returns zero, and zero is not NaN. Validate missing text separately."
+        "und": "Number returns a numeric value for this string, not undefined."
   - id: fund-conv-boolean-009
     revision: 1
     type: predict-output
@@ -189,11 +189,11 @@ questions:
       - {id: "ft", label: "false true"}
     answer:
       correctOptionIds: ["right"]
-      explanation: "Boolean(\"false\") is true because the string is not empty. Text values such as \"true\" and \"false\" must be compared, not converted with Boolean."
+      explanation: "Boolean(\"false\") returns true because the string is nonempty. The strict comparison with \"true\" returns false. If an API accepts textual Boolean values, explicitly recognize both \"true\" and \"false\" and reject unsupported input rather than treating arbitrary text as false."
       feedback:
-        "right": "Right. Any non-empty string is truthy; compare the text instead."
-        "ff": "Boolean only checks whether the string is empty."
-        "ft": "The string is \"false\", so comparing it to \"true\" gives false."
+        "right": "Boolean tests string truthiness, while strict equality compares the text."
+        "ff": "The nonempty string is truthy even though its content reads false."
+        "ft": "The string does not match \"true\", and Boolean(raw) returns true."
   - id: fund-param-missing-010
     revision: 1
     type: predict-output
@@ -235,15 +235,15 @@ questions:
       - {id: "und", label: "Hi, undefined Hi, null"}
     answer:
       correctOptionIds: ["right"]
-      explanation: "Default parameter values replace undefined, including missing arguments, but null is a deliberate value and is kept."
+      explanation: "The first call supplies no argument, so name is undefined and its default becomes \"there\". The second supplies null, which does not activate a default parameter. Interpolation converts that null to text."
       feedback:
-        "right": "Right. Defaults apply to undefined only; null is passed through."
-        "both": "A default does not replace null."
-        "und": "The first call has no argument, so the default is used."
+        "right": "A missing argument uses the default; an explicit null does not."
+        "both": "Null is not undefined, so greet(null) keeps its argument."
+        "und": "When the name is undefined, the default parameter replaces it with \"there\"."
   - id: fund-param-object-012
     revision: 1
     type: multiple-choice
-    prompt: "Which call is easiest to read and hardest to get wrong?"
+    prompt: "You are designing a user-creation function. Which call makes the purpose of each supplied configuration value clear?"
     skills: [javascript.functions, javascript.es6_destructuring]
     options:
       - {id: "pos", label: "`createUser(\"Ada\", true, false, 3)`"}
@@ -251,11 +251,11 @@ questions:
       - {id: "nulls", label: "`createUser(\"Ada\", null, null, 3)`"}
     answer:
       correctOptionIds: ["obj"]
-      explanation: "An options object names every argument at the call site, and the order of properties does not matter, which prevents swapped arguments."
+      explanation: "A function designed to accept a configuration object lets callers name the options they supply. Property order does not affect which option a value belongs to. This reduces positional mistakes but does not prevent misspelled keys or invalid values; validate options or use types."
       feedback:
-        "pos": "Readers cannot tell what true, false and 3 mean."
-        "obj": "Right. Each value is labelled."
-        "nulls": "Placeholder nulls make the order even harder to follow."
+        "pos": "The positional Boolean and number arguments do not identify their purposes at the call site."
+        "obj": "Each supplied value has a descriptive property name, provided the API accepts this shape."
+        "nulls": "Placeholder nulls depend on argument order and do not explain their purpose."
   - id: fund-null-sources-013
     revision: 1
     type: predict-output
@@ -272,11 +272,11 @@ questions:
       - {id: "uu", label: "undefined undefined"}
     answer:
       correctOptionIds: ["right"]
-      explanation: "null is a value someone stored on purpose, while undefined is what you get for a property that does not exist."
+      explanation: "In this object, phone is an existing property explicitly assigned null. There is no email property, so reading it produces undefined. Both values can represent absence by convention; undefined can also be assigned explicitly."
       feedback:
-        "right": "Right. phone is set to null; email was never set."
-        "nn": "A property that does not exist is undefined."
-        "uu": "phone exists with the value null."
+        "right": "phone exists and contains null; email is absent from this object."
+        "nn": "The absent email property reads as undefined, not null."
+        "uu": "The phone property was explicitly assigned null."
   - id: fund-null-typeof-014
     revision: 1
     type: predict-output
@@ -292,11 +292,11 @@ questions:
       - {id: "uu", label: "undefined undefined"}
     answer:
       correctOptionIds: ["right"]
-      explanation: "typeof null returns \"object\" for historical reasons, so null must be checked with === null or == null rather than typeof."
+      explanation: "For historical compatibility, typeof null returns \"object\" even though null is not an object. typeof undefined returns \"undefined\". Test specifically for null with value === null; a deliberate nullish check may also include undefined."
       feedback:
-        "right": "Right. typeof null is \"object\", a historical quirk."
-        "null": "typeof never returns \"null\"."
-        "uu": "null has its own, surprising typeof result."
+        "right": "These are the exact typeof results, not the names of the two values."
+        "null": "The typeof operator has no \"null\" result."
+        "uu": "Although both represent absence, typeof reports object for null and undefined for undefined."
   - id: fund-null-loose-015
     revision: 1
     type: true-false
@@ -304,7 +304,7 @@ questions:
     skills: [javascript.variables, javascript.comparisons]
     answer:
       value: true
-      explanation: "Loose equality treats null and undefined as equal to each other and to nothing else, which makes == null a compact check for both."
+      explanation: "For ordinary application values, loose equality with null matches null or undefined while excluding zero, false and the empty string. When you intend this specific missing-value check, value == null is concise. Strict comparisons with both values are also explicit."
       feedback:
-        "true": "Right. It matches both and nothing else."
-        "false": "This one is true. It is the one common use of ==."
+        "true": "Both null and undefined satisfy this comparison; zero and empty text do not."
+        "false": "Loose equality explicitly treats null and undefined as equal to each other."

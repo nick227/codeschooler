@@ -1,5 +1,5 @@
 id: arch-choosing-patterns
-revision: 1
+revision: 2
 status: published
 title: "Choosing design patterns"
 summary: "Strategy, adapter, observer and factory as answers to specific problems, not goals."
@@ -16,9 +16,32 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Design patterns are names for solutions to problems that come up again and again. A strategy swaps one algorithm for another behind the same interface, such as a shipping calculator per carrier. An adapter wraps a third-party API so the rest of your code uses your own interface, such as one `PaymentGateway` in front of Stripe or PayPal. An observer notifies subscribers when something happens, such as stock and email reacting to a new order. A factory keeps the creation of complex objects in one place. Shared names let a team discuss a design quickly.
+          A design pattern describes a recurring problem and a way to structure a solution. Learn the problem each pattern addresses. The name is useful for communicating a design, but does not justify adding an abstraction.
 
-          Use a pattern when you have the problem it solves, not before. An adapter around a payment provider becomes useful when you add a second provider or need to replace it in tests; an interface with exactly one implementation "in case we need another" mostly adds indirection. In JavaScript, many patterns are just plain functions: a strategy can be a function passed as an argument.
+          A strategy provides interchangeable behavior behind one contract. A checkout application may calculate different shipping prices for pickup, local delivery and parcel delivery. Each calculation accepts an order and returns a quote. A strategy can be a plain function. An adapter translates a contract you do not control, such as an external carrier's response, into the shape used by the application. A single external integration may already warrant an adapter if the provider's format is unstable or awkward.
+
+          An observer notifies registered listeners after a change. A cart store can update a badge and a summary without calling those components directly. A factory centralizes object creation when construction has meaningful configuration or dependency choices; calling a constructor directly may be simpler when there is only one straightforward way to create the object.
+
+          When selecting a pattern, identify the evidence: repeated conditional behavior, a changing external interface, several independent subscribers, or difficult construction. Compare the pattern with an ordinary function or direct call. Consider how it will be tested and whether the added interface will be stable. Avoid creating interfaces, classes or factories for hypothetical requirements that do not yet exist.
+      - kind: example
+        title: "Choose a shipping strategy"
+        code:
+          language: javascript
+          source: |-
+            const strategies = {
+              pickup: () => 0,
+              local: order => order.weightKg * 2
+            }
+            function quoteShipping(order) {
+              if (!Object.hasOwn(strategies, order.delivery)) {
+                throw new Error("Unsupported delivery method")
+              }
+              return strategies[order.delivery](order)
+            }
+            console.log(quoteShipping({ delivery: "local", weightKg: 3 }))
+        output: "6"
+        walkthrough: |-
+          Each strategy receives the same order shape and returns a quote in currency units. The local delivery rule charges two units per kilogram, so a 3 kg order costs 6. The example assumes validated order data and illustrates the selection mechanism, not a production pricing policy.
 
 reinforcement:
   - arch-pat-adapter-004

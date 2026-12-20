@@ -1,5 +1,5 @@
 id: http-choosing-status
-revision: 1
+revision: 2
 status: published
 title: "Choosing a precise status code"
 summary: "201, 204, 409, and the difference between 401 and 403."
@@ -15,17 +15,23 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Inside each class, a precise code tells the client what to do next. `201 Created` with a `Location` header says where the new resource lives. `204 No Content` says the work is done and there is deliberately nothing to read. `409 Conflict` says the request clashed with the current state, such as saving over an edit someone else already made, so the fix is to load the latest version and reapply the change.
+          Choose a response status that accurately describes the result of the operation. A status should help the client decide whether to update its data, correct input, request authentication or handle an error.
 
-          The pair confused most often is 401 and 403. Despite its name, `401 Unauthorized` means unauthenticated: the server does not know who you are, and logging in may fix it. `403 Forbidden` means the server knows exactly who you are and the answer is still no.
+          For example, when a request stores a new article, 201 Created indicates that the resource exists. A Location header can identify its URL. A 204 No Content indicates success without a response body, which is useful when deleting a resource and returning nothing else. A 202 Accepted indicates that the request was accepted but processing has not finished.
+
+          If an edit conflicts with the current state of a resource, such as an outdated article revision, 409 Conflict can indicate that the client should retrieve the latest version and resolve the conflict. An API using conditional requests may instead use a specific precondition status, such as 412 Precondition Failed.
+
+          A 401 Unauthorized means the request lacks valid authentication credentials for the target resource. The response includes an authentication challenge. A 403 Forbidden means the server understood the request but refuses to fulfill it. Insufficient permissions for an authenticated user are a common example; 403 does not require that a user is authenticated. An API may deliberately return 404 to avoid revealing the existence of a private resource.
+
+          The following table describes typical behavior, not a requirement that every application use identical error messages.
       - kind: table
         columns: ["Situation", "Code", "What the client does next"]
         rows:
           - ["A new resource was created", "201", "Read its address from the Location header"]
           - ["Done, nothing to send back", "204", "Update the screen without reading a body"]
           - ["The input failed validation", "400", "Show the problems next to the fields"]
-          - ["Nobody is logged in", "401", "Ask the user to log in"]
-          - ["Logged in, not permitted", "403", "Explain that access is not allowed"]
+          - ["Missing or invalid credentials", "401", "Obtain valid authentication credentials"]
+          - ["Request understood but refused", "403", "Explain that access is not allowed"]
           - ["The resource does not exist", "404", "Show a not-found state"]
           - ["Someone else changed it first", "409", "Reload, then reapply the change"]
 

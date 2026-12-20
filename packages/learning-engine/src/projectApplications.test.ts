@@ -88,6 +88,17 @@ describe('application project audit (P17)', () => {
     assert.match(validateApplicationProject(project).join('\n'), /at least 3 local modules/)
   })
 
+  it('allows library imports only in applications that opt into the library (docs/40)', () => {
+    const board = () => structuredClone(projects.find((project) => project.id === 'js-project-react-task-board')!) as Project
+    assert.deepEqual(validateApplicationProject(board()), [])
+    const withoutReact = board()
+    delete withoutReact.application!.runtime.libraries
+    assert.match(validateApplicationProject(withoutReact).join('\n'), /imports a bare module specifier \(react\)/)
+    const withLodash = board()
+    withLodash.application!.files = withLodash.application!.files!.map((file) => (file.path === '/src/filters.ts' ? { ...file, content: `import { sortBy } from 'lodash'\n${file.content}` } : file))
+    assert.match(validateApplicationProject(withLodash).join('\n'), /\/src\/filters.ts imports a bare module specifier \(lodash\)/)
+  })
+
   it('flags single-buffer projects and thin applications in the pedagogical gate', () => {
     const legacy = tip()
     delete (legacy as { application?: unknown }).application

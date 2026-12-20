@@ -1,8 +1,8 @@
 id: arch-boundaries
-revision: 1
+revision: 2
 status: published
 title: "Boundaries and separation of concerns"
-summary: "Small public APIs, keeping calculations apart from presentation, and one job per function."
+summary: "Define stable public operations and separate responsibilities that change for different reasons."
 objectives:
   - "Split code so each part can change and be tested without the others."
 difficulty: intermediate
@@ -15,9 +15,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A module boundary is the line between what a module exposes and what it keeps to itself. A counter that exposes only `get()` and `inc()` can change its internals, from a number to a map of counts, without breaking any caller. Every extra detail you expose becomes something other code may start relying on, and therefore something you can no longer change freely.
+          A module boundary defines which operations other parts of an application can use and which implementation details remain private. For example, a counter module might expose get() and inc(), without exposing the variable that stores its count. As long as those methods retain their behavior, callers do not need to change when the internal representation changes.
 
-          Separation of concerns applies the same thinking inside an application. `calculateTotal(cart)` returns a number; turning it into `"$12.50"` belongs to the presentation code. Splitting a long function into `parse`, `validate` and `total` follows the same idea: each piece has one job, can be tested with small inputs, and a failing test points straight at one step.
+          Separation of concerns means dividing responsibilities that change for different reasons. Checkout must calculate the total according to pricing rules. A receipt must format that total for its intended currency and audience. Keeping the numeric calculation separate from display formatting lets the same calculation serve the checkout screen, invoice and email.
+
+          Decomposition means breaking a larger operation into smaller steps with clear inputs and outputs. An order import can parse a file, validate the records and calculate totals. Each step can be tested with representative data. Keep the orchestration readable rather than creating a new function for every line. A boundary is useful when it prevents a change in one responsibility from unnecessarily affecting another.
+
+          The following example uses simple decimal values to show the separation. Production monetary calculations should follow explicit currency precision and rounding rules, often using integer minor units such as cents.
       - kind: example
         title: "Calculate, then present"
         code:

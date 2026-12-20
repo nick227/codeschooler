@@ -1,4 +1,5 @@
 import type { Diagnostic, ExecutionResult, ParseResult, SourceObservation } from '@code-trainer/language-javascript'
+import type { TypeDiagnostic } from '@code-trainer/language-typescript'
 import type { CheckOutcome } from '@code-trainer/evaluators'
 import type { components } from '@code-trainer/sdk'
 
@@ -57,6 +58,8 @@ export interface WorkspaceViewState {
   sourceVersion: number
   parseResult: ParseResult
   observation: SourceObservation
+  /** TypeScript only: compiler errors for the current source, shown in the editor. */
+  typeDiagnostics?: TypeDiagnostic[]
   outcomes: CheckOutcome[]
   evaluation: EvaluationState
   submission?: SubmissionBannerState

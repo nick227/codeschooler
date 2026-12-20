@@ -26,11 +26,11 @@ questions:
       - {id: "und", label: "{\"title\":\"Hi\",\"notes\":undefined,\"tags\":[\"a\"]}"}
     answer:
       correctOptionIds: ["right"]
-      explanation: "JSON has no undefined, so stringify omits those properties entirely. Use null when a field must be present but empty."
+      explanation: "JSON has no undefined value. In an ordinary object, JSON.stringify omits properties whose values are undefined; undefined array entries instead become null. If a field needs to be explicitly present but empty, use null only when that matches the data contract."
       feedback:
-        "right": "Right. Properties holding undefined are left out."
-        "null": "undefined properties are dropped, not converted to null."
-        "und": "undefined is not a valid JSON value."
+        "right": "The notes property is omitted, leaving title and tags."
+        "null": "An undefined object property is omitted rather than serialized as null."
+        "und": "Undefined is not a JSON literal."
   - id: mod-json-date-002
     revision: 1
     type: predict-output
@@ -48,11 +48,11 @@ questions:
       - {id: "num", label: "number 0"}
     answer:
       correctOptionIds: ["str"]
-      explanation: "stringify calls the Date's toJSON, producing an ISO string. parse has no way to know it was a date, so it stays a string until you convert it."
+      explanation: "JSON.stringify invokes Date.toJSON for this valid Date, producing its ISO UTC timestamp string. Ordinary JSON.parse preserves the string without reconstructing a Date instance. Validate the expected format and convert explicitly if the application needs Date methods; an invalid Date serializes as null."
       feedback:
-        "obj": "After parsing, the date is a plain string, not a Date object."
-        "str": "Right. Dates become ISO strings and stay strings."
-        "num": "Dates are serialised as ISO strings, not timestamps."
+        "obj": "The JSON value is a string, not an object with Date methods."
+        "str": "The valid date was serialized as the displayed UTC string and parsed back as a string."
+        "num": "The standard Date serialization here produces a string rather than the epoch millisecond number."
   - id: mod-json-throw-003
     revision: 1
     type: true-false
@@ -60,10 +60,10 @@ questions:
     skills: [javascript.error_handling]
     answer:
       value: false
-      explanation: "JSON.parse throws a SyntaxError on invalid input. Text from storage or users should be parsed inside try...catch."
+      explanation: "JSON.parse throws SyntaxError for malformed JSON and can return null when the input is the valid JSON text \"null\". Catch parse errors when you can report or recover from them, then validate the parsed data against the application’s expected structure."
       feedback:
-        "true": "This one is false. It throws a SyntaxError."
-        "false": "Right. Invalid JSON throws."
+        "true": "Only the valid text \"null\" parses to null; malformed JSON throws."
+        "false": "A syntax error must be handled or propagated, rather than assumed to be a null result."
   - id: mod-err-cause-004
     revision: 1
     type: predict-output
@@ -105,11 +105,11 @@ questions:
       - {id: "slow", label: "Strings are slower to throw"}
     answer:
       correctOptionIds: ["stack"]
-      explanation: "Error objects carry a stack trace and a standard shape, so logs show where the failure happened and handlers can read error.message reliably."
+      explanation: "Throwing a string is legal, but the string does not carry the usual Error message property or diagnostic stack information. An Error object supplies a standard message and type, and common runtimes provide a stack trace. External code can still throw non-Error values, so check a caught value before reading its properties."
       feedback:
-        "stack": "Right. Error objects record where they were created."
-        "syntax": "It is valid, which is why it slips through."
-        "slow": "Speed is not the issue; missing information is."
+        "stack": "An Error object provides useful diagnostic context that a thrown string lacks."
+        "syntax": "JavaScript allows throwing arbitrary values, including strings."
+        "slow": "The choice is about structured error handling and diagnostics, not guaranteed execution speed."
   - id: mod-err-class-006
     revision: 1
     type: predict-output
@@ -185,11 +185,11 @@ questions:
       - {id: "und", label: "undefined undefined"}
     answer:
       correctOptionIds: ["right"]
-      explanation: "Object.groupBy builds an object with one array per key returned by the callback, replacing the common reduce-into-groups pattern."
+      explanation: "Object.groupBy groups each order under the property key returned by the callback. It returns a null-prototype object whose values are arrays of original elements, not clones. Paid has two items and pending has one. Check runtime support for this newer helper."
       feedback:
-        "right": "Right. Two paid orders and one pending."
-        "count": "Each group holds only its own orders."
-        "und": "groupBy creates a property for each status returned."
+        "right": "The arrays hold two paid orders and one pending order."
+        "count": "Orders belong to the group returned by their own callback invocation, not every group."
+        "und": "Both statuses occur in the data, so both array properties exist."
   - id: mod-help-from-009
     revision: 1
     type: predict-output

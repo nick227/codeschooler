@@ -38,7 +38,9 @@ interface LanguageAdapter {
 
 Initial implementation: `JavaScriptAdapter`.
 
-Future adapters may include Python, TypeScript, Java, C#, Go, or others without changing curriculum navigation or progress architecture.
+TypeScript (`packages/language-typescript`, docs/39) compiles to JavaScript and then reuses the JavaScript hosts unchanged. A challenge with `language: typescript` is type-checked by the official compiler, pinned to one version so the browser and the server report the same errors, and the emitted JavaScript runs in the Worker, the DOM sandbox or QuickJS as usual. Compiler options are fixed (`strict`, ES2022, the ES2022 libs plus `webworker` or `dom`), the compiler reads only the bundled lib files, and source over 64 KB or type checking over 2 seconds is refused. `prepareSource` in `packages/evaluators` is the one place both hosts turn submitted source into runnable JavaScript plus compiler errors. The `typeCheck` check passes when the code has no type errors; its optional `typeTests` are appended for checking only, never run, and a `// @ts-expect-error` line that compiles fails the check. In the browser the compiler loads in its own Worker only when a TypeScript challenge opens. The parity corpus in `packages/language-typescript/src/parityCorpus.ts` must give the same compiler error codes and check results in Node, in QuickJS (`apps/server/src/services/typescript-parity.test.ts`) and in real Chromium and Firefox (`apps/web/e2e/typescript-parity.spec.ts`).
+
+Future adapters may include Python, Java, C#, Go, or others without changing curriculum navigation or progress architecture.
 
 ## Syntax highlighting
 Highlighting should come from a real language grammar/tokenizer or editor language extension, not hand-authored regex rules. Error decoration is a separate visual layer from syntax token coloring.

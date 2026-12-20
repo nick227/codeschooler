@@ -1,5 +1,5 @@
 id: practices-named-constants
-revision: 1
+revision: 2
 status: published
 title: "Named constants instead of magic values"
 summary: "Giving unexplained numbers and strings a name and a single home."
@@ -16,9 +16,33 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A magic value is a literal whose meaning is not obvious: `if (total > 50)`, `setTimeout(poll, 30000)`, `if (user.role === 3)`. Readers must guess what 50 means, and when the free-shipping threshold changes, someone has to find every 50 that refers to it and skip the ones that do not. A named constant, `FREE_SHIPPING_THRESHOLD = 50`, explains the rule and gives it one place to change.
+          A magic value is a number or string whose purpose is unclear from the expression. Suppose a cart checks order.totalCents >= 5000 in several places. Naming the value FREE_SHIPPING_THRESHOLD_CENTS explains the rule, documents its units and creates one definition for callers that use the same policy.
 
-          Not every number needs a name: `items.length - 1` or `total * 100` for cents are clear as they are. Name values that encode a business rule, a limit or a magic code, and put values that differ between environments in configuration instead. For a fixed set of strings, such as order statuses, one object of constants prevents typos like `"canceled"` versus `"cancelled"`.
+          Choose where the value belongs. A fixed protocol or domain constant can live near the code that owns the rule. A threshold that varies by store, currency or customer plan may need validated configuration rather than a universal constant. Avoid defining the same business value independently in several modules, even if each gives it a good name.
+
+          Not every literal needs a name. The 1 in items.length - 1 expresses an ordinary indexing operation. An object of order-status constants can make valid values easier to discover and use consistently. In plain JavaScript, an unknown property such as STATUS.CANCELED can still be undefined without throwing. TypeScript, linting and runtime validation can help catch invalid names and values.
+
+          Keep constants and the actual rule together. A named threshold alone does not decide whether a comparison is inclusive. Document the requirement and test the exact boundary to distinguish >= from >.
+
+      - kind: example
+        title: "Make threshold and units explicit"
+        code:
+          language: javascript
+          source: |-
+            const FREE_SHIPPING_THRESHOLD_CENTS = 5000
+            const STANDARD_SHIPPING_CENTS = 499
+            function shippingCents(subtotalCents) {
+              return subtotalCents >= FREE_SHIPPING_THRESHOLD_CENTS
+                ? 0
+                : STANDARD_SHIPPING_CENTS
+            }
+            console.log(shippingCents(4999))
+            console.log(shippingCents(5000))
+        output: |-
+          499
+          0
+        walkthrough: >-
+          Both constants have meaningful names and units. The two calls show that the threshold is inclusive. This function assumes it receives a validated subtotal in cents.
 
 reinforcement:
   - pr-magic-fix-007

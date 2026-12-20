@@ -17,29 +17,23 @@ questions:
       - {id: compose, label: "Composition: a new function built around the original, which stays unchanged"}
     answer:
       correctOptionIds: [compose]
-      explanation: >-
-        withLogging(fn) returns a new function that logs and then calls fn. The original stays unchanged
-        and can be wrapped in other ways too, for example withRetry(withLogging(fn)). Composing small
-        wrappers avoids class hierarchies and the global side effects of monkey-patching.
+      explanation: "The wrapper returns a new function that adds logging around the supplied operation while leaving the original callable unchanged. Wrappers can be combined, but their order matters: a retry wrapper must only repeat operations that are safe to repeat. Preserve the original function's relevant arguments, result and error behavior."
       feedback:
-        compose: "The original function is untouched, and wrappers can be stacked: `withRetry(withLogging(fn))`."
+        compose: "The original remains available; callers choose a wrapper that preserves the required contract."
         dfs: "Functions are not subclassed. A new function is built around the original."
         coercion: "Monkey-patching replaces the original everywhere. Here the original is unchanged, and only callers of the wrapper get logging."
 
   - id: comp2-contract-002
     revision: 1
     type: true-false
-    prompt: "A boundary check should reject `{ price: \"9.99\" }` even though the object has the expected `price` key."
+    prompt: "If the contract requires price to be a number, a boundary check should reject `{ price: \"9.99\" }` even though the object has the expected `price` key."
     skills: [javascript.interfaces_contracts]
     answer:
       value: true
-      explanation: >-
-        { price: "9.99" } has the right key but the wrong type, and "9.99" + 1 gives "9.991". Checking
-        types as well as keys at the boundary catches bad data where it enters the system, instead of
-        producing wrong results deep inside it.
+      explanation: "The price key exists but its value is a string. The stated contract requires a number, so reject the value instead of letting addition concatenate text. A real price contract may also require a finite value, defined currency and exact monetary representation."
       feedback:
         "true": "`\"9.99\" + 1` is `\"9.991\"`. Checking types at the boundary stops bad data before it produces wrong results deep inside."
-        "false": "This one is true. The key is right but the type is wrong, and a string price leads to string arithmetic later."
+        "false": "The key is right but the type is wrong, and a string price leads to string arithmetic later."
 
   - id: comp2-store-003
     revision: 1
@@ -52,14 +46,11 @@ questions:
       - {id: boot, label: "Once, when they subscribe, and never again"}
     answer:
       correctOptionIds: [set]
-      explanation: >-
-        Subscribers want to know about changes, so the store notifies them after set updates its state,
-        often only when the value actually changed. Notifying on get would trigger re-renders on every
-        read. subscribe usually returns an unsubscribe function to avoid leaks.
+      explanation: "Notify subscribers after the store commits the relevant state change so each listener can read the updated state. Define when equal values count as changes, and provide an unsubscribe mechanism to prevent retained listeners. A read should not trigger an update notification."
       feedback:
         set: "Listeners want to know about changes, so the store notifies them after `set` updates the state."
         get: "Reading does not change anything. Notifying on every read would cause pointless re-renders."
-        boot: "Listeners need every later change, not just the state at the moment they subscribed."
+        boot: "Some stores notify at subscription time too, but subscribers must be able to observe subsequent changes."
 
   - id: comp2-service-004
     revision: 1
@@ -72,10 +63,7 @@ questions:
       - {id: css, label: "Format the data for display in the UI"}
     answer:
       correctOptionIds: [orchestrate]
-      explanation: >-
-        A service such as placeOrder checks stock, applies pricing and saves through the repository,
-        without knowing how the data is stored. The repository hides SQL or HTTP details, and formatting
-        belongs in the presentation layer. Each layer can then be tested with fakes of the others.
+      explanation: "A service coordinates the business workflow, including rules such as stock reservation and pricing, and uses a repository for persistence. Keep transaction and error semantics explicit across that boundary. Tests can exercise service behavior with a controlled repository and verify actual storage behavior separately."
       feedback:
         orchestrate: "The service runs the workflow and its rules, such as checking stock and applying prices, and leaves storage to the repository."
         sql: "The repository is what hides SQL. A service that queries directly mixes business rules with storage details."

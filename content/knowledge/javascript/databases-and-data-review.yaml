@@ -14,18 +14,15 @@ questions:
       own row in an `order_items` table, linked by `order_id`, is an example of...
     skills: [javascript.data_normalization]
     options:
-      - {id: norm, label: "Normalization: one fact per row"}
+      - {id: norm, label: "Normalization: separate related facts into appropriate tables"}
       - {id: css, label: "Denormalization, to make reads faster"}
       - {id: xor, label: "Sharding the table across servers"}
     answer:
       correctOptionIds: [norm]
-      explanation: >-
-        A list packed into one column cannot be queried, indexed or updated cleanly ("which orders
-        include a mouse?"). Normalization gives each item its own row and links it back with a foreign
-        key. Denormalization goes the other way, duplicating data to save joins.
+      explanation: "Separate order items into their own table so each line has an order ID, product ID and quantity. This makes individual products searchable and quantities updateable, while avoiding repeated lists in a single column. Normalization organizes facts around their appropriate keys rather than simply requiring one value per row."
       feedback:
-        norm: "Each item gets its own row, linked back by `order_id`. Now \"which orders include a mouse?\" is a simple, indexable query."
-        css: "Denormalization goes the other way: it packs or duplicates data to avoid joins. This change splits the list apart."
+        "norm": "Order lines have their own fields and relationship to the parent order."
+        "css": "Denormalization deliberately introduces redundancy for selected read requirements."
         xor: "Sharding spreads rows across servers. This change is about the table's structure, not where it is stored."
 
   - id: data-kv-002
@@ -35,10 +32,7 @@ questions:
     skills: [javascript.key_value_stores]
     answer:
       value: true
-      explanation: >-
-        The interface hides the storage implementation. Both implementations must preserve its behavior,
-        including whether methods return promises and how failures are reported. Tests can use an
-        in-memory implementation of the same contract.
+      explanation: "Callers can use the same storage interface if the in-memory and remote implementations provide equivalent behavior, including asynchronous returns, missing-key results, expiry if supported and error handling. A remote cache introduces network latency and failure modes, so test those behaviors rather than relying only on a local substitute."
       feedback:
         "true": "Callers use the same contract for either implementation. A test can supply an in-memory store with the same return types and behavior."
         "false": "A replacement can work without caller changes when both stores implement the same contract, including asynchronous behavior."
@@ -54,11 +48,8 @@ questions:
       - {id: all, label: "Exist in either table, filling gaps with NULL"}
     answer:
       correctOptionIds: [both]
-      explanation: >-
-        An inner join keeps only rows with a match on both sides. A left join keeps every left row and
-        fills missing right-side columns with NULL, and a full outer join keeps unmatched rows from
-        both. Choosing the wrong one silently drops data, such as customers with no orders.
+      explanation: "An inner join returns every pair of rows that satisfies the join condition. If one customer has three matching orders, the result includes three combinations; a customer with no orders is absent. Use a left join when unmatched customers must be included."
       feedback:
-        both: "An inner join keeps a row only when the id appears on both sides. Customers without orders disappear from the result."
+        "both": "Matching combinations are returned; customers lacking a match are excluded."
         left: "That is a left join, which keeps every left row and fills the missing right side with NULL."
         all: "That is a full outer join. An inner join drops every row without a match."

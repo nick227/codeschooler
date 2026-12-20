@@ -19,7 +19,7 @@
 **Parking lot (V2+):**
 - Deeper catalogs for all four pillars
 - Awards/achievements UI
-- Multiple languages (language-adapter boundary exists, JS is the only implementation)
+- More languages (language-adapter boundary exists; JavaScript, and TypeScript compiled to JavaScript, are implemented)
 - CMS-backed curriculum (content ships as versioned YAML in this repo for V1)
 
 **Stack:** pnpm workspaces monorepo. `apps/web` — Vite + React + TypeScript + Tailwind + **CodeMirror 6** (not Monaco — lighter, better inline-decoration API for HUD-anchored diagnostics, better mobile/keyboard support, matches doc 09's "annotations anchored to code" requirement). `apps/server` — Fastify + TypeScript, OpenAPI-first via `fastify-openapi-glue`. `packages/db` — Prisma + MySQL, **user-state only** (see Architecture Deviations). SDK — `openapi-fetch` + React Query hooks, same pattern as factory default.
@@ -78,6 +78,13 @@ Architecture consolidation (MR01–10) — shared Judgment, learner-safe Challen
 - [x] Evaluator `AbortController`/`EventTarget` compatibility in the QuickJS authority with browser/server parity tests (docs/35 MR 2)
 - [x] Class design and lifecycle (docs/35 MR 3): `class-design` Learn section (ten challenges, `class-lifecycle-v1` evidence sequence), five Knowledge additions, `class-design-review`, `class-lifecycle-concept-check`, interview references
 - [x] Delivery Tracker project (docs/35 MR 4, docs/37): four milestones built from injected, disposable classes; minimal DOM and `virtual:server` fetch honour `AbortSignal`; the QuickJS fixture suite covers timer challenges
+- [x] TypeScript runtime (docs/39 MR T1): `packages/language-typescript` (pinned compiler, lazy browser Worker, Node compile before QuickJS), `language: typescript` challenges, the `typeCheck` check with never-run type tests, editor type errors, and a Node/QuickJS/browser parity corpus
+- [x] TypeScript foundations (docs/39 MR T2): `typescript-foundations` Learn section (eleven challenges, `ts-foundations-v1` evidence sequence), `ts-foundations-concept-check`
+- [x] TypeScript modelling (docs/39 MR T3): `typescript-modelling` Learn section (eleven challenges, `ts-modelling-v1` evidence sequence), `ts-modelling-concept-check`; TypeScript live coding in Interview (`banks/typescript-references.yaml`, live-coding section in the TypeScript blueprint)
+- [x] TypeScript Projects (docs/39 MR T4): multi-file TypeScript in Projects (type checked across files, compiled line for line, linked; browser and server share `prepareProjectFiles`) and the Support Ticket Inbox application (`js-project-ticket-inbox`)
+- [x] React runtime (docs/40 MR R1): `packages/language-react` (React 18.3.1 supplied by the runtime in the preview and in QuickJS, minimal-DOM additions, TSX with React types), the `renders` check, and a Node/QuickJS/browser parity set
+- [x] React curriculum (docs/40 MR R2–R4): React Knowledge subject (`react.fundamentals`, three modules, `react-review`); `react-foundations` and `react-effects-and-data` Learn sections with concept checks; React live coding in Interview (`banks/react-references.yaml`)
+- [x] Team Task Board (docs/40 MR R5): React application project (`js-project-react-task-board`) with cancellable loading, lifted filter state, optimistic moves with rollback and a cancellable detail panel
 
 ## Last Session Summary
 

@@ -1,5 +1,5 @@
 id: dbg-common-type-errors
-revision: 1
+revision: 2
 status: published
 title: "The common TypeErrors"
 summary: "The handful of runtime errors behind most JavaScript crashes, and what each one usually means."
@@ -16,9 +16,32 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Most JavaScript crashes come from a few messages. `Cannot read properties of undefined (reading 'x')` means a value you expected to be an object was missing: an array lookup or `find` that matched nothing, an API field that was absent, a function that forgot to return. `x is not a function` means you called something that is not a function: a misspelled method, a property holding data instead of a callback, or a missing import. A `ReferenceError` such as `user is not defined` is different: the variable does not exist in scope at all.
+          A TypeError means an operation was applied to a value that cannot support it. For example, reading coupon.percent throws if coupon is undefined. An array find call returns undefined when there is no match, so an invalid coupon code can cause that failure if the caller assumes a coupon always exists.
 
-          Fix the cause, not just the symptom. Optional chaining (`order?.total`) stops the crash, but if `order` should never be missing, the real bug is wherever it went missing; guarding everything only hides problems until they appear somewhere harder to trace. Guard values that are genuinely optional, and let a value that must exist fail with a clear error.
+          A message such as x is not a function means the value being called is not callable. Check the value, its type and where it was assigned or imported. In await fetch(url).json(), .json() is attempted on the promise returned by fetch before await runs. Await the response first, then call and await response.json(). If the response body is not valid JSON, parsing is a separate failure.
+
+          A ReferenceError indicates a name cannot be resolved or is accessed before initialization. For example, a typo in a variable name can produce total is not defined. This differs from a defined variable holding undefined, or an expression such as a missing array lookup that produces undefined.
+
+          Decide whether the missing value is expected. If a customer may enter an unknown coupon, return a useful invalid-coupon response. Optional chaining can help with genuinely optional fields, such as an absent profile photo. If an order must exist at that point, inspect why it is missing and enforce the required condition with a useful error instead of silently masking it.
+
+      - kind: example
+        title: "Inspect the failed lookup before reading a field"
+        code:
+          language: javascript
+          source: |-
+            const coupons = [{ code: "SAVE10", percent: 10 }]
+            function couponDiscount(code) {
+              const coupon = coupons.find(item => item.code === code)
+              if (coupon === undefined) return "Unknown coupon"
+              return coupon.percent + "% off"
+            }
+            console.log(couponDiscount("SAVE20"))
+            console.log(couponDiscount("SAVE10"))
+        output: |-
+          Unknown coupon
+          10% off
+        walkthrough: >-
+          find returns undefined for the missing code. Because an unknown coupon is a valid user-input scenario, the function returns an explicit outcome rather than attempting to access a property.
 
 reinforcement:
   - dbg-type-find-004

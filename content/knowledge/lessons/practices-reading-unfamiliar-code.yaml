@@ -1,5 +1,5 @@
 id: practices-reading-unfamiliar-code
-revision: 1
+revision: 2
 status: published
 title: "Reading unfamiliar code"
 summary: "Finding your way around a new codebase: entry points, following one request, and asking good questions."
@@ -16,9 +16,13 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Do not try to read a new codebase from top to bottom. Start from an entry point you understand: a route such as `POST /orders`, a button on a screen, a failing test. Follow that one flow through the code with your editor's go-to-definition and find-references, and note the main layers it passes through. One traced flow teaches you more about the structure than reading twenty files.
+          Start reading an unfamiliar codebase with a concrete task. To investigate incorrect refunds, find the route or UI action that initiates one refund. Read the repository's setup instructions and architecture notes, then follow the request through the controller, service, pricing logic and persistence or provider boundary.
 
-          Run the code and watch it: set a breakpoint, add a temporary log, or make a small change and see what breaks. Read the tests, which show how code is meant to be used. Use `git log` and `git blame` on a confusing line to find the commit and pull request that explain it. Write down questions as you go, and ask a teammate once you have tried to answer them yourself.
+          Use the editor's definition and reference searches to identify implementations and callers. Make a small note about where each responsibility lives and what data it receives. Run the application with test data or reproduce the issue using a focused test. A breakpoint or targeted log can reveal the actual path, including conditions that are difficult to infer from a static read.
+
+          Read existing tests to understand intended inputs, outputs and failures. They are useful examples but can be stale or incomplete, so compare them with the requirements and the behavior of the running version. Do not make financial or state-changing calls against production merely to learn the code.
+
+          When a line is unclear, use git blame to identify its last recorded change, then inspect git log, the commit and any linked pull request. A rename or formatting edit may obscure the original rationale, so further history or a teammate may be needed. Keep a short list of evidence, assumptions and questions. Once you understand the relevant flow, propose the smallest change that addresses the task.
 
 reinforcement:
   - pr-read-start-031

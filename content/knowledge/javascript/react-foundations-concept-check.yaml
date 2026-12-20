@@ -1,0 +1,94 @@
+id: react-foundations-concept-check
+revision: 1
+category: react.fundamentals
+title: "React Foundations Concept Check"
+description: "Check props, state updates, keys, conditional rendering and controlled inputs after guided and independent practice."
+mode: checkpoint
+purpose: concept-check
+evidenceSequenceId: react-foundations-v1
+questions:
+  - id: react-fnd-key-001
+    revision: 1
+    type: multiple-choice
+    prompt: "A list renders `tasks.map((task, index) => <li key={index}>…</li>)`. When a task is removed from the middle, which part of the list can end up showing the wrong item's state?"
+    skills: [react.components]
+    options:
+      - {id: "none", label: "None: any unique key works, and indexes are unique"}
+      - {id: "after", label: "The items after the removed one, because their keys now point to different tasks"}
+      - {id: "first", label: "Only the first item, because index 0 never changes"}
+    answer:
+      correctOptionIds: ["after"]
+      explanation: "React matches elements between renders by key. After a removal, every later task moves up one index, so each key now belongs to a different task, and React reuses the wrong element and its state for it. A stable id from the data keeps each key attached to its task."
+      feedback:
+        "none": "Indexes are unique within one render, but they are not stable: the same index refers to a different task after a removal."
+        "after": "Right. Every item after the removal shifts to a new index, so keys stop identifying tasks. Use an id."
+        "first": "The first item is unaffected only when the removal happens after it. The shifted items are the problem."
+
+  - id: react-fnd-zero-002
+    revision: 1
+    type: multiple-choice
+    prompt: "What does this component show when unread is 0?"
+    code:
+      language: tsx
+      source: |-
+        function Inbox({ unread }: { unread: number }) {
+          return <div>{unread && <span>{unread} new</span>}</div>
+        }
+    skills: [react.components]
+    options:
+      - {id: "zero", label: "The character 0"}
+      - {id: "empty", label: "Nothing, because the condition is false"}
+      - {id: "zero-new", label: "\"0 new\""}
+    answer:
+      correctOptionIds: ["zero"]
+      explanation: "unread && … evaluates to unread when unread is falsy, so the expression is the number 0. React renders numbers as text, but renders nothing for false, null and undefined. Writing unread > 0 && … gives a boolean, so the zero case renders nothing."
+      feedback:
+        "zero": "Right. The && expression produces the number 0, and React shows numbers. Compare with > 0 to get a boolean."
+        "empty": "React skips false, null and undefined, but 0 is a number, and numbers are rendered."
+        "zero-new": "The span is never reached, because && stops at the falsy 0."
+
+  - id: react-fnd-updater-003
+    revision: 1
+    type: true-false
+    prompt: "When the next value of state depends on the current one, such as adding 1 to a count, passing an updater function like `setCount((current) => current + 1)` gives the correct result even when several updates happen in the same event."
+    skills: [react.state]
+    answer:
+      value: true
+      explanation: "Each render sees a fixed value of state, so several calls of setCount(count + 1) in one event all compute the same result. React calls each updater function with the value left by the previous update, so three updaters add three. The updater form is the safe default when the next value depends on the previous one."
+      feedback:
+        "true": "Right. Updaters build on each other, while values read from the render are all the same snapshot."
+        "false": "Repeated setCount(count + 1) calls read the same snapshot, but updater functions receive the latest value, so they add up correctly."
+
+  - id: react-fnd-controlled-004
+    revision: 1
+    type: multiple-choice
+    prompt: "A search box has `onChange={(event) => setQuery(event.target.value)}` but no `value` prop. A Reset button calls `setQuery('')`. What does the user see after clicking Reset?"
+    skills: [react.state]
+    options:
+      - {id: "stays", label: "The results reset, but the old text stays in the search box"}
+      - {id: "clears", label: "The search box clears, because onChange connects it to query"}
+      - {id: "error", label: "React throws, because the input has no value"}
+    answer:
+      correctOptionIds: ["stays"]
+      explanation: "onChange only reports what the user types. Without value, the input keeps its own text, so changing query does not change what the box shows. Setting value={query} makes the input controlled: it always displays the state, so resetting the state clears it."
+      feedback:
+        "stays": "Right. Without a value prop, the input keeps its own text. Add value={query} to control it."
+        "clears": "onChange sends changes from the input to state, but nothing sends state back to the input without value."
+        "error": "An input without value is allowed; it is uncontrolled. It simply ignores later changes to state."
+
+  - id: react-fnd-props-state-005
+    revision: 1
+    type: multiple-choice
+    prompt: "A TicketSelector shows a total price that is always the selected quantity multiplied by the unit price. Where should the total come from?"
+    skills: [react.components, react.state]
+    options:
+      - {id: "state", label: "A second state value, updated in every click handler that changes the quantity"}
+      - {id: "prop", label: "A prop the parent recalculates and passes in after every click"}
+      - {id: "derived", label: "A calculation from the quantity state and the price prop, done while rendering"}
+    answer:
+      correctOptionIds: ["derived"]
+      explanation: "A value that can be calculated from existing props and state should be calculated during rendering. It is then correct on every render by construction. Storing it separately creates a second copy that every handler must remember to update, and a missed update shows a wrong total."
+      feedback:
+        "state": "A second copy can fall out of step with the quantity. Calculate the total from the quantity instead."
+        "prop": "The selector owns the quantity, so it has everything it needs to calculate the total itself."
+        "derived": "Right. Derived values are calculated while rendering, so they cannot disagree with the state they come from."

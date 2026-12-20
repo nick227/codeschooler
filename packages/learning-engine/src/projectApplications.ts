@@ -4,12 +4,14 @@ import type { Project, ProjectFile, ProjectMilestone } from '@code-trainer/conte
 import {
   assertLearnerFiles,
   CHECKS_PREFIX,
+  libraryLinkerModules,
   linkProjectModules,
   overlayProjectFiles,
   resolveProjectEvaluationSource,
   VirtualFileSystem,
   type ProjectRuntimeDefinition,
 } from '@code-trainer/project-runtime'
+import { transpilePreservingLines } from '@code-trainer/language-typescript'
 import { CONTENT_ROOT } from './contentPaths'
 
 /**
@@ -98,6 +100,7 @@ export function prepareApplicationProjectRaw(raw: unknown, contentRoot = CONTENT
       storage: runtime.storage === 'local' ? 'local' : false,
       timers: runtime.timers === true,
       network: false,
+      ...(Array.isArray(runtime.libraries) && runtime.libraries.includes('react') ? { libraries: ['react' as const] } : {}),
     },
     checkFiles: tree.checks,
   }
@@ -112,13 +115,14 @@ export function prepareApplicationProjectRaw(raw: unknown, contentRoot = CONTENT
     const cumulative = overlayProjectFiles(tree.starter, ...overlays)
     const evaluate = typeof milestone.evaluate === 'string' ? milestone.evaluate : definition.entry.js
     const link = (files: ProjectFile[]) => linkOrThrowScript(definition, evaluate, files)
+    // TypeScript projects keep the files each fixture was linked from, so
+    // fixture runners can type-check them (see SolutionFixture.projectFiles).
+    const typescript = isRecord(milestone.challenge) && milestone.challenge.language === 'typescript'
+    const withFiles = (name: string, files: ProjectFile[]) => ({ name, source: link(files), ...(typescript ? { projectFiles: [...files, ...tree.checks] } : {}) })
     const fixtures = isRecord(milestone.fixtures) ? milestone.fixtures : {}
     const overlayFixtures = (list: unknown) => (Array.isArray(list) ? list : [])
       .filter(isRecord)
-      .map((fixture) => ({
-        name: String(fixture.name),
-        source: link(overlayProjectFiles(cumulative, Array.isArray(fixture.files) ? (fixture.files as ProjectFile[]) : [])),
-      }))
+      .map((fixture) => withFiles(String(fixture.name), overlayProjectFiles(cumulative, Array.isArray(fixture.files) ? (fixture.files as ProjectFile[]) : [])))
     const challenge = { ...milestone.challenge }
     const focus = Array.isArray(milestone.focusPaths) ? milestone.focusPaths.map(String) : []
     if (challenge.starterCode === undefined) {
@@ -129,9 +133,10 @@ export function prepareApplicationProjectRaw(raw: unknown, contentRoot = CONTENT
     challenge.requiresRun = false
     challenge.authoring = {
       referenceSolution: link(cumulative),
-      acceptedSolutions: [{ name: 'cumulative solution tree', source: link(cumulative) }, ...overlayFixtures(fixtures.accepted)],
+      ...(typescript ? { referenceProjectFiles: [...cumulative, ...tree.checks] } : {}),
+      acceptedSolutions: [withFiles('cumulative solution tree', cumulative), ...overlayFixtures(fixtures.accepted)],
       rejectedSolutions: [
-        { name: index === 0 ? 'starter tree' : PREVIOUS_MILESTONE_FIXTURE, source: link(previous) },
+        withFiles(index === 0 ? 'starter tree' : PREVIOUS_MILESTONE_FIXTURE, previous),
         ...overlayFixtures(fixtures.rejected),
       ],
     }
@@ -164,9 +169,14 @@ function workedSolutionMessage(notes: string, overlay: ProjectFile[]): string {
   return parts.join('\n').trimEnd()
 }
 
+/** TypeScript files compiled for linking, statement for statement on their original lines. */
+function compiledForLinking(files: ProjectFile[]): ProjectFile[] {
+  return files.map((file) => (/\.(m?ts|tsx)$/.test(file.path) && !file.path.endsWith('.d.ts') ? { ...file, content: transpilePreservingLines(file.content, file.path) } : file))
+}
+
 function linkOrThrowScript(definition: ProjectRuntimeDefinition, evaluate: string, files: ProjectFile[]): string {
   try {
-    return resolveProjectEvaluationSource(definition, evaluate, files).source
+    return resolveProjectEvaluationSource(definition, evaluate, compiledForLinking(files)).source
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     return `throw new Error(${JSON.stringify(`Project could not be linked: ${message}`)});`
@@ -184,6 +194,7 @@ export function projectRuntimeDefinition(project: Project): ProjectRuntimeDefini
       storage: application.runtime.storage,
       timers: application.runtime.timers,
       network: false,
+      ...(application.runtime.libraries ? { libraries: application.runtime.libraries } : {}),
     },
     checkFiles: application.checkFiles ?? [],
   }
@@ -205,6 +216,8 @@ export interface ProjectCumulativeFixture {
   challengeId: string
   name: string
   source: string
+  /** TypeScript projects: the files `source` was linked from, for type checking. */
+  projectFiles?: ProjectFile[]
 }
 
 /**
@@ -222,6 +235,7 @@ export function listProjectCumulativeFixtures(project: Project): ProjectCumulati
         challengeId: milestone.challenge.id,
         name: `solution through ${project.milestones[finalIndex]!.id} still passes ${milestone.id}`,
         source: linkOrThrowScript(definition, milestoneEvaluatePath(project, milestone), files),
+        ...(milestone.challenge.language === 'typescript' ? { projectFiles: [...files, ...definition.checkFiles] } : {}),
       })
     })
   })
@@ -281,15 +295,20 @@ export function validateApplicationProject(project: Project): string[] {
     errors.push(`${where}: server entry ${application.entry.server} is missing from the starter tree`)
   }
   if (application.runtime.network !== false) errors.push(`${where}: network access is disabled for Projects`)
+  // Bare specifiers are allowed only for virtual:server and the libraries the application opts into.
+  const libraryModules = libraryLinkerModules(application.runtime.libraries)
   for (const file of starter) {
-    if (/\bfrom\s+['"][^./][^'"]*['"]/.test(file.content) && !/from\s+['"]virtual:server['"]/.test(file.content)) {
-      errors.push(`${where}: ${file.path} imports a bare module specifier`)
+    for (const [, specifier] of file.content.matchAll(/\bfrom\s+['"]([^./][^'"]*)['"]/g)) {
+      if (specifier !== 'virtual:server' && !(specifier! in libraryModules)) {
+        errors.push(`${where}: ${file.path} imports a bare module specifier (${specifier})`)
+      }
     }
   }
   const linkEntries = (files: ProjectFile[], label: string): string[] => {
-    const vfs = new VirtualFileSystem(files, { unbounded: true })
+    const vfs = new VirtualFileSystem(compiledForLinking(files), { unbounded: true })
     try {
       return linkProjectModules(vfs, application.entry.js, {
+        builtins: libraryModules,
         virtualApi: application.runtime.virtualApi,
         serverEntry: application.entry.server,
       }).modulePaths
@@ -342,7 +361,7 @@ export function validateApplicationProject(project: Project): string[] {
     }
     if (milestone.evaluate) {
       try {
-        resolveProjectEvaluationSource(definition, milestone.evaluate, cumulative)
+        resolveProjectEvaluationSource(definition, milestone.evaluate, compiledForLinking(cumulative))
       } catch (error) {
         errors.push(`${label}: checks do not link against the solution — ${(error as Error).message}`)
       }

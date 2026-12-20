@@ -1,5 +1,5 @@
 id: sql-select-and-where
-revision: 1
+revision: 2
 status: published
 title: "SELECT, WHERE and ORDER BY"
 summary: "Asking a table for exactly the rows and columns you need."
@@ -16,9 +16,26 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          A query names the columns it wants, the table, and the rows to keep: `SELECT id, email FROM users WHERE country = 'DE' AND created_at >= '2026-01-01' ORDER BY created_at DESC LIMIT 20`. `LIMIT` takes the first rows after sorting, so `ORDER BY created_at DESC LIMIT 20` gives you the 20 newest. Without `ORDER BY`, the database returns rows in no guaranteed order, even if they usually look sorted.
+          SELECT names the columns to return. FROM identifies the table, WHERE restricts rows and ORDER BY determines result order. A dashboard listing the newest orders should specify its filter, sort and limit explicitly. Without ORDER BY, no particular row order is guaranteed. Add a unique ID as a tie-breaker when dates can be equal.
 
-          `NULL` means "unknown", and comparisons with it are never true: `WHERE phone = NULL` matches nothing, and `WHERE phone != '555'` silently skips rows where phone is NULL. Use `IS NULL` and `IS NOT NULL`. Name the columns you need instead of `SELECT *`: it transfers less data, and adding a column to the table later cannot break or slow down the query.
+          NULL represents a missing or unknown value. The expression phone = NULL evaluates to unknown, not true, so it does not select missing phone numbers. Use IS NULL or IS NOT NULL. The expression phone <> '555' excludes NULL rows as well; if you want customers with either a different phone or no phone, explicitly include IS NULL.
+
+          Name the columns that the application actually needs. Returning all columns with SELECT * may transfer large or sensitive fields and can make the result shape change as the schema evolves. Explicit columns reduce those risks, although later schema or query-plan changes can still affect the application.
+
+          Use parameter binding for values supplied by the application. For a date range, prefer a start-inclusive, end-exclusive comparison so timestamps throughout the last day are included without guessing their precision.
+
+      - kind: example
+        title: "Find the newest orders"
+        code:
+          language: sql
+          source: |-
+            SELECT id, total, created_at
+            FROM orders
+            WHERE customer_id = 1
+            ORDER BY created_at DESC, id DESC
+            LIMIT 2;
+        walkthrough: >-
+          This example uses a fixed customer ID for illustration. A service binds the ID as a parameter. The second ordering column resolves equal timestamps, so the newest two matching rows have a stable order.
 
 reinforcement:
   - sql-select-null-001

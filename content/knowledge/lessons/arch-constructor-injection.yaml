@@ -1,5 +1,5 @@
 id: arch-constructor-injection
-revision: 1
+revision: 2
 status: published
 title: "Constructor dependency injection"
 summary: "Supply required collaborators when creating an instance."
@@ -15,9 +15,11 @@ sections:
     blocks:
       - kind: prose
         text: |-
-          Constructor injection means passing the dependencies a class needs into its constructor. An order service might receive a repository, a clock and an ID generator. The service uses their public operations without choosing their implementations.
-          
-          Check required dependencies during construction. For optional dependencies, provide a default only when the class can operate correctly without a supplied implementation.
+          Constructor injection means supplying required collaborators when creating an object. A service that records an order may need a repository, a clock and an ID generator. Its constructor receives those operations from the caller instead of constructing them internally.
+
+          This is useful when a dependency has variable or external behavior. A test of an order's creation time should not wait for the system clock or depend on the exact time it runs. Supply a clock function returning a known value, and use Date.now in production. Apply the same approach to controlled ID generation or a repository implementing the required contract.
+
+          Validate required dependencies when constructing the object so incorrect configuration fails early. A default is appropriate for an optional dependency only when the class can operate correctly with it. In the example a missing clock is an error because the service requires one to create an order timestamp.
       - kind: example
         title: "Supply a predictable clock"
         code:

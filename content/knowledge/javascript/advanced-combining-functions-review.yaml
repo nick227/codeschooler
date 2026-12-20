@@ -97,13 +97,11 @@ questions:
       - {id: zero, label: "0, so `.total` is `undefined`"}
     answer:
       correctOptionIds: [undef]
-      explanation: >-
-        find returns an element, or undefined when nothing matches. Reading a property of undefined throws,
-        so end such chains with `?.total ?? 0`.
+      explanation: "When find has no matching order, it returns undefined. Reading total directly from undefined throws a TypeError. Optional chaining can represent a missing result without throwing. Add ?? 0 only if zero is an acceptable business fallback; a missing order and an order with a zero total can mean different things."
       feedback:
-        undef: "Right. A chain is only as safe as each step's return value. Use `?.total`."
-        empty: "filter returns an array; find returns an element or `undefined`."
-        zero: "find never returns a number unless the matching element is one."
+        "undef": "find produces no matching record; check the result or use optional chaining before reading total."
+        "empty": "filter returns an array, but find returns an individual element or undefined."
+        "zero": "find does not substitute a numeric fallback for a missing item."
   - id: cmb-order-lost-005
     revision: 1
     type: predict-output
@@ -160,13 +158,11 @@ questions:
       - {id: six, label: "2 6"}
     answer:
       correctOptionIds: [two]
-      explanation: >-
-        Filtering first means map formats only the two featured products. Mapping first would format all
-        four and then throw two results away.
+      explanation: "filter keeps two featured records, so map runs format twice and produces two cards. Filtering first avoids formatting records that will not be displayed. Reordering is correct here because the selection depends on the original product fields, not on the formatted strings."
       feedback:
-        two: "Right. Filtering first shrinks the list, so the costly step runs only twice."
-        four: "That is the count if map ran before filter. Here filter runs first."
-        six: "Each kept product is formatted once, and filter calls do not count."
+        "two": "Only the two featured products reach format, and each produces one card."
+        "four": "Formatting every product would require map before the filter; that is not the sequence shown."
+        "six": "The filter callback does not increment formatted. Only the two format calls do."
   - id: cmb-order-topn-007
     revision: 1
     type: multiple-choice
@@ -188,16 +184,14 @@ questions:
   - id: cmb-order-find-008
     revision: 1
     type: true-false
-    prompt: "`users.filter((u) => u.id === id)[0]` and `users.find((u) => u.id === id)` return the same user, but `find` stops at the first match."
+    prompt: "For a dense array of user records and an unchanged ID comparison, filter(...)[0] and find(...) produce the same first match, but find stops searching once it matches."
     skills: [javascript.array_methods]
     answer:
       value: true
-      explanation: >-
-        Both produce the first matching user, or undefined. filter scans the whole list and builds an array
-        only to take its first element; find stops as soon as it matches.
+      explanation: "For a dense array of users and this side-effect-free predicate, both expressions return the first matching user or undefined. filter collects all matching elements; find stops at the first one. Use find when only one match is needed. Sparse arrays and callbacks that mutate data can behave differently."
       feedback:
-        "true": "Right. Same result, less work, and the intent is clearer."
-        "false": "This one is true. Both give the first match or `undefined`, but `find` does less work."
+        "true": "For ordinary user records, find expresses a single match and can avoid subsequent predicate calls."
+        "false": "For the stated dense array, filter()[0] and find return the same first match; their traversal differs."
   - id: cmb-pipe-009
     revision: 1
     type: predict-output
@@ -274,17 +268,14 @@ questions:
   - id: cmb-compose-point-012
     revision: 1
     type: true-false
-    prompt: "`prices.map(round)` and `prices.map((p) => round(p))` behave the same when `round` takes exactly one parameter."
+    prompt: "When round uses only its element argument and ignores all additional arguments, prices.map(round) and prices.map((p) => round(p)) produce the same values."
     skills: [javascript.functions, javascript.array_methods]
     answer:
       value: true
-      explanation: >-
-        map passes (element, index, array), and a one-parameter function ignores the extras, so passing
-        round directly is fine. The wrapper matters for functions with optional parameters, such as
-        parseInt.
+      explanation: "map supplies the element, index and array as callback arguments. Passing a function directly is equivalent here when it uses only its element argument and does not inspect extra arguments. A wrapper explicitly forwards just the element, which matters for functions such as parseInt that interpret a second argument."
       feedback:
-        "true": "Right. With one parameter, the extra index and array are ignored."
-        "false": "This one is true. Problems arise only when the function has optional extra parameters, as `parseInt` does."
+        "true": "When round only uses the first argument, the additional arguments do not affect its result."
+        "false": "The direct call is safe under that assumption; pass a wrapper when additional arguments affect behavior."
   - id: cmb-factory-validators-013
     revision: 1
     type: predict-output
@@ -396,13 +387,11 @@ questions:
       - {id: async, label: "It can now run asynchronously"}
     answer:
       correctOptionIds: [test]
-      explanation: >-
-        A pure function needs no setup or mocks: pass a cart and a coupon, check the number. Because the same
-        inputs always give the same output, its results can also be memoized.
+      explanation: "If all dependencies are explicit inputs, a discount function can be tested with representative carts and coupons rather than external state. Deterministic calculations may also be cached if the cache key represents all relevant input values and those values have not changed. Caching is useful only when reused results justify its memory and lookup costs."
       feedback:
-        test: "Right. Predictable output makes testing trivial and caching safe."
-        faster: "Purity is about predictability, not speed. A pure function can be slow."
-        async: "Purity has nothing to do with whether a function is synchronous."
+        "test": "Explicit inputs make test cases predictable and enable caching when the cache key and input validity are controlled."
+        "faster": "Purity concerns behavior and side effects, not a guarantee about running time."
+        "async": "Whether an operation is asynchronous is independent of whether it uses external mutable state."
   - id: cmb-pure-cart-018
     revision: 1
     type: true-false
@@ -410,12 +399,10 @@ questions:
     skills: [javascript.functions, javascript.arrays]
     answer:
       value: true
-      explanation: >-
-        Spreading copies the existing items into a new array with the new item at the end. The caller's cart
-        is untouched, so the same inputs always produce an equal result.
+      explanation: "For ordinary arrays and item values, spread constructs a new array without mutating the input array. It copies references to existing objects rather than cloning them. The new arrays have different identities on each call even if their contents are the same."
       feedback:
-        "true": "Right. It builds a new array instead of pushing into the one it was given."
-        "false": "This one is true. The spread creates a new array; nothing outside the function changes."
+        "true": "The function creates a new outer array and does not modify the supplied cart."
+        "false": "Unlike push on cart, this expression returns a new array; nested object references are still shared."
   - id: cmb-mutation-reverse-019
     revision: 1
     type: predict-output
@@ -559,13 +546,11 @@ questions:
       - {id: three, label: "Three separate chains, each filtering the orders again"}
     answer:
       correctOptionIds: [steps]
-      explanation: >-
-        Filtering once avoids repeated work, and each statistic stays a simple, named line. A single reduce
-        saves little at this size and is much harder to read and change.
+      explanation: "Filtering once gives a named list that count, total and average can reuse. For this small workload it is a readable default. Compute the count and total from the retained records, then divide only when count is nonzero. A one-pass accumulator may be appropriate for large inputs or measured performance constraints."
       feedback:
-        steps: "Right. One filter, then three short, readable calculations on its result."
-        onereduce: "It works, but one callback juggling three values is hard to read, for no real gain on 200 orders."
-        three: "That repeats the same filter three times."
+        "steps": "Reuse the filtered records; define the average when no orders remain, rather than dividing by zero."
+        "onereduce": "A single pass can work, but a more complex accumulator is usually unnecessary for this small input."
+        "three": "Repeated filters duplicate the same selection work and can make inconsistent selection rules easier to introduce."
   - id: cmb-refactor-long-026
     revision: 1
     type: true-false
@@ -573,9 +558,7 @@ questions:
     skills: [javascript.array_methods]
     answer:
       value: true
-      explanation: >-
-        Names such as paidOrders and totalsByCustomer record what each step produced. They also give you
-        places to inspect values while debugging, and cost nothing at run time.
+      explanation: "A descriptive intermediate name communicates the shape or purpose of each result and provides a place to inspect it during debugging. Naming an already-existing intermediate normally does not add another array traversal. It may affect object lifetime, so do not assume every refactor has zero runtime cost."
       feedback:
-        "true": "Right. Intermediate names document each stage and make debugging easier."
-        "false": "This one is true. If the shape of the data is unclear between steps, a name makes it explicit."
+        "true": "Named stages make it easier to understand and inspect the transformation results."
+        "false": "Breaking an unclear chain at meaningful stages can clarify the data flow without adding redundant work."

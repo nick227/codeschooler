@@ -1,12 +1,12 @@
 import { sfx } from '../../audio'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { checkChallenge, type CheckOutcome } from '@code-trainer/evaluators'
+import { checkChallenge, prepareProjectFiles, prepareProjectSource, type CheckOutcome, type CompileTypeScriptProject } from '@code-trainer/evaluators'
+import type { ProjectTypeDiagnostic } from '@code-trainer/language-typescript'
 import {
   buildPreview,
   checkModuleSyntax,
   isReservedProjectPath,
   normalizeProjectPath,
-  resolveProjectEvaluationSource,
   VirtualFileSystem,
   type ModuleSyntaxDiagnostic,
   type ProjectFileEntry,
@@ -16,6 +16,7 @@ import {
 import { projectDraftApi, useCurrentUser, useSubmitAttempt } from '@code-trainer/sdk'
 import { localRewardDecision, resolveSubmissionOutcome } from '../workspace/attemptLifecycle'
 import { localDraftRepository } from '../workspace/persistence/LocalDraftRepository'
+import { loadReactInBrowser } from '../workspace/languageTools'
 import type { PublicChallenge, TeachingResponse } from '../workspace/workspace.types'
 import { ProjectDraftSync, type SyncStatus } from './projectDraftSync'
 import type { PublicProject, PublicProjectMilestone } from './projectTypes'
@@ -61,6 +62,7 @@ export function toRuntimeDefinition(project: PublicProject): ProjectRuntimeDefin
       storage: application.runtime.storage === 'local' ? 'local' : false,
       timers: application.runtime.timers === true,
       network: false,
+      ...(application.runtime.libraries?.includes('react') ? { libraries: ['react' as const] } : {}),
     },
     checkFiles: application.checkFiles,
   }
@@ -82,6 +84,10 @@ export function useProjectWorkspaceController(
   isMilestoneComplete: (challengeId: string) => boolean,
 ) {
   const definition = useMemo(() => toRuntimeDefinition(project), [project])
+  // A project is TypeScript when its milestones are; its .ts files are then
+  // compiled in a background Worker before every preview and check.
+  const typeScriptChallenge = useMemo(() => Object.values(challengesById).find((item) => item.language === 'typescript'), [challengesById])
+  const [typeDiagnostics, setTypeDiagnostics] = useState<ProjectTypeDiagnostic[]>([])
   const starter = useMemo(() => starterSnapshot(project, initialMilestoneIndex), [project, initialMilestoneIndex])
   const starterFiles = useMemo(() => new Map(project.application!.files.map((file) => [file.path, file.content])), [project])
   const currentUser = useCurrentUser()
@@ -231,14 +237,26 @@ export function useProjectWorkspaceController(
     if (level === 'error') setPreviewStatus('error')
   }, [log])
 
-  const run = useCallback((options: { quiet?: boolean } = {}) => {
+  const run = useCallback(async (options: { quiet?: boolean } = {}) => {
     const token = crypto.randomUUID()
     const runId = ++runCounter.current
     if (!options.quiet) {
       setConsoleEntries([])
       log('system', definition.capabilities.virtualApi ? 'Starting app and simulated server…' : 'Starting app…')
     }
-    const built = buildPreview(vfsRef.current, {
+    let vfs = vfsRef.current
+    if (typeScriptChallenge) {
+      // Type errors are shown but do not stop the preview, as with tsc.
+      const prepared = await prepareProjectFiles(vfs.listFiles(), definition.checkFiles, typeScriptChallenge as never, compileProject)
+      if (runId !== runCounter.current) return
+      setTypeDiagnostics(prepared.typeDiagnostics ?? [])
+      vfs = new VirtualFileSystem(prepared.files, { unbounded: true })
+    }
+    // React (docs/40) is downloaded the first time a React project runs.
+    const reactPrelude = definition.capabilities.libraries?.includes('react') ? await loadReactInBrowser() : undefined
+    if (runId !== runCounter.current) return
+    const built = buildPreview(vfs, {
+      ...(reactPrelude ? { reactPrelude } : {}),
       htmlPath: definition.entry.html,
       cssPaths: definition.entry.css,
       jsEntryPath: definition.entry.js,
@@ -250,7 +268,7 @@ export function useProjectWorkspaceController(
     setPreviewFiles(snapshotRef.current.files)
     setPreview({ html: built.html, token, runId })
     setPreviewStatus(built.linkError ? 'error' : 'running')
-  }, [definition, log])
+  }, [definition, log, typeScriptChallenge])
 
   const onPreviewLoaded = useCallback(() => {
     setPreviewStatus((status) => (status === 'running' ? 'ready' : status))
@@ -259,11 +277,11 @@ export function useProjectWorkspaceController(
   const scheduleAutoRun = useCallback(() => {
     if (!autoRun) return
     clearTimeout(autoRunTimer.current)
-    autoRunTimer.current = setTimeout(() => run({ quiet: true }), 900)
+    autoRunTimer.current = setTimeout(() => void run({ quiet: true }), 900)
   }, [autoRun, run])
 
   useEffect(() => {
-    run()
+    void run()
     return () => clearTimeout(autoRunTimer.current)
     // Run once on open so the learner sees the starting application.
   }, [])
@@ -278,7 +296,16 @@ export function useProjectWorkspaceController(
   }, [])
 
   const activeSource = useMemo(() => readFile(snapshot.activePath), [readFile, snapshot.activePath, fileVersion, snapshot])
-  const diagnostic: ModuleSyntaxDiagnostic | null = useMemo(() => diagnose(snapshot.activePath, activeSource), [activeSource, snapshot.activePath])
+  const diagnostics: ModuleSyntaxDiagnostic[] = useMemo(() => {
+    if (/\.m?ts$/.test(snapshot.activePath)) {
+      return typeDiagnostics
+        .filter((item) => item.path === snapshot.activePath)
+        .map((item) => ({ message: item.learnerMessage, line: item.line, column: item.column, offset: offsetOf(activeSource, item.line, item.column) }))
+    }
+    const syntax = diagnose(snapshot.activePath, activeSource)
+    return syntax ? [syntax] : []
+  }, [activeSource, snapshot.activePath, typeDiagnostics])
+  const diagnostic: ModuleSyntaxDiagnostic | null = diagnostics[0] ?? null
 
   const changeActiveFile = useCallback((content: string) => {
     const path = snapshotRef.current.activePath
@@ -443,9 +470,9 @@ export function useProjectWorkspaceController(
     for (const item of project.milestones) {
       const itemChallenge = challengesById[item.challengeId]
       if (!itemChallenge) continue
-      let source: string
+      let prepared: Awaited<ReturnType<typeof prepareProjectSource>>
       try {
-        source = resolveProjectEvaluationSource(definition, item.evaluate, learnerFiles()).source
+        prepared = await prepareProjectSource(definition, item.evaluate, learnerFiles(), itemChallenge as never, compileProject)
       } catch (error) {
         const message = fileError(error)
         log('error', message)
@@ -455,7 +482,9 @@ export function useProjectWorkspaceController(
         break
       }
 
-      const checked = await checkChallenge(source, itemChallenge as never, {
+      const checked = await checkChallenge(prepared.source, itemChallenge as never, {
+        prepared,
+        loadReactPrelude: loadReactInBrowser,
         executionOptions: {
           timeoutMs: itemChallenge.runtime.timeoutMs,
           maxOutputBytes: itemChallenge.runtime.maxOutputBytes,
@@ -622,6 +651,8 @@ export function useProjectWorkspaceController(
     starterPaths: starterFiles,
     activeSource,
     diagnostic,
+    diagnostics,
+    typeDiagnostics,
     syncStatus,
     authenticated: Boolean(userId),
     notice,
@@ -653,6 +684,19 @@ export function useProjectWorkspaceController(
 }
 
 export type ProjectWorkspaceController = ReturnType<typeof useProjectWorkspaceController>
+
+/** Loads the compiler Worker only when a TypeScript project is opened. */
+const compileProject: CompileTypeScriptProject = async (files, options) => {
+  const { compileTypeScriptProject } = await import('@code-trainer/language-typescript/browser')
+  return compileTypeScriptProject(files, options)
+}
+
+function offsetOf(source: string, line: number, column: number): number {
+  const lines = source.split('\n')
+  let offset = 0
+  for (let index = 0; index < line - 1 && index < lines.length; index++) offset += lines[index]!.length + 1
+  return offset + Math.max(0, column - 1)
+}
 
 function diagnose(path: string, source: string): ModuleSyntaxDiagnostic | null {
   if (/\.(m?js)$/.test(path)) return checkModuleSyntax(source)
