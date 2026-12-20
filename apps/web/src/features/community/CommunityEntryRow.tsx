@@ -34,7 +34,7 @@ export function CommunityEntryRow({ entry, selected, onSelect }: {
               aria-pressed={entry.viewerHasLiked}
               disabled={!currentUser.data || entry.author?.isOwner || like.isPending}
               title={!currentUser.data ? 'Sign in to like entries' : entry.author?.isOwner ? 'You cannot like your own entry' : undefined}
-              onClick={() => void like.mutateAsync({ entryId: entry.id, liked: !entry.viewerHasLiked })}
+              onClick={() => like.mutate({ entryId: entry.id, liked: !entry.viewerHasLiked })}
             >
               <span aria-hidden="true">♥</span> {entry.likeCount}
             </button>

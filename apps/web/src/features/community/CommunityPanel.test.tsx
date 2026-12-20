@@ -28,7 +28,7 @@ vi.mock('@code-trainer/sdk', () => ({
     }
   },
   useCurrentUser: () => ({ data: mocks.currentUser }),
-  useToggleCommunityLike: () => ({ isPending: false, isError: false, mutateAsync: mocks.toggleLike }),
+  useToggleCommunityLike: () => ({ isPending: false, isError: false, mutate: mocks.toggleLike }),
   useUpdateProfile: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useUpdateCommunityEntry: () => ({ isPending: false, mutateAsync: mocks.updateEntry }),
 }))
