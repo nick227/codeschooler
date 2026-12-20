@@ -104,7 +104,7 @@ export function CommunityPage() {
           <div className="river-composer-bar">
             <AvatarPill avatarKey={user.avatarKey} name={user.username ?? user.displayName} size={32} />
             <button type="button" className="river-composer-bar__prompt" onClick={() => setComposerOpen(true)}>
-              {draft.trim() ? draft.trim().split('\n')[0] : 'What are you building?'}
+              {draft.trim() ? draft.trim().split('\n')[0] : 'Post to the community'}
             </button>
           </div>
         ) : (

@@ -293,7 +293,7 @@ describe('CommunityPage', () => {
     let resolvePost: (value: Record<string, unknown>) => void = () => {}
     mocks.createPost.mockImplementation(() => new Promise((resolve) => { resolvePost = resolve }))
     const { container } = render(<MemoryRouter><CommunityPage /></MemoryRouter>)
-    fireEvent.click(screen.getByRole('button', { name: 'What are you building?' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Post to the community' }))
     const dialog = screen.getByRole('dialog', { name: 'New post' })
 
     expect(within(dialog).queryByRole('tab')).toBeNull()
@@ -326,7 +326,7 @@ describe('CommunityPage', () => {
   it('removes the optimistic post and restores the draft when publishing fails', async () => {
     mocks.createPost.mockRejectedValue(new Error('Make your profile public before posting to Community'))
     const { container } = render(<MemoryRouter><CommunityPage /></MemoryRouter>)
-    fireEvent.click(screen.getByRole('button', { name: 'What are you building?' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Post to the community' }))
     fireEvent.change(screen.getByLabelText('Post text'), { target: { value: 'Hello river' } })
     fireEvent.click(screen.getByRole('button', { name: 'Post' }))
 
