@@ -1,3 +1,4 @@
+/* global fetch, AbortSignal */
 import path from 'node:path'
 
 const PRESETS = new Set(['spark', 'rocket', 'owl', 'fox', 'cat', 'robot', 'wave', 'leaf', 'bolt', 'star', 'moon', 'gem'])

@@ -1,7 +1,7 @@
 // Regenerate static social-preview avatars after changing profile avatar presets.
 import { chromium } from '@playwright/test'
 import { readFileSync, mkdirSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, URL } from 'node:url'
 const output = fileURLToPath(new URL('../public/profile-avatars/', import.meta.url))
 mkdirSync(output, { recursive: true })
 const source = readFileSync(new URL('../src/features/profile/avatars.ts', import.meta.url), 'utf8')

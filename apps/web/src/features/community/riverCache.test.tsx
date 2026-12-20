@@ -75,7 +75,7 @@ describe('river cache updates', () => {
     for (const queryKey of keys) client.setQueryData(queryKey, { pages: [{ items: [], nextCursor: null }], pageParams: [undefined] })
     const { result } = renderHook(() => useCreateCommunityPost(), { wrapper })
     await act(async () => { await result.current.mutateAsync({ body: 'Video', media: [{ type: 'youtube', url: 'https://youtu.be/abcdefghijk' }] }) })
-    expect(keys.map(queryKey => client.getQueryData<InfiniteData<Page>>(queryKey)!.pages[0].items.length)).toEqual([1, 0, 0])
+    expect(keys.map(queryKey => client.getQueryData<InfiniteData<Page>>(queryKey)!.pages[0]!.items.length)).toEqual([1, 0, 0])
   })
 
 })
