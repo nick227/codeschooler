@@ -288,6 +288,11 @@ describe('CommunityService', () => {
     await expect(service.createPost(ownerId, { body: 'x', link: { kind: 'challenge', id: 'missing-challenge' } }))
       .rejects.toMatchObject({ statusCode: 400 })
     await expect(service.createPost(ownerId, { title: 'Only a title' })).rejects.toMatchObject({ statusCode: 400 })
+    const imagePost = await service.createPost(ownerId, { media: [{ type: 'image', url: 'https://images.example.test/diagram.png' }] })
+    expect(imagePost.media).toEqual([{ type: 'image', url: 'https://images.example.test/diagram.png' }])
+    for (const url of ['http://images.example.test/a.png', 'https://images.example.test/page.html', 'https://user:pw@images.example.test/a.png']) {
+      await expect(service.createPost(ownerId, { media: [{ type: 'image', url }] })).rejects.toMatchObject({ statusCode: 400 })
+    }
   })
 
   it('groups completions into one daily rollup with at most three recent public actors', async () => {

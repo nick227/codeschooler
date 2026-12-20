@@ -56,3 +56,59 @@ export function compactCount(value: number): string {
     ? new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(value)
     : String(value)
 }
+
+const IMAGE_PATH = /\.(?:png|jpe?g|gif|webp|avif)$/i
+const URL_PATTERN = /https?:\/\/[^\s<>"']+/g
+export const MAX_POST_MEDIA = 4
+
+export type DetectedMedia =
+  | { type: 'youtube'; url: string; videoId: string }
+  | { type: 'image'; url: string }
+
+/** Client mirror of the server's image rule: https, no credentials, image extension. */
+export function normalizeImageUrl(input: string): string | null {
+  let url: URL
+  try {
+    url = new URL(input.trim())
+  } catch {
+    return null
+  }
+  if (url.protocol !== 'https:' || url.username || url.password || !IMAGE_PATH.test(url.pathname)) return null
+  return url.toString()
+}
+
+/** Every URL in the text, without trailing sentence punctuation. */
+export function findUrls(text: string): string[] {
+  return (text.match(URL_PATTERN) ?? []).map((url) => url.replace(/[.,!?;:)\]]+$/, ''))
+}
+
+/** YouTube and image links in the order they were typed, de-duplicated, at most MAX_POST_MEDIA. */
+export function detectMedia(text: string): DetectedMedia[] {
+  const found: DetectedMedia[] = []
+  const seen = new Set<string>()
+  for (const url of findUrls(text)) {
+    const videoId = parseYouTubeVideoId(url)
+    const item: DetectedMedia | null = videoId
+      ? { type: 'youtube', url, videoId }
+      : normalizeImageUrl(url) ? { type: 'image', url } : null
+    const key = item?.type === 'youtube' ? `yt:${item.videoId}` : item?.url
+    if (!item || !key || seen.has(key)) continue
+    seen.add(key)
+    found.push(item)
+    if (found.length === MAX_POST_MEDIA) break
+  }
+  return found
+}
+
+/** The post text as it ships: media links become the preview, so they leave the text. */
+export function stripMediaUrls(text: string, media: DetectedMedia[]): string {
+  const urls = new Set(media.map((item) => item.url))
+  return text
+    .replace(URL_PATTERN, (match) => {
+      const clean = match.replace(/[.,!?;:)\]]+$/, '')
+      return urls.has(clean) ? match.slice(clean.length) : match
+    })
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}

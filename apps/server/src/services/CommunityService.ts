@@ -10,6 +10,7 @@ import {
   matchesReferenceSolution,
 } from './communityContent'
 import {
+  normalizeImageUrl,
   parseYouTubeVideoId,
   resolveCommunityLink,
   type ActivityMeta,
@@ -351,12 +352,17 @@ export class CommunityService {
     const rawMedia = input.media ?? []
     if (rawMedia.length > MAX_POST_MEDIA) throw { statusCode: 400, message: `Attach at most ${MAX_POST_MEDIA} media items` }
     const media: CommunityMedia[] = rawMedia.map((item) => {
-      // Image uploads slot in here once storage exists; until then only YouTube is accepted.
+      if (item.type === 'image') {
+        // Hot-linked for now; uploaded images will arrive through the same slot.
+        const url = normalizeImageUrl(item.url)
+        if (!url) throw { statusCode: 400, message: 'Use an https link to a .png, .jpg, .gif, .webp or .avif image' }
+        return { type: 'image', url }
+      }
       const videoId = item.type === 'youtube' ? parseYouTubeVideoId(item.url) : null
       if (!videoId) throw { statusCode: 400, message: 'Use a youtube.com or youtu.be video link' }
       return { type: 'youtube', videoId, url: `https://www.youtube.com/watch?v=${videoId}` }
     })
-    if (!body && media.length === 0) throw { statusCode: 400, message: 'Write something or attach a video' }
+    if (!body && media.length === 0) throw { statusCode: 400, message: 'Write something or attach media' }
     let link: PostMeta['link']
     if (input.link) {
       if (!LINK_KINDS.has(input.link.kind) || !resolveCommunityLink(input.link.kind as CommunityLinkKind, input.link.id)) {

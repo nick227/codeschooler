@@ -28,21 +28,44 @@ function KindTile({ kind, size = 24 }: { kind: LinkKind; size?: number }) {
   )
 }
 
-const SHORT_POST_LIMIT = 200
 const LONG_BODY_LIMIT = 480
 
-/** Small for system rollups and short text-only notes; large for anything with a title, media, link or code. */
-export function isSmallEntry(entry: CommunityEntrySummary): boolean {
-  if (entry.kind === 'ACTIVITY') return true
-  if (entry.kind !== 'POST') return false
-  const body = entry.body ?? ''
-  return !entry.title && entry.media.length === 0 && !entry.link
-    && body.length <= SHORT_POST_LIMIT && !body.includes('\n') && !body.includes('`')
+type Media = CommunityEntrySummary['media'][number]
+
+/** System activity is a one-line row; every person's post is a full card, the same one the composer shows. */
+export function RiverEntry({ entry, pending = false }: { entry: CommunityEntrySummary; pending?: boolean }) {
+  if (entry.kind === 'ACTIVITY') return entry.activity ? <ActivityCard entry={entry} activity={entry.activity} /> : null
+  return <LargeCard entry={entry} pending={pending} />
 }
 
-export function RiverEntry({ entry }: { entry: CommunityEntrySummary }) {
-  if (entry.kind === 'ACTIVITY') return entry.activity ? <ActivityCard entry={entry} activity={entry.activity} /> : null
-  return isSmallEntry(entry) ? <ShortPostCard entry={entry} /> : <LargeCard entry={entry} />
+/** Inline media for cards and the composer; `onRemove` adds a remove button to each item. */
+export function MediaList({ media, title, onRemove }: { media: Media[]; title?: string; onRemove?: (url: string) => void }) {
+  if (media.length === 0) return null
+  const images = media.filter((item) => item.type === 'image')
+  const videos = media.filter((item) => item.type === 'youtube' && item.videoId)
+  const remove = (item: Media) => onRemove ? (
+    <button type="button" className="river-media__remove" aria-label={`Remove ${item.type === 'image' ? 'image' : 'video'}`} onClick={() => onRemove(item.url)}>×</button>
+  ) : null
+  return (
+    <div className="river-media">
+      {videos.map((item) => (
+        <div key={item.url} className="river-media__item">
+          <YouTubeEmbed videoId={item.videoId!} title={title} />
+          {remove(item)}
+        </div>
+      ))}
+      {images.length > 0 ? (
+        <div className={`river-images river-images--${Math.min(images.length, 4)}`}>
+          {images.map((item) => (
+            <div key={item.url} className="river-media__item river-image">
+              <img src={item.url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+              {remove(item)}
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  )
 }
 
 function Handle({ username }: { username: string | null | undefined }) {
@@ -96,27 +119,14 @@ function ActivityCard({ entry, activity }: { entry: CommunityEntrySummary; activ
   )
 }
 
-function ShortPostCard({ entry }: { entry: CommunityEntrySummary }) {
-  return (
-    <article className="river-small" id={`entry-${entry.id}`}>
-      <span className="river-small__lead" aria-hidden="true">
-        <AvatarPill avatarKey={entry.author?.avatarKey} name={entry.author?.username ?? '?'} size={24} />
-      </span>
-      <p className="river-small__text"><Handle username={entry.author?.username} /> {entry.body}</p>
-      <LikeButton entry={entry} compact />
-      <Time iso={entry.createdAt} />
-    </article>
-  )
-}
-
-function LikeButton({ entry, compact = false }: { entry: CommunityEntrySummary; compact?: boolean }) {
+function LikeButton({ entry, pending = false }: { entry: CommunityEntrySummary; pending?: boolean }) {
   const currentUser = useCurrentUser()
   const like = useToggleCommunityLike()
-  const disabledReason = !currentUser.data ? 'Sign in to like posts' : entry.author?.isOwner ? 'You cannot like your own post' : undefined
+  const disabledReason = pending ? 'Posting…' : !currentUser.data ? 'Sign in to like posts' : entry.author?.isOwner ? 'You cannot like your own post' : undefined
   return (
     <button
       type="button"
-      className={`river-action river-like${compact ? ' river-like--compact' : ''}`}
+      className="river-action river-like"
       aria-pressed={entry.viewerHasLiked}
       aria-label={`${entry.viewerHasLiked ? 'Unlike' : 'Like'}; ${entry.likeCount} likes`}
       title={disabledReason}
@@ -202,7 +212,7 @@ function OwnerMenu({ entry }: { entry: CommunityEntrySummary }) {
   )
 }
 
-function LargeCard({ entry }: { entry: CommunityEntrySummary }) {
+function LargeCard({ entry, pending }: { entry: CommunityEntrySummary; pending: boolean }) {
   const [expanded, setExpanded] = useState(false)
   const [showComments, setShowComments] = useState(false)
   const [showFullCode, setShowFullCode] = useState(false)
@@ -227,14 +237,14 @@ function LargeCard({ entry }: { entry: CommunityEntrySummary }) {
   }
 
   return (
-    <article className="river-card" id={`entry-${entry.id}`}>
+    <article className={`river-card${pending ? ' is-pending' : ''}`} id={`entry-${entry.id}`} aria-busy={pending || undefined}>
       <header className="river-card__header">
         {entry.author?.username
           ? <Link to={`/${entry.author.username}`} tabIndex={-1} aria-hidden="true"><AvatarPill avatarKey={entry.author.avatarKey} name={entry.author.username} size={32} /></Link>
           : <AvatarPill name="?" size={32} />}
         <Handle username={entry.author?.username} />
         <span className="river-dot" aria-hidden="true">·</span>
-        <Time iso={entry.createdAt} />
+        {pending ? <span className="river-time">Posting…</span> : <Time iso={entry.createdAt} />}
         {entry.author?.isOwner && isSolution ? <OwnerMenu entry={entry} /> : null}
       </header>
 
@@ -250,9 +260,7 @@ function LargeCard({ entry }: { entry: CommunityEntrySummary }) {
         </>
       ) : null}
 
-      {entry.media.map((item) => item.type === 'youtube' && item.videoId
-        ? <YouTubeEmbed key={item.videoId} videoId={item.videoId} title={title ?? undefined} />
-        : null)}
+      <MediaList media={entry.media} title={title ?? undefined} />
 
       {isSolution ? <SolutionCode entryId={entry.id} full={showFullCode} /> : null}
 
@@ -268,17 +276,18 @@ function LargeCard({ entry }: { entry: CommunityEntrySummary }) {
       ) : null}
 
       <footer className="river-card__footer">
-        <LikeButton entry={entry} />
+        <LikeButton entry={entry} pending={pending} />
         <button
           type="button"
           className="river-action"
+          disabled={pending}
           aria-expanded={showComments}
           aria-label={`${entry.commentCount} comments`}
           onClick={() => setShowComments((value) => !value)}
         >
           <span aria-hidden="true">💬</span> {compactCount(entry.commentCount)}
         </button>
-        <button type="button" className="river-action" onClick={() => void share()}>
+        <button type="button" className="river-action" disabled={pending} onClick={() => void share()}>
           {shared ? 'Link copied' : 'Share'}
         </button>
         {isSolution ? (

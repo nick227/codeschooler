@@ -1809,7 +1809,7 @@ export interface components {
         };
         CommunityMedia: {
             /**
-             * @description image is reserved for uploaded media.
+             * @description image is a hot-linked https image today; uploads will use the same type.
              * @enum {string}
              */
             type: "youtube" | "image";
@@ -1897,13 +1897,16 @@ export interface components {
             /** @description Opaque cursor for the next keyset page. */
             nextCursor: string | null;
         };
-        /** @description A post needs text, a video, or both. The title is optional. */
+        /** @description A post needs text, media, or both. The title is optional. */
         CommunityPostInput: {
             title?: string;
             body?: string;
             media?: {
-                /** @enum {string} */
-                type: "youtube";
+                /**
+                 * @description An https image link ending in .png, .jpg, .gif, .webp or .avif.
+                 * @enum {string}
+                 */
+                type: "youtube" | "image";
                 url: string;
             }[];
             link?: {

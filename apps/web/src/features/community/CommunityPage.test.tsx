@@ -101,12 +101,11 @@ describe('CommunityPage', () => {
 
   afterEach(cleanup)
 
-  it('loads the river and switches between Newest and Top', () => {
+  it('loads the newest river without a sort control', () => {
     render(<MemoryRouter><CommunityPage /></MemoryRouter>)
 
     expect(mocks.queries.at(-1)).toMatchObject({ feed: true, sort: 'recent', limit: 20 })
-    fireEvent.change(screen.getByRole('combobox', { name: 'Sort' }), { target: { value: 'top' } })
-    expect(mocks.queries.at(-1)).toMatchObject({ feed: true, sort: 'top', limit: 20 })
+    expect(screen.queryByRole('combobox')).toBeNull()
   })
 
   it('renders a grouped activity rollup as one small card with profile links', () => {
@@ -149,26 +148,50 @@ describe('CommunityPage', () => {
     expect(container.querySelector('iframe')?.getAttribute('src')).toContain('youtube-nocookie.com/embed/dQw4w9WgXcQ')
   })
 
-  it('posts from the modal with an optional title, a validated video and a curriculum link', async () => {
-    render(<MemoryRouter><CommunityPage /></MemoryRouter>)
+  it('renders pasted links into the live card, posts optimistically and keeps the post on top', async () => {
+    let resolvePost: (value: Record<string, unknown>) => void = () => {}
+    mocks.createPost.mockImplementation(() => new Promise((resolve) => { resolvePost = resolve }))
+    const { container } = render(<MemoryRouter><CommunityPage /></MemoryRouter>)
     fireEvent.click(screen.getByRole('button', { name: 'What are you building?' }))
     const dialog = screen.getByRole('dialog', { name: 'New post' })
 
-    fireEvent.change(within(dialog).getByLabelText('Post'), { target: { value: 'Check the event target first.' } })
-    fireEvent.change(within(dialog).getByLabelText('YouTube link'), { target: { value: 'not a video' } })
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('youtube.com or youtu.be')
-    expect(within(dialog).getByRole('button', { name: 'Post' })).toBeDisabled()
-
-    fireEvent.change(within(dialog).getByLabelText('YouTube link'), { target: { value: 'https://youtu.be/dQw4w9WgXcQ' } })
-    expect(within(dialog).getByRole('button', { name: 'Play video' })).toBeInTheDocument()
-    fireEvent.change(within(dialog).getByLabelText('Link a challenge, project, or read'), { target: { value: '/knowledge/lessons/closures' } })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Post' }))
-
-    expect(mocks.createPost).toHaveBeenCalledWith({
-      body: 'Check the event target first.',
-      media: [{ type: 'youtube', url: 'https://youtu.be/dQw4w9WgXcQ' }],
-      link: { kind: 'knowledge', id: 'closures' },
+    expect(within(dialog).queryByRole('tab')).toBeNull()
+    expect(within(dialog).getByText('@learner')).toBeInTheDocument()
+    fireEvent.change(within(dialog).getByLabelText('Post text'), {
+      target: { value: 'Closures, explained https://youtu.be/dQw4w9WgXcQ\nhttps://img.example.test/a.png https://img.example.test/b.png' },
     })
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(within(dialog).getByRole('button', { name: 'Play video' })).toBeInTheDocument()
+    expect(dialog.querySelectorAll('.river-image')).toHaveLength(2)
+
+    fireEvent.click(within(dialog).getAllByRole('button', { name: 'Remove image' })[1]!)
+    expect(dialog.querySelectorAll('.river-image')).toHaveLength(1)
+    expect(within(dialog).getByLabelText<HTMLTextAreaElement>('Post text').value).not.toContain('b.png')
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Post' }))
+    expect(mocks.createPost).toHaveBeenCalledWith({
+      body: 'Closures, explained',
+      media: [{ type: 'youtube', url: 'https://youtu.be/dQw4w9WgXcQ' }, { type: 'image', url: 'https://img.example.test/a.png' }],
+    })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    const optimistic = container.querySelector('.river-card.is-pending')
+    expect(optimistic).toHaveTextContent('Closures, explained')
+    expect(optimistic).toHaveTextContent('Posting…')
+
+    resolvePost({ ...base, id: 'post-9', kind: 'POST', body: 'Closures, explained', author: { username: 'learner', avatarKey: null, isOwner: true } })
+    await vi.waitFor(() => expect(container.querySelector('.river-card.is-pending')).toBeNull())
+    expect(container.querySelector('#entry-post-9')).toHaveTextContent('Closures, explained')
+  })
+
+  it('removes the optimistic post and restores the draft when publishing fails', async () => {
+    mocks.createPost.mockRejectedValue(new Error('Make your profile public before posting to Community'))
+    const { container } = render(<MemoryRouter><CommunityPage /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: 'What are you building?' }))
+    fireEvent.change(screen.getByLabelText('Post text'), { target: { value: 'Hello river' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Post' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'New post' })
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Make your profile public')
+    expect(within(dialog).getByLabelText<HTMLTextAreaElement>('Post text').value).toBe('Hello river')
+    expect(container.querySelector('.river-card.is-pending')).toBeNull()
   })
 })
