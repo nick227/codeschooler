@@ -1220,19 +1220,63 @@ components:
     CommunityRails:
       type: object
       additionalProperties: false
-      required: [featured]
+      required: [featured, members, prompt, code]
       description: 'Public rail content; the same for every viewer.'
       properties:
         featured:
           type: array
           description: 'Active editorial picks from content/community/featured.yaml, in file order.'
           items: { $ref: '#/components/schemas/CurriculumLink' }
+        members:
+          type: array
+          maxItems: 16
+          description: 'Public members ranked by completions and posts in the last 30 days; quiet members fill the rest.'
+          items:
+            type: object
+            additionalProperties: false
+            required: [username, avatarKey, stat]
+            properties:
+              username: { type: string }
+              avatarKey: { type: string, nullable: true }
+              stat: { type: string, nullable: true, description: 'One short stat such as 12 solved.' }
+        prompt:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [id, text, href]
+          description: 'One interview discussion question per UTC day.'
+          properties:
+            id: { type: string }
+            text: { type: string }
+            href: { type: string }
+        code:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [entryId, author, title, href, excerpt]
+          description: 'The most recent published challenge solution by a public author, as a short excerpt.'
+          properties:
+            entryId: { type: string }
+            author:
+              type: object
+              additionalProperties: false
+              required: [username, avatarKey]
+              properties:
+                username: { type: string }
+                avatarKey: { type: string, nullable: true }
+            title: { type: string }
+            href: { type: string, nullable: true }
+            excerpt: { type: string }
 
     MyCommunityRails:
       type: object
       additionalProperties: false
-      required: [profile, continue, followingActivity]
+      required: [followedMembers, profile, continue, followingActivity]
       properties:
+        followedMembers:
+          type: array
+          description: 'Usernames from the public members list that the viewer already follows.'
+          items: { type: string }
         profile:
           type: object
           additionalProperties: false

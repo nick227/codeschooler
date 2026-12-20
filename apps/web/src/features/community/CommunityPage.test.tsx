@@ -9,6 +9,10 @@ const mocks = vi.hoisted(() => ({
   createPost: vi.fn(),
   detail: undefined as Record<string, unknown> | undefined,
   featured: [] as Array<Record<string, unknown>>,
+  members: [] as Array<Record<string, unknown>>,
+  prompt: null as Record<string, unknown> | null,
+  code: null as Record<string, unknown> | null,
+  toggleFollow: vi.fn(),
   myRails: undefined as Record<string, unknown> | undefined,
 }))
 
@@ -33,7 +37,8 @@ vi.mock('@code-trainer/sdk', () => ({
   useDeleteCommunityComment: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useToggleCommunityLike: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useUpdateCommunityEntry: () => ({ isPending: false, mutateAsync: vi.fn() }),
-  useCommunityRails: () => ({ data: { featured: mocks.featured } }),
+  useCommunityRails: () => ({ data: { featured: mocks.featured, members: mocks.members, prompt: mocks.prompt, code: mocks.code } }),
+  useToggleFollow: () => ({ isPending: false, mutate: mocks.toggleFollow }),
   useMyCommunityRails: () => ({ data: mocks.myRails }),
 }))
 
@@ -62,6 +67,57 @@ describe('CommunityPage', () => {
     mocks.detail = undefined
     mocks.featured = []
     mocks.myRails = undefined
+    mocks.members = []
+    mocks.prompt = null
+    mocks.code = null
+    mocks.toggleFollow.mockReset()
+  })
+
+  const member = (username: string, stat: string | null = null) => ({ username, avatarKey: null, stat })
+  const posts = (count: number) => Array.from({ length: count }, (_, index) => ({
+    ...base, id: `p${index}`, kind: 'POST', body: `Post number ${index}`,
+    author: { id: `a${index}`, username: `author${index}`, displayName: `Author ${index}`, avatarKey: null, isOwner: false },
+  }))
+
+  it('shows featured members above the river with follow state, leaving out the viewer', () => {
+    mocks.members = [member('learner'), member('maya', '12 solved'), member('ola'), member('kenji')]
+    mocks.myRails = { followedMembers: ['ola'], profile: { username: 'learner', avatarKey: null, followerCount: 0, followingCount: 1 }, continue: [], followingActivity: [] }
+    render(<MemoryRouter><CommunityPage /></MemoryRouter>)
+    const strip = screen.getByRole('region', { name: 'Featured members' })
+    expect(within(strip).queryByText('@learner')).toBeNull()
+    expect(within(strip).getByText('12 solved')).toBeTruthy()
+    expect(within(strip).getByRole('link', { name: /@maya/ }).getAttribute('href')).toBe('/maya')
+    expect(within(strip).getByRole('button', { name: 'Unfollow @ola' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(within(strip).getByRole('button', { name: 'Follow @maya' }))
+    expect(mocks.toggleFollow).toHaveBeenCalledWith({ username: 'maya', following: true }, expect.anything())
+    expect(within(strip).getByRole('button', { name: 'Unfollow @maya' })).toBeTruthy()
+  })
+
+  it('hides the members strip when there are too few members to fill it', () => {
+    mocks.members = [member('maya'), member('ola')]
+    render(<MemoryRouter><CommunityPage /></MemoryRouter>)
+    expect(screen.queryByRole('region', { name: 'Featured members' })).toBeNull()
+  })
+
+  it('interleaves breaks only after enough real entries, in prompt, shelf, code order', () => {
+    mocks.items = posts(14)
+    mocks.members = Array.from({ length: 11 }, (_, index) => member(`dev${index}`))
+    mocks.prompt = { id: 'iq-1', text: 'Explain closures to a new teammate.', href: '/interview' }
+    mocks.code = { entryId: 'e1', author: { username: 'maya', avatarKey: null }, title: 'Create a Score', href: '/learn/t/s/c', excerpt: 'let a = 1\nlet b = 2\nconsole.log(a + b)' }
+    const { container } = render(<MemoryRouter><CommunityPage /></MemoryRouter>)
+    const feed = container.querySelector('.river-feed')!
+    const order = [...feed.children].map((node) => node.classList.contains('river-break') ? node.getAttribute('aria-label') : 'entry')
+    expect(order.slice(0, 5)).toEqual(['entry', 'entry', 'entry', 'Interview question', 'entry'])
+    expect(order.filter((label) => label !== 'entry')).toEqual(['Interview question', 'More people to follow', 'Recent solution'])
+    expect(order.indexOf('More people to follow')).toBe(9)
+    expect(within(screen.getByRole('region', { name: 'More people to follow' })).getAllByRole('listitem')).toHaveLength(3)
+  })
+
+  it('shows no breaks in a short river', () => {
+    mocks.items = posts(3)
+    mocks.prompt = { id: 'iq-1', text: 'Explain closures.', href: '/interview' }
+    render(<MemoryRouter><CommunityPage /></MemoryRouter>)
+    expect(screen.queryByRole('region', { name: 'Interview question' })).toBeNull()
   })
 
   it('renders the featured rail and the personal rail around the river', () => {

@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { compactCount, detectMedia, parseCurriculumLink, parseYouTubeVideoId, stripMediaUrls } from './riverFormat'
+import { breakPositions, compactCount, detectMedia, parseCurriculumLink, parseYouTubeVideoId, stripMediaUrls } from './riverFormat'
+
+describe('river breaks', () => {
+  it('waits for three entries, spaces breaks five apart, caps them at three and never ends the river on one', () => {
+    expect(breakPositions(0, 3)).toEqual([])
+    expect(breakPositions(3, 3)).toEqual([])
+    expect(breakPositions(4, 3)).toEqual([3])
+    expect(breakPositions(9, 3)).toEqual([3, 8])
+    expect(breakPositions(40, 3)).toEqual([3, 8, 13])
+    expect(breakPositions(40, 5)).toEqual([3, 8, 13])
+    expect(breakPositions(40, 1)).toEqual([3])
+    expect(breakPositions(40, 0)).toEqual([])
+  })
+})
 
 describe('river formatting', () => {
   it('extracts YouTube ids from watch, short, embed and shorts links only', () => {

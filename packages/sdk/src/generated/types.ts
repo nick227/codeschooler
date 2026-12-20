@@ -1882,8 +1882,34 @@ export interface components {
         CommunityRails: {
             /** @description Active editorial picks from content/community/featured.yaml, in file order. */
             featured: components["schemas"]["CurriculumLink"][];
+            /** @description Public members ranked by completions and posts in the last 30 days; quiet members fill the rest. */
+            members: {
+                username: string;
+                avatarKey: string | null;
+                /** @description One short stat such as 12 solved. */
+                stat: string | null;
+            }[];
+            /** @description One interview discussion question per UTC day. */
+            prompt: {
+                id: string;
+                text: string;
+                href: string;
+            } | null;
+            /** @description The most recent published challenge solution by a public author, as a short excerpt. */
+            code: {
+                entryId: string;
+                author: {
+                    username: string;
+                    avatarKey: string | null;
+                };
+                title: string;
+                href: string | null;
+                excerpt: string;
+            } | null;
         };
         MyCommunityRails: {
+            /** @description Usernames from the public members list that the viewer already follows. */
+            followedMembers: string[];
             profile: {
                 username: string | null;
                 avatarKey: string | null;

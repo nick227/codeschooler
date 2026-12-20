@@ -1,16 +1,19 @@
-import { useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
   useCommunityEntries,
+  useCommunityRails,
   useCreateCommunityPost,
   useCurrentUser,
+  useMyCommunityRails,
   type CommunityEntrySummary,
 } from '@code-trainer/sdk'
 import { AvatarPill } from '../profile/AvatarPill'
+import { CodeBreak, MembersShelf, MembersStrip, MIN_MEMBERS, PromptBreak, STRIP_MEMBERS } from './CommunityBreaks'
 import { FeaturedRail, PersonalRail } from './CommunityRails'
 import { PostComposerModal } from './PostComposerModal'
 import { RiverEntry } from './RiverCards'
-import { detectMedia, stripMediaUrls } from './riverFormat'
+import { breakPositions, detectMedia, stripMediaUrls } from './riverFormat'
 
 /** A post shown at the top of the river before the server has answered. */
 interface PendingPost {
@@ -30,6 +33,18 @@ export function CommunityPage() {
   const createPost = useCreateCommunityPost()
   const items = entries.data?.pages.flatMap((page) => page.items) ?? []
   const user = currentUser.data
+  const rails = useCommunityRails()
+  const myRails = useMyCommunityRails(Boolean(user))
+  const members = (rails.data?.members ?? []).filter((member) => member.username !== user?.username)
+  const followedMembers = myRails.data?.followedMembers
+  const follow = useMemo(() => ({ signedIn: Boolean(user), followed: new Set(followedMembers ?? []) }), [user, followedMembers])
+  const shelfMembers = members.slice(STRIP_MEMBERS)
+  const breaks: ReactNode[] = [
+    rails.data?.prompt ? <PromptBreak key="break-prompt" prompt={rails.data.prompt} /> : null,
+    shelfMembers.length >= MIN_MEMBERS ? <MembersShelf key="break-shelf" members={shelfMembers} {...follow} /> : null,
+    rails.data?.code ? <CodeBreak key="break-code" code={rails.data.code} /> : null,
+  ].filter(Boolean)
+  const positions = breakPositions(items.length, breaks.length)
   const fetchedIds = new Set(items.map((item) => item.id))
   const localPosts = pending.filter((post) => !post.confirmedId || !fetchedIds.has(post.confirmedId))
 
@@ -84,6 +99,7 @@ export function CommunityPage() {
       <div className="community-layout__left"><FeaturedRail /></div>
       <div className="river-page">
         <h1 className="sr-only">Community</h1>
+        <MembersStrip members={members.slice(0, STRIP_MEMBERS)} {...follow} />
         {user ? (
           <div className="river-composer-bar">
             <AvatarPill avatarKey={user.avatarKey} name={user.username ?? user.displayName} size={32} />
@@ -115,7 +131,10 @@ export function CommunityPage() {
           {!entries.isLoading && !entries.isError && items.length === 0 && localPosts.length === 0 ? (
             <div className="river-empty"><p>Nothing here yet. Be the first to post.</p></div>
           ) : null}
-          {items.map((entry) => <RiverEntry key={entry.id} entry={entry} />)}
+          {items.flatMap((entry, index) => {
+            const breakIndex = positions.indexOf(index + 1)
+            return breakIndex === -1 ? [<RiverEntry key={entry.id} entry={entry} />] : [<RiverEntry key={entry.id} entry={entry} />, breaks[breakIndex]]
+          })}
         </section>
 
         {entries.hasNextPage ? (
