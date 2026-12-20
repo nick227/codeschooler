@@ -6,7 +6,10 @@ import { CommunityPanel } from '../community/CommunityPanel'
 import type { PublicChallenge, WorkspaceViewState } from './workspace.types'
 import type { CommunityEntrySummary } from '@code-trainer/sdk'
 
-export type RailTab = 'problem' | 'hints' | 'solution' | 'reference' | 'community'
+import type { WorkspaceGuideTab } from './WorkspaceTabs'
+import { WorkspaceHintsPanel } from './WorkspaceHintsPanel'
+
+export type RailTab = WorkspaceGuideTab
 
 const EMPTY_SKILLS: string[] = []
 
@@ -33,7 +36,11 @@ export function InstructionRail({ challenge, state, onHint, onReveal, tab, onLoa
           </div>
         )}
         {tab === 'hints' && (
-          <HintLadder state={state} onHint={onHint} />
+          <WorkspaceHintsPanel reference={
+            <SkillsReference references={challenge.references} skills={challenge.skills ?? EMPTY_SKILLS} headingLevel={3} />
+          }>
+            <HintLadder state={state} onHint={onHint} />
+          </WorkspaceHintsPanel>
         )}
         {tab === 'solution' && (
           <SolutionPanel
@@ -44,9 +51,6 @@ export function InstructionRail({ challenge, state, onHint, onReveal, tab, onLoa
             onRetry={onReveal}
             onLoad={onLoad}
           />
-        )}
-        {tab === 'reference' && (
-          <SkillsReference references={challenge.references} skills={challenge.skills ?? EMPTY_SKILLS} />
         )}
         {tab === 'community' && (
           <CommunityPanel

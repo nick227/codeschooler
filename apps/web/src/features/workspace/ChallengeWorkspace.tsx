@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCommunityEntry, type CommunityEntrySummary } from '@code-trainer/sdk'
 import { MAX_GUIDED_HINT_LEVEL, SOLUTION_HINT_LEVEL } from '../../utils/hintFormatting'
-import { WorkspaceTabs } from './WorkspaceTabs'
+import { WorkspaceTabs, WORKSPACE_GUIDE_TABS } from './WorkspaceTabs'
 import { sfx } from '../../audio'
 import type { RailTab } from './InstructionRail'
 import { CompletionToast } from './CompletionToast'
@@ -80,10 +80,7 @@ export function ChallengeWorkspace({
     <div className="workspace-page learn-workspace">
       <CompletionToast completion={state.phase === 'complete' ? state.completion : undefined} />
       <WorkspaceHeader title={challenge.title} sectionId={sectionId} />
-      <WorkspaceTabs id="learn" label="Learning surfaces" selected={tab} onSelect={selectTab} tabs={[
-        { id: 'problem', label: 'Problem' }, { id: 'reference', label: 'Reference' }, { id: 'hints', label: 'Hints' },
-        { id: 'solution', label: 'Solution' }, { id: 'community', label: 'Community' },
-      ]} />
+      <WorkspaceTabs id="learn" label="Learning surfaces" selected={tab} onSelect={selectTab} tabs={WORKSPACE_GUIDE_TABS} />
       <main
         className="workspace-layout"
         style={{ gridTemplateColumns: `minmax(300px, min(${rail.size}px, 55%)) 6px minmax(0, 1fr)` }}
