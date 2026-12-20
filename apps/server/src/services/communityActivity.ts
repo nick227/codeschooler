@@ -2,11 +2,9 @@ import { randomUUID } from 'node:crypto'
 import { db, Prisma } from '@code-trainer/db'
 import {
   getChallengeContext,
-  getKnowledgeLesson,
-  getProject,
   getProjectMilestoneByChallenge,
   listKnowledgeLessons,
-  listTracks,
+  resolveCurriculumLink,
 } from '@code-trainer/learning-engine'
 
 export type CommunityLinkKind = 'challenge' | 'project' | 'knowledge'
@@ -78,24 +76,10 @@ export function normalizeImageUrl(input: string): string | null {
   return url.toString().length <= 2048 ? url.toString() : null
 }
 
-function trackIdForSection(sectionId: string): string | undefined {
-  return listTracks().find((track) => track.sectionIds.includes(sectionId))?.id
-}
-
 /** Resolves a curriculum reference to a title and route; null when it no longer exists. */
 export function resolveCommunityLink(kind: CommunityLinkKind, id: string): CommunityLink | null {
-  if (kind === 'challenge') {
-    const context = getChallengeContext(id)
-    const trackId = context ? trackIdForSection(context.section.id) : undefined
-    if (!context || !trackId) return null
-    return { kind, id, title: context.challenge.title, href: `/learn/${trackId}/${context.section.id}/${id}` }
-  }
-  if (kind === 'project') {
-    const project = getProject(id)
-    return project ? { kind, id, title: project.title, href: `/projects/v2/${id}` } : null
-  }
-  const lesson = getKnowledgeLesson(id)
-  return lesson ? { kind, id, title: lesson.title, href: `/knowledge/lessons/${id}` } : null
+  const link = resolveCurriculumLink(kind, id)
+  return link ? { kind, id, title: link.title, href: link.href } : null
 }
 
 export function utcDay(at: Date): string {

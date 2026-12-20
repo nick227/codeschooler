@@ -372,6 +372,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/community/rails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getCommunityRails"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/me/rails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyCommunityRails"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/community/entries/{entryId}/comments": {
         parameters: {
             query?: never;
@@ -1835,6 +1867,42 @@ export interface components {
             title: string;
             /** @description App route for the curriculum item. */
             href: string;
+        };
+        CurriculumLink: {
+            /** @enum {string} */
+            kind: "challenge" | "project" | "knowledge" | "interview";
+            id: string;
+            title: string;
+            /** @description App route for the item. */
+            href: string;
+            /** @description One short supporting line such as the section, milestone count or reading time. */
+            detail: string | null;
+        };
+        /** @description Public rail content; the same for every viewer. */
+        CommunityRails: {
+            /** @description Active editorial picks from content/community/featured.yaml, in file order. */
+            featured: components["schemas"]["CurriculumLink"][];
+        };
+        MyCommunityRails: {
+            profile: {
+                username: string | null;
+                avatarKey: string | null;
+                followerCount: number;
+                followingCount: number;
+            };
+            /** @description Unfinished challenges and projects, most recent first. */
+            continue: components["schemas"]["CurriculumLink"][];
+            /** @description Recent feed posts by people the viewer follows. */
+            followingActivity: {
+                entryId: string;
+                author: {
+                    username: string;
+                    avatarKey: string | null;
+                };
+                text: string;
+                /** Format: date-time */
+                createdAt: string;
+            }[];
         };
         CommunityMedia: {
             /**
@@ -3662,6 +3730,57 @@ export interface operations {
             };
             /** @description A public profile is required to post */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getCommunityRails: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Public rail content, cacheable for five minutes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CommunityRails"];
+                    };
+                };
+            };
+        };
+    };
+    getMyCommunityRails: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The signed-in viewer's rail. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MyCommunityRails"];
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

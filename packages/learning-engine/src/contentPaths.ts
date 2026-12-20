@@ -20,6 +20,7 @@ export const RUNTIME_CONTENT_GLOBS = [
   'knowledge/subjects.yaml',
   'knowledge/assets',
   'interview',
+  'community/featured.yaml',
 ] as const
 
 /** Tooling-only files under content/ (not learner-facing loaders). */

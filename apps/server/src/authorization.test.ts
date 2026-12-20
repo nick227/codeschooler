@@ -34,8 +34,8 @@ const PUBLIC_OPERATIONS = [
   'getMode', 'getQuizSet', 'getKnowledgeLesson', 'getKnowledgeAsset', 'submitKnowledgeAnswer', 'register', 'login', 'listTracks', 'getTrack', 'getSection', 'getChallenge',
   'getLegacyLocation', 'getProject', 'requestHint', 'getInterviewCatalog', 'createInterviewPlan', 'evaluateInterviewResponse',
   'getInterviewHint', 'reviewLocalInterview', 'getUserProfile', 'checkUsernameAvailable',
-  // Guests can browse Community: the feed, a published entry and its comments. Posting, liking and commenting need an account.
-  'listCommunityEntries', 'getCommunityEntry', 'listCommunityComments',
+  // Guests can browse Community: the feed, its rails, a published entry and its comments. Posting, liking and commenting need an account.
+  'listCommunityEntries', 'getCommunityEntry', 'listCommunityComments', 'getCommunityRails',
 ]
 
 const url = (path: string) => path.replace(/\{[^}]+\}/g, 'authz-does-not-exist')
