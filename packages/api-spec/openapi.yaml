@@ -88,9 +88,20 @@ components:
       type: object
       additionalProperties: false
       description: Allowlist projection of a user. Never includes email, role, drafts, attempts or telemetry.
-      required: [username, displayName, headline, bio, skills, links, featuredEntryId, createdAt, shippedCount, curriculumProgress, learningProgress, avatarKey, isPublic, isOwner, followerCount, followingCount, isFollowing, stats, awards, activity]
+      required: [username, displayName, headline, bio, skills, links, featuredEntryId, createdAt, shippedCount, curriculumProgress, learningProgress, learningSkills, publishedSolutionCount, avatarKey, isPublic, isOwner, followerCount, followingCount, isFollowing, stats, awards, activity]
       properties:
         createdAt: { type: string, format: date-time }
+        publishedSolutionCount: { type: integer, minimum: 0 }
+        learningSkills:
+          type: array
+          items:
+            type: object
+            required: [id, label, completed, total]
+            properties:
+              id: { type: string }
+              label: { type: string }
+              completed: { type: integer, minimum: 0 }
+              total: { type: integer, minimum: 1 }
         learningProgress:
           type: object
           required: [challenges, projects, knowledge]
@@ -133,7 +144,7 @@ components:
         isFollowing: { type: boolean, description: Whether the signed-in viewer follows this user; false for anonymous viewers and the owner. }
         autoShareSolutions:
           type: boolean
-          description: Owner-only setting controlling automatic publication of server-verified Challenge solutions.
+          description: Deprecated; public profile visibility controls sharing.
         stats: { $ref: '#/components/schemas/ProgressSummary' }
         awards:
           type: array

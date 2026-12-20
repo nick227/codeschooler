@@ -5,6 +5,7 @@ import { optionalUser } from '../plugins/security'
 const communityService = new CommunityService()
 
 export async function listCommunityEntries(request: any, reply: any) {
+  reply.header('Cache-Control', 'private, no-store')
   const viewer = await optionalUser(request)
   return reply.send({ data: await communityService.list(request.query as CommunityListQuery, viewer?.id) })
 }
@@ -19,6 +20,7 @@ export async function listMyCommunityEntries(request: any, reply: any) {
 }
 
 export async function getCommunityEntry(request: any, reply: any) {
+  reply.header('Cache-Control', 'private, no-store')
   const viewer = await optionalUser(request)
   return reply.send({ data: await communityService.getDetail(request.params.entryId, viewer?.id) })
 }
@@ -38,6 +40,7 @@ export async function unlikeCommunityEntry(request: any, reply: any) {
 }
 
 export async function listCommunityComments(request: any, reply: any) {
+  reply.header('Cache-Control', 'private, no-store')
   const viewer = await optionalUser(request)
   return reply.send({
     data: await communityService.listComments(request.params.entryId, viewer?.id, request.query),

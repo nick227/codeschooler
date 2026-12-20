@@ -69,7 +69,7 @@ describe('profiles', () => {
     const own = await app.inject({ method: 'GET', url: `/users/${name}`, headers: owner.headers })
     expect(own.statusCode).toBe(200)
     expect(own.json().data.isOwner).toBe(true)
-    expect(own.json().data.autoShareSolutions).toBe(true)
+    expect(own.json().data).not.toHaveProperty('autoShareSolutions')
   })
 
   it('lets the owner update settings, and rejects taken, reserved and unknown values', async () => {
@@ -79,7 +79,7 @@ describe('profiles', () => {
 
     const ok = await patch(a.headers, { username: `New-${tag}`, avatarKey: 'owl', isPublic: false, autoShareSolutions: false })
     expect(ok.statusCode).toBe(200)
-    expect(ok.json().data).toMatchObject({ username: `new-${tag}`, avatarKey: 'owl', isPublic: false, autoShareSolutions: false })
+    expect(ok.json().data).toMatchObject({ username: `new-${tag}`, avatarKey: 'owl', isPublic: false, autoShareSolutions: true })
 
     expect((await patch(b.headers, { username: `new-${tag}` })).statusCode).toBe(409)
     expect((await patch(b.headers, { username: 'admin' })).statusCode).toBe(400)

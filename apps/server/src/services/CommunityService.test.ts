@@ -51,7 +51,7 @@ describe('CommunityService', () => {
     await db.user.deleteMany({ where: { id: { in: userIds } } })
   })
 
-  it('auto-publishes only for public users who have sharing enabled and deduplicates identical source', async () => {
+  it('stores verified snapshots independently of privacy and the deprecated flag, without duplicates', async () => {
     const createdAt = new Date('2026-12-19T12:00:00.000Z')
     await db.$transaction((tx) => autoPublishChallengeSolution(tx, ownerId, challengeId, challenge.authoring.referenceSolution, createdAt))
     await db.$transaction((tx) => autoPublishChallengeSolution(tx, ownerId, challengeId, challenge.authoring.referenceSolution, createdAt))
@@ -60,8 +60,8 @@ describe('CommunityService', () => {
     await db.$transaction((tx) => autoPublishChallengeSolution(tx, optedOut.id, challengeId, challenge.authoring.referenceSolution, createdAt))
 
     const entries = await db.communityEntry.findMany({ where: { authorId: { in: [ownerId, privateId, optedOut.id] } } })
-    expect(entries).toHaveLength(1)
-    expect(entries[0]).toMatchObject({
+    expect(entries).toHaveLength(3)
+    expect(entries.find((entry) => entry.authorId === ownerId)).toMatchObject({
       authorId: ownerId,
       kind: 'CHALLENGE_SOLUTION',
       curriculumId: challengeId,
@@ -69,13 +69,13 @@ describe('CommunityService', () => {
       showInFeed: false,
       snapshot: { source: challenge.authoring.referenceSolution },
     })
-    entryId = entries[0]!.id
+    entryId = entries.find((entry) => entry.authorId === ownerId)!.id
   })
 
   it('returns metadata without snapshots, supports idempotent likes, and hides private profiles', async () => {
     const page = await service.list({ kind: 'CHALLENGE_SOLUTION', curriculumId: challengeId }, likerId)
-    expect(page.items).toHaveLength(1)
-    expect(page.items[0]).toMatchObject({
+    expect(page.items).toHaveLength(2)
+    expect(page.items.find((entry) => entry.id === entryId)).toMatchObject({
       id: entryId,
       matchesReference: true,
       viewerHasLiked: false,
@@ -90,7 +90,7 @@ describe('CommunityService', () => {
     await expect(service.like(ownerId, entryId)).rejects.toMatchObject({ statusCode: 400 })
 
     await db.user.update({ where: { id: ownerId }, data: { isPublic: false } })
-    expect((await service.list({ kind: 'CHALLENGE_SOLUTION', curriculumId: challengeId })).items).toHaveLength(0)
+    expect((await service.list({ kind: 'CHALLENGE_SOLUTION', curriculumId: challengeId })).items).toHaveLength(1)
     await expect(service.getDetail(entryId)).rejects.toMatchObject({ statusCode: 404 })
     expect((await service.getDetail(entryId, ownerId)).isPublished).toBe(true)
     await db.user.update({ where: { id: ownerId }, data: { isPublic: true } })

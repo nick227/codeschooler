@@ -18,7 +18,9 @@ export function useUpdateProfile() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (body: ProfileUpdateInput) => unwrap(await getApiClient().PATCH('/me/profile', { body })).data,
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      queryClient.setQueryData(['profile', saved.username.toLowerCase()], (profile: Record<string, unknown> | undefined) =>
+        profile ? { ...profile, isPublic: saved.isPublic, avatarKey: saved.avatarKey } : profile)
       void queryClient.invalidateQueries({ queryKey: ['me'] })
       void queryClient.invalidateQueries({ queryKey: ['profile'] })
       void queryClient.invalidateQueries({ queryKey: ['community'] })

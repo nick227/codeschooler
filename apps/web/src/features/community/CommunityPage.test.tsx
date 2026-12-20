@@ -40,6 +40,7 @@ vi.mock('@code-trainer/sdk', () => ({
   useCreateCommunityComment: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useDeleteCommunityComment: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useToggleCommunityLike: () => ({ isPending: false, mutateAsync: vi.fn() }),
+  useUpdateProfile: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useUpdateCommunityEntry: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useCommunityRails: () => ({ data: { featured: mocks.featured, members: mocks.members, prompt: mocks.prompt, code: mocks.code } }),
   useToggleFollow: () => ({ isPending: false, mutate: mocks.toggleFollow }),

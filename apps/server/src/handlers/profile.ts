@@ -7,6 +7,7 @@ const followService = new FollowService()
 
 /** Anonymous-friendly: a viewer session only unlocks the owner view. */
 export async function getUserProfile(request: any, reply: any) {
+  reply.header('Cache-Control', 'private, no-store')
   const viewer = await optionalUser(request)
   return reply.send({ data: await profileService.getPublicProfile(request.params.username, viewer?.id) })
 }

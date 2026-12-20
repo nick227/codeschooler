@@ -64,4 +64,18 @@ describe('river cache updates', () => {
     expect(items().map((item) => item.id)).toEqual(['new', 'a', 'b', 'c', 'd'])
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
+  it('inserts a new video only into its author media section', async () => {
+    fetchMock.mockResolvedValue(json(201, { data: entry('new', { author: { username: 'maya' }, media: [{ type: 'youtube', url: 'https://youtu.be/abcdefghijk' }] }) }))
+    const { client, wrapper } = setup()
+    const keys = [
+      ['community', 'entries', { authorUsername: 'maya', profileSection: 'media' }],
+      ['community', 'entries', { authorUsername: 'maya', profileSection: 'posts' }],
+      ['community', 'entries', { authorUsername: 'sam', profileSection: 'media' }],
+    ]
+    for (const queryKey of keys) client.setQueryData(queryKey, { pages: [{ items: [], nextCursor: null }], pageParams: [undefined] })
+    const { result } = renderHook(() => useCreateCommunityPost(), { wrapper })
+    await act(async () => { await result.current.mutateAsync({ body: 'Video', media: [{ type: 'youtube', url: 'https://youtu.be/abcdefghijk' }] }) })
+    expect(keys.map(queryKey => client.getQueryData<InfiniteData<Page>>(queryKey)!.pages[0].items.length)).toEqual([1, 0, 0])
+  })
+
 })

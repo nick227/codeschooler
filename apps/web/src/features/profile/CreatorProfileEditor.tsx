@@ -32,8 +32,6 @@ export function CreatorProfileEditor({ profile, onClose }: { profile: Profile; o
         avatarKey: (values.get('avatarKey') || null) as components['schemas']['ProfileUpdateInput']['avatarKey'],
         skills: String(values.get('skills')).split(',').map((skill) => skill.trim()).filter(Boolean),
         links: Object.fromEntries(Object.keys(PROFILE_LINK_LABELS).map((key) => [key, String(values.get(key)).trim()])),
-        isPublic: values.get('isPublic') === 'on',
-        autoShareSolutions: values.get('autoShareSolutions') === 'on',
       })
       navigate(`/${saved.username}`, { replace: true })
       onClose()
@@ -53,9 +51,6 @@ export function CreatorProfileEditor({ profile, onClose }: { profile: Profile; o
           <label>Avatar<select name="avatarKey" defaultValue={profile.avatarKey ?? ''}><option value="">My initial</option>{AVATAR_PRESETS.map((avatar) => <option key={avatar.key} value={avatar.key}>{avatar.glyph} {avatar.key}</option>)}</select></label>
           <h3>Links</h3>
           {Object.entries(PROFILE_LINK_LABELS).map(([key, label]) => <label key={key}>{label}<input type="url" name={key} defaultValue={profile.links[key as keyof typeof PROFILE_LINK_LABELS] ?? ''} placeholder="https://" maxLength={2048} /></label>)}
-          <h3>Sharing preferences</h3>
-          <label className="creator-editor__check"><input name="isPublic" type="checkbox" defaultChecked={profile.isPublic} />Public profile</label>
-          <label className="creator-editor__check"><input name="autoShareSolutions" type="checkbox" defaultChecked={profile.autoShareSolutions ?? true} />Automatically share verified Challenge and Project solutions when my profile is public</label>
         </fieldset>
         {error ? <p role="alert">{error}</p> : null}
         <footer><button type="button" className="secondary-button" disabled={update.isPending} onClick={onClose}>Cancel</button><button type="submit" className="primary-button" disabled={update.isPending}>{update.isPending ? 'Saving…' : 'Save changes'}</button></footer>

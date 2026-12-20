@@ -33,12 +33,12 @@ const LONG_BODY_LIMIT = 480
 type Media = CommunityEntrySummary['media'][number]
 
 /** System activity is a one-line row; every person's post is a full card, the same one the composer shows. */
-export function RiverEntry({ entry, pending = false }: { entry: CommunityEntrySummary; pending?: boolean }) {
+export function RiverEntry({ entry, pending = false, profileLayout = false }: { entry: CommunityEntrySummary; pending?: boolean; profileLayout?: boolean }) {
   if (entry.kind === 'ACTIVITY') {
     if (entry.announcement) return <AnnouncementCard entry={entry} announcement={entry.announcement} />
     return entry.activity ? <ActivityCard entry={entry} activity={entry.activity} /> : null
   }
-  return <LargeCard entry={entry} pending={pending} />
+  return <LargeCard entry={entry} pending={pending} profileLayout={profileLayout} />
 }
 
 /** Inline media for cards and the composer; `onRemove` adds a remove button to each item. */
@@ -233,7 +233,7 @@ function OwnerMenu({ entry }: { entry: CommunityEntrySummary }) {
   )
 }
 
-function LargeCard({ entry, pending }: { entry: CommunityEntrySummary; pending: boolean }) {
+function LargeCard({ entry, pending, profileLayout }: { entry: CommunityEntrySummary; pending: boolean; profileLayout: boolean }) {
   const [expanded, setExpanded] = useState(false)
   const [showComments, setShowComments] = useState(false)
   const [showFullCode, setShowFullCode] = useState(false)
@@ -268,7 +268,7 @@ function LargeCard({ entry, pending }: { entry: CommunityEntrySummary; pending: 
         <Handle username={entry.author?.username} />
         <span className="river-dot" aria-hidden="true">·</span>
         {pending ? <span className="river-time">Posting…</span> : <Time iso={entry.createdAt} />}
-        {entry.author?.isOwner && isSolution ? <OwnerMenu entry={entry} /> : null}
+        {entry.author?.isOwner && isSolution && !profileLayout ? <OwnerMenu entry={entry} /> : null}
       </header>
 
       {title ? <h2 className="river-card__title">{title}</h2> : null}
@@ -315,10 +315,11 @@ function LargeCard({ entry, pending }: { entry: CommunityEntrySummary; pending: 
         </button>
         {isSolution ? (
           <button type="button" className="river-view-code" aria-expanded={showFullCode} onClick={() => setShowFullCode((value) => !value)}>
-            {showFullCode ? 'Hide code' : 'Code →'}
+            {showFullCode ? 'Hide code' : profileLayout ? 'View' : 'View code →'}
           </button>
         ) : null}
       </footer>
+      {profileLayout && isSolution && entry.author?.isOwner ? <div className="profile-solution-controls"><CommunityEntryManagement entry={entry} compact /></div> : null}
       {showComments ? (
         <CommunityComments entryId={entry.id} commentCount={entry.commentCount} canModerate={entry.author?.isOwner} initiallyOpen hideToggle />
       ) : null}

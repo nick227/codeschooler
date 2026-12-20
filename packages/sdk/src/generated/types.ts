@@ -1175,6 +1175,13 @@ export interface components {
         PublicProfile: {
             /** Format: date-time */
             createdAt: string;
+            publishedSolutionCount: number;
+            learningSkills: {
+                id: string;
+                label: string;
+                completed: number;
+                total: number;
+            }[];
             learningProgress: {
                 challenges: components["schemas"]["ProfileCompletion"];
                 projects: components["schemas"]["ProfileCompletion"];
@@ -1208,7 +1215,7 @@ export interface components {
             followingCount: number;
             /** @description Whether the signed-in viewer follows this user; false for anonymous viewers and the owner. */
             isFollowing: boolean;
-            /** @description Owner-only setting controlling automatic publication of server-verified Challenge solutions. */
+            /** @description Deprecated; public profile visibility controls sharing. */
             autoShareSolutions?: boolean;
             stats: components["schemas"]["ProgressSummary"];
             awards: components["schemas"]["Award"][];

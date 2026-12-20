@@ -6,18 +6,20 @@ const baseEntry = { curriculumId: null, hasCustomTitle: true, matchesReference: 
 const featured = { ...baseEntry, id: 'featured', kind: 'PROJECT_SOLUTION', title: 'React task board', body: null, link: { kind: 'project', title: 'React task board', href: '/projects/task-board' }, snapshot: { source: 'export function TaskBoard() {\n  const [tasks, setTasks] = useState([]);\n\n  function addTask(title) {\n    const task = { id: crypto.randomUUID(), title };\n    setTasks(current => [...current, task]);\n  }\n\n  return <TaskList tasks={tasks} onAdd={addTask} />;\n}' } }
 const video = { ...baseEntry, id: 'video', kind: 'POST', title: 'JavaScript promises', body: 'Promise resolution and error handling.', media: [{ type: 'youtube', url: 'https://www.youtube.com/watch?v=abcdefghijk', videoId: 'abcdefghijk' }] }
 const solution = { ...baseEntry, id: 'solution', kind: 'CHALLENGE_SOLUTION', title: 'Task queue — Dec 19, 2026', hasCustomTitle: false, body: null, link: { kind: 'challenge', title: 'Task queue', href: '/learn/javascript-fundamentals/getting-started/task-queue' }, snapshot: { source: 'const queue = [];\n\nexport function enqueue(task) {\n  queue.push(task);\n}\n\nexport async function run() {\n  for (const task of queue) {\n    await task();\n  }\n}' } }
-const post = { ...baseEntry, id: 'post', kind: 'POST', title: null, hasCustomTitle: false, body: 'Added keyboard navigation and local storage to the task board. Source code is on GitHub.' }
+const post = { ...baseEntry, id: 'post', kind: 'POST', title: null, hasCustomTitle: false, body: 'Added keyboard navigation and local storage to the task board. Source code is on GitHub.\n\n```typescript\nconst label = \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\";\n```' }
 const profile = {
   username: 'maya', displayName: 'Maya Chen', headline: 'Frontend developer · React and TypeScript', bio: 'Frontend developer. React, TypeScript, and accessibility.', skills: ['TypeScript', 'React', 'Node.js', 'System Design'], links: { github: 'https://github.com/example', youtube: 'https://youtube.com/@example', website: 'https://example.com', support: 'https://patreon.com/example' }, avatarKey: 'wave', isPublic: true, isOwner: false, createdAt: '2026-02-01T00:00:00Z', featuredEntryId: 'featured', followerCount: 128, followingCount: 42, isFollowing: false, shippedCount: 6,
   learningProgress: { challenges: { completed: 85, total: 120 }, projects: { completed: 6, total: 10 }, knowledge: { read: 18, total: 24 } },
   stats: { totalXp: 2390, level: 24, completedChallengeCount: 85, mastery: [] },
-  activity: { currentStreak: 7 },
-  awards: [{ id: 'first', title: 'First solution', description: 'Completed a first exercise', unlocked: true }, { id: 'builder', title: 'Builder', description: 'Completed a project', unlocked: true }],
+  publishedSolutionCount: 3,
+  learningSkills: [{ id: 'javascript.arrays', label: 'Array Methods', completed: 10, total: 10 }, { id: 'javascript.recursion', label: 'Recursion', completed: 3, total: 20 }],
+  activity: { currentStreak: 7, activeDays: 35, questionsCorrect: 18, questionsAnswered: 24 },
+  awards: [{ id: 'first', title: 'First solution', description: 'Completed a first exercise', unlocked: true, icon: '✓', xpBonus: 25 }, { id: 'builder', title: 'Builder', description: 'Completed a project', unlocked: true, icon: '◆', xpBonus: 50 }],
   curriculumProgress: [{ id: 'javascript-fundamentals', title: 'JavaScript Fundamentals', sectionId: 'getting-started', completed: 18, total: 24 }],
 }
 
 async function setup(page: Page, { owner = false, sparse = false } = {}) {
-  let state = { ...profile, isOwner: owner, ...(sparse ? { displayName: 'Sam Rivera', username: 'sam', headline: 'JavaScript student', bio: null, skills: [], links: {}, featuredEntryId: null, followerCount: 2, followingCount: 5, shippedCount: 0, learningProgress: { challenges: { completed: 2, total: 120 }, projects: { completed: 0, total: 10 }, knowledge: { read: 0, total: 24 } }, stats: { totalXp: 40, level: 1, completedChallengeCount: 2, mastery: [] }, awards: [], curriculumProgress: [] } : {}) }
+  let state = { ...profile, isOwner: owner, ...(sparse ? { displayName: 'Sam Rivera', username: 'sam', headline: 'JavaScript student', bio: null, skills: [], links: {}, featuredEntryId: null, followerCount: 2, followingCount: 5, shippedCount: 0, learningProgress: { challenges: { completed: 2, total: 120 }, projects: { completed: 0, total: 10 }, knowledge: { read: 0, total: 24 } }, stats: { totalXp: 40, level: 1, completedChallengeCount: 2, mastery: [] }, awards: [], curriculumProgress: [], learningSkills: [], publishedSolutionCount: 0 } : {}) }
   await page.route('**/auth/me', (route) => route.fulfill(owner ? { json: { data: { id: 'owner', username: state.username, displayName: state.displayName, isPublic: true, capabilities: [] } } } : { status: 401, json: {} }))
   await page.route('**/users/*', (route) => route.fulfill({ json: { data: state } }))
   await page.route('**/me/profile', async (route) => {
@@ -28,12 +30,13 @@ async function setup(page: Page, { owner = false, sparse = false } = {}) {
   await page.route('**/community/me/entries*', route => route.fulfill({ json: { data: { items: [], nextCursor: null } } }))
   await page.route('**/community/entries?*', route => {
     const section = new URL(route.request().url()).searchParams.get('profileSection')
+    expect(section).not.toBe('created')
     const items = sparse ? section === 'posts' ? [post, { ...post, id: 'second', body: 'Completed the variables exercises. Working on functions next.' }] : [] : section === 'media' ? [video] : section === 'created' ? [featured, solution, { ...solution, id: 'solution2', link: { ...solution.link, title: 'React search filter' }, kind: 'PROJECT_SOLUTION' }] : [post]
     return route.fulfill({ json: { data: { items: items.map((item) => ({ ...item, author: { ...author, username: state.username, isOwner: owner } })), nextCursor: null } } })
   })
   await page.route('**/community/entries/*', route => {
     const id = new URL(route.request().url()).pathname.split('/').at(-1)
-    return route.fulfill({ json: { data: { ...(id === 'featured' ? featured : solution), id, author: { ...author, isOwner: owner } } } })
+    return route.fulfill({ json: { data: { ...(id === 'featured' ? featured : id === 'video' ? video : solution), id, author: { ...author, isOwner: owner } } } })
   })
   await page.route('https://i.ytimg.com/**', route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540"><rect width="960" height="540" fill="#15212b"/><rect width="960" height="42" fill="#22313d"/><text x="24" y="28" font-family="monospace" font-size="17" fill="#c1cbd3">TaskBoard.tsx</text><g font-family="monospace" font-size="23" fill="#d5e1e8"><text x="40" y="100">export function TaskBoard() {</text><text x="64" y="145">const [tasks, setTasks] = useState([]);</text><text x="64" y="215">function addTask(title) {</text><text x="88" y="260">setTasks([...tasks, { title, done: false }]);</text><text x="64" y="305">}</text><text x="64" y="375">return tasks.map(task =&gt; (</text><text x="88" y="420">&lt;Task key={task.id} task={task} /&gt;</text><text x="64" y="465">));</text><text x="40" y="510">}</text></g></svg>' }))
   await page.goto(`/${state.username}`)
@@ -46,35 +49,32 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 })
     await setup(page)
     await expect(page.getByRole('heading', { name: 'React task board' })).toHaveCount(1)
-    const progress = await page.getByRole('region', { name: 'Progress', exact: true }).boundingBox()
-    const solutions = await page.getByRole('region', { name: 'Solutions', exact: true }).boundingBox()
-    const media = await page.getByRole('region', { name: 'Media', exact: true }).boundingBox()
+    const progress = await page.getByRole('region', { name: 'Learning Stats', exact: true }).boundingBox()
+    const solutions = await page.getByRole('region', { name: 'Featured solution', exact: true }).boundingBox()
+    const media = await page.getByRole('region', { name: 'Videos', exact: true }).boundingBox()
     expect(progress!.y).toBeLessThan(solutions!.y)
-    expect(solutions!.y).toBeLessThan(media!.y)
-    await expect(page.getByText('18 of 24 lessons marked read')).toBeVisible()
+    expect(media!.y).toBeLessThan(solutions!.y)
+    await expect(page.getByText('Lessons marked read', { exact: true })).toBeVisible()
     expect(await page.locator('.creator-page *').evaluateAll((elements) => elements.some((element) => {
       const css = getComputedStyle(element)
       return css.backgroundImage.includes('gradient') || css.maskImage.includes('gradient')
     }))).toBe(false)
-    await expect(page.getByRole('heading', { name: 'Task queue' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Task queue' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Shared Solutions', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'My Shared Solutions', exact: true })).toHaveCount(0)
     await expect(page.getByText('Task queue — Dec 19, 2026')).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Follow', exact: true })).toBeVisible()
     await expect(page.getByRole('checkbox')).toHaveCount(0)
     await expect(page.getByRole('tab')).toHaveCount(0)
-    await expect(page.getByText('18 of 24 exercises completed', { exact: true })).toBeVisible()
+    await expect(page.getByText('Recursion', { exact: true })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
-    if (width < 1024) {
-      const posts = await page.getByRole('region', { name: 'Posts', exact: true }).boundingBox()
-      const rail = await page.getByRole('complementary', { name: 'About and learning progress' }).boundingBox()
-      expect(rail!.y).toBeGreaterThan(posts!.y)
-    }
     await page.screenshot({ path: testInfo.outputPath(`creator-${width}.png`), fullPage: true })
   })
   test(`sparse profile has no empty showcases at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 1000 })
     await setup(page, { sparse: true })
-    await expect(page.getByRole('region', { name: 'Media' })).toHaveCount(0)
-    await expect(page.getByRole('region', { name: 'Solutions' })).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Videos' })).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Shared Solutions' })).toHaveCount(0)
     await expect(page.getByRole('region', { name: 'Posts', exact: true }).locator('article')).toHaveCount(2)
     await expect(page.getByText('No videos yet')).toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
@@ -84,10 +84,11 @@ for (const width of [1440, 390]) {
 
 test('owner edits identity in a keyboard-accessible dialog and features work', async ({ page }) => {
   const state = await setup(page, { owner: true })
-  await expect(page.getByRole('checkbox')).toHaveCount(0)
+  await expect(page.getByRole('checkbox', { name: 'Private profile' })).toHaveCount(1)
   await page.getByRole('button', { name: 'Edit profile', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Edit profile' })
   await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('checkbox')).toHaveCount(0)
   await dialog.getByLabel('Display name', { exact: true }).fill('Maya Builds')
   await dialog.getByLabel('Headline', { exact: true }).fill('React developer')
   await dialog.getByRole('button', { name: 'Save changes' }).click()
@@ -101,4 +102,9 @@ test('owner edits identity in a keyboard-accessible dialog and features work', a
   await expect(page.getByText('Featured', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Post', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'New post' })).toBeVisible()
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
+  await page.getByRole('checkbox', { name: 'Private profile' }).check()
+  await expect(page.getByRole('checkbox', { name: 'Private profile' })).toBeChecked()
+  await expect.poll(() => state().isPublic).toBe(false)
+  await expect(page.getByRole('button', { name: 'Post', exact: true })).toBeDisabled()
 })

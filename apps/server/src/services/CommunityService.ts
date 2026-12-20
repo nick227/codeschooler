@@ -160,9 +160,9 @@ export async function autoPublishChallengeSolution(
 
   const user = await tx.user.findUnique({
     where: { id: userId },
-    select: { username: true, isPublic: true, autoShareSolutions: true, suspendedAt: true },
+    select: { username: true, isPublic: true, suspendedAt: true },
   })
-  if (!user?.username || !user.isPublic || !user.autoShareSolutions || user.suspendedAt) return
+  if (!user?.username || user.suspendedAt) return
 
   const contentHash = hashCommunityContent(source)
   const matchesReference = matchesReferenceSolution(source, challenge.authoring.referenceSolution)
@@ -205,9 +205,9 @@ export async function autoPublishProjectSolution(
 
   const user = await tx.user.findUnique({
     where: { id: userId },
-    select: { username: true, isPublic: true, autoShareSolutions: true, suspendedAt: true },
+    select: { username: true, isPublic: true, suspendedAt: true },
   })
-  if (!user?.username || !user.isPublic || !user.autoShareSolutions || user.suspendedAt) return
+  if (!user?.username || user.suspendedAt) return
 
   const referenceFiles = cumulativeSolutionFiles(project, project.milestones.length - 1)
     .filter((file) => !file.path.startsWith('/__checks__/'))
@@ -244,12 +244,12 @@ export class CommunityService {
     if (query.authorUsername && (!author || author.suspendedAt || (!author.isPublic && author.id !== viewerId))) {
       throw { statusCode: 404, message: 'Profile not found' }
     }
-    const hasMedia: Prisma.CommunityEntryWhereInput = { meta: { path: '$.media[0]', not: Prisma.AnyNull } }
+    const hasVideo: Prisma.CommunityEntryWhereInput = { meta: { path: '$.media[*].type', array_contains: 'youtube' } }
     if (sort === 'mine' && !viewerId) throw { statusCode: 401, message: 'Sign in to view your solutions' }
     const sectionFilters: Prisma.CommunityEntryWhereInput[] = []
     if (query.profileSection === 'created') sectionFilters.push({ kind: { in: ['CHALLENGE_SOLUTION', 'PROJECT_SOLUTION'] } })
-    if (query.profileSection === 'media') sectionFilters.push({ kind: 'POST' }, hasMedia)
-    if (query.profileSection === 'posts') sectionFilters.push({ kind: 'POST' }, { NOT: hasMedia })
+    if (query.profileSection === 'media') sectionFilters.push({ kind: 'POST' }, hasVideo)
+    if (query.profileSection === 'posts') sectionFilters.push({ kind: 'POST' }, { OR: [{ NOT: hasVideo }, { meta: { equals: Prisma.AnyNull } }, { meta: { path: '$.media', equals: Prisma.AnyNull } }] })
     if (sort === 'mine') sectionFilters.push({ authorId: viewerId })
     const where: Prisma.CommunityEntryWhereInput = {
       AND: sectionFilters,
@@ -466,7 +466,7 @@ export class CommunityService {
     }
 
     const limit = Math.max(1, Math.min(query.limit ?? 20, MAX_PAGE_SIZE))
-    const where: Prisma.CommunityCommentWhereInput = { entryId, isHidden: false }
+    const where: Prisma.CommunityCommentWhereInput = { entryId, isHidden: false, OR: [{ author: PUBLIC_AUTHOR_WHERE }, ...(viewerId ? [{ authorId: viewerId }] : [])] }
     const cursor = query.cursor ? decodeEntryCursor(query.cursor, 'recent') : undefined
     const rows = await db.communityComment.findMany({
       where: cursor ? { AND: [where, afterCommentCursor(cursor)] } : where,

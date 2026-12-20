@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useUsernameAvailability } from '@code-trainer/sdk'
 import { AVATAR_PRESETS, avatarFor, type AvatarKey } from './avatars'
-import { avatarColorsFor } from './AvatarPill'
 import { USERNAME_RE, USERNAME_RULES } from './username'
 
 
 export function Avatar({ avatarKey, name, large }: { avatarKey: string | null; name: string; large?: boolean }) {
   const preset = avatarFor(avatarKey)
-  const colors = preset ?? avatarColorsFor(name)
+  const colors = preset ?? { from: '#334155' }
   const style = { background: colors.from }
   return (
     <div className={large ? 'profile-avatar-large' : 'profile-avatar-small'} style={style} aria-hidden="true">

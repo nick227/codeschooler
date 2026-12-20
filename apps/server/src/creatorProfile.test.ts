@@ -1,9 +1,10 @@
-import { randomBytes, randomUUID } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import { db } from '@code-trainer/db'
-import { listTracks, listSectionsForTrack, listKnowledgeLessons, listProjects, LEGACY_CHALLENGE_ALIASES } from '@code-trainer/learning-engine'
+import { listTracks, listSectionsForTrack, listKnowledgeLessons, listProjects, getChallenge, LEGACY_CHALLENGE_ALIASES } from '@code-trainer/learning-engine'
 import { buildApp } from './app'
+import { syncVerifiedSolutionsForUser } from './services/verifiedSolutionSync'
 
 vi.setConfig({ testTimeout: 20_000 })
 
@@ -21,6 +22,8 @@ describe('creator profiles', () => {
   let app: FastifyInstance
   beforeAll(async () => { app = await buildApp({ docs: false }) })
   afterAll(async () => {
+    await db.draft.deleteMany({ where: { userId: { in: ids } } })
+    await db.attempt.deleteMany({ where: { userId: { in: ids } } })
     await db.readingProgress.deleteMany({ where: { userId: { in: ids } } })
     await db.progress.deleteMany({ where: { userId: { in: ids } } })
     await db.session.deleteMany({ where: { userId: { in: ids } } })
@@ -63,6 +66,7 @@ describe('creator profiles', () => {
     await db.communityEntry.createMany({ data: [
       ...Array.from({ length: 3 }, (_, i) => ({ authorId: owner.id, kind: 'POST' as const, body: `Text ${i}`, createdAt: at })),
       { authorId: owner.id, kind: 'POST', body: 'Video', meta: { media: [{ type: 'youtube', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', videoId: 'dQw4w9WgXcQ' }] } },
+      { authorId: owner.id, kind: 'POST', body: 'Image', meta: { media: [{ type: 'image', url: 'https://example.com/image.png' }] } },
       { authorId: owner.id, kind: 'POST', body: 'Hidden', isHidden: true },
       { authorId: owner.id, kind: 'POST', body: 'Unpublished', isPublished: false },
       { authorId: other.id, kind: 'POST', body: 'Other author' },
@@ -71,11 +75,11 @@ describe('creator profiles', () => {
     const first = (await app.inject({ method: 'GET', url: base })).json().data
     expect(first.items).toHaveLength(2)
     const second = (await app.inject({ method: 'GET', url: `${base}&cursor=${first.nextCursor}` })).json().data
-    expect(second.items).toHaveLength(1)
-    expect(new Set([...first.items, ...second.items].map((item: { id: string }) => item.id)).size).toBe(3)
+    expect(second.items).toHaveLength(2)
+    expect(new Set([...first.items, ...second.items].map((item: { id: string }) => item.id)).size).toBe(4)
     expect(second.nextCursor).toBeNull()
     const ranked = (await app.inject({ method: 'GET', url: `${base}&sort=top` })).json().data
-    expect(ranked.items.every((item: { media: unknown[] }) => item.media.length === 0)).toBe(true)
+    expect(ranked.items.every((item: { media: Array<{ type: string }> }) => item.media.every((media) => media.type !== 'youtube'))).toBe(true)
     const mine = (await app.inject({ method: 'GET', url: `${base}&sort=mine`, headers: other.headers })).json().data
     expect(mine.items).toHaveLength(0)
     const media = (await app.inject({ method: 'GET', url: `/community/entries?authorUsername=${owner.username}&profileSection=media` })).json().data
@@ -110,6 +114,47 @@ describe('creator profiles', () => {
     ] })
     const response = await app.inject({ method: 'GET', url: `/users/${owner.username}` })
     expect(response.json().data.learningProgress.knowledge).toEqual({ read: 1, total: lessons.length })
+  })
+
+  it('enforces privacy on entries, comments, profile sections and the public community', async () => {
+    const [owner, visitor] = await Promise.all([account(), account()])
+    const entry = await db.communityEntry.create({ data: { authorId: owner.id, kind: 'CHALLENGE_SOLUTION', curriculumId: 'js-create-variable-004', snapshot: { source: 'private code' }, showInFeed: true } })
+    const otherPost = await db.communityEntry.create({ data: { authorId: visitor.id, kind: 'POST', body: 'Public post' } })
+    await db.communityComment.create({ data: { entryId: otherPost.id, authorId: owner.id, body: 'Private author comment' } })
+    await db.communityComment.create({ data: { entryId: entry.id, authorId: visitor.id, body: 'Entry comment' } })
+    await app.inject({ method: 'PATCH', url: '/me/profile', headers: owner.headers, payload: { featuredEntryId: entry.id, isPublic: false } })
+    for (const url of [`/users/${owner.username}`, `/community/entries/${entry.id}`, `/community/entries/${entry.id}/comments`, `/community/entries?authorUsername=${owner.username}&profileSection=created`, `/community/entries?authorUsername=${owner.username}&profileSection=media`]) {
+      expect((await app.inject({ method: 'GET', url })).statusCode).toBe(404)
+      expect((await app.inject({ method: 'GET', url, headers: visitor.headers })).statusCode).toBe(404)
+    }
+    const publicComments = (await app.inject({ method: 'GET', url: `/community/entries/${otherPost.id}/comments` })).json().data.items
+    expect(publicComments).toHaveLength(0)
+    const feed = (await app.inject({ method: 'GET', url: '/community/entries?feed=true' })).json().data.items
+    expect(feed.some((item: { id: string }) => item.id === entry.id)).toBe(false)
+    expect((await app.inject({ method: 'GET', url: `/community/entries/${entry.id}`, headers: owner.headers })).statusCode).toBe(200)
+    await app.inject({ method: 'PATCH', url: `/community/entries/${entry.id}`, headers: owner.headers, payload: { isPublished: false } })
+    await app.inject({ method: 'PATCH', url: '/me/profile', headers: owner.headers, payload: { isPublic: true } })
+    expect((await app.inject({ method: 'GET', url: `/community/entries/${entry.id}` })).statusCode).toBe(404)
+    expect((await db.communityEntry.findUniqueOrThrow({ where: { id: entry.id } })).isPublished).toBe(false)
+  })
+
+  it('recovers a legacy verified draft once and preserves unpublishing and unmatched drafts', async () => {
+    const owner = await account()
+    await db.user.update({ where: { id: owner.id }, data: { autoShareSolutions: false } })
+    const challenge = getChallenge('js-create-variable-004')!
+    const source = challenge.authoring.referenceSolution
+    await db.draft.create({ data: { userId: owner.id, challengeId: challenge.id, contentRevision: challenge.revision, source, clientUpdatedAt: new Date() } })
+    await syncVerifiedSolutionsForUser(owner.id)
+    expect(await db.communityEntry.count({ where: { authorId: owner.id } })).toBe(0)
+    await db.attempt.create({ data: { userId: owner.id, clientAttemptId: randomUUID(), challengeId: challenge.id, sourceHash: createHash('sha256').update(source).digest('hex'), passed: true, checksTotal: 1, checksPassed: 1, hintsUsed: 0, durationMs: 1 } })
+    await syncVerifiedSolutionsForUser(owner.id)
+    await syncVerifiedSolutionsForUser(owner.id)
+    const entries = await db.communityEntry.findMany({ where: { authorId: owner.id } })
+    expect(entries).toHaveLength(1)
+    expect(entries[0]!.snapshot).toEqual({ source })
+    await db.communityEntry.update({ where: { id: entries[0]!.id }, data: { isPublished: false } })
+    await syncVerifiedSolutionsForUser(owner.id)
+    expect((await db.communityEntry.findUniqueOrThrow({ where: { id: entries[0]!.id } })).isPublished).toBe(false)
   })
 
 })

@@ -100,7 +100,12 @@ export function useCreateCommunityPost() {
       for (const [queryKey, data] of queryClient.getQueriesData<InfiniteData<EntryPage>>({ queryKey: ['community', 'entries'] })) {
         const query = queryKey[2] as CommunityEntryQuery | undefined
         const first = data?.pages[0]
-        if (!data || !first || !query?.feed || (query.sort && query.sort !== 'recent')) continue
+        if (!data || !first || !query || (!query.feed && !query.authorUsername) || (query.sort && query.sort !== 'recent')) continue
+        if (query.authorUsername && query.authorUsername.toLowerCase() !== created.author?.username) continue
+        if (query.kind && query.kind !== created.kind) continue
+        if (query.curriculumId && query.curriculumId !== created.curriculumId) continue
+        const section = (created.media ?? []).some((media) => media.type === 'youtube') ? 'media' : 'posts'
+        if (query.profileSection && query.profileSection !== section) continue
         if (data.pages.some((page) => page.items.some((entry) => entry.id === created.id))) continue
         queryClient.setQueryData<InfiniteData<EntryPage>>(queryKey, {
           ...data,

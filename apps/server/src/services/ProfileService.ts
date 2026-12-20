@@ -1,5 +1,5 @@
 import { db } from '@code-trainer/db'
-import { computeStreaks, evaluateAwards, listSectionsForTrack, listTracks, listProjects, listKnowledgeLessons } from '@code-trainer/learning-engine'
+import { computeStreaks, evaluateAwards, listSectionsForTrack, listTracks, listProjects, listKnowledgeLessons, getSkill } from '@code-trainer/learning-engine'
 import { FollowService } from './FollowService'
 import { ProgressService } from './ProgressService'
 import { validateCreatorFields, type CreatorFields } from './profileFields'
@@ -97,9 +97,15 @@ export class ProfileService {
       data.avatarKey = patch.avatarKey
     }
     if (patch.isPublic !== undefined) data.isPublic = Boolean(patch.isPublic)
-    if (patch.autoShareSolutions !== undefined) data.autoShareSolutions = Boolean(patch.autoShareSolutions)
+    // Legacy input is accepted for compatibility but no longer controls sharing.
+    data.autoShareSolutions = true
     try {
-      return await db.user.update({ where: { id: userId }, data })
+      const updated = await db.user.update({ where: { id: userId }, data })
+      if (patch.isPublic === true) {
+        const { syncVerifiedSolutionsForUser } = await import('./verifiedSolutionSync')
+        await syncVerifiedSolutionsForUser(userId)
+      }
+      return updated
     } catch (error: any) {
       if (error?.code === 'P2002') throw { statusCode: 409, message: 'That username is taken' }
       throw error
@@ -131,6 +137,21 @@ export class ProfileService {
     const shippedCount = projects.filter((project) => project.milestones.every((milestone) => completed.has(milestone.challenge.id))).length
     const knowledgeIds = new Set(listKnowledgeLessons().map((lesson) => lesson.id))
     const reading = await db.readingProgress.findMany({ where: { userId: user.id, readAt: { not: null } }, select: { lessonId: true } })
+    const publishedSolutionCount = await db.communityEntry.count({ where: { authorId: user.id, isPublished: true, isHidden: false, kind: { in: ['CHALLENGE_SOLUTION', 'PROJECT_SOLUTION'] } } })
+    const skills = new Map<string, Set<string>>()
+    for (const track of listTracks()) for (const section of listSectionsForTrack(track.id)) for (const lesson of section.lessons) for (const challenge of lesson.challenges) {
+      for (const skillId of challenge.skills) {
+        const ids = skills.get(skillId) ?? new Set<string>()
+        ids.add(challenge.id)
+        skills.set(skillId, ids)
+      }
+    }
+    const learningSkills = [...skills].map(([id, ids]) => ({
+      id,
+      label: getSkill(id)?.name ?? id.split(/[._]/).filter(Boolean).slice(-1)[0]!.replace(/^./, (letter) => letter.toUpperCase()),
+      completed: [...ids].filter((id) => completed.has(id)).length,
+      total: ids.size,
+    })).filter((skill) => skill.completed > 0).sort((a, b) => a.label.localeCompare(b.label))
     const learningProgress = {
       challenges: { completed: [...challengeIds].filter((id) => completed.has(id)).length, total: challengeIds.size },
       projects: { completed: shippedCount, total: projects.length },
@@ -149,12 +170,14 @@ export class ProfileService {
       createdAt: user.createdAt.toISOString(),
       curriculumProgress,
       learningProgress,
+      learningSkills,
+      publishedSolutionCount,
       shippedCount,
       username: user.username as string,
       avatarKey: user.avatarKey,
       isPublic: user.isPublic,
       isOwner,
-      ...(isOwner ? { autoShareSolutions: user.autoShareSolutions } : {}),
+
       ...follows,
       stats: summary,
       awards: evaluateAwards(summary),
