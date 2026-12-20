@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { joinDraftCode, parsePostSegments, splitDraftCode, breakPositions, compactCount, detectMedia, parseCurriculumLink, parseYouTubeVideoId, stripMediaUrls } from './riverFormat'
+import { diversifyRiver, joinDraftCode, parsePostSegments, splitDraftCode, breakPositions, compactCount, detectMedia, parseCurriculumLink, parseYouTubeVideoId, stripMediaUrls } from './riverFormat'
 
 describe('code in posts', () => {
   it('splits prose and fenced blocks in order', () => {
@@ -66,5 +66,24 @@ describe('river formatting', () => {
     ])
     expect(stripMediaUrls(text, media)).toBe('Look: , then  and http://img.example.test/b.png https://example.test/page')
     expect(detectMedia('https://youtu.be/dQw4w9WgXcQ https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toHaveLength(1)
+  })
+})
+
+describe('diversifyRiver', () => {
+  const by = (id: string, username: string | null, kind = 'POST') => ({ id, kind, author: username ? { username } : null })
+  const ids = (items: Array<{ id: string }>) => items.map((item) => item.id).join(' ')
+
+  it('breaks a run of three from one author with the nearest other entry', () => {
+    expect(ids(diversifyRiver([by('a1', 'ana'), by('a2', 'ana'), by('a3', 'ana'), by('b1', 'ben')]))).toBe('a1 a2 b1 a3')
+  })
+
+  it('treats activity rollups as one voice', () => {
+    const items = [by('r1', null, 'ACTIVITY'), by('r2', null, 'ACTIVITY'), by('r3', null, 'ACTIVITY'), by('p1', 'ana')]
+    expect(ids(diversifyRiver(items))).toBe('r1 r2 p1 r3')
+  })
+
+  it('keeps order when there is nothing to swap in, and never moves the first entry', () => {
+    expect(ids(diversifyRiver([by('a1', 'ana'), by('a2', 'ana'), by('a3', 'ana')]))).toBe('a1 a2 a3')
+    expect(ids(diversifyRiver([by('a1', 'ana'), by('b1', 'ben'), by('a2', 'ana')]))).toBe('a1 b1 a2')
   })
 })

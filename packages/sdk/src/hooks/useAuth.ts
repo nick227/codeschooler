@@ -10,6 +10,9 @@ export function useCurrentUser() {
     queryKey: ['me'],
     queryFn: async () => unwrap(await getApiClient().GET('/auth/me')).data,
     retry: false,
+    // A signed-out visitor gets a 401, which React Query never caches as fresh: without this every
+    // component that mounts asks again. Signing in invalidates ['me'], so the answer still updates.
+    retryOnMount: false,
     staleTime: 60_000,
   })
 }

@@ -2,10 +2,12 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
   useCommunityEntries,
+  useCommunityRiverHead,
   useCommunityRails,
   useCreateCommunityPost,
   useCurrentUser,
   useMyCommunityRails,
+  useRefreshCommunityEntries,
   type CommunityEntrySummary,
 } from '@code-trainer/sdk'
 import { AvatarPill } from '../profile/AvatarPill'
@@ -14,10 +16,11 @@ import { FeaturedRail, PersonalRail } from './CommunityRails'
 import { PostComposerModal } from './PostComposerModal'
 import { useAutoLoad } from './useAutoLoad'
 import { RiverEntry } from './RiverCards'
-import { breakPositions, detectMedia, joinDraftCode, splitDraftCode, stripMediaUrls } from './riverFormat'
+import { breakPositions, detectMedia, diversifyRiver, joinDraftCode, splitDraftCode, stripMediaUrls } from './riverFormat'
 
 /** Pages loaded automatically by scrolling before the Load more button takes over. */
 const AUTO_LOAD_PAGES = 5
+const RIVER_QUERY = { feed: true, sort: 'recent', limit: 20 } as const
 
 export function CommunityPage() {
   const [composerOpen, setComposerOpen] = useState(false)
@@ -26,12 +29,15 @@ export function CommunityPage() {
   // Posts this visitor published, shown at the top until the refetched river includes them.
   const [posted, setPosted] = useState<CommunityEntrySummary[]>([])
   const currentUser = useCurrentUser()
-  const entries = useCommunityEntries({ feed: true, sort: 'recent', limit: 20 })
+  const entries = useCommunityEntries(RIVER_QUERY)
+  const refreshRiver = useRefreshCommunityEntries(RIVER_QUERY)
+  const firstLoaded = entries.data?.pages[0]?.items[0]
+  const head = useCommunityRiverHead(RIVER_QUERY, firstLoaded)
   const createPost = useCreateCommunityPost()
   // A rollup that rose while paging can arrive twice; keep its first (newest) position.
   const items = useMemo(() => {
     const seen = new Set<string>()
-    return (entries.data?.pages.flatMap((page) => page.items) ?? []).filter((item) => !seen.has(item.id) && Boolean(seen.add(item.id)))
+    return diversifyRiver((entries.data?.pages.flatMap((page) => page.items) ?? []).filter((item) => !seen.has(item.id) && Boolean(seen.add(item.id))))
   }, [entries.data])
   const pageCount = entries.data?.pages.length ?? 0
   // Scrolling loads the next page by itself for the first few pages; after that the button takes over,
@@ -53,6 +59,15 @@ export function CommunityPage() {
   const positions = breakPositions(items.length, breaks.length)
   const fetchedIds = new Set(items.map((item) => item.id))
   const localPosts = posted.filter((post) => !fetchedIds.has(post.id))
+  // Something newer than the top of the loaded river: a new entry, or a rollup that moved since.
+  const newest = head.data
+  const hasNewer = Boolean(newest && firstLoaded && !posted.some((post) => post.id === newest.id)
+    && (newest.id !== firstLoaded.id || newest.activityAt !== firstLoaded.activityAt))
+
+  function showNewer() {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    void refreshRiver()
+  }
 
   /** Publishes the draft; the post joins the river only once the server has accepted it. */
   async function publish() {
@@ -94,6 +109,10 @@ export function CommunityPage() {
         )}
 
         <MembersStrip members={members.strip} {...follow} />
+
+        {hasNewer && !entries.isFetching ? (
+          <button type="button" className="river-newer" onClick={showNewer}>New posts</button>
+        ) : null}
 
         <section className="river-feed" aria-label="Community river" aria-busy={entries.isLoading}>
           {localPosts.map((post) => <RiverEntry key={post.id} entry={post} />)}
