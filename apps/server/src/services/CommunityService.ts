@@ -236,6 +236,28 @@ export async function autoPublishProjectSolution(
   })
 }
 
+const PREVIEW_LINES = 8
+const PREVIEW_CHARS = 2000
+
+/** The first lines of a solution's code (the entry file for projects), small enough for every river card. */
+export function codePreview(kind: CommunityEntryKind, snapshot: Prisma.JsonValue | null) {
+  if ((kind !== 'CHALLENGE_SOLUTION' && kind !== 'PROJECT_SOLUTION') || !snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return null
+  const value = snapshot as { source?: unknown; files?: Array<{ path?: unknown; content?: unknown }>; entryFile?: unknown }
+  let source: string | null = null
+  let path: string | null = null
+  if (typeof value.source === 'string') source = value.source
+  else if (Array.isArray(value.files)) {
+    const file = value.files.find((candidate) => candidate.path === value.entryFile) ?? value.files[0]
+    if (file && typeof file.content === 'string' && typeof file.path === 'string') {
+      source = file.content
+      path = file.path
+    }
+  }
+  if (source === null) return null
+  const lines = source.replace(/\r\n?/g, '\n').trimEnd().split('\n')
+  return { source: lines.slice(0, PREVIEW_LINES).join('\n').slice(0, PREVIEW_CHARS), lineCount: lines.length, path }
+}
+
 export class CommunityService {
   async list(query: CommunityListQuery, viewerId?: string) {
     const sort = query.sort ?? 'recent'
@@ -290,6 +312,7 @@ export class CommunityService {
         isPublished: true,
         body: true,
         createdAt: true,
+        snapshot: true,
         author: { select: { id: true, username: true, avatarKey: true } },
         likes: { where: { userId: viewerId ?? '' }, select: { userId: true } },
       },
@@ -637,6 +660,7 @@ export class CommunityService {
     activityAt?: Date
     eventCount?: number
     meta?: Prisma.JsonValue | null
+    snapshot?: Prisma.JsonValue | null
     author: { id: string; username: string | null; avatarKey: string | null } | null
     likes?: Array<{ userId: string }>
     isPublished?: boolean
@@ -664,6 +688,7 @@ export class CommunityService {
       author: row.author
         ? { username: row.author.username, avatarKey: row.author.avatarKey, isOwner: row.author.id === viewerId }
         : null,
+      ...(row.snapshot === undefined ? {} : { codePreview: codePreview(row.kind, row.snapshot) }),
       media: postMeta?.media ?? [],
       link,
       activity: row.kind === 'ACTIVITY' && !isAnnouncementMeta(row.meta) ? this.toActivity(row, actors) : null,

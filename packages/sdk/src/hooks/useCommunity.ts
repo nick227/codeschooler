@@ -62,6 +62,9 @@ export function useCommunityEntries(query: CommunityEntryQuery, enabled = true) 
     queryKey: ['community', 'entries', query],
     initialPageParam: undefined as string | undefined,
     enabled,
+    // Refocusing the tab would refetch every loaded page; useCommunityRiverHead checks for news with one row instead.
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
     queryFn: async ({ pageParam }) => unwrap(await getApiClient().GET('/community/entries', {
       params: { query: { ...query, ...(pageParam ? { cursor: pageParam } : {}) } },
     })).data,
@@ -69,13 +72,40 @@ export function useCommunityEntries(query: CommunityEntryQuery, enabled = true) 
   })
 }
 
-export function useMyCommunityEntries(enabled = true, kind: 'CHALLENGE_SOLUTION' | 'PROJECT_SOLUTION' = 'CHALLENGE_SOLUTION') {
+/**
+ * The newest river entry, fetched alone (limit 1) when the tab regains focus and every few minutes while
+ * it is visible, so the page can offer "New posts" without reloading the river. Seeded from the loaded
+ * river so it costs nothing on first render.
+ */
+export function useCommunityRiverHead(query: CommunityEntryQuery, seed: CommunityEntrySummary | undefined) {
+  return useQuery({
+    queryKey: ['community', 'head', query],
+    enabled: Boolean(seed),
+    initialData: seed,
+    initialDataUpdatedAt: () => Date.now(),
+    staleTime: 60_000,
+    refetchOnWindowFocus: true,
+    refetchInterval: 3 * 60_000,
+    refetchIntervalInBackground: false,
+    queryFn: async () => unwrap(await getApiClient().GET('/community/entries', {
+      params: { query: { ...query, limit: 1 } },
+    })).data.items[0] ?? null,
+  })
+}
+
+/** Drops loaded river pages and fetches only the first one again: the cheap way back to the top. */
+export function useRefreshCommunityEntries(query: CommunityEntryQuery) {
+  const queryClient = useQueryClient()
+  return () => queryClient.resetQueries({ queryKey: ['community', 'entries', query], exact: true })
+}
+
+export function useMyCommunityEntries(enabled = true) {
   return useInfiniteQuery({
-    queryKey: ['community', 'mine', kind],
+    queryKey: ['community', 'mine'],
     initialPageParam: undefined as string | undefined,
     enabled,
     queryFn: async ({ pageParam }) => unwrap(await getApiClient().GET('/community/me/entries', {
-      params: { query: { kind, limit: 50, ...(pageParam ? { cursor: pageParam } : {}) } },
+      params: { query: { kind: 'CHALLENGE_SOLUTION', limit: 50, ...(pageParam ? { cursor: pageParam } : {}) } },
     })).data,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   })
@@ -218,6 +248,8 @@ export function useMyCommunityRails(enabled = true) {
   return useQuery({
     queryKey: ['community', 'rails', 'me'],
     enabled,
+    staleTime: 2 * 60_000,
+    refetchOnWindowFocus: false,
     queryFn: async () => unwrap(await getApiClient().GET('/community/me/rails')).data,
   })
 }

@@ -1427,6 +1427,14 @@ components:
         avatarKey: { type: string, nullable: true }
         isOwner: { type: boolean }
 
+    CommunityCodePreview:
+      type: object
+      additionalProperties: false
+      required: [source, lineCount, path]
+      properties:
+        source: { type: string, maxLength: 2000, description: At most the first eight lines. }
+        lineCount: { type: integer, minimum: 0, description: Lines in the whole file; more than eight means the preview is cut. }
+        path: { type: string, nullable: true, description: The shown file for project solutions; null for challenges. }
     CommunityEntrySummary:
       type: object
       additionalProperties: false
@@ -1438,6 +1446,11 @@ components:
         title: { type: string, maxLength: 200, nullable: true }
         body: { type: string, maxLength: 10000, nullable: true, description: Post text; null for solution entries. }
         activityAt: { type: string, format: date-time, description: River ordering time; later than createdAt only for activity rollups. }
+        codePreview:
+          description: "The first lines of a shared solution's code, so river cards need no detail request; null for other kinds."
+          oneOf:
+            - $ref: '#/components/schemas/CommunityCodePreview'
+            - type: 'null'
         media:
           type: array
           items: { $ref: '#/components/schemas/CommunityMedia' }

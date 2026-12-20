@@ -184,9 +184,15 @@ export function YouTubeEmbed({ videoId, title }: { videoId: string; title?: stri
 const EXCERPT_LINES = 8
 
 /** A highlighted preview of the shared code; `full` shows every line and, for projects, a file picker. */
-function SolutionCode({ entryId, full }: { entryId: string; full: boolean }) {
-  const detail = useCommunityEntry(entryId)
+function SolutionCode({ entryId, full, preview }: { entryId: string; full: boolean; preview?: CommunityEntrySummary['codePreview'] }) {
+  // The river sends the first lines; the whole snapshot is fetched only when the reader opens the code.
+  const usePreview = Boolean(preview) && !full
+  const detail = useCommunityEntry(entryId, !usePreview)
   const [activePath, setActivePath] = useState<string | null>(null)
+  if (usePreview && preview) {
+    const excerpt = <CodeExcerpt code={preview.source} truncated={preview.lineCount > EXCERPT_LINES} />
+    return preview.path ? <div className="river-files"><span className="river-files__path">{preview.path}</span>{excerpt}</div> : excerpt
+  }
   const snapshot = detail.data?.snapshot
   if (detail.isLoading) return <div className="river-code river-code--loading" aria-hidden="true" />
   if (detail.isError) return <p className="river-muted" role="alert">This code could not be loaded.</p>
@@ -285,7 +291,7 @@ function LargeCard({ entry, pending, profileLayout }: { entry: CommunityEntrySum
 
       <MediaList media={entry.media} title={title ?? undefined} />
 
-      {isSolution ? <SolutionCode entryId={entry.id} full={showFullCode} /> : null}
+      {isSolution ? <SolutionCode entryId={entry.id} full={showFullCode} preview={entry.codePreview} /> : null}
 
       {entry.link ? (
         <Link className={`river-link river-link--${entry.link.kind}`} to={entry.link.href}>

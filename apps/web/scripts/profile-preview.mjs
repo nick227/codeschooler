@@ -1,7 +1,11 @@
 import path from 'node:path'
 
 const PRESETS = new Set(['spark', 'rocket', 'owl', 'fox', 'cat', 'robot', 'wave', 'leaf', 'bolt', 'star', 'moon', 'gem'])
-export const profileUsername = (pathname) => /^\/([a-z0-9_-]{2,20})\/?$/i.exec(pathname)?.[1]?.toLowerCase() ?? null
+const RESERVED = new Set(['profile', 'progress', 'learn', 'projects', 'project', 'interview', 'knowledge', 'admin', 'api', 'auth', 'login', 'logout', 'register', 'signup', 'settings', 'me', 'users', 'user', 'u', 'home', 'about', 'help', 'support', 'tracks', 'modes', 'assets', 'static', 'public', 'workspace', 'resume', 'community', 'null', 'undefined'])
+export const profileUsername = (pathname) => {
+  const username = /^\/([a-z0-9_-]{2,20})\/?$/i.exec(pathname)?.[1]?.toLowerCase()
+  return username && !RESERVED.has(username) ? username : null
+}
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
 
 /** Always anonymous and uncached: a signed-in owner's private page gets no personal metadata. */

@@ -14,6 +14,16 @@ import './index.css'
 
 createApiClient({ baseUrl: import.meta.env.VITE_API_URL ?? 'http://localhost:3001' })
 
+// After a deploy, an open tab can ask for a lazy chunk that no longer exists. Reload once to pick up the
+// new build instead of showing a broken page; the timestamp stops a reload loop if the chunk is really gone.
+window.addEventListener('vite:preloadError', (event) => {
+  const last = Number(sessionStorage.getItem('chunk-reload-at') ?? 0)
+  if (Date.now() - last < 30_000) return
+  sessionStorage.setItem('chunk-reload-at', String(Date.now()))
+  event.preventDefault()
+  window.location.reload()
+})
+
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
 })

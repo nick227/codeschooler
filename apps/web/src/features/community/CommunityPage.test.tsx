@@ -18,6 +18,9 @@ const mocks = vi.hoisted(() => ({
   fetchNextPage: vi.fn(),
   myRailsError: false,
   myRails: undefined as Record<string, unknown> | undefined,
+  head: undefined as Record<string, unknown> | null | undefined,
+  refreshRiver: vi.fn(),
+  detailRequests: [] as string[],
 }))
 
 vi.mock('@code-trainer/sdk', () => ({
@@ -31,11 +34,17 @@ vi.mock('@code-trainer/sdk', () => ({
       isFetchingNextPage: false,
       fetchNextPage: mocks.fetchNextPage,
       refetch: vi.fn(),
+      isFetching: false,
     }
   },
+  useCommunityRiverHead: (_query: unknown, seed: unknown) => ({ data: mocks.head === undefined ? seed : mocks.head }),
+  useRefreshCommunityEntries: () => mocks.refreshRiver,
   useCreateCommunityPost: () => ({ isPending: false, mutateAsync: mocks.createPost }),
   useCurrentUser: () => ({ data: { id: 'viewer', username: 'learner', displayName: 'Learner', avatarKey: null } }),
-  useCommunityEntry: () => ({ data: mocks.detail, isLoading: false, isError: false }),
+  useCommunityEntry: (entryId: string, enabled = true) => {
+    if (enabled) mocks.detailRequests.push(entryId)
+    return { data: enabled ? mocks.detail : undefined, isLoading: false, isError: false }
+  },
   useCommunityComments: () => ({ data: { pages: [{ items: [] }] }, isLoading: false, isError: false, hasNextPage: false, isFetchingNextPage: false, fetchNextPage: vi.fn() }),
   useCreateCommunityComment: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useDeleteCommunityComment: () => ({ isPending: false, mutateAsync: vi.fn() }),
@@ -80,6 +89,37 @@ describe('CommunityPage', () => {
     mocks.myRailsError = false
     mocks.hasNextPage = false
     mocks.fetchNextPage.mockReset()
+    mocks.head = undefined
+    mocks.refreshRiver.mockReset()
+    mocks.detailRequests = []
+  })
+
+  it('shows a solution preview from the river without fetching the whole entry', () => {
+    mocks.items = [{
+      ...posts(1)[0]!,
+      id: 'sol',
+      kind: 'CHALLENGE_SOLUTION',
+      body: null,
+      curriculumId: 'js-say-hello',
+      codePreview: { source: 'const greeting = "hi"', lineCount: 14, path: null },
+    }]
+    const { container } = render(<MemoryRouter><CommunityPage /></MemoryRouter>)
+    expect(container.querySelector('.river-code')?.textContent).toContain('const greeting')
+    expect(container.querySelector('.river-code')?.classList.contains('is-truncated')).toBe(true)
+    expect(mocks.detailRequests).toEqual([])
+  })
+
+  it('offers New posts only when the server has something newer than the top of the river', () => {
+    const loaded = posts(2)
+    mocks.items = loaded
+    const { rerender } = render(<MemoryRouter><CommunityPage /></MemoryRouter>)
+    expect(screen.queryByRole('button', { name: 'New posts' })).toBeNull()
+
+    mocks.head = { ...loaded[0]!, id: 'fresh', activityAt: '2026-12-21T00:00:00.000Z' }
+    rerender(<MemoryRouter><CommunityPage /></MemoryRouter>)
+    window.scrollTo = vi.fn()
+    fireEvent.click(screen.getByRole('button', { name: 'New posts' }))
+    expect(mocks.refreshRiver).toHaveBeenCalledTimes(1)
   })
 
   it('shows an entry once even if a page repeats it', () => {
