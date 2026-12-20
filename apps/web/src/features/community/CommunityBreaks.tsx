@@ -14,10 +14,18 @@ export type FeaturedCode = {
   excerpt: string
 }
 
-/** Members shown in the top strip; the rest can appear in the mid-feed shelf. */
-export const STRIP_MEMBERS = 8
+/** Members shown in the strip under the composer, and at most in the mid-feed shelf. */
+export const STRIP_MEMBERS = 5
 /** A strip or shelf with fewer members than this is not worth a row. */
 export const MIN_MEMBERS = 3
+
+/** Featured members split into what the strip, the shelf and the rail's suggestions show, without repeats. */
+export function splitMembers(members: Member[], viewer: string | null | undefined) {
+  const others = members.filter((member) => member.username !== viewer)
+  const strip = others.length >= MIN_MEMBERS ? others.slice(0, STRIP_MEMBERS) : []
+  const rest = others.slice(strip.length)
+  return { strip, shelf: rest.slice(0, STRIP_MEMBERS), rest }
+}
 
 export type FollowProps = { signedIn: boolean; followed: ReadonlySet<string> }
 

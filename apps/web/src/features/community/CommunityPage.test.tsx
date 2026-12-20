@@ -92,9 +92,9 @@ describe('CommunityPage', () => {
   })
 
   it('gives a new member a start-here pick and people to follow instead of empty sections', () => {
-    mocks.members = [member('learner'), member('maya', '12 solved'), member('ola'), member('kenji'), member('priya')]
+    mocks.members = [member('learner'), ...Array.from({ length: 8 }, (_, index) => member(`dev${index}`))]
     mocks.myRails = {
-      followedMembers: ['ola'],
+      followedMembers: ['dev5'],
       profile: { username: 'learner', avatarKey: null, followerCount: 0, followingCount: 1 },
       continue: [],
       startHere: { kind: 'challenge', id: 'c0', title: 'Say Hello', href: '/learn/t/s/c0', detail: 'Getting started' },
@@ -105,7 +105,9 @@ describe('CommunityPage', () => {
     expect(within(you).getByText('Start here')).toBeTruthy()
     expect(within(you).getByRole('link', { name: /Say Hello/ }).getAttribute('href')).toBe('/learn/t/s/c0')
     const people = within(you).getByRole('region', { name: 'People to follow' })
-    expect(within(people).getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Follow @maya', 'Follow @kenji', 'Follow @priya'])
+    // dev0–dev4 are already in the strip and dev5 is followed, so the rail suggests only the rest.
+    expect(within(people).getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Follow @dev6', 'Follow @dev7'])
+    expect(within(screen.getByRole('region', { name: 'Featured members' })).getAllByRole('listitem')).toHaveLength(5)
   })
 
   it('still shows the profile card, a featured pick and suggestions when the personal rail fails', () => {
@@ -159,7 +161,23 @@ describe('CommunityPage', () => {
     expect(order.slice(0, 5)).toEqual(['entry', 'entry', 'entry', 'Interview question', 'entry'])
     expect(order.filter((label) => label !== 'entry')).toEqual(['Interview question', 'More people to follow', 'Recent solution'])
     expect(order.indexOf('More people to follow')).toBe(9)
-    expect(within(screen.getByRole('region', { name: 'More people to follow' })).getAllByRole('listitem')).toHaveLength(3)
+    expect(within(screen.getByRole('region', { name: 'More people to follow' })).getAllByRole('listitem')).toHaveLength(5)
+  })
+
+  it('renders announcements as their own card and puts the composer above the members strip', () => {
+    mocks.items = [{
+      ...base, id: 'a1', kind: 'ACTIVITY', author: null,
+      announcement: { id: 'knowledge-library', title: 'Knowledge library', body: '295 short reads.', href: '/knowledge', linkLabel: 'Browse' },
+    }]
+    mocks.members = [member('maya'), member('ola'), member('kenji')]
+    const { container } = render(<MemoryRouter><CommunityPage /></MemoryRouter>)
+    const card = screen.getByRole('article', { name: 'Announcement: Knowledge library' })
+    expect(within(card).getByText('codeschooler')).toBeTruthy()
+    expect(within(card).getByText('295 short reads.')).toBeTruthy()
+    expect(within(card).getByRole('link', { name: 'Browse →' }).getAttribute('href')).toBe('/knowledge')
+    const composer = container.querySelector('.river-composer-bar')!
+    const strip = screen.getByRole('region', { name: 'Featured members' })
+    expect(composer.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('shows no breaks in a short river', () => {

@@ -4,6 +4,7 @@ import {
   getChallengeContext,
   getProjectMilestoneByChallenge,
   listKnowledgeLessons,
+  loadCommunityAnnouncements,
   resolveCurriculumLink,
 } from '@code-trainer/learning-engine'
 
@@ -37,6 +38,53 @@ export interface ActivityMeta {
 }
 
 export const MAX_SAMPLE_ACTORS = 3
+
+/** An official note from content/community/announcements.yaml, stored as an ACTIVITY row. */
+export interface AnnouncementMeta {
+  event: 'announcement'
+  announcement: { id: string; title: string; body: string; href: string | null; linkLabel: string }
+}
+
+export function isAnnouncementMeta(meta: unknown): meta is AnnouncementMeta {
+  return Boolean(meta && typeof meta === 'object' && (meta as { event?: unknown }).event === 'announcement')
+}
+
+const ANNOUNCEMENT_PREFIX = 'system:announcement:'
+
+/**
+ * Makes the river's announcement rows match announcements.yaml: new ids are posted at their publishedAt,
+ * edited ones are updated in place, removed ones are unpublished.
+ */
+export async function syncCommunityAnnouncements(items = loadCommunityAnnouncements()): Promise<void> {
+  for (const item of items) {
+    const at = new Date(`${item.publishedAt}T12:00:00Z`)
+    const meta: AnnouncementMeta = {
+      event: 'announcement',
+      announcement: { id: item.id, title: item.title, body: item.body, href: item.href ?? null, linkLabel: item.linkLabel ?? 'Open' },
+    }
+    await db.communityEntry.upsert({
+      where: { rollupKey: `${ANNOUNCEMENT_PREFIX}${item.id}` },
+      create: {
+        kind: 'ACTIVITY',
+        rollupKey: `${ANNOUNCEMENT_PREFIX}${item.id}`,
+        eventCount: 0,
+        meta: meta as unknown as Prisma.InputJsonValue,
+        isPublished: true,
+        showInFeed: true,
+        createdAt: at,
+        activityAt: at,
+      },
+      update: { meta: meta as unknown as Prisma.InputJsonValue, isPublished: true, createdAt: at, activityAt: at },
+    })
+  }
+  await db.communityEntry.updateMany({
+    where: {
+      rollupKey: { startsWith: ANNOUNCEMENT_PREFIX, notIn: items.map((item) => `${ANNOUNCEMENT_PREFIX}${item.id}`) },
+      isPublished: true,
+    },
+    data: { isPublished: false },
+  })
+}
 
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/
 
@@ -161,6 +209,7 @@ export async function recordCompletionActivity(userId: string, challengeId: stri
  * river model: activityAt mirrors createdAt and uncustomised solutions live in rollups, not the feed.
  */
 export async function syncCommunityActivity(now = new Date()): Promise<{ published: number }> {
+  await syncCommunityAnnouncements()
   await db.$executeRaw`
     UPDATE CommunityEntry SET activityAt = createdAt
     WHERE kind <> 'ACTIVITY' AND activityAt <> createdAt`

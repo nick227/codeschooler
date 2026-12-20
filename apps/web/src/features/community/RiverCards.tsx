@@ -34,7 +34,10 @@ type Media = CommunityEntrySummary['media'][number]
 
 /** System activity is a one-line row; every person's post is a full card, the same one the composer shows. */
 export function RiverEntry({ entry, pending = false }: { entry: CommunityEntrySummary; pending?: boolean }) {
-  if (entry.kind === 'ACTIVITY') return entry.activity ? <ActivityCard entry={entry} activity={entry.activity} /> : null
+  if (entry.kind === 'ACTIVITY') {
+    if (entry.announcement) return <AnnouncementCard entry={entry} announcement={entry.announcement} />
+    return entry.activity ? <ActivityCard entry={entry} activity={entry.activity} /> : null
+  }
   return <LargeCard entry={entry} pending={pending} />
 }
 
@@ -102,6 +105,24 @@ function ActivityText({ activity }: { activity: Activity }): ReactNode {
       {others > 0 ? <> and <span className="river-count">{compactCount(others)}</span> {others === 1 ? 'other' : 'others'}</> : null}
       {' '}{activityVerb(activity)} {subject}
     </>
+  )
+}
+
+type Announcement = NonNullable<CommunityEntrySummary['announcement']>
+
+/** An official note: the same white card as posts, marked by a dark left edge and the site name. */
+function AnnouncementCard({ entry, announcement }: { entry: CommunityEntrySummary; announcement: Announcement }) {
+  return (
+    <article className="river-announcement" id={`entry-${entry.id}`} aria-label={`Announcement: ${announcement.title}`}>
+      <header className="river-announcement__header">
+        <span className="river-announcement__source">codeschooler</span>
+        <span className="river-dot" aria-hidden="true">·</span>
+        <Time iso={entry.activityAt} />
+      </header>
+      <h2 className="river-announcement__title">{announcement.title}</h2>
+      <p className="river-announcement__body">{announcement.body}</p>
+      {announcement.href ? <Link className="river-announcement__link" to={announcement.href}>{announcement.linkLabel} →</Link> : null}
+    </article>
   )
 }
 

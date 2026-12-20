@@ -106,13 +106,14 @@ async function featuredMembers(now: Date): Promise<FeaturedMember[]> {
   })
 }
 
-/** The most recent published challenge solution by a public author with enough code to show. */
+/** The most recent published challenge solution that is not already a river card, by a public author, with enough code to show. */
 async function featuredCode(now: Date): Promise<FeaturedCode | null> {
   const rows = await db.communityEntry.findMany({
     where: {
       kind: 'CHALLENGE_SOLUTION',
       isPublished: true,
       isHidden: false,
+      showInFeed: false,
       createdAt: { gte: new Date(now.getTime() - CODE_WINDOW_DAYS * 86_400_000) },
       author: { isPublic: true, suspendedAt: null, username: { not: null } },
     },

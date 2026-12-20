@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { activeCommunityFeatured, resolveCurriculumLink, runCommunityFeaturedGate } from './communityFeatured'
+import { activeCommunityFeatured, resolveCurriculumLink, runCommunityAnnouncementsGate, runCommunityFeaturedGate } from './communityFeatured'
 
 describe('community featured picks', () => {
   it('resolves each kind to a title, route and detail, and misses to null', () => {
@@ -24,5 +24,6 @@ describe('community featured picks', () => {
 
   it('passes for the shipped featured file', () => {
     assert.deepEqual(runCommunityFeaturedGate(), [])
+    assert.deepEqual(runCommunityAnnouncementsGate(), [])
   })
 })

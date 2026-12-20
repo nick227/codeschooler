@@ -9,7 +9,7 @@ import {
   type CommunityEntrySummary,
 } from '@code-trainer/sdk'
 import { AvatarPill } from '../profile/AvatarPill'
-import { CodeBreak, MembersShelf, MembersStrip, MIN_MEMBERS, PromptBreak, STRIP_MEMBERS } from './CommunityBreaks'
+import { CodeBreak, MembersShelf, MembersStrip, MIN_MEMBERS, PromptBreak, splitMembers } from './CommunityBreaks'
 import { FeaturedRail, PersonalRail } from './CommunityRails'
 import { PostComposerModal } from './PostComposerModal'
 import { RiverEntry } from './RiverCards'
@@ -28,10 +28,10 @@ export function CommunityPage() {
   const user = currentUser.data
   const rails = useCommunityRails()
   const myRails = useMyCommunityRails(Boolean(user))
-  const members = (rails.data?.members ?? []).filter((member) => member.username !== user?.username)
+  const members = splitMembers(rails.data?.members ?? [], user?.username)
   const followedMembers = myRails.data?.followedMembers
   const follow = useMemo(() => ({ signedIn: Boolean(user), followed: new Set(followedMembers ?? []) }), [user, followedMembers])
-  const shelfMembers = members.slice(STRIP_MEMBERS)
+  const shelfMembers = members.shelf
   const breaks: ReactNode[] = [
     rails.data?.prompt ? <PromptBreak key="break-prompt" prompt={rails.data.prompt} /> : null,
     shelfMembers.length >= MIN_MEMBERS ? <MembersShelf key="break-shelf" members={shelfMembers} {...follow} /> : null,
@@ -65,7 +65,6 @@ export function CommunityPage() {
       <div className="community-layout__left"><FeaturedRail /></div>
       <div className="river-page">
         <h1 className="sr-only">Community</h1>
-        <MembersStrip members={members.slice(0, STRIP_MEMBERS)} {...follow} />
         {user ? (
           <div className="river-composer-bar">
             <AvatarPill avatarKey={user.avatarKey} name={user.username ?? user.displayName} size={32} />
@@ -78,6 +77,8 @@ export function CommunityPage() {
             <p><Link to="/profile">Sign in</Link> to post.</p>
           </div>
         )}
+
+        <MembersStrip members={members.strip} {...follow} />
 
         <section className="river-feed" aria-label="Community river" aria-busy={entries.isLoading}>
           {localPosts.map((post) => <RiverEntry key={post.id} entry={post} />)}
