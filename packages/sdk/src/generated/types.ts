@@ -1974,6 +1974,8 @@ export interface components {
             media: components["schemas"]["CommunityMedia"][];
             link: components["schemas"]["CommunityLink"] | null;
             activity: components["schemas"]["CommunityActivity"] | null;
+            /** @description An official note from content/community/announcements.yaml; set only on announcement rows. */
+            announcement?: components["schemas"]["CommunityAnnouncement"] | null;
             hasCustomTitle: boolean;
             matchesReference: boolean;
             likeCount: number;
@@ -1983,6 +1985,14 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             author: components["schemas"]["CommunityEntryAuthor"] | null;
+        };
+        CommunityAnnouncement: {
+            id: string;
+            title: string;
+            body: string;
+            /** @description App route for the single link, or null for no link. */
+            href: string | null;
+            linkLabel: string;
         };
         CommunityChallengeSnapshot: {
             source: string;
@@ -2016,6 +2026,8 @@ export interface components {
             media: components["schemas"]["CommunityMedia"][];
             link: components["schemas"]["CommunityLink"] | null;
             activity: components["schemas"]["CommunityActivity"] | null;
+            /** @description An official note from content/community/announcements.yaml; set only on announcement rows. */
+            announcement?: components["schemas"]["CommunityAnnouncement"] | null;
         };
         CommunityEntryPage: {
             items: components["schemas"]["CommunityEntrySummary"][];

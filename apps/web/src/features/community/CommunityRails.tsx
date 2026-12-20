@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useCommunityRails, useCurrentUser, useMyCommunityRails } from '@code-trainer/sdk'
 import { AvatarPill } from '../profile/AvatarPill'
-import { FollowButton } from './CommunityBreaks'
+import { FollowButton, splitMembers } from './CommunityBreaks'
 import { KindTile } from './RiverCards'
 import { relativeTime } from './riverFormat'
 
@@ -53,8 +53,9 @@ export function PersonalRail() {
   const data = rails.data
   const username = user.username
   const followed = new Set(data?.followedMembers ?? [])
-  const suggestions = (publicRails.data?.members ?? [])
-    .filter((member) => member.username !== username && !followed.has(member.username))
+  // Skip whoever the strip under the composer already shows.
+  const suggestions = splitMembers(publicRails.data?.members ?? [], username).rest
+    .filter((member) => !followed.has(member.username))
     .slice(0, SUGGESTION_LIMIT)
   // Without the personal rail (still loading, or failed), the first featured pick stands in for "Start here".
   const next = data
