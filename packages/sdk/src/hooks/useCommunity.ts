@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData, type QueryClient, type QueryKey } from '@tanstack/react-query'
 import { getApiClient, unwrap } from '../client'
 import type { components } from '../generated/types'
 
@@ -17,6 +17,42 @@ export interface CommunityEntryQuery {
   feed?: boolean
   sort?: 'recent' | 'top' | 'comments' | 'mine'
   limit?: number
+}
+
+type EntryPage = { items: CommunityEntrySummary[]; nextCursor: string | null }
+const LIST_KEYS: QueryKey[] = [['community', 'entries'], ['community', 'mine']]
+
+/**
+ * Changes one entry inside every cached river page (and its detail) without refetching:
+ * invalidating an infinite list reloads every page the reader has scrolled through.
+ * Returns the previous data so a failed optimistic change can be rolled back.
+ */
+function patchCachedEntry(queryClient: QueryClient, entryId: string, patch: (entry: CommunityEntrySummary) => Partial<CommunityEntrySummary>) {
+  const previous: Array<[QueryKey, unknown]> = []
+  for (const key of LIST_KEYS) {
+    for (const [queryKey, data] of queryClient.getQueriesData<InfiniteData<EntryPage>>({ queryKey: key })) {
+      if (!data?.pages) continue
+      previous.push([queryKey, data])
+      queryClient.setQueryData<InfiniteData<EntryPage>>(queryKey, {
+        ...data,
+        pages: data.pages.map((page) => ({
+          ...page,
+          items: page.items.map((entry) => entry.id === entryId ? { ...entry, ...patch(entry) } : entry),
+        })),
+      })
+    }
+  }
+  const detailKey = ['community', 'entry', entryId]
+  const detail = queryClient.getQueryData<CommunityEntryDetail>(detailKey)
+  if (detail) {
+    previous.push([detailKey, detail])
+    queryClient.setQueryData<CommunityEntryDetail>(detailKey, { ...detail, ...patch(detail) } as CommunityEntryDetail)
+  }
+  return previous
+}
+
+function restore(queryClient: QueryClient, previous: Array<[QueryKey, unknown]> | undefined) {
+  for (const [queryKey, data] of previous ?? []) queryClient.setQueryData(queryKey, data)
 }
 
 export function useCommunityEntries(query: CommunityEntryQuery, enabled = true) {
@@ -57,8 +93,18 @@ export function useCreateCommunityPost() {
   return useMutation({
     mutationFn: async (body: CommunityPostInput) =>
       unwrap(await getApiClient().POST('/community/entries', { body })).data,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['community', 'entries'] })
+    onSuccess: (created) => {
+      // Put the new post on the first page of the newest-first river lists instead of reloading them.
+      for (const [queryKey, data] of queryClient.getQueriesData<InfiniteData<EntryPage>>({ queryKey: ['community', 'entries'] })) {
+        const query = queryKey[2] as CommunityEntryQuery | undefined
+        const first = data?.pages[0]
+        if (!data || !first || !query?.feed || (query.sort && query.sort !== 'recent')) continue
+        if (data.pages.some((page) => page.items.some((entry) => entry.id === created.id))) continue
+        queryClient.setQueryData<InfiniteData<EntryPage>>(queryKey, {
+          ...data,
+          pages: [{ ...first, items: [created as CommunityEntrySummary, ...first.items] }, ...data.pages.slice(1)],
+        })
+      }
     },
   })
 }
@@ -89,7 +135,7 @@ export function useCreateCommunityComment() {
     onSuccess: (_data, variables) => {
       void queryClient.invalidateQueries({ queryKey: ['community', 'comments', variables.entryId] })
       void queryClient.invalidateQueries({ queryKey: ['community', 'entry', variables.entryId] })
-      void queryClient.invalidateQueries({ queryKey: ['community', 'entries'] })
+      patchCachedEntry(queryClient, variables.entryId, (entry) => ({ commentCount: Math.max(0, entry.commentCount + (1)) }))
     },
   })
 }
@@ -104,7 +150,7 @@ export function useDeleteCommunityComment() {
     onSuccess: (_data, variables) => {
       void queryClient.invalidateQueries({ queryKey: ['community', 'comments', variables.entryId] })
       void queryClient.invalidateQueries({ queryKey: ['community', 'entry', variables.entryId] })
-      void queryClient.invalidateQueries({ queryKey: ['community', 'entries'] })
+      patchCachedEntry(queryClient, variables.entryId, (entry) => ({ commentCount: Math.max(0, entry.commentCount + (-1)) }))
     },
   })
 }
@@ -132,9 +178,19 @@ export function useToggleCommunityLike() {
         ? unwrap(await getApiClient().POST(path, { params })).data
         : unwrap(await getApiClient().DELETE(path, { params })).data
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['community', 'entries'] })
-      void queryClient.invalidateQueries({ queryKey: ['community', 'mine'] })
+    // Optimistic: the heart and count change at once; a failure puts them back.
+    onMutate: async ({ entryId, liked }) => {
+      await queryClient.cancelQueries({ queryKey: ['community', 'entries'] })
+      return {
+        previous: patchCachedEntry(queryClient, entryId, (entry) => entry.viewerHasLiked === liked ? {} : {
+          viewerHasLiked: liked,
+          likeCount: Math.max(0, entry.likeCount + (liked ? 1 : -1)),
+        }),
+      }
+    },
+    onError: (_error, _variables, context) => restore(queryClient, context?.previous),
+    onSuccess: (state, { entryId }) => {
+      patchCachedEntry(queryClient, entryId, () => ({ likeCount: state.likeCount, viewerHasLiked: state.viewerHasLiked }))
     },
   })
 }

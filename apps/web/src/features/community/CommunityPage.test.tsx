@@ -14,6 +14,8 @@ const mocks = vi.hoisted(() => ({
   code: null as Record<string, unknown> | null,
   toggleFollow: vi.fn(),
   entriesError: false,
+  hasNextPage: false,
+  fetchNextPage: vi.fn(),
   myRailsError: false,
   myRails: undefined as Record<string, unknown> | undefined,
 }))
@@ -25,9 +27,9 @@ vi.mock('@code-trainer/sdk', () => ({
       data: { pages: [{ items: mocks.items, nextCursor: null }] },
       isLoading: false,
       isError: mocks.entriesError,
-      hasNextPage: false,
+      hasNextPage: mocks.hasNextPage,
       isFetchingNextPage: false,
-      fetchNextPage: vi.fn(),
+      fetchNextPage: mocks.fetchNextPage,
       refetch: vi.fn(),
     }
   },
@@ -75,6 +77,34 @@ describe('CommunityPage', () => {
     mocks.toggleFollow.mockReset()
     mocks.entriesError = false
     mocks.myRailsError = false
+    mocks.hasNextPage = false
+    mocks.fetchNextPage.mockReset()
+  })
+
+  it('shows an entry once even if a page repeats it', () => {
+    const [first, second] = posts(2)
+    mocks.items = [first!, second!, { ...first! }]
+    const { container } = render(<MemoryRouter><CommunityPage /></MemoryRouter>)
+    expect(container.querySelectorAll('#entry-p0')).toHaveLength(1)
+  })
+
+  it('loads the next page when the end of the river scrolls into view, and keeps the button', () => {
+    let trigger: (entries: Array<{ isIntersecting: boolean }>) => void = () => {}
+    class FakeObserver {
+      constructor(callback: (entries: Array<{ isIntersecting: boolean }>) => void) { trigger = callback }
+      observe() {}
+      disconnect() {}
+    }
+    vi.stubGlobal('IntersectionObserver', FakeObserver)
+    mocks.items = posts(4)
+    mocks.hasNextPage = true
+    render(<MemoryRouter><CommunityPage /></MemoryRouter>)
+    expect(screen.getByRole('button', { name: 'Load more' })).toBeTruthy()
+    trigger([{ isIntersecting: false }])
+    expect(mocks.fetchNextPage).not.toHaveBeenCalled()
+    trigger([{ isIntersecting: true }])
+    expect(mocks.fetchNextPage).toHaveBeenCalledTimes(1)
+    vi.unstubAllGlobals()
   })
 
   it('keeps loaded entries on screen without an error banner when a refetch fails', () => {
