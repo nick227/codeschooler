@@ -44,6 +44,7 @@ describe('profiles', () => {
     const response = await app.inject({ method: 'GET', url: '/auth/me', headers: { authorization: `Bearer ${token}` } })
     expect(response.statusCode).toBe(200)
     expect(response.json().data.username).toMatch(/^legacy/)
+    expect(response.json().data.displayName).toBe(`Legacy ${tag}`)
     expect((await db.user.findUniqueOrThrow({ where: { id: user.id } })).username).toBe(response.json().data.username)
   })
 
@@ -100,6 +101,7 @@ describe('profiles', () => {
     const ok = await register(name.toUpperCase())
     expect(ok.statusCode).toBe(201)
     expect(ok.json().data.username).toBe(name)
+    expect(ok.json().data.displayName).toBe('nn')
     const user = await db.user.findUnique({ where: { username: name } })
     if (user) ids.push(user.id)
     expect((await register(name)).statusCode).toBe(409)

@@ -93,3 +93,18 @@ nullable `avatarKey`, `isPublic BOOLEAN NOT NULL DEFAULT true`, nullable
 `username`, and its unique index. These were applied without disabling the
 `db:push` safety guard, then the server was redeployed. The pre-deploy
 `pnpm db:push` now reports the database is in sync.
+
+### Creator profiles
+
+Adds only nullable `User.headline` (120 characters), `bio` (1000 characters),
+`skills` (JSON), `links` (JSON), and `featuredEntryId` (string). Existing
+`displayName` is reused, independently of `username`. No backfill is needed;
+old profiles receive empty skills/links and an avatar-derived cover.
+
+`featuredEntryId` is an application-validated reference to an owned, published,
+non-hidden `CommunityEntry`. It deliberately has no cascading foreign key:
+deleting, unpublishing or hiding the entry makes the profile omit the feature.
+No content is copied. The follow graph comes from PR #90 without modification.
+
+Use the existing additive schema preview and deployment workflow above. Tests
+for this change use a separate local database, not the shared development DB.

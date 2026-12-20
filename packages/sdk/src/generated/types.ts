@@ -1141,6 +1141,22 @@ export interface components {
         };
         /** @description Allowlist projection of a user. Never includes email, role, drafts, attempts or telemetry. */
         PublicProfile: {
+            /** Format: date-time */
+            createdAt: string;
+            shippedCount: number;
+            curriculumProgress: {
+                id: string;
+                title: string;
+                sectionId: string;
+                completed: number;
+                total: number;
+            }[];
+            displayName: string;
+            headline: string | null;
+            bio: string | null;
+            skills: string[];
+            links: components["schemas"]["ProfileLinks"];
+            featuredEntryId: string | null;
             username: string;
             avatarKey: string | null;
             isPublic: boolean;
@@ -1156,6 +1172,13 @@ export interface components {
             stats: components["schemas"]["ProgressSummary"];
             awards: components["schemas"]["Award"][];
             activity: components["schemas"]["ProfileActivity"];
+        };
+        ProfileLinks: {
+            github?: string;
+            youtube?: string;
+            website?: string;
+            x?: string;
+            support?: string;
         };
         FollowState: {
             followerCount: number;
@@ -1190,6 +1213,12 @@ export interface components {
             autoShareSolutions: boolean;
         };
         ProfileUpdateInput: {
+            displayName?: string;
+            headline?: string | null;
+            bio?: string | null;
+            skills?: string[];
+            links?: components["schemas"]["ProfileLinks"];
+            featuredEntryId?: string | null;
             username?: string;
             /** @enum {string|null} */
             avatarKey?: "spark" | "rocket" | "owl" | "fox" | "cat" | "robot" | "wave" | "leaf" | "bolt" | "star" | "moon" | "gem" | null;
@@ -1223,7 +1252,7 @@ export interface components {
             /** Format: email */
             email: string;
             password: string;
-            /** @description Deprecated and ignored. The username is the display name. */
+            /** @description Optional friendly name; defaults to the username. */
             displayName?: string;
             username: string;
         };
@@ -3580,6 +3609,8 @@ export interface operations {
     listCommunityEntries: {
         parameters: {
             query?: {
+                authorUsername?: string;
+                profileSection?: "media" | "created" | "posts";
                 kind?: components["schemas"]["CommunityEntryKind"];
                 curriculumId?: string;
                 matchesReference?: boolean;
@@ -3615,6 +3646,13 @@ export interface operations {
             };
             /** @description Authentication required for mine sorting */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Author profile not found or private */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

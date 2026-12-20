@@ -1,7 +1,8 @@
 import { db } from '@code-trainer/db'
-import { computeStreaks, evaluateAwards } from '@code-trainer/learning-engine'
+import { computeStreaks, evaluateAwards, listSectionsForTrack, listTracks, listProjects } from '@code-trainer/learning-engine'
 import { FollowService } from './FollowService'
 import { ProgressService } from './ProgressService'
+import { validateCreatorFields, type CreatorFields } from './profileFields'
 
 export const USERNAME_PATTERN = /^[a-z0-9_-]{2,20}$/
 export const AVATAR_KEYS = ['spark', 'rocket', 'owl', 'fox', 'cat', 'robot', 'wave', 'leaf', 'bolt', 'star', 'moon', 'gem'] as const
@@ -72,17 +73,22 @@ export class ProfileService {
   async ensureUsername<T extends { id: string; username: string | null; displayName: string }>(user: T): Promise<T & { username: string }> {
     if (user.username) return user as T & { username: string }
     const username = await this.generateUsername(user.displayName)
-    const updated = await db.user.update({ where: { id: user.id }, data: { username, displayName: username } })
-    return { ...user, username: updated.username as string, displayName: username }
+    const updated = await db.user.update({ where: { id: user.id }, data: { username } })
+    return { ...user, username: updated.username as string }
   }
 
-  async update(userId: string, patch: { username?: string; avatarKey?: string | null; isPublic?: boolean; autoShareSolutions?: boolean }) {
-    const data: Record<string, unknown> = {}
+  async update(userId: string, patch: CreatorFields & { username?: string; avatarKey?: string | null; isPublic?: boolean; autoShareSolutions?: boolean }) {
+    const data: Record<string, unknown> = validateCreatorFields(patch)
+    if (patch.featuredEntryId) {
+      const entry = await db.communityEntry.findFirst({ where: {
+        id: patch.featuredEntryId, authorId: userId, isPublished: true, isHidden: false, kind: { not: 'ACTIVITY' },
+      }, select: { id: true } })
+      if (!entry) throw { statusCode: 400, message: 'Choose one of your published posts or solutions' }
+    }
     if (patch.username !== undefined) {
       const username = validateUsername(patch.username)
       if (!(await this.isAvailable(username, userId))) throw { statusCode: 409, message: 'That username is taken' }
       data.username = username
-      data.displayName = username // one name: the username is the display name
     }
     if (patch.avatarKey !== undefined) {
       if (patch.avatarKey !== null && !(AVATAR_KEYS as readonly string[]).includes(patch.avatarKey)) {
@@ -113,7 +119,27 @@ export class ProfileService {
       this.getActivity(user.id),
       followService.counts(user.id, viewerId),
     ])
+    const progress = await progressService.listProgress(user.id)
+    const completed = new Set(progress.filter((row) => row.status === 'COMPLETED').map((row) => row.challengeId))
+    const curriculumProgress = listTracks().map((track) => {
+      const ids = new Set(listSectionsForTrack(track.id).flatMap((section) => section.lessons.flatMap((lesson) => lesson.challenges.map((challenge) => challenge.id))))
+      return { id: track.id, title: track.title, sectionId: track.sectionIds[0] ?? '', completed: [...ids].filter((id) => completed.has(id)).length, total: ids.size }
+    }).filter((track) => track.total > 0 && track.completed > 0)
+    const shippedCount = listProjects().filter((project) => project.application && project.milestones.length > 0
+      && project.milestones.every((milestone) => completed.has(milestone.challenge.id))).length
+    const featured = user.featuredEntryId ? await db.communityEntry.findFirst({ where: {
+      id: user.featuredEntryId, authorId: user.id, isPublished: true, isHidden: false, kind: { not: 'ACTIVITY' },
+    }, select: { id: true } }) : null
     return {
+      displayName: user.displayName,
+      headline: user.headline,
+      bio: user.bio,
+      skills: user.skills ?? [],
+      links: user.links ?? {},
+      featuredEntryId: featured?.id ?? null,
+      createdAt: user.createdAt.toISOString(),
+      curriculumProgress,
+      shippedCount,
       username: user.username as string,
       avatarKey: user.avatarKey,
       isPublic: user.isPublic,

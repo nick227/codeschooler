@@ -11,6 +11,8 @@ type CommunityCommentSummary = components['schemas']['CommunityCommentSummary']
 type CommunityCommentInput = components['schemas']['CommunityCommentInput']
 
 export interface CommunityEntryQuery {
+  authorUsername?: string
+  profileSection?: 'media' | 'created' | 'posts'
   kind?: CommunityEntryKind
   curriculumId?: string
   matchesReference?: boolean
@@ -31,13 +33,13 @@ export function useCommunityEntries(query: CommunityEntryQuery, enabled = true) 
   })
 }
 
-export function useMyCommunityEntries(enabled = true) {
+export function useMyCommunityEntries(enabled = true, kind: 'CHALLENGE_SOLUTION' | 'PROJECT_SOLUTION' = 'CHALLENGE_SOLUTION') {
   return useInfiniteQuery({
-    queryKey: ['community', 'mine'],
+    queryKey: ['community', 'mine', kind],
     initialPageParam: undefined as string | undefined,
     enabled,
     queryFn: async ({ pageParam }) => unwrap(await getApiClient().GET('/community/me/entries', {
-      params: { query: { kind: 'CHALLENGE_SOLUTION', limit: 50, ...(pageParam ? { cursor: pageParam } : {}) } },
+      params: { query: { kind, limit: 50, ...(pageParam ? { cursor: pageParam } : {}) } },
     })).data,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   })
@@ -135,6 +137,7 @@ export function useToggleCommunityLike() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['community', 'entries'] })
       void queryClient.invalidateQueries({ queryKey: ['community', 'mine'] })
+      void queryClient.invalidateQueries({ queryKey: ['community', 'entry'] })
     },
   })
 }

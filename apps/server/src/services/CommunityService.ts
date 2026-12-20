@@ -25,6 +25,8 @@ const MAX_PAGE_SIZE = 50
 type CommunitySort = 'recent' | 'top' | 'comments' | 'mine'
 
 export interface CommunityListQuery {
+  authorUsername?: string
+  profileSection?: 'media' | 'created' | 'posts'
   kind?: CommunityEntryKind
   curriculumId?: string
   matchesReference?: boolean
@@ -236,29 +238,41 @@ export async function autoPublishProjectSolution(
 export class CommunityService {
   async list(query: CommunityListQuery, viewerId?: string) {
     const sort = query.sort ?? 'recent'
+    if (query.profileSection && !query.authorUsername) throw { statusCode: 400, message: 'A profile section requires an author' }
+    const author = query.authorUsername ? await db.user.findUnique({ where: { username: query.authorUsername.toLowerCase() }, select: { id: true, isPublic: true, suspendedAt: true } }) : null
+    if (query.authorUsername && (!author || author.suspendedAt || (!author.isPublic && author.id !== viewerId))) {
+      throw { statusCode: 404, message: 'Profile not found' }
+    }
+    const hasMedia: Prisma.CommunityEntryWhereInput = { meta: { path: '$.media[0]', not: Prisma.AnyNull } }
     if (sort === 'mine' && !viewerId) throw { statusCode: 401, message: 'Sign in to view your solutions' }
+    const sectionFilters: Prisma.CommunityEntryWhereInput[] = []
+    if (query.profileSection === 'created') sectionFilters.push({ kind: { in: ['CHALLENGE_SOLUTION', 'PROJECT_SOLUTION'] } })
+    if (query.profileSection === 'media') sectionFilters.push({ kind: 'POST' }, hasMedia)
+    if (query.profileSection === 'posts') sectionFilters.push({ kind: 'POST' }, { NOT: hasMedia })
+    if (sort === 'mine') sectionFilters.push({ authorId: viewerId })
     const where: Prisma.CommunityEntryWhereInput = {
+      AND: sectionFilters,
       isPublished: true,
       isHidden: false,
-      ...VISIBLE_AUTHOR_WHERE,
+      ...(author && author.id === viewerId ? {} : VISIBLE_AUTHOR_WHERE),
       ...(sort === 'top' || sort === 'comments' ? { NOT: { kind: 'ACTIVITY' } } : {}),
       ...(query.kind ? { kind: query.kind } : {}),
       ...(query.curriculumId ? { curriculumId: query.curriculumId } : {}),
       ...(query.matchesReference === undefined ? {} : { matchesReference: query.matchesReference }),
       ...(query.feed ? { showInFeed: true } : {}),
-      ...(sort === 'mine' ? { authorId: viewerId } : {}),
+      ...(author ? { authorId: author.id } : {}),
     }
     const limit = Math.max(1, Math.min(query.limit ?? 20, MAX_PAGE_SIZE))
     const cursor = query.cursor ? decodeEntryCursor(query.cursor, sort) : undefined
     // Newest orders by activityAt so a rollup rises as events arrive; the cursor's time field carries it.
-    const timeField = sort === 'top' || sort === 'comments' ? 'createdAt' : 'activityAt'
+    const timeField = author || sort === 'top' || sort === 'comments' ? 'createdAt' : 'activityAt'
     const rows = await db.communityEntry.findMany({
       where: cursor ? { AND: [where, afterEntryCursor(cursor, sort, timeField)] } : where,
       orderBy: sort === 'top'
         ? [{ likeCount: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }]
         : sort === 'comments'
           ? [{ commentCount: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }]
-          : [{ activityAt: 'desc' }, { id: 'desc' }],
+          : [{ [timeField]: 'desc' }, { id: 'desc' }],
       take: limit + 1,
       select: {
         meta: true,
@@ -282,7 +296,10 @@ export class CommunityService {
     const hasMore = rows.length > limit
     const pageRows = rows.slice(0, limit)
     const actors = await this.resolveActors(pageRows)
-    const items = pageRows.map((row) => this.toListItem(row, viewerId, actors))
+    const items = pageRows.map((row) => {
+      const item = this.toListItem(row, viewerId, actors)
+      return author && !item.hasCustomTitle && item.link ? { ...item, title: item.link.title } : item
+    })
     const lastRow = pageRows.at(-1)
     return {
       items,
