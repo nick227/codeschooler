@@ -29,10 +29,10 @@ export async function updateMyProfile(request: any, reply: any) {
   })
 }
 
-export async function followUser(request: any, reply: any) {
+export async function followProfile(request: any, reply: any) {
   return reply.send({ data: await followService.follow(request.user.id, request.params.username) })
 }
 
-export async function unfollowUser(request: any, reply: any) {
+export async function unfollowProfile(request: any, reply: any) {
   return reply.send({ data: await followService.unfollow(request.user.id, request.params.username) })
 }

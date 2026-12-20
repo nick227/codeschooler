@@ -478,9 +478,9 @@ export interface paths {
         get?: never;
         put?: never;
         /** @description Idempotent. Private, suspended and missing profiles are 404. */
-        post: operations["followUser"];
+        post: operations["followProfile"];
         /** @description Idempotent. */
-        delete: operations["unfollowUser"];
+        delete: operations["unfollowProfile"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4004,7 +4004,7 @@ export interface operations {
             };
         };
     };
-    followUser: {
+    followProfile: {
         parameters: {
             query?: never;
             header?: never;
@@ -4056,7 +4056,7 @@ export interface operations {
             };
         };
     };
-    unfollowUser: {
+    unfollowProfile: {
         parameters: {
             query?: never;
             header?: never;
