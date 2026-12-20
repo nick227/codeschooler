@@ -1,5 +1,6 @@
 import { db } from '@code-trainer/db'
 import { computeStreaks, evaluateAwards } from '@code-trainer/learning-engine'
+import { FollowService } from './FollowService'
 import { ProgressService } from './ProgressService'
 
 export const USERNAME_PATTERN = /^[a-z0-9_-]{2,20}$/
@@ -28,6 +29,8 @@ function slugify(seed: string): string {
   const base = seed.toLowerCase().replace(/[^a-z0-9_-]+/g, '').slice(0, 16)
   return USERNAME_PATTERN.test(base) ? base : 'user'
 }
+
+const followService = new FollowService()
 
 export class ProfileService {
   /** Aggregate-only activity: counts and dates, never sources, answers or transcripts. */
@@ -105,13 +108,18 @@ export class ProfileService {
     const user = await db.user.findUnique({ where: { username: username.toLowerCase() } })
     const isOwner = Boolean(user && viewerId === user.id)
     if (!user || user.suspendedAt || (!user.isPublic && !isOwner)) throw { statusCode: 404, message: 'Profile not found' }
-    const [summary, activity] = await Promise.all([progressService.getSummary(user.id), this.getActivity(user.id)])
+    const [summary, activity, follows] = await Promise.all([
+      progressService.getSummary(user.id),
+      this.getActivity(user.id),
+      followService.counts(user.id, viewerId),
+    ])
     return {
       username: user.username as string,
       avatarKey: user.avatarKey,
       isPublic: user.isPublic,
       isOwner,
       ...(isOwner ? { autoShareSolutions: user.autoShareSolutions } : {}),
+      ...follows,
       stats: summary,
       awards: evaluateAwards(summary),
       activity,

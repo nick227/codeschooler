@@ -58,6 +58,8 @@ model User {
   resume         Resume?
   resumeConsultation ResumeConsultation?
   communityEntries   CommunityEntry[]
+  following          UserFollow[]       @relation("UserFollowing")
+  followers          UserFollow[]       @relation("UserFollowers")
   communityLikes     CommunityLike[]
   communityComments  CommunityComment[]
 }
@@ -211,6 +213,19 @@ model CommunityEntry {
   @@index([isPublished, isHidden, showInFeed, likeCount, createdAt, id])
   @@index([isPublished, isHidden, showInFeed, commentCount, createdAt, id])
   @@index([authorId, createdAt])
+}
+
+/// One-way follow graph. Only public, non-suspended users can be followed.
+model UserFollow {
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+  follower    User     @relation("UserFollowing", fields: [followerId], references: [id], onDelete: Cascade)
+  following   User     @relation("UserFollowers", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followingId])
+  @@index([followingId, createdAt])
+  @@index([followerId, createdAt])
 }
 
 model CommunityLike {
