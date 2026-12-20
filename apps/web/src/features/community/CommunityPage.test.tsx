@@ -21,13 +21,15 @@ const mocks = vi.hoisted(() => ({
   head: undefined as Record<string, unknown> | null | undefined,
   refreshRiver: vi.fn(),
   detailRequests: [] as string[],
+  topItems: [] as Array<Record<string, unknown>>,
 }))
 
 vi.mock('@code-trainer/sdk', () => ({
-  useCommunityEntries: (query: Record<string, unknown>) => {
-    mocks.queries.push(query)
+  useCommunityEntries: (query: Record<string, unknown>, enabled = true) => {
+    mocks.queries.push({ ...query, enabled })
+    const items = query.sort === 'top' ? (enabled ? mocks.topItems : []) : mocks.items
     return {
-      data: { pages: [{ items: mocks.items, nextCursor: null }] },
+      data: { pages: [{ items, nextCursor: null }] },
       isLoading: false,
       isError: mocks.entriesError,
       hasNextPage: mocks.hasNextPage,
@@ -92,6 +94,24 @@ describe('CommunityPage', () => {
     mocks.head = undefined
     mocks.refreshRiver.mockReset()
     mocks.detailRequests = []
+    mocks.topItems = []
+  })
+
+  it('brings back an older, liked post only when the river has been quiet for a day', () => {
+    const old = { ...posts(1)[0]!, id: 'old-gem', body: 'An older post worth another look', likeCount: 4, createdAt: '2026-11-01T00:00:00.000Z', activityAt: '2026-11-01T00:00:00.000Z' }
+    mocks.topItems = [old]
+    const stale = posts(4).map((post) => ({ ...post, activityAt: '2026-12-01T00:00:00.000Z' }))
+    mocks.items = stale
+    const { container, unmount } = render(<MemoryRouter><CommunityPage /></MemoryRouter>)
+    expect(container.querySelector('#entry-old-gem')).not.toBeNull()
+    expect(mocks.queries.some((query) => query.sort === 'top' && query.enabled)).toBe(true)
+    unmount()
+
+    mocks.queries = []
+    mocks.items = posts(4).map((post) => ({ ...post, activityAt: new Date().toISOString() }))
+    const fresh = render(<MemoryRouter><CommunityPage /></MemoryRouter>)
+    expect(fresh.container.querySelector('#entry-old-gem')).toBeNull()
+    expect(mocks.queries.some((query) => query.sort === 'top' && query.enabled)).toBe(false)
   })
 
   it('shows a solution preview from the river without fetching the whole entry', () => {
@@ -334,7 +354,7 @@ describe('CommunityPage', () => {
   it('loads the newest river without a sort control', () => {
     render(<MemoryRouter><CommunityPage /></MemoryRouter>)
 
-    expect(mocks.queries.at(-1)).toMatchObject({ feed: true, sort: 'recent', limit: 20 })
+    expect(mocks.queries.find((query) => query.sort === 'recent')).toMatchObject({ feed: true, sort: 'recent', limit: 20 })
     expect(screen.queryByRole('combobox')).toBeNull()
   })
 

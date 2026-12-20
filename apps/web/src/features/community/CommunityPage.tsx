@@ -16,11 +16,12 @@ import { FeaturedRail, PersonalRail } from './CommunityRails'
 import { PostComposerModal } from './PostComposerModal'
 import { useAutoLoad } from './useAutoLoad'
 import { RiverEntry } from './RiverCards'
-import { breakPositions, arrangeRiver, detectMedia, joinDraftCode, splitDraftCode, stripMediaUrls } from './riverFormat'
+import { breakPositions, arrangeRiver, detectMedia, joinDraftCode, splitDraftCode, stripMediaUrls, isQuietRiver, pickRediscovery } from './riverFormat'
 
 /** Pages loaded automatically by scrolling before the Load more button takes over. */
 const AUTO_LOAD_PAGES = 5
 const RIVER_QUERY = { feed: true, sort: 'recent', limit: 20 } as const
+const TOP_QUERY = { feed: true, sort: 'top', limit: 10 } as const
 
 export function CommunityPage() {
   const [composerOpen, setComposerOpen] = useState(false)
@@ -48,7 +49,13 @@ export function CommunityPage() {
   const followedMembers = myRails.data?.followedMembers
   const follow = useMemo(() => ({ signedIn: Boolean(user), followed: new Set(followedMembers ?? []) }), [user, followedMembers])
   const shelfMembers = members.shelf
+  // In a quiet period, one older, well-received post comes back as the first break. Costs one request,
+  // only then: the top list is never fetched while the river has fresh activity.
+  const quiet = isQuietRiver(firstLoaded?.activityAt)
+  const topEntries = useCommunityEntries(TOP_QUERY, quiet)
+  const rediscovered = quiet ? pickRediscovery(topEntries.data?.pages[0]?.items ?? [], new Set(items.map((item) => item.id))) : null
   const breaks: ReactNode[] = [
+    rediscovered ? <RiverEntry key={`break-rediscover-${rediscovered.id}`} entry={rediscovered} /> : null,
     rails.data?.prompt ? <PromptBreak key="break-prompt" prompt={rails.data.prompt} /> : null,
     shelfMembers.length >= MIN_MEMBERS ? <MembersShelf key="break-shelf" members={shelfMembers} {...follow} /> : null,
     rails.data?.code ? <CodeBreak key="break-code" code={rails.data.code} /> : null,

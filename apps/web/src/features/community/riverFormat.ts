@@ -212,3 +212,25 @@ export function arrangeRiver<T extends RiverItem>(pages: T[][]): T[] {
   }
   return shown
 }
+
+const DAY = 24 * 60 * 60 * 1000
+/** No new river activity for this long counts as a quiet period. */
+export const QUIET_AFTER_MS = DAY
+/** A post must be at least this old to be rediscovered. */
+export const REDISCOVER_MIN_AGE_MS = 3 * DAY
+
+/** True when the newest river entry is older than the quiet threshold. */
+export function isQuietRiver(newestActivityAt: string | undefined, now = Date.now()) {
+  return Boolean(newestActivityAt) && now - Date.parse(newestActivityAt!) > QUIET_AFTER_MS
+}
+
+/** The best-received older post that is not already in the river: liked or discussed, and not recent. */
+export function pickRediscovery<T extends { id: string; createdAt: string; likeCount: number; commentCount: number }>(
+  candidates: T[],
+  shownIds: Set<string>,
+  now = Date.now(),
+): T | null {
+  return candidates.find((entry) => !shownIds.has(entry.id)
+    && entry.likeCount + entry.commentCount > 0
+    && now - Date.parse(entry.createdAt) >= REDISCOVER_MIN_AGE_MS) ?? null
+}
