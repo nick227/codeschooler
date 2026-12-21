@@ -62,7 +62,9 @@ model User {
   aiResults      AiResult[]
   resume         Resume?
   resumeConsultation ResumeConsultation?
-  communityEntries   CommunityEntry[]
+  communityEntries   CommunityEntry[]   @relation("CommunityEntryAuthor")
+  /// Posts other members wrote on this user's profile.
+  wallPosts          CommunityEntry[]   @relation("CommunityWallPost")
   following          UserFollow[]       @relation("UserFollowing")
   followers          UserFollow[]       @relation("UserFollowers")
   communityLikes     CommunityLike[]
@@ -184,6 +186,8 @@ model CommunityEntry {
   curriculumId     String?            @db.VarChar(128)
   /// Null for system ACTIVITY rollups.
   authorId         String?
+  /// Set on a wall post: a POST written on this user's public profile. Wall posts stay out of the main feed.
+  targetUserId     String?
   title            String?            @db.VarChar(200)
   hasCustomTitle   Boolean            @default(false)
   body             String?            @db.Text
@@ -204,7 +208,8 @@ model CommunityEntry {
   activityAt       DateTime           @default(now())
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
-  author           User?              @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  author           User?              @relation("CommunityEntryAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  target           User?              @relation("CommunityWallPost", fields: [targetUserId], references: [id], onDelete: Cascade)
   likes            CommunityLike[]
   comments         CommunityComment[]
 
@@ -218,6 +223,7 @@ model CommunityEntry {
   @@index([isPublished, isHidden, showInFeed, likeCount, createdAt, id])
   @@index([isPublished, isHidden, showInFeed, commentCount, createdAt, id])
   @@index([authorId, createdAt])
+  @@index([targetUserId, createdAt, id])
 }
 
 /// One-way follow graph. Only public, non-suspended users can be followed.

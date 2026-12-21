@@ -83,7 +83,8 @@ describe('Community rails', () => {
     await db.progress.create({ data: { userId: viewer.id, challengeId: 'js-create-variable-004', status: 'IN_PROGRESS' } })
     await db.communityEntry.create({ data: { kind: 'POST', authorId: author.id, body: 'Shipped a tiny parser today', showInFeed: true } })
     await db.communityEntry.create({ data: { kind: 'POST', authorId: hidden.id, body: 'Hidden author post', showInFeed: true } })
-    await db.user.update({ where: { id: hidden.id }, data: { isPublic: false } })
+    // Only suspension hides a member's posts; a private profile does not.
+    await db.user.update({ where: { id: hidden.id }, data: { suspendedAt: new Date() } })
 
     const response = await app.inject({ method: 'GET', url: '/community/me/rails', headers: viewer.headers })
     expect(response.statusCode).toBe(200)

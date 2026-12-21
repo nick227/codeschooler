@@ -128,21 +128,30 @@ describe('creator profiles', () => {
     expect(response.json().data.learningProgress.knowledge).toEqual({ read: 1, total: lessons.length })
   })
 
-  it('enforces privacy on entries, comments, profile sections and the public community', async () => {
+  it('hides a private profile and its sections, but not what the member shared in Community', async () => {
     const [owner, visitor] = await Promise.all([account(), account()])
     const entry = await db.communityEntry.create({ data: { authorId: owner.id, kind: 'CHALLENGE_SOLUTION', curriculumId: 'js-create-variable-004', snapshot: { source: 'private code' }, showInFeed: true } })
     const otherPost = await db.communityEntry.create({ data: { authorId: visitor.id, kind: 'POST', body: 'Public post' } })
     await db.communityComment.create({ data: { entryId: otherPost.id, authorId: owner.id, body: 'Private author comment' } })
     await db.communityComment.create({ data: { entryId: entry.id, authorId: visitor.id, body: 'Entry comment' } })
     await app.inject({ method: 'PATCH', url: '/me/profile', headers: owner.headers, payload: { featuredEntryId: entry.id, isPublic: false } })
-    for (const url of [`/users/${owner.username}`, `/community/entries/${entry.id}`, `/community/entries/${entry.id}/comments`, `/community/entries?authorUsername=${owner.username}&profileSection=created`, `/community/entries?authorUsername=${owner.username}&profileSection=media`]) {
+    // The profile page and its sections are hidden from everyone else...
+    for (const url of [`/users/${owner.username}`]) {
+      expect((await app.inject({ method: 'GET', url })).statusCode).toBe(403)
+      expect((await app.inject({ method: 'GET', url, headers: visitor.headers })).statusCode).toBe(403)
+    }
+    for (const url of [`/community/entries?authorUsername=${owner.username}&profileSection=created`, `/community/entries?authorUsername=${owner.username}&profileSection=media`]) {
       expect((await app.inject({ method: 'GET', url })).statusCode).toBe(404)
       expect((await app.inject({ method: 'GET', url, headers: visitor.headers })).statusCode).toBe(404)
     }
+    // ...but the member's entries and comments stay visible under their name.
+    for (const url of [`/community/entries/${entry.id}`, `/community/entries/${entry.id}/comments`]) {
+      expect((await app.inject({ method: 'GET', url })).statusCode).toBe(200)
+    }
     const publicComments = (await app.inject({ method: 'GET', url: `/community/entries/${otherPost.id}/comments` })).json().data.items
-    expect(publicComments).toHaveLength(0)
-    const feed = (await app.inject({ method: 'GET', url: '/community/entries?feed=true' })).json().data.items
-    expect(feed.some((item: { id: string }) => item.id === entry.id)).toBe(false)
+    expect(publicComments).toMatchObject([{ body: 'Private author comment', author: { username: owner.username } }])
+    const feed = (await app.inject({ method: 'GET', url: '/community/entries?feed=true&limit=50' })).json().data.items
+    expect(feed.some((item: { id: string }) => item.id === entry.id)).toBe(true)
     expect((await app.inject({ method: 'GET', url: `/community/entries/${entry.id}`, headers: owner.headers })).statusCode).toBe(200)
     await app.inject({ method: 'PATCH', url: `/community/entries/${entry.id}`, headers: owner.headers, payload: { isPublished: false } })
     await app.inject({ method: 'PATCH', url: '/me/profile', headers: owner.headers, payload: { isPublic: true } })

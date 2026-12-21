@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import {
   useCommunityEntry,
   useCurrentUser,
+  useDeleteCommunityEntry,
   useToggleCommunityLike,
   type CommunityEntrySummary,
 } from '@code-trainer/sdk'
@@ -239,6 +240,23 @@ function OwnerMenu({ entry }: { entry: CommunityEntrySummary }) {
   )
 }
 
+function DeletePostButton({ entryId }: { entryId: string }) {
+  const remove = useDeleteCommunityEntry()
+  return (
+    <div className="profile-solution-controls">
+      <button
+        type="button"
+        className="river-text-button"
+        disabled={remove.isPending}
+        onClick={() => { if (window.confirm('Delete this post? Its likes and comments go with it.')) remove.mutate(entryId) }}
+      >
+        {remove.isPending ? 'Deleting…' : 'Delete post'}
+      </button>
+      {remove.isError ? <span role="alert">Could not delete. Please try again.</span> : null}
+    </div>
+  )
+}
+
 function LargeCard({ entry, pending, profileLayout }: { entry: CommunityEntrySummary; pending: boolean; profileLayout: boolean }) {
   const [expanded, setExpanded] = useState(false)
   const [showComments, setShowComments] = useState(false)
@@ -250,6 +268,8 @@ function LargeCard({ entry, pending, profileLayout }: { entry: CommunityEntrySum
   const isLong = prose.length > LONG_BODY_LIMIT || prose.split('\n').length > 6
   const isSolution = entry.kind !== 'POST'
   const title = entry.hasCustomTitle ? entry.title : null
+  // A post's author may delete it, and so may the owner of the profile it was written on.
+  const canManagePost = !isSolution && Boolean(entry.author?.isOwner || entry.target?.isOwner)
 
   async function share() {
     const url = `${window.location.origin}/community#entry-${entry.id}`
@@ -326,8 +346,9 @@ function LargeCard({ entry, pending, profileLayout }: { entry: CommunityEntrySum
         ) : null}
       </footer>
       {profileLayout && isSolution && entry.author?.isOwner ? <div className="profile-solution-controls"><CommunityEntryManagement entry={entry} compact /></div> : null}
+      {profileLayout && canManagePost && !pending ? <DeletePostButton entryId={entry.id} /> : null}
       {showComments ? (
-        <CommunityComments entryId={entry.id} commentCount={entry.commentCount} canModerate={entry.author?.isOwner} initiallyOpen hideToggle />
+        <CommunityComments entryId={entry.id} commentCount={entry.commentCount} canModerate={entry.author?.isOwner || entry.target?.isOwner} initiallyOpen hideToggle />
       ) : null}
     </article>
   )

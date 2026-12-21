@@ -116,12 +116,14 @@ export class ProfileService {
 
   /**
    * Allowlist projection: never email, role, drafts, attempts or telemetry.
-   * A private profile is indistinguishable from a missing one to everyone but its owner.
+   * Visitors get 403 for a private profile, so the page can say so; the member's name is already public on
+   * what they post. Missing and suspended accounts are 404, and only the owner sees a private profile itself.
    */
   async getPublicProfile(username: string, viewerId?: string) {
     const user = await db.user.findUnique({ where: { username: username.toLowerCase() } })
     const isOwner = Boolean(user && viewerId === user.id)
-    if (!user || user.suspendedAt || (!user.isPublic && !isOwner)) throw { statusCode: 404, message: 'Profile not found' }
+    if (!user || user.suspendedAt) throw { statusCode: 404, message: 'Profile not found' }
+    if (!user.isPublic && !isOwner) throw { statusCode: 403, message: 'This profile is private' }
     const [summary, activity, follows] = await Promise.all([
       progressService.getSummary(user.id),
       this.getActivity(user.id),

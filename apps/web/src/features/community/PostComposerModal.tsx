@@ -9,8 +9,9 @@ export const MAX_POST_LENGTH = 10000
  * The composer is the card it will publish: same avatar, handle, text and inline media.
  * Pasted YouTube and image links render into the media area as they are typed.
  */
-export function PostComposerModal({ author, value, error, posting = false, inline = false, onChange, onSubmit, onClose }: {
+export function PostComposerModal({ author, value, error, posting = false, inline = false, placeholder, onChange, onSubmit, onClose }: {
   author: { username: string | null; avatarKey: string | null }
+  placeholder?: string
   value: string
   error: string | null
   /** True while the server is publishing the post; the composer stays open until it answers. */
@@ -95,7 +96,7 @@ export function PostComposerModal({ author, value, error, posting = false, inlin
               ref={textRef}
               className="river-card__body composer__text"
               aria-label="Post text"
-              placeholder={inline ? "Write a post" : "What's new?"}
+              placeholder={placeholder ?? (inline ? "Write a post" : "What's new?")}
               rows={2}
               value={text}
               onChange={(event) => setText(event.target.value)}

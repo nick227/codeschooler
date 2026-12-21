@@ -115,7 +115,7 @@ async function featuredCode(now: Date): Promise<FeaturedCode | null> {
       isHidden: false,
       showInFeed: false,
       createdAt: { gte: new Date(now.getTime() - CODE_WINDOW_DAYS * 86_400_000) },
-      author: { isPublic: true, suspendedAt: null, username: { not: null } },
+      author: { suspendedAt: null, username: { not: null } },
     },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: 10,
@@ -209,7 +209,7 @@ export class RailsService {
     const entries = followingIds.length === 0 ? [] : await db.communityEntry.findMany({
       where: {
         authorId: { in: followingIds },
-        author: { isPublic: true, suspendedAt: null },
+        author: { suspendedAt: null },
         isPublished: true,
         isHidden: false,
         showInFeed: true,
