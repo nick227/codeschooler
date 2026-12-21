@@ -160,6 +160,7 @@ for (const width of [1440, 390]) {
     await page.screenshot({ path: testInfo.outputPath(`inline-owner-${width}.png`), fullPage: true })
     await header.getByRole('checkbox', { name: 'Private profile' }).check()
     await expect.poll(() => state().isPublic).toBe(false)
-    await expect(composer).toHaveCount(0)
+    // A private profile hides only the page from others; its owner can still post.
+    await expect(composer).toBeVisible()
   })
 }
