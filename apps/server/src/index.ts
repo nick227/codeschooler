@@ -1,9 +1,11 @@
 import { buildApp } from './app'
+import { startCommunityAutoPosts } from './services/communityAutoPosts'
 import { syncLegacyVerifiedSolutions } from './services/verifiedSolutionSync'
 import { syncCommunityActivity } from './services/communityActivity'
 
 async function main() {
   const server = await buildApp()
+  startCommunityAutoPosts(server)
   await server.listen({
     port: Number(process.env.PORT ?? 3001),
     host: '0.0.0.0',

@@ -267,6 +267,7 @@ function LargeCard({ entry, pending, profileLayout }: { entry: CommunityEntrySum
   const prose = parsePostSegments(body).flatMap((segment) => segment.type === 'text' ? [segment.text] : []).join('\n')
   const isLong = prose.length > LONG_BODY_LIMIT || prose.split('\n').length > 6
   const isSolution = entry.kind !== 'POST'
+  const isSystemPost = entry.kind === 'POST' && entry.author === null
   const title = entry.hasCustomTitle ? entry.title : null
   // A post's author may delete it, and so may the owner of the profile it was written on.
   const canManagePost = !isSolution && Boolean(entry.author?.isOwner || entry.target?.isOwner)
@@ -290,8 +291,8 @@ function LargeCard({ entry, pending, profileLayout }: { entry: CommunityEntrySum
       <header className="river-card__header">
         {entry.author?.username
           ? <Link to={`/${entry.author.username}`} tabIndex={-1} aria-hidden="true"><AvatarPill avatarKey={entry.author.avatarKey} name={entry.author.username} size={32} /></Link>
-          : <AvatarPill name="?" size={32} />}
-        <Handle username={entry.author?.username} />
+          : <AvatarPill name={isSystemPost ? "Codeschooler" : "?"} size={32} />}
+        {isSystemPost ? <span className="river-handle">Codeschooler · System</span> : <Handle username={entry.author?.username} />}
         <span className="river-dot" aria-hidden="true">·</span>
         {pending ? <span className="river-time">Posting…</span> : <Time iso={entry.createdAt} />}
         {entry.author?.isOwner && isSolution && !profileLayout ? <OwnerMenu entry={entry} /> : null}

@@ -54,7 +54,7 @@ const VISIBLE_TARGET_WHERE: Prisma.CommunityEntryWhereInput = {
 const PUBLIC_ENTRY_WHERE: Prisma.CommunityEntryWhereInput = {
   isPublished: true,
   isHidden: false,
-  authorId: { not: null },
+  OR: [{ authorId: { not: null } }, { kind: 'POST', authorId: null }],
   AND: [VISIBLE_AUTHOR_WHERE, VISIBLE_TARGET_WHERE],
 }
 const ENTRY_PEOPLE_SELECT = {
@@ -515,6 +515,7 @@ export class CommunityService {
         id: true,
         isPublished: true,
         isHidden: true,
+        kind: true,
         author: { select: { id: true, suspendedAt: true } },
         target: { select: { id: true, isPublic: true, suspendedAt: true } },
       },
@@ -522,7 +523,7 @@ export class CommunityService {
     if (!entry) throw { statusCode: 404, message: 'Community entry not found' }
     const isOwner = Boolean(entry.author && entry.author.id === viewerId)
     const targetHidden = entry.target ? !entry.target.isPublic || Boolean(entry.target.suspendedAt) : false
-    const authorHidden = !entry.author || Boolean(entry.author.suspendedAt)
+    const authorHidden = entry.author ? Boolean(entry.author.suspendedAt) : entry.kind !== 'POST'
     if (!isOwner && (!entry.isPublished || entry.isHidden || authorHidden || (targetHidden && entry.target?.id !== viewerId))) {
       throw { statusCode: 404, message: 'Community entry not found' }
     }

@@ -358,6 +358,14 @@ describe('CommunityPage', () => {
     expect(screen.queryByRole('combobox')).toBeNull()
   })
 
+  it('labels authored system posts without inventing a member profile', () => {
+    mocks.items = [{ ...base, id: 'system-post', kind: 'POST', author: null, body: 'Predict the output.' }]
+    render(<MemoryRouter><CommunityPage /></MemoryRouter>)
+    expect(screen.getByText('Codeschooler · System')).toBeInTheDocument()
+    expect(screen.getByText('Predict the output.')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Codeschooler · System' })).toBeNull()
+  })
+
   it('renders a grouped activity rollup as one small card with profile links', () => {
     mocks.items = [{
       ...base,

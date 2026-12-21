@@ -1,0 +1,159 @@
+[
+  {
+    "id": "strict-equality",
+    "title": "What does === make easier to reason about?",
+    "body": "Try predicting these before running them: `0 == false`, `0 === false`, and `null == undefined`. Strict equality skips type coercion, so the comparison has fewer hidden rules. Where would you convert an incoming value explicitly?"
+  },
+  {
+    "id": "event-loop-prediction",
+    "title": "Predict the order: sync, promise, timer",
+    "body": "Write one synchronous console.log, one inside Promise.resolve().then(), and one inside setTimeout(..., 0). Predict the order, then run it. This event-loop talk gives useful context for explaining what you see.",
+    "media": [
+      {
+        "type": "youtube",
+        "url": "https://www.youtube.com/watch?v=8aGhZQkoFbQ",
+        "videoId": "8aGhZQkoFbQ"
+      }
+    ]
+  },
+  {
+    "id": "map-missing-values",
+    "title": "Missing key or stored undefined?",
+    "body": "A Map can contain a key whose value is undefined. In that case, get(key) cannot tell you whether the key exists, but has(key) can. Try implementing getOrDefault without replacing an explicitly stored undefined."
+  },
+  {
+    "id": "effect-cleanup",
+    "title": "Give an effect a cleanup story",
+    "body": "When an effect starts a timer, listener, or request, ask what should happen when it runs again or the component unmounts. Pick one effect in your project and explain its cleanup in a single sentence."
+  },
+  {
+    "id": "smallest-edge-case",
+    "title": "Start with the smallest input",
+    "body": "Before testing a loop on ten items, try zero items and one item. Then try duplicates. Which of those cases has caught a bug for you recently?"
+  },
+  {
+    "id": "promise-all-outcomes",
+    "title": "Do you need every outcome?",
+    "body": "Promise.all rejects when an input promise rejects; it does not cancel the remaining work. Promise.allSettled waits for every outcome. For a page loading three independent panels, which behavior would you choose, and why?"
+  },
+  {
+    "id": "nullish-defaults",
+    "title": "When zero is a real answer",
+    "body": "A default can accidentally erase valid input. Predict these results:\n\n```js\nconst retries = 0;\nconsole.log(retries || 3);\nconsole.log(retries ?? 3);\n```\n\nThe nullish coalescing operator only falls back for null or undefined. Where should zero, false, or an empty string remain meaningful in your app?"
+  },
+  {
+    "id": "debugging-one-change",
+    "title": "One change, one hypothesis",
+    "body": "Next time a bug sends you toward five edits at once, pause and write: “I think this happens because…” Then make the smallest change that could disprove that explanation. A failed hypothesis can narrow the search just as much as a successful fix."
+  },
+  {
+    "id": "typescript-union-states",
+    "title": "Can your loading state contradict itself?",
+    "body": "Three booleans—loading, failed, and succeeded—allow combinations your UI should never show. Try modelling the request with one status: idle, loading, success, or error. In TypeScript, a discriminated union can also tie data and error fields to the states that need them."
+  },
+  {
+    "id": "array-sort-numbers",
+    "title": "Why did 100 come before 20?",
+    "body": "JavaScript’s default array sort compares string representations. Try this before supplying a numeric comparator:\n\n```js\nconst scores = [3, 20, 100];\nconsole.log([...scores].sort());\nconsole.log([...scores].sort((a, b) => a - b));\n```\n\nBoth calls sort a copy. What would change if you called sort directly on scores?"
+  },
+  {
+    "id": "accessible-buttons",
+    "title": "A button already knows how to be a button",
+    "body": "A clickable div needs extra work to support focus, keyboard activation, and button semantics. A native button supplies those behaviors. Small project check: can you reach and activate every action using only the keyboard? Inside a form, remember type=\"button\" for actions that should not submit it."
+  },
+  {
+    "id": "weekly-small-win",
+    "title": "Share one small win",
+    "body": "A clearer function name, a test that finally catches the bug, a layout that works on a narrow screen: progress does not have to be a finished project. What is one small improvement you made this week, and what helped it click?"
+  },
+  {
+    "id": "shallow-copy-surprise",
+    "title": "A new object can still share old parts",
+    "body": "What does the last line print?\n\n```js\nconst original = { settings: { theme: \"light\" } };\nconst copy = { ...original };\ncopy.settings.theme = \"dark\";\nconsole.log(original.settings.theme);\n```\n\nObject spread makes a shallow copy. To change a nested value independently, copy each object along the path you are updating."
+  },
+  {
+    "id": "test-behavior-contract",
+    "title": "Would your test survive a refactor?",
+    "body": "Imagine replacing a loop with a different implementation while keeping the same observable behavior. Should your tests still pass? Pick one test and identify the contract it protects: a result, a visible state, or a necessary side effect. Tests tied to private implementation details can make useful refactors harder."
+  },
+  {
+    "id": "css-overflow-detective",
+    "title": "Find the element that is making the page wider",
+    "body": "When a narrow screen gets a mysterious horizontal scrollbar, inspect the overflowing element before hiding overflow on the page. Common clues: a fixed width, a long unbroken string, or a flex child that cannot shrink. For that last case, try min-width: 0 on the child and check what changes."
+  },
+  {
+    "id": "closure-counter",
+    "title": "Two counters, two little worlds",
+    "body": "Predict the three outputs:\n\n```js\nfunction makeCounter() {\n  let count = 0;\n  return () => ++count;\n}\nconst a = makeCounter();\nconst b = makeCounter();\nconsole.log(a(), a(), b());\n```\n\nEach call to makeCounter creates a separate count binding. A closure keeps access to its binding after the outer function returns."
+  },
+  {
+    "id": "fetch-http-errors",
+    "title": "A 404 does not automatically reject fetch",
+    "body": "Fetch can resolve with a response even when the HTTP status is an error. Check response.ok before treating the body as a success. Network failures are different: those can reject the promise. Does your loading UI have a useful message for both cases?"
+  },
+  {
+    "id": "explain-a-tradeoff",
+    "title": "Practice explaining one tradeoff",
+    "body": "Pick a recent implementation decision: Map or object, local state or shared state, sequential work or concurrent work. Explain your choice in three sentences: what you needed, what you chose, and what you gave up. That is useful practice for both code reviews and interviews."
+  },
+  {
+    "id": "react-updater-queue",
+    "title": "When the next state depends on the previous one",
+    "body": "In a React event handler, these updater functions each receive the pending state from the queue:\n\n```js\nsetCount(count => count + 1);\nsetCount(count => count + 1);\n```\n\nCompare that with calling setCount(count + 1) twice using the same render’s count value. Predict the result before trying it."
+  },
+  {
+    "id": "empty-state-design",
+    "title": "Build the empty state before the happy path",
+    "body": "A task board with no tasks, a search with no matches, and a request that failed are three different states. Give each a useful message and a sensible next action. Which empty state in your project currently leaves someone wondering whether the app is broken?"
+  },
+  {
+    "id": "set-identity",
+    "title": "Does a Set remove duplicate objects?",
+    "body": "Predict both sizes:\n\n```js\nconsole.log(new Set([1, 1, 2]).size);\nconsole.log(new Set([{ id: 1 }, { id: 1 }]).size);\n```\n\nDistinct objects remain distinct even when their properties match. If you want one record per id, decide which duplicate should win before choosing your implementation."
+  },
+  {
+    "id": "bug-report-recipe",
+    "title": "Make a bug easy for someone else to reproduce",
+    "body": "Try this compact bug report: the starting state, the exact actions, what you expected, and what actually happened. Add the smallest example that still fails. Writing it often reveals a missing assumption before anyone else needs to investigate."
+  },
+  {
+    "id": "typescript-runtime-boundary",
+    "title": "A type assertion does not validate a response",
+    "body": "Writing “as User” tells TypeScript how to treat a value; it does not inspect the JSON at runtime. At an API boundary, check the fields your code needs before relying on them. What should your UI do if the response is valid JSON but has the wrong shape?"
+  },
+  {
+    "id": "array-some-every",
+    "title": "Find a witness or check everyone?",
+    "body": "Use some when one matching item is enough. Use every when all items must satisfy a condition. Here is the edge case worth trying:\n\n```js\nconsole.log([].some(x => x > 0));\nconsole.log([].every(x => x > 0));\n```\n\nIf “all tasks are complete” should exclude an empty task list, check the list length too."
+  },
+  {
+    "id": "keyboard-focus-return",
+    "title": "Where does focus go when a dialog closes?",
+    "body": "Open a dialog using the keyboard, close it, and keep navigating. Can you tell where you are? Returning focus to the control that opened the dialog usually gives people a predictable next step. If that control no longer exists, choose another logical destination."
+  },
+  {
+    "id": "test-clock-dependency",
+    "title": "A timer test should not need a coffee break",
+    "body": "If a function asks a clock for the current time, tests can supply a controlled clock. If it schedules work, fake timers can help exercise the delay. Try testing a timeout at three points: just before the deadline, at the deadline, and after cancellation."
+  },
+  {
+    "id": "sequential-or-concurrent",
+    "title": "Which steps actually depend on each other?",
+    "body": "Two awaits in a row are appropriate when the second operation needs the first result. Independent work may be able to start together. Before changing it, check ordering requirements, error handling, and concurrency limits. Faster is useful only if the behavior stays correct."
+  },
+  {
+    "id": "name-the-unit",
+    "title": "Put the unit where you can see it",
+    "body": "Compare timeout = 30 with timeoutMs = 30. A unit in a name can prevent a subtle conversion bug, especially near API boundaries. Look for one duration, distance, or amount in your project whose unit is currently only a guess."
+  },
+  {
+    "id": "optimistic-rollback",
+    "title": "What happens when an optimistic update fails?",
+    "body": "Moving a card immediately can make a task board feel responsive. Now simulate a failed save. Does the card return to the right place, and does the user know what happened? Also try two quick moves before the first request finishes: an old rollback should not erase a newer success."
+  },
+  {
+    "id": "month-reflection",
+    "title": "What can you explain now that you could not explain before?",
+    "body": "Pick one concept from your recent work and explain it with a tiny example. Then name the next thing you want to understand. A concrete before-and-after is a useful record of progress—and your explanation might help the next learner get unstuck."
+  }
+]
